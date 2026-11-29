@@ -37,6 +37,8 @@ public enum VehicleModel {
     public float hitboxHeight() { return this == MOTORBIKE ? 1.3f : this == VAN ? 2.4f : this == JEEP ? 2.2f : 1.75f; }
     public double halfWidth() { return this == MOTORBIKE ? 0.2 : this == VAN ? 0.85 : this == JEEP ? 0.8 : 0.75; }
     public double halfLength() { return this == MOTORBIKE ? 0.85 : this == VAN ? 2.3 : this == JEEP ? 2.0 : 1.85; }
+    /** Slots of the hold (boot): a car carries a little, a 4x4 more, a van the most; bikes and wrecks have none. */
+    public int holdSlots() { return this == SEDAN ? 9 : this == JEEP ? 18 : this == VAN ? 27 : 0; }
     public String label() { return this == MOTORBIKE ? "moto" : this == VAN ? "camionnette" : this == JEEP ? "4x4" : "voiture"; }
 
     public record Part(String role, BlockData data, Transformation transformation, boolean glow) {

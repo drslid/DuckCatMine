@@ -74,14 +74,17 @@ public final class SurvivorService implements Listener {
         ENGINEER("Ingénieur", "Ingénieure", 0xE67E22, List.of("pistol", "shotgun", "smg", "ammo", "rocket", "pipe_bomb", "rocket_launcher")),
         SCIENTIST("Scientifique", "Scientifique", 0xF4F6F7, List.of("antidote", "bandage")),
         GUARD("Garde", "Garde", 0x1F3A5F, List.of()),
-        EXPLORER("Explorateur", "Exploratrice", 0x8E7B56, List.of());
+        EXPLORER("Explorateur", "Exploratrice", 0x8E7B56, List.of()),
+        /** Turns the clan's foodstuffs into rations; shares the scientist's white coat skin. */
+        COOK("Cuisinier", "Cuisinière", 0xF2EFE6, List.of("ration"));
         final String male, female;
         final int color;
         final List<String> recipes;
         Role(String male, String female, int color, List<String> recipes) { this.male = male; this.female = female; this.color = color; this.recipes = recipes; }
         public String id() { return name().toLowerCase(Locale.ROOT); }
         public String label(boolean woman) { return woman ? female : male; }
-        Appearance infectedLook() { return Appearance.valueOf(name()); }
+        Appearance infectedLook() { return this == COOK ? Appearance.FARMER : Appearance.valueOf(name()); }
+        String skin() { return this == COOK ? SCIENTIST.id() : id(); }
         static Role of(String id) { for (Role r : values()) if (r.id().equals(id)) return r; return null; }
     }
     public record Info(String id, String name, String role, String owner, String state, int x, int y, int z) {}
@@ -167,7 +170,7 @@ public final class SurvivorService implements Listener {
         boolean sick = "infected".equals(m.getPersistentDataContainer().get(state, PersistentDataType.STRING));
         boolean female = Boolean.TRUE.equals(m.getPersistentDataContainer().get(woman, PersistentDataType.BOOLEAN));
         m.setProfile(ResolvableProfile.resolvableProfile().skinPatch(p -> p
-                .body(Key.key("duckcatmine", "entity/survivor/" + kind.id() + (sick ? "_infected" : "")))
+                .body(Key.key("duckcatmine", "entity/survivor/" + kind.skin() + (sick ? "_infected" : "")))
                 .model(female ? org.bukkit.profile.PlayerTextures.SkinModel.SLIM : org.bukkit.profile.PlayerTextures.SkinModel.CLASSIC)).build());
         var eq = m.getEquipment();
         eq.setChestplate(leather(Material.LEATHER_CHESTPLATE, sick ? 0x6B8E23 : kind.color));
@@ -175,6 +178,7 @@ public final class SurvivorService implements Listener {
             case ENGINEER -> eq.setHelmet(leather(Material.LEATHER_HELMET, 0xF1C40F));
             case GUARD -> eq.setHelmet(ItemStack.of(Material.CHAINMAIL_HELMET));
             case EXPLORER -> eq.setHelmet(leather(Material.LEATHER_HELMET, 0x7B5B3A));
+            case COOK -> eq.setHelmet(leather(Material.LEATHER_HELMET, 0xFFFFFF));
             default -> eq.setHelmet(null);
         }
         m.customName(Component.text(nameOf(m) + " · " + kind.label(female) + (sick ? " (mordu" + (female ? "e" : "") + ")" : ""),
@@ -217,6 +221,38 @@ public final class SurvivorService implements Listener {
                 if (plugin.mobs().isScenarioMob(e) && "engineer".equals(plugin.mobs().appearanceOf(e))) { e.remove(); plugin.mobs().forget(e.getUniqueId()); return "ingénieure créée, sac relu, mordue puis transformée en infectée vêtue de son métier"; }
             }
             throw new IllegalStateException("infecté du métier absent");
+        } finally {
+            if (m.isValid()) m.remove();
+            for (Entity e : at.getWorld().getNearbyEntities(at, 2, 2, 2)) if (e instanceof org.bukkit.entity.Item) e.remove();
+            registry.remove(m.getUniqueId().toString());
+        }
+    }
+
+    /** Self-test only: a cook turns bread and potatoes of the bag into rations, once, and the ingredients are used up. */
+    public String trialCook(Location at) {
+        Mannequin m = create(at, Role.COOK, false, false);
+        try {
+            if (roleOf(m) != Role.COOK || m.customName() == null) throw new IllegalStateException("cuisinier sans métier");
+            var recipe = recipe("ration");
+            ItemStack[] items = storage(m);
+            if (recipe == null || has(items, recipe.ingredients())) throw new IllegalStateException("recette du cuisinier absente ou satisfaite à vide");
+            items[0] = ItemStack.of(Material.BREAD, 3);
+            items[1] = ItemStack.of(Material.BAKED_POTATO, 2);
+            setStorage(m, items);
+            if (!has(storage(m), recipe.ingredients())) throw new IllegalStateException("ingrédients présents mais refusés");
+            items = storage(m);
+            take(items, recipe.ingredients());
+            setStorage(m, items);
+            finish(m, "craft:ration");
+            int rations = 0, bread = 0, potatoes = 0;
+            for (ItemStack stack : storage(m)) {
+                if (stack == null) continue;
+                if (plugin.items().is(stack, ItemRegistry.RATION)) rations += stack.getAmount();
+                else if (stack.getType() == Material.BREAD) bread += stack.getAmount();
+                else if (stack.getType() == Material.BAKED_POTATO) potatoes += stack.getAmount();
+            }
+            if (rations != recipe.result().amount() || bread != 1 || potatoes != 0) throw new IllegalStateException("production " + rations + " rations, reste " + bread + " pain et " + potatoes + " pommes de terre");
+            return rations + " rations produites une seule fois à partir de 2 pains et 2 pommes de terre (il reste 1 pain)";
         } finally {
             if (m.isValid()) m.remove();
             for (Entity e : at.getWorld().getNearbyEntities(at, 2, 2, 2)) if (e instanceof org.bukkit.entity.Item) e.remove();
@@ -414,7 +450,7 @@ public final class SurvivorService implements Listener {
         ItemStack[] items = storage(m);
         List<ItemStack> results = new ArrayList<>();
         if (work.startsWith("craft:")) {
-            var recipe = plugin.settings().play().recipes().get(work.substring(6));
+            var recipe = recipe(work.substring(6));
             ItemStack made = recipe == null ? null : plugin.items().resolve(recipe.result().item(), recipe.result().amount());
             if (made != null) results.add(made);
         }
@@ -599,7 +635,7 @@ public final class SurvivorService implements Listener {
         if (kind == Role.GUARD) inventory.setItem(slot++, button(Material.SHIELD, "Garder cet endroit", List.of("Il se poste ici et tire sur les infectés.", "Arme : 1re case de son sac.")));
         if (kind == Role.EXPLORER) inventory.setItem(slot++, button(Material.COMPASS, "Partir en exploration (5 min)", List.of("Il ramène du matériel.", "Risque : morsure ou disparition.")));
         for (String id : kind == null ? List.<String>of() : kind.recipes) {
-            var recipe = plugin.settings().play().recipes().get(id);
+            var recipe = recipe(id);
             if (recipe == null || slot > 7) continue;
             ItemStack icon = plugin.items().resolve(recipe.result().item(), recipe.result().amount());
             if (icon == null) continue;
@@ -613,6 +649,15 @@ public final class SurvivorService implements Listener {
         for (int n = 9; n < STORAGE; n++) inventory.setItem(n, button(Material.BLACK_STAINED_GLASS_PANE, n == 9 ? "↓ Sac du survivant ↓" : " ", List.of()));
         ItemStack[] items = storage(m);
         for (int n = 0; n < STORAGE; n++) inventory.setItem(STORAGE + n, items[n]);
+    }
+
+    /** The cook's one dish is built in, so a server whose configuration predates it can still hire a cook. */
+    private static final ApocalypseConfig.Recipe COOK_RATION = new ApocalypseConfig.Recipe("ration", "workbench",
+            new ApocalypseConfig.Stack("apocalypse:ration", 4), java.util.Map.of("minecraft:bread", 2, "minecraft:baked_potato", 2), "low", "");
+
+    private ApocalypseConfig.Recipe recipe(String id) {
+        var configured = plugin.settings().play().recipes().get(id);
+        return configured != null || !"ration".equals(id) ? configured : COOK_RATION;
     }
 
     private String ingredientLabel(String key) {
@@ -698,7 +743,7 @@ public final class SurvivorService implements Listener {
     }
 
     private void craft(Player player, Mannequin m, String id) {
-        var recipe = plugin.settings().play().recipes().get(id);
+        var recipe = recipe(id);
         if (recipe == null) return;
         ItemStack[] items = storage(m);
         if (!has(items, recipe.ingredients())) {

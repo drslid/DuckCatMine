@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -104,6 +105,7 @@ public final class VehicleService implements Listener {
     /** Server stop: everyone gets out beside the car, cars are parked (solid) and saved in their chunks. */
     public void stop() {
         if (task != null) task.cancel();
+        holds.forEach(this::saveHold);
         for (Vehicle vehicle : List.copyOf(vehicles.values())) {
             for (int seat = 0; seat < Vehicle.SEATS; seat++) {
                 Player rider = vehicle.riders[seat] == null ? null : Bukkit.getPlayer(vehicle.riders[seat]);
@@ -687,7 +689,107 @@ public final class VehicleService implements Listener {
             salvage(player, vehicle);
             return;
         }
+        if (player.isSneaking() && hand.isEmpty()) {
+            openHold(player, vehicle);
+            return;
+        }
         enter(player, vehicle);
+    }
+
+    // ------------------------------------------------------------------ hold (boot)
+
+    private static final class Hold implements org.bukkit.inventory.InventoryHolder {
+        final UUID car;
+        Inventory inventory;
+
+        Hold(UUID car) {
+            this.car = car;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+    }
+
+    private final Map<UUID, Inventory> holds = new HashMap<>();
+
+    private org.bukkit.NamespacedKey holdKey() {
+        return new org.bukkit.NamespacedKey(plugin, "vehicle_hold");
+    }
+
+    /** The shared inventory of a car's hold, read from its saved bytes the first time. */
+    private Inventory loadHold(Vehicle vehicle) {
+        Inventory inventory = holds.get(vehicle.id);
+        if (inventory != null) return inventory;
+        int slots = vehicle.model.holdSlots();
+        Hold holder = new Hold(vehicle.id);
+        inventory = Bukkit.createInventory(holder, slots, Component.text("Soute · " + vehicle.model.label(), NamedTextColor.GOLD));
+        holder.inventory = inventory;
+        Entity body = vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
+        byte[] raw = body == null ? null : body.getPersistentDataContainer().get(holdKey(), PersistentDataType.BYTE_ARRAY);
+        if (raw != null) {
+            try {
+                ItemStack[] saved = ItemStack.deserializeItemsFromBytes(raw);
+                for (int slot = 0; slot < Math.min(saved.length, slots); slot++) inventory.setItem(slot, saved[slot]);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Soute illisible pour la voiture " + vehicle.id, e);
+            }
+        }
+        holds.put(vehicle.id, inventory);
+        return inventory;
+    }
+
+    private void saveHold(UUID car, Inventory inventory) {
+        Vehicle vehicle = vehicles.get(car);
+        Entity body = vehicle == null || vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
+        if (body != null) body.getPersistentDataContainer().set(holdKey(), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(inventory.getContents()));
+    }
+
+    private void openHold(Player player, Vehicle vehicle) {
+        if (vehicle.model.holdSlots() <= 0) {
+            Text.info(player, "Ce véhicule n'a pas de soute.");
+            return;
+        }
+        if (vehicle.occupied() || Math.abs(vehicle.speed) > 0.05) {
+            Text.warn(player, "Impossible : le véhicule est en service.");
+            return;
+        }
+        player.openInventory(loadHold(vehicle));
+        vehicle.world.playSound(player.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.8f, 1.1f);
+    }
+
+    @EventHandler
+    public void onHoldClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        if (!(event.getInventory().getHolder(false) instanceof Hold hold)) return;
+        saveHold(hold.car, event.getInventory());
+        if (event.getInventory().getViewers().size() <= 1) holds.remove(hold.car);
+    }
+
+    /** Self-test: each model keeps its stacks through a save, a restart of the cache and a reload. */
+    public String holdTest(Location base) {
+        World world = base.getWorld();
+        StringBuilder summary = new StringBuilder();
+        for (VehicleModel model : new VehicleModel[] {VehicleModel.SEDAN, VehicleModel.JEEP, VehicleModel.VAN}) {
+            Vehicle vehicle = spawn(world, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, model, Material.RED_CONCRETE, 5, 100);
+            try {
+                Inventory first = loadHold(vehicle);
+                if (first.getSize() != model.holdSlots()) throw new IllegalStateException(model.label() + " : " + first.getSize() + " places");
+                first.setItem(0, ItemStack.of(Material.DIAMOND, 7));
+                first.setItem(first.getSize() - 1, plugin.items().create("scrap", 3));
+                saveHold(vehicle.id, first);
+                holds.remove(vehicle.id);
+                Inventory again = loadHold(vehicle);
+                if (again == first || again.getItem(0) == null || again.getItem(0).getAmount() != 7 || again.getItem(0).getType() != Material.DIAMOND
+                        || !plugin.items().is(again.getItem(again.getSize() - 1), "scrap") || again.getItem(again.getSize() - 1).getAmount() != 3)
+                    throw new IllegalStateException(model.label() + " : soute non conservée");
+                summary.append(model.label()).append(' ').append(model.holdSlots()).append(" places, ");
+            } finally {
+                holds.remove(vehicle.id);
+                remove(vehicle);
+            }
+        }
+        return summary + "contenu conservé après rechargement";
     }
 
     private void enter(Player player, Vehicle vehicle) {

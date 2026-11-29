@@ -368,6 +368,7 @@ final class SelfTest {
                 org.duckcatmine.apocalypse.vehicles.VehicleModel.VAN));
         check(lines, "4x4", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 218, 0),
                 org.duckcatmine.apocalypse.vehicles.VehicleModel.JEEP));
+        check(lines, "soutes", () -> plugin.vehicles().holdTest(street(plugin, world).getBlock().getLocation().add(0, 230, 0)));
         check(lines, "\u00e9conomie", () -> plugin.fixtures().selfTest(street(plugin, world).getBlock().getLocation().add(0, 224, 0)));
         check(lines, "némésis", () -> {
             Location at = street(plugin, world).getBlock().getLocation().add(-6.5, 200, 0.5);
@@ -405,6 +406,12 @@ final class SelfTest {
             Location at = street(plugin, world).getBlock().getLocation().add(-18.5, 200, 0.5);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.STONE, false);
             try { return plugin.survivors().trial(at); }
+            finally { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.AIR, false); }
+        });
+        check(lines, "cuisinier", () -> {
+            Location at = street(plugin, world).getBlock().getLocation().add(-24.5, 200, 0.5);
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.STONE, false);
+            try { return plugin.survivors().trialCook(at); }
             finally { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.AIR, false); }
         });
         check(lines, "bombe artisanale", () -> {

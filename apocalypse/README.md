@@ -4,6 +4,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
+## Cuisinier, soutes et éclairage — alpha.24
+
+- **Cuisinier** : nouveau métier de survivant à secourir (comme l'ingénieur ou le scientifique). Une fois recruté, dépose dans son sac **2 pains et 2 pommes de terre cuites** ; son menu propose la recette « Ration » (4 rations en 45 s), à récupérer une seule fois dans son sac. Son infecté garde l'allure d'un fermier.
+- **Soutes persistantes** : accroupi, clic droit **à mains nues** sur un véhicule à l'arrêt pour ouvrir sa soute (voiture 9 places, 4x4 18 places, camionnette 27 places ; pas de soute pour la moto). Le contenu est enregistré avec le véhicule et survit aux redémarrages. Le camion de fret n'existe pas encore.
+- **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
+
 ## Réassort, arsenal, trésors et tenues — alpha.22
 
 - **Réassort toutes les 60 minutes** (réglage `search.refill-minutes`, migré de 30 à 60) : le butin généré d'un coffre ou tonneau de fouille est renouvelé à l'échéance, même dans un secteur occupé, au premier accès (deux joueurs voient le même nouveau lot). Les piles du lot précédent que personne n'a touchées sont remplacées par un lot différent quand la table le permet ; ce qu'un joueur a déposé ou déplacé garde sa place et le nouveau butin n'occupe que les cases libres. Un coffre vidé et transformé en stockage n'est pas réassorti.

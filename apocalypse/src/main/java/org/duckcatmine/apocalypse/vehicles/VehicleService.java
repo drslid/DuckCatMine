@@ -124,6 +124,38 @@ public final class VehicleService implements Listener {
         active.clear();
     }
 
+    /** What a pump needs to know about a car: where it is, how fast, litres in the tank and the tank's size. */
+    public record Ride(UUID id, double speed, double fuel, double capacity, Location at) {
+    }
+
+    /** The car this player drives, or {@code null}. */
+    public Ride drivenBy(Player player) {
+        UUID carId = riderToCar.get(player.getUniqueId());
+        Vehicle vehicle = carId == null ? null : vehicles.get(carId);
+        return vehicle == null || !player.getUniqueId().equals(vehicle.riders[0]) ? null : ride(vehicle);
+    }
+
+    public Ride ride(UUID id) {
+        Vehicle vehicle = vehicles.get(id);
+        return vehicle == null ? null : ride(vehicle);
+    }
+
+    private Ride ride(Vehicle vehicle) {
+        double capacity = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor();
+        return new Ride(vehicle.id, vehicle.speed, vehicle.fuel, capacity, new Location(vehicle.world, vehicle.x, vehicle.y, vehicle.z));
+    }
+
+    /** Pours litres into a tank, never past its capacity; returns what it took. */
+    public double addFuel(UUID id, double litres) {
+        Vehicle vehicle = vehicles.get(id);
+        if (vehicle == null || vehicle.model == VehicleModel.WRECK) return 0;
+        double room = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor() - vehicle.fuel;
+        double poured = Math.max(0, Math.min(litres, room));
+        vehicle.fuel += poured;
+        save(vehicle);
+        return poured;
+    }
+
     public int loaded() {
         return vehicles.size();
     }
@@ -1105,6 +1137,35 @@ public final class VehicleService implements Listener {
     }
 
     /** Runs into what stands in front: infected and animals are hurt and thrown aside; protected survivors stop the car. */
+    /** A dog in the way is moved to a free block beside the car, whoever drives and in either direction; its health is untouched. */
+    private void nudgeDog(Vehicle vehicle, org.bukkit.entity.Wolf dog, double fx, double fz) {
+        Location here = dog.getLocation();
+        double side = Math.signum((here.getX() - vehicle.x) * -fz + (here.getZ() - vehicle.z) * fx);
+        if (side == 0) side = 1;
+        double reach = vehicle.model.halfWidth() + 1.5;
+        for (double[] attempt : new double[][] {{side, reach}, {-side, reach}, {side, reach + 1.3}, {-side, reach + 1.3}, {side, reach + 2.6}, {-side, reach + 2.6}}) {
+            double x = vehicle.x - fz * attempt[0] * attempt[1], z = vehicle.z + fx * attempt[0] * attempt[1];
+            Location spot = landing(vehicle.world, x, here.getY(), z);
+            if (spot == null) continue;
+            spot.setYaw(here.getYaw());
+            dog.teleport(spot);
+            dog.setVelocity(new Vector(0, 0, 0));
+            return;
+        }
+    }
+
+    private static Location landing(World world, double x, double y, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        if (!world.isChunkLoaded(bx >> 4, bz >> 4)) return null;
+        for (int dy : new int[] {0, 1, -1}) {
+            int by = (int) Math.floor(y) + dy;
+            Block feet = world.getBlockAt(bx, by, bz);
+            if (feet.isPassable() && !feet.isLiquid() && world.getBlockAt(bx, by + 1, bz).isPassable()
+                    && world.getBlockAt(bx, by - 1, bz).getType().isSolid()) return new Location(world, bx + 0.5, by, bz + 0.5);
+        }
+        return null;
+    }
+
     private void hit(Vehicle vehicle, Player driver, double fx, double fz) {
         double sign = Math.signum(vehicle.speed), ahead = vehicle.model.halfLength() + 0.4, reach = vehicle.model.halfWidth() + 0.45;
         // Only what stands in the path: a friend beside the doors must not pin the car in place.
@@ -1113,6 +1174,14 @@ public final class VehicleService implements Listener {
         for (Entity entity : vehicle.world.getNearbyEntities(front, reach, 0.9, reach)) {
             if (!(entity instanceof LivingEntity living) || living.isDead() || entity instanceof ArmorStand
                     || riderToCar.containsKey(entity.getUniqueId())) continue;
+            if (entity instanceof org.bukkit.entity.Wolf dog && plugin.dogs().isDog(dog)) {
+                Long pushed = vehicle.hits.get(dog.getUniqueId());
+                if (pushed == null || now - pushed > 400) {
+                    vehicle.hits.put(dog.getUniqueId(), now);
+                    nudgeDog(vehicle, dog, fx, fz);
+                }
+                continue;
+            }
             if (living instanceof Player target && (target.getGameMode() == GameMode.SPECTATOR || target.getGameMode() == GameMode.CREATIVE)) continue;
             double impact = Math.abs(vehicle.speed);
             if (living instanceof Player target && (driver == null || !plugin.teams().canHarm(driver, target))) {

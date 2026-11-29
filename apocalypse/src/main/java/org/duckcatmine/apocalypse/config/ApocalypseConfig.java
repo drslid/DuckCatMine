@@ -13,7 +13,7 @@ import org.duckcatmine.apocalypse.scenario.city.Sector;
 
 public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infection, Death death, long protectionMs,
                                Loot loot, Search search, Spawning spawning, Map<String, SectorRule> sectors,
-                               Map<String, Archetype> archetypes, Map<String, Place> places, long checkpointMs, Play play) {
+                               Map<String, Archetype> archetypes, Map<String, Place> places, long checkpointMs, Play play, Economy economy) {
 
     public static final int VERSION = 2;
     public static final String WALKER = "walker";
@@ -118,6 +118,11 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     }
 
     public record Stack(String item, int amount) {
+    }
+
+    /** Survival money: prices in bills, power outages by district and the supply of vending machines. */
+    public record Economy(boolean enabled, int fuelPrice, int rationPrice, int waterPrice, int rescueBounty, int generatorLitres,
+                          boolean outages, int outageIntervalMinutes, int outageMinutes, int vendingStock, int restockMinutes) {
     }
 
     public record StartKit(int rollsMin, int rollsMax, LootTable loot, double weaponChance, Map<String, List<Stack>> weaponKits,
@@ -330,9 +335,21 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             read.errors.add("refuge : le refuge et ses abords (16 blocs) doivent tenir dans la bordure du monde.");
 
         Play play = play(read);
+        Economy economy = new Economy(
+                read.bool("economy.enabled", true),
+                read.integer("economy.fuel-price", 2, 0, 100),
+                read.integer("economy.ration-price", 6, 0, 1000),
+                read.integer("economy.water-price", 3, 0, 1000),
+                read.integer("economy.rescue-bounty", 25, 0, 10000),
+                read.integer("economy.generator-litres", 5, 1, 50),
+                read.bool("economy.outages", true),
+                read.integer("economy.outage-interval-minutes", 40, 5, 1440),
+                read.integer("economy.outage-minutes", 12, 1, 240),
+                read.integer("economy.vending-stock", 5, 1, 20),
+                read.integer("economy.restock-minutes", 60, 1, 1440));
         if (!read.errors.isEmpty()) throw new ConfigException(read.errors);
         return new ApocalypseConfig(scenario, refuge, infection, death, protectionMs, loot, search, spawning, sectors,
-                archetypes, places, checkpointMs, play);
+                archetypes, places, checkpointMs, play, economy);
     }
 
     private static Play play(Reader read) {

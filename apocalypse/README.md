@@ -4,6 +4,15 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
+## Économie de survie — alpha.21
+
+- **Billets** : l'argent est un objet physique (« Billet », pile de 64). On en trouve en fouillant (maisons, commerces, stations, postes de police, armureries, largages...), en prime de sauvetage (+25 $ la première fois qu'un survivant te rejoint) et il reste dans le sac de mort. Trajet de référence simulé par les tests : quatre maisons rapportent en moyenne plus de 20 $, de quoi payer une ration (6 $) **ou** les litres du retour en voiture (environ 10 $) dans plus de 9 sorties sur 10.
+- **Distributeurs** (rouge, voyant cyan) sur les trottoirs de plusieurs quartiers : un menu indique le produit, le prix et le stock (5 par produit, réassort toutes les 60 min) ; ration 6 $, bouteille d'eau 3 $. Dernier article vendu à un seul acheteur ; solde insuffisant ou inventaire plein : rien n'est débité.
+- **Pompes** des stations-service : en voiture, le menu s'ouvre une seule fois à l'arrivée (jusqu'à ce que tu repartes) avec prix du litre (2 $), litres actuels, maximum du modèle et total ; on choisit la quantité (+/- 1, +/- 5, Plein) puis on confirme. À pied, clic droit sur la pompe avec un jerrican : même menu, limité à la place restante du bidon (18/20 L : 2 L).
+- **Pannes de quartier** : toutes les ~40 min, un quartier (une case de 48 blocs de la ville) perd le courant pendant 12 min : pompes, distributeurs et groupes affichent « HORS TENSION » et refusent toute vente sans débit. Le **groupe électrogène** orange du quartier repart avec 5 L d'un jerrican (clic droit), pour tout le monde. Siphonner une voiture reste possible. `/apocalypse admin outage <joueur> [minutes|stop]` provoque ou arrête une panne.
+- **Chiens** : un véhicule qui touche un chien (assis ou en mouvement, marche avant ou arrière, quel que soit le conducteur) le pousse sur un bloc libre à côté, sans lui retirer de vie.
+- Réglages dans le panneau, groupe « Économie » : prix, prime, fréquence et durée des pannes.
+
 ## Chiens, 4x4 et jetpack — alpha.19 et alpha.20
 
 - **Jetpack (alpha.20)** : une caisse de largage sur cinq en contient un. Porte-le sur le torse ; en l'air, maintiens **Saut** pour monter. Il brûle l'essence d'un jerrican de ton inventaire (environ 50 s de poussée pour 20 L) et laisse une descente ralentie pour atterrir. Très bruyant : les infectés l'entendent à près de 50 blocs.

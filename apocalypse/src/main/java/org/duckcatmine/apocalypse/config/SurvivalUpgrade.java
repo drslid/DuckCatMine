@@ -12,7 +12,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 9) return false;
+        if (version >= 10) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -120,7 +120,19 @@ public final class SurvivalUpgrade {
             if (config.getInt("death.bag-lifetime-seconds", 300) == 300) config.set("death.bag-lifetime-seconds", 600);
             if (config.getDouble("perception.investigate-seconds", 20) == 20) config.set("perception.investigate-seconds", 30);
         }
-        config.set("survival-content-version", 9);
+        if (version < 10) {
+            if (!config.isSet("economy")) copy(config, defaults, "economy");
+            for (String place : List.of("house", "shop", "supermarket", "pharmacy", "hospital", "police", "garage", "warehouse", "gas_station",
+                    "farm", "lab", "military", "armory", "airdrop")) {
+                String path = "places." + place + ".loot";
+                if (!config.isList(path) || !defaults.isList(path)) continue;
+                List<Map<?, ?>> loot = new ArrayList<>(config.getMapList(path));
+                if (loot.stream().anyMatch(old -> "apocalypse:cash".equals(old.get("item")))) continue;
+                for (Map<?, ?> entry : defaults.getMapList(path)) if ("apocalypse:cash".equals(entry.get("item"))) loot.add(entry);
+                config.set(path, loot);
+            }
+        }
+        config.set("survival-content-version", 10);
         return true;
     }
     private static void copy(YamlConfiguration target,YamlConfiguration defaults,String path){

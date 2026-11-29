@@ -588,6 +588,13 @@ public final class CityLayout {
                         && !spots.contains(spot)) spots.add(spot);
             }
         };
+        replay(chunkX, chunkZ, canvas);
+        return spots;
+    }
+
+    /** Draws every structure that touches the chunk on a canvas, without placing anything in the world. */
+    private void replay(int chunkX, int chunkZ, Canvas canvas) {
+        int x0 = chunkX << 4, z0 = chunkZ << 4;
         int ci1 = cellOf(x0), ci2 = cellOf(x0 + 15), cj1 = cellOf(z0), cj2 = cellOf(z0 + 15);
         for (int i = ci1; i <= ci2; i++) {
             for (int j = cj1; j <= cj2; j++) {
@@ -609,7 +616,38 @@ public final class CityLayout {
                 }
             }
         }
-        return spots;
+    }
+
+    /** Pump columns of the gas stations in this chunk, as {x, y, z} of the iron block under an andesite wall. */
+    public List<int[]> pumps(int chunkX, int chunkZ) {
+        List<int[]> found = new ArrayList<>();
+        java.util.Set<Long> irons = new java.util.HashSet<>();
+        Canvas canvas = new Canvas() {
+            @Override
+            public void set(int x, int y, int z, BlockData data) {
+                if (data.getMaterial() == org.bukkit.Material.IRON_BLOCK) irons.add(pack(x, y, z));
+                else if (data.getMaterial() == org.bukkit.Material.ANDESITE_WALL && irons.contains(pack(x, y - 1, z))
+                        && (x >> 4) == chunkX && (z >> 4) == chunkZ) found.add(new int[] {x, y - 1, z});
+            }
+
+            @Override
+            public void fill(int x1, int y1, int z1, int x2, int y2, int z2, BlockData data) {
+            }
+
+            @Override
+            public void container(int x, int y, int z, BlockData data, PlaceType place) {
+            }
+
+            @Override
+            public void vehicle(int x, int y, int z, boolean alongX, long seed) {
+            }
+        };
+        replay(chunkX, chunkZ, canvas);
+        return found;
+    }
+
+    private static long pack(int x, int y, int z) {
+        return ((long) x & 0x3FFFFFF) << 38 | ((long) z & 0x3FFFFFF) << 12 | (y & 0xFFF);
     }
 
     private static boolean touches(int x0, int z0, int x1, int z1, int x2, int z2) {

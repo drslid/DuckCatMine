@@ -83,7 +83,7 @@ public final class ItemRegistry {
     public static final String BOW = "bow";
     public static final String ARROW = "arrow";
     public static final String JERRYCAN = "jerrycan";
-    public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer";
+    public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
     /** Items that become a tracked block when placed (station, defence or claim). */
     public static final Set<String> PLACEABLE = Set.of(WORKSHOP, MEDICAL_STATION, BARRICADE, BARRICADE_REINFORCED, SPIKE_TRAP, BEACON, AUTO_TURRET,
             LASER_TURRET, LASER_TURRET_GOLD);
@@ -198,6 +198,10 @@ public final class ItemRegistry {
         definitions.put("jetpack", new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, null, 1,
                 List.of("À porter sur le torse. En l'air, maintiens Saut : décollage.", "Brûle l'essence d'un jerrican de ton inventaire.",
                         "Très bruyant : tout le quartier l'entend.")));
+        definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, null, 64,
+                List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
+        definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
+                List.of("Une portion scellée sortie d'un distributeur.")));
     }
 
     public static boolean isMelee(String id) {

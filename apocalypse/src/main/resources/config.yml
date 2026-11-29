@@ -1,4 +1,4 @@
-survival-content-version: 9
+survival-content-version: 10
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -502,6 +502,7 @@ places:
     rolls-min: 5
     rolls-max: 9
     loot:
+      - {item: apocalypse:cash, weight: 18, amount: 3}
       - {item: minecraft:bread, weight: 14, amount: 2}
       - {item: minecraft:apple, weight: 8, amount: 2}
       - {item: minecraft:baked_potato, weight: 8, amount: 2}
@@ -531,6 +532,7 @@ places:
     rolls-min: 5
     rolls-max: 9
     loot:
+      - {item: apocalypse:cash, weight: 14, amount: 4}
       - {item: minecraft:bread, weight: 12, amount: 2}
       - {item: minecraft:cookie, weight: 6, amount: 4}
       - {item: minecraft:melon_slice, weight: 6, amount: 3}
@@ -554,6 +556,7 @@ places:
     rolls-min: 7
     rolls-max: 12
     loot:
+      - {item: apocalypse:cash, weight: 14, amount: 5}
       - {item: minecraft:bread, weight: 14, amount: 3}
       - {item: minecraft:cooked_beef, weight: 6, amount: 2}
       - {item: minecraft:baked_potato, weight: 8, amount: 3}
@@ -578,6 +581,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 8, amount: 4}
       - {item: apocalypse:bandage, weight: 30, amount: 2}
       - {item: apocalypse:alcohol, weight: 22}
       - {item: apocalypse:syringe, weight: 14}
@@ -592,6 +596,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 6, amount: 5}
       - {item: apocalypse:bandage, weight: 25, amount: 2}
       - {item: apocalypse:alcohol, weight: 18}
       - {item: apocalypse:syringe, weight: 18}
@@ -605,6 +610,7 @@ places:
     rolls-min: 4
     rolls-max: 8
     loot:
+      - {item: apocalypse:cash, weight: 10, amount: 8}
       - {item: apocalypse:pistol, weight: 5}
       - {item: apocalypse:shotgun, weight: 3}
       - {item: apocalypse:smg, weight: 2}
@@ -638,6 +644,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 8, amount: 5}
       - {item: apocalypse:scrap, weight: 26, amount: 3}
       - {item: apocalypse:tape, weight: 16}
       - {item: apocalypse:spring, weight: 14}
@@ -659,6 +666,7 @@ places:
     rolls-min: 4
     rolls-max: 8
     loot:
+      - {item: apocalypse:cash, weight: 8, amount: 6}
       - {item: apocalypse:scrap, weight: 20, amount: 4}
       - {item: minecraft:oak_planks, weight: 14, amount: 8}
       - {item: minecraft:stick, weight: 10, amount: 8}
@@ -680,6 +688,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 16, amount: 5}
       - {item: minecraft:bread, weight: 8, amount: 2}
       - {item: minecraft:cookie, weight: 6, amount: 4}
       - {item: minecraft:dried_kelp, weight: 6, amount: 4}
@@ -699,6 +708,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 6, amount: 3}
       - {item: minecraft:wheat, weight: 10, amount: 6}
       - {item: minecraft:bread, weight: 10, amount: 2}
       - {item: minecraft:carrot, weight: 8, amount: 4}
@@ -723,6 +733,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 6, amount: 8}
       - {item: apocalypse:rocket_launcher, weight: 1}
       - {item: apocalypse:serum, weight: 18}
       - {item: apocalypse:inhibitor, weight: 18}
@@ -738,6 +749,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
+      - {item: apocalypse:cash, weight: 8, amount: 10}
       - {item: apocalypse:rocket_launcher, weight: 1}
       - {item: apocalypse:casings, weight: 18, amount: 6}
       - {item: apocalypse:propellant, weight: 14, amount: 2}
@@ -767,6 +779,7 @@ places:
     rolls-min: 6
     rolls-max: 11
     loot:
+      - {item: apocalypse:cash, weight: 10, amount: 10}
       - {item: apocalypse:pistol, weight: 8}
       - {item: apocalypse:shotgun, weight: 6}
       - {item: apocalypse:smg, weight: 5}
@@ -789,6 +802,7 @@ places:
     rolls-min: 8
     rolls-max: 12
     loot:
+      - {item: apocalypse:cash, weight: 12, amount: 10}
       - {item: apocalypse:pistol, weight: 6}
       - {item: apocalypse:shotgun, weight: 5}
       - {item: apocalypse:smg, weight: 4}
@@ -1132,6 +1146,22 @@ intro:
 # (0 = immédiat partout). Jamais avec une morsure en cours. La vie et la position sont gardées pour le retour.
 session:
   leave-seconds: 10
+
+# Économie de survie : l'argent est un objet (« billet ») trouvé en fouillant, dans le sac de mort ou en prime de sauvetage.
+# Les distributeurs vendent des rations et de l'eau, les pompes de l'essence au litre (voiture ou jerrican). Une panne de
+# courant coupe pompes et distributeurs d'un quartier ; le groupe électrogène du quartier repart avec un peu d'essence.
+economy:
+  enabled: true
+  fuel-price: 2
+  ration-price: 6
+  water-price: 3
+  rescue-bounty: 25
+  generator-litres: 5
+  outages: true
+  outage-interval-minutes: 40
+  outage-minutes: 12
+  vending-stock: 5
+  restock-minutes: 60
 
 # Voitures abandonnées : clic droit sur une portière pour monter (conducteur, puis passagers), Maj pour descendre.
 # Avancer/reculer et tourner avec les touches de déplacement, saut = frein à main, sprint = klaxon. Vitesses en blocs

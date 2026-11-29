@@ -91,7 +91,16 @@ public final class SettingsService {
             new Setting("boss-every-waves", "boss.every-waves", Kind.INTEGER, 1, 100, "Némésis : nombre de vagues entre deux venues", "Survie", c -> c.play().survival().bossEveryWaves()),
             new Setting("survivors", "survivors.enabled", Kind.BOOLEAN, 0, 1, "Survivants à recruter", "Survie", c -> c.play().survival().survivors()),
             new Setting("survivor-minutes", "survivors.every-minutes", Kind.DECIMAL, 1, 600, "Survivants : un appel toutes les N minutes", "Survie", c -> c.play().survival().survivorMinutes()),
-            new Setting("horses", "fauna.horses", Kind.BOOLEAN, 0, 1, "Chevaux sauvages hors de la ville", "Faune", c -> c.play().survival().horses())));
+            new Setting("horses", "fauna.horses", Kind.BOOLEAN, 0, 1, "Chevaux sauvages hors de la ville", "Faune", c -> c.play().survival().horses()),
+            new Setting("economy", "economy.enabled", Kind.BOOLEAN, 0, 1, "Argent, distributeurs et pompes", "Économie", c -> c.economy().enabled()),
+            new Setting("fuel-price", "economy.fuel-price", Kind.INTEGER, 0, 100, "Essence : prix du litre (billets)", "Économie", c -> c.economy().fuelPrice()),
+            new Setting("ration-price", "economy.ration-price", Kind.INTEGER, 0, 1000, "Ration : prix (billets)", "Économie", c -> c.economy().rationPrice()),
+            new Setting("water-price", "economy.water-price", Kind.INTEGER, 0, 1000, "Bouteille d'eau : prix (billets)", "Économie", c -> c.economy().waterPrice()),
+            new Setting("rescue-bounty", "economy.rescue-bounty", Kind.INTEGER, 0, 10000, "Prime pour un survivant sauvé (billets)", "Économie", c -> c.economy().rescueBounty()),
+            new Setting("outages", "economy.outages", Kind.BOOLEAN, 0, 1, "Pannes de courant de quartier", "Économie", c -> c.economy().outages()),
+            new Setting("outage-interval", "economy.outage-interval-minutes", Kind.INTEGER, 5, 1440, "Panne : une toutes les N minutes", "Économie", c -> c.economy().outageIntervalMinutes()),
+            new Setting("outage-minutes", "economy.outage-minutes", Kind.INTEGER, 1, 240, "Panne : durée (min)", "Économie", c -> c.economy().outageMinutes()),
+            new Setting("generator-litres", "economy.generator-litres", Kind.INTEGER, 1, 50, "Groupe électrogène : litres pour relancer", "Économie", c -> c.economy().generatorLitres())));
         for(String id:ApocalypseConfig.KNOWN_ARCHETYPES.stream().sorted().toList()){
             mob(list,id,"health","Vie maximale",1,1024,a->a.health());
             mob(list,id,"damage","Dégâts par coup",0,100,a->a.damage());

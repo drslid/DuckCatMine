@@ -37,7 +37,7 @@ class SurvivalUpgradeTest {
         c.set("recipes.pistol.usage","Ma recette conservée");
         String loot=c.getMapList("places.police.loot").toString();
         assertTrue(SurvivalUpgrade.migrate(c,defaults()));
-        assertEquals(9,c.getInt("survival-content-version"));
+        assertEquals(10,c.getInt("survival-content-version"));
         assertEquals(2,c.getInt("places.house.rolls-min"));
         assertTrue(c.getMapList("places.police.loot").toString().startsWith(loot.substring(0,loot.length()-1)));
         assertEquals("Ma recette conservée",c.getString("recipes.pistol.usage"));

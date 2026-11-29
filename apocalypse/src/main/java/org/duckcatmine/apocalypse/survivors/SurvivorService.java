@@ -551,6 +551,7 @@ public final class SurvivorService implements Listener {
             remember(m);
             persist();
             Text.good(player, label(m) + " te rejoint et te suit. Clic droit pour lui confier une mission.");
+            plugin.fixtures().rescueBounty(player, m);
             plugin.events().add("survivor", label(m) + " a rejoint " + player.getName());
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 1f, 1f);
             return;

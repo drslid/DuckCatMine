@@ -12,7 +12,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 10) return false;
+        if (version >= 11) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -122,13 +122,16 @@ public final class SurvivalUpgrade {
         }
         if (version < 10) {
             if (!config.isSet("economy")) copy(config, defaults, "economy");
+        }
+        if (version < 11) {
             if (config.getInt("search.refill-minutes", 30) == 30) config.set("search.refill-minutes", 60);
             for (String place : List.of("house", "shop", "supermarket", "pharmacy", "hospital", "police", "garage", "warehouse", "gas_station",
                     "farm", "lab", "military", "armory", "airdrop")) {
                 String path = "places." + place + ".loot";
                 if (!config.isList(path) || !defaults.isList(path)) continue;
                 List<Map<?, ?>> loot = new ArrayList<>(config.getMapList(path));
-                for (String item : List.of("apocalypse:cash", "apocalypse:arsenal_fragment", "apocalypse:outfit_patrol", "apocalypse:outfit_handler", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer")) {
+                for (String item : List.of("apocalypse:cash", "apocalypse:arsenal_fragment", "apocalypse:outfit_patrol", "apocalypse:outfit_handler",
+                        "apocalypse:outfit_scout", "apocalypse:outfit_rescuer")) {
                     if (loot.stream().anyMatch(old -> item.equals(old.get("item")))) continue;
                     for (Map<?, ?> entry : defaults.getMapList(path)) if (item.equals(entry.get("item"))) loot.add(entry);
                 }
@@ -140,7 +143,7 @@ public final class SurvivalUpgrade {
                 config.set("places.cache.loot", cache);
             }
         }
-        config.set("survival-content-version", 10);
+        config.set("survival-content-version", 11);
         return true;
     }
     private static void copy(YamlConfiguration target,YamlConfiguration defaults,String path){

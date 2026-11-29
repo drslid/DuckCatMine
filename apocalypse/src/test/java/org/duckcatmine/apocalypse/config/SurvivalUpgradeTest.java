@@ -37,7 +37,7 @@ class SurvivalUpgradeTest {
         c.set("recipes.pistol.usage","Ma recette conservée");
         String loot=c.getMapList("places.police.loot").toString();
         assertTrue(SurvivalUpgrade.migrate(c,defaults()));
-        assertEquals(10,c.getInt("survival-content-version"));
+        assertEquals(11,c.getInt("survival-content-version"));
         assertEquals(2,c.getInt("places.house.rolls-min"));
         assertTrue(c.getMapList("places.police.loot").toString().startsWith(loot.substring(0,loot.length()-1)));
         assertEquals("Ma recette conservée",c.getString("recipes.pistol.usage"));
@@ -92,5 +92,24 @@ class SurvivalUpgradeTest {
         assertTrue(c.getMapList("places.police.loot").stream().anyMatch(e->"apocalypse:ammo".equals(e.get("item"))));
         assertTrue(c.getStringList("archetypes.walker.appearances").contains("engineer"));
         String first=c.saveToString();assertFalse(SurvivalUpgrade.migrate(c,defaults()));assertEquals(first,c.saveToString());
+    }
+    @Test void versionTenReceivesRestockArsenalOutfitsAndFoodFreeCachesOnce() throws Exception {
+        var c=defaults();c.set("survival-content-version",10);c.set("search.refill-minutes",30);
+        var stripped=new java.util.ArrayList<java.util.Map<?,?>>(c.getMapList("places.house.loot"));
+        stripped.removeIf(e->String.valueOf(e.get("item")).contains("arsenal_fragment")||String.valueOf(e.get("item")).contains("outfit"));
+        c.set("places.house.loot",stripped);
+        var cache=new java.util.ArrayList<java.util.Map<?,?>>(c.getMapList("places.cache.loot"));
+        cache.add(java.util.Map.of("item","minecraft:golden_apple","weight",4,"amount",2));
+        c.set("places.cache.loot",cache);
+        c.set("places.police.loot",c.getMapList("places.police.loot").stream().filter(e->!String.valueOf(e.get("item")).contains("outfit")).toList());
+        assertTrue(SurvivalUpgrade.migrate(c,defaults()));
+        assertEquals(60,c.getInt("search.refill-minutes"));
+        assertTrue(c.getMapList("places.house.loot").stream().anyMatch(e->"apocalypse:arsenal_fragment".equals(e.get("item"))));
+        assertTrue(c.getMapList("places.police.loot").stream().anyMatch(e->"apocalypse:outfit_patrol".equals(e.get("item"))));
+        assertTrue(c.getMapList("places.cache.loot").stream().noneMatch(e->"minecraft:golden_apple".equals(e.get("item"))));
+        assertEquals(11,c.getInt("survival-content-version"));
+        String first=c.saveToString();assertFalse(SurvivalUpgrade.migrate(c,defaults()));assertEquals(first,c.saveToString());
+        var custom=defaults();custom.set("survival-content-version",10);custom.set("search.refill-minutes",90);
+        assertTrue(SurvivalUpgrade.migrate(custom,defaults()));assertEquals(90,custom.getInt("search.refill-minutes"));
     }
 }

@@ -485,6 +485,57 @@ final class SelfTest {
             if (stacks == 0 && plugin.settings().place(spot.place().id()).rollsMin() > 0) throw new IllegalStateException("rien tiré");
             return spot.place().label() + " : " + stacks + " pile(s) tirée(s), pas de second tirage, conteneur remis à zéro";
         });
+        check(lines, "tenues", () -> {
+            var expected = java.util.Map.of(org.duckcatmine.apocalypse.items.ItemRegistry.OUTFIT_PATROL, org.bukkit.attribute.Attribute.MAX_HEALTH,
+                    org.duckcatmine.apocalypse.items.ItemRegistry.OUTFIT_HANDLER, org.bukkit.attribute.Attribute.ATTACK_DAMAGE,
+                    org.duckcatmine.apocalypse.items.ItemRegistry.OUTFIT_SCOUT, org.bukkit.attribute.Attribute.MOVEMENT_SPEED,
+                    org.duckcatmine.apocalypse.items.ItemRegistry.OUTFIT_RESCUER, org.bukkit.attribute.Attribute.WATER_MOVEMENT_EFFICIENCY);
+            StringBuilder summary = new StringBuilder();
+            for (var outfit : expected.entrySet()) {
+                ItemStack stack = plugin.items().create(outfit.getKey(), 1);
+                var modifiers = stack.getData(io.papermc.paper.datacomponent.DataComponentTypes.ATTRIBUTE_MODIFIERS);
+                if (modifiers == null || modifiers.modifiers().isEmpty()) throw new IllegalStateException(outfit.getKey() + " sans bonus");
+                boolean found = false;
+                for (var entry : modifiers.modifiers()) {
+                    if (entry.getGroup() != org.bukkit.inventory.EquipmentSlotGroup.CHEST) throw new IllegalStateException(outfit.getKey() + " : bonus hors du torse");
+                    if (entry.attribute() == outfit.getValue() && entry.modifier().getAmount() > 0) found = true;
+                }
+                if (!found) throw new IllegalStateException(outfit.getKey() + " : bonus " + outfit.getValue() + " absent");
+                if (stack.getData(io.papermc.paper.datacomponent.DataComponentTypes.DYED_COLOR) == null) throw new IllegalStateException(outfit.getKey() + " sans couleur");
+                summary.append(outfit.getKey().substring(7)).append(' ');
+            }
+            return "4 tenues portées au torse avec un bonus chiffré unique : " + summary.toString().trim();
+        });
+        check(lines, "réassort horaire", () -> {
+            CityLayout.ContainerSpot spot = spots.getFirst();
+            Block block = world.getBlockAt(spot.x(), spot.y(), spot.z());
+            if (!(block.getState(false) instanceof Container container)) throw new IllegalStateException("pas un conteneur");
+            long hour = plugin.settings().search().refillMs();
+            plugin.search().reset(block);
+            plugin.search().roll(block);
+            List<String> first = new ArrayList<>();
+            for (ItemStack stack : container.getInventory().getContents()) if (stack != null) first.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+            if (first.isEmpty()) throw new IllegalStateException("aucun lot initial");
+            int free = -1;
+            for (int slot = 0; slot < container.getInventory().getSize() && free < 0; slot++) if (container.getInventory().getItem(slot) == null) free = slot;
+            if (free < 0) throw new IllegalStateException("conteneur plein : dépôt impossible à tester");
+            container.getInventory().setItem(free, ItemStack.of(Material.DIAMOND, 2));
+            plugin.search().age(block, hour - 60_000L);
+            if (plugin.search().roll(block)) throw new IllegalStateException("réassort à 59 min");
+            List<String> at59 = new ArrayList<>();
+            for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) at59.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+            if (!at59.equals(first)) throw new IllegalStateException("lot modifié avant l'échéance");
+            plugin.search().age(block, hour + 1_000L);
+            if (!plugin.search().roll(block)) throw new IllegalStateException("pas de réassort à 60 min");
+            if (plugin.search().roll(block)) throw new IllegalStateException("réassort répété dans la même heure");
+            ItemStack kept = container.getInventory().getItem(free);
+            if (kept == null || kept.getType() != Material.DIAMOND || kept.getAmount() != 2) throw new IllegalStateException("dépôt écrasé par le réassort");
+            List<String> second = new ArrayList<>();
+            for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) second.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+            plugin.search().reset(block);
+            if (second.isEmpty()) throw new IllegalStateException("aucun nouveau lot");
+            return first.size() + " pile(s) à 59 min inchangées, " + second.size() + " nouvelle(s) à 60 min, dépôt conservé, un seul réassort par période";
+        });
         check(lines, "apparitions à l'extérieur", () -> {
             Location street=street(plugin,world);
             int x=street.getBlockX(),z=street.getBlockZ();
@@ -572,6 +623,7 @@ final class SelfTest {
             lines.add("OK  " + name + " : " + test.call());
         } catch (Exception | LinkageError e) {
             lines.add("ÉCHEC " + name + " : " + e);
+            org.bukkit.Bukkit.getLogger().log(java.util.logging.Level.WARNING, "[DuckCatApocalypse] Autotest : ÉCHEC " + name, e);
         }
     }
 }

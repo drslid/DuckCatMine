@@ -52,7 +52,7 @@ search:
   # Un coffre ou tonneau de fouille vidé se réapprovisionne après ce temps de scénario actif, et seulement
   # quand plus personne n'est dans les parages (le tronçon a été déchargé). Un conteneur qui contient encore
   # des objets n'est jamais rempli par-dessus. Les dépôts et la casse restent possibles.
-  refill-minutes: 30
+  refill-minutes: 60
 
 spawning:
   enabled: true
@@ -503,6 +503,7 @@ places:
     rolls-max: 9
     loot:
       - {item: apocalypse:cash, weight: 18, amount: 3}
+      - {item: apocalypse:arsenal_fragment, weight: 0.6}
       - {item: minecraft:bread, weight: 14, amount: 2}
       - {item: minecraft:apple, weight: 8, amount: 2}
       - {item: minecraft:baked_potato, weight: 8, amount: 2}
@@ -533,6 +534,8 @@ places:
     rolls-max: 9
     loot:
       - {item: apocalypse:cash, weight: 14, amount: 4}
+      - {item: apocalypse:outfit_scout, weight: 0.8}
+      - {item: apocalypse:arsenal_fragment, weight: 0.5}
       - {item: minecraft:bread, weight: 12, amount: 2}
       - {item: minecraft:cookie, weight: 6, amount: 4}
       - {item: minecraft:melon_slice, weight: 6, amount: 3}
@@ -557,6 +560,7 @@ places:
     rolls-max: 12
     loot:
       - {item: apocalypse:cash, weight: 14, amount: 5}
+      - {item: apocalypse:arsenal_fragment, weight: 0.4}
       - {item: minecraft:bread, weight: 14, amount: 3}
       - {item: minecraft:cooked_beef, weight: 6, amount: 2}
       - {item: minecraft:baked_potato, weight: 8, amount: 3}
@@ -582,6 +586,8 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 8, amount: 4}
+      - {item: apocalypse:outfit_rescuer, weight: 2}
+      - {item: apocalypse:arsenal_fragment, weight: 0.3}
       - {item: apocalypse:bandage, weight: 30, amount: 2}
       - {item: apocalypse:alcohol, weight: 22}
       - {item: apocalypse:syringe, weight: 14}
@@ -597,6 +603,8 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 6, amount: 5}
+      - {item: apocalypse:outfit_rescuer, weight: 4}
+      - {item: apocalypse:arsenal_fragment, weight: 0.4}
       - {item: apocalypse:bandage, weight: 25, amount: 2}
       - {item: apocalypse:alcohol, weight: 18}
       - {item: apocalypse:syringe, weight: 18}
@@ -611,6 +619,9 @@ places:
     rolls-max: 8
     loot:
       - {item: apocalypse:cash, weight: 10, amount: 8}
+      - {item: apocalypse:outfit_patrol, weight: 4}
+      - {item: apocalypse:outfit_rescuer, weight: 1.5}
+      - {item: apocalypse:arsenal_fragment, weight: 2}
       - {item: apocalypse:pistol, weight: 5}
       - {item: apocalypse:shotgun, weight: 3}
       - {item: apocalypse:smg, weight: 2}
@@ -645,6 +656,8 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 8, amount: 5}
+      - {item: apocalypse:outfit_handler, weight: 3}
+      - {item: apocalypse:arsenal_fragment, weight: 1.2}
       - {item: apocalypse:scrap, weight: 26, amount: 3}
       - {item: apocalypse:tape, weight: 16}
       - {item: apocalypse:spring, weight: 14}
@@ -667,6 +680,8 @@ places:
     rolls-max: 8
     loot:
       - {item: apocalypse:cash, weight: 8, amount: 6}
+      - {item: apocalypse:outfit_handler, weight: 4}
+      - {item: apocalypse:arsenal_fragment, weight: 1.5}
       - {item: apocalypse:scrap, weight: 20, amount: 4}
       - {item: minecraft:oak_planks, weight: 14, amount: 8}
       - {item: minecraft:stick, weight: 10, amount: 8}
@@ -689,6 +704,8 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 16, amount: 5}
+      - {item: apocalypse:outfit_handler, weight: 1.5}
+      - {item: apocalypse:arsenal_fragment, weight: 0.8}
       - {item: minecraft:bread, weight: 8, amount: 2}
       - {item: minecraft:cookie, weight: 6, amount: 4}
       - {item: minecraft:dried_kelp, weight: 6, amount: 4}
@@ -709,6 +726,8 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 6, amount: 3}
+      - {item: apocalypse:outfit_scout, weight: 3}
+      - {item: apocalypse:arsenal_fragment, weight: 0.5}
       - {item: minecraft:wheat, weight: 10, amount: 6}
       - {item: minecraft:bread, weight: 10, amount: 2}
       - {item: minecraft:carrot, weight: 8, amount: 4}
@@ -734,6 +753,7 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 6, amount: 8}
+      - {item: apocalypse:arsenal_fragment, weight: 0.4}
       - {item: apocalypse:rocket_launcher, weight: 1}
       - {item: apocalypse:serum, weight: 18}
       - {item: apocalypse:inhibitor, weight: 18}
@@ -750,6 +770,9 @@ places:
     rolls-max: 3
     loot:
       - {item: apocalypse:cash, weight: 8, amount: 10}
+      - {item: apocalypse:outfit_patrol, weight: 4}
+      - {item: apocalypse:outfit_scout, weight: 2}
+      - {item: apocalypse:arsenal_fragment, weight: 2.5}
       - {item: apocalypse:rocket_launcher, weight: 1}
       - {item: apocalypse:casings, weight: 18, amount: 6}
       - {item: apocalypse:propellant, weight: 14, amount: 2}
@@ -780,6 +803,8 @@ places:
     rolls-max: 11
     loot:
       - {item: apocalypse:cash, weight: 10, amount: 10}
+      - {item: apocalypse:outfit_patrol, weight: 3}
+      - {item: apocalypse:arsenal_fragment, weight: 1}
       - {item: apocalypse:pistol, weight: 8}
       - {item: apocalypse:shotgun, weight: 6}
       - {item: apocalypse:smg, weight: 5}
@@ -831,7 +856,6 @@ places:
       - {item: minecraft:diamond_chestplate, weight: 2}
       - {item: minecraft:diamond_helmet, weight: 2}
       - {item: minecraft:iron_leggings, weight: 4}
-      - {item: minecraft:golden_apple, weight: 4, amount: 2}
 
 clock:
   checkpoint-seconds: 5

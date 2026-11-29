@@ -77,13 +77,17 @@ public final class ItemRegistry {
     public static final String AUTO_TURRET = "auto_turret";
     public static final String LASER_TURRET = "laser_turret", LASER_TURRET_GOLD = "laser_turret_gold";
     public static final Set<String> TURRETS = Set.of(AUTO_TURRET, LASER_TURRET, LASER_TURRET_GOLD);
-    public static final String TREASURE_FRAGMENT = "treasure_fragment", TREASURE_MAP = "treasure_map";
+    public static final String TREASURE_FRAGMENT = "treasure_fragment", TREASURE_MAP = "treasure_map",
+            ARSENAL_FRAGMENT = "arsenal_fragment", ARSENAL_MAP = "arsenal_map";
     public static final String PIPE_BOMB = "pipe_bomb";
     public static final String MOLOTOV = "molotov";
     public static final String BOW = "bow";
     public static final String ARROW = "arrow";
     public static final String JERRYCAN = "jerrycan";
     public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
+    /** Worn on the chest: each gives one numbered bonus that exists only while it is worn. */
+    public static final String OUTFIT_PATROL = "outfit_patrol", OUTFIT_HANDLER = "outfit_handler", OUTFIT_SCOUT = "outfit_scout", OUTFIT_RESCUER = "outfit_rescuer";
+    public static final Set<String> OUTFITS = Set.of(OUTFIT_PATROL, OUTFIT_HANDLER, OUTFIT_SCOUT, OUTFIT_RESCUER);
     /** Items that become a tracked block when placed (station, defence or claim). */
     public static final Set<String> PLACEABLE = Set.of(WORKSHOP, MEDICAL_STATION, BARRICADE, BARRICADE_REINFORCED, SPIKE_TRAP, BEACON, AUTO_TURRET,
             LASER_TURRET, LASER_TURRET_GOLD);
@@ -198,6 +202,18 @@ public final class ItemRegistry {
         definitions.put("jetpack", new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, null, 1,
                 List.of("À porter sur le torse. En l'air, maintiens Saut : décollage.", "Brûle l'essence d'un jerrican de ton inventaire.",
                         "Très bruyant : tout le quartier l'entend.")));
+        definitions.put(ARSENAL_FRAGMENT, new Definition("Fragment de plan d'arsenal", NamedTextColor.AQUA, "minecraft:iron_nugget", 16,
+                List.of("Trois fragments de la même famille forment un plan d'arsenal.", "Clic droit pour les assembler : une cache d'armes et de munitions.")));
+        definitions.put(ARSENAL_MAP, new Definition("Plan d'arsenal", NamedTextColor.AQUA, "minecraft:spyglass", 1,
+                List.of("Tenu en main : direction et distance de la cache d'arsenal.", "Elle est pleine d'armes et de munitions.")));
+        definitions.put(OUTFIT_PATROL, new Definition("Tenue de patrouille", NamedTextColor.BLUE, Material.LEATHER_CHESTPLATE, null, 1,
+                List.of("Treillis de patrouille militaire.", "Porté : +4 points de vie maximum (2 cœurs).")));
+        definitions.put(OUTFIT_HANDLER, new Definition("Tenue de manutentionnaire", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, null, 1,
+                List.of("Gilet de chantier renforcé.", "Porté : +2 dégâts de mêlée (force).")));
+        definitions.put(OUTFIT_SCOUT, new Definition("Tenue d'éclaireur", NamedTextColor.DARK_GREEN, Material.LEATHER_CHESTPLATE, null, 1,
+                List.of("Veste légère de randonneur.", "Porté : +12 % de vitesse de marche et de sprint.")));
+        definitions.put(OUTFIT_RESCUER, new Definition("Tenue de sauveteur", NamedTextColor.RED, Material.LEATHER_CHESTPLATE, null, 1,
+                List.of("Combinaison de sauvetage.", "Porté : nage 60 % plus vite, 4 s de souffle en plus.")));
         definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, null, 64,
                 List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
@@ -289,6 +305,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.MAX_DAMAGE, 150);
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
+        if (OUTFITS.contains(id)) outfit(stack, id);
         if (JERRYCAN.equals(id)) setFuel(stack, 0);
         if (WATER.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
@@ -299,6 +316,29 @@ public final class ItemRegistry {
         stack.editPersistentDataContainer(data -> data.set(keys.item, PersistentDataType.STRING, id));
         stack.setAmount(Math.max(1, Math.min(amount, definition.maxStack())));
         return stack;
+    }
+
+    /** Colour and one numbered bonus, active only in the chest slot: nothing stacks, nothing survives taking the outfit off. */
+    private void outfit(ItemStack stack, String id) {
+        java.awt.Color rgb = switch (id) {
+            case OUTFIT_PATROL -> new java.awt.Color(40, 60, 100);
+            case OUTFIT_HANDLER -> new java.awt.Color(235, 120, 20);
+            case OUTFIT_SCOUT -> new java.awt.Color(85, 107, 47);
+            default -> new java.awt.Color(200, 50, 50);
+        };
+        stack.setData(DataComponentTypes.DYED_COLOR, io.papermc.paper.datacomponent.item.DyedItemColor.dyedItemColor(org.bukkit.Color.fromRGB(rgb.getRed(), rgb.getGreen(), rgb.getBlue())));
+        ItemAttributeModifiers.Builder bonus = ItemAttributeModifiers.itemAttributes();
+        org.bukkit.NamespacedKey key = org.bukkit.NamespacedKey.fromString("apocalypse:" + id);
+        switch (id) {
+            case OUTFIT_PATROL -> bonus.addModifier(Attribute.MAX_HEALTH, new AttributeModifier(key, 4, AttributeModifier.Operation.ADD_NUMBER), EquipmentSlotGroup.CHEST);
+            case OUTFIT_HANDLER -> bonus.addModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(key, 2, AttributeModifier.Operation.ADD_NUMBER), EquipmentSlotGroup.CHEST);
+            case OUTFIT_SCOUT -> bonus.addModifier(Attribute.MOVEMENT_SPEED, new AttributeModifier(key, 0.12, AttributeModifier.Operation.MULTIPLY_SCALAR_1), EquipmentSlotGroup.CHEST);
+            default -> {
+                bonus.addModifier(Attribute.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(key, 0.6, AttributeModifier.Operation.ADD_NUMBER), EquipmentSlotGroup.CHEST);
+                bonus.addModifier(Attribute.OXYGEN_BONUS, new AttributeModifier(org.bukkit.NamespacedKey.fromString("apocalypse:" + id + "_breath"), 4, AttributeModifier.Operation.ADD_NUMBER), EquipmentSlotGroup.CHEST);
+            }
+        }
+        stack.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, bonus.build());
     }
 
     /** Real attack values on an inert base: vanilla applies them, wears the weapon per hit and breaks it at the end. */

@@ -28,7 +28,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     public static final Set<String> RARE_ITEMS = Set.of("apocalypse:rocket_launcher","apocalypse:antidote", "apocalypse:serum", "apocalypse:inhibitor",
             "apocalypse:auto_turret", "apocalypse:shotgun", "apocalypse:smg", "apocalypse:syringe", "apocalypse:gun_parts", "apocalypse:pistol", "apocalypse:ammo", "apocalypse:casings",
             "apocalypse:propellant", "apocalypse:spring", "apocalypse:pipe_bomb", "apocalypse:rocket", "apocalypse:laser_turret",
-            "apocalypse:laser_turret_gold", "apocalypse:treasure_fragment", "apocalypse:treasure_map");
+            "apocalypse:laser_turret_gold", "apocalypse:treasure_fragment", "apocalypse:treasure_map", "apocalypse:arsenal_fragment", "apocalypse:arsenal_map",
+            "apocalypse:outfit_patrol", "apocalypse:outfit_handler", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer");
 
     /** Gameplay rules added after the core survival loop. {@code leaveSeconds}: countdown to leave outside the refuge. */
     public record Play(Spawn spawn, StartKit kit, Map<String, Recipe> recipes, Map<String, Weapon> weapons, Pistol pistol,
@@ -250,7 +251,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.integer("loot.contribution-window-seconds", 30, 5, 300) * 1000L,
                 read.decimal("loot.bonus-roll-chance", 0.12, 0, 1),
                 read.decimal("loot.medical-boost", 3, 0.25, 10));
-        Search search = new Search(read.integer("search.refill-minutes", 30, 1, 1440) * 60_000L);
+        Search search = new Search(read.integer("search.refill-minutes", 60, 1, 1440) * 60_000L);
         Spawning spawning = new Spawning(
                 read.bool("spawning.enabled", true),
                 read.integer("spawning.interval-seconds", 3, 1, 60),

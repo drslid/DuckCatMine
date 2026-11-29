@@ -122,14 +122,22 @@ public final class SurvivalUpgrade {
         }
         if (version < 10) {
             if (!config.isSet("economy")) copy(config, defaults, "economy");
+            if (config.getInt("search.refill-minutes", 30) == 30) config.set("search.refill-minutes", 60);
             for (String place : List.of("house", "shop", "supermarket", "pharmacy", "hospital", "police", "garage", "warehouse", "gas_station",
                     "farm", "lab", "military", "armory", "airdrop")) {
                 String path = "places." + place + ".loot";
                 if (!config.isList(path) || !defaults.isList(path)) continue;
                 List<Map<?, ?>> loot = new ArrayList<>(config.getMapList(path));
-                if (loot.stream().anyMatch(old -> "apocalypse:cash".equals(old.get("item")))) continue;
-                for (Map<?, ?> entry : defaults.getMapList(path)) if ("apocalypse:cash".equals(entry.get("item"))) loot.add(entry);
+                for (String item : List.of("apocalypse:cash", "apocalypse:arsenal_fragment", "apocalypse:outfit_patrol", "apocalypse:outfit_handler", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer")) {
+                    if (loot.stream().anyMatch(old -> item.equals(old.get("item")))) continue;
+                    for (Map<?, ?> entry : defaults.getMapList(path)) if (item.equals(entry.get("item"))) loot.add(entry);
+                }
                 config.set(path, loot);
+            }
+            if (config.isList("places.cache.loot")) {
+                List<Map<?, ?>> cache = new ArrayList<>(config.getMapList("places.cache.loot"));
+                cache.removeIf(entry -> "minecraft:golden_apple".equals(entry.get("item")));
+                config.set("places.cache.loot", cache);
             }
         }
         config.set("survival-content-version", 10);

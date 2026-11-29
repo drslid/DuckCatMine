@@ -39,9 +39,20 @@ import org.duckcatmine.apocalypse.scenario.city.Sector;
 public final class TreasureService implements Listener {
     public static final int FRAGMENTS = 3;
     public static final double GOLD_CHANCE = 0.15;
+    /** Cash that every treasure cache always holds. */
+    public static final int TREASURE_CASH = 60;
+
+    /** A family of fragments, its map and the cache it leads to: treasure (gold) or arsenal (blue, weapons and ammunition). */
+    private record Family(String fragment, String map, String name, Material mark, NamedTextColor color) {
+    }
+
+    private static final List<Family> FAMILIES = List.of(
+            new Family(ItemRegistry.TREASURE_FRAGMENT, ItemRegistry.TREASURE_MAP, "Cache au trésor", Material.RED_CONCRETE, NamedTextColor.GOLD),
+            new Family(ItemRegistry.ARSENAL_FRAGMENT, ItemRegistry.ARSENAL_MAP, "Cache d'arsenal", Material.BLUE_CONCRETE, NamedTextColor.AQUA));
+    private static final List<String> RARE_GEAR = List.of("apocalypse:jetpack", "minecraft:diamond_chestplate", "minecraft:diamond_helmet");
     private final DuckCatApocalypse plugin;
     private final Random random = new Random();
-    private final NamespacedKey mapId, mapX, mapZ;
+    private final NamespacedKey mapId, mapX, mapZ, cacheId;
     private final java.util.Set<String> placed = new java.util.HashSet<>();
 
     public TreasureService(DuckCatApocalypse plugin) {
@@ -49,18 +60,31 @@ public final class TreasureService implements Listener {
         mapId = new NamespacedKey(plugin, "treasure_id");
         mapX = new NamespacedKey(plugin, "treasure_x");
         mapZ = new NamespacedKey(plugin, "treasure_z");
+        cacheId = new NamespacedKey(plugin, "cache_id");
+    }
+
+    private Family familyOfFragment(ItemStack item) {
+        for (Family family : FAMILIES) if (plugin.items().is(item, family.fragment())) return family;
+        return null;
+    }
+
+    private Family familyOfMap(ItemStack item) {
+        for (Family family : FAMILIES) if (plugin.items().is(item, family.map())) return family;
+        return null;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onAssemble(PlayerInteractEvent event) {
         if (event.getHand() != EquipmentSlot.HAND || (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK)) return;
         Player player = event.getPlayer();
-        if (!plugin.items().is(event.getItem(), ItemRegistry.TREASURE_FRAGMENT) || !plugin.sessions().isSurvivor(player)) return;
+        Family family = familyOfFragment(event.getItem());
+        if (family == null || !plugin.sessions().isSurvivor(player)) return;
         event.setCancelled(true);
         int have = 0;
-        for (ItemStack item : player.getInventory().getStorageContents()) if (plugin.items().is(item, ItemRegistry.TREASURE_FRAGMENT)) have += item.getAmount();
+        for (ItemStack item : player.getInventory().getStorageContents()) if (plugin.items().is(item, family.fragment())) have += item.getAmount();
         if (have < FRAGMENTS) {
-            Text.info(player, "Fragments : " + have + " / " + FRAGMENTS + ". Il en faut trois pour reconstituer la carte.");
+            Text.info(player, "Fragments de " + (family.map().equals(ItemRegistry.ARSENAL_MAP) ? "plan d'arsenal" : "carte au trésor") + " : " + have + " / " + FRAGMENTS
+                    + ". Il en faut trois de la même famille pour reconstituer la carte.");
             return;
         }
         World world = player.getWorld();
@@ -68,12 +92,12 @@ public final class TreasureService implements Listener {
         if (spot == null) { Text.warn(player, "Les fragments ne correspondent à rien… réessaie plus tard."); return; }
         int left = FRAGMENTS;
         for (ItemStack item : player.getInventory().getStorageContents()) {
-            if (left == 0 || !plugin.items().is(item, ItemRegistry.TREASURE_FRAGMENT)) continue;
+            if (left == 0 || !plugin.items().is(item, family.fragment())) continue;
             int used = Math.min(left, item.getAmount());
             item.setAmount(item.getAmount() - used);
             left -= used;
         }
-        ItemStack map = plugin.items().create(ItemRegistry.TREASURE_MAP, 1);
+        ItemStack map = plugin.items().create(family.map(), 1);
         String id = UUID.randomUUID().toString();
         map.editPersistentDataContainer(data -> {
             data.set(mapId, PersistentDataType.STRING, id);
@@ -82,8 +106,9 @@ public final class TreasureService implements Listener {
         });
         player.getInventory().addItem(map).values().forEach(rest -> world.dropItemNaturally(player.getLocation(), rest));
         player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.8f);
-        Text.good(player, "Carte au trésor reconstituée ! Tiens-la en main pour suivre la piste.");
-        plugin.events().add("treasure", player.getName() + " a reconstitué une carte au trésor");
+        Text.good(player, family.map().equals(ItemRegistry.ARSENAL_MAP) ? "Plan d'arsenal reconstitué ! Tiens-le en main : la cache est pleine d'armes et de munitions."
+                : "Carte au trésor reconstituée ! Tiens-la en main pour suivre la piste.");
+        plugin.events().add("treasure", player.getName() + " a reconstitué " + (family.map().equals(ItemRegistry.ARSENAL_MAP) ? "un plan d'arsenal" : "une carte au trésor"));
     }
 
     /** A countryside place 300 to 1000 blocks from the refuge, inside the border. */
@@ -105,19 +130,20 @@ public final class TreasureService implements Listener {
         if (world == null || !plugin.scenario().isEnabled()) return;
         for (Player player : world.getPlayers()) {
             ItemStack map = player.getInventory().getItemInMainHand();
-            if (!plugin.items().is(map, ItemRegistry.TREASURE_MAP) || !plugin.sessions().isSurvivor(player)) continue;
+            Family family = familyOfMap(map);
+            if (family == null || !plugin.sessions().isSurvivor(player)) continue;
             var data = map.getPersistentDataContainer();
             Integer x = data.get(mapX, PersistentDataType.INTEGER), z = data.get(mapZ, PersistentDataType.INTEGER);
             String id = data.get(mapId, PersistentDataType.STRING);
             if (x == null || z == null || id == null) continue;
             double dx = x + 0.5 - player.getX(), dz = z + 0.5 - player.getZ(), distance = Math.hypot(dx, dz);
-            player.sendActionBar(Component.text(distance < 6 ? "La cache est ici !" : "Carte au trésor · " + Math.round(distance) + " m "
-                    + SupplyDropService.direction(dx, dz), NamedTextColor.GOLD));
-            if (distance < 48 && world.isChunkLoaded(x >> 4, z >> 4)) place(world, x, z, id);
+            player.sendActionBar(Component.text(distance < 6 ? "La cache est ici !" : (family.map().equals(ItemRegistry.ARSENAL_MAP) ? "Plan d'arsenal · " : "Carte au trésor · ")
+                    + Math.round(distance) + " m " + SupplyDropService.direction(dx, dz), family.color()));
+            if (distance < 48 && world.isChunkLoaded(x >> 4, z >> 4)) place(world, x, z, id, family);
         }
     }
 
-    private void place(World world, int x, int z, String id) {
+    private void place(World world, int x, int z, String id, Family family) {
         String key = "treasure:" + id;
         if (!placed.add(id)) return;
         try {
@@ -131,39 +157,70 @@ public final class TreasureService implements Listener {
         for (int[] d : new int[][] {{1, 1}, {-1, -1}, {1, -1}, {-1, 1}, {0, 0}})
             if (d[0] != 0 || d[1] != 0) {
                 Block mark = top.getRelative(d[0], 0, d[1]);
-                if (mark.getType().isSolid()) mark.setType(Material.RED_CONCRETE);
+                if (mark.getType().isSolid()) mark.setType(family.mark());
             }
         if (chestBlock.getState() instanceof Chest chest) {
-            chest.customName(Component.text("Cache au trésor", NamedTextColor.GOLD));
+            chest.customName(Component.text(family.name(), family.color()));
+            chest.getPersistentDataContainer().set(cacheId, PersistentDataType.STRING, id);
             chest.update(true, false);
-            fill(((Chest) chestBlock.getState()).getBlockInventory());
+            if (family.map().equals(ItemRegistry.ARSENAL_MAP)) fillArsenal(((Chest) chestBlock.getState()).getBlockInventory());
+            else fill(((Chest) chestBlock.getState()).getBlockInventory());
         }
         plugin.database().submit(c -> { Store.putMeta(c, key, chestBlock.getX() + "," + chestBlock.getY() + "," + chestBlock.getZ()); return null; });
         world.playSound(chestBlock.getLocation(), Sound.BLOCK_CHEST_LOCKED, 1f, 0.6f);
     }
 
+    /** Treasure: a laser turret, a guaranteed purse, one more rare piece of gear and strong loot, never any food. */
     private void fill(Inventory inventory) {
         List<Integer> free = new ArrayList<>();
         for (int slot = 0; slot < inventory.getSize(); slot++) free.add(slot);
         inventory.setItem(free.remove(random.nextInt(free.size())),
                 plugin.items().create(random.nextDouble() < GOLD_CHANCE ? ItemRegistry.LASER_TURRET_GOLD : ItemRegistry.LASER_TURRET, 1));
-        var place = plugin.settings().place("cache");
+        for (int left = TREASURE_CASH; left > 0; left -= 64)
+            inventory.setItem(free.remove(random.nextInt(free.size())), plugin.items().create(ItemRegistry.CASH, Math.min(64, left)));
+        ItemStack gear = plugin.items().resolve(RARE_GEAR.get(random.nextInt(RARE_GEAR.size())), 1);
+        if (gear != null) inventory.setItem(free.remove(random.nextInt(free.size())), gear);
+        drawLoot(inventory, free, plugin.settings().place("cache"));
+    }
+
+    /** Arsenal: weapons and ammunition, at least one gun and two boxes of cartridges. */
+    private void fillArsenal(Inventory inventory) {
+        List<Integer> free = new ArrayList<>();
+        for (int slot = 0; slot < inventory.getSize(); slot++) free.add(slot);
+        String[] guns = {ItemRegistry.PISTOL, ItemRegistry.SHOTGUN, ItemRegistry.SMG};
+        inventory.setItem(free.remove(random.nextInt(free.size())), plugin.items().create(guns[random.nextInt(guns.length)], 1));
+        for (int n = 0; n < 2; n++) inventory.setItem(free.remove(random.nextInt(free.size())), plugin.items().create(ItemRegistry.AMMO, 48));
+        drawLoot(inventory, free, plugin.settings().place("armory"));
+    }
+
+    private void drawLoot(Inventory inventory, List<Integer> free, org.duckcatmine.apocalypse.config.ApocalypseConfig.Place place) {
         if (place == null) return;
         int rolls = place.rollsMin() + random.nextInt(place.rollsMax() - place.rollsMin() + 1);
         for (int n = 0; n < rolls && !free.isEmpty(); n++) {
-            LootTable.Entry entry = place.loot().pick(random.nextDouble());
-            ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
-            if (stack != null) inventory.setItem(free.remove(random.nextInt(free.size())), stack);
+            ItemStack stack = null;
+            for (int attempt = 0; attempt < 12 && (stack == null || isFood(stack)); attempt++) {
+                LootTable.Entry entry = place.loot().pick(random.nextDouble());
+                stack = plugin.items().loot(entry.item(), entry.amount());
+            }
+            if (stack != null && !isFood(stack)) inventory.setItem(free.remove(random.nextInt(free.size())), stack);
         }
+    }
+
+    /** Food and drink, golden apples included, stay out of exceptional caches. */
+    private boolean isFood(ItemStack stack) {
+        String id = plugin.items().idOf(stack);
+        return stack.getType().isEdible() || ItemRegistry.RATION.equals(id) || ItemRegistry.WATER.equals(id);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
         if (!(event.getInventory().getHolder(false) instanceof Chest chest) || !(event.getPlayer() instanceof Player player)) return;
         ItemStack map = player.getInventory().getItemInMainHand();
-        if (!plugin.items().is(map, ItemRegistry.TREASURE_MAP)) return;
+        if (familyOfMap(map) == null) return;
         Integer x = map.getPersistentDataContainer().get(mapX, PersistentDataType.INTEGER), z = map.getPersistentDataContainer().get(mapZ, PersistentDataType.INTEGER);
-        if (x == null || z == null || Math.abs(chest.getX() - x) > 2 || Math.abs(chest.getZ() - z) > 2) return;
+        String wanted = map.getPersistentDataContainer().get(mapId, PersistentDataType.STRING), marked = chest.getPersistentDataContainer().get(cacheId, PersistentDataType.STRING);
+        // A neighbouring chest never validates a map: the chest must carry the map's own cache mark.
+        if (x == null || z == null || marked != null ? !java.util.Objects.equals(wanted, marked) : Math.abs(chest.getX() - x) > 2 || Math.abs(chest.getZ() - z) > 2) return;
         player.getInventory().setItemInMainHand(null);
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.2f);
         Text.good(player, "Cache trouvée ! La carte est accomplie.");

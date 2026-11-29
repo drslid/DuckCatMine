@@ -4,6 +4,13 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
+## Réassort, arsenal, trésors et tenues — alpha.22
+
+- **Réassort toutes les 60 minutes** (réglage `search.refill-minutes`, migré de 30 à 60) : le butin généré d'un coffre ou tonneau de fouille est renouvelé à l'échéance, même dans un secteur occupé, au premier accès (deux joueurs voient le même nouveau lot). Les piles du lot précédent que personne n'a touchées sont remplacées par un lot différent quand la table le permet ; ce qu'un joueur a déposé ou déplacé garde sa place et le nouveau butin n'occupe que les cases libres. Un coffre vidé et transformé en stockage n'est pas réassorti.
+- **Fragments et plan d'arsenal** : une nouvelle famille de fragments (« Fragment de plan d'arsenal », trouvés surtout dans les postes de police, casernes, entrepôts et garages) ; trois de la même famille s'assemblent (clic droit) en un « Plan d'arsenal » qui guide vers une cache marquée de béton bleu, riche en armes et en munitions (au moins une arme et deux boîtes de cartouches). Mélanger des fragments de trésor et d'arsenal ne valide aucune recette.
+- **Cartes au trésor** : la cache contient toujours une tourelle laser, **60 $**, une pièce d'équipement rare (jetpack ou armure de diamant) et de bons objets, **jamais de nourriture ni de boisson** (pomme dorée retirée). Seul le coffre portant la marque de la carte la valide : un coffre voisin ne compte pas.
+- **Tenues** (au torse, bonus chiffré tant qu'elles sont portées, sans cumul) : patrouille +4 PV max, manutentionnaire +2 dégâts de mêlée, éclaireur +12 % de vitesse de marche et de sprint, sauveteur nage +60 % et +4 s de souffle. Trouvables à l'hôpital, au commissariat, en entrepôt, dans les garages, fermes et casernes.
+
 ## Économie de survie — alpha.21
 
 - **Billets** : l'argent est un objet physique (« Billet », pile de 64). On en trouve en fouillant (maisons, commerces, stations, postes de police, armureries, largages...), en prime de sauvetage (+25 $ la première fois qu'un survivant te rejoint) et il reste dans le sac de mort. Trajet de référence simulé par les tests : quatre maisons rapportent en moyenne plus de 20 $, de quoi payer une ration (6 $) **ou** les litres du retour en voiture (environ 10 $) dans plus de 9 sorties sur 10.

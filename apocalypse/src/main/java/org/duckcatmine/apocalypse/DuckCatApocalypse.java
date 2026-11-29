@@ -111,6 +111,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.survival.HandLight handLight;
     private org.duckcatmine.apocalypse.fauna.DogService dogs;
     private org.duckcatmine.apocalypse.economy.FixtureService fixtures;
+    private org.duckcatmine.apocalypse.survival.AmbienceService ambience;
     private final EventLog events = new EventLog();
     private SettingsService tuning;
     private ProtectionService protection;
@@ -200,6 +201,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             handLight = new org.duckcatmine.apocalypse.survival.HandLight(this);
             dogs = new org.duckcatmine.apocalypse.fauna.DogService(this);
             fixtures = new org.duckcatmine.apocalypse.economy.FixtureService(this);
+            ambience = new org.duckcatmine.apocalypse.survival.AmbienceService(this);
             var jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
             scenario.load();
@@ -361,6 +363,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
                 sites.tick();
                 fauna.tick();
                 dogs.tick();
+                ambience.tick();
                 bags.tick();
                 protection.tick();
                 safePositions.sampleAll();

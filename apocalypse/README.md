@@ -8,6 +8,7 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 - **Cuisinier** : nouveau métier de survivant à secourir (comme l'ingénieur ou le scientifique). Une fois recruté, dépose dans son sac **2 pains et 2 pommes de terre cuites** ; son menu propose la recette « Ration » (4 rations en 45 s), à récupérer une seule fois dans son sac. Son infecté garde l'allure d'un fermier.
 - **Soutes persistantes** : accroupi, clic droit **à mains nues** sur un véhicule à l'arrêt pour ouvrir sa soute (voiture 9 places, 4x4 18 places, camionnette 27 places ; pas de soute pour la moto). Le contenu est enregistré avec le véhicule et survit aux redémarrages. Le camion de fret n'existe pas encore.
+- **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
 - **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
 
 ## Réassort, arsenal, trésors et tenues — alpha.22

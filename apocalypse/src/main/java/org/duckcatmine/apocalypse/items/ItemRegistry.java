@@ -199,10 +199,10 @@ public final class ItemRegistry {
         definitions.put(TIMER, new Definition("Minuteur de cuisine", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:compass", 4,
                 List.of("À lancer (clic droit) : tic-tac discret, puis sonnerie.", "Accroupi + clic droit : régler le délai.",
                         "Attire les infectés proches ; se ramasse ensuite.")));
-        definitions.put("jetpack", new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, null, 1,
+        definitions.put("jetpack", new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, "minecraft:elytra", 1,
                 List.of("À porter sur le torse. En l'air, maintiens Saut : décollage.", "Brûle l'essence d'un jerrican de ton inventaire.",
                         "Très bruyant : tout le quartier l'entend.")));
-        definitions.put(ARSENAL_FRAGMENT, new Definition("Fragment de plan d'arsenal", NamedTextColor.AQUA, "minecraft:iron_nugget", 16,
+        definitions.put(ARSENAL_FRAGMENT, new Definition("Fragment de plan d'arsenal", NamedTextColor.AQUA, "minecraft:blue_dye", 16,
                 List.of("Trois fragments de la même famille forment un plan d'arsenal.", "Clic droit pour les assembler : une cache d'armes et de munitions.")));
         definitions.put(ARSENAL_MAP, new Definition("Plan d'arsenal", NamedTextColor.AQUA, "minecraft:spyglass", 1,
                 List.of("Tenu en main : direction et distance de la cache d'arsenal.", "Elle est pleine d'armes et de munitions.")));
@@ -214,7 +214,7 @@ public final class ItemRegistry {
                 List.of("Veste légère de randonneur.", "Porté : +12 % de vitesse de marche et de sprint.")));
         definitions.put(OUTFIT_RESCUER, new Definition("Tenue de sauveteur", NamedTextColor.RED, Material.LEATHER_CHESTPLATE, null, 1,
                 List.of("Combinaison de sauvetage.", "Porté : nage 60 % plus vite, 4 s de souffle en plus.")));
-        definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, null, 64,
+        definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, "minecraft:emerald", 64,
                 List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
                 List.of("Une portion scellée sortie d'un distributeur.")));

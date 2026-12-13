@@ -55,6 +55,8 @@ public final class SettingsService {
                     "Montée de la menace par heure de jeu", "Infectés", c -> c.play().threat().perHour()),
             new Setting("search-seconds", "perception.investigate-seconds", Kind.DECIMAL, 2, 120,
                     "Abandon après perte de vue et silence (s)", "Discrétion", c -> c.play().perception().investigateSeconds()),
+            new Setting("pack-radius", "perception.pack-radius", Kind.DECIMAL, 0, 128,
+                    "Hurleurs et alarmes · rayon de coordination (blocs, 0 = désactivé)", "Discrétion", c -> c.play().perception().packRadius()),
             new Setting("walk-noise", "noise.walk", Kind.DECIMAL, 0, 64,
                     "Marche : portée du bruit (blocs)", "Discrétion", c -> c.play().noise().walk()),
             new Setting("sprint-noise", "noise.sprint", Kind.DECIMAL, 0, 64,

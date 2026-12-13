@@ -235,6 +235,7 @@ public final class NemesisService implements Listener, AutoCloseable {
                 if (!block.equals(mob.getLocation().getBlock()) && plugin.siege().smash(block)) broke = true;
             }
         if (broke) {
+            plugin.horrorModels().play(mob, HorrorRig.Action.SMASH);
             mob.swingMainHand();
             mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 2f, 0.5f);
             lastMovedAt = plugin.clock().now();
@@ -242,6 +243,7 @@ public final class NemesisService implements Listener, AutoCloseable {
     }
 
     private void roar(Mob mob, Player target, long now) {
+        plugin.horrorModels().play(mob, HorrorRig.Action.ROAR);
         var archetype = plugin.settings().archetype(NEMESIS);
         double radius = archetype == null ? 96 : archetype.ability("roar-radius", 96);
         nextRoar = now + (long) ((archetype == null ? 25 : archetype.ability("roar-cooldown-seconds", 25)) * 1000);
@@ -344,6 +346,10 @@ public final class NemesisService implements Listener, AutoCloseable {
 
     public boolean isBoss(Entity entity) {
         return entity != null && entity.getUniqueId().equals(boss);
+    }
+
+    boolean hunting(Mob mob) {
+        return isBoss(mob) && aloneSince == 0;
     }
 
     @Override

@@ -37,6 +37,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
 
 /**
  * Registry and behaviours of the scenario's infected. Vanilla zombie behaviours that would break the rules are switched
@@ -56,7 +57,9 @@ public final class MobService {
         long phaseUntil;
         long cooldownUntil;
         boolean interrupted;
-        final org.duckcatmine.apocalypse.perception.HuntMemory<Location> hunt = new org.duckcatmine.apocalypse.perception.HuntMemory<>();
+        final HuntMemory<Location> hunt = new HuntMemory<>();
+        UUID seenPlayer;
+        long nextCall;
         boolean navigatingSearch;
         long nextPath;
         Location lastPosition;
@@ -336,7 +339,7 @@ public final class MobService {
     public void send(Entity entity, Location goal, long durationMs) {
         Tracked state = tracked.get(entity.getUniqueId());
         if (state == null) return;
-        state.hunt.hear(goal.clone(), plugin.clock().now(), Math.min(durationMs, searchMs()), true);
+        state.hunt.investigate(goal.clone(), plugin.clock().now(), Math.min(durationMs, searchMs()), false);
         state.nextPath = 0;
     }
 
@@ -344,17 +347,51 @@ public final class MobService {
 
     /** A sound supplies its position, never the hidden survivor's current position. */
     public void hear(Location at, double radius, boolean refreshActive) {
-        long now = plugin.clock().now();
-        double squared = radius * radius;
+        signal(at, radius, refreshActive, null);
+    }
+
+    /** The pack follows the device, never its owner. Other creatures still hear the original sound. */
+    public void alarm(Location at, double audibleRadius) {
+        signal(at, audibleRadius, true, at);
+    }
+
+    /** One pass over loaded infected. The hearing radius and the rally point need not coincide. */
+    private void signal(Location at, double radius, boolean refreshActive, Location rally) {
+        if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
+        double pack = plugin.settings().play().perception().packRadius();
+        if (radius <= 0 && (rally == null || pack <= 0)) return;
+        if (rally != null && plugin.scenario().inRefuge(rally)) return;
+        long now = plugin.clock().now(), duration = searchMs();
         for (Map.Entry<UUID, Tracked> entry : tracked.entrySet()) {
-            if (!(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.getWorld().equals(at.getWorld())) continue;
-            if (mob.getLocation().distanceSquared(at) > squared) continue;
+            Tracked state = entry.getValue();
+            if (NemesisService.NEMESIS.equals(state.archetype)) continue;
+            boolean coordinated = rally != null && pack > 0 && (ApocalypseConfig.WALKER.equals(state.archetype) || "runner".equals(state.archetype));
+            double reach = coordinated ? pack : radius;
+            if (reach <= 0 || !(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()
+                    || !mob.getWorld().equals(at.getWorld())) continue;
+            Location here = mob.getLocation();
+            if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.scenario().inRefuge(here)) continue;
             Player target = target(mob);
             if (target != null && mob.hasLineOfSight(target)) continue;
-            Tracked state = entry.getValue();
-            state.hunt.hear(at.clone(), now, searchMs(), refreshActive);
-            // Bursts of footsteps do not force a fresh, expensive path on every emission.
+            if (rally != null) {
+                state.hunt.investigate(rally.clone(), now, duration, true);
+            } else if (!state.hunt.hear(at.clone(), now, duration, refreshActive)) {
+                continue;
+            }
+            // Turn the native field of view too, even without the pack. Movement controls yaw in motion.
+            if (mob.getVelocity().setY(0).lengthSquared() < .0001) {
+                Location goal = state.hunt.goal(now);
+                float yaw = HorrorRig.motionYaw(goal.getX() - here.getX(), goal.getZ() - here.getZ(), here.getYaw());
+                mob.setRotation(yaw, here.getPitch());
+                mob.setBodyYaw(yaw);
+            }
+            // Repeated bells and footsteps never bypass the pathfinder's one-second budget.
         }
+    }
+
+    public HuntMemory.State huntState(Entity entity, long now) {
+        Tracked state = tracked.get(entity.getUniqueId());
+        return state == null ? HuntMemory.State.PATROL : state.hunt.state(now);
     }
 
     /** How many infected are onto a survivor: seeing it counts fully, investigating a noise nearby counts partly. */
@@ -404,10 +441,10 @@ public final class MobService {
         Player target = target(mob);
         if (target != null && plugin.sessions().isSurvivor(target) && !plugin.scenario().inRefuge(target.getLocation())
                 && !plugin.protection().isProtected(target) && mob.hasLineOfSight(target)) {
-            state.hunt.see(target.getLocation(), now, searchMs());
-            state.navigatingSearch = false;
+            sighting(mob, state, target.getUniqueId(), target.getLocation(), now);
             return;
         }
+        state.seenPlayer = null;
         // Vanilla must not keep following the live coordinates of an unseen player through a wall.
         if (mob.getTarget() instanceof Player) {
             mob.setTarget(null);
@@ -420,8 +457,12 @@ public final class MobService {
             return;
         }
         state.navigatingSearch = true;
-        if (here.distanceSquared(goal) < 4 || now < state.nextPath || !goal.getWorld().isChunkLoaded(goal.getBlockX() >> 4, goal.getBlockZ() >> 4)) return;
         if (mob.getTarget() != null) mob.setTarget(null);
+        if (here.distanceSquared(goal) < 4) {
+            if (mob.getPathfinder().hasPath()) mob.getPathfinder().stopPathfinding();
+            return;
+        }
+        if (now < state.nextPath || !goal.getWorld().isChunkLoaded(goal.getBlockX() >> 4, goal.getBlockZ() >> 4)) return;
         state.nextPath = now + 1000;
         // The native pathfinder has a bounded search range. Advance towards the remembered point in short steps.
         Location waypoint=goal;
@@ -430,6 +471,78 @@ public final class MobService {
             if(!mob.getWorld().isChunkLoaded(waypoint.getBlockX()>>4,waypoint.getBlockZ()>>4))return;
         }
         mob.getPathfinder().moveTo(waypoint, "pursuer".equals(state.archetype) ? 1.15 : 1.0);
+    }
+
+    /** A new sighting shares one snapshot. Neither continued vision nor an echo rebroadcasts it. */
+    private void sighting(Mob mob, Tracked state, UUID player, Location at, long now) {
+        state.hunt.see(at.clone(), now, searchMs());
+        state.navigatingSearch = false;
+        if ("howler".equals(state.archetype) && !player.equals(state.seenPlayer) && now >= state.nextCall) {
+            signal(mob.getLocation(), 0, false, state.hunt.goal(now));
+            state.nextCall = now + 2_000;
+            state.seenPlayer = player;
+        }
+    }
+
+    /** Paper trial with a simulated visual contact. No player or hidden entity is used as a pathfinding target. */
+    public String verifyPack(Location origin, Mob walker, Mob runner) {
+        double before = plugin.settings().play().perception().packRadius();
+        List<Mob> fixtures = new ArrayList<>(List.of(walker, runner));
+        try {
+            if (!plugin.tuning().set("pack-radius", "6", "autotest").isEmpty())
+                throw new IllegalStateException("Rayon de meute refusé");
+            adopt(walker, "walker");
+            adopt(runner, "runner");
+            Mob howler = spawn("howler", Appearance.CITIZEN, origin);
+            fixtures.add(howler);
+            Mob distant = spawnWalker(origin.clone().add(7, 0, 0));
+            fixtures.add(distant);
+            Mob breaker = spawn("breaker", Appearance.CITIZEN, origin.clone().add(2, 0, 0));
+            fixtures.add(breaker);
+            Location seen = origin.clone().add(0, 0, 8);
+            long now = plugin.clock().now();
+            UUID player = UUID.randomUUID();
+            var leader = tracked.get(howler.getUniqueId());
+            sighting(howler, leader, player, seen, now);
+            sighting(howler, leader, player, seen.clone().add(4, 0, 0), now + 250);
+            for (Mob member : List.of(walker, runner)) {
+                var state = tracked.get(member.getUniqueId());
+                if (!seen.equals(searchGoal(member)) || state.hunt.confirmed(now) || member.getTarget() != null)
+                    throw new IllegalStateException("Piste de meute incorrecte");
+                perceive(member, state, plugin.settings().archetype(state.archetype), now);
+                if (!member.getPathfinder().hasPath())
+                    throw new IllegalStateException("Trajet de meute absent pour " + state.archetype + ", au sol=" + member.isOnGround());
+            }
+            if (searchGoal(distant) != null || searchGoal(breaker) != null)
+                throw new IllegalStateException("Alerte hors rayon ou mauvais archétype");
+            UUID second = UUID.randomUUID();
+            Location updated = seen.clone().add(3, 0, 0);
+            sighting(howler, leader, second, updated, now + 500);
+            if (!seen.equals(searchGoal(walker))) throw new IllegalStateException("Appels trop rapprochés");
+            sighting(howler, leader, second, updated, now + 2_000);
+            if (!updated.equals(searchGoal(walker))) throw new IllegalStateException("Nouvelle cible non signalée");
+            var other = tracked.get(breaker.getUniqueId()).hunt;
+            other.see(seen, now, searchMs());
+            plugin.alarms().verifyBell(origin);
+            if (!origin.equals(searchGoal(walker)) || !origin.equals(searchGoal(runner))
+                    || !origin.equals(searchGoal(breaker)) || other.confirmed(now) || searchGoal(distant) != null)
+                throw new IllegalStateException("Portées de l'alarme incorrectes");
+            if (!plugin.tuning().set("pack-radius", "0", "autotest").isEmpty())
+                throw new IllegalStateException("Arrêt de la coordination refusé");
+            sighting(howler, leader, UUID.randomUUID(), seen, now + 4_000);
+            if (!origin.equals(searchGoal(walker))) throw new IllegalStateException("Meute encore active");
+            plugin.alarms().verifyBell(origin);
+            if (!origin.equals(searchGoal(distant))) throw new IllegalStateException("Audition ordinaire désactivée");
+            return "Meute : piste fixe, trajets de l’errant et du sprinteur, alarme, portée et désactivation vérifiées.";
+        } finally {
+            for (Mob mob : fixtures) {
+                if (mob == null) continue;
+                forget(mob.getUniqueId());
+                mob.remove();
+            }
+            if (!plugin.tuning().set("pack-radius", Double.toString(before), "autotest").isEmpty())
+                throw new IllegalStateException("Rayon de meute non restauré");
+        }
     }
 
     /** Last time this infected actually moved (siege uses it to tell a blocked infected from an idle one). */

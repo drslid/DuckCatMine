@@ -42,16 +42,25 @@ public final class NoiseService implements Listener {
 
     /** A noise of the given reach at a place; {@code source} (optional) stays easy to spot for a few seconds. */
     public void emit(Location at, double radius, Player source) {
-        if (radius <= 0 || at.getWorld() == null || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
+        emit(at, radius, source, false);
+    }
+
+    public void alarm(Location at, double audibleRadius) {
+        emit(at, audibleRadius, null, true);
+    }
+
+    private void emit(Location at, double radius, Player source, boolean alarm) {
+        if (radius <= 0 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
         if (source != null) noisyUntil.put(source.getUniqueId(), plugin.clock().now() + 3000);
-        plugin.mobs().hear(at, radius, true);
+        if (alarm) plugin.mobs().alarm(at, radius);
+        else plugin.mobs().hear(at, radius, true);
         if (radius >= plugin.settings().play().noise().gunshot() * 0.9) plugin.threat().loudNoise();
     }
 
     /** Infected sounds attract idle neighbours without extending their existing search forever. */
     public void emitInfected(Location at, double radius) {
-        if (radius <= 0 || at.getWorld() == null || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
+        if (radius <= 0 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
         plugin.mobs().hear(at, radius, false);
     }

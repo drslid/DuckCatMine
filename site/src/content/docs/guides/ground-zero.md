@@ -14,6 +14,12 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
 3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
 
+## Semer la meute
+
+Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille, ils avancent le dos courbé. Si l’un d’eux se tourne et tremble, il vient d’entendre un bruit. Accroupissez-vous et changez de rue à couvert.
+
+Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
+
 ## Passer sous la ville
 
 Sur une ville générée avec l’alpha.30, cherchez une bande **bleue** dans les commissariats et l’hôpital, ou **orange** dans les réserves des supermarchés. Les lampes et le garde-corps jaune signalent l’escalier. Les cinq sous-sols sont reliés. Suivez la ligne du sol pour retrouver une sortie. Dans les anciens quartiers, certaines galeries peuvent manquer.

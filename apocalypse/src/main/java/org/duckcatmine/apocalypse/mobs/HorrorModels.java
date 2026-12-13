@@ -14,6 +14,8 @@ import org.joml.Vector3f;
 import net.kyori.adventure.key.Key;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.HorrorRig.Action;
+import org.duckcatmine.apocalypse.mobs.HorrorRig.Motion;
 
 /** Optional original item-display rigs. Native targetable mob stays visible whenever a client lacks the pack. */
 public final class HorrorModels implements Listener,AutoCloseable {
@@ -23,9 +25,15 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private static final List<String> PARTS=HorrorRig.PARTS;
     private static final class Rig {
         final Mob mob;final String kind;final List<ItemDisplay> parts;
-        Location previous;double phase;long strikingUntil;
+        Location previous;
+        double phase;
+        Action gesture;
+        long started;
         Rig(Mob mob,String kind,List<ItemDisplay> parts){this.mob=mob;this.kind=kind;this.parts=parts;previous=mob.getLocation();}
         Mob mob(){return mob;}String kind(){return kind;}List<ItemDisplay> parts(){return parts;}
+        boolean playing(long now) {
+            return gesture != null && now - started < gesture.durationMs();
+        }
     }
     private final DuckCatApocalypse plugin;
     private final Map<UUID,Rig> rigs=new HashMap<>();
@@ -69,7 +77,38 @@ public final class HorrorModels implements Listener,AutoCloseable {
     }
     @EventHandler public void onQuit(PlayerQuitEvent event){ready.remove(event.getPlayer().getUniqueId());requested.remove(event.getPlayer().getUniqueId());}
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)public void onStrike(org.bukkit.event.entity.EntityDamageByEntityEvent event){
-        Rig rig=rigs.get(event.getDamager().getUniqueId());if(rig!=null)rig.strikingUntil=plugin.clock().now()+450;
+        if (event.getCause() != org.bukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK || event.getFinalDamage() <= 0) return;
+        if (event.getDamager() instanceof Mob mob)
+            play(mob, plugin.nemesis().isBoss(mob) ? Action.SMASH : Action.STRIKE);
+    }
+
+    /** Only the attached rig owns a gesture. A missing pack cannot affect combat or the creature's AI. */
+    public void play(Mob mob, Action gesture) {
+        Rig rig = rigs.get(mob.getUniqueId());
+        if (rig == null) return;
+        long now = plugin.clock().now();
+        if (rig.playing(now) && (gesture == Action.STRIKE || gesture == Action.ROAR && rig.gesture == Action.SMASH)) return;
+        rig.gesture = gesture;
+        rig.started = now;
+    }
+
+    private Action action(Rig rig, long now) {
+        Mob mob = rig.mob();
+        if (plugin.horror().windingUp(mob) || plugin.mobs().windingUp(mob)) {
+            if (rig.gesture != Action.CHARGE) {
+                rig.gesture = Action.CHARGE;
+                rig.started = now;
+            }
+            return Action.CHARGE;
+        }
+        if (rig.gesture != Action.CHARGE && rig.playing(now)) return rig.gesture;
+        rig.gesture = null;
+        if (plugin.nemesis().hunting(mob)) return Action.PURSUIT;
+        return switch (plugin.mobs().huntState(mob, now)) {
+            case PATROL -> mob.getTarget() == null ? Action.PATROL : Action.PURSUIT;
+            case ALERT -> Action.ALERT;
+            case PURSUIT -> Action.PURSUIT;
+        };
     }
     @EventHandler public void onPack(PlayerResourcePackStatusEvent event){
         if(!PACK_ID.equals(event.getID()))return;
@@ -118,7 +157,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
                 rig.previous=mob.getLocation().subtract(-Math.sin(Math.toRadians(yaw))*.12,0,Math.cos(Math.toRadians(yaw))*.12);animate(rig);
                 for(ItemDisplay part:rig.parts())if(Math.abs(part.getYaw())>.001||Math.abs(part.getPitch())>.001)throw new IllegalStateException("Double rotation du modèle");
                 var head=rig.parts().get(1).getTransformation().getTranslation();
-                var expected=HorrorRig.offset(kind,"head",(float)(height/HorrorRig.layout(kind).height()),yaw);
+                var body=HorrorRig.pose(kind,"body",motion(rig,Action.PATROL,true,false,plugin.clock().now()));
+                var expected=HorrorRig.offset(kind,"head",(float)(height/HorrorRig.layout(kind).height()),yaw,body);
                 if(Math.abs(head.x-expected.x)>.01||Math.abs(head.z-expected.z)>.01)throw new IllegalStateException("Articulation orientée de côté");
                 var transform=rig.parts().get(1).getTransformation();
                 var front=new Vector3f(0,0,1).rotateY((float)Math.PI).rotate(transform.getRightRotation()).mul(transform.getScale()).rotate(transform.getLeftRotation()).normalize();
@@ -126,9 +166,34 @@ public final class HorrorModels implements Listener,AutoCloseable {
                 if(Math.abs(rig.parts().get(4).getTransformation().getLeftRotation().dot(rig.parts().get(5).getTransformation().getLeftRotation()))>.999)throw new IllegalStateException("Jambes non articulées");
                 if(Math.abs(rig.parts().get(2).getTransformation().getLeftRotation().dot(rig.parts().get(3).getTransformation().getLeftRotation()))>.999)throw new IllegalStateException("Bras non articulés");
             }
+            if (kind.equals("spitter")) verifyNoise(rig);
         }finally{remove(mob.getUniqueId());}
         if(mob.isInvisible()||!mob.getPassengers().isEmpty())throw new IllegalStateException("Repli natif incomplet");
         before.forEach((slot,item)->{if(!item.equals(equipment.getItem(slot)))throw new IllegalStateException("Équipement du rig modifié");});
+    }
+
+    /** Exercise the full auditory path, including the actual head display, with a stationary test creature. */
+    private void verifyNoise(Rig rig) {
+        Mob mob = rig.mob();
+        plugin.mobs().adopt(mob, rig.kind());
+        try {
+            mob.setBodyYaw(0);
+            Location sound = mob.getLocation().add(3, 0, 0);
+            plugin.noise().emit(sound, 2, null);
+            animate(rig);
+            if (action(rig, plugin.clock().now()) != Action.PATROL) throw new IllegalStateException("Bruit hors portée entendu");
+            ItemDisplay head = rig.parts().get(1);
+            var before = head.getTransformation().getLeftRotation();
+            plugin.noise().emit(sound, 4, null);
+            animate(rig);
+            var after = head.getTransformation().getLeftRotation();
+            var front = new Vector3f(0, 0, 1).rotate(after);
+            if (action(rig, plugin.clock().now()) != Action.ALERT || !sound.equals(plugin.mobs().searchGoal(mob))
+                    || front.x < .97f || mob.getEyeLocation().getDirection().getX() < .97 || Math.abs(before.dot(after)) > .95f)
+                throw new IllegalStateException("La tête ne réagit pas à la source sonore");
+        } finally {
+            plugin.mobs().forget(mob.getUniqueId());
+        }
     }
     private Rig create(Mob mob,String kind){
         List<ItemDisplay> displays=new ArrayList<>();
@@ -146,24 +211,35 @@ public final class HorrorModels implements Listener,AutoCloseable {
             mob.setInvisible(true);hideEquipment(mob,true);return new Rig(mob,kind,displays);
         }catch(RuntimeException e){displays.forEach(Entity::remove);mob.setInvisible(false);hideEquipment(mob,false);return null;}
     }
+    private static Motion motion(Rig rig, Action action, boolean walking, boolean running, long now) {
+        double seconds = action.durationMs() == 0 ? now / 1000.0 + (rig.mob().getEntityId() & 31) * .17
+                : (now - rig.started) / 1000.0;
+        return new Motion(action, rig.phase, walking, running, seconds);
+    }
+
     private void animate(Rig rig){
         Mob mob=rig.mob();Location here=mob.getLocation();
         double dx=here.getX()-rig.previous.getX(),dz=here.getZ()-rig.previous.getZ(),distance=Math.hypot(dx,dz);
-        boolean walking=distance>.005&&distance<3,running=walking&&distance/.1>1.8;
+        long now = plugin.clock().now();
+        Action action = action(rig, now);
+        boolean walking=distance>.005&&distance<3,running=walking&&action!=Action.PATROL&&distance/.1>1.8;
         float yaw=HorrorRig.motionYaw(walking?dx:0,walking?dz:0,mob.getBodyYaw());
-        if(walking)rig.phase+=distance/(running?1.8:1.1)*Math.PI*2;
+        if(walking)rig.phase+=distance/(running?1.8:action==Action.PATROL?1.45:1.1)*Math.PI*2;
         rig.previous=here;
         float scale=(float)(mob.getHeight()/HorrorRig.layout(rig.kind()).height());
-        boolean charging=plugin.horror().windingUp(mob)||plugin.mobs().windingUp(mob),striking=plugin.clock().now()<rig.strikingUntil;
-        float bob=walking?(float)(Math.abs(Math.sin(rig.phase))*(running?.045:.02))*scale:0;
+        Motion motion = motion(rig, action, walking, running, now);
+        var body = HorrorRig.pose(rig.kind(), "body", motion);
         for(int n=0;n<rig.parts().size();n++){
-            ItemDisplay display=rig.parts().get(n);if(!display.isValid()){remove(mob.getUniqueId());return;}
-            String part=PARTS.get(n);var offset=HorrorRig.offset(rig.kind(),part,scale,yaw);
-            offset.add((float)(mob.getX()-display.getX()),(float)(mob.getY()-display.getY())+bob,(float)(mob.getZ()-display.getZ()));
+            ItemDisplay display=rig.parts().get(n);
+            if(!display.isValid() || display.getVehicle()!=mob){remove(mob.getUniqueId());return;}
+            String part=PARTS.get(n);
+            var pose = part.equals("body") ? body : HorrorRig.pose(rig.kind(), part, motion);
+            var offset=HorrorRig.offset(rig.kind(),part,scale,yaw,body);
+            offset.add((float)(mob.getX()-display.getX()),(float)(mob.getY()-display.getY()),(float)(mob.getZ()-display.getZ()));
             // Passengers retain their own entity yaw. Neutralize it so world-facing rotation is applied exactly once.
             display.setRotation(0,0);
             display.setInterpolationDelay(0);display.setTransformation(new Transformation(offset,
-                    HorrorRig.rotation(yaw,HorrorRig.pose(rig.kind(),part,rig.phase,walking,running,charging,striking)),new Vector3f(scale),HorrorRig.itemRendererCorrection()));
+                    HorrorRig.rotation(yaw,pose),new Vector3f(scale),HorrorRig.itemRendererCorrection()));
         }
         if(frames%20==0)hideEquipment(mob,true);
     }

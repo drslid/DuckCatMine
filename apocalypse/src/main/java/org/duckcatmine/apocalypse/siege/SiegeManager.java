@@ -44,6 +44,7 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.Appearance;
+import org.duckcatmine.apocalypse.mobs.HorrorRig;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 
@@ -218,6 +219,7 @@ public final class SiegeManager implements Listener {
         state.attackers.put(mob.getUniqueId(), now);
         nextHit.put(mob.getUniqueId(), now + (long) (rules.hitSeconds() * 1000));
         hit(mob, state, archetype.siegePower(), now, rules);
+        if ("breaker".equals(archetype.id())) plugin.horrorModels().play(mob, HorrorRig.Action.BREAK);
         return null;
     }
 

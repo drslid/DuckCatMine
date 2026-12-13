@@ -4,6 +4,45 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HuntMemoryTest {
+    @Test void soundStartlesThenSendsTheCreatureToInvestigateBeforeItResumesPatrol() {
+        var memory = new HuntMemory<String>();
+        assertEquals(HuntMemory.State.PATROL, memory.state(0));
+        assertTrue(memory.hear("glass", 100, 30_000, true));
+        assertEquals(HuntMemory.State.ALERT, memory.state(100));
+        assertFalse(memory.hear("other infected", 1_500, 30_000, false));
+        assertEquals(HuntMemory.State.PURSUIT, memory.state(1_700));
+        assertEquals("glass", memory.goal(1_700));
+        assertFalse(memory.confirmed(1_700));
+        assertEquals(HuntMemory.State.PATROL, memory.state(30_100));
+    }
+
+    @Test void sharedLeadCannotGrantSightOrKeepAnEarlierSiegeAlive() {
+        var memory = new HuntMemory<String>();
+        memory.see("window", 0, 30_000);
+        memory.investigate("howler report", 100, 30_000, true);
+        assertEquals(HuntMemory.State.ALERT, memory.state(101));
+        assertFalse(memory.confirmed(101));
+        memory.hear("howler itself", 150, 30_000, false);
+        assertEquals("howler report", memory.goal(200));
+        memory.see("visible survivor", 250, 30_000);
+        assertTrue(memory.confirmed(250));
+        assertEquals(HuntMemory.State.PURSUIT, memory.state(250));
+        memory.investigate("timer", 300, 30_000, true);
+        assertEquals("timer", memory.goal(301));
+        assertFalse(memory.confirmed(301));
+        assertEquals(HuntMemory.State.PATROL, memory.state(30_300));
+    }
+
+    @Test void silentWaypointsAndClearedMemoriesDoNotReplayAStartle() {
+        var memory = new HuntMemory<String>();
+        memory.hear("bell", 5, 800, true);
+        memory.clear();
+        assertEquals(HuntMemory.State.PATROL, memory.state(6));
+        memory.investigate("waypoint", 7, 500, false);
+        assertEquals(HuntMemory.State.PURSUIT, memory.state(7));
+        assertEquals(HuntMemory.State.PATROL, memory.state(507));
+    }
+
     @Test void abandonsExactlyThirtySecondsAfterTheLastSight() {
         var memory = new HuntMemory<String>();
         memory.see("last visible street", 1000, 30000);

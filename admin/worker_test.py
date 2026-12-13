@@ -309,6 +309,40 @@ class TerrainBackupTests(unittest.TestCase):
                 worker.run_job(self.request(archive))
         self.assertNotIn('stop', self.commands)
 
+    def test_legacy_terrain_remains_compatible_until_the_current_city_is_damaged(self):
+        archive = self.backup('zero')
+        self.sql("CREATE TABLE siege_damage(world_id, epoch, x, y, z, original, damaged, points, resistance)")
+        worker.run_job(self.request(archive))
+        # No world_epoch key in a first-generation city. Other worlds and generations must not count.
+        self.sql("INSERT INTO siege_damage VALUES('other', 1, -3, 64, 15, 'minecraft:glass', 'minecraft:air', 4, 4);"
+                 "INSERT INTO siege_damage SELECT value, 2, -3, 64, 15, 'minecraft:glass', 'minecraft:air', 4, 4"
+                 " FROM meta WHERE key='world_id'")
+        worker.run_job(self.request(archive))
+        self.commands.clear()
+        self.sql("UPDATE siege_damage SET epoch=1 WHERE epoch=2")
+        with self.assertRaisesRegex(ValueError, 'incompatibles'):
+            worker.run_job(self.request(archive))
+        self.assertNotIn('stop', self.commands)
+
+    def test_damage_must_match_without_restoring_sqlite(self):
+        self.sql("INSERT INTO meta VALUES('world_epoch', '3');"
+                 "CREATE TABLE siege_damage(world_id, epoch, x, y, z, original, damaged, points, resistance);"
+                 "INSERT INTO siege_damage SELECT value, 3, -3, 64, 15, 'minecraft:glass', 'minecraft:air', 4, 4"
+                 " FROM meta WHERE key='world_id'")
+        archive = self.backup('zero')
+        self.assertNotIn(b'minecraft:glass', gzip.decompress(archive.read_bytes()))
+        original = self.db.read_bytes()
+        worker.run_job(self.request(archive))
+        self.assertEqual(self.db.read_bytes(), original)
+        self.commands.clear()
+        for statement in ("UPDATE siege_damage SET points=3.5",
+                          "UPDATE siege_damage SET points=4, damaged='minecraft:glass'",
+                          "DELETE FROM siege_damage"):
+            self.sql(statement)
+            with self.assertRaisesRegex(ValueError, 'incompatibles'):
+                worker.run_job(self.request(archive))
+        self.assertNotIn('stop', self.commands)
+
     def test_untrusted_or_truncated_archive_never_installed(self):
         path = self.backup('val')
         content = path.read_bytes()

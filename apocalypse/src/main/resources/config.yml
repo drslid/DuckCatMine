@@ -843,6 +843,19 @@ places:
       - {item: minecraft:iron_helmet, weight: 3}
       - {item: apocalypse:pipe_bomb, weight: 3, amount: 2}
       - {item: apocalypse:jerrycan, weight: 4}
+  # Réserves techniques sous les bâtiments. Peu de piles, toutes issues des objets rares.
+  sublevel:
+    rolls-min: 2
+    rolls-max: 3
+    loot:
+      - {item: apocalypse:serum, weight: 5}
+      - {item: apocalypse:inhibitor, weight: 5}
+      - {item: apocalypse:syringe, weight: 12}
+      - {item: apocalypse:antidote, weight: 2}
+      - {item: apocalypse:treasure_fragment, weight: 8}
+      - {item: apocalypse:arsenal_fragment, weight: 5}
+      - {item: apocalypse:outfit_scout, weight: 2}
+      - {item: apocalypse:outfit_rescuer, weight: 2}
   # Cache d'une carte au trésor : la tourelle laser est ajoutée en plus de ce butin.
   cache:
     rolls-min: 5
@@ -1204,7 +1217,7 @@ vehicles:
   impact-damage: 30
 
 # Armes de jet. Bombe artisanale : explose après la mèche, dégâts décroissants jusqu'au rayon (moitié moins derrière un
-# mur), te blesse aussi ; PvP et coéquipiers suivent les règles habituelles ; aucun bloc détruit. Cocktail Molotov :
+# mur), te blesse aussi ; PvP et coéquipiers suivent les règles habituelles. Les façades et les barricades suivent les règles de siège. Cocktail Molotov :
 # zone en feu pendant quelques secondes (les infectés y brûlent), sans feu posé dans le monde.
 explosives:
   pipe-bomb: {fuse-seconds: 3.5, radius: 5.0, damage: 26}

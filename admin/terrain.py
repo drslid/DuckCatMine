@@ -97,6 +97,14 @@ def _ground_zero(data, since):
         meta = dict(db.execute("""SELECT key, value FROM meta WHERE
             key IN ('world','world_id','world_epoch','survivors') OR
             key LIKE 'site:%' OR key LIKE 'bed:%' OR key LIKE 'treasure:%'"""))
+        # Terrain restores leave SQLite untouched. Match the current generation's repair records
+        # to its blocks without changing legacy fingerprints when no façades are damaged.
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='siege_damage'").fetchone():
+            for row in db.execute("""
+                SELECT x, y, z, original, damaged, points, resistance FROM siege_damage
+                WHERE world_id=? AND epoch=? ORDER BY x, y, z""",
+                    (meta.get('world_id'), int(meta.get('world_epoch', '1')))):
+                digest.update(b'siege_damage:' + json.dumps(row).encode())
     world = _worlds('zero', meta.get('world'))[0]
     with _regular(data / ROOT / world / 'data/paper/persistent_data_container.dat').open('rb') as source:
         if not meta.get('world_id') or dimension_marker(source) != meta['world_id']:

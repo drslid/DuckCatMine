@@ -2,15 +2,26 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.Tag;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Waterlogged;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
+import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
+import org.duckcatmine.apocalypse.siege.SiegeManager;
 
 /** Incremental, non-destructive update of existing city buildings. No terrain regeneration or world reset. */
 public final class CityRenovator {
@@ -18,6 +29,7 @@ public final class CityRenovator {
     private final DuckCatApocalypse plugin;
     private BukkitTask task;
     private final List<org.bukkit.Chunk> tickets = new ArrayList<>();
+    private final LinkedHashMap<Placement, Map<Pos, BlockData>> facades = new LinkedHashMap<>(16, .75f, true);
     private List<RenovationAreas.Area> excluded = List.of();
     private String protectionProblem;
     private Progress progress = new Progress("idle", 0, 0, 0, 0, "Aucune rénovation en cours.");
@@ -26,6 +38,105 @@ public final class CityRenovator {
     /** Temporary containers must also respect protected districts, even if the exclusion file cannot be read. */
     public boolean protectedArea(World world, int x, int z) {
         return protectionProblem != null || excluded.stream().anyMatch(a -> a.contains(world.getName(), x, z));
+    }
+
+    /** Main thread. Cache only the generated shell, never live blocks or the outcome of a protection check. */
+    public boolean facade(Block block) {
+        World world = block.getWorld();
+        int x = block.getX(), y = block.getY(), z = block.getZ();
+        if (!plugin.scenario().isScenarioWorld(world) || !(world.getGenerator() instanceof GroundZeroGenerator)
+                || !CityLayout.urban(x, z) || y <= Terrain.CITY_Y || !facadeMaterial(block.getType())) return false;
+        CityLayout layout = CityLayout.of(world.getSeed());
+        for (Placement p : layout.placementsAt(x, z)) {
+            if (x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()) continue;
+            var shell = facades.get(p);
+            if (shell == null) {
+                if (wallHeight(p) == 0) continue;
+                BlueprintCanvas plan = new BlueprintCanvas();
+                Structures.render(p, plan, layout);
+                shell = facadeBlocks(p, plan);
+                if (facades.size() >= 24) facades.pollFirstEntry();
+                facades.put(p, shell);
+            }
+            BlockData expected = shell.get(new Pos(x, y, z));
+            if (expected != null && matchesFacade(expected, block.getBlockData())) return true;
+        }
+        return false;
+    }
+
+    private static boolean facadeMaterial(Material type) {
+        return type == Material.GLASS_PANE || type == Material.GLASS || type == Material.IRON_BARS
+                || Tag.PLANKS.isTagged(type) || type.isOccluding() && "stone".equals(SiegeManager.category(type));
+    }
+
+    private static boolean matchesFacade(BlockData expected, BlockData live) {
+        // Breaking a neighbouring pane changes its connections without changing what was built.
+        Material type = expected.getMaterial();
+        return expected.equals(live) || (type == Material.GLASS_PANE || type == Material.IRON_BARS)
+                && live.getMaterial() == type && live instanceof Waterlogged water && !water.isWaterlogged();
+    }
+
+    /** Last wall course below the roof in LegacyHomes, Shops and Civic. */
+    private static int wallHeight(Placement p) {
+        return switch (p.kind()) {
+            case HOUSE_SMALL -> 3;
+            case HOUSE_LARGE, WAREHOUSE -> 7;
+            case APARTMENT -> (3 + new java.util.Random(p.seed()).nextInt(3)) * 4 - 1;
+            case HOSPITAL -> 14;
+            case SHOP, POLICE, GARAGE, GAS_STATION -> 4;
+            case SUPERMARKET, PHARMACY -> 5;
+            default -> 0;
+        };
+    }
+
+    /** Bounds in the building's local frame. Never expose a floor, corner pillar or entry route. */
+    record Facade(int left, int right, int front, int back, int entry, int height, int storey) {
+        boolean column(int u, int v) {
+            if (u < left || u > right || v < front || v > back) return false;
+            if (v == front && Math.abs(u - entry) <= 1) return false;
+            return (u == left || u == right) != (v == front || v == back);
+        }
+
+        boolean course(int dy) {
+            return dy > 0 && dy <= height && dy % storey != 0;
+        }
+    }
+
+    static Facade facadeOf(Placement p) {
+        // The police station has a forecourt. Only the small shop at the gas station is a building.
+        boolean station = p.kind() == Kind.GAS_STATION;
+        int left = station ? p.width() - 13 : 0, right = station ? left + 10 : p.width() - 1;
+        int front = station ? p.depth() - 12 : p.kind() == Kind.POLICE ? 3 : 0;
+        int back = station ? front + 9 : p.depth() - 1;
+        int entry = station ? left + 5 : AccessKit.entry(p);
+        int height = wallHeight(p);
+        int storey = switch (p.kind()) {
+            case APARTMENT, HOUSE_LARGE -> 4;
+            case HOSPITAL -> 5;
+            default -> height + 1;
+        };
+        return new Facade(left, right, front, back, entry, height, storey);
+    }
+
+    private static Map<Pos, BlockData> facadeBlocks(Placement p, BlueprintCanvas plan) {
+        Frame frame = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        Facade face = facadeOf(p);
+        Map<Pos, BlockData> shell = new HashMap<>();
+        for (int u = face.left(); u <= face.right(); u++) for (int v = face.front(); v <= face.back(); v++) {
+            if (!face.column(u, v)) continue;
+            int innerU = Math.clamp(u, face.left() + 1, face.right() - 1);
+            int innerV = Math.clamp(v, face.front() + 1, face.back() - 1);
+            for (int dy = 1; dy <= face.height(); dy++) {
+                if (!face.course(dy)) continue;
+                int y = p.floorY() + dy;
+                Pos at = new Pos(frame.worldX(u, v), y, frame.worldZ(u, v));
+                BlockData data = plan.blocks.get(at);
+                if (data == null || !facadeMaterial(data.getMaterial())) continue;
+                Pos inner = new Pos(frame.worldX(innerU, innerV), y, frame.worldZ(innerU, innerV));
+                if (plan.blocks.getOrDefault(inner, B.AIR).getMaterial() != Material.LADDER) shell.put(at, data);
+            }
+        }
+        return shell;
     }
     private void reloadExclusions() {
         try { excluded=RenovationAreas.read(plugin.getDataFolder().toPath().resolve("renovation-exclusions.json"));protectionProblem=null; }
@@ -131,6 +242,7 @@ public final class CityRenovator {
     }
     public void close() {
         if(task!=null) task.cancel();task=null;
+        facades.clear();
         for(var chunk:tickets) chunk.removePluginChunkTicket(plugin);
         tickets.clear();
     }
@@ -219,8 +331,30 @@ public final class CityRenovator {
                     ProbeCanvas probe = new ProbeCanvas(pos.x(), pos.y(), pos.z()); Structures.render(p, probe, layout);
                     if (probe.found() != entry.getValue()) throw new IllegalStateException("rayon non identifiable");
                 }
+                // Simulate the worst breach after checking the intact plan. Never edit the generated world.
+                var shell = facadeBlocks(p, next);
+                verifyWindows(p, shell, Material.GLASS_PANE);
+                if (shell.values().stream().noneMatch(data -> "stone".equals(SiegeManager.category(data.getMaterial()))))
+                    throw new IllegalStateException("Aucune maçonnerie en façade : " + kind);
+                for (Pos pos : shell.keySet()) next.blocks.put(pos, B.AIR);
+                AccessAudit.verify(p, next);
                 checked++;
             }
+        }
+        // Civic floor plans use ladders or a forecourt, outside the stair-based AccessAudit templates.
+        for (var p : List.of(layout.cell(3, -3).placements().getFirst(), layout.cell(-3, 2).placements().getFirst(),
+                layout.cell(2, 1).placements().getFirst(), layout.cell(0, -11).placements().getFirst())) {
+            BlueprintCanvas plan = new BlueprintCanvas();
+            Structures.render(p, plan, layout);
+            var shell = facadeBlocks(p, plan);
+            verifyWindows(p, shell, p.kind() == Kind.POLICE ? Material.IRON_BARS : Material.GLASS_PANE);
+            if (p.kind() == Kind.HOSPITAL) {
+                Frame f = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                int v = p.depth() / 2 - 1;
+                if (shell.containsKey(new Pos(f.worldX(0, v), p.floorY() + 1, f.worldZ(0, v))))
+                    throw new IllegalStateException("Support d’échelle de l’hôpital exposé");
+            }
+            checked++;
         }
         for(var front:List.of(org.bukkit.block.BlockFace.NORTH,org.bukkit.block.BlockFace.EAST,org.bukkit.block.BlockFace.SOUTH,org.bukkit.block.BlockFace.WEST)) {
             for(int width:new int[]{7,8,9}) for(int depth:new int[]{8,9,10}) for(int seed:new int[]{7,81}) {
@@ -228,7 +362,17 @@ public final class CityRenovator {
                 BlueprintCanvas canvas=new BlueprintCanvas();Structures.render(p,canvas,layout);AccessAudit.verify(p,canvas);checked++;
             }
         }
-        return checked + " plans : accès depuis la rue, pièces, lits, coffres, escaliers et portes cohérents";
+        return checked + " plans : accès, pièces, lits, coffres, escaliers et portes préservés après brèches en façade";
+    }
+
+    private static void verifyWindows(Placement p, Map<Pos, BlockData> shell, Material type) {
+        if (shell.values().stream().noneMatch(data -> data.getMaterial() == type))
+            throw new IllegalStateException("Aucune fenêtre de façade : " + p.kind() + " " + p.front());
+        BlockData replacement = B.of(Material.NETHERITE_BLOCK);
+        for (var e : shell.entrySet()) {
+            if (p.floorY() >= e.getKey().y() || matchesFacade(e.getValue(), replacement))
+                throw new IllegalStateException("Sol ou ajout accepté en façade : " + p.kind());
+        }
     }
 
     private static boolean eligible(CityLayout.Placement p) { return switch (p.kind()) {

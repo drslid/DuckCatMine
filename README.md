@@ -55,6 +55,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. In Minecraft, use `/apoc join`, then `/apoc radio suivre` after the introduction. Find the three recordings left by the driver of line 7 and return to the shelter. The [player guide](site/src/content/docs/guides/ground-zero.md) explains how to pick up the signal. The [operator guide](docs/ground-zero.md) covers the map, alerts, rescues and difficulty settings.
 
+**Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.
+
 **Cold waves** give you 30 seconds to reach shelter. Use `/apoc froid` for the forecast. At full exposure, chattering teeth alert nearby infected. Leather, a roof or a lit campfire can save a stealth run. The [operator guide](docs/ground-zero.md#vagues-de-froid) covers manual events, the NEXUS cold room and which features need a native 26.4 server.
 
 Artists can [open all nine Ground Zero creatures in Blockbench](resource-pack/README.md#ouvrir-le-bestiaire-dans-blockbench). Each project includes the textures and six independently movable parts from the game.
@@ -71,7 +73,7 @@ Artists can [open all nine Ground Zero creatures in Blockbench](resource-pack/RE
 
 Terrain archives cover `region`, `entities` and `poi`. **Chests rewind but player inventories and positions stay current.** Moving items between a chest and a backpack can duplicate or lose items across a rollback. Use a server backup for a consistent return to an earlier game state. Keep panel accounts, secrets and deployment files separately.
 
-Everyone must disconnect before a restore. Check the world and timestamp, enter your web password and type `RESTAURER`. The worker makes a safety copy first. It rejects incompatible terrain, including a different city generation or conflicting Ground Zero profile state. Each category keeps five archives and protects its newest copy. See the [backup and recovery guide](site/src/content/docs/guides/sauvegardes-et-maintenance.md).
+Everyone must disconnect before a restore. Check the world and timestamp, enter your web password and type `RESTAURER`. The worker makes a safety copy first. It rejects incompatible terrain, including a different city generation, conflicting Ground Zero profiles or changes in unresolved siege damage. Each category keeps five archives and protects its newest copy. See the [backup and recovery guide](site/src/content/docs/guides/sauvegardes-et-maintenance.md).
 
 ![Choosing a Val d’Aube recovery point](site/public/screens/desktop-backups.jpg)
 

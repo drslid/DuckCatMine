@@ -1,5 +1,7 @@
 package org.duckcatmine.apocalypse.siege;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -14,17 +16,25 @@ import org.bukkit.Sound;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Ladder;
+import org.bukkit.block.data.type.Stairs;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
+import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -33,6 +43,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 
@@ -46,19 +57,24 @@ public final class SiegeManager implements Listener {
     private static final long FORGET_MS = 60_000;
     private static final long ATTACKER_MS = 3_000;
     private static final double VIEW_DISTANCE = 32;
+    private static final double BLAST_POINTS = 40;
+    private static final int MAX_BLAST_TARGETS = 8;
+    private static final List<BlockFace> SIDES = List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
 
     private static final class Damage {
         final Block block;
         final String category;
         final double resistance;
+        final boolean persistent;
         double points;
         long lastHit;
         final Map<UUID, Long> attackers = new HashMap<>();
 
-        Damage(Block block, String category, double resistance) {
+        Damage(Block block, String category, double resistance, boolean persistent) {
             this.block = block;
             this.category = category;
             this.resistance = resistance;
+            this.persistent = persistent;
         }
 
         float progress() {
@@ -67,6 +83,8 @@ public final class SiegeManager implements Listener {
     }
 
     private final DuckCatApocalypse plugin;
+    private final SiegeLedger ledger;
+    private long nextRefresh;
     private final Map<Block, Damage> damage = new HashMap<>();
     private final Map<UUID, Long> nextHit = new HashMap<>();
     private final Map<UUID, Long> nextRepair = new HashMap<>();
@@ -78,11 +96,17 @@ public final class SiegeManager implements Listener {
 
     public SiegeManager(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        ledger = new SiegeLedger(plugin);
     }
 
     public void load() throws PersistenceException {
         String stored = plugin.database().call(c -> Store.meta(c, "siege_enabled"));
         override = stored == null ? null : Boolean.valueOf(stored);
+        clear();
+        World world = plugin.scenario().world();
+        for (var row : ledger.load()) {
+            if (world.isChunkLoaded(row.x() >> 4, row.z() >> 4)) resume(world, row);
+        }
     }
 
     public boolean enabled() {
@@ -96,11 +120,62 @@ public final class SiegeManager implements Listener {
             return null;
         });
         override = value;
-        if (!value) clear();
+        if (!value) {
+            nextHit.clear();
+            damage.values().removeIf(state -> {
+                if (state.persistent) return false;
+                hide(state);
+                return true;
+            });
+        }
     }
 
     public int damagedBlocks() {
-        return damage.size();
+        return ledger.size() + (int) damage.values().stream().filter(state -> !state.persistent).count();
+    }
+
+    /** Also includes breaches. Renovation must never fill a hole on behalf of a player. */
+    public boolean hasDamage(Block block) {
+        return ledger.get(block) != null;
+    }
+
+    private void resume(World world, Store.SiegeDamage row) {
+        Block block = world.getBlockAt(row.x(), row.y(), row.z());
+        if (block.isEmpty()) return;
+        // SQLite can be one save ahead of the world after a crash. Show the original as repairable,
+        // never destroy a replacement or recreate a missing block on chunk load.
+        if (row.points() >= row.resistance()) {
+            if (!row.original().equals(block.getBlockData().getAsString())) return;
+        } else {
+            String type = block.getType().getKey().asString();
+            if (!row.damaged().equals(type) && !row.damaged().startsWith(type + "[")) return;
+        }
+        String category = category(block);
+        if (category == null) return;
+        Damage state = new Damage(block, category, row.resistance(), true);
+        state.points = row.points();
+        damage.putIfAbsent(block, state);
+    }
+
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent event) {
+        if (!plugin.scenario().isScenarioWorld(event.getWorld())) return;
+        for (var row : ledger.inChunk(event.getChunk().getX(), event.getChunk().getZ())) resume(event.getWorld(), row);
+    }
+
+    @EventHandler
+    public void onChunkUnload(ChunkUnloadEvent event) {
+        if (!plugin.scenario().isScenarioWorld(event.getWorld())) return;
+        int x = event.getChunk().getX(), z = event.getChunk().getZ();
+        damage.keySet().removeIf(b -> b.getX() >> 4 == x && b.getZ() >> 4 == z);
+    }
+
+    private boolean persistent(Block block, String category) {
+        return "barricade".equals(category) || "reinforced".equals(category) || plugin.renovator().facade(block);
+    }
+
+    private Damage target(Block block, String category, double resistance) {
+        return damage.computeIfAbsent(block, b -> new Damage(b, category, resistance, persistent(b, category)));
     }
 
     // ------------------------------------------------------------------ attack (from the mob tick)
@@ -137,7 +212,7 @@ public final class SiegeManager implements Listener {
         Double resistance = rules.resistance().get(category);
         if (resistance == null) return "résistance inconnue " + category;
         Block key = obstacle.getBlockData() instanceof Door door && door.getHalf() == Bisected.Half.TOP ? obstacle.getRelative(0, -1, 0) : obstacle;
-        Damage state = damage.computeIfAbsent(key, block -> new Damage(block, category, resistance));
+        Damage state = target(key, category, resistance);
         state.attackers.values().removeIf(at -> now - at > ATTACKER_MS);
         if (!state.attackers.containsKey(mob.getUniqueId()) && state.attackers.size() >= rules.maxAttackersPerBlock()) return "trop d'assaillants";
         state.attackers.put(mob.getUniqueId(), now);
@@ -163,8 +238,6 @@ public final class SiegeManager implements Listener {
 
     private void hit(Mob mob, Damage state, double power, long now, ApocalypseConfig.Siege rules) {
         Block block = state.block;
-        state.points += power;
-        state.lastHit = now;
         mob.swingMainHand();
         World world = block.getWorld();
         Location center = block.getLocation().add(0.5, 0.5, 0.5);
@@ -176,20 +249,72 @@ public final class SiegeManager implements Listener {
         }, 1.0f, 0.8f + (float) Math.random() * 0.3f);
         world.spawnParticle(Particle.BLOCK, center, 6, 0.3, 0.3, 0.3, block.getBlockData());
         plugin.noise().emitInfected(center, plugin.settings().play().noise().siege());
-        if (state.points >= state.resistance) {
-            if (second != now / 1000) {
-                second = now / 1000;
-                brokenThisSecond = 0;
+        impact(List.of(state), power, now, rules);
+    }
+
+    /** Only nearby, loaded façade blocks and registered barricades receive environmental damage. */
+    public void blast(Location center, double radius) {
+        blast(center, radius, null);
+    }
+
+    public void blast(Location center, double radius, Player source) {
+        World world = center.getWorld();
+        if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world)
+                || plugin.scenario().inRefuge(center) || radius <= 0) return;
+        var rules = plugin.settings().play().siege();
+        double range = Math.min(3.5, radius);
+        int n = (int) Math.ceil(range);
+        record Candidate(Block block, String category, double distance) {}
+        List<Candidate> candidates = new ArrayList<>();
+        for (int x = center.getBlockX() - n; x <= center.getBlockX() + n; x++) {
+            for (int z = center.getBlockZ() - n; z <= center.getBlockZ() + n; z++) {
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                for (int y = Math.max(world.getMinHeight(), center.getBlockY() - n);
+                     y <= Math.min(world.getMaxHeight() - 1, center.getBlockY() + n); y++) {
+                    double distance = center.distanceSquared(new Location(world, x + .5, y + .5, z + .5));
+                    if (distance > range * range) continue;
+                    Block b = world.getBlockAt(x, y, z);
+                    if (b.isEmpty() || b.isLiquid()) continue;
+                    String category = category(b);
+                    if (category != null && rules.resistance().containsKey(category) && persistent(b, category)
+                            && !protectedBlock(b) && plugin.teams().mayAlterClaim(source, b))
+                        candidates.add(new Candidate(b, category, distance));
+                }
             }
-            if (brokenThisSecond >= rules.maxBlocksPerSecond()) {
-                state.points = state.resistance - 0.01;
-                show(state);
-                return;
+        }
+        var nearby = candidates.stream().sorted(Comparator.comparingDouble(Candidate::distance)).limit(MAX_BLAST_TARGETS)
+                .map(c -> target(c.block(), c.category(), rules.resistance().get(c.category()))).toList();
+        impact(nearby, BLAST_POINTS, plugin.clock().now(), rules);
+    }
+
+    /** Infected and blasts share the destruction budget. Commit the entire contact before altering the world. */
+    private void impact(List<Damage> targets, double power, long now, ApocalypseConfig.Siege rules) {
+        if (targets.isEmpty()) return;
+        if (second != now / 1000) {
+            second = now / 1000;
+            brokenThisSecond = 0;
+        }
+        int remaining = rules.maxBlocksPerSecond() - brokenThisSecond;
+        List<Store.SiegeDamage> changes = new ArrayList<>();
+        double[] points = new double[targets.size()];
+        for (int i = 0; i < targets.size(); i++) {
+            Damage state = targets.get(i);
+            points[i] = Math.min(state.resistance, state.points + power);
+            if (points[i] >= state.resistance) {
+                if (remaining > 0) remaining--;
+                else points[i] = Math.nextDown(state.resistance);
             }
-            brokenThisSecond++;
-            destroy(state);
-        } else {
-            show(state);
+            if (state.persistent) changes.add(ledger.change(state.block, points[i], state.resistance));
+        }
+        ledger.save(changes);
+        for (int i = 0; i < targets.size(); i++) {
+            Damage state = targets.get(i);
+            state.points = points[i];
+            state.lastHit = now;
+            if (state.points >= state.resistance) {
+                brokenThisSecond++;
+                destroy(state);
+            } else show(state);
         }
     }
 
@@ -199,8 +324,12 @@ public final class SiegeManager implements Listener {
         String category = category(block);
         if (category == null || protectedBlock(block)) return false;
         Block key = block.getBlockData() instanceof Door door && door.getHalf() == Bisected.Half.TOP ? block.getRelative(0, -1, 0) : block;
-        destroy(damage.computeIfAbsent(key, b -> new Damage(b, category, 1)));
-        return true;
+        var rules = plugin.settings().play().siege();
+        Double resistance = rules.resistance().get(category);
+        if (resistance == null) return false;
+        Damage state = target(key, category, resistance);
+        impact(List.of(state), state.resistance, plugin.clock().now(), rules);
+        return state.points >= state.resistance;
     }
 
     private void destroy(Damage state) {
@@ -237,15 +366,15 @@ public final class SiegeManager implements Listener {
 
     /** Damage category of a block, or null when infected never attack it (natural ground, rock, furniture...). */
     String category(Block block) {
+        if (block.getState(false) instanceof TileState) return null;
         PlacedBlocks.Placed placed = plugin.placed().get(block);
         if (placed != null) {
             return switch (placed.kind()) {
-                case "barricade" -> "barricade";
-                case "barricade_reinforced" -> "reinforced";
+                case ItemRegistry.BARRICADE -> block.getType() == Material.DARK_OAK_FENCE ? "barricade" : null;
+                case ItemRegistry.BARRICADE_REINFORCED -> block.getType() == Material.WAXED_WEATHERED_COPPER_GRATE ? "reinforced" : null;
                 default -> null;
             };
         }
-        if (block.getState(false) instanceof TileState) return null;
         return category(block.getType());
     }
 
@@ -269,18 +398,24 @@ public final class SiegeManager implements Listener {
     /** Refuge, world border, and claimed bases whose members are all away from the scenario. */
     private boolean protectedBlock(Block block) {
         Location location = block.getLocation();
-        if (plugin.scenario().inRefuge(location) || !block.getWorld().getWorldBorder().isInside(location)) return true;
-        List<PlacedBlocks.Claim> claims = plugin.placed().claimsAt(location);
-        if (claims.isEmpty()) return false;
-        for (PlacedBlocks.Claim claim : claims) {
-            if (present(claim.owner(), block.getWorld())) return false;
+        if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(block.getWorld())
+                || plugin.scenario().inRefuge(location) || !block.getWorld().getWorldBorder().isInside(location)
+                || plugin.renovator().protectedArea(block.getWorld(), block.getX(), block.getZ())) return true;
+        if (block.getBlockData() instanceof Stairs || block.getType().isOccluding() && supportsLadder(block)) return true;
+        for (var claim : plugin.placed().claimsAt(location)) {
+            if (!plugin.teams().anyPresent(claim.owner(), block.getWorld())) return true;
         }
-        return true;
+        return false;
     }
 
-    /** The claim owner, or one of their teammates, plays in the scenario right now. */
-    private boolean present(UUID owner, World world) {
-        return plugin.teams().anyPresent(owner, world);
+    /** Preserve ladder backing. A missing neighbour is never a reason to force-load a chunk. */
+    private static boolean supportsLadder(Block block) {
+        for (var side : SIDES) {
+            int x = block.getX() + side.getModX(), z = block.getZ() + side.getModZ();
+            if (!block.getWorld().isChunkLoaded(x >> 4, z >> 4)) return true;
+            if (block.getRelative(side).getBlockData() instanceof Ladder ladder && ladder.getFacing() == side) return true;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ display, upkeep
@@ -308,23 +443,27 @@ public final class SiegeManager implements Listener {
         return 0x5E000000 | (block.getX() * 31 * 31 + block.getY() * 31 + block.getZ()) & 0x00FFFFFF;
     }
 
-    /** Every second: forgets old damage (cracks fade), drops gone blocks, logs a summary once a minute. */
+    /** Refresh client crack overlays for surviving façades, expire only temporary damage. */
     public void tick() {
         long now = plugin.clock().now();
+        boolean refresh = now >= nextRefresh;
+        if (refresh) nextRefresh = now + 4_000;
         Iterator<Damage> states = damage.values().iterator();
         while (states.hasNext()) {
             Damage state = states.next();
-            boolean gone = state.block.getType().isAir() || category(state.block) == null;
-            if (gone || now - state.lastHit > FORGET_MS) {
+            Block b = state.block;
+            if (!b.getWorld().isChunkLoaded(b.getX() >> 4, b.getZ() >> 4)) {
                 states.remove();
-                if (!gone) hide(state);
-            }
+            } else if ((!state.persistent && now - state.lastHit > FORGET_MS) || b.isEmpty() || !state.category.equals(category(b))) {
+                states.remove();
+                hide(state);
+            } else if (refresh && state.persistent) show(state);
         }
         nextHit.values().removeIf(at -> at < now - 10_000);
         nextRepair.values().removeIf(at -> at < now);
         if (now >= nextReport) {
             if (brokenSinceReport > 0)
-                plugin.getLogger().info("Siège : " + brokenSinceReport + " bloc(s) détruit(s) par les infectés depuis le dernier relevé.");
+                plugin.getLogger().info("Siège : " + brokenSinceReport + " bloc(s) détruit(s) depuis le dernier relevé.");
             brokenSinceReport = 0;
             nextReport = now + 60_000;
         }
@@ -334,44 +473,78 @@ public final class SiegeManager implements Listener {
         for (Damage state : List.copyOf(damage.values())) hide(state);
         damage.clear();
         nextHit.clear();
+        nextRepair.clear();
+        nextRefresh = 0;
     }
 
     // ------------------------------------------------------------------ repairs
 
     /** Right-click a damaged block with the matching material: planks for wood, scrap for metal, stone for masonry. */
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onRepair(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND || event.getClickedBlock() == null) return;
+        if (event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY
+                || !plugin.sessions().isSurvivor(event.getPlayer())) return;
         Block clicked = event.getClickedBlock();
         Block key = clicked.getBlockData() instanceof Door door && door.getHalf() == Bisected.Half.TOP ? clicked.getRelative(0, -1, 0) : clicked;
         Damage state = damage.get(key);
-        if (state == null) return;
+        if (state == null || !plugin.teams().mayAlterClaim(event.getPlayer(), clicked)) return;
         Player player = event.getPlayer();
         ItemStack hand = player.getInventory().getItemInMainHand();
         double restore = restore(state.category, hand);
         if (restore <= 0) {
-            if (!hand.getType().isAir() || "glass".equals(state.category)) return;
+            if (!hand.getType().isAir()) return;
             player.sendActionBar(Component.text(hint(state.category), NamedTextColor.GRAY));
             return;
         }
         event.setCancelled(true);
         long now = plugin.clock().now();
         if (nextRepair.getOrDefault(player.getUniqueId(), 0L) > now) return;
+        repair(state, restore);
         nextRepair.put(player.getUniqueId(), now + 1000);
         hand.setAmount(hand.getAmount() - 1);
-        state.points = Math.max(0, state.points - restore);
         Location center = key.getLocation().add(0.5, 0.5, 0.5);
         key.getWorld().playSound(center, "metal".equals(state.category) || "reinforced".equals(state.category)
                 ? Sound.BLOCK_ANVIL_USE : Sound.BLOCK_WOOD_PLACE, 0.8f, 1.2f);
         plugin.noise().emit(center, plugin.settings().play().noise().crafting(), player);
         int percent = (int) Math.round(100 * (1 - state.points / state.resistance));
         player.sendActionBar(Component.text("Bloc consolidé : " + percent + " %", NamedTextColor.GREEN));
-        if (state.points <= 0) {
-            damage.remove(key);
+    }
+
+    private void repair(Damage state, double restore) {
+        double left = Math.max(0, state.points - restore);
+        if (state.persistent) {
+            if (left == 0) ledger.repaired(state.block);
+            else ledger.save(List.of(ledger.change(state.block, left, state.resistance)));
+        }
+        state.points = left;
+        if (left == 0) {
+            damage.remove(state.block);
             hide(state);
         } else {
             show(state);
         }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        Damage state = damage.remove(block);
+        if (state == null) return;
+        if (state.persistent) ledger.save(List.of(ledger.change(block, state.resistance, state.resistance)));
+        hide(state);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onRebuild(BlockPlaceEvent event) {
+        if (event.canBuild()) rebuilt(event.getBlockPlaced());
+    }
+
+    private void rebuilt(Block block) {
+        if (!hasDamage(block) || block.isPassable() || block.isLiquid()) return;
+        ledger.repaired(block);
+        Damage state = damage.remove(block);
+        if (state != null) hide(state);
     }
 
     private double restore(String category, ItemStack hand) {
@@ -379,6 +552,7 @@ public final class SiegeManager implements Listener {
         ItemRegistry items = plugin.items();
         return switch (category) {
             case "wood", "barricade", "soft" -> Tag.PLANKS.isTagged(hand.getType()) && items.idOf(hand) == null ? 12 : 0;
+            case "glass" -> hand.getType().isBlock() && hand.getType().name().contains("GLASS") && items.idOf(hand) == null ? 12 : 0;
             case "metal", "reinforced" -> items.is(hand, "scrap") ? 60 : 0;
             case "stone" -> (hand.getType() == Material.COBBLESTONE || hand.getType() == Material.BRICKS) && items.idOf(hand) == null ? 30 : 0;
             default -> 0;
@@ -389,8 +563,61 @@ public final class SiegeManager implements Listener {
         return switch (category) {
             case "wood", "barricade", "soft" -> "Endommagé : clic droit avec des planches pour consolider.";
             case "metal", "reinforced" -> "Endommagé : clic droit avec de la ferraille pour consolider.";
+            case "glass" -> "Endommagé : clic droit avec du verre pour consolider.";
             case "stone" -> "Endommagé : clic droit avec de la pierre ou des briques pour consolider.";
             default -> "Endommagé.";
         };
+    }
+
+    /** Paper self-test in the empty sky. Two barricades exercise real PDC, SQLite and block changes. */
+    public String trial(Block block) {
+        Block light = block.getRelative(1, 0, 0);
+        for (Block b : List.of(block, light)) {
+            if (!b.isEmpty() || hasDamage(b) || plugin.placed().get(b) != null || protectedBlock(b))
+                throw new IllegalStateException("emplacement de test occupé ou protégé");
+        }
+        UUID owner = UUID.randomUUID();
+        try {
+            block.setType(Material.WAXED_WEATHERED_COPPER_GRATE, false);
+            light.setType(Material.DARK_OAK_FENCE, false);
+            plugin.placed().put(block, new PlacedBlocks.Placed(ItemRegistry.BARRICADE_REINFORCED, owner, 0));
+            plugin.placed().put(light, new PlacedBlocks.Placed(ItemRegistry.BARRICADE, owner, 0));
+            blast(block.getLocation().add(.5, .5, .5), 1.1);
+            load();
+            Damage state = damage.get(block);
+            if (state == null || state.points != BLAST_POINTS || !light.isEmpty() || plugin.placed().get(light) != null
+                    || !hasDamage(light) || damage.containsKey(light)) throw new IllegalStateException("reprise du siège");
+            var breaker = plugin.settings().archetype("breaker");
+            Mob mob = plugin.mobs().spawn("breaker", Appearance.HEAVY_WORKER, block.getLocation().add(.5, 0, -.5));
+            try {
+                String refused = attemptAt(mob, breaker, block.getLocation().add(.5, 0, 3.5), 0, plugin.clock().now() + 60_000);
+                if (refused != null) throw new IllegalStateException("Briseur bloqué : " + refused);
+            } finally {
+                mob.remove();
+                plugin.mobs().forget(mob.getUniqueId());
+            }
+            load();
+            state = damage.get(block);
+            double total = BLAST_POINTS + breaker.siegePower();
+            if (state == null || state.points != total) throw new IllegalStateException("coup du Briseur perdu");
+            double scrap = restore(state.category, plugin.items().create("scrap", 1));
+            repair(state, scrap);
+            load();
+            state = damage.get(block);
+            if (state == null || state.points != total - scrap) throw new IllegalStateException("réparation partielle perdue");
+            repair(state, scrap);
+            light.setType(Material.DARK_OAK_FENCE, false);
+            rebuilt(light);
+            load();
+            if (hasDamage(block) || hasDamage(light)) throw new IllegalStateException("réparation non enregistrée");
+            return "Briseur, fissures, brèche, relecture SQLite et réparations vérifiés";
+        } finally {
+            for (Block b : List.of(block, light)) {
+                damage.remove(b);
+                plugin.placed().remove(b);
+                b.setType(Material.AIR, false);
+                ledger.repaired(b);
+            }
+        }
     }
 }

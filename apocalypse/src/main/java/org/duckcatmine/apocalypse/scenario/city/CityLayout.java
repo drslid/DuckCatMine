@@ -19,6 +19,7 @@ public final class CityLayout {
     public static final int CELL = 48;
     public static final int CITY_CELLS = 12;
     public static final int CITY_EDGE = CITY_CELLS * CELL + CELL / 2;
+    public static final int SUBLEVEL_Y = Terrain.CITY_Y - 9;
     static final int ROAD_HALF = 3;
     static final int COUNTRY_ROAD_HALF = 2;
     static final int REGION = 192;
@@ -54,12 +55,14 @@ public final class CityLayout {
 
     private final long seed;
     private final Terrain terrain;
+    private final ServiceNetwork network;
     private final Map<Long, Cell> cells = new ConcurrentHashMap<>();
     private final Map<Long, List<Placement>> regions = new ConcurrentHashMap<>();
 
     private CityLayout(long seed) {
         this.seed = seed;
         this.terrain = new Terrain(seed, CITY_EDGE);
+        network = new ServiceNetwork(this);
     }
 
     public static CityLayout of(long seed) {
@@ -114,6 +117,7 @@ public final class CityLayout {
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
+        if (y == SUBLEVEL_Y + 1 && network.hasChest(x, z)) return PlaceType.SUBLEVEL;
         for (Placement placement : placementsAt(x, z)) {
             ProbeCanvas probe = new ProbeCanvas(x, y, z);
             Structures.render(placement, probe, this);
@@ -151,6 +155,11 @@ public final class CityLayout {
         for (Placement placement : cell(i, j).placements()) Structures.renderRevision(placement,canvas,this,revision);
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
+        if (revision >= 3) {
+            for (var chest : network.chests()) {
+                if (cellOf(chest.x()) == i && cellOf(chest.z()) == j) spots.add(chest);
+            }
+        }
         return spots;
     }
 
@@ -235,9 +244,48 @@ public final class CityLayout {
     }
 
     public record InteriorSite(String kind,int minX,int minZ,int maxX,int maxZ,int floorY) {
-        public String key(){return minX+"_"+minZ;}
-        public boolean contains(int x,int z){return x>=minX+2&&x<=maxX-2&&z>=minZ+2&&z<=maxZ-2;}
-        public boolean infested(long seed){return Math.floorMod(mix(seed,minX,minZ),100)<35;}
+        public boolean underground() { return kind.equals("basement") || kind.equals("gallery"); }
+        public boolean atLevel(int feetY) { return feetY > floorY && (!underground() || feetY <= floorY + 2); }
+        public String key() { return (underground() ? "sub_" : "") + minX + "_" + minZ; }
+        public boolean contains(int x, int z) {
+            int margin = underground() ? 0 : 2; // The service network already excludes the surrounding walls.
+            return x >= minX + margin && x <= maxX - margin && z >= minZ + margin && z <= maxZ - margin;
+        }
+        public boolean infested(long seed){return underground() || Math.floorMod(mix(seed,minX,minZ),100)<35;}
+    }
+    /** Coordinates of the uppermost stair block at street level. Old chunks may have no stairs. */
+    public record SublevelEntry(String kind, int x, int z) {}
+    public List<SublevelEntry> sublevelEntries() { return network.entries(); }
+    public List<InteriorSite> undergroundSites() { return network.sites(); }
+    public static boolean sublevelShell(Material floor, Material roof) {
+        return (floor == Material.DEEPSLATE_TILES || floor == Material.POLISHED_DEEPSLATE)
+                && (roof == Material.DEEPSLATE_BRICKS || roof == Material.SEA_LANTERN);
+    }
+
+    /** The Y coordinate is the occupant's feet. Surface queries never discover a room below the street. */
+    public InteriorSite interiorAt(int x, int y, int z) {
+        if (y > SUBLEVEL_Y && y <= SUBLEVEL_Y + 2 && urban(x, z)) {
+            for (InteriorSite site : network.sites()) if (site.contains(x, z)) return site;
+        }
+        InteriorSite surface = interiorAt(x, z);
+        return surface != null && surface.atLevel(y) ? surface : null;
+    }
+
+    /** Check the walk graph and the actual chunk writer, without loading or editing the live city. */
+    public String verifyUnderground(org.bukkit.World world) {
+        String report = network.verify(this);
+        for (var entry : network.entries())
+            verifyGenerated(world, entry.x(), Terrain.CITY_Y, entry.z(), Material.DEEPSLATE_TILE_STAIRS);
+        for (var chest : network.chests())
+            verifyGenerated(world, chest.x(), chest.y(), chest.z(), Material.CHEST);
+        return report + ", escaliers et coffres générés dans les chunks";
+    }
+
+    private void verifyGenerated(org.bukkit.World world, int x, int y, int z, Material expected) {
+        var chunk = org.bukkit.Bukkit.createChunkData(world);
+        generate(chunk, x >> 4, z >> 4);
+        if (chunk.getType(x & 15, y, z & 15) != expected || !chunk.getType(x & 15, y + 1, z & 15).isAir())
+            throw new IllegalStateException("Génération incomplète à " + x + ", " + y + ", " + z);
     }
     /** Generated abandoned interiors only: never invent an interior in a player-built house. */
     public InteriorSite interiorAt(int x,int z){
@@ -680,6 +728,8 @@ public final class CityLayout {
             }
         }
         if (Math.max(Math.abs(x0), Math.abs(z0)) <= CITY_EDGE + CELL) Streets.furnish(canvas, this, x0, z0);
+        // Generation only. Replaying a plan for vehicles, pumps or renovations must not open old streets.
+        network.render(canvas);
         int ra1 = Math.floorDiv(x0 - LAB_SIZE, REGION), ra2 = Math.floorDiv(x0 + 15 + LAB_SIZE, REGION);
         int rb1 = Math.floorDiv(z0 - LAB_SIZE, REGION), rb2 = Math.floorDiv(z0 + 15 + LAB_SIZE, REGION);
         for (int a = ra1; a <= ra2; a++) {

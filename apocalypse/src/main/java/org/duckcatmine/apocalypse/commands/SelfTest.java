@@ -24,6 +24,7 @@ import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 import org.duckcatmine.apocalypse.siege.SiegeManager;
 
 /** Exercises the server APIs the scenario relies on, on the real Paper build, without any player. */
@@ -317,9 +318,10 @@ final class SelfTest {
                 }
                 if (target != null) target.remove();
                 for (Block block : built) block.setType(Material.AIR, false);
-                plugin.siege().clear();
+                plugin.siege().load();
             }
         });
+        check(lines, "siège persistant", () -> plugin.siege().trial(street(plugin, world).add(0, 205, 0).getBlock()));
         check(lines, "faune contaminée", () -> {
             Cow cow = world.spawn(street(plugin, world), Cow.class);
             try {
@@ -469,6 +471,24 @@ final class SelfTest {
         }
         check(lines, "radio", () -> plugin.radio().selfTest(world));
         CityLayout layout = CityLayout.of(world.getSeed());
+        check(lines, "sous-sols et galeries techniques", () -> layout.verifyUnderground(world));
+        check(lines, "réserve souterraine", () -> {
+            var sample = layout.containers(3, -3).stream().filter(s -> s.place() == PlaceType.SUBLEVEL).findFirst().orElseThrow();
+            return withTestBarrel(plugin, world, sample, barrel -> {
+                if (!plugin.search().roll(barrel.getBlock()) || plugin.search().roll(barrel.getBlock()))
+                    throw new IllegalStateException("tirage absent ou répété");
+                int stacks = 0;
+                for (ItemStack item : barrel.getInventory().getContents()) {
+                    if (item == null || item.isEmpty()) continue;
+                    if (!ApocalypseConfig.RARE_ITEMS.contains("apocalypse:" + plugin.items().idOf(item)))
+                        throw new IllegalStateException("objet ordinaire dans la réserve");
+                    stacks++;
+                }
+                var table = plugin.settings().place(sample.place().id());
+                if (stacks < table.rollsMin() || stacks > table.rollsMax()) throw new IllegalStateException("nombre de piles incorrect");
+                return stacks + " piles rares, aucun second tirage";
+            });
+        });
         check(lines, "campement et chambre froide", () -> org.duckcatmine.apocalypse.scenario.city.RuralDetails.selfTest(layout));
         check(lines, "marcheur givré", () -> plugin.mobs().selfTestFrostbite(street(plugin, world)));
         check(lines, "abri et laine", () -> org.duckcatmine.apocalypse.survival.ColdService.selfTest(street(plugin, world)));

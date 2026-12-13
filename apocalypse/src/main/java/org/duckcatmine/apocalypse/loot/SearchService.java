@@ -30,7 +30,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
-import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
@@ -62,7 +61,11 @@ public final class SearchService implements Listener {
         String stored = data.get(plugin.keys().searchPlace, PersistentDataType.STRING);
         if (stored != null) return PlaceType.byId(stored);
         if (!(block.getWorld().getGenerator() instanceof GroundZeroGenerator)) return null;
-        return CityLayout.of(block.getWorld().getSeed()).placeAt(block.getX(), block.getY(), block.getZ());
+        PlaceType planned = CityLayout.of(block.getWorld().getSeed()).placeAt(block.getX(), block.getY(), block.getZ());
+        // An older city can have storage at the same coordinates without a generated sublevel.
+        if (planned == PlaceType.SUBLEVEL && !CityLayout.sublevelShell(
+                block.getRelative(0, -1, 0).getType(), block.getRelative(0, 3, 0).getType())) return null;
+        return planned;
     }
 
     /** Work on physical halves: a player-placed extension must never inherit its neighbour's loot. */
@@ -224,19 +227,13 @@ public final class SearchService implements Listener {
 
     private Lot draw(Inventory inventory, PlaceType place, int fixedRolls) {
         java.util.Map<Integer, ItemStack> placed = new java.util.LinkedHashMap<>();
-        ApocalypseConfig.Place table = plugin.settings().place(place.id());
-        if (table == null) return new Lot(placed, this::nameOf);
-        int rolls = fixedRolls >= 0 ? fixedRolls : table.rollsMin() + random.nextInt(table.rollsMax() - table.rollsMin() + 1);
         List<Integer> free = new ArrayList<>();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack current = inventory.getItem(slot);
             if (current == null || current.isEmpty()) free.add(slot);
         }
-        for (int k = 0; k < rolls && !free.isEmpty(); k++) {
-            LootTable.Entry entry = table.loot().pick(random.nextDouble());
-            ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
-            if (stack != null) placed.put(free.remove(random.nextInt(free.size())), stack);
-        }
+        for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size()))
+            placed.put(free.remove(random.nextInt(free.size())), stack);
         return new Lot(placed, this::nameOf);
     }
 

@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.mobs;
 
 import java.util.*;
+import java.util.random.RandomGenerator;
 import org.bukkit.*;
 import org.bukkit.block.BlockFace;
 import org.bukkit.persistence.PersistentDataType;
@@ -10,6 +11,8 @@ import org.duckcatmine.apocalypse.scenario.city.RenovationAreas;
 
 /** One encounter in some abandoned buildings. Surveyed rooms stay clear across unloads and restarts. */
 public final class IndoorSpawns {
+    private static final Set<String> INDOOR = Set.of("walker", "runner", "crawler", "stalker", "spitter");
+    private static final Set<String> AMBUSH = Set.of("crawler", "stalker");
     private final DuckCatApocalypse plugin;
     private final List<RenovationAreas.Area> protectedAreas;
     private final boolean protectionValid;
@@ -21,13 +24,59 @@ public final class IndoorSpawns {
         protectedAreas=areas;protectionValid=valid;
     }
     private NamespacedKey key(CityLayout.InteriorSite site){return new NamespacedKey(plugin,"interior_clear_"+site.key());}
-    public void mark(World world,CityLayout.InteriorSite site,Chunk chunk){chunk.getPersistentDataContainer().set(key(site),PersistentDataType.BYTE,(byte)1);}
+    public void mark(World world, CityLayout.InteriorSite site, Chunk chunk) {
+        // A wandering occupant may already have crossed the room boundary.
+        if (chunk.getX() < (site.minX() >> 4) || chunk.getX() > (site.maxX() >> 4)
+                || chunk.getZ() < (site.minZ() >> 4) || chunk.getZ() > (site.maxZ() >> 4)) {
+            int cx = site.minX() >> 4, cz = site.minZ() >> 4;
+            if (!world.isChunkLoaded(cx, cz)) return;
+            chunk = world.getChunkAt(cx, cz);
+        }
+        var data = chunk.getPersistentDataContainer();
+        NamespacedKey key = key(site);
+        if (!data.has(key, PersistentDataType.BYTE)) data.set(key, PersistentDataType.BYTE, (byte) 1);
+    }
+
+    /** Restrict the existing sector mix. A sector with both ambush species disabled stays empty below ground. */
+    public static Map<String, Double> mix(CityLayout.InteriorSite site, Map<String, Double> sector) {
+        var allowed = site.underground() ? AMBUSH : INDOOR;
+        var result = new LinkedHashMap<>(sector);
+        result.keySet().retainAll(allowed);
+        return result;
+    }
+
+    public record Ambush(CityLayout.InteriorSite site, int x, int z) {}
+
+    /** Sample the narrow galleries from the plan without touching any chunks. */
+    public static Ambush ambush(CityLayout layout, double x, double z, int min, int max, RandomGenerator random) {
+        Ambush chosen = null;
+        int candidates = 0;
+        for (var site : layout.undergroundSites()) {
+            int sx = Math.floorDiv(site.minX() + site.maxX(), 2);
+            int sz = Math.floorDiv(site.minZ() + site.maxZ(), 2);
+            if (SpawnDistance.outside(sx + .5, sz + .5, x, z, min)
+                    && !SpawnDistance.outside(sx + .5, sz + .5, x, z, max)
+                    && random.nextInt(++candidates) == 0) chosen = new Ambush(site, sx, sz);
+        }
+        return chosen;
+    }
+
     public void observe(World world){
+        if (!plugin.scenario().isEnabled()) return;
         var layout=CityLayout.of(world.getSeed());
         for(var p:world.getPlayers()){
-            var at=p.getLocation();var site=layout.interiorAt(at.getBlockX(),at.getBlockZ());
-            if(site!=null&&at.getY()>=site.floorY()+1&&world.getHighestBlockYAt(at.getBlockX(),at.getBlockZ())>=at.getBlockY()+2)mark(world,site,p.getChunk());
+            if (p.isDead() || !plugin.sessions().isSurvivor(p) || p.getGameMode() == GameMode.SPECTATOR) continue;
+            var at = p.getLocation();
+            int x = at.getBlockX(), y = at.getBlockY(), z = at.getBlockZ();
+            var site = layout.interiorAt(x, y, z);
+            if (site == null) continue;
+            if (site.underground() ? sublevelShell(world, x, site.floorY(), z)
+                    : world.getHighestBlockYAt(x, z) >= y + 2) mark(world, site, p.getChunk());
         }
+    }
+
+    private static boolean sublevelShell(World world, int x, int floor, int z) {
+        return CityLayout.sublevelShell(world.getType(x, floor, z), world.getType(x, floor + 4, z));
     }
     public boolean allowed(World world,CityLayout.InteriorSite site){
         if(site==null||!protectionValid||!site.infested(world.getSeed())||System.currentTimeMillis()<retry.getOrDefault(site.key(),0L))return false;
@@ -41,7 +90,11 @@ public final class IndoorSpawns {
     public Location spot(World world,int x,int z,CityLayout.InteriorSite site){
         if(site==null||!site.contains(x,z)||!world.isChunkLoaded(x>>4,z>>4)||plugin.scenario().refugeArea().near(x,z,16))return null;
         int y=site.floorY()+1;
-        if(world.getHighestBlockYAt(x,z)<y+2)return null;
+        if (site.underground()) {
+            // A matching blueprint alone would also accept solid terrain or a player mine in an old chunk.
+            if (!sublevelShell(world, x, site.floorY(), z)) return null;
+            for (int h = 0; h < 3; h++) if (!world.getType(x, y + h, z).isAir()) return null;
+        } else if (world.getHighestBlockYAt(x, z) < y + 2) return null;
         Location at=new Location(world,x+.5,y,z+.5);if(!world.getWorldBorder().isInside(at))return null;
         var feet=at.getBlock();
         if(!feet.isPassable()||feet.isLiquid()||!feet.getRelative(BlockFace.UP).isPassable()||!feet.getRelative(BlockFace.UP,2).isPassable()||!feet.getRelative(BlockFace.DOWN).isSolid())return null;

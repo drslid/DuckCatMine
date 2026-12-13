@@ -4,12 +4,99 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
 class CityLayoutTest {
     private static final long SEED = 4242L;
+
+    @Test
+    void siegeLeavesTheStreetEntranceCornersAndServiceStairwellIntact() {
+        CityLayout layout = CityLayout.fresh(SEED);
+        for (var entry : layout.sublevelEntries()) {
+            var p = layout.placementsAt(entry.x(), entry.z()).getFirst();
+            var face = CityRenovator.facadeOf(p);
+            int front = p.kind() == CityLayout.Kind.POLICE ? 3 : 0;
+            assertTrue(face.column(0, front + 2));
+            assertTrue(face.course(2));
+            assertFalse(face.column(0, front));
+            assertFalse(face.column(p.width() - 1, p.depth() - 1));
+            for (int u = AccessKit.entry(p) - 1; u <= AccessKit.entry(p) + 1; u++)
+                assertFalse(face.column(u, front));
+            var stairs = ServiceNetwork.flight(p);
+            assertFalse(face.column(stairs.u(), stairs.v()));
+            for (int y = CityLayout.SUBLEVEL_Y; y <= p.floorY(); y++) assertFalse(face.course(y - p.floorY()));
+            if (p.kind() == CityLayout.Kind.HOSPITAL) {
+                assertFalse(face.course(5));
+                assertFalse(face.course(10));
+                assertTrue(face.course(11));
+                assertFalse(face.course(15));
+            }
+        }
+    }
+
+    @Test
+    void serviceRoomsAndTunnelsFormOneContinuousPlanAwayFromTheRefuge() {
+        record Point(int x, int z) {}
+        CityLayout layout = CityLayout.fresh(SEED);
+        assertEquals(layout.undergroundSites(), CityLayout.fresh(SEED).undergroundSites());
+        assertEquals(5, layout.undergroundSites().stream().filter(site -> site.kind().equals("basement")).count());
+        Set<String> keys = new HashSet<>();
+        Set<Point> remaining = new HashSet<>();
+        for (var site : layout.undergroundSites()) {
+            assertTrue(keys.add(site.key()));
+            assertEquals(CityLayout.SUBLEVEL_Y, site.floorY());
+            for (int x = site.minX(); x <= site.maxX(); x++) for (int z = site.minZ(); z <= site.maxZ(); z++) {
+                assertTrue(remaining.add(new Point(x, z)), "overlapping service rooms");
+                assertTrue(Math.max(Math.abs(x), Math.abs(z)) > CityLayout.CELL * 1.5);
+                assertEquals(site, layout.interiorAt(x, site.floorY() + 1, z));
+            }
+        }
+        var queue = new ArrayDeque<Point>();
+        Point start = new Point(-144, 96);
+        assertTrue(remaining.remove(start));
+        queue.add(start);
+        while (!queue.isEmpty()) {
+            Point here = queue.removeFirst();
+            for (int[] d : new int[][]{{0,-1},{0,1},{-1,0},{1,0}}) {
+                Point next = new Point(here.x + d[0], here.z + d[1]);
+                if (remaining.remove(next)) queue.add(next);
+            }
+        }
+        assertTrue(remaining.isEmpty(), "underground sites must meet even across chunk boundaries");
+    }
+
+    @Test
+    void everyStairwellFitsOneChunkAndEveryBasementHasAnIdentifiableChest() {
+        Set<BlockFace> orientations = new HashSet<>();
+        for (long seed = 0; seed < 32; seed++) {
+            CityLayout layout = CityLayout.fresh(seed);
+            assertEquals(List.of("police", "supermarket", "hospital", "supermarket", "police"),
+                    layout.sublevelEntries().stream().map(CityLayout.SublevelEntry::kind).toList());
+            for (var entry : layout.sublevelEntries()) {
+                var p = layout.placementsAt(entry.x(), entry.z()).getFirst();
+                orientations.add(p.front());
+                var flight = ServiceNetwork.flight(p);
+                var frame = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                for (int i = 0; i < Terrain.CITY_Y - CityLayout.SUBLEVEL_Y; i++) for (int lane = 0; lane < 2; lane++) {
+                    int u = flight.u() + (flight.rear() ? lane : -i);
+                    int v = flight.v() + (flight.rear() ? i : lane);
+                    assertEquals(entry.x() >> 4, frame.worldX(u, v) >> 4, "flight crosses a chunk edge");
+                    assertEquals(entry.z() >> 4, frame.worldZ(u, v) >> 4, "flight crosses a chunk edge");
+                }
+                int x = frame.worldX(p.width() - 3, p.depth() - 3);
+                int z = frame.worldZ(p.width() - 3, p.depth() - 3);
+                assertEquals(PlaceType.SUBLEVEL, layout.placeAt(x, CityLayout.SUBLEVEL_Y + 1, z));
+                assertEquals("basement", layout.interiorAt(x, CityLayout.SUBLEVEL_Y + 1, z).kind());
+            }
+        }
+        assertEquals(Set.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST), orientations);
+    }
 
     @Test
     void samePlanForTheSameSeed() {

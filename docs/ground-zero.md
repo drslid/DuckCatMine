@@ -12,6 +12,14 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
 - Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
 
+## Sous-sols et dégâts de siège
+
+Avec l’alpha.30, les nouveaux quartiers peuvent abriter des galeries entre les commissariats, les supermarchés et l’hôpital. Les zones de fouille et les embuscades souterraines sont indépendantes des étages. Les anciens chunks restent intacts. Sur une carte déjà explorée, les galeries peuvent donc s’interrompre.
+
+Le compteur de siège inclut les fissures persistantes et les brèches. Couper la destruction empêche les nouveaux dégâts. La rénovation respecte les emplacements endommagés. Les joueurs les réparent en consolidant le bloc ou en comblant le trou.
+
+Le retour du seul terrain de Ground Zero vérifie que les dégâts enregistrés correspondent encore à ceux de la sauvegarde. En cas de divergence, choisis une restauration complète si tu souhaites aussi rétablir les profils et les deux mondes de cette date.
+
 ## Les voix de la ligne 7
 
 Avec l’alpha.28, la conductrice du dernier bus a laissé une piste radio dans la ville. Après l’introduction, ouvre **Radio · Ligne 7** dans le carnet ou lance `/apoc radio suivre`. Suis le cap jusqu’à ce que la barre devienne verte, puis reste accroupi trois secondes à pied. Après les trois messages en ville, rejoins le refuge pour le dernier enregistrement et les 150 points de compétence. La récompense est limitée à une par vie.

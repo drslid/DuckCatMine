@@ -14,7 +14,7 @@
     {id:'pistol',name:'Pistolet',note:'Précis, maniable, un tir au clic droit. Une balle par tir, F pour recharger.',shots:120},
     {id:'shotgun',name:'Fusil à pompe',note:'Une gerbe de huit plombs pour le combat rapproché, une balle par tir.',shots:96},
     {id:'smg',name:'Mitraillette',note:'Maintiens le clic droit pour tirer en rafale. Mêmes balles que le pistolet.',shots:360},
-    {id:'rocket_launcher',name:'Lance-roquettes',note:'La frappe la plus puissante : explosion sur 6 blocs, sans détruire les constructions. Trouvé chargé de 5 à 20 roquettes, F pour recharger.',shots:60},
+    {id:'rocket_launcher',name:'Lance-roquettes',note:'Les dégâts de siège touchent les façades et les barricades. Trouvé chargé de 5 à 20 roquettes, F pour recharger.',shots:60},
   ];
   const disabled = $derived(!!busy || status.stale);
   const fields = $derived(

@@ -14,6 +14,14 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
 3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
 
+## Passer sous la ville
+
+Sur une ville générée avec l’alpha.30, cherchez une bande **bleue** dans les commissariats et l’hôpital, ou **orange** dans les réserves des supermarchés. Les lampes et le garde-corps jaune signalent l’escalier. Les cinq sous-sols sont reliés. Suivez la ligne du sol pour retrouver une sortie. Dans les anciens quartiers, certaines galeries peuvent manquer.
+
+Chaque réserve contient un coffre rare. Des Rampants et des Traqueurs peuvent attendre en bas, même si vous avez déjà visité le bâtiment. Repérez la sortie avant de fouiller.
+
+Les vitres brisées, les fissures des façades et les brèches dans vos barricades persistent après le redémarrage. Faites un clic droit sur une fissure avec des planches pour le bois, du verre pour une vitre, de la ferraille pour le métal, des pierres ou des briques pour un mur. Si le bloc a disparu, remplacez-le pour fermer la brèche.
+
 ## Les voix de la ligne 7
 
 Le dernier bus n’est jamais rentré au dépôt. Jeanne, sa conductrice, a laissé trois messages dans les commerces de la ville.

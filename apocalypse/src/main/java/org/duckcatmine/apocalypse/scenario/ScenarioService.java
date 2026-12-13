@@ -143,6 +143,7 @@ public final class ScenarioService {
         plugin.database().call(c -> {
             Store.putMeta(c, "world_id", id);
             Store.putMeta(c, "world_epoch", Integer.toString(next));
+            Store.clearSiegeDamage(c);
             Store.putMeta(c, "enabled", "false");
             Store.audit(c, now, "console", "world_recreate", name + " " + id + " epoch " + next);
             return null;
@@ -150,6 +151,7 @@ public final class ScenarioService {
         world = created;
         epoch = next;
         enabled = false;
+        plugin.siege().load();
         spawn = null;
         problem = null;
         BlueMapHook.ensure(plugin, created, true);
@@ -196,6 +198,7 @@ public final class ScenarioService {
         });
         world = target;
         enabled = false;
+        plugin.siege().load();
         spawn = null;
         problem = null;
     }

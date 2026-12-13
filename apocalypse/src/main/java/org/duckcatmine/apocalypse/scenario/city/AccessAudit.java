@@ -2,8 +2,10 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Door;
@@ -11,7 +13,63 @@ import org.bukkit.block.data.type.Stairs;
 
 /** A bounded walk graph: two-block headroom, operable doors, stairs, loot and bedroom access. */
 final class AccessAudit {
+    private static final int[][] DIRECTIONS = {{1,0},{-1,0},{0,1},{0,-1}};
     private AccessAudit() {}
+
+    private static Set<BlueprintCanvas.Pos> walk(BlueprintCanvas plan, BlueprintCanvas.Pos start,
+                                                 Predicate<BlueprintCanvas.Pos> allowed, boolean reversible) {
+        Set<BlueprintCanvas.Pos> reachable = new HashSet<>();
+        ArrayDeque<BlueprintCanvas.Pos> queue = new ArrayDeque<>();
+        queue.add(start);
+        reachable.add(start);
+        while (!queue.isEmpty()) {
+            var at = queue.removeFirst();
+            for (int[] d : DIRECTIONS) for (int dy = -1; dy <= 1; dy++) {
+                var next = new BlueprintCanvas.Pos(at.x() + d[0], at.y() + dy, at.z() + d[1]);
+                if (reachable.contains(next) || !allowed.test(next)) continue;
+                var high = dy > 0 ? next : at;
+                if ((dy > 0 || reversible && dy < 0) && !(data(plan.blocks, high.x(), high.y()-1, high.z()) instanceof Stairs))
+                    continue;
+                if (stand(plan.blocks, next)) { reachable.add(next); queue.add(next); }
+            }
+            if (reachable.size() > 50000) throw new IllegalStateException("Contrôle d'accès trop grand.");
+        }
+        return reachable;
+    }
+
+    /** Walk from a surface entrance through the network, without crossing gaps in the generated plan. */
+    static void verifyNetwork(BlueprintCanvas plan, List<CityLayout.Placement> buildings, List<CityLayout.ContainerSpot> chests,
+                              List<CityLayout.InteriorSite> sites) {
+        var doors = buildings.stream().map(p -> {
+            Frame f = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+            int entry = AccessKit.entry(p);
+            return new BlueprintCanvas.Pos(f.worldX(entry, 0), p.floorY() + 1, f.worldZ(entry, 0));
+        }).toList();
+        var start = doors.getFirst();
+        if (!stand(plan.blocks, start)) throw new IllegalStateException("Entrée de service obstruée : " + start);
+        // Below grade, absent blocks represent solid rock. Only explicitly cleared space is walkable.
+        var reachable = walk(plan, start, pos -> pos.y() > CityLayout.SUBLEVEL_Y && pos.y() <= Terrain.CITY_Y + 1
+                && plan.blocks.containsKey(pos)
+                && plan.blocks.containsKey(new BlueprintCanvas.Pos(pos.x(), pos.y() + 1, pos.z())), true);
+        for (var door : doors) if (!reachable.contains(door))
+            throw new IllegalStateException("Galerie sans issue vers " + door);
+        for (var site : sites) {
+            int x = (site.minX() + site.maxX()) >> 1, z = (site.minZ() + site.maxZ()) >> 1;
+            int y = site.floorY();
+            if (!reachable.contains(new BlueprintCanvas.Pos(x, y + 1, z))
+                    || !CityLayout.sublevelShell(data(plan.blocks, x, y, z).getMaterial(), data(plan.blocks, x, y + 4, z).getMaterial())
+                    || !data(plan.blocks, x, y + 3, z).getMaterial().isAir())
+                throw new IllegalStateException("Centre de galerie inaccessible : " + site.key());
+        }
+        for (var chest : chests) {
+            var pos = new BlueprintCanvas.Pos(chest.x(), chest.y(), chest.z());
+            if (!adjacent(reachable, pos) || plan.containers.get(pos) != PlaceType.SUBLEVEL
+                    || !data(plan.blocks, pos.x(), pos.y() + 1, pos.z()).getMaterial().isAir()
+                    || !CityLayout.sublevelShell(data(plan.blocks, pos.x(), pos.y() - 1, pos.z()).getMaterial(),
+                    data(plan.blocks, pos.x(), pos.y() + 3, pos.z()).getMaterial()))
+                throw new IllegalStateException("Réserve souterraine inaccessible : " + pos);
+        }
+    }
     static void verify(CityLayout.Placement p,BlueprintCanvas plan) {
         Frame f=new Frame(plan,p.minX(),p.minZ(),p.width(),p.depth(),p.front());
         int u=AccessKit.entry(p),y=p.floorY()+1;
@@ -19,19 +77,9 @@ final class AccessAudit {
         if(!stand(plan.blocks,start)) throw new IllegalStateException("Entrée obstruée : "+p.kind()+" "+p.width()+"×"+p.depth());
         for(int v=0;v<=2;v++) if(!stand(plan.blocks,new BlueprintCanvas.Pos(f.worldX(u,v),y,f.worldZ(u,v))))
             throw new IllegalStateException("Passage derrière la porte obstrué : "+p.kind());
-        Set<BlueprintCanvas.Pos> reachable=new HashSet<>();
-        ArrayDeque<BlueprintCanvas.Pos> queue=new ArrayDeque<>();queue.add(start);reachable.add(start);
-        while(!queue.isEmpty()) {
-            var at=queue.removeFirst();
-            for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1}}) for(int dy:new int[]{0,1,-1}) {
-                var next=new BlueprintCanvas.Pos(at.x()+d[0],at.y()+dy,at.z()+d[1]);
-                if(next.y()<p.floorY()+1 || next.y()>p.floorY()+25 || next.x()<p.minX()-AccessKit.MARGIN || next.x()>p.maxX()+AccessKit.MARGIN
-                        || next.z()<p.minZ()-AccessKit.MARGIN || next.z()>p.maxZ()+AccessKit.MARGIN || reachable.contains(next)) continue;
-                if(dy==1 && !(data(plan.blocks,next.x(),next.y()-1,next.z()) instanceof Stairs)) continue;
-                if(stand(plan.blocks,next)) { reachable.add(next);queue.add(next); }
-            }
-            if(reachable.size()>50000) throw new IllegalStateException("Contrôle d'accès trop grand.");
-        }
+        var reachable = walk(plan, start, pos -> pos.y() >= y && pos.y() <= p.floorY() + 25
+                && pos.x() >= p.minX() - AccessKit.MARGIN && pos.x() <= p.maxX() + AccessKit.MARGIN
+                && pos.z() >= p.minZ() - AccessKit.MARGIN && pos.z() <= p.maxZ() + AccessKit.MARGIN, false);
         int outside=0;
         for(int step=1;step<=AccessKit.MARGIN;step++) {
             var floor=plan.blocks.get(new BlueprintCanvas.Pos(f.worldX(u,-step),p.floorY(),f.worldZ(u,-step)));

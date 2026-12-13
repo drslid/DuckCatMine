@@ -1,6 +1,8 @@
 package org.duckcatmine.apocalypse.loot;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
@@ -16,6 +18,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
+import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 
 /**
  * Every eligible kill drops at least one item: a registered infected, really dead, with at least one living
@@ -28,6 +31,20 @@ public final class LootService implements Listener {
 
     public LootService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+    }
+
+    /** The place, including a sublevel cache, decides the table. SearchService owns slots and refill markers. */
+    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots) {
+        ApocalypseConfig.Place table = plugin.settings().place(place.id());
+        if (table == null || freeSlots == 0) return List.of();
+        int rolls = fixedRolls >= 0 ? fixedRolls : random.nextInt(table.rollsMin(), table.rollsMax() + 1);
+        List<ItemStack> stacks = new ArrayList<>();
+        for (int i = 0; i < rolls && stacks.size() < freeSlots; i++) {
+            LootTable.Entry entry = table.loot().pick(random.nextDouble());
+            ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
+            if (stack != null) stacks.add(stack);
+        }
+        return stacks;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

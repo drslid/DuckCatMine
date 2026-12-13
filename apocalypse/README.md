@@ -8,6 +8,18 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Sous la ville · alpha.30
+
+Sur une ville neuve, deux commissariats, deux supermarchés et l’hôpital communiquent par des galeries de trois blocs de large. Cherche les bandes bleues dans les bâtiments publics et orange dans les réserves commerciales. Les cinq escaliers mènent à un sol à Y 55. Chaque sous-sol abrite un coffre de deux ou trois piles rares par défaut (`places.sublevel`). Les Rampants et les Traqueurs peuvent attendre dans les salles ou les galeries. Fouiller le rez-de-chaussée ne sécurise pas le sous-sol.
+
+Le réseau est généré dans les nouveaux chunks. Une ville partiellement explorée peut présenter des tronçons séparés par de la roche. La rénovation de surface ne creuse pas dans les quartiers existants. Pour explorer le réseau complet sans toucher aux constructions, crée une ville sur une installation de test distincte.
+
+Les coups des infectés et les explosions du scénario abîment les façades et les barricades. Les fissures restent visibles à proximité. Une vitre qui cède laisse une vraie ouverture. Le refuge, les zones exclues, les bases dont toute l’équipe est absente, les conteneurs et les stations sont protégés. Les explosions ciblent uniquement les façades reconnues et les barricades enregistrées. Les coups et explosions partagent le plafond `siege.max-blocks-per-second`.
+
+- Pour consolider un bloc fissuré, fais un clic droit avec des planches pour le bois, de la ferraille pour le métal, du verre pour une vitre ou des pierres (`cobblestone`) ou des briques pour la maçonnerie.
+- Pour fermer une brèche, pose un bloc qui bloque le passage à l’emplacement détruit. La rénovation et la suspension du siège conservent les dégâts.
+- Le serveur conserve l’état dans SQLite (`siege_damage`) par monde, génération et coordonnées. Si l’état des dégâts a changé, le [retour du terrain seul](../docs/ground-zero.md) est refusé pour Ground Zero. Utilise une sauvegarde complète pour retrouver ensemble le terrain et son état de jeu.
+
 ## Vagues de froid · alpha.29
 
 La radio prévient 30 secondes avant la neige. Ouvre `/apoc froid` pour savoir si tu as le temps de traverser le quartier. Si la jauge atteint 100 %, tes dents claquent et les infectés peuvent t’entendre. Une pièce de cuir, un toit ou un feu de camp allumé à trois blocs suffisent pour te réchauffer. La laine étouffe tes pas, y compris sur ses marches et ses dalles.
@@ -137,7 +149,7 @@ La migration de contenu 7 sauvegarde la configuration, applique l’anneau 110�
 
 Le pistolet, le fusil à pompe et la mitraillette ont des modèles originaux reconnaissables en main, dans l’inventaire et au sol, avec leurs sons et leurs aperçus dans le panneau. Les armes déjà possédées reçoivent leur nouvelle apparence sans changer leur identité ni leur usure. Le pack facultatif commun passe à environ **150 Ko**, sans mod.
 
-Le **lance-roquettes** devient l’arme de zone la plus puissante : projectile visible jusqu’à 96 blocs, impact arrêté par les obstacles, explosion de 6 blocs et 80 dégâts maximum avant distance, murs et protections. Les règles de PvP et du refuge s’appliquent ; attention aux tirs trop proches. Aucun bloc ni inventaire n’est détruit par l’explosion.
+Le **lance-roquettes** devient l’arme de zone la plus puissante : projectile visible jusqu’à 96 blocs, impact arrêté par les obstacles, explosion de 6 blocs et 80 dégâts maximum avant distance, murs et protections. Les règles de PvP et du refuge s’appliquent ; attention aux tirs trop proches. Les dégâts de siège s’appliquent aux façades et aux barricades. Les inventaires restent protégés.
 
 Chaque lanceur contient **10 tirs au total**, avec compteur et barre d’usure. Le dixième tir épuise l’arme. Ni recharge ni réparation, et le compteur persiste avec l’objet. Deux secondes entre les tirs, huit projectiles simultanés maximum ; le vol cesse si le tireur quitte la partie ou si la trajectoire sort des chunks chargés.
 
@@ -240,8 +252,8 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 
 | Fonction | État | Vérification |
 |---|---|---|
-| Siège : un infecté bloqué sur le chemin d'un survivant frappe l'obstacle (porte, vitre, barricade, mur construit) ; fissures visibles, sons, résistance par matériau (barricade 20, bois 40, maçonnerie 120, métal et barricade renforcée 250), puissance par archétype (errant 3, briseur 14, abomination 25) ; jamais la roche ou la terre naturelles, les conteneurs, les stations, le refuge, ni une base revendiquée dont le propriétaire est absent ; au plus 3 assaillants par bloc et 8 blocs détruits par seconde ; aucun objet lâché | Implémenté | Autotest en situation : porte enfoncée par un errant en 14 coups, roche intacte ; **non testé en jeu** |
-| Réparation d'un bloc entamé : clic droit avec des planches (bois, barricade), de la ferraille (métal) ou de la pierre/des briques (maçonnerie), une fois par seconde | Implémenté | **Non testé en jeu** |
+| Siège : un infecté bloqué sur le chemin d'un survivant frappe l'obstacle (porte, vitre, barricade, mur construit) ; fissures visibles, sons, résistance par matériau (barricade 20, bois 40, maçonnerie 120, métal et barricade renforcée 250), puissance par archétype (errant 3, briseur 28, abomination 25) ; jamais la roche ou la terre naturelles, les conteneurs, les stations, le refuge, ni une base revendiquée dont le propriétaire est absent ; au plus 3 assaillants par bloc et 8 blocs détruits par seconde ; aucun objet lâché | Implémenté | Autotest en situation : porte enfoncée par un errant en 14 coups, roche intacte ; **non testé en jeu** |
+| Réparation d'un bloc entamé : clic droit avec des planches (bois, barricade), de la ferraille (métal), du verre (vitres) ou de la pierre/des briques (maçonnerie), une fois par seconde | Implémenté | **Non testé en jeu** |
 | Menace persistante : monte seulement quand quelqu'un joue hors du refuge (3 par heure), jamais pendant l'absence, pas remise à zéro par la mort ; augmente le plafond local et la part d'infectés spéciaux ; sprinteurs dès 1, hurleurs et briseurs à 2, abomination à 4 | Implémenté | Autotest ; **non testé en jeu** |
 | Cycle de tension : calme, indices (gémissements lointains), pression, pic avec une horde qui marche vers l'endroit où tu étais, répit ; un tir ou une explosion avance le pic ; à la tombée de la nuit, une horde de plus | Implémenté | **Non testé en jeu** |
 | Faune : vaches, moutons et cochons autour des fermes et dans les prairies, meutes de loups en forêt ; un infecté qui blesse un animal peut le contaminer (50 %), incubation visible de 30 à 60 s (particules, plaintes, lenteur), puis l'animal devient hostile et mord comme un infecté ; plus de reproduction ni d'apprivoisement ; 12 animaux infectés au plus, 6 contaminations par 10 min ; l'état survit aux redémarrages | Implémenté | Autotest (conversion d'une vache) ; génération vérifiée sur serveur réel (12 vaches, 25 moutons, 2 loups sur 169 tronçons de campagne) ; **non testé en jeu** |

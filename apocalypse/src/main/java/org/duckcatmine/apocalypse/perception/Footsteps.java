@@ -9,6 +9,11 @@ public final class Footsteps {
         return sprinting ? Sound.SPRINT : Sound.WALK;
     }
 
+    /** A real step can wash a veil away even when the floor or posture masks its sound. */
+    static boolean onFoot(double dx, double dz, boolean riding) {
+        return !riding && dx * dx + dz * dz > 1e-8;
+    }
+
     /** A fast horse can travel over ten blocks per sample. Ignore jumps, idle drift and teleports. */
     public static double hooves(double horizontalSquared, boolean onGround, double walkRadius) {
         return onGround && horizontalSquared >= .04 && horizontalSquared <= 400 && walkRadius > 0

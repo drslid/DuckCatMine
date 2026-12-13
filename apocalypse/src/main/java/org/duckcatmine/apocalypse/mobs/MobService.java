@@ -321,10 +321,7 @@ public final class MobService {
                 continue;
             }
             LivingEntity target = mob.getTarget();
-            if (target != null && plugin.throwables().obscured(mob, target)) {
-                mob.setTarget(null);
-                mob.getPathfinder().stopPathfinding();
-            }
+            if (target != null && obscured(mob, target)) loseTarget(mob);
             if (plugin.director().approaching(mob) || plugin.threat().marching(mob)
                     || NemesisService.NEMESIS.equals(state.archetype) || now < state.fleeUntil) continue;
             if (state.fleeUntil != 0) stopFleeing(mob, state);
@@ -356,9 +353,30 @@ public final class MobService {
         return tracked.containsKey(entity.getUniqueId());
     }
 
+    /** A disguise breaks pursuit immediately. Do not copy the hidden position or refresh the sighting deadline. */
+    public void conceal(Player player) {
+        for (UUID id : trackedIds()) {
+            if (Bukkit.getEntity(id) instanceof Mob mob && mob.isValid() && !mob.isDead()
+                    && mob.getWorld().equals(player.getWorld()) && mob.getTarget() instanceof Player target
+                    && target.getUniqueId().equals(player.getUniqueId()) && plugin.camouflage().hides(player, mob))
+                loseTarget(mob);
+        }
+    }
+
+    private static void loseTarget(Mob mob) {
+        mob.setTarget(null);
+        mob.getPathfinder().stopPathfinding();
+    }
+
+    /** Smoke blocks either kind of target. Camouflage affects only a player's visual signature. */
+    boolean obscured(Mob observer, LivingEntity target) {
+        return target instanceof Player player && plugin.camouflage().hides(player, observer)
+                || plugin.throwables().obscured(observer, target);
+    }
+
     /** Apply the same optical obstruction to native targets and scripted attacks, including their wind-up. */
     public boolean canSee(Mob observer, LivingEntity target) {
-        return !distracted(observer) && !plugin.throwables().obscured(observer, target) && observer.hasLineOfSight(target);
+        return !distracted(observer) && !obscured(observer, target) && observer.hasLineOfSight(target);
     }
 
     boolean distracted(Entity entity) {
@@ -681,10 +699,7 @@ public final class MobService {
         }
         state.seenPlayer = null;
         // Vanilla must not keep following the live coordinates of an unseen player through a wall.
-        if (mob.getTarget() instanceof Player) {
-            mob.setTarget(null);
-            mob.getPathfinder().stopPathfinding();
-        }
+        if (mob.getTarget() instanceof Player) loseTarget(mob);
         Location goal = state.hunt.goal(now);
         if (goal == null || !goal.getWorld().equals(mob.getWorld())) {
             if (state.navigatingSearch) wanderOff(mob);

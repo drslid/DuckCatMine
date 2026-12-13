@@ -83,13 +83,13 @@ public final class MobListener implements Listener {
             return;
         }
         if (!(event.getEntity() instanceof Mob mob) || !plugin.mobs().isScenarioMob(mob)) return;
-        if (plugin.mobs().distracted(mob) || plugin.throwables().obscured(mob, target)) {
-            event.setCancelled(true);
+        if (!(target instanceof Player player)) {
+            if (plugin.mobs().distracted(mob) || plugin.mobs().obscured(mob, target)) event.setCancelled(true);
             return;
         }
-        if (!(target instanceof Player player)) return;
+        // Retaliation and scripted targeting must obey camouflage too, even after a loud noise.
         if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())
-                || plugin.protection().isProtected(player) || !mob.hasLineOfSight(player)) {
+                || plugin.protection().isProtected(player) || !plugin.mobs().canSee(mob, player)) {
             event.setCancelled(true);
             return;
         }
@@ -105,7 +105,7 @@ public final class MobListener implements Listener {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || plugin.mobs().slamming()
                 || !(event.getDamager() instanceof Mob mob) || !(event.getEntity() instanceof LivingEntity target)
                 || !plugin.mobs().isScenarioMob(mob)) return;
-        if (plugin.mobs().distracted(mob) || plugin.throwables().obscured(mob, target)) event.setCancelled(true);
+        if (plugin.mobs().distracted(mob) || plugin.mobs().obscured(mob, target)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

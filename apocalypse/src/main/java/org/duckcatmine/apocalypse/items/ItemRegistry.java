@@ -94,6 +94,7 @@ public final class ItemRegistry {
     public static final String ARROW = "arrow";
     public static final String JERRYCAN = "jerrycan";
     public static final String REPAIR_KIT = "repair_kit";
+    public static final String MACABRE_VEIL = "macabre_veil";
     public static final String JETPACK_TURBINE = "jetpack_turbine";
     public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
     /** Worn on the chest: each gives one numbered bonus that exists only while it is worn. */
@@ -237,6 +238,9 @@ public final class ItemRegistry {
         definitions.put(TIMER, new Definition("Minuteur de cuisine", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:compass", 4,
                 List.of("À lancer (clic droit) : tic-tac discret, puis sonnerie.", "Accroupi + clic droit : régler le délai.",
                         "Attire les infectés proches ; se ramasse ensuite.")));
+        definitions.put(MACABRE_VEIL, new Definition("Voile macabre", NamedTextColor.DARK_GREEN, "minecraft:rabbit_hide", 4,
+                List.of("Clic droit · Camouflage pendant 60 s.", "Reste à plus de 3 blocs des Errants et des Rampants.",
+                        "Courir, tirer ou marcher sous la pluie dissipe le voile.")));
         definitions.put(JETPACK_TURBINE, new Definition("Turbine de jetpack", NamedTextColor.AQUA, "minecraft:nautilus_shell", 4,
                 List.of("Composant du jetpack à assembler à l’atelier mécanique.", "Consulte tes schémas avec /apoc stats.")));
         definitions.put(JetpackService.ID, new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, "minecraft:elytra", 1,

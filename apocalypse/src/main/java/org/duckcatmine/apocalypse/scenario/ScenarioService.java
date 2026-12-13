@@ -220,6 +220,8 @@ public final class ScenarioService {
         if (value) {
             plugin.clock().resume();
         } else {
+            plugin.camouflage().clear();
+            plugin.hudRadar().stop();
             plugin.extraction().stop();
             plugin.threat().clear();
             plugin.generators().pause();

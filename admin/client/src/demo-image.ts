@@ -39,6 +39,13 @@ const equipment: Record<string, string> = {
     <path fill="#ffdb7c" d="M12 3h10v3H12zM8 6h3v10H8zM14 19h3v14h-3z"/>
     <path fill="#97f4f3" d="M15 9h4v4h-4z"/>
   </g>`,
+  rabbit_hide: `<g shape-rendering="crispEdges">
+    <path fill="#343a33" d="M7 4h20v3h4v11h-3v8h-4v7h-5v-6h-5v4H8v-7H4v-9H2V7h5z"/>
+    <path fill="#7e8d6a" d="M7 6h19v3h3v7h-3v8h-4v6h-2v-6h-8v4h-2v-7H6v-8H4V9h3z"/>
+    <path fill="#b9bb85" d="M9 7h15v3H9zM7 11h4v5H7zM14 18h6v3h-6zM22 13h5v3h-5z"/>
+    <path fill="#485945" d="M11 12h10v3H11zM8 17h4v3H8zM21 19h4v3h-4z"/>
+    <path fill="#953f3e" d="M24 7h3v5h-3zM11 20h4v4h-4zM15 22h3v2h-3z"/>
+  </g>`,
   nautilus_shell: `<g shape-rendering="crispEdges">
     <path fill="#7891a9" d="M10 3h14v4h4v4h4v14h-4v4h-4v4H10v-4H6v-4H2V11h4V7h4z"/>
     <path fill="#233849" d="M12 6h10v3h4v4h3v10h-3v4h-4v3H12v-3H8v-4H5V13h3V9h4z"/>

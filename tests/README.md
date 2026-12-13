@@ -30,3 +30,11 @@ For a client playtest, use two teammates and a third player outside their team. 
 3. At seven blocks the leader remains eligible. At eight the leader loses their place. Moving back, trying to register again and trying to launch a second flight must all leave one passenger. Check death and disconnect on separate attempts. With nobody left, the siren, marker and countdown must stop.
 4. Hold the circle for two minutes with the remaining player. Check the six wave times against the [player guide](../apocalypse/README.md#extraction--alpha40). Population caps can limit the number of arrivals. A bite still active when the flight leaves must prevent that survivor from leaving and receiving a reward.
 5. On success, check the classic inventory immediately and the Ground Zero inventory after a solo return. Repeat with a loot container open during departure. It must not reopen in the classic world. Verify the same life, the Refuge location, 150 extra points and the turbine recipe. A second successful flight unlocks the jetpack. Reconnecting and ordinary exits must grant nothing extra.
+
+## Ground Zero stealth
+
+After the empty-world checks, use a test survivor outside the Refuge with no spawn protection. Try both with and without the resource pack.
+
+1. Use the **Voile macabre** from the Ground Zero catalogue. Check the 60-second countdown. A second click must leave the spare item intact. A Walker four blocks away should lose visual contact while a Walker at three blocks and a Stalker remain capable of seeing the player.
+2. Repeat by crouching in an unlit room for five seconds. Turning in place is allowed. A step halfway through must restart the timer. Verify that sprinting, a successful shot and stepping into open rain each remove the effect. Compare walking under a roof and walking outdoors during contaminated rain.
+3. Face a Stalker within fifteen blocks, turn away, then approach. Check the heartbeat with a clear view, glass, opaque cover and smoke. Verify that a second player cannot hear the cue and no sound marker appears on the web map. Repeat for Némésis and two separate hordes. Check that the normal detection gauge still works.

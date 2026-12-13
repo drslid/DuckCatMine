@@ -10,6 +10,8 @@ public final class Keys {
     public final NamespacedKey worldId;
     public final NamespacedKey item;
     public final NamespacedKey archetype;
+    /** A horde keeps its origin after the director releases its approach chunks. */
+    public final NamespacedKey horde;
     public final NamespacedKey bag;
     public final NamespacedKey carrierBag;
     public final NamespacedKey profile;
@@ -61,6 +63,7 @@ public final class Keys {
         worldId = new NamespacedKey(plugin, "world_id");
         item = new NamespacedKey(plugin, "item");
         archetype = new NamespacedKey(plugin, "archetype");
+        horde = new NamespacedKey(plugin, "horde");
         bag = new NamespacedKey(plugin, "bag");
         carrierBag = new NamespacedKey(plugin, "carrier_bag");
         profile = new NamespacedKey(plugin, "profile");

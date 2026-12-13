@@ -8,6 +8,8 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 
 ![Illustration de la ville de Ground Zero au crépuscule](/DuckCatMine/demo/zero.webp)
 
+Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
+
 ## Entrer dans la ville
 
 1. Dans le chat de Minecraft, tapez `/apoc join`. Choisissez de partir seul ou d’attendre vos amis. Pour un départ immédiat en solo, utilisez `/apoc join solo`.

@@ -6,9 +6,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const net = require('node:net');
+const { createHash, randomUUID } = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 
-test('activation, login, session, CSRF and logout', async () => {
+test('activation, login, session, CSRF and logout', async t => {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'duckcatmine-admin-test-'));
   const mcdata = path.join(state, 'mc-data');
   const backupDir = path.join(state, 'backups');
@@ -40,6 +41,20 @@ test('activation, login, session, CSRF and logout', async () => {
   const origin = `http://127.0.0.1:${port}`;
   const env = { ...process.env, STATE_DIR: state, MC_DATA_DIR: mcdata, BACKUP_DIR: backupDir, PUBLIC_ORIGIN: origin, PORT: String(port) };
   const rconCommands = [];
+  const apocalypseDir = path.join(mcdata, 'plugins', 'DuckCatApocalypse');
+  const code = 'fedcba9876543210';
+  const digest = createHash('sha256').update(code).digest('hex');
+  const pairing = 'apocalypse admin radio-pair ' + digest;
+  const playerId = randomUUID(), generation = randomUUID();
+  const marker = path.join(apocalypseDir, 'radio-grants', playerId);
+  const announcement = 'É'.repeat(179) + '📻';
+  const broadcastCommand = 'apocalypse admin broadcast Alex ' + Buffer.from(announcement).toString('base64url');
+  function pair(value) {
+    if (value !== pairing || fs.existsSync(marker)) return '☣ DCAPO_ERROR: Code expiré.';
+    fs.mkdirSync(path.dirname(marker), { recursive: true });
+    fs.writeFileSync(marker, generation);
+    return `☣ DCAPO_PAIR:${playerId}:${generation}`;
+  }
   let online = 0;
   const rconPacket = (id, type, value = '') => {
     const payload = Buffer.from(value);
@@ -65,6 +80,9 @@ test('activation, login, session, CSRF and logout', async () => {
           rconCommands.push(value);
           const reply = value === 'list' ? `There are ${online} of a max of 10 players online:`
             : value.startsWith('apocalypse admin teleport-point ') ? '☣ DCAPO_PENDING:00000000-0000-4000-8000-000000000001'
+            : value.startsWith('apocalypse admin radio-pair ') ? pair(value)
+            : value === broadcastCommand ? '☣ DCAPO_BROADCAST:2'
+            : value.startsWith('apocalypse admin broadcast ') ? `☣ DCAPO_ERROR: ${value}`
             : value.startsWith('apocalypse admin radio Sam ') ? `☣ DCAPO_ERROR: ${value}`
             : value === 'apocalypse admin spawn Mia smiler' ? '☣ DCAPO_ERROR: Aucun espace libre.'
             : value === 'apocalypse admin reload' ? '☣ DCAPO_ERROR: Configuration refusée pour ce test.'
@@ -93,11 +111,28 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(invitation.status, 0, invitation.stderr);
     const token = new URLSearchParams(new URL(invitation.stdout.trim()).hash.slice(1)).get('token');
     assert.match(token, /^[a-f0-9]{64}$/);
-    server = spawn(process.execPath, ['server.js'], { cwd: __dirname, env, stdio: 'ignore' });
+    // The smoke server must never contact a push provider, even if an event races a subscription.
+    const mock = path.join(state, 'push-double.cjs');
+    const deliveries = path.join(state, 'push.jsonl');
+    fs.writeFileSync(deliveries, '');
+    fs.writeFileSync(mock, `
+      require(${JSON.stringify(require.resolve('web-push'))}).sendNotification = async ({ endpoint }, data) => {
+        require('node:fs').appendFileSync(${JSON.stringify(deliveries)}, JSON.stringify({ endpoint, body: JSON.parse(data) }) + '\\n');
+      };
+    `);
+    server = spawn(process.execPath, ['--require', mock, 'server.js'], { cwd: __dirname, env, stdio: 'ignore' });
     for (let i = 0; i < 40; i++) {
       try { if ((await fetch(`${origin}/healthz`)).ok) break; } catch {}
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
+    const manifest = await fetch(origin + '/manifest.webmanifest');
+    assert.equal(manifest.status, 200);
+    assert.equal((await manifest.json()).scope, '/');
+    const worker = await fetch(origin + '/sw.js');
+    assert.equal(worker.headers.get('service-worker-allowed'), '/');
+    const policy = worker.headers.get('content-security-policy').split(';').map(directive => directive.trim());
+    for (const directive of ["default-src 'none'", "manifest-src 'self'", "worker-src 'self'"])
+      assert.ok(policy.includes(directive), directive);
     const post = (endpoint, data, headers = {}) => fetch(`${origin}${endpoint}`, {
       method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data),
     });
@@ -131,12 +166,6 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(simultaneous.length, 30);
     assert.equal(rconCommands.length, collected, 'cached requests must not issue any new Minecraft commands');
     console.log(`30 cached status requests: ${Math.round(performance.now() - started)} ms total; 0 extra RCON commands`);
-    const stream = await fetch(`${origin}/api/events`, { headers: { Cookie: cookie } });
-    assert.match(stream.headers.get('content-type'), /text\/event-stream/);
-    const reader = stream.body.getReader();
-    const firstEvent = await reader.read();
-    assert.match(new TextDecoder().decode(firstEvent.value), /event: chat/);
-    await reader.cancel();
     assert.equal((await fetch(`${origin}/api/skins/catalog`)).status, 401);
     assert.equal((await fetch(`${origin}/api/chat`)).status, 401);
     assert.equal((await fetch(`${origin}/api/push/config`)).status, 401);
@@ -163,15 +192,29 @@ test('activation, login, session, CSRF and logout', async () => {
     assert(rconCommands.includes('say [Web:Alex] Salut du téléphone'));
     const pushConfig = await fetch(`${origin}/api/push/config`, { headers: { Cookie: cookie } });
     assert.equal(pushConfig.status, 200);
-    assert.match((await pushConfig.json()).publicKey, /^[A-Za-z0-9_-]{80,100}$/);
+    const { publicKey } = await pushConfig.json();
+    assert.match(publicKey, /^[A-Za-z0-9_-]{80,100}$/);
+    assert.deepEqual(await (await fetch(origin + '/api/push/player-config')).json(), { publicKey });
     assert.equal((await post('/api/push/subscribe', { subscription: {} }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     const subscription = { endpoint: 'https://fcm.googleapis.com/fcm/send/test',
       keys: { p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } };
+    const auth = { Cookie: cookie, 'X-CSRF-Token': csrf };
+    const preferences = (endpoint, headers = auth) => post('/api/push/preferences', { endpoint }, headers);
+    assert.equal((await preferences(subscription.endpoint, {})).status, 401);
+    assert.equal((await preferences(subscription.endpoint, { Cookie: cookie })).status, 403);
     assert.equal((await post('/api/push/subscribe', { subscription }, { Cookie: cookie })).status, 403);
     assert.equal((await post('/api/push/subscribe', { subscription }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 200);
     assert.equal(JSON.parse(fs.readFileSync(path.join(state, 'push-subscriptions.json')))[0].username, 'Alex');
+    assert.deepEqual(await (await preferences(subscription.endpoint)).json(),
+      { topics: { chat: true, drop: false, siege: 'off' } }, 'legacy subscriptions opt into chat only');
+    const topics = { chat: false, drop: true, siege: 'all' };
+    const subscribe = (topics) => post('/api/push/subscribe', { subscription, topics }, auth);
+    assert.equal((await subscribe({ ...topics, siege: 'someone-else' })).status, 400);
+    assert.equal((await subscribe(topics)).status, 200);
+    assert.deepEqual(await (await preferences(subscription.endpoint)).json(), { topics });
     assert.equal((await post('/api/push/unsubscribe', { endpoint: subscription.endpoint }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 200);
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(state, 'push-subscriptions.json'))), []);
+    assert.deepEqual(await (await preferences(subscription.endpoint)).json(), { topics: null });
     assert.equal((await fetch(`${origin}/api/map-auth`, { headers: { Cookie: cookie } })).status, 200);
     const catalog = await fetch(`${origin}/api/items/catalog`, { headers: { Cookie: cookie } });
     assert.equal(catalog.status, 200);
@@ -231,8 +274,130 @@ test('activation, login, session, CSRF and logout', async () => {
       'no item may reach a Ground Zero survivor from the panel');
     assert.equal((await fetch(`${origin}/api/apocalypse`, { headers: { Cookie: cookie } })).status, 200);
     assert.equal((await (await fetch(`${origin}/api/apocalypse`, { headers: { Cookie: cookie } })).json()).installed, false);
-    const apocalypseDir = path.join(mcdata, 'plugins', 'DuckCatApocalypse');
     fs.mkdirSync(apocalypseDir, { recursive: true });
+    const publish = patch => {
+      const file = path.join(apocalypseDir, 'status.json');
+      fs.writeFileSync(file + '.tmp', JSON.stringify({ running: true, enabled: true, generatedAt: Date.now(),
+        capabilities: ['emergency-radio'], events: [], ...patch }));
+      fs.renameSync(file + '.tmp', file);
+    };
+    await t.test('radio broadcast requires an active scenario and never echoes RCON payloads', async () => {
+      const broadcast = (message = announcement, headers = auth) => post('/api/chat/send', { mode: 'broadcast', message }, headers);
+      const before = rconCommands.length;
+      assert.equal((await broadcast(announcement, {})).status, 401);
+      assert.equal((await broadcast(announcement, { Cookie: cookie })).status, 403);
+      assert.equal((await broadcast()).status, 409, 'missing plugin');
+      for (const patch of [{ running: false }, { enabled: false }, { capabilities: [] }, { generatedAt: Date.now() - 40000 }]) {
+        publish(patch);
+        assert.equal((await broadcast()).status, 409);
+      }
+      publish({});
+      for (const message of [null, ' ', announcement + 'x', 'a\nb', 'a\u200bb', 'a\ud800b', 'a\u2028b', 'a\u2029b', '§e']) {
+        assert.equal((await broadcast(message)).status, 400);
+      }
+      assert.equal(rconCommands.length, before, 'invalid broadcasts never reach Minecraft');
+      const refused = 'Message de test refusé';
+      const failure = await broadcast(refused);
+      assert.equal(failure.status, 409);
+      const sent = await broadcast();
+      assert.equal(sent.status, 200);
+      assert.deepEqual(await sent.json(), { ok: true, result: 'Annonce transmise à 2 survivants.' });
+      assert.equal(rconCommands.at(-1), broadcastCommand, '180 Unicode code points are accepted');
+      const audit = fs.readFileSync(path.join(state, 'audit.jsonl'), 'utf8');
+      assert.match(audit, /"broadcast_refused".*"Alex"/);
+      assert.match(audit, /"broadcast".*"Alex".*"2 destinataire/);
+      const exposed = audit + await failure.text();
+      for (const text of [announcement, refused]) {
+        assert(!exposed.includes(text) && !exposed.includes(Buffer.from(text).toString('base64url')));
+      }
+    });
+    await t.test('radio SSE and push respect event privacy, team membership and pairing revocation', async () => {
+      const player = { ...subscription, endpoint: subscription.endpoint + '-player' };
+      const topics = { chat: false, drop: true, siege: 'team' };
+      const pairPlayer = (patch, headers) => post('/api/push/player-subscribe', { subscription: player, code, topics, ...patch }, headers);
+      const before = rconCommands.length;
+      assert.equal((await pairPlayer({}, { Origin: 'https://other.invalid' })).status, 403);
+      for (const patch of [{ code: '123' }, { code: code.toUpperCase() }, { topics: { ...topics, chat: true } },
+        { topics: { ...topics, siege: 'all' } }]) assert.equal((await pairPlayer(patch)).status, 400);
+      assert.equal(rconCommands.length, before);
+      assert.equal((await pairPlayer()).status, 200);
+      assert.equal((await pairPlayer()).status, 409, 'one-time pairing code');
+      assert.deepEqual(rconCommands.slice(before), [pairing, pairing]);
+      assert.deepEqual(await (await preferences(player.endpoint)).json(), { topics: null });
+      assert.equal((await post('/api/push/subscribe', { subscription: player, topics }, auth)).status, 409);
+      assert.equal((await subscribe({ ...topics, drop: false })).status, 200);
+      const audit = fs.readFileSync(path.join(state, 'audit.jsonl'), 'utf8');
+      assert.match(audit, /"push_player_subscribed"/);
+      const stored = fs.readFileSync(path.join(state, 'push-subscriptions.json'), 'utf8');
+      for (const secret of [code, digest]) assert(!(audit + stored).includes(secret));
+
+      const event = (signal, text, recipients = [], recipientNames = []) =>
+        ({ id: randomUUID(), at: Date.now(), kind: signal, signal, text, recipients, recipientNames });
+      const alarm = event('alarm', 'Alarme');
+      const ordinary = { at: Date.now(), kind: 'drop', text: 'En vol' };
+      publish({ events: [alarm, ordinary] });
+      const radio = async () => (await (await fetch(origin + '/api/chat', { headers: auth })).json()).radio;
+      const view = rows => ({ available: true, stale: false, enabled: true,
+        events: rows.map(({ id, at, signal, text }) => ({ id, at, signal, text })) });
+      assert.deepEqual(await radio(), view([alarm]));
+      const stream = await fetch(origin + '/api/events', { headers: auth, signal: AbortSignal.timeout(10000) });
+      assert.match(stream.headers.get('content-type'), /text\/event-stream/);
+      const reader = stream.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      // Frames may span several reads, and several events can arrive in one read.
+      async function next(type, accept = () => true) {
+        while (true) {
+          while (!buffer.includes('\n\n')) {
+            const { value, done } = await reader.read();
+            assert(!done, 'unexpected end of event stream');
+            buffer += value;
+          }
+          const end = buffer.indexOf('\n\n');
+          const frame = buffer.slice(0, end);
+          buffer = buffer.slice(end + 2);
+          if (!frame.startsWith('event: ' + type + '\n')) continue;
+          const data = JSON.parse(frame.split('\ndata: ')[1]);
+          if (accept(data)) return data;
+        }
+      }
+      async function expectPush(expected) {
+        const received = () => fs.readFileSync(deliveries, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+        for (let i = 0; i < 40 && received().length < expected.length; i++) await new Promise(resolve => setTimeout(resolve, 50));
+        assert.deepEqual(received(), expected, 'each authorized recipient gets exactly one notification per event');
+      }
+      const notification = ({ endpoint }, row) => ({ endpoint, body: { id: 'radio:' + row.id, body: row.text,
+        title: row.signal === 'drop' ? 'Largage · Ground Zero' : 'Siège · Ground Zero', url: '/#radio' } });
+      try {
+        assert.deepEqual(await next('radio'), view([alarm]));
+        assert.deepEqual((await next('chat')).messages, updatedChat);
+        const drop = event('drop', 'Largage');
+        const own = event('siege', 'Avant-poste du joueur', [playerId]);
+        const team = event('siege', 'Avant-poste de l’équipe', [], ['Alex']);
+        const other = event('siege', 'Autre équipe', [randomUUID()], ['Sam']);
+        const rows = [drop, team, own, other, alarm];
+        publish({ events: [...rows, ordinary] });
+        assert.deepEqual(await next('radio', data => data.events[0]?.id === drop.id), view(rows));
+        assert.deepEqual(await radio(), view(rows));
+        const journal = await (await fetch(origin + '/api/apocalypse', { headers: auth })).json();
+        assert.deepEqual(journal.events, [...rows, ordinary].map(({ recipients, recipientNames, ...entry }) => entry));
+        const expected = [notification(player, own), notification(subscription, team), notification(player, drop)];
+        await expectPush(expected);
+        // A new pairing generation invalidates this device, including for the same player UUID.
+        fs.writeFileSync(marker, randomUUID());
+        // After a restart a disconnected administrator can still match by whitelist UUID.
+        const adminId = randomUUID();
+        fs.writeFileSync(path.join(mcdata, 'whitelist.json'), JSON.stringify([{ name: 'alex', uuid: adminId }]));
+        const again = event('siege', 'Deuxième siège', [playerId, adminId]);
+        publish({ events: [again, ...rows] });
+        await next('radio', data => data.events[0]?.id === again.id);
+        await expectPush([...expected, notification(subscription, again)]);
+      } finally {
+        await reader.cancel();
+        fs.rmSync(path.join(mcdata, 'whitelist.json'), { force: true });
+        fs.rmSync(marker, { force: true });
+        await post('/api/push/unsubscribe', { endpoint: subscription.endpoint }, auth);
+      }
+    });
     const flight = {x:-30, y:82, z:12, label:'Héliport', radius:7, remainingSeconds:72, passengers:2};
     fs.writeFileSync(path.join(apocalypseDir, 'status.json'), JSON.stringify({ version: 3, generatedAt: Date.now(), running: true,
       extractions:[flight],

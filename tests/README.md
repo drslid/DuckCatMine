@@ -19,6 +19,13 @@ The check uses the real Modrinth catalogue, verifies a real download, cancels it
 
 Unit tests cover incompatible archives, protected core names, missing dependencies, unexpected changes to an installed JAR, rollback after a failed copy, authentication/CSRF, transfer verification, and health indicator thresholds. Run those without a Minecraft server using the root README commands.
 
+## Ground Zero emergency radio
+
+1. Run the checks in `AGENTS.md`. The Node smoke test uses a temporary state directory, a local RCON fixture and a Web Push stub. Check SSE and HTTP delivery, recipient privacy, single-use pairing, a disconnected team member, revocation and no duplicate notifications. Never reuse live subscriptions.
+2. On disposable Paper, check that the first alarm pulse and landed crate appear exactly once in `SelfTest`. With two survivors and a classic player, broadcast a line from the panel. Only the survivors should hear the bell and see the literal text. Confirm the recipient count and verify the refusal with no survivors.
+3. Pair a test device via `/apoc alertes`, try the same code again, then revoke with `/apoc alertes stop`. Check repeated siege hits on one base and the next attack after a minute of quiet. Verify the drop notification on landing. A real end-device delivery check needs an HTTPS staging origin and a consenting test device.
+4. Open `demo/#radio` on desktop and mobile. Combine search and category, switch channels with unfinished drafts and send a simulated broadcast. Check that the ordinary chat is unchanged and that no live API or Push service receives a request.
+
 ## Ground Zero field guide
 
 1. Run the checks in `AGENTS.md`. `WeaponLabTest` verifies the published demo fixture against Java rules. Check the five-second plugin status for ten weapon records, recipes grouped by output and fifteen archetypes. Verify that changing pistol damage or sound radius and reloading updates the panel.

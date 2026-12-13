@@ -182,7 +182,7 @@ public final class StatusWriter {
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
@@ -403,15 +403,7 @@ public final class StatusWriter {
         root.add("presets", presets);
         root.addProperty("activePreset", plugin.tuning().activePreset());
 
-        JsonArray events = new JsonArray();
-        for (EventLog.Event event : plugin.events().entries()) {
-            JsonObject entry = new JsonObject();
-            entry.addProperty("at", event.at());
-            entry.addProperty("kind", event.kind());
-            entry.addProperty("text", event.text());
-            events.add(entry);
-        }
-        root.add("events", events);
+        root.add("events", gson.toJsonTree(plugin.events().entries()));
 
         if (now - leaderboardAt > PROFILES_EVERY_MS) {
             leaderboardAt = now;

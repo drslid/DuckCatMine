@@ -1,9 +1,10 @@
 <script lang="ts">
   import type { BagFocus } from './biometrics';
   import { modal } from './modal';
-  import { onMount, tick } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { api, setCsrf, demo, fold, asset } from './api';
   import Icon from './Icon.svelte';
+  import type { Radio } from './emergency-radio';
   import Chat from './Chat.svelte';
   import { chatViewport } from './chat-viewport';
   import Health from './Health.svelte';
@@ -22,6 +23,9 @@
     authBusy = $state(false),
     activation = $state(''),
     activated = $state(false);
+  let radio = $state<Radio>();
+  let radioOpen = $state(false);
+  let playerCode = $state<string>();
   let section = $state('home'),
     status = $state<any>({}),
     messages = $state<any[]>([]),
@@ -69,6 +73,7 @@
     ['Val d’Aube · Heure et météo', 'world', 'rules'],
     ['Ground Zero : mode survie zombie', 'apocalypse'],
     ['Chat de la partie', 'chat'],
+    ['Fréquence radio d’urgence', 'radio'],
     ['Sauvegardes du serveur', 'backups'],
     ['Sauvegardes de Val d’Aube', 'backups', 'val'],
     ['Sauvegardes de Ground Zero', 'backups', 'zero'],
@@ -92,7 +97,7 @@
   let results = $derived(
     actions.filter(
       (a) =>
-        (apocalypseInstalled || (a[1] !== 'apocalypse' && a[2] !== 'zero')) &&
+        (apocalypseInstalled || (a[1] !== 'apocalypse' && a[1] !== 'radio' && a[2] !== 'zero')) &&
         fold(a[0]).includes(fold(query)),
     ),
   );
@@ -119,12 +124,13 @@
     (navigator as any).clearAppBadge?.().catch(() => {});
   }
   function receiveChat(data) {
+    if (data.radio) receiveRadio(data.radio);
     messages = data.messages || [];
     if (!chatInitialized) {
       chatInitialized = true;
       if (!readId) readId = messages.at(-1)?.id || '';
     }
-    if (section === 'chat' || chatOpen) {
+    if ((section === 'chat' && !radioOpen) || chatOpen) {
       markRead();
       return;
     }
@@ -132,6 +138,16 @@
     unread = last >= 0 ? messages.length - last - 1 : messages.length;
     document.title = unread ? `(${unread}) DuckCatMine` : 'DuckCatMine';
   }
+  function receiveRadio(reading: Radio) {
+    radio = reading;
+    if (reading.available) apocalypseInstalled = true;
+  }
+  $effect(() => {
+    if (!user || section !== 'chat') return;
+    history.replaceState(null, '', location.pathname + (radioOpen ? '#radio' : '#chat'));
+    if (!radioOpen) untrack(markRead);
+    else if (!unread) (navigator as any).clearAppBadge?.().catch(() => {});
+  });
   async function refresh() {
     try {
       status = await api('/api/status');
@@ -153,7 +169,8 @@
     selectedPlayer = '';
     apocalypseInstalled = false;
     setCsrf();
-    chatOpen = false;
+    chatOpen = radioOpen = notifications = false;
+    radio = undefined;
     messages = [];
     unread = 0;
     password = '';
@@ -169,7 +186,7 @@
       apocalypseInstalled = !!(await api('/api/apocalypse')).installed;
     } catch {}
     const [page, sub] = location.hash.slice(1).split('/');
-    await navigate(nav.some(([id]) => id === page) ? page : 'home', sub);
+    await navigate(page === 'radio' || nav.some(([id]) => id === page) ? page : 'home', sub);
     user = account.username;
     if (demo) {
       status = await api('/api/status');
@@ -185,6 +202,9 @@
     source.addEventListener('status', (e) => {
       status = JSON.parse((e as MessageEvent).data);
     });
+    source.addEventListener('radio', (e) =>
+      receiveRadio(JSON.parse((e as MessageEvent).data)),
+    );
     source.addEventListener('chat', (e) =>
       receiveChat(JSON.parse((e as MessageEvent).data)),
     );
@@ -195,6 +215,7 @@
     };
     source.onerror = () => {
       connected = false;
+      if (radio) radio.stale = true;
       if (!fallback)
         fallback = setInterval(async () => {
           try {
@@ -202,12 +223,15 @@
             await refresh();
             receiveChat(await api('/api/chat'));
           } catch (e) {
+            if (radio) radio.stale = true;
             if (e.message === 'Connexion requise.') signOut();
           }
         }, 10000);
     };
   }
   async function navigate(value, sub = 'game') {
+    radioOpen = value === 'radio';
+    if (radioOpen) value = 'chat';
     if (value !== 'apocalypse') groundFocus = undefined;
     section = value;
     palette = false;
@@ -234,7 +258,7 @@
             : 'game';
       if (!Settings) Settings = (await import('./Settings.svelte')).default;
     }
-    if (value === 'chat') markRead();
+    if (value === 'chat' && !radioOpen) markRead();
     history.replaceState(
       null,
       '',
@@ -287,6 +311,14 @@
     }
   }
   async function openNotifications() {
+    playerCode = undefined;
+    await showAlerts();
+  }
+  async function playerAlerts(code = '') {
+    playerCode = code;
+    await showAlerts();
+  }
+  async function showAlerts() {
     Notifications = (await import('./Notifications.svelte')).default;
     notifications = true;
   }
@@ -314,11 +346,18 @@
           username = info.username;
           history.replaceState(null, '', '/activate');
         } else {
+          const pairing = location.hash.match(/^#radio-subscribe=([a-fA-F0-9]{16})$/);
+          if (!demo && pairing) {
+            history.replaceState(null, '', location.pathname);
+            await playerAlerts(pairing[1]);
+            return;
+          }
           const account = await api('/api/me');
           if (!cancelled) await begin(account);
         }
       } catch (e) {
         if (activation) authError = e.message;
+        else if (!cancelled && location.hash === '#radio') await playerAlerts();
       } finally {
         loading = false;
       }
@@ -329,6 +368,15 @@
     }
     const pushMessage = (e) => {
       if (e.data?.type === 'open-chat' && user) navigate('chat');
+      if (e.data?.type === 'open-radio') {
+        if (user) {
+          notifications = false;
+          navigate('radio');
+        } else if (!activation) {
+          history.replaceState(null, '', location.pathname + '#radio');
+          void playerAlerts();
+        }
+      }
     };
     navigator.serviceWorker?.addEventListener('message', pushMessage);
     const key = (e) => {
@@ -337,14 +385,14 @@
         notifications = false;
         chatOpen = false;
       }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      if (user && (e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
         palette = true;
         tick().then(() => paletteInput?.focus());
       }
     };
     const visibility = () => {
-      if (!document.hidden && (section === 'chat' || chatOpen)) markRead();
+      if (!document.hidden && ((section === 'chat' && !radioOpen) || chatOpen)) markRead();
     };
     const prompt = (e) => {
       e.preventDefault();
@@ -452,7 +500,11 @@
       </form>
       <button class="quiet full" onclick={install}
         ><Icon name="home" />Installer sur mon téléphone</button
-      ><small class="muted">Accès réservé aux membres autorisés.</small>
+      >
+      {#if !activation}
+        <button class="secondary full" onclick={() => playerAlerts()}><Icon name="bell" size={16}/>Alertes joueur</button>
+      {/if}
+      <small class="muted">Accès réservé aux membres autorisés.</small>
     </section>
   </main>
 {:else}<div
@@ -666,12 +718,12 @@
             >
           </div>
           <article class="card chat-page">
-            <Chat {messages} {user} {toast} />
+            <Chat {messages} {user} {toast} {radio} {apocalypseInstalled} {unread} bind:radioOpen />
           </article>
-          <p class="muted chat-help">
+          {#if !radioOpen}<p class="muted chat-help">
             Les messages envoyés ici apparaissent dans Minecraft avec ton pseudo
             et la mention Web.
-          </p>
+          </p>{/if}
         {:else if section === 'settings' && Settings}{#key settingsInitial}<Settings
               {status}
               {toast}
@@ -780,18 +832,18 @@
       use:modal={{ close: () => (notifications = false) }}
       role="dialog"
       aria-modal="true"
-      aria-label="Notifications et installation"
+      aria-label={playerCode === undefined ? 'Notifications et installation' : 'Alertes joueur'}
       tabindex="-1"
     >
       <div class="modal-heading">
-        <h2>Garder le lien</h2>
+        <h2>{playerCode === undefined ? 'Garder le lien' : 'Alertes joueur'}</h2>
         <button
           class="icon-button"
           aria-label="Fermer"
           onclick={() => (notifications = false)}><Icon name="close" /></button
         >
       </div>
-      <Notifications {toast} />
+      {#key playerCode}<Notifications {toast} {playerCode} />{/key}
       <details class="disclosure">
         <summary>Installer sur mon téléphone</summary>
         <p>
@@ -800,8 +852,8 @@
         </p>
         <button class="secondary" onclick={install}>Comment installer</button>
       </details>
-      <button class="quiet full" onclick={logout}
-        ><Icon name="logout" />Se déconnecter</button
-      >
+      {#if user}
+        <button class="quiet full" onclick={logout}><Icon name="logout" />Se déconnecter</button>
+      {/if}
     </div>
   </div>{/if}

@@ -179,7 +179,11 @@ public final class BuildingGenerators implements Listener {
     private void settle(Block core, Base base, long now) {
         if (powered(base)) {
             GeneratorState next = base.state.burn(now - base.checked);
-            if (!next.equals(base.state)) save(core, base, next);
+            if (!next.equals(base.state)) {
+                save(core, base, next);
+                if (next.remainingMs() == 0) plugin.events().radio("generator", "generator",
+                        "Générateur à court d’essence · X " + core.getX() + " Z " + core.getZ());
+            }
         }
         base.checked = now;
     }

@@ -47,6 +47,19 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   const set = (key, value) => act('set', { key, value });
   const spawn = (kind, player = 'Sam') => act('spawn', { kind, player });
   const initial = await status();
+  const chat = () => request('/api/chat');
+  const announce = message => request('/api/chat/send', 'POST', { message, mode: 'broadcast' });
+  assert.ok(initial.capabilities.includes('emergency-radio'));
+  const before = await chat();
+  assert.deepEqual(before.radio.events.map(event => event.signal).sort(),
+    ['alarm', 'drop', 'eclipse', 'extraction', 'generator', 'siege', 'zombie']);
+  await assert.rejects(announce('§6Test'));
+  await announce('Rendez-vous au Refuge.');
+  const after = await chat();
+  assert.deepEqual(after.messages, before.messages);
+  assert.equal(after.radio.events[0].signal, 'broadcast');
+  assert.equal(after.radio.events[0].text, 'Alex · Rendez-vous au Refuge.');
+  assert.equal((await status()).events[0].id, after.radio.events[0].id);
   assert.ok(initial.capabilities.includes('bestiary-spawn'));
   assert.ok(initial.capabilities.includes('weapon-lab'));
   assert.deepEqual(initial.weaponLab, readDemoWeaponLab());
@@ -131,6 +144,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
       assert.ok((await live()).infectedPositions.at(-1).z > active.infectedPositions.at(-1).z);
     } else assert.equal(active.atmosphere.secondsLeft, initial.settings[kind + '-seconds']);
     if (kind === 'eclipse') {
+      assert.equal((await chat()).radio.events.filter(event => event.signal === 'eclipse').length, 2);
       await set('eclipse-seconds', 45);
       assert.equal((await status()).atmosphere.secondsLeft, active.atmosphere.secondsLeft);
       t.mock.timers.tick(active.atmosphere.secondsLeft * 1000);
@@ -142,6 +156,8 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.equal((await status()).vehicles.driven, 0);
   await assert.rejects(spawn('runner', 'Alex'));
   await act('disable');
+  assert.equal((await chat()).radio.enabled, false);
+  await assert.rejects(announce('Retour au Refuge.'));
   await assert.rejects(spawn('runner'));
   assert.deepEqual((await live()).infectedPositions, []);
 });

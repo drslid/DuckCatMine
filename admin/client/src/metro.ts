@@ -38,7 +38,7 @@ export function mapIntent(radius: number, slice?: number) {
   };
 }
 
-export function rebuildIssue(status: any): string {
+export function rebuildIssue(status: any, newGame = false, demo = false): string {
   if (!status?.world || !status.capabilities?.includes('terrain-rebuild') || status.generatedCity !== true)
     return 'Cette opération est réservée aux villes créées par le générateur Ground Zero compatible.';
   if (status.stale || !status.running || status.database !== true)
@@ -47,6 +47,13 @@ export function rebuildIssue(status: any): string {
     return 'Corrige les erreurs signalées dans le diagnostic avant la reconstruction.';
   if (status.mapRendering !== false || ['running', 'paused'].includes(status.renovation?.state))
     return 'Termine le rendu ou la rénovation en cours avant de reconstruire.';
+  if (newGame) {
+    if (demo) return '';
+    if (status.survivors?.length) return 'Les survivants doivent revenir au Val avec /apoc leave, puis se déconnecter.';
+    if (status.classicProfilesHeld !== 0)
+      return 'Un inventaire du Val reste à restituer. Les joueurs concernés doivent se reconnecter, revenir au Val avec /apoc leave, puis se déconnecter.';
+    return '';
+  }
   if (status.activeBags !== 0)
     return status.enabled ? 'Récupère les sacs de mort ou attends leur expiration en jeu avant la pause.'
       : 'Rouvre Ground Zero pour récupérer les sacs de mort ou attendre leur expiration en jeu.';

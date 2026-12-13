@@ -4,6 +4,7 @@ RUN apk add --no-cache python3 py3-yaml
 COPY worker.py /worker.py
 COPY backup_manager.py /backup_manager.py
 COPY terrain.py /terrain.py
+COPY val_reset.py /val_reset.py
 COPY plugin_manager.py /plugin_manager.py
 
 ENTRYPOINT ["python3", "/worker.py"]

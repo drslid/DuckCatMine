@@ -6,11 +6,14 @@ import os
 import pathlib
 import re
 import shutil
+import sqlite3
 import subprocess
+import sys
 import tarfile
 import tempfile
 import time
 from datetime import datetime, timezone
+from contextlib import closing
 from plugin_manager import PluginManager
 import backup_manager
 import terrain
@@ -176,18 +179,18 @@ def backup_required_files(installed=None):
     return required
 
 
-def backup_now():
-    required = backup_required_files()
+def backup_now(extra_required=()):
+    required = [*backup_required_files(), *extra_required]
     # Tar headers store whole seconds. A previously valid snapshot left in
     # place after a failed save-all must not be used to approve a restart.
     started = int(time.time())
     compose('exec', '-T', 'backups', 'backup', 'now', timeout=1800)
-    if backup_manager.GZ_SNAPSHOT not in required:
+    if backup_manager.GZ_SNAPSHOT not in required and not extra_required:
         return
     with backup_manager.archive_lock(BACKUPS):
         entries = backup_manager.inventory(BACKUPS)
         if not entries or entries[0][0].name.startswith('pre-restore-') or entries[0][1].st_mtime < started:
-            raise ValueError('Aucune nouvelle sauvegarde Ground Zero à vérifier.')
+            raise ValueError('Aucune nouvelle sauvegarde complète à vérifier.')
         backup_manager.verify_latest(entries[0], JOBS, required, snapshot_since=started)
         return entries[0][0].name
 
@@ -277,7 +280,7 @@ def restore_terrain(job, scope):
     return f'Terrain {name} restauré. Copie précédente dans {snapshot.name}.'
 
 
-def check_rebuild(world, epoch):
+def check_rebuild(world, epoch, new_game=False):
     status = json.loads(terrain._regular((DATA / backup_manager.GZ_DATABASE).with_name('status.json')).read_bytes())
     if (not terrain._zero_world(world) or world == 'world' or type(epoch) is not int or epoch < 1
             or status.get('world') != world or status.get('epoch') != epoch
@@ -286,9 +289,14 @@ def check_rebuild(world, epoch):
             or status.get('problem') or status.get('configProblem')
             or not 0 <= time.time() * 1000 - status.get('generatedAt', 0) <= 30000):
         raise ValueError('Impossible de confirmer la ville générée et sa version. Vérifie le diagnostic.')
-    if (status.get('enabled') is not False or status.get('survivors') != [] or status.get('activeBags') != 0
+    if (type(status.get('enabled')) is not bool or status.get('survivors') != []
             or status.get('mapRendering') is not False or status.get('renovation', {}).get('state') in ('running', 'paused')):
+        raise ValueError('Termine les travaux et déconnecte les joueurs avant de reconstruire.')
+    if not new_game and (status['enabled'] or status.get('activeBags') != 0):
         raise ValueError('Récupère les sacs, termine les travaux et ferme Ground Zero avant de reconstruire.')
+    if new_game and status.get('classicProfilesHeld'):
+        raise ValueError('Inventaire du Val en attente. Les joueurs concernés doivent se reconnecter, '
+                         'revenir au Val avec /apoc leave, puis se déconnecter.')
     # Match ScenarioService.storageExists. Do not remove the dimension if a
     # second directory could then be mistaken for it on startup.
     if (DATA / world).exists() or list(DATA.glob(f'*/dimensions/*/{world}')) != [DATA / terrain.ROOT / world]:
@@ -296,16 +304,61 @@ def check_rebuild(world, epoch):
     no_players()
 
 
+def reset_city(path, world, epoch):
+    """Paper is stopped. Bootstrap an empty schema with only the old binding.
+
+    Schema.migrate owns every gameplay table. The usual console recreation
+    validates the missing world and advances its epoch exactly once.
+    """
+    current = terrain._regular(DATA / backup_manager.GZ_DATABASE)
+    snapshot = terrain._regular(DATA / backup_manager.GZ_SNAPSHOT)
+    dimension = DATA / terrain.ROOT / world
+    with tempfile.TemporaryDirectory(dir=current.parent) as tmp:
+        seed = pathlib.Path(tmp) / 'new.db'
+        with closing(sqlite3.connect(seed)) as db:
+            db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)')
+            with closing(sqlite3.connect(current.resolve().as_uri() + '?mode=ro&immutable=1', uri=True)) as old:
+                old.execute('PRAGMA trusted_schema = OFF')
+                keys = dict(old.execute("SELECT key,value FROM meta WHERE key IN ('world_id','pvp')"))
+            keys.update(world=world, world_epoch=str(epoch), world_origin='generated', enabled='false')
+            db.executemany('INSERT INTO meta VALUES (?,?)', keys.items())
+            db.commit()
+        owner = current.stat()
+        os.chown(seed, owner.st_uid, owner.st_gid)
+        shutil.copymode(current, seed)
+        # Do not let the auto-restore path or a stale WAL repopulate the new game.
+        transfers = [(snapshot, path / snapshot.name)]
+        for suffix in ('-shm', '-wal', '-journal'):
+            sidecar = current.with_name(current.name + suffix)
+            if sidecar.exists() or sidecar.is_symlink():
+                transfers.append((terrain._regular(sidecar), path / sidecar.name))
+        transfers.append((dimension, path / world))
+        moved = []
+        try:
+            for source, target in transfers:
+                source.rename(target)
+                moved.append((source, target))
+            seed.replace(current)
+        except Exception:
+            try:
+                for source, target in reversed(moved):
+                    target.rename(source)
+            except Exception as error:
+                raise terrain.RollbackFailed(f'Retour incomplet, Minecraft arrêté. Vérifie backups/{path.name}.') from error
+            raise
+
+
 def rebuild_terrain(job):
     """Keep the original dimension and its matching DB, and let Paper create the next generation."""
     import fcntl
     world, epoch = job.get('world'), job.get('epoch')
-    check_rebuild(world, epoch)
+    new_game = job.get('type') == 'zero-reset'
+    check_rebuild(world, epoch, new_game)
     started = int(time.time())
     archive = backup_now()
     if not archive:
         raise ValueError('Sauvegarde complète de Ground Zero non confirmée.')
-    info = terrain.identity(DATA, 'zero', since=started, rebuild_epoch=epoch)
+    info = terrain.identity(DATA, 'zero', since=started, rebuild_epoch=epoch, new_game=new_game)
     if info['world'] != world:
         raise ValueError('La dimension a changé depuis la confirmation.')
     restart = False
@@ -313,18 +366,24 @@ def rebuild_terrain(job):
     try:
         try:
             with backup_manager.archive_lock(BACKUPS):
-                check_rebuild(world, epoch)
+                check_rebuild(world, epoch, new_game)
                 restart = True
                 compose('stop', 'backups', 'minecraft', timeout=180)
                 with terrain._regular(DATA / 'world/session.lock').open('r+b') as handle:
                     fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    if info != terrain.identity(DATA, 'zero', rebuild_epoch=epoch):
+                    if info != terrain.identity(DATA, 'zero', rebuild_epoch=epoch, new_game=new_game):
                         raise ValueError('État du monde modifié pendant l’arrêt. Terrain conservé.')
                     path = pathlib.Path(tempfile.mkdtemp(prefix=f'ground-zero-{epoch}-', dir=BACKUPS))
                     shutil.copy2(DATA / backup_manager.GZ_DATABASE, path / 'apocalypse.db')
                     # Atomic rename only. Never copy and delete a live world across filesystems.
-                    (DATA / terrain.ROOT / world).rename(path / world)
+                    if new_game:
+                        reset_city(path, world, epoch)
+                    else:
+                        (DATA / terrain.ROOT / world).rename(path / world)
                     stash = path
+        except terrain.RollbackFailed:
+            restart = False
+            raise
         finally:
             if restart:
                 # The backups service depends on a healthy Minecraft server.
@@ -333,6 +392,8 @@ def rebuild_terrain(job):
         reply = compose('exec', '-T', 'minecraft', 'rcon-cli', 'apocalypse admin world recreate confirm', timeout=240)
         if 'DCAPO_ERROR' in reply or not re.search(rf'DCAPO_REBUILT:{epoch + 1}\b', reply):
             raise RuntimeError(f'Reconstruction non confirmée. {reply[-220:]}')
+        if new_game:
+            terrain_command('apocalypse admin enable', r'Ground Zero est ouvert\.')
     except Exception as error:
         # A lost RCON response may mean Paper already committed the new epoch.
         # Never roll a dimension back alone or replay the command automatically.
@@ -340,7 +401,8 @@ def rebuild_terrain(job):
             raise RuntimeError(f'Ancienne ville et base dans backups/{stash.name}. Sauvegarde {archive}. '
                                f'Vérifie la génération avant toute reprise. {error}') from error
         raise
-    return (f'Ground Zero reconstruit, génération {epoch + 1}. Ville fermée. '
+    state = 'Nouvelle partie ouverte.' if new_game else 'Ville fermée.'
+    return (f'Ground Zero reconstruit, génération {epoch + 1}. {state} '
             f'Sauvegarde complète {archive}. Ancienne ville et base dans backups/{stash.name}.')
 
 
@@ -366,7 +428,10 @@ def run_job(job):
     scope = job.get('scope', 'server')
     if scope not in ('server', 'val', 'zero') or (scope != 'server' and kind not in ('backup', 'restore', 'backup-delete')):
         raise ValueError('Mode de sauvegarde invalide.')
-    if kind == 'terrain-rebuild':
+    if kind == 'val-reset':
+        import val_reset
+        return val_reset.reset(sys.modules[__name__], job)
+    if kind in ('terrain-rebuild', 'zero-reset'):
         return rebuild_terrain(job)
     if scope != 'server' and kind in ('backup', 'restore'):
         try:

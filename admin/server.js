@@ -33,6 +33,15 @@ const ITEM_IDS = new Set(ITEM_CATALOG.items);
 const MOB_IDS = new Set(ITEM_CATALOG.items.filter((id) => /^minecraft:[a-z0-9_]+_spawn_egg$/.test(id))
   .map((id) => id.slice('minecraft:'.length, -'_spawn_egg'.length)));
 const MOB_WORLDS = { world: 'minecraft:overworld', world_the_nether: 'minecraft:the_nether', world_the_end: 'minecraft:the_end' };
+// Match commands.summon.success. A refusal in Peaceful also contains "summoned" or "invoqués".
+const SUMMONED = /^(?:Summoned new .+|L['’]entité ".+" a été invoquée)[.!]?$/iu;
+
+function summonFailure(reply) {
+  if (/peaceful|paisible/i.test(reply)) return 'La difficulté Paisible empêche l’apparition des monstres.';
+  if (/not loaded|pas chargée/i.test(reply)) return 'Zone non chargée. Rapproche-toi de ce point en jeu.';
+  return 'Minecraft n’a pas confirmé l’apparition de cette créature à cet endroit.';
+}
+
 const sessions = new Map();
 const failures = new Map();
 const eventCooldowns = new Map();
@@ -487,6 +496,22 @@ function gameVersion() {
   return typeof version === 'string' && /^[0-9]+(?:\.[0-9]+){1,2}$/.test(version) ? version : null;
 }
 
+// Same bytes and order as the worker. Never expose Paper metadata to the browser.
+function valIdentity() {
+  const hash = crypto.createHash('sha256');
+  try {
+    for (const dimension of ['overworld', 'the_nether', 'the_end']) {
+      const file = path.resolve(MC_DATA_DIR, 'world/dimensions/minecraft', dimension, 'data/paper/metadata.dat');
+      const stat = fs.lstatSync(file);
+      if (!stat.isFile() || stat.size < 1 || stat.size > 4096 || fs.realpathSync(file) !== file) return null;
+      const bytes = fs.readFileSync(file);
+      if (bytes.length !== stat.size) return null;
+      hash.update(bytes);
+    }
+    return hash.digest('hex');
+  } catch { return null; }
+}
+
 const logReader = new LogReader(path.join(MC_DATA_DIR, 'logs', 'latest.log'));
 async function recentLog() { return (await logReader.read()).logs; }
 async function recentChat() { return (await logReader.read()).messages; }
@@ -529,7 +554,7 @@ const statusSnapshot = new SharedSnapshot(async () => {
     backups: backups(), backupLimit: 5, backupWarning: backupWarning(), properties: properties(), logs: await recentLog(), metrics: systemMetrics(),
     pending: pendingSettings(), scheduledRestart: scheduledJob('restart'), observedAt: new Date().toISOString(),
     address: process.env.MC_ADDRESS || new URL(ORIGIN).hostname, mapStart: mapStart(), mapPolicy: mapPolicy(),
-    gameVersion: gameVersion(),
+    gameVersion: gameVersion(), valIdentity: valIdentity(),
   };
 });
 const eventClients = new Set();
@@ -742,6 +767,9 @@ function writePending(settings) {
 }
 
 function enqueueJob(type, username, extra = {}) {
+  // Keep the final check and atomic publication synchronous in the panel process.
+  const duplicate = checkResetQueue(type, extra);
+  if (duplicate) return duplicate;
   const id = crypto.randomBytes(16).toString('hex');
   const filename = path.join(JOBS_DIR, `${id}.request`);
   const temp = `${filename}.${process.pid}.tmp`;
@@ -764,15 +792,71 @@ function jobStatus(id) {
   throw new HttpError(404, 'Opération introuvable.');
 }
 
-function scheduledJob(type) {
+function* pendingJobs() {
   for (const name of fs.readdirSync(JOBS_DIR)) {
     if (!/^[a-f0-9]{32}\.(request|running)$/.test(name)) continue;
-    try {
-      const job = JSON.parse(fs.readFileSync(path.join(JOBS_DIR, name), 'utf8'));
-      if (job.type === type) return { id: job.id, status: name.endsWith('.running') ? 'running' : 'queued' };
-    } catch {}
+    const id = name.slice(0, 32);
+    // The worker can rename a request while we scan the queue.
+    for (const suffix of ['request', 'running']) {
+      let job;
+      try { job = JSON.parse(fs.readFileSync(path.join(JOBS_DIR, id + '.' + suffix), 'utf8')); }
+      catch (error) { if (error.code === 'ENOENT') continue; }
+      yield { id, job, status: suffix === 'running' ? 'running' : 'queued' };
+      break;
+    }
   }
+}
+
+function scheduledJob(type) {
+  for (const { id, job, status } of pendingJobs()) if (job?.type === type) return { id, status };
   return null;
+}
+
+const RESET_CONFIRMATIONS = { 'val-reset': 'EFFACER VAL', 'zero-reset': 'EFFACER ZERO' };
+let adminCommands = 0;
+
+async function adminCommand(command, timeoutMs) {
+  checkResetQueue('command');
+  adminCommands++;
+  try { return await rcon(command, timeoutMs); }
+  finally { adminCommands--; }
+}
+
+function checkResetQueue(type, input) {
+  if (Object.hasOwn(RESET_CONFIRMATIONS, type) && adminCommands)
+    throw new HttpError(409, 'Attends la fin des commandes en cours avant de réinitialiser.');
+  let duplicate = null;
+  for (const { id, job } of pendingJobs()) {
+    if (!job || job.id !== id || typeof job.type !== 'string')
+      throw new HttpError(409, 'Impossible de vérifier les opérations en attente.');
+    if (!Object.hasOwn(RESET_CONFIRMATIONS, type) && !Object.hasOwn(RESET_CONFIRMATIONS, job.type)) continue;
+    if (type === job.type && (type === 'val-reset' ? job.identity === input.identity
+      : job.world === input.world && job.epoch === input.epoch)) duplicate = id;
+    else throw new HttpError(409, 'Une autre opération est en attente ou en cours. Attends sa fin avant de continuer.');
+  }
+  return duplicate;
+}
+
+function checkCity(input) {
+  // Unlike the public snapshot, a missing survivor list must fail closed.
+  const s = readJsonFile(path.join(APOCALYPSE_DIR, 'status.json'), null);
+  const { world, epoch } = input;
+  const reset = input.type === 'zero-reset';
+  const now = Date.now();
+  if (!Number.isSafeInteger(s?.generatedAt) || s.generatedAt > now || now - s.generatedAt >= 30000 ||
+      s.running !== true || s.database !== true || s.generatedCity !== true || s.problem || s.configProblem ||
+      !Array.isArray(s.capabilities) || !s.capabilities.includes('terrain-rebuild') || world !== s.world || epoch !== s.epoch ||
+      typeof world !== 'string' || !/^[a-z0-9_-]+$/.test(world) || !Number.isSafeInteger(epoch) || epoch < 1 ||
+      ['world', 'world_nether', 'world_the_nether', 'world_the_end', 'overworld', 'the_end', 'the_nether'].includes(world))
+    throw new HttpError(409, 'Ville générée introuvable ou modifiée. Actualise le relevé.');
+  if (typeof s.enabled !== 'boolean' || !Array.isArray(s.survivors) || s.survivors.length ||
+      !Number.isSafeInteger(s.activeBags) || s.activeBags < 0 || s.mapRendering !== false ||
+      ['running', 'paused'].includes(s.renovation?.state))
+    throw new HttpError(409, 'Attends la sortie de tous les survivants et la fin des travaux de Ground Zero.');
+  if (!reset && (s.enabled || s.activeBags !== 0))
+    throw new HttpError(409, 'Récupère les sacs et ferme Ground Zero avant de reconstruire le terrain.');
+  if (reset && s.classicProfilesHeld !== 0)
+    throw new HttpError(409, 'Vérifie les inventaires du Val. Les survivants hors ligne doivent revenir avec /apoc leave avant de se déconnecter.');
 }
 
 function systemMetrics() {
@@ -1215,7 +1299,9 @@ async function serve(req, res) {
     if (input.type === 'backup') {
       return json(res, 202, { id: enqueueJob('backup', session.username, { scope }) });
     }
-    if (!['apply', 'restore', 'restart', 'backup-delete', 'terrain-rebuild'].includes(input.type)) throw new HttpError(400, 'Opération inconnue.');
+    const reset = typeof input.type === 'string' && Object.hasOwn(RESET_CONFIRMATIONS, input.type);
+    if (!reset && !['apply', 'restore', 'restart', 'backup-delete', 'terrain-rebuild'].includes(input.type))
+      throw new HttpError(400, 'Opération inconnue.');
     if (!(await checkPasswordAsync(input.password, readUsers()[session.username]))) throw new HttpError(403, 'Mot de passe incorrect.');
     if (input.type === 'backup-delete') {
       if (input.confirm !== 'SUPPRIMER') throw new HttpError(400, 'Confirmation manquante.');
@@ -1228,21 +1314,28 @@ async function serve(req, res) {
     }
     if (input.type === 'restart') return json(res, 202, { id: scheduledJob('restart')?.id || enqueueJob('restart', session.username) });
     if (input.type === 'terrain-rebuild' && input.confirm !== 'RECONSTRUIRE') throw new HttpError(400, 'Confirmation manquante.');
+    if (reset) {
+      if (input.confirm !== RESET_CONFIRMATIONS[input.type]) throw new HttpError(400, 'Confirmation manquante.');
+      const id = checkResetQueue(input.type, input);
+      if (id) return json(res, 202, { id });
+    }
     const players = await rcon('list');
-    if (!/\b0 of a max of \d+ players online\b/.test(players)) throw new HttpError(409, 'Attends que tous les joueurs soient déconnectés.');
-    if (input.type === 'terrain-rebuild') {
-      const s = apocalypseStatus();
+    if (!/^There are 0 of a max of \d+ players online:?$/.test(players.replace(/\x1b\[[0-9;]*m/g, '').trim()))
+      throw new HttpError(409, 'Attends que tous les joueurs soient déconnectés.');
+    if (input.type === 'val-reset') {
+      const { identity } = input;
+      if (typeof identity !== 'string' || !/^[a-f0-9]{64}$/.test(identity) || identity !== valIdentity())
+        throw new HttpError(409, 'Le Val d’Aube a changé ou ses trois dimensions sont introuvables. Actualise le relevé.');
+      return json(res, 202, { id: enqueueJob(input.type, session.username, { identity }) });
+    }
+    if (input.type === 'terrain-rebuild' || input.type === 'zero-reset') {
+      checkCity(input);
       const { world, epoch } = input;
-      if (!s.installed || s.stale || s.running !== true || s.database !== true || s.generatedCity !== true ||
-          s.problem || s.configProblem ||
-          !s.capabilities?.includes('terrain-rebuild') || world !== s.world || epoch !== s.epoch ||
-          typeof world !== 'string' || !/^[a-z0-9_-]+$/.test(world) || !Number.isSafeInteger(epoch) || epoch < 1 ||
-          ['world', 'overworld', 'the_end', 'the_nether'].includes(world))
-        throw new HttpError(409, 'Ville générée introuvable ou modifiée. Actualise le relevé.');
-      if (s.enabled !== false || s.survivors.length || s.activeBags !== 0 || s.mapRendering !== false ||
-          ['running', 'paused'].includes(s.renovation?.state))
-        throw new HttpError(409, 'Récupère les sacs, termine les travaux et ferme Ground Zero avant de reconstruire.');
-      return json(res, 202, { id: scheduledJob('terrain-rebuild')?.id || enqueueJob('terrain-rebuild', session.username, { world, epoch }) });
+      if (!reset) {
+        const previous = scheduledJob(input.type);
+        if (previous) return json(res, 202, { id: previous.id });
+      }
+      return json(res, 202, { id: enqueueJob(input.type, session.username, { world, epoch }) });
     }
     if (input.type === 'apply') {
       const settings = pendingSettings();
@@ -1273,7 +1366,7 @@ async function serve(req, res) {
     if (/^(reload|stop|restart|save-off)(\s|$)/i.test(command) || /^paper\s+reload(\s|$)/i.test(command)) {
       throw new HttpError(400, 'Cette commande exige un redémarrage ou risque de bloquer les sauvegardes.');
     }
-    const result = await rcon(command);
+    const result = await adminCommand(command);
     audit('command', session.username, command);
     return json(res, 200, { result });
   }
@@ -1396,13 +1489,8 @@ async function serve(req, res) {
   if (req.method === 'POST' && url.pathname === '/api/mobs/spawn') {
     const session = requireSession(req);
     requireCsrf(req, session);
-    const input = await body(req);
-    const mob = String(input.mob || '').trim();
-    const world = String(input.world || '').trim();
-    const x = Number(input.x);
-    const z = Number(input.z);
-    const count = Number(input.count);
-    if (!MOB_IDS.has(mob) || !MOB_WORLDS[world] || !Number.isInteger(x) || !Number.isInteger(z)
+    const { mob, world, x, z, count } = await body(req) ?? {};
+    if (!MOB_IDS.has(mob) || typeof world !== 'string' || !Object.hasOwn(MOB_WORLDS, world) || !Number.isInteger(x) || !Number.isInteger(z)
         || Math.abs(x) > 29999900 || Math.abs(z) > 29999900 || !Number.isInteger(count) || count < 1 || count > 8) {
       throw new HttpError(400, 'Choisis une créature, un emplacement sur la carte et une quantité de 1 à 8.');
     }
@@ -1410,10 +1498,13 @@ async function serve(req, res) {
     const commands = offsets.slice(0, count).map(([dx, dz]) =>
       `execute in ${MOB_WORLDS[world]} positioned ${x + dx + 0.5} 0 ${z + dz + 0.5} positioned over motion_blocking_no_leaves run summon minecraft:${mob} ~ ~1 ~`);
     const results = await rconBatch(commands, 20000);
-    const spawned = results.filter((result) => /summoned|invoked|apparu|invoqu/i.test(result)).length;
+    const refused = results.filter(reply => !SUMMONED.test(reply.replace(/\x1b\[[0-9;]*m/g, '').trim()));
+    const spawned = count - refused.length;
     audit('mob_spawn', session.username, `${mob} ${count} ${world} ${x} ${z} successful=${spawned}`);
-    if (spawned === 0) throw new HttpError(409, results[0] || 'Impossible de faire apparaître cette créature à cet endroit.');
-    return json(res, 200, { spawned, requested: count, result: results[0] });
+    if (spawned === 0) throw new HttpError(409, summonFailure(refused[0]));
+    const result = refused.length ? `Apparitions confirmées (${spawned} sur ${count}). ${summonFailure(refused[0])}`
+      : spawned === 1 ? 'Une créature est apparue.' : `${spawned} créatures sont apparues.`;
+    return json(res, 200, { spawned, requested: count, result });
   }
   if (req.method === 'POST' && url.pathname === '/api/custom-items') {
     const session = requireSession(req);
@@ -1538,7 +1629,7 @@ async function serve(req, res) {
     requireCsrf(req, session);
     const input = await body(req);
     const { command, detail } = apocalypseCommand(input, apocalypseStatus(), session.username);
-    const result = await rcon(command, 60000);
+    const result = await adminCommand(command, 60000);
     const refused = apocalypseFailure(result);
     if (refused) {
       // Some RCON errors echo the entire command, including a private transmission.

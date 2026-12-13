@@ -38,6 +38,72 @@ async function waitJob(id) {
   }
   throw new Error('Job timeout');
 }
+async function testWorlds() {
+  const wait = () => new Promise(resolve => setTimeout(resolve, 1000));
+  const idle = async () => assert.match(await command('list'), /\b0 of a max of \d+ players online\b/i);
+  await idle();
+  const status = await json('/api/status');
+  assert.match(status.valIdentity, /^[a-f0-9]{64}$/);
+  const city = await json('/api/apocalypse');
+  assert(city.enabled && city.generatedCity && !city.stale);
+  const eggs = (await json('/api/items/catalog')).items.filter(id => id.endsWith('_spawn_egg'));
+  const images = new Set();
+  for (const id of eggs) {
+    const reply = await request('/icons/' + id.slice(10) + '.png');
+    assert.equal(reply.status, 200, id);
+    assert.equal(reply.headers.get('content-type'), 'image/png');
+    const data = Buffer.from(await reply.arrayBuffer());
+    assert.equal(data.toString('hex', 0, 8), '89504e470d0a1a0a');
+    images.add(crypto.createHash('sha256').update(data).digest('hex'));
+  }
+  assert(eggs.length >= 88);
+  assert.equal(eggs.length, images.size);
+  const val = action => command('execute in minecraft:overworld run ' + action);
+  const ticket = await val('forceload add 2 2');
+  try {
+    for (let n = 0; n < 30; n++) {
+      if (/Test passed/.test(await command('execute in minecraft:overworld if loaded 2 90 2'))) break;
+      await wait();
+    }
+    const cow = await json('/api/mobs/spawn', 'POST', { world: 'world', mob: 'cow', count: 1, x: 2, z: 2 });
+    assert.equal(cow.spawned, 1);
+    assert.match(await val('data get entity @e[type=minecraft:cow,x=2,y=-64,z=2,dx=1,dy=400,dz=1,limit=1] Pos'), /Cow|entity data/i);
+    console.log(JSON.stringify({ png: images.size, spawned: cow.spawned }));
+  } finally {
+    if (/Marked/.test(ticket)) await val('forceload remove 2 2');
+  }
+  if (process.env.TEST_WORLDS === 'icons') return;
+  const submit = async payload => {
+    await idle();
+    const { id } = await json('/api/jobs', 'POST', { ...payload, password });
+    const result = await waitJob(id);
+    assert.match(result.message, /Sauvegarde complète/);
+    console.log(result.message);
+  };
+  async function ready(epoch, changedVal) {
+    for (let n = 0; n < 90; n++) {
+      const current = await json('/api/apocalypse');
+      const server = await json('/api/status');
+      if (current.epoch === epoch && current.enabled && !current.stale && current.database && current.generatedCity &&
+          server.online && server.valIdentity && (server.valIdentity !== status.valIdentity) === changedVal) {
+        assert.equal(current.world, city.world);
+        assert.equal(current.metro.stations.length, 7);
+        assert.equal(current.threat.wave, 0);
+        return;
+      }
+      await wait();
+    }
+    throw new Error('Expected fresh worlds not available');
+  }
+  if (process.env.TEST_WORLDS !== 'val') {
+    await submit({ type: 'zero-reset', confirm: 'EFFACER ZERO', epoch: city.epoch, world: city.world });
+    await ready(city.epoch + 1, false);
+  }
+  if (process.env.TEST_WORLDS !== 'zero') {
+    await submit({ type: 'val-reset', confirm: 'EFFACER VAL', identity: status.valIdentity });
+    await ready(city.epoch + (process.env.TEST_WORLDS === 'val' ? 0 : 1), true);
+  }
+}
 async function testTerrain() {
   const dimensions = { val: 'minecraft:overworld', zero: 'minecraft:ground_zero' };
   const position = '244 205 244';
@@ -120,6 +186,10 @@ async function testTerrain() {
     initial[username] = { salt: salt.toString('hex'), hash: hash.toString('hex') }; save(initial);
     const login = await request('/api/login', 'POST', { username, password }); assert(login.ok);
     cookie = login.headers.get('set-cookie').split(';')[0]; csrf = (await login.json()).csrf;
+    if (['both','icons','val','zero'].includes(process.env.TEST_WORLDS)) {
+      await testWorlds();
+      return;
+    }
     if (process.env.TEST_TERRAIN === '1') {
       await testTerrain();
       return;

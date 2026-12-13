@@ -68,6 +68,11 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `NoiseService` distingue les pas des signaux explicites. Une poursuite sans contact utilise le dernier point perçu. Vérifier la perte de vue, le départ après inspection, la réacquisition, les alarmes et les leurres avec les deux autotests Paper.
 - Séparer la carte calculée par `MapRenderer` et le plan de `StatusWriter`. Pour `terrain-rebuild`, revalider la provenance `world_origin`, l’identité PDC, la génération, les joueurs, les sacs et la sauvegarde complète avant le déplacement hors ligne. Garder la dimension et sa base ensemble. Une réponse RCON perdue exige de vérifier l’état avant toute reprise. Tester uniquement sur une copie jetable.
 
+### Nouvelle partie depuis le panneau
+
+- Distinguer `zero-reset` (ville et progression, réouverture), `terrain-rebuild` (ville seule, en pause), `lives-reset` (vies seules) et `val-reset` (dimensions et profils classiques). Ne jamais supprimer la racine partagée `world/`. Contrôler la génération ou les trois identités Paper, les opérations en attente, les profils CLASSIC et les joueurs à chaque transition. Ne pas mélanger une ancienne base SQLite avec une nouvelle génération.
+- Exécuter `python3 -m unittest worker_test val_reset_test plugin_manager_test backup_manager_test` dans `admin/`. Vérifier les deux remises à zéro dans une copie jetable avec `TEST_WORLDS=both` selon [tests/README.md](tests/README.md). Laisser Paper créer les dossiers du Val avant de réinstaller les éventuelles configurations locales.
+
 ### Infection et sacs
 
 - Calculer les stades dans `InfectionRules` à partir du début et de l’échéance enregistrés pour la vie courante. Garder la toux dans `NoiseService`, les hallucinations côté client et l’adrénaline transitoire. Nettoyer ces effets lors d’une guérison, d’une mort, d’une suspension et d’un changement de profil. Le panneau lit le pourcentage du serveur.

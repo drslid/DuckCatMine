@@ -49,3 +49,11 @@ test('rebuild is only offered for a paused eligible city, even with offline prof
       { survivors: [{}] }, { enabled: true }, { configProblem: 'configuration invalide' }])
     assert.ok(rebuildIssue({ ...status, ...patch }));
 });
+
+test('une nouvelle partie peut effacer les sacs, jamais les inventaires du Val', () => {
+  const fresh = { ...status, enabled: true, activeBags: 5, classicProfilesHeld: 0 };
+  assert.equal(rebuildIssue(fresh, true), '');
+  assert.ok(rebuildIssue(fresh));
+  for (const patch of [{classicProfilesHeld:1}, {classicProfilesHeld:-1}, {survivors:[{}]}, {stale:true}, {generatedCity:false}])
+    assert.ok(rebuildIssue({ ...fresh, ...patch }, true));
+});

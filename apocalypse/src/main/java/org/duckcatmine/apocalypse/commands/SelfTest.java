@@ -475,10 +475,14 @@ final class SelfTest {
                 double baseHealth = plugin.settings().archetype("nemesis").health();
                 if (Math.abs(health - plugin.threat().health(baseHealth)) > .001 || jump == null || jump.getValue() > 0.001 || scale == null || scale.getValue() < 1.4)
                     throw new IllegalStateException("vie " + boss.getHealth() + ", saut " + (jump == null ? "?" : jump.getValue()) + ", échelle " + (scale == null ? "?" : scale.getValue()));
+                // The adaptation check also deals damage. Use the historical fixture only after checking spawn health.
+                final int referenceHealth = 380;
+                var maxHealth = boss.getAttribute(Attribute.MAX_HEALTH);
+                if (maxHealth == null) throw new IllegalStateException("attribut de vie maximale absent");
+                maxHealth.setBaseValue(referenceHealth);
+                boss.setHealth(referenceHealth);
                 String breach = plugin.siege().trial(boss);
                 String resistance = plugin.nemesis().adaptation().selfTest(boss);
-                // Keep the historical baseline fixture independent of the current wave.
-                boss.setHealth(Math.min(health, baseHealth));
                 int rockets = 0;
                 while (!boss.isDead() && rockets < 8) {
                     plugin.throwables().explode(boss.getLocation().add(0, 1, 0), org.duckcatmine.apocalypse.combat.RocketService.RADIUS,
@@ -486,8 +490,9 @@ final class SelfTest {
                     boss.setNoDamageTicks(0);
                     rockets++;
                 }
-                if (!boss.isDead() || rockets < 4 || rockets > 6) throw new IllegalStateException("abattu en " + rockets + " roquettes");
-                return String.format(java.util.Locale.ROOT, "%.0f", health) + " PV, ne saute pas, " + String.format(java.util.Locale.ROOT, "%.1f", 1.95 * scale.getValue()) + " blocs de haut, essai à la vie de base en " + rockets + " roquettes, " + breach + ", " + resistance;
+                if (!boss.isDead()) throw new IllegalStateException("encore en vie après " + rockets + " roquettes");
+                if (rockets < 4 || rockets > 6) throw new IllegalStateException("abattu en " + rockets + " roquettes");
+                return String.format(java.util.Locale.ROOT, "%.0f", health) + " PV, ne saute pas, " + String.format(java.util.Locale.ROOT, "%.1f", 1.95 * scale.getValue()) + " blocs de haut, essai à " + referenceHealth + " PV en " + rockets + " roquettes, " + breach + ", " + resistance;
             } finally {
                 if (boss.isValid()) boss.remove();
                 plugin.mobs().forget(boss.getUniqueId());

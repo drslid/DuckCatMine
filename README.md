@@ -57,6 +57,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Ride the [M1 metro](docs/ground-zero.md#la-ligne-m1).** Find the nearest turquoise canopy with `/apoc metro`. Click the blue lever westbound or the orange one eastbound. Trains draw attention. On foot, break line of sight and move slowly to lose a pursuer. Watch the dark alcoves between stations.
 
+**Start a new game.** Select **Nouvelle partie** in the Val d’Aube or Ground Zero header. This replaces the selected world and clears its progression for everyone. Have survivors return with `/apoc leave` and disconnect everyone first. The worker verifies a full backup before restarting Minecraft. [Check what each option erases](docs/ground-zero.md#nouvelle-partie).
+
 **Redraw or rebuild.** In **Ground Zero → Gestion → Carte et rues**, choose **Carte 2D** to render the surface or the tracks at Y 46. **Ville neuve** backs up the server and replaces the Ground Zero dimension. The old city keeps its buildings, stored loot and vehicles. Players retain their lives and carried items. [Read the recovery steps](docs/ground-zero.md#redessiner-le-terrain) before rebuilding.
 
 **Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.

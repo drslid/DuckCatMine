@@ -85,3 +85,15 @@ Use an isolated city. Run the empty-world checks from `AGENTS.md` before connect
 - Equip speed boots, replace them with a different tier and remove them. Check that only the equipped pair affects movement. At 199.9 the current tier is IV. Wave 200 unlocks tier V.
 - Join at wave 200 with a fresh life. Expect 40 HP before gear. Buy Vitality and Strength through `/apoc skills`. Each default Vitality rank gives 4 HP. Check that a wounded survivor above 20 HP keeps the same health after a profile swap. Check that the classic profile retains its own HP, inventory and speed.
 - Return to wave 19 and watch a natural wave launch with multiple survivors. Check for one collective bonus at wave 20, no free healing and one boss countdown update. Moving to the Refuge, leaving the server empty or staging an extraction must not advance ordinary waves.
+
+## New games and creature icons
+
+Only on the disposable localhost installation with an empty server, the worker running and a generated Ground Zero city open, run the following command. It erases both test games.
+
+```bash
+docker compose exec -T -e TEST_WORLDS=both panel node - < tests/integration.cjs
+```
+
+The test checks every spawn egg PNG, summons a cow over a loaded chunk and checks its position. It then verifies successive resets through the authenticated API, including the backup receipts, Val identity, Ground Zero generation, seven stations and wave zero. Use `TEST_WORLDS=icons` for the spawn check alone, or `zero` or `val` for a single reset. The Val-only test expects a city in preparation for the first wave.
+
+On mobile and desktop, check **Nouvelle partie** in both headers. Escape must clear the password. A wrong password or the other mode’s confirmation must leave the worlds untouched. In the static demo use `demo` as the password.

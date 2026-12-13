@@ -8,6 +8,16 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## La chasse · alpha.31
+
+[Voir les quatre créatures en mouvement](../docs/screens/ground-zero-hunt.webp) · Démonstration 3D de six secondes réalisée avec les poses Java et les modèles du pack. Le cadrage, l’éclairage et la trajectoire du saut sont propres à cet aperçu.
+
+Avec le pack actif, les neuf créatures articulées patrouillent le dos voûté. Un bruit entendu les fait tressaillir pendant 1,6 seconde. Elles poursuivent ensuite leur recherche jusqu’à avoir perdu la piste. Un contact visuel prend le dessus. Le Cracheur rejette la tête en arrière, le Bondisseur se ramasse puis tend les bras, le Briseur frappe l’obstacle et Némésis distingue son rugissement de sa frappe à deux mains. Ces gestes utilisent les six articulations existantes. L’IA fonctionne aussi avec l’apparence native.
+
+Quand un Hurleur repère un survivant, il communique sa position à cet instant aux Errants et Sprinteurs proches. Il renouvelle l’appel quand il retrouve un joueur ou change de cible, avec un délai de deux secondes entre deux appels. Les cris et leurs renforts gardent leurs propres règles. Les alarmes attirent la meute vers l’appareil dès la première sonnerie, puis renouvellent la piste chaque seconde. Les infectés qui voient déjà un joueur gardent leur cible. Une piste transmise ne suffit pas pour engager un siège.
+
+Le [rayon de coordination](../docs/ground-zero.md#coordination-de-la-meute) se règle en jeu ou dans `config.yml` avec `perception.pack-radius`. La durée de recherche après le dernier signal reste réglable avec `perception.investigate-seconds` (30 s par défaut).
+
 ## Sous la ville · alpha.30
 
 Sur une ville neuve, deux commissariats, deux supermarchés et l’hôpital communiquent par des galeries de trois blocs de large. Cherche les bandes bleues dans les bâtiments publics et orange dans les réserves commerciales. Les cinq escaliers mènent à un sol à Y 55. Chaque sous-sol abrite un coffre de deux ou trois piles rares par défaut (`places.sublevel`). Les Rampants et les Traqueurs peuvent attendre dans les salles ou les galeries. Fouiller le rez-de-chaussée ne sécurise pas le sous-sol.

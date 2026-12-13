@@ -12,7 +12,64 @@ public final class HorrorRig {
     public static final List<String> PARTS=List.of("body","head","arm_left","arm_right","left","right");
     public record Joint(float x,float y,float z) {}
     public record Layout(float height,Map<String,Joint> pivots) {}
-    public record Pose(float pitch,float roll) {}
+    /** Angles in radians in the facing frame. A negative pitch swings a hanging arm forward. */
+    public record Pose(float pitch, float roll) {
+        private Pose blend(Pose to, double progress) {
+            if (progress <= 0) return this;
+            if (progress >= 1) return to;
+            float t = (float) (progress * progress * (3 - 2 * progress));
+            return new Pose(pitch + t * (to.pitch - pitch), roll + t * (to.roll - roll));
+        }
+    }
+
+    /** Body pitch/roll, head pitch, left/right arm pitch and outward arm roll. Hips keep their stride. */
+    private record Stance(float lean, float tilt, float nod, float left, float right, float spread) {
+        Pose joint(String part, Pose stride) {
+            return switch (part) {
+                case "body" -> new Pose(lean, tilt);
+                case "head" -> new Pose(nod, -tilt * .5f);
+                case "arm_left" -> new Pose(left, -spread);
+                case "arm_right" -> new Pose(right, spread);
+                default -> stride;
+            };
+        }
+    }
+
+    // The crawler already reaches forward at rest. Rake sideways without lifting its whole forelimb.
+    private static final Stance CRAWLER_READY = new Stance(-.10f, 0, -.04f, -.18f, -.18f, .38f);
+    private static final Stance CRAWLER_IMPACT = new Stance(.06f, 0, .14f, -.04f, -.04f, 0);
+
+    public enum Action {
+        PATROL(0), ALERT(0), PURSUIT(0), CHARGE(400),
+        STRIKE(500, new Stance(.08f, -.10f, -.04f, -.45f, .25f, .25f),
+                    new Stance(.34f, .13f, .14f, -.23f, -1.55f, .08f)),
+        SPIT(600,   new Stance(-.18f, 0, -.42f, -.24f, -.24f, .26f),
+                    new Stance(.44f, 0, .28f, .34f, .34f, .30f)),
+        LEAP(800,   new Stance(.58f, 0, .18f, .65f, .65f, .42f),
+                    new Stance(.27f, 0, -.16f, -1.91f, -1.74f, .17f)),
+        BREAK(700,  new Stance(-.11f, .15f, -.08f, -.53f, -2.40f, .28f),
+                    new Stance(.38f, -.15f, .18f, -.30f, -1.12f, .12f)),
+        SMASH(900,  new Stance(-.17f, 0, -.27f, -2.56f, -2.56f, .34f),
+                    new Stance(.49f, 0, .33f, -.86f, -.86f, .16f)),
+        ROAR(1200,  new Stance(.32f, 0, .32f, -.40f, -.40f, .16f),
+                    new Stance(-.18f, 0, -.65f, .12f, .12f, .95f));
+
+        private final long durationMs;
+        private final Stance ready, impact;
+
+        Action(long durationMs) { this(durationMs, null, null); }
+        Action(long durationMs, Stance ready, Stance impact) {
+            this.durationMs = durationMs;
+            this.ready = ready;
+            this.impact = impact;
+        }
+
+        /** Zero for continuous states. CHARGE holds its last frame until the ability actually fires. */
+        public long durationMs() { return durationMs; }
+    }
+
+    /** Phase advances with distance. Seconds come from the scenario clock, relative to the start for gestures. */
+    public record Motion(Action action, double phase, boolean moving, boolean running, double seconds) {}
     private static final Map<String,Layout> LAYOUTS=load();
     private HorrorRig() {}
     private static Map<String,Layout> load(){
@@ -33,10 +90,16 @@ public final class HorrorRig {
     public static float motionYaw(double dx,double dz,float stationary){
         return dx*dx+dz*dz<.0001?stationary:(float)Math.toDegrees(Math.atan2(-dx,dz));
     }
-    public static Vector3f offset(String kind,String part,float scale,float yaw){
-        Joint p=layout(kind).pivots().get(part);
-        return new Vector3f((p.x()-8)/16,p.y()/16,(p.z()-8)/16).mul(scale)
-                .rotateY((float)Math.toRadians(-yaw));
+    public static Vector3f offset(String kind, String part, float scale, float yaw, Pose body) {
+        var pivots = layout(kind).pivots();
+        Joint p = pivots.get(part);
+        var joint = new Vector3f(p.x, p.y, p.z);
+        // The neck and shoulders travel with the torso. Hip sockets stay fixed even when it twists.
+        if (part.equals("head") || part.startsWith("arm_")) {
+            Joint root = pivots.get("body");
+            joint.sub(root.x, root.y, root.z).rotateZ(body.roll).rotateX(body.pitch).add(root.x, root.y, root.z);
+        }
+        return joint.sub(8, 0, 8).mul(scale / 16).rotateY((float) Math.toRadians(-yaw));
     }
     public static Quaternionf rotation(float yaw,Pose pose){
         return new Quaternionf().rotateY((float)Math.toRadians(-yaw)).rotateX(pose.pitch()).rotateZ(pose.roll());
@@ -45,23 +108,71 @@ public final class HorrorRig {
     public static Quaternionf itemRendererCorrection(){
         return new Quaternionf(0,1,0,0);
     }
-    public static Pose pose(String kind,String part,double phase,boolean moving,boolean running,boolean charging,boolean striking){
-        float wave=moving?(float)Math.sin(phase):0;
-        float leg=wave*(running?.95f:.58f),arm=wave*(running?.8f:.42f);
-        boolean low="crawler".equals(kind);
-        float pitch=switch(part){
-            case "left" -> leg;
-            case "right" -> -leg;
-            case "arm_left" -> -arm;
-            case "arm_right" -> arm;
-            case "body" -> moving?(running?.1f:.04f):0;
-            default -> 0;
+    public static Pose pose(String kind, String part, Motion motion) {
+        Action action = motion.action;
+        boolean low = kind.equals("crawler");
+        Pose stride = gait(part, motion, low);
+        if (action.durationMs == 0) return stride;
+        double t = Math.max(0, motion.seconds * 1000 / action.durationMs);
+        boolean charging = action == Action.CHARGE;
+        if (charging) {
+            action = switch (kind) {
+                case "spitter" -> Action.SPIT;
+                case "jumper" -> Action.LEAP;
+                case "breaker", "abomination" -> Action.BREAK;
+                case "nemesis" -> Action.SMASH;
+                default -> Action.STRIKE;
+            };
+        } else if (t >= 1) return stride;
+
+        Pose ready = (low ? CRAWLER_READY : action.ready).joint(part, stride);
+        if (charging) return stride.blend(ready, t);
+        // Spit and leap have already wound up in the AI. Other events include their own anticipation.
+        double windup = action == Action.SPIT || action == Action.LEAP ? 0 : .28;
+        if (t < windup) return stride.blend(ready, t / windup);
+        Pose impact = (low ? CRAWLER_IMPACT : action.impact).joint(part, stride);
+        if (action == Action.LEAP && (part.equals("left") || part.equals("right"))) {
+            // Fold one leg under the body, trail the other, then extend for landing.
+            impact = new Pose(part.equals("left") ? -.68f : .91f, 0);
+        }
+        if (action == Action.ROAR && part.equals("head")) {
+            impact = new Pose(impact.pitch, .09f * (float) Math.sin(22 * motion.seconds));
+        }
+        if (t < windup + .22) return ready.blend(impact, (t - windup) / .22);
+        double release = switch (action) {
+            case LEAP, ROAR -> .70;
+            case SPIT -> .30;
+            default -> .54;
         };
-        if(low&&part.startsWith("arm_"))pitch*=.5f;
-        if((charging||striking)&&part.startsWith("arm_"))pitch=-1.15f+(striking?.35f:0);
-        if(charging&&"body".equals(part))pitch="spitter".equals(kind)?-.2f:.2f;
-        if(charging&&"head".equals(part))pitch="spitter".equals(kind)?-.25f:.15f;
-        float roll=low&&moving?(part.equals("arm_left")?-wave*.2f:part.equals("arm_right")?wave*.2f:0):0;
-        return new Pose(pitch,roll);
+        return impact.blend(stride, (t - release) / (1 - release));
+    }
+
+    private static Pose gait(String part, Motion motion, boolean low) {
+        float wave = motion.moving ? (float) Math.sin(motion.phase) : 0;
+        boolean patrol = motion.action == Action.PATROL, alert = motion.action == Action.ALERT;
+        float breath = patrol ? (float) Math.sin(2.2 * motion.seconds) : 0;
+        // Below the 5 Hz Nyquist limit of the two-tick display update. Visible even when footsteps stop.
+        float tremor = alert ? (float) (.7 * Math.sin(19 * motion.seconds) + .3 * Math.sin(27 * motion.seconds)) : 0;
+        float effort = motion.running ? 1 : patrol ? .55f : .76f;
+        return switch (part) {
+            // Even the longest legs (16 pixels) keep at least one boot in contact at full stride.
+            case "left", "right" -> new Pose((part.equals("left") ? 1 : -1) * wave * effort * (low ? .22f : .54f), 0);
+            case "arm_left", "arm_right" -> {
+                float side = part.equals("arm_left") ? -1 : 1;
+                float swing = side * wave * effort;
+                if (low) yield new Pose(-.07f + .07f * swing, side * .14f + .17f * swing);
+                float reach = patrol ? -.14f : alert ? -.38f - .06f * tremor : -.56f;
+                yield new Pose(reach + .68f * swing, side * (alert ? .24f : .13f));
+            }
+            case "body" -> {
+                float lean = patrol ? .17f + .02f * breath : alert ? .03f + .04f * tremor : .27f;
+                yield new Pose(low ? .09f * lean : lean, (low ? .025f : .054f) * wave + .018f * tremor);
+            }
+            case "head" -> {
+                if (alert) yield new Pose(-.11f + .055f * tremor, .19f + .10f * tremor);
+                yield new Pose(patrol ? .095f + .018f * breath : .02f, .035f * breath - .026f * wave);
+            }
+            default -> throw new IllegalArgumentException("Articulation inconnue : " + part);
+        };
     }
 }

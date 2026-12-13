@@ -12,6 +12,15 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
 - Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
 
+## Coordination de la meute
+
+Dans **Ground Zero → Règles → Discrétion**, règle **Hurleurs et alarmes** entre **0 et 128 blocs**. La valeur par défaut est **48**. Une nouvelle valeur s’applique au signal suivant. Le même réglage se trouve dans `config.yml` sous `perception.pack-radius`.
+
+- Avec une valeur positive, le rayon se mesure autour du Hurleur ou de l’appareil qui sonne. Les Errants et les Sprinteurs à portée rejoignent le point où le Hurleur a repéré le joueur, ou l’emplacement de l’alarme. Les autres créatures entendent le minuteur à 28 blocs et le réveil à 48 blocs.
+- Avec **0**, le Hurleur cesse de partager ses contacts visuels et tous les infectés retrouvent les portées sonores habituelles. Les cris et les alarmes restent audibles.
+
+Voir le réglage dans la démo sur [ordinateur](screens/ground-zero-pack-radius-desktop.png) et [mobile](screens/ground-zero-pack-radius-mobile.png).
+
 ## Sous-sols et dégâts de siège
 
 Avec l’alpha.30, les nouveaux quartiers peuvent abriter des galeries entre les commissariats, les supermarchés et l’hôpital. Les zones de fouille et les embuscades souterraines sont indépendantes des étages. Les anciens chunks restent intacts. Sur une carte déjà explorée, les galeries peuvent donc s’interrompre.

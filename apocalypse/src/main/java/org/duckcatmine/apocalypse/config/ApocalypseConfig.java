@@ -153,7 +153,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                         double decoy, double decoySeconds, double siege, double crafting, double walk, double blockBreak, double blockPlace) {
     }
 
-    public record Perception(double sneakDetection, double darkDetection, int darkLightLevel, double investigateSeconds) {
+    public record Perception(double sneakDetection, double darkDetection, int darkLightLevel, double investigateSeconds,
+                             double packRadius) {
     }
 
     public record Traps(double damage, int charges) {
@@ -425,7 +426,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.decimal("perception.sneak-detection", 8, 2, 64),
                 read.decimal("perception.dark-detection", 12, 2, 64),
                 read.integer("perception.dark-light-level", 4, 0, 15),
-                read.decimal("perception.investigate-seconds", 30, 2, 120));
+                read.decimal("perception.investigate-seconds", 30, 2, 120),
+                read.decimal("perception.pack-radius", 48, 0, 128));
         Traps traps = new Traps(read.decimal("traps.damage", 6, 0, 40), read.integer("traps.charges", 8, 1, 100));
         Map<String, Double> resistance = read.numbers("siege.resistance", 1, 100_000);
         for (String category : List.of("barricade", "reinforced", "glass", "soft", "wood", "stone", "metal"))

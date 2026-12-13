@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.config;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -70,6 +71,7 @@ class ApocalypseConfigTest {
         assertEquals(4, config.spawning().perTick());
         assertEquals(10, config.play().leaveSeconds());
         assertEquals(30, config.play().perception().investigateSeconds());
+        assertEquals(48, config.play().perception().packRadius());
         assertEquals(8, config.play().noise().walk());
         assertEquals(12, config.play().noise().blockBreak());
         assertTrue(config.play().noise().walk() < config.play().noise().sprint());
@@ -81,6 +83,27 @@ class ApocalypseConfigTest {
             assertTrue(config.play().recipes().containsKey(recipe), recipe + " can be crafted");
         assertTrue(config.play().weapons().get("fire_axe").damage() > config.play().weapons().get("heavy_club").damage());
     }
+
+    @Test
+    void packRadiusDefaultsOnOldFilesAndRoundTripsThroughPanelSettings() throws Exception {
+        var yaml = bundled();
+        var field = SettingsService.find("pack-radius");
+        assertEquals("perception.pack-radius", field.path());
+        yaml.set(field.path(), null);
+        assertEquals(48.0, field.current().apply(ApocalypseConfig.parse(yaml)));
+        for (double radius : new double[]{0, 27.5, 128}) {
+            yaml.set(field.path(), SettingsService.parse(field, String.valueOf(radius)));
+            var config = ApocalypseConfig.parse(yaml);
+            assertEquals(radius, config.play().perception().packRadius());
+            assertEquals(radius, field.current().apply(config));
+        }
+        for (double radius : new double[]{-0.1, 128.1}) {
+            assertNull(SettingsService.parse(field, String.valueOf(radius)));
+            yaml.set(field.path(), radius);
+            assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(yaml));
+        }
+    }
+
     @Test void spawnRingAndCleanupStayInsideTheRequestedLimits() throws Exception {
         var yaml=bundled();var config=ApocalypseConfig.parse(yaml);
         assertTrue(config.spawning().minDistance()>100&&config.spawning().maxDistance()<200);

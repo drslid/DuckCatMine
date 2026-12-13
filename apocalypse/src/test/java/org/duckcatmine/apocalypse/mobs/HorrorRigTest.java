@@ -1,10 +1,19 @@
 package org.duckcatmine.apocalypse.mobs;
 
+import org.duckcatmine.apocalypse.mobs.HorrorRig.Action;
+import org.duckcatmine.apocalypse.mobs.HorrorRig.Motion;
+import org.duckcatmine.apocalypse.mobs.HorrorRig.Pose;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HorrorRigTest {
+    private static final Pose REST = new Pose(0, 0);
+
+    private static Motion still(Action action, double seconds) {
+        return new Motion(action, Math.PI / 2, false, false, seconds);
+    }
+
     @Test void clientRenderedFacingMatchesAllFourTravelDirectionsWithoutInitialEntityYaw(){
         for(double[] move:new double[][]{{0,1},{1,0},{0,-1},{-1,0},{1,1}}){
             float yaw=HorrorRig.motionYaw(move[0],move[1],37);
@@ -20,30 +29,141 @@ class HorrorRigTest {
         assertEquals(37,HorrorRig.motionYaw(0,0,37));
     }
     @Test void rendererCorrectionKeepsJointPositionsAndArticulationInTheAuthoredFrame(){
+        Motion motion = new Motion(Action.PURSUIT, Math.PI / 2, true, true, 0);
         for(String kind:HorrorRig.kinds())for(String part:HorrorRig.PARTS)for(float yaw:new float[]{0,90,180,-90}){
-            var pose=HorrorRig.pose(kind,part,Math.PI/2,true,true,false,false);
-            var rotation=HorrorRig.rotation(yaw,pose);var offset=HorrorRig.offset(kind,part,.8f,yaw);
+            var pose = HorrorRig.pose(kind, part, motion);
+            var rotation = HorrorRig.rotation(yaw, pose);
+            var offset = HorrorRig.offset(kind, part, .8f, yaw, HorrorRig.pose(kind, "body", motion));
             var expected=new Vector3f(.25f,.1f,.4f).mul(.8f).rotate(rotation).add(offset);
             var rendered=new Vector3f(.25f,.1f,.4f).rotateY((float)Math.PI).rotate(HorrorRig.itemRendererCorrection()).mul(.8f).rotate(rotation).add(offset);
             assertTrue(expected.distance(rendered)<1e-5,kind+"/"+part+" at "+yaw);
         }
     }
-    @Test void armsLegsAndHeadHaveSeparateJointsAndOppositeStrides(){
-        for(String kind:HorrorRig.kinds()){
-            var layout=HorrorRig.layout(kind);assertEquals(6,layout.pivots().size());assertTrue(layout.height()>0);
-            assertNotEquals(layout.pivots().get("head"),layout.pivots().get("body"));
-            var left=HorrorRig.pose(kind,"left",Math.PI/2,true,false,false,false);
-            var right=HorrorRig.pose(kind,"right",Math.PI/2,true,false,false,false);
-            assertEquals(-left.pitch(),right.pitch(),1e-6);
-            assertTrue(Math.abs(HorrorRig.pose(kind,"arm_left",Math.PI/2,true,false,false,false).pitch())>0);
-            assertEquals(0,HorrorRig.pose(kind,"left",Math.PI/2,false,false,false,false).pitch());
-            assertTrue(Math.abs(HorrorRig.pose(kind,"left",Math.PI/2,true,true,false,false).pitch())>Math.abs(left.pitch()));
+    @Test void shouldersAndNeckFollowTheAuthoredSpineButHipsStayAnchored() {
+        Pose body = new Pose(.37f, -.19f);
+        for (String kind : HorrorRig.kinds()) {
+            var layout = HorrorRig.layout(kind);
+            assertEquals(6, layout.pivots().size());
+            assertTrue(layout.height() > 0);
+            var pivot = layout.pivots().get("body");
+            assertNotEquals(layout.pivots().get("head"), pivot);
+            for (float yaw : new float[]{0, 90, 137, -90}) {
+                var root = HorrorRig.offset(kind, "body", .8f, yaw, REST);
+                for (String part : HorrorRig.PARTS) {
+                    var point = layout.pivots().get(part);
+                    var delta = new Vector3f(point.x() - pivot.x(), point.y() - pivot.y(), point.z() - pivot.z());
+                    boolean follows = part.equals("head") || part.startsWith("arm_");
+                    var expected = delta.mul(.8f / 16).rotate(HorrorRig.rotation(yaw, follows ? body : REST)).add(root);
+                    var actual = HorrorRig.offset(kind, part, .8f, yaw, body);
+                    assertEquals(0, expected.distance(actual), 1e-5, kind + "/" + part);
+                }
+            }
         }
     }
-    @Test void jointOffsetsRotateWithBodyAndSpecialAttacksHaveAnAnimation(){
-        var a=HorrorRig.offset("spitter","head",1,0);var b=HorrorRig.offset("spitter","head",1,180);
-        assertEquals(a.y,b.y);assertEquals(-a.x,b.x,1e-6);assertEquals(-a.z,b.z,1e-6);
-        assertNotEquals(0,HorrorRig.pose("spitter","head",0,false,false,true,false).pitch());
-        assertTrue(HorrorRig.pose("breaker","arm_right",0,false,false,false,true).pitch()<-.5);
+
+    @Test void patrolBreathesAlertTremblesAndPursuitReachesForwardEvenAtRest() {
+        for (String kind : HorrorRig.kinds()) {
+            var patrol = HorrorRig.pose(kind, "body", still(Action.PATROL, 0));
+            assertTrue(patrol.pitch() > 0);
+            assertNotEquals(patrol, HorrorRig.pose(kind, "body", still(Action.PATROL, .6)));
+            var alert = HorrorRig.pose(kind, "head", still(Action.ALERT, 0));
+            var twitch = HorrorRig.pose(kind, "head", still(Action.ALERT, .1));
+            assertTrue(alert.pitch() < 0 && alert.roll() > .1);
+            assertTrue(Math.abs(twitch.roll() - alert.roll()) > .05);
+            assertEquals(twitch, HorrorRig.pose(kind, "head", still(Action.ALERT, .1)));
+            assertTrue(HorrorRig.pose(kind, "body", still(Action.PURSUIT, 0)).pitch() > patrol.pitch());
+            for (Action action : Action.values()) {
+                if (action == Action.LEAP) continue;
+                for (String leg : new String[]{"left", "right"}) {
+                    assertEquals(0, HorrorRig.pose(kind, leg, still(action, .3)).pitch(), 1e-6);
+                }
+            }
+        }
+    }
+
+    @Test void limbsCounterSwingAndStrideLengthIncreasesWithSpeed() {
+        var walk = new Motion(Action.PATROL, Math.PI / 2, true, false, 0);
+        var run = new Motion(Action.PURSUIT, Math.PI / 2, true, true, 0);
+        for (String kind : HorrorRig.kinds()) {
+            float left = HorrorRig.pose(kind, "left", run).pitch();
+            assertTrue(left > HorrorRig.pose(kind, "left", walk).pitch());
+            assertEquals(-left, HorrorRig.pose(kind, "right", run).pitch(), 1e-6);
+            float arm = HorrorRig.pose(kind, "arm_left", run).pitch();
+            assertTrue(arm < HorrorRig.pose(kind, "arm_right", run).pitch());
+            assertTrue(arm < HorrorRig.pose(kind, "arm_left", still(Action.PURSUIT, 0)).pitch());
+        }
+        assertTrue(Math.abs(HorrorRig.pose("crawler", "arm_left", run).pitch()) < .2);
+        assertTrue(Math.abs(HorrorRig.pose("crawler", "arm_left", run).roll()) > .2);
+    }
+
+    @Test void slowStepsRemainVisibleAndTheTallestRigKeepsOneBootOnTheGround() {
+        // Same short displacement as the Paper probe. Even the crawler must move noticeably.
+        var patrol = new Motion(Action.PATROL, .12 / 1.45 * Math.TAU, true, false, 0);
+        for (String kind : HorrorRig.kinds()) {
+            var left = HorrorRig.rotation(90, HorrorRig.pose(kind, "left", patrol));
+            var right = HorrorRig.rotation(90, HorrorRig.pose(kind, "right", patrol));
+            assertTrue(Math.abs(left.dot(right)) < .999, kind);
+        }
+        // Nemesis has 16-pixel legs and the boot extends 4.5 pixels forward in creatures.py.
+        for (int step = 0; step < 32; step++) {
+            var run = new Motion(Action.PURSUIT, Math.TAU * step / 32, true, true, 0);
+            float support = Float.POSITIVE_INFINITY;
+            for (String leg : new String[]{"left", "right"}) {
+                var toe = new Vector3f(0, -16, 4.5f).rotate(HorrorRig.rotation(0, HorrorRig.pose("nemesis", leg, run)));
+                support = Math.min(support, 16 + toe.y);
+            }
+            assertTrue(support <= 1e-5 && support >= -1);
+        }
+    }
+
+    @Test void windupHoldsAndReleasesWithoutSnappingBetweenAiAndAttack() {
+        for (String kind : new String[]{"spitter", "jumper"}) {
+            Action attack = kind.equals("spitter") ? Action.SPIT : Action.LEAP;
+            for (String part : HorrorRig.PARTS) {
+                var ready = HorrorRig.pose(kind, part, still(Action.CHARGE, Action.CHARGE.durationMs() / 1000.0));
+                assertEquals(ready, HorrorRig.pose(kind, part, still(Action.CHARGE, 2)));
+                assertEquals(ready, HorrorRig.pose(kind, part, still(attack, 0)));
+            }
+        }
+        assertTrue(HorrorRig.pose("spitter", "head", still(Action.CHARGE, .5)).pitch() < -.3);
+        assertTrue(HorrorRig.pose("spitter", "head", still(Action.SPIT, .15)).pitch() > .2);
+        assertTrue(HorrorRig.pose("jumper", "body", still(Action.CHARGE, .5)).pitch() > .5);
+        assertTrue(HorrorRig.pose("jumper", "arm_left", still(Action.LEAP, .35)).pitch() < -1.5);
+        assertTrue(HorrorRig.pose("jumper", "left", still(Action.LEAP, .35)).pitch() < -.5);
+        assertTrue(HorrorRig.pose("jumper", "right", still(Action.LEAP, .35)).pitch() > .5);
+    }
+
+    @Test void breakerUsesItsHeavyArmAndNemesisRaisesBothBeforeTheSlam() {
+        var windup = still(Action.BREAK, .2);
+        assertTrue(HorrorRig.pose("breaker", "arm_right", windup).pitch() < -2);
+        assertTrue(HorrorRig.pose("breaker", "arm_left", windup).pitch() > -1);
+        assertTrue(HorrorRig.pose("breaker", "body", still(Action.BREAK, .36)).pitch() > .3);
+        for (String arm : new String[]{"arm_left", "arm_right"}) {
+            assertTrue(HorrorRig.pose("nemesis", arm, still(Action.SMASH, .25)).pitch() < -2);
+            assertTrue(HorrorRig.pose("nemesis", arm, still(Action.SMASH, .48)).pitch() > -1);
+            assertTrue(Math.abs(HorrorRig.pose("nemesis", arm, still(Action.ROAR, .6)).roll()) > .8);
+        }
+        assertTrue(HorrorRig.pose("nemesis", "head", still(Action.ROAR, .6)).pitch() < -.5);
+        assertTrue(HorrorRig.pose("stalker", "arm_right", still(Action.STRIKE, .25)).pitch() < -1);
+    }
+
+    @Test void everyGestureReturnsToTheCurrentStrideAndKeepsAnglesBounded() {
+        for (Action action : Action.values()) {
+            if (action == Action.PATROL || action == Action.ALERT || action == Action.PURSUIT) {
+                assertEquals(0, action.durationMs());
+                continue;
+            }
+            assertTrue(action.durationMs() > 0);
+            double duration = action.durationMs() / 1000.0;
+            for (String kind : HorrorRig.kinds()) for (String part : HorrorRig.PARTS) {
+                for (int step = 0; step <= 20; step++) {
+                    var p = HorrorRig.pose(kind, part, new Motion(action, .8, true, true, duration * step / 20));
+                    assertTrue(Math.abs(p.pitch()) < Math.PI && Math.abs(p.roll()) < Math.PI / 2);
+                }
+                if (action == Action.CHARGE) continue;
+                assertEquals(HorrorRig.pose(kind, part, new Motion(Action.PURSUIT, .8, true, true, 8000)),
+                        HorrorRig.pose(kind, part, new Motion(action, .8, true, true, duration)));
+            }
+        }
     }
 }

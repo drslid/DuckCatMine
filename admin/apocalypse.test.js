@@ -52,6 +52,12 @@ test('every live setting enforces its kind and both bounds', () => {
   }
 });
 
+test('howlers and alarms share one coordination radius in blocks, with zero disabling it', () => {
+  const setRadius = value => build('set', { key: 'pack-radius', value }).command;
+  for (const value of [0, 27.5, 128]) assert.equal(setRadius(value), `apocalypse admin set pack-radius ${value}`);
+  for (const value of [-0.1, 128.1, NaN, false]) refused(() => setRadius(value));
+});
+
 test('command injection, non-finite values and unlisted items are rejected before RCON', () => {
   for (const input of [null, [], { action: 'enable\nstop' }, { action: '__proto__' }]) refused(() => command(input, status()));
   for (const name of ['Alex\nstop', '@a', 'Alex;op']) refused(() => build('evacuate', name));

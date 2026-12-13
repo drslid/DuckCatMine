@@ -22,7 +22,7 @@ final class HorrorSelfTest {
         final List<Entity> entities=new ArrayList<>();final List<Block> blocks=new ArrayList<>(),wall=new ArrayList<>();
         final List<Chunk> forced=new ArrayList<>(),tickets=new ArrayList<>();final List<String> details=new ArrayList<>();
         final ApproachChunks leases;ApproachChunks.Lease first,second;
-        Zombie spitter,jumper,crawler,approaching;Location approachStart;Cow target;int y,frames,waits;double peak;boolean ended;Chunk manual;
+        Zombie spitter,jumper,crawler,approaching,walker,runner;Location approachStart,packOrigin;Cow target;int y,frames,waits;double peak;boolean ended;Chunk manual;
         Trial(DuckCatApocalypse p,World w){this.p=p;this.w=w;leases=p.director().approachLeases();}
         void step(Runnable r){if(ended)return;try{if(!w.getPlayers().isEmpty())throw new IllegalStateException("Un joueur est entré : test arrêté.");r.run();}catch(Exception e){finish(false,e.toString());}}
         void later(Runnable r,long ticks){p.getServer().getScheduler().runTaskLater(p,()->step(r),ticks);}
@@ -63,6 +63,12 @@ final class HorrorSelfTest {
             if(peak-y<3.05||peak-y>5)throw new IllegalStateException("Saut natif trop bas/haut : "+(peak-y));
             details.add("Bondisseur : saut physique de "+String.format(Locale.ROOT,"%.2f",peak-y)+" blocs, sans téléportation.");
             crawler=fixture("crawler",new Location(w,405,y,400));crawler.setAI(false);crawler.setGravity(false);
+            // Ground navigation requires a native physics tick before the first path can be computed.
+            packOrigin = new Location(w,400.5,y,405.5);
+            walker = fixture("walker", packOrigin.clone().add(-3,0,0));
+            runner = fixture("runner", packOrigin.clone().add(6,0,0));
+            Bukkit.getMobGoals().removeAllGoals(walker);
+            Bukkit.getMobGoals().removeAllGoals(runner);
             later(this::crawlerAndRigs,3);
         }
         void crawlerAndRigs(){
@@ -70,7 +76,9 @@ final class HorrorSelfTest {
             details.add("Rampant : collision native sous un bloc ("+String.format(Locale.ROOT,"%.2f",crawler.getHeight())+").");
             if(p.settings().archetype("breaker").siegePower()!=28)throw new IllegalStateException("Force de siège du briseur incorrecte pour la configuration de test");
             for(String kind:HorrorModels.KINDS){Zombie mob=fixture(kind,new Location(w,408,y,400));mob.setAI(false);mob.setGravity(false);p.horrorModels().verifyRig(mob,kind);}
-            details.add("Sept rigs : six articulations, quatre orientations avec le demi-tour du rendu client compensé, apparence native restaurée et équipement conservé.");
+            details.add(HorrorModels.KINDS.size()+" rigs : six articulations, quatre orientations, apparence native restaurée et équipement conservé.");
+            details.add("Bruit : le Cracheur immobile ignore un son lointain puis tourne la tête vers la source à portée.");
+            details.add(p.mobs().verifyPack(packOrigin, walker, runner));
             liveTuning();indoorEncounter();
             // A pre-existing manual force flag must survive two overlapping leases.
             manual=w.getChunkAt(50,50);if(!manual.isForceLoaded()){manual.setForceLoaded(true);forced.add(manual);}

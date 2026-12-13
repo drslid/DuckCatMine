@@ -72,6 +72,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Pack original Ground Zero
 
+Pour les poses en jeu, conserver la séparation entre `perception/HuntMemory` (état et dernière position connue), `mobs/MobService` (coordination, orientation et navigation) et `mobs/HorrorModels` (affichage). Les actions temporaires de `HorrorRig` utilisent l’horloge du scénario. Une alarme ou une position partagée ne doit jamais confirmer une cible pour le siège. Tester aussi le comportement sans pack. Un changement de pose Java seul conserve les modèles et les archives existants.
+
 1. `resource-pack/build.py` orchestre les modèles, textures, sons, skins et miniatures. `resource-pack/creatures.py` décrit les volumes orientés vers +Z. `rebase` recentre chaque partie en `(8, 8, 8)` avec les pivots de `apocalypse/src/main/resources/horror-rigs.json`.
 2. Aligner `ROSTER`, les identifiants du bestiaire, le JSON version 2 et `mobs/HorrorRig.java`. L’ordre des six parties est `body`, `head`, `arm_left`, `arm_right`, `left`, `right`. Le rendu utilise 16 pixels par bloc. `HorrorModels.java` anime les `ItemDisplay` via les modèles `duckcatmine:<espèce>_<partie>`. Préserver le rendu natif en l’absence du pack.
 3. `resource-pack/weapons.py` fournit à `build.py` via `build_weapons` les modèles d’objets et leurs miniatures. Préserver le contrat graphique avec `items/GunModels.java`, la sélection `minecraft:custom_model_data` à l’index 0 dans `assets/minecraft/items/paper.json` et le repli sur le papier vanilla.

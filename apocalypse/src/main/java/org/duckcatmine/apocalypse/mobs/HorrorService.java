@@ -29,7 +29,7 @@ public final class HorrorService implements Listener,AutoCloseable {
     public HorrorService(DuckCatApocalypse plugin){this.plugin=plugin;}
     public int poolCount(){return pools.size();}
     public int shotCount(){return shots.size();}
-    public boolean windingUp(Entity mob){Ability state=abilities.get(mob.getUniqueId());return state!=null&&state.launch>plugin.clock().now();}
+    public boolean windingUp(Entity mob){Ability state=abilities.get(mob.getUniqueId());return state!=null&&state.launch>0;}
     public static void fallback(Zombie mob,String id){
         var eq=mob.getEquipment();
         int color=switch(id){case "spitter"->0x536a3e;case "jumper"->0x6d5449;case "crawler"->0x6f685b;case "stalker"->0x919689;case "bloated"->0x526b64;default->-1;};
@@ -102,12 +102,14 @@ public final class HorrorService implements Listener,AutoCloseable {
             e.setShooter(source);e.setItem(ItemStack.of(Material.SLIME_BALL));e.setGravity(false);e.setPersistent(false);e.setVelocity(direction.normalize().multiply(.9));
         });
         shots.put(ball.getUniqueId(),new Shot(source.getUniqueId(),plugin.clock().now()+2500,Math.min(20,Math.max(0,damage))));
+        plugin.horrorModels().play(source, HorrorRig.Action.SPIT);
         source.getWorld().playSound(origin,Sound.ENTITY_LLAMA_SPIT,1f,.65f);sound(origin,"spit",.8f);return true;
     }
     public void jump(Mob mob,Location target){
         Vector direction=target.toVector().subtract(mob.getLocation().toVector()).setY(0);
         if(direction.lengthSquared()>.001)direction.normalize().multiply(.48);
         mob.setVelocity(direction.setY(JUMP_VELOCITY));mob.getWorld().playSound(mob.getLocation(),Sound.ENTITY_GOAT_LONG_JUMP,1f,.7f);sound(mob.getLocation(),"jump",.6f);
+        plugin.horrorModels().play(mob, HorrorRig.Action.LEAP);
     }
     private void sound(Location at,String sound,float volume){if(plugin.horrorModels()!=null)plugin.horrorModels().sound(at,sound,volume);}
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)public void onProjectileDamage(EntityDamageByEntityEvent e){if(!applying&&shots.containsKey(e.getDamager().getUniqueId()))e.setCancelled(true);}

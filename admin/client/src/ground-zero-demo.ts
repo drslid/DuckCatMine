@@ -122,6 +122,15 @@ const definitions: [
     30,
   ],
   [
+    'pack-radius',
+    'decimal',
+    0.0,
+    128.0,
+    'Hurleurs et alarmes · rayon de coordination (blocs, 0 = désactivé)',
+    'Discrétion',
+    48,
+  ],
+  [
     'walk-noise',
     'decimal',
     0.0,

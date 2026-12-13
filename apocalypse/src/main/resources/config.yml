@@ -1107,6 +1107,8 @@ perception:
   dark-light-level: 4
   # Délai depuis la dernière vue ou le dernier bruit : ensuite la recherche et le siège cessent.
   investigate-seconds: 30
+  # Rayon de coordination des infectés autour d'un Hurleur ou d'une alarme, en blocs (0 à 128, 0 désactive la coordination).
+  pack-radius: 48
 
 traps:
   damage: 6

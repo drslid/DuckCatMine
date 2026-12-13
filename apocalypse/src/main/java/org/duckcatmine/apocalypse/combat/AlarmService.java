@@ -34,7 +34,19 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 public final class AlarmService implements Listener {
     public static final int[] CLOCK_DELAYS = {30, 60, 120, 300}, TIMER_DELAYS = {10, 20, 30, 60};
     public static final int MAX_ACTIVE = 24;
-    private record Alarm(ItemDisplay display, String id, long ringsAt, long until, double radius) {}
+    private static final class Alarm {
+        final ItemDisplay display;
+        final boolean clock;
+        final long ringsAt, until;
+        long nextBell, nextPulse;
+
+        Alarm(ItemDisplay display, boolean clock, long ringsAt) {
+            this.display = display;
+            this.clock = clock;
+            this.ringsAt = nextBell = nextPulse = ringsAt;
+            until = ringsAt + (clock ? 15_000 : 6_000);
+        }
+    }
     private final DuckCatApocalypse plugin;
     private final NamespacedKey delay;
     private final List<Alarm> alarms = new ArrayList<>();
@@ -107,7 +119,7 @@ public final class AlarmService implements Listener {
         });
         boolean clock = ItemRegistry.ALARM_CLOCK.equals(id);
         long now = plugin.clock().now();
-        alarms.add(new Alarm(display, id, now + seconds * 1000L, now + seconds * 1000L + (clock ? 15_000 : 6_000), clock ? 48 : 28));
+        alarms.add(new Alarm(display, clock, now + seconds * 1000L));
         if (ball.getShooter() instanceof Player owner) Text.info(owner, (clock ? "Le réveil" : "Le minuteur") + " sonnera dans " + label(seconds) + ".");
     }
 
@@ -115,34 +127,58 @@ public final class AlarmService implements Listener {
     public void tick() {
         long now = plugin.clock().now();
         for (Alarm alarm : new ArrayList<>(alarms)) {
-            ItemDisplay display = alarm.display();
+            ItemDisplay display = alarm.display;
             if (!display.isValid() || !plugin.scenario().isEnabled()) { alarms.remove(alarm); display.remove(); continue; }
             Location at = display.getLocation();
-            boolean clock = ItemRegistry.ALARM_CLOCK.equals(alarm.id());
-            if (now < alarm.ringsAt()) {
+            boolean clock = alarm.clock;
+            if (now < alarm.ringsAt) {
                 if (!clock && (now / 250) % 4 == 0) at.getWorld().playSound(at, Sound.BLOCK_NOTE_BLOCK_HAT, SoundCategory.BLOCKS, 0.5f, 1.8f);
                 continue;
             }
-            if (now >= alarm.until()) {
+            if (now >= alarm.until) {
                 alarms.remove(alarm);
                 ItemStack back = display.getItemStack();
                 display.remove();
                 at.getWorld().dropItemNaturally(at, back);
                 continue;
             }
-            if ((now / 250) % 2 == 0) {
-                at.getWorld().playSound(at, clock ? Sound.BLOCK_BELL_USE : Sound.BLOCK_NOTE_BLOCK_BELL, SoundCategory.BLOCKS, clock ? 3f : 2f, clock ? 1.4f : 1.9f);
-                at.getWorld().spawnParticle(Particle.NOTE, at.clone().add(0, 0.5, 0), 2, 0.3, 0.2, 0.3, 1);
-            }
-            if ((now / 250) % 4 == 0) plugin.noise().emit(at, alarm.radius(), null);
+            ring(alarm, at, now);
+        }
+    }
+
+    private void ring(Alarm alarm, Location at, long now) {
+        boolean clock = alarm.clock;
+        if (now >= alarm.nextBell) {
+            alarm.nextBell = now + 500;
+            at.getWorld().playSound(at, clock ? Sound.BLOCK_BELL_USE : Sound.BLOCK_NOTE_BLOCK_BELL, SoundCategory.BLOCKS, clock ? 3f : 2f, clock ? 1.4f : 1.9f);
+            at.getWorld().spawnParticle(Particle.NOTE, at.clone().add(0, 0.5, 0), 2, 0.3, 0.2, 0.3, 1);
+        }
+        if (now >= alarm.nextPulse) {
+            alarm.nextPulse = now + 1_000;
+            plugin.noise().alarm(at, clock ? 48 : 28);
+        }
+    }
+
+    /** Exercise the timer on Paper, including two updates within the same pulse. */
+    public void verifyBell(Location at) {
+        long now = plugin.clock().now(), before = plugin.noise().emitted();
+        var display = at.getWorld().spawn(at, ItemDisplay.class, item -> item.setPersistent(false));
+        try {
+            Alarm timer = new Alarm(display, false, now);
+            ring(timer, display.getLocation(), now);
+            ring(timer, display.getLocation(), now + 250);
+            if (plugin.noise().emitted() != before + 1)
+                throw new IllegalStateException("Impulsion du minuteur absente ou répétée");
+        } finally {
+            display.remove();
         }
     }
 
     public void stop() {
         for (Alarm alarm : alarms) {
-            if (!alarm.display().isValid()) continue;
-            alarm.display().getWorld().dropItemNaturally(alarm.display().getLocation(), alarm.display().getItemStack());
-            alarm.display().remove();
+            if (!alarm.display.isValid()) continue;
+            alarm.display.getWorld().dropItemNaturally(alarm.display.getLocation(), alarm.display.getItemStack());
+            alarm.display.remove();
         }
         alarms.clear();
     }

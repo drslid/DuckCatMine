@@ -527,7 +527,7 @@ const statusSnapshot = new SharedSnapshot(async () => {
     online: answers.length > 0, players: answers[0] || '', tps: answers[1] || '', mspt: answers[2] || '', ...meta,
     ops: readJsonFile('ops.json', []), whitelist: readJsonFile('whitelist.json', []),
     backups: backups(), backupLimit: 5, backupWarning: backupWarning(), properties: properties(), logs: await recentLog(), metrics: systemMetrics(),
-    pending: pendingSettings(), scheduledRestart: scheduledRestart(), observedAt: new Date().toISOString(),
+    pending: pendingSettings(), scheduledRestart: scheduledJob('restart'), observedAt: new Date().toISOString(),
     address: process.env.MC_ADDRESS || new URL(ORIGIN).hostname, mapStart: mapStart(), mapPolicy: mapPolicy(),
     gameVersion: gameVersion(),
   };
@@ -764,12 +764,12 @@ function jobStatus(id) {
   throw new HttpError(404, 'Opération introuvable.');
 }
 
-function scheduledRestart() {
+function scheduledJob(type) {
   for (const name of fs.readdirSync(JOBS_DIR)) {
     if (!/^[a-f0-9]{32}\.(request|running)$/.test(name)) continue;
     try {
       const job = JSON.parse(fs.readFileSync(path.join(JOBS_DIR, name), 'utf8'));
-      if (job.type === 'restart') return { id: job.id, status: name.endsWith('.running') ? 'running' : 'queued' };
+      if (job.type === type) return { id: job.id, status: name.endsWith('.running') ? 'running' : 'queued' };
     } catch {}
   }
   return null;
@@ -1215,7 +1215,7 @@ async function serve(req, res) {
     if (input.type === 'backup') {
       return json(res, 202, { id: enqueueJob('backup', session.username, { scope }) });
     }
-    if (!['apply', 'restore', 'restart', 'backup-delete'].includes(input.type)) throw new HttpError(400, 'Opération inconnue.');
+    if (!['apply', 'restore', 'restart', 'backup-delete', 'terrain-rebuild'].includes(input.type)) throw new HttpError(400, 'Opération inconnue.');
     if (!(await checkPasswordAsync(input.password, readUsers()[session.username]))) throw new HttpError(403, 'Mot de passe incorrect.');
     if (input.type === 'backup-delete') {
       if (input.confirm !== 'SUPPRIMER') throw new HttpError(400, 'Confirmation manquante.');
@@ -1226,9 +1226,24 @@ async function serve(req, res) {
         scope, backup: name, expected: { size: stat.size, mtimeMs: stat.mtimeMs },
       }) });
     }
-    if (input.type === 'restart') return json(res, 202, { id: scheduledRestart()?.id || enqueueJob('restart', session.username) });
+    if (input.type === 'restart') return json(res, 202, { id: scheduledJob('restart')?.id || enqueueJob('restart', session.username) });
+    if (input.type === 'terrain-rebuild' && input.confirm !== 'RECONSTRUIRE') throw new HttpError(400, 'Confirmation manquante.');
     const players = await rcon('list');
     if (!/\b0 of a max of \d+ players online\b/.test(players)) throw new HttpError(409, 'Attends que tous les joueurs soient déconnectés.');
+    if (input.type === 'terrain-rebuild') {
+      const s = apocalypseStatus();
+      const { world, epoch } = input;
+      if (!s.installed || s.stale || s.running !== true || s.database !== true || s.generatedCity !== true ||
+          s.problem || s.configProblem ||
+          !s.capabilities?.includes('terrain-rebuild') || world !== s.world || epoch !== s.epoch ||
+          typeof world !== 'string' || !/^[a-z0-9_-]+$/.test(world) || !Number.isSafeInteger(epoch) || epoch < 1 ||
+          ['world', 'overworld', 'the_end', 'the_nether'].includes(world))
+        throw new HttpError(409, 'Ville générée introuvable ou modifiée. Actualise le relevé.');
+      if (s.enabled !== false || s.survivors.length || s.activeBags !== 0 || s.mapRendering !== false ||
+          ['running', 'paused'].includes(s.renovation?.state))
+        throw new HttpError(409, 'Récupère les sacs, termine les travaux et ferme Ground Zero avant de reconstruire.');
+      return json(res, 202, { id: scheduledJob('terrain-rebuild')?.id || enqueueJob('terrain-rebuild', session.username, { world, epoch }) });
+    }
     if (input.type === 'apply') {
       const settings = pendingSettings();
       if (!Object.keys(settings).length) throw new HttpError(400, 'Aucun réglage en attente.');

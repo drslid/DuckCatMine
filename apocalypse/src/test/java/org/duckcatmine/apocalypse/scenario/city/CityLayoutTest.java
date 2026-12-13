@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayDeque;
@@ -14,6 +15,53 @@ import org.junit.jupiter.api.Test;
 
 class CityLayoutTest {
     private static final long SEED = 4242L;
+
+    @Test
+    void metroStopsHaveAReversibleRouteToTheGalleryAndIdentifiableCaches() {
+        var layout = CityLayout.fresh(SEED);
+        assertEquals(7, Metro.STATIONS.size());
+        for (int i = 0; i < Metro.STATIONS.size(); i++) {
+            var station = Metro.STATIONS.get(i);
+            assertEquals(station, Metro.nearest(station.x()));
+            assertEquals(station, Metro.closestEntrance(station.entryX()));
+            assertEquals(Metro.Z + 4, station.entryZ());
+            assertTrue(Metro.entrance(station.entryX(), Metro.Z + 4));
+            assertTrue(layout.isStreet(station.entryX(), Metro.Z + 4));
+            assertEquals(PlaceType.SUBLEVEL, layout.placeAt(station.x() + 10, Metro.FLOOR + 1, Metro.Z - 6));
+            for (int d : new int[]{-1, 1}) {
+                int next = i + d;
+                assertEquals(next >= 0 && next < Metro.STATIONS.size() ? Metro.STATIONS.get(next) : null, Metro.next(station, d));
+                assertFalse(Metro.entrance(station.entryX(), Metro.track(d)));
+                assertTrue(Math.abs(station.switchX(d)) < Metro.END);
+            }
+            assertNull(Metro.next(station, 0));
+        }
+        assertTrue(layout.undergroundSites().stream().anyMatch(site -> site.contains(Metro.LINK, Metro.LINK_Z - 1)));
+        assertTrue(Metro.LANDING_Z > Metro.LINK_Z && Metro.LANDING_Z <= Metro.Z - 5);
+    }
+
+    @Test
+    void metroAmbushesAreConfinedToSideBaysAndNeverBlockStationsOrTrack() {
+        var layout = CityLayout.fresh(SEED);
+        var keys = new HashSet<String>();
+        for (var site : layout.undergroundSites()) keys.add(site.key());
+        assertFalse(Metro.RECESSES.isEmpty());
+        for (var site : Metro.RECESSES) {
+            assertTrue(keys.add(site.key()));
+            assertTrue(site.underground());
+            for (int x = site.minX(); x <= site.maxX(); x++) {
+                assertTrue(Math.abs(x - Metro.nearest(x).x()) > 15);
+                assertTrue(Math.abs(x - Metro.LINK) > 2);
+                for (int z = site.minZ(); z <= site.maxZ(); z++) {
+                    assertEquals(site, layout.interiorAt(x, Metro.FLOOR + 1, z));
+                    assertFalse(site.atLevel(CityLayout.SUBLEVEL_Y + 1));
+                    assertFalse(site.atLevel(Terrain.CITY_Y + 1));
+                }
+            }
+        }
+        for (int x = -Metro.END; x <= Metro.END; x++) for (int dz = -4; dz <= 4; dz++)
+            assertNull(layout.interiorAt(x, Metro.FLOOR + 1, Metro.Z + dz));
+    }
 
     @Test
     void siegeLeavesTheStreetEntranceCornersAndServiceStairwellIntact() {

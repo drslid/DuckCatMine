@@ -4,6 +4,7 @@
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
+  import { entrance, type Metro } from './metro';
   import { bagLabel, dropLabel, extractionLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
     contains,
@@ -27,6 +28,7 @@
     showNoise = true,
     showSieges = true,
     showVehicles = true,
+    metro = null,
     onSelect,
     onPoint,
   }: {
@@ -40,14 +42,16 @@
     showNoise?: boolean;
     showSieges?: boolean;
     showVehicles?: boolean;
+    metro?: Metro | null;
     onSelect: (name: string) => void;
     onPoint: (point: any) => void;
   } = $props();
 
   let map = $derived<Bounds>(status.map);
+  const metroCut = $derived(status.metro && status.map.sliceY === status.metro.y);
   let src = $derived(
     demo
-      ? asset('ground-zero-map.png')
+      ? asset(metroCut ? 'ground-zero-metro.png' : 'ground-zero-map.png')
       : '/api/apocalypse/map.png?v=' + Math.round(status.mapRenderedAt),
   );
   let failed = $state('');
@@ -64,11 +68,30 @@
   );
   let middle = $derived({
     x: map.minX + map.size / 2,
-    z: map.minZ + map.size / 2,
+    z: metro && metroCut ? metro.stations[0].z : map.minZ + map.size / 2,
   });
   let view = $derived(
     viewport(map, zoom, pan || (contains(map, target) ? target : middle)),
   );
+  const route = $derived(metro?.stations.map(s => {
+    const { x, y } = project(view, s, width);
+    return x + ',' + y;
+  }).join(' '));
+  // At overview zoom, crop only the empty rock above and below M1. The
+  // image, hit plane and marker layers stay on the same square grid.
+  const strip = $derived.by(() => {
+    if (!metro || !metroCut || zoom !== 1 || width < 240) return null;
+    const y = project(view, metro.stations[0], width).y;
+    if (y < 0 || y > width) return null;
+    const height = Math.max(224, width * 0.42);
+    const top = Math.min(width - height, Math.max(0, y - height / 2));
+    const focus = cursor || target;
+    if (contains(view, focus)) {
+      const row = project(view, focus, width).y;
+      if (row < top + 16 || row > top + height - 16) return null;
+    }
+    return { top, height };
+  });
   let markers = $derived(
     survivors
       .filter((s) => contains(view, s))
@@ -95,6 +118,7 @@
     [
       status.world,
       map.minX,
+      status.map.sliceY,
       map.minZ,
       map.size,
       selected,
@@ -129,7 +153,7 @@
 
   let points = $derived.by(() => {
     const list: {
-      p: Point & { id?: string };
+      p: Point & { id?: string; entrance?: ReturnType<typeof entrance>; name?: string; order?: number };
       label: string;
       kind: string;
       icon: string;
@@ -148,13 +172,17 @@
           label,
           kind,
           icon,
-          detail: [label, detail, coords(p)].filter(Boolean).join(' · '),
+          detail: [label, detail, coords(p.entrance ?? p)].filter(Boolean).join(' · '),
         });
     }
     if (showPlaces)
       for (const site of [...(status.landmarks || []), ...(status.sites || [])])
         if (site.x !== flight?.x || site.z !== flight?.z)
           add(site, site.label || 'Lieu', 'poi', glyphs[site.kind] || 'pin');
+    if (metro)
+      for (const [order, station] of metro.stations.entries())
+        add({ ...station, order, entrance: entrance(station, status.world, metro.line) },
+          metro.line + ' · ' + station.name, 'metro', 'M', 'Entrée prévue');
     if (showRescue && !status.stale) {
       for (const npc of status.survivorNpcs || [])
         add(
@@ -309,7 +337,8 @@
 </script>
 
 <div class="atlas">
-  <div class="scene" bind:clientWidth={width}>
+  <div class="scene" class:cut={metroCut} bind:clientWidth={width} style:height={strip ? strip.height + "px" : undefined}>
+    <div class="plane" style:top={strip ? -strip.top + 'px' : '0'}>
     <button
       class="terrain"
       type="button"
@@ -330,6 +359,7 @@
         draggable="false"
         onerror={() => (failed = src)}
         onload={() => (failed = '')}
+        class:reduced={width < view.size}
         style:width={zoom * 100 + '%'}
         style:left={((map.minX - view.minX) / view.size) * 100 + '%'}
         style:top={((map.minZ - view.minZ) / view.size) * 100 + '%'}
@@ -354,6 +384,12 @@
         <GroundZeroHeat zones={noise} center={p => project(view, p, width)} pixelsPerBlock={width/view.size} />
       </svg>
     {/if}
+    {#if route && status.map.sliceY !== metro?.y}
+      <svg class="links" aria-hidden="true">
+        <polyline points={route} fill="none" stroke="#102435" stroke-width="5" />
+        <polyline points={route} fill="none" stroke="#88d5ff" stroke-width="3" stroke-dasharray="6 3" />
+      </svg>
+    {/if}
     {#each infected as mob}
       <span class="infected" style={place(mob)}></span>
     {/each}
@@ -365,7 +401,9 @@
         style={place(point.p)}
         aria-label={point.detail}
         title={point.detail}
-        onclick={() => point.p.id && (point.kind === 'bag' || point.kind === 'carrier')
+        onclick={() => point.p.entrance
+          ? onPoint(point.p.entrance)
+          : point.p.id && (point.kind === 'bag' || point.kind === 'carrier')
           ? onPoint({ bagId: point.p.id, world: status.world })
           : pick(point.p)}
         onpointerenter={() => (info = point.kind === 'extraction' ? point.kind : point.detail)}
@@ -375,6 +413,11 @@
       >
         {#if point.icon.length === 1}{point.icon}
         {:else}<Icon name={point.icon} size={16} />{/if}
+        {#if point.p.entrance && metro?.y === status.map.sliceY}
+          <span class="station-label" class:below={!!((point.p.order ?? 0) % 2)} class:tilt={width < 560}>
+            {point.p.name}
+          </span>
+        {/if}
         {#if point.kind === 'refuge' && showRefugeLabel}<span class="home-label">Refuge</span>{/if}
       </button>
     {/each}
@@ -434,6 +477,7 @@
     {#if contains(view, cursor || pickedPoint) && (cursor || !pickedPoint?.bag)}
       <span class="aim" style={place(cursor || pickedPoint)}></span>
     {/if}
+    </div>
     <span class="north" aria-hidden="true"
       >N<svg width="16" height="18" viewBox="0 0 16 18"
         ><path fill="#effffa" d="M8 0 16 18 8 13 0 18Z" /><path
@@ -452,7 +496,7 @@
     {/if}
     <span class="sr" aria-live="polite">{cursor ? coords(cursor) : ''}</span>
   </div>
-  <div class="controls" class:below={width < 420}>
+  <div class="controls" class:below={width < 420 || !!strip}>
     <div class="tools">
       <button
         type="button"
@@ -653,6 +697,54 @@
     width: 23px;
     height: 23px;
     border-radius: 6px;
+  }
+  .scene .pin.metro {
+    width: 21px;
+    height: 21px;
+    background: #88d5ff;
+    color: #102435;
+    box-shadow: 0 0 0 2px #102435;
+  }
+  .plane {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    aspect-ratio: 1;
+  }
+  .scene.cut img {
+    opacity: 1;
+    filter: none;
+  }
+  .scene.cut img.reduced {
+    image-rendering: auto;
+  }
+  .station-label {
+    pointer-events: none;
+    position: absolute;
+    white-space: nowrap;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #b6e4ff;
+    background: var(--panel);
+    padding: 3px 4px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .station-label.below { top: 28px; }
+  .station-label.tilt {
+    left: 55%;
+    top: -13px;
+    transform-origin: left center;
+    transform: rotate(-72deg);
+    font-size: 10px;
+  }
+  .station-label.below.tilt {
+    left: auto;
+    right: 55%;
+    top: 18px;
+    transform-origin: right center;
   }
   .scene .pin.npc {
     color: #8ed2ff;

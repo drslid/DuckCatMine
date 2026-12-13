@@ -328,7 +328,7 @@ public final class FaunaService implements Listener {
         double bestDistance = range * range;
         for (Player player : world.getPlayers()) {
             double distance = player.getLocation().distanceSquared(at);
-            if (distance < bestDistance && survivorTarget(player) && plugin.mobs().canSee(mob, player) && !plugin.noise().concealed(player, mob)) {
+            if (distance < bestDistance && survivorTarget(player) && plugin.mobs().canSee(mob, player)) {
                 best = player;
                 bestDistance = distance;
             }

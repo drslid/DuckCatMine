@@ -20,6 +20,19 @@ public final class CityPopulator extends BlockPopulator {
         CityLayout layout = CityLayout.of(info.getSeed());
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
+        if (z0 <= Metro.Z + 5 && z0 + 15 >= Metro.Z - 6) {
+            for (var station : Metro.STATIONS) {
+                label(region, x0, z0, station.entryX() - 2, Terrain.CITY_Y + 4, Metro.Z + 4,
+                        "↓ MÉTRO M1", station.name(), "Quais · Y 45");
+                label(region, x0, z0, station.x(), Metro.FLOOR + 2, Metro.Z - 6,
+                        "M1", station.name(), "Sortie au sud");
+                for (int d : new int[]{-1, 1}) {
+                    var next = Metro.next(station, d);
+                    if (next != null) label(region, x0, z0, station.switchX(d), Metro.FLOOR + 2, Metro.Z + 1,
+                            d < 0 ? "M1 · Ouest" : "M1 · Est", next.name(), "↓ Actionner");
+                }
+            }
+        }
         for (int k = 0; k < 7; k++) {
             int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16), y = info.getMinHeight() + 8 + random.nextInt(100);
             Material ore = ORES[random.nextInt(ORES.length)];
@@ -36,6 +49,17 @@ public final class CityPopulator extends BlockPopulator {
             region.generateTree(new Location(null, x, y + 1, z), random, treeType(terrain.biome(x, z), random));
         }
         animals(random, x0, z0, region, layout, terrain);
+    }
+
+    private static void label(LimitedRegion region, int x0, int z0, int x, int y, int z, String... lines) {
+        if (x < x0 || z < z0 || x >= x0 + 16 || z >= z0 + 16 || !region.isInRegion(x, y, z)
+                || !(region.getBlockState(x, y, z) instanceof org.bukkit.block.Sign sign)) return;
+        var front = sign.getSide(org.bukkit.block.sign.Side.FRONT);
+        front.setColor(org.bukkit.DyeColor.WHITE);
+        front.setGlowingText(true);
+        for (int i = 0; i < lines.length; i++) front.line(i, net.kyori.adventure.text.Component.text(lines[i]));
+        sign.setWaxed(true);
+        region.setBlockState(x, y, z, sign);
     }
 
     /** Livestock around farms and in meadows, wolf packs in forests: the fauna that infected can contaminate. */

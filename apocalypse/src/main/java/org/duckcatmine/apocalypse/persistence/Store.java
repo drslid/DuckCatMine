@@ -455,6 +455,13 @@ public final class Store {
     }
 
     /** Only when replacing the whole scenario world, in the same transaction as the new world identity. */
+    /** Only references to the retired dimension. Keep survivors' profiles, progress, teams and lives. */
+    public static void clearTerrain(Connection c) throws SQLException {
+        clearSiegeDamage(c);
+        clearNemesisDamage(c);
+        update(c, "DELETE FROM meta WHERE key GLOB 'site:*' OR key GLOB 'bed:*' OR key GLOB 'treasure:*' OR key='survivors'");
+    }
+
     public static void clearSiegeDamage(Connection c) throws SQLException {
         update(c, "DELETE FROM siege_damage");
     }

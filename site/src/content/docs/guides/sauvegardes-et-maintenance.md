@@ -26,6 +26,16 @@ La branche conserve **cinq copies par catégorie**. La plus récente de chacune 
 
 Gardez aussi une copie **hors du VPS**. Un incident sur le disque pourrait affecter à la fois la partie et ses archives locales.
 
+## Reconstruire Ground Zero
+
+Dans **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**, choisissez **Carte 2D** pour actualiser l’image ou calculer la coupe du métro. Les secteurs inexplorés peuvent être générés. Les autres secteurs conservent leurs constructions.
+
+**Ville neuve** repart de zéro pour le terrain du scénario. Récupérez les sacs de mort, terminez les travaux et attendez la fin du rendu. Mettez le scénario en pause et faites déconnecter tous les joueurs des deux mondes. Vérifiez le nom du monde et sa génération. Le panneau demande le mot de passe et la confirmation `RECONSTRUIRE`.
+
+Le service vérifie une sauvegarde complète, arrête Minecraft et déplace l’ancienne dimension avec une copie de sa base dans `backups/ground-zero-<génération>-<suffixe>/`. Ces dossiers échappent à la rotation automatique des archives. Au redémarrage, la nouvelle ville reste en pause. Vérifiez son numéro de génération et son état avant de la rouvrir.
+
+Les joueurs conservent leur vie et leur équipement porté. Les bâtiments, les véhicules et le butin stocké restent dans la copie précédente. Pour revenir en arrière, restaurez la sauvegarde complète du serveur. Le Val d’Aube reviendra aussi à cet instant. Une copie de terrain d’une autre génération est incompatible. Ne remplacez jamais la base seule.
+
 ## Restaurer
 
 1. Vérifiez le monde et la date. Pour une restauration de terrain, placez les joueurs dans une zone restée sûre aux deux dates.

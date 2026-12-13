@@ -1,5 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
+  import { metroPlan, mapIntent, rebuildIssue } from './metro';
+  import { demo } from './api';
   let { status, busy, report, act, ask, openMaintenance }: any = $props();
   let radius = $state(640),
     slice = $state<number | undefined>(),
@@ -8,11 +10,138 @@
   let renovateX = $state(0),
     renovateZ = $state(0),
     renovateRadius = $state(128);
+  const metro = $derived(metroPlan(status));
+  const issue = $derived(rebuildIssue(status));
+  let operation = $state('image');
+  let view = $state('surface');
   let unavailable = $derived(!status.world);
   let renovationBlocked = $derived(!!status.survivors?.length && status.renovationBlocked !== false);
 </script>
 
 <div class="maintenance-grid">
+  <article class="card">
+    <div class="card-heading">
+      <h2>Carte et rues</h2>
+      <Icon name="map" />
+    </div>
+    <h3>Redessiner le terrain</h3>
+    <div class="options" role="group" aria-label="Redessiner le terrain">
+      <button aria-pressed={operation === 'image'} onclick={() => (operation = 'image')}>
+        <Icon name="map" size={16} />Carte 2D
+      </button>
+      <button aria-pressed={operation === 'rebuild'} onclick={() => (operation = 'rebuild')}>
+        <Icon name="build" size={16} />Ville neuve
+      </button>
+    </div>
+    {#if operation === 'image'}
+      <p class="muted">
+        Actualise l’image et conserve les rues et les constructions. Les secteurs inexplorés peuvent être générés.
+      </p>
+      {#if demo}<p class="muted small">La démo utilise deux rendus fixes de la surface et du métro.</p>{/if}
+      <form onsubmit={(e) => {
+        e.preventDefault();
+        ask(mapIntent(demo ? (view === 'metro' ? 640 : 320) : radius,
+          view === 'metro' ? metro?.y : view === 'custom' ? slice : undefined));
+      }}>
+        <div class="form-grid">
+          <label>Zone
+            {#if demo}
+              <select disabled><option>{view === 'metro' ? 'Ville · 1 280 blocs' : 'Centre · 640 blocs'}</option></select>
+            {:else}
+            <select bind:value={radius}>
+              <option value={320}>Centre · 640 blocs</option>
+              <option value={640}>Ville · 1 280 blocs</option>
+              <option value={960}>Ville et abords</option>
+              <option value={1280}>Grande carte</option>
+              <option value={1536}>Monde entier · 3 072 blocs</option>
+            </select>
+            {/if}
+          </label>
+          <label>Niveau
+            <select bind:value={view}>
+              <option value="surface">Surface</option>
+              {#if metro}<option value="metro">Métro {metro.line} · Y {metro.y}</option>{/if}
+              <option value="custom" disabled={demo}>Coupe libre</option>
+            </select>
+          </label>
+          {#if view === 'custom'}
+            <label>Hauteur Y<input type="number" min="-2048" max="2048" required bind:value={slice} /></label>
+          {/if}
+        </div>
+        {#if view === 'metro' && metro}
+          <p class="notice">{metro.stations.length} stations prévues. {radius < 640
+            ? 'Choisis la zone Ville pour couvrir toute la ligne.'
+            : 'Les anciens quartiers peuvent encore être dépourvus de métro.'}</p>
+        {/if}
+        <button class="secondary" disabled={!!busy || status.stale || unavailable || status.mapRendering}>
+          <Icon name="refresh" />{status.mapRendering ? 'Calcul en cours…' : 'Actualiser la carte 2D'}
+        </button>
+      </form>
+    {:else}
+      <p class="muted">
+        Remplace toute la ville par une génération neuve, des rues aux galeries du métro.
+        Les bases, les coffres et les véhicules laissés sur place disparaîtront de la partie.
+      </p>
+      <ul class="checks">
+        <li>Les inventaires portés, les vies et la menace sont conservés. Reprise au refuge.</li>
+        <li>Une sauvegarde complète est vérifiée avant le redémarrage de Minecraft. Le Val d’Aube est conservé.</li>
+        <li>Tous les joueurs des deux mondes doivent être déconnectés.</li>
+      </ul>
+      {#if issue}
+        <p class="notice">{issue}
+          {#if demo && status.enabled} En démo, utilise Pause pour simuler le départ des joueurs et le retour des sacs.{/if}
+        </p>
+      {/if}
+      {#if status.enabled && status.generatedCity && (demo || !status.activeBags)}
+        <button class="secondary" disabled={!!busy || status.stale}
+          onclick={() => ask({ action: 'disable', title: 'Mettre Ground Zero en pause',
+            description: 'Les survivants retrouvent leur survie habituelle. Les vies sont sauvegardées et les horloges sont figées.' })}>
+          <Icon name="moon" />Mettre en pause
+        </button>
+      {:else}
+        <button class="danger" disabled={!!busy || !!issue} onclick={() => ask({
+          action: 'terrain-rebuild', value: { world: status.world, epoch: status.epoch },
+          title: 'Reconstruire Ground Zero de zéro',
+          description: `Minecraft va redémarrer. Toute la génération ${status.epoch} de ${status.world} sera mise de côté avec sa base. Les constructions et le butin stocké resteront dans cette copie. La nouvelle ville restera en pause. Le retour complet à cet instant exige de restaurer la sauvegarde du serveur entier, Val d’Aube compris.`,
+          required: 'RECONSTRUIRE', danger: true,
+        })}>Reconstruire Ground Zero</button>
+      {/if}
+    {/if}
+    <details class="advanced">
+      <summary>Actualiser les rues existantes</summary>
+      <p class="muted small">
+        Ajoute les voitures et arbres prévus par le générateur aux tronçons
+        autour du refuge. Cette action modifie les rues.
+      </p>
+      <form
+        class="inline"
+        onsubmit={(e) => {
+          e.preventDefault();
+          ask({
+            action: 'upgrade',
+            value: upgradeRadius,
+            title: 'Actualiser les rues',
+            description: `Mettre à niveau les tronçons dans un rayon de ${upgradeRadius} blocs autour du refuge. Crée une sauvegarde avant si vous avez construit dans ces rues.`,
+            required: 'ACTUALISER',
+          });
+        }}
+      >
+        <label
+          >Rayon<input
+            type="number"
+            min="16"
+            max="512"
+            bind:value={upgradeRadius}
+            required
+          /></label
+        ><button
+          class="secondary"
+          disabled={!!busy || status.stale || unavailable}>Actualiser</button
+        >
+      </form>
+    </details>
+  </article>
+
   <article class="card">
     <div class="card-heading">
       <h2>Vérifier la partie</h2>
@@ -55,85 +184,6 @@
     <button class="quiet guide-link" onclick={openMaintenance}
       ><Icon name="save" size={16} />Sauvegardes et relance du serveur</button
     >
-  </article>
-
-  <article class="card">
-    <div class="card-heading">
-      <h2>Carte et rues</h2>
-      <Icon name="map" />
-    </div>
-    <p class="muted">
-      Le terrain est une image ; les positions des survivants restent
-      actualisées. Un grand rendu peut augmenter la charge.
-    </p>
-    <form
-      onsubmit={(e) => {
-        e.preventDefault();
-        ask({
-          action: 'map',
-          value: { radius, ...(slice == null ? {} : { slice }) },
-          title: 'Redessiner la carte',
-          description: `Rendre une zone de ${radius * 2} × ${radius * 2} blocs. Le calcul continue en arrière-plan ; privilégie un moment calme.`,
-        });
-      }}
-    >
-      <div class="form-grid">
-        <label
-          >Zone<select bind:value={radius}
-            ><option value={320}>Centre · 640 blocs</option><option value={640}
-              >Ville · 1 280 blocs</option
-            ><option value={960}>Ville et abords</option><option value={1280}
-              >Grande carte</option
-            ><option value={1536}>Monde entier · 3 072 blocs</option></select
-          ></label
-        >
-        <label
-          >Coupe en hauteur (facultatif)<input
-            type="number"
-            min="-2048"
-            max="2048"
-            placeholder="Vue de surface"
-            bind:value={slice}
-          /></label
-        >
-      </div>
-      <button class="secondary" disabled={!!busy || status.stale || unavailable}
-        ><Icon name="refresh" />Redessiner le terrain</button
-      >
-    </form>
-    <details class="advanced">
-      <summary>Actualiser les rues existantes</summary>
-      <p class="muted small">
-        Ajoute les voitures et arbres prévus par le générateur aux tronçons
-        autour du refuge. Cette action modifie les rues.
-      </p>
-      <form
-        class="inline"
-        onsubmit={(e) => {
-          e.preventDefault();
-          ask({
-            action: 'upgrade',
-            value: upgradeRadius,
-            title: 'Actualiser les rues',
-            description: `Mettre à niveau les tronçons dans un rayon de ${upgradeRadius} blocs autour du refuge. Crée une sauvegarde avant si vous avez construit dans ces rues.`,
-            required: 'ACTUALISER',
-          });
-        }}
-      >
-        <label
-          >Rayon<input
-            type="number"
-            min="16"
-            max="512"
-            bind:value={upgradeRadius}
-            required
-          /></label
-        ><button
-          class="secondary"
-          disabled={!!busy || status.stale || unavailable}>Actualiser</button
-        >
-      </form>
-    </details>
   </article>
 
   <article class="card">
@@ -302,6 +352,34 @@
 </div>
 
 <style>
+  .options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+    margin: 10px 0 15px;
+  }
+  .options button {
+    background: var(--input);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    padding: 9px 5px;
+  }
+  .options button[aria-pressed='true'] {
+    background: #88d5ff10;
+    border-color: #88d5ff80;
+    color: #88d5ff;
+  }
+  .options button:last-child[aria-pressed='true'] {
+    background: #ff887810;
+    border-color: #ff887880;
+    color: #ffaca6;
+  }
+  .checks {
+    padding-left: 18px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
   .maintenance-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

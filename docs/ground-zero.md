@@ -66,6 +66,48 @@ Si le mouvement te gêne, tape `/apoc effets off`. Ton choix persiste à la reco
 
 Porte le jetpack sur le torse. La barre en haut de l’écran indique les litres disponibles dans tes jerricans et ton autonomie, même sans décoller. Avec 20 L, tu disposes de **2 min 30 s** de poussée à 20 ticks par seconde. La barre devient jaune pour les 30 dernières secondes puis rouge pour les 10 dernières. Elle reste visible à sec et disparaît quand tu retires le jetpack. Les jauges de soif et d’infection restent indépendantes.
 
+## La ligne M1
+
+Dans les secteurs générés avec l’alpha.48, les marquises turquoise signalent les entrées de métro. Repère la plus proche avec `/apoc metro` ou le carnet. Depuis le refuge, rejoins **République** à **X −10, Z −116**. Descends jusqu’au quai à **Y 45**. Les panneaux indiquent la prochaine station.
+
+| Direction | Levier | Trajet depuis République |
+| --- | --- | --- |
+| Ouest | Bleu | Halles → Briqueterie → Les Docks |
+| Est | Orange | Hôpital → Fonderie → Terminus Est |
+
+Un clic droit sur le levier fait monter un joueur à bord. La rame s’arrête au quai suivant. Clique à nouveau pour continuer. De République à Hôpital, compte une vingtaine de secondes à 20 ticks par seconde. Chaque tronçon accepte une rame par sens. Accroupis-toi pour descendre en route. Une voie endommagée, obstruée ou indisponible provoque un arrêt de sécurité.
+
+Des réserves se cachent au fond des quais. Le passage vers les galeries techniques se trouve au nord du tunnel, à **X 72**, entre République et Hôpital. Certaines sections ont perdu l’éclairage. Le grondement de la rame peut réveiller des Rampants et des Stalkers. Les embuscades se préparent dans 33 renfoncements à l’écart des rails, des escaliers et des leviers. Une zone déjà explorée conserve son marqueur.
+
+Dans **Carte**, active **Métro M1** pour voir le tracé prévu et repérer chaque entrée. Les anciens secteurs peuvent encore être dépourvus de voies. Avec **Coupe Y 46**, le panneau affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange, les leviers en turquoise et les réserves en magenta.
+
+[Voir les entrées en surface dans la démo](screens/ground-zero-metro-surface.png)
+
+![Coupe du métro dans le panneau de démonstration, calculée sur une ville de test](screens/ground-zero-metro.png)
+
+### Semer une patrouille
+
+Passe derrière un mur puis avance accroupi pour quitter ta dernière position connue. Un pas lent, jusqu’à 1,5 bloc en une seconde sans sprinter, reste également silencieux. Un infecté qui inspecte un emplacement vide abandonne cette piste au bout de deux secondes. S’il ne peut pas le rejoindre, la mémoire varie selon l’espèce. Avec les réglages livrés, compte jusqu’à 6 secondes pour l’Errant, 8 pour le Sprinteur et 15 pour le Poursuivant.
+
+Accroupi et sans lampe, tu restes visible de face à courte distance. Une toux, une alarme ou un moteur donne une nouvelle piste. Némésis conserve sa mémoire des bruits forts.
+
+## Redessiner le terrain
+
+Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
+
+- **Carte 2D** actualise l’image de surface, du métro ou d’une hauteur libre. Elle conserve les bâtiments et peut générer des tronçons inexplorés. Prévois un moment calme pour couvrir les 1 280 blocs de la ville.
+- **Actualiser les rues existantes** lance les travaux de rénovation avec leurs protections. Les nouveaux décors de façade et les tunnels complets apparaissent à la génération.
+- **Ville neuve** reconstruit toute la dimension Ground Zero et redémarre Minecraft. Les autres dimensions restent en place. Les constructions, les véhicules, les coffres, les lits, les compagnons et les PNJ laissés sur place restent dans l’ancienne ville. Les joueurs conservent leur vie, leur équipement porté, leur progression et leurs équipes. La partie reprend au refuge.
+
+### Créer une ville neuve
+
+1. Récupère les sacs de mort, termine les rénovations et attends la fin du rendu. Mets Ground Zero en pause puis fais déconnecter tous les joueurs, y compris ceux du Val d’Aube.
+2. Choisis **Ville neuve** puis **Reconstruire Ground Zero**. Vérifie le monde et la génération. Saisis ton mot de passe et `RECONSTRUIRE`. Seule une ville créée par le générateur du scénario est admissible.
+3. Le service vérifie une sauvegarde complète, arrête Minecraft, contrôle l’identité de la ville et met de côté l’ancienne dimension et sa base dans `backups/ground-zero-<génération>-<suffixe>/`. Ces dossiers restent hors de la rotation des archives. Prévois de la place et conserve une copie complète hors du serveur.
+4. Attends la confirmation de la nouvelle génération. La ville reste en pause. Vérifie le rendu de surface, la coupe du métro et le diagnostic avant de la rouvrir.
+
+**Pour annuler la reconstruction**, restaure la sauvegarde complète du serveur. Le Val d’Aube et les inventaires reviendront aussi à cet instant. Une sauvegarde de terrain d’une autre génération est incompatible. Ne remplace jamais la base seule. Si la confirmation manque, vérifie d’abord la génération active et l’existence du dossier de dimension. Utilise **Récupérer un monde absent** uniquement si le dossier est réellement absent et la copie vérifiée.
+
 ## Carte et sonar en direct
 
 Dans **Carte**, sélectionne un joueur et ouvre **Sonar et position**. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.

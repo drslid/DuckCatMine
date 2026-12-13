@@ -200,6 +200,7 @@ final class SelfTest {
             }
         });
         check(lines, "bottes de rapidité", plugin.items()::selfTestSpeedBoots);
+        check(lines, "discrétion et décrochage", () -> plugin.mobs().verifyStealth(street(plugin, world).getBlock().getLocation().add(.5, 200, .5)));
         check(lines, "puissance des vagues", () -> plugin.mobs().verifyThreat(street(plugin, world)));
         check(lines, "archétypes", () -> {
             Location at = street(plugin, world);
@@ -563,6 +564,7 @@ final class SelfTest {
                 return stacks + " piles rares, aucun second tirage";
             });
         });
+        check(lines, "rues et façades", () -> org.duckcatmine.apocalypse.scenario.city.UrbanDetails.selfTest(layout));
         check(lines, "campement et chambre froide", () -> org.duckcatmine.apocalypse.scenario.city.RuralDetails.selfTest(layout));
         check(lines, "marcheur givré", () -> plugin.mobs().selfTestFrostbite(street(plugin, world)));
         check(lines, "abri et laine", () -> org.duckcatmine.apocalypse.survival.ColdService.selfTest(street(plugin, world)));
@@ -681,7 +683,12 @@ final class SelfTest {
                 }
             } finally { roof.setType(Material.AIR,false); }
             if(plugin.director().outdoorSpot(world,x,z)==null) throw new IllegalStateException("rue non rétablie après retrait du toit");
-            for(var spot:spots) if(plugin.director().outdoorSpot(world,spot.x(),spot.z())!=null) throw new IllegalStateException("intérieur du bâtiment accepté");
+            // A station cache below a street must not turn the street into an indoor room.
+            for (var spot : spots) {
+                Location outside = plugin.director().outdoorSpot(world, spot.x(), spot.z());
+                if (outside != null && (spot.place() != PlaceType.SUBLEVEL || outside.getBlockY() <= CityLayout.SUBLEVEL_Y + 4))
+                    throw new IllegalStateException("intérieur du bâtiment accepté en " + spot);
+            }
             return "rue acceptée, toits en pierre, verre et feuilles refusés, intérieur des bâtiments exclu ; même filtre pour hordes et renforts";
         });
         check(lines, "stockage et casse du loot", () -> {

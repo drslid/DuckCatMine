@@ -147,6 +147,9 @@ public final class SurvivorService implements Listener {
         plugin.database().submit(c -> { Store.putMeta(c, "survivors", json); return null; });
     }
 
+    /** The archived world owns the old NPCs. Do not write their IDs back at shutdown. */
+    public void resetTerrain() { registry.clear(); }
+
     public List<Info> snapshot() { return List.copyOf(registry.values()); }
 
     public boolean isSurvivor(Entity entity) {

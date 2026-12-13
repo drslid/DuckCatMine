@@ -16,6 +16,7 @@ import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
@@ -103,6 +104,11 @@ public final class SurvivalJournal {
         var refuge = plugin.settings().refuge();
         var points = new ArrayList<Bearing>();
         points.add(new Bearing("Refuge", refuge.centerX(), refuge.centerZ()));
+        if (plugin.scenario().generatedCity()) {
+            var station = Metro.closestEntrance(x);
+            points.add(new Bearing("M1 · " + station.name() + " · /apoc metro", station.entryX(), station.entryZ()));
+            body.add(line("Accroupi et hors de vue, tes pas restent silencieux. Change de cachette avant la fin des recherches.", NamedTextColor.GRAY));
+        }
         if (player.getWorld().getGenerator() instanceof GroundZeroGenerator) {
             var layout = CityLayout.of(player.getWorld().getSeed());
             for (String kind : List.of("pharmacy", "supermarket", "gas_station")) {

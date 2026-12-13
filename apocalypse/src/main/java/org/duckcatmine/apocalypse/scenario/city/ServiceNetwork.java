@@ -141,7 +141,9 @@ final class ServiceNetwork {
             int x = Math.floorDiv(s.minX() + s.maxX(), 2), z = Math.floorDiv(s.minZ() + s.maxZ(), 2);
             canvas.fill(s.minX(), y, s.minZ(), s.maxX(), y, s.maxZ(), B.of(Material.DEEPSLATE_TILES));
             canvas.fill(s.minX(), y + 1, s.minZ(), s.maxX(), y + 3, s.maxZ(), B.AIR);
-            canvas.set(x, y + 4, z, B.of(Material.SEA_LANTERN));
+            // Some gallery circuits are dead. Keep landings and service rooms illuminated.
+            if (!s.kind().equals("gallery") || Math.floorMod(CityLayout.mix(17, x, z), 5) >= 2)
+                canvas.set(x, y + 4, z, B.of(Material.SEA_LANTERN));
             if (s.kind().equals("gallery")) {
                 var strip = B.of(Material.POLISHED_DEEPSLATE);
                 if (s.maxX() - s.minX() > 2) canvas.fill(s.minX(), y, z, s.maxX(), y, z, strip);

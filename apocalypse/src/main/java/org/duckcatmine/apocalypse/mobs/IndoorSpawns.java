@@ -7,6 +7,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.RenovationAreas;
 
 /** One encounter in some abandoned buildings. Surveyed rooms stay clear across unloads and restarts. */
@@ -66,11 +67,24 @@ public final class IndoorSpawns {
 
     /** Sample the narrow galleries from the plan without touching any chunks. */
     public static Ambush ambush(CityLayout layout, double x, double z, int min, int max, RandomGenerator random) {
+        return sample(layout.undergroundSites(), x, z, min, max, 0, random);
+    }
+
+    /** Prefer the next blind bend on the passenger's side of travel. At a terminus, look back. */
+    public static Ambush metroAmbush(double x, double z, int min, int max, double heading, RandomGenerator random) {
+        int d = Math.abs(heading) < .1 ? 0 : heading > 0 ? 1 : -1;
+        Ambush ahead = sample(Metro.RECESSES, x, z, min, max, d, random);
+        return ahead != null || d == 0 ? ahead : sample(Metro.RECESSES, x, z, min, max, 0, random);
+    }
+
+    private static Ambush sample(List<CityLayout.InteriorSite> sites, double x, double z, int min, int max,
+                                int direction, RandomGenerator random) {
         Ambush chosen = null;
         int candidates = 0;
-        for (var site : layout.undergroundSites()) {
+        for (var site : sites) {
             int sx = Math.floorDiv(site.minX() + site.maxX(), 2);
             int sz = Math.floorDiv(site.minZ() + site.maxZ(), 2);
+            if (direction * (sx + .5 - x) < 0) continue;
             if (SpawnDistance.outside(sx + .5, sz + .5, x, z, min)
                     && !SpawnDistance.outside(sx + .5, sz + .5, x, z, max)
                     && random.nextInt(++candidates) == 0) chosen = new Ambush(site, sx, sz);

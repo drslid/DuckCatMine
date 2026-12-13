@@ -20,6 +20,8 @@
   import GroundZeroRadar from './GroundZeroRadar.svelte';
   import GroundZeroInfection from './GroundZeroInfection.svelte';
   import { infectionLabel, locateBag, mapView } from './ground-zero-live';
+  import GroundZeroMetro from './GroundZeroMetro.svelte';
+  import { metroPlan, metroView, rebuildIssue } from './metro';
   let {
     toast,
     username = '',
@@ -55,6 +57,13 @@
     teleportJob = $state(''),
     teleportAt = 0;
   let lightMap = $state(true);
+  let showMetro = $state(true);
+  const plan = $derived(metroPlan(status));
+  const metro = $derived(showMetro ? plan : null);
+  const rebuildKey = 'duckcatmine.groundzero.rebuild';
+  let rebuildJob = $state('');
+  let rebuildMessage = $state('');
+  let rebuildFailed = $state(false);
   let showPlaces = $state(true);
   let showRescue = $state(true);
   let showNoise = $state(true);
@@ -133,12 +142,13 @@
   let fetchingFrame = false;
   const liveMap = $derived(!!status?.capabilities?.includes('live-map'));
   const mapStatus = $derived(mapView(status, frame, now));
+  const atlasStatus = $derived(lightMap ? metroView(mapStatus, plan) : mapStatus);
   const pickedPoint = $derived(selection?.bagId ? locateBag(mapStatus, selection) : selection);
   const radarPlayer = $derived(mapStatus.survivors?.find((p: any) => p.name === selected));
   const gauges = $derived(radarPlayer?.inVehicle ? radarPlayer.gauges : null);
   const litres = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
   let infectedPositions = $derived<any[]>(
-    mapStatus.infectedPositions || [],
+    atlasStatus.infectedPositions || [],
   );
   function toggleInfected() {
     showInfected = !showInfected;
@@ -254,6 +264,10 @@
         return;
       weatherPending = false;
       const initial = !status;
+      if (!initial && (status.world !== next.world || status.epoch !== next.epoch)) {
+        selection = null;
+        if (['teleport-point', 'terrain-rebuild'].includes(intent?.action)) intent = null;
+      }
       if (initial) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
       // Paper may have written a new snapshot between the last poll and
       // the command. Keep live positions but never undo an acknowledged edit.
@@ -265,7 +279,7 @@
       received = now - Math.max(0, Number(next.ageSeconds || 0)) * 1000;
       if (!open || !liveMap) frame = null;
       else if (!frame || frame.epoch !== next.epoch || frame.world !== next.world) void loadFrame();
-      if (!next.mapRenderedAt && next.blueMap?.available) lightMap = false;
+      if (initial && !next.mapRenderedAt && next.blueMap?.available) lightMap = false;
       if (!next.stale && !next.survivors?.some((s: any) => s.name === selected))
         selected = '';
       if (initial && focus) {
@@ -312,11 +326,15 @@
     }
   }
   onMount(() => {
+    disposed = false;
     try {
       showInfected =
         localStorage.getItem('duckcatmine.groundzero.infected') !== 'false';
+      if (!demo) {
+        const job = sessionStorage.getItem(rebuildKey);
+        if (job && /^[a-f0-9]{32}$/.test(job)) void trackRebuild(job);
+      }
     } catch {}
-    disposed = false;
     load();
     const timer = setInterval(() => {
       if (!document.hidden) load();
@@ -351,6 +369,53 @@
   function ask(value: any) {
     intent = value;
     confirmText = '';
+  }
+  async function trackRebuild(id: string) {
+    rebuildJob = id;
+    busy = 'terrain-rebuild';
+    rebuildFailed = false;
+    try { if (!demo) sessionStorage.setItem(rebuildKey, id); } catch {}
+    while (!disposed) {
+      try {
+        const job = await api('/api/jobs/' + id, 'GET', undefined, AbortSignal.timeout(8000));
+        if (disposed) return;
+        if (job.status === 'done') {
+          rebuildFailed = !job.ok;
+          rebuildMessage = job.message || job.error;
+          rebuildJob = busy = '';
+          try { sessionStorage.removeItem(rebuildKey); } catch {}
+          void load();
+          return;
+        }
+        rebuildMessage = job.status === 'queued' ? 'Reconstruction en attente…'
+          : 'Sauvegarde et reconstruction de Ground Zero en cours. Minecraft va redémarrer.';
+      } catch (error) {
+        if (error.message === 'Opération introuvable.') {
+          rebuildFailed = true;
+          rebuildMessage = 'Suivi introuvable. Vérifie la génération et les sauvegardes avant de réessayer.';
+          rebuildJob = busy = '';
+          try { sessionStorage.removeItem(rebuildKey); } catch {}
+          return;
+        }
+        rebuildMessage = error.message + ' Nouvelle vérification en cours…';
+      }
+      await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+  }
+  async function rebuild(form: HTMLFormElement) {
+    if (busy || rebuildIssue(status) || confirmText !== 'RECONSTRUIRE') return;
+    busy = 'terrain-rebuild';
+    try {
+      const { id } = await api('/api/jobs', 'POST', {
+        type: 'terrain-rebuild', ...intent.value, confirm: confirmText,
+        password: new FormData(form).get('password'),
+      });
+      intent = null;
+      void trackRebuild(id);
+    } catch (error) {
+      busy = '';
+      toast(error.message, true);
+    }
   }
   async function act(action: string, value?: any, confirmation?: string) {
     if (busy || status?.stale ||
@@ -393,6 +458,11 @@
         };
       if (action === 'enable' || action === 'disable')
         status = { ...status, enabled: action === 'enable' };
+      if (action === 'map') {
+        lightMap = true;
+        if (value?.slice === plan?.y && plan) showMetro = true;
+        changeTab('map');
+      }
       if (action === 'pvp' || action === 'destruction')
         status = { ...status, rules: { ...status.rules, [action]: value } };
       if (action === 'threat') {
@@ -515,6 +585,14 @@
     </div>{/if}
 </header>
 
+{#if rebuildMessage}
+  <div class="notice rebuild" class:error={rebuildFailed} role="status">
+    {rebuildMessage}
+    {#if !rebuildJob}
+      <button class="quiet" onclick={() => (rebuildMessage = '')}>Fermer</button>
+    {/if}
+  </div>
+{/if}
 {#if loadError}<p class="notice error" role="alert">
     {loadError} <button class="quiet" onclick={load}>Réessayer</button>
   </p>{/if}
@@ -528,11 +606,11 @@
     </p>
   </article>
 {:else}
-  {#if status.stale}<p class="notice" role="status">
+  {#if status.stale && !rebuildJob}<p class="notice" role="status">
       Le scénario ne répond plus depuis {duration(status.ageSeconds)}. Les
       actions seront disponibles à son retour.
     </p>{/if}
-  {#if status.problem || status.configProblem}<p
+  {#if !rebuildJob && (status.problem || status.configProblem)}<p
       class="notice error"
       role="alert"
     >
@@ -686,15 +764,34 @@
             >
             {#if liveMap}
               <button class="sound" aria-pressed={showNoise} onclick={() => (showNoise = !showNoise)}
-                title="Bruits et tirs des 12 dernières secondes"><Icon name="sound" size={16} /> Bruit · {mapStatus.noiseZones.length}</button>
+                title="Bruits et tirs des 12 dernières secondes"><Icon name="sound" size={16} /> Bruit · {atlasStatus.noiseZones.length}</button>
               <button class="sieges" aria-pressed={showSieges} onclick={() => (showSieges = !showSieges)}
-                title="Blocs actuellement attaqués"><Icon name="siege" size={16} /> Sièges · {mapStatus.activeSieges.length}</button>
+                title="Blocs actuellement attaqués"><Icon name="siege" size={16} /> Sièges · {atlasStatus.activeSieges.length}</button>
               <button aria-pressed={showVehicles} onclick={() => (showVehicles = !showVehicles)}
-                title="Véhicules chargés"><Icon name="car" size={16} /> Véhicules · {mapStatus.vehiclePositions.length}</button>
+                title="Véhicules chargés"><Icon name="car" size={16} /> Véhicules · {atlasStatus.vehiclePositions.length}</button>
             {/if}
           </div>
+          {#if plan}
+            <GroundZeroMetro
+              {plan}
+              bind:showMetro
+              {ask}
+              {choosePoint}
+              world={status.world}
+              cut={map?.sliceY === plan.y}
+              disabled={!!busy || status.stale || status.mapRendering}
+            />
+          {/if}
+          {#if status.mapRendering}
+            <p class="notice" role="status">Calcul de la carte 2D en cours…</p>
+          {:else if lightMap && map?.sliceY != null}
+            <p class="slice">Coupe Y {map.sliceY}{demo ? ' · démonstration' : ''}
+              {#if plan?.y === map.sliceY} · Repères à ±3 blocs · Rails orange · Leviers turquoise{/if}</p>
+          {/if}
           {#if status.blueMap?.available && !lightMap && !demo}
+            {#key status.epoch}
             <GroundZeroMap
+              {metro}
               {pickedPoint}
               status={mapStatus}
               {showNoise}
@@ -707,10 +804,12 @@
               onSelect={choose}
               onPoint={choosePoint}
             />
+            {/key}
           {:else if map && status.mapRenderedAt}
             <GroundZeroAtlas
+              {metro}
               initialZoom={focus && 'bagId' in focus && selection?.bagId === focus.bagId ? 2 : 1}
-              status={mapStatus}
+              status={atlasStatus}
               {showNoise}
               {showSieges}
               {showVehicles}
@@ -1315,10 +1414,17 @@
       <form
         onsubmit={(e) => {
           e.preventDefault();
+          if (intent.action === 'terrain-rebuild') return void rebuild(e.currentTarget);
           if (!intent.required || confirmText === intent.required)
             act(intent.action, intent.value, intent.required);
         }}
       >
+        {#if intent.action === 'terrain-rebuild'}
+          <label>{demo ? 'Code de démonstration (demo)' : 'Mot de passe du panneau'}
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          {#if rebuildIssue(status)}<p role="alert">{rebuildIssue(status)}</p>{/if}
+        {/if}
         {#if intent.required}<label
             >Tape {intent.required} pour confirmer<input
               bind:value={confirmText}
@@ -1338,6 +1444,7 @@
             class={intent.danger ? 'danger' : 'primary'}
             disabled={!!busy ||
               status?.stale ||
+              (intent.action === 'terrain-rebuild' && !!rebuildIssue(status)) ||
               obsoleteWeather ||
               (!!intent.required && confirmText !== intent.required)}
             >{busy ? 'Application…' : 'Confirmer'}</button
@@ -1348,6 +1455,13 @@
   </div>{/if}
 
 <style>
+  .notice.rebuild {
+    overflow-wrap: anywhere;
+  }
+  .slice {
+    color: #88d5ff;
+    font-size: 12px;
+  }
   .header-actions {
     display: flex;
     gap: 8px;

@@ -74,6 +74,11 @@ public final class HuntMemory<P> {
         confirmed = false;
     }
 
+    /** Reaching an empty lead starts one short inspection. Repeated checks cannot postpone departure. */
+    public void searched(long now) {
+        if (!diverted(now) && goal(now) != null) until = Math.min(until, now + 2_000);
+    }
+
     public State state(long now) {
         if (goal(now) == null) return State.PATROL;
         return now < alertUntil ? State.ALERT : State.PURSUIT;

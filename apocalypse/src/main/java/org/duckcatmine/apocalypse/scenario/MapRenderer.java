@@ -15,6 +15,7 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 
 /** Top-down picture of the generated Ground Zero (one pixel per block), for admins and the web panel. */
 public final class MapRenderer {
@@ -25,6 +26,19 @@ public final class MapRenderer {
 
     public MapRenderer(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+    }
+
+    public boolean running() { return running; }
+
+    public String invalidate() {
+        if (running) return "Attends la fin du rendu.";
+        try {
+            java.nio.file.Files.deleteIfExists(new File(plugin.getDataFolder(), "map.json").toPath());
+            java.nio.file.Files.deleteIfExists(output().toPath());
+            return null;
+        } catch (IOException e) {
+            return "Ancienne carte inaccessible. Vérifie les droits du dossier du plugin.";
+        }
     }
 
     public File output() {
@@ -39,6 +53,8 @@ public final class MapRenderer {
         World world = plugin.scenario().world();
         if (world == null) return "Aucun monde associé.";
         if (running) return "Un rendu est déjà en cours.";
+        if (sliceY != null && (sliceY < world.getMinHeight() || sliceY >= world.getMaxHeight()))
+            return "Coupe hors du monde. Choisis une hauteur de " + world.getMinHeight() + " à " + (world.getMaxHeight() - 1) + ".";
         running = true;
         RefugeArea refuge = plugin.scenario().refugeArea();
         int minX = refuge.centerX() - radius, minZ = refuge.centerZ() - radius, size = radius * 2;
@@ -49,15 +65,24 @@ public final class MapRenderer {
         }
         int total = queue.size();
         int[] done = {0};
+        int[] failed = {0};
         Runnable[] pump = new Runnable[1];
         pump[0] = () -> {
             while (!queue.isEmpty() && done[0] + IN_FLIGHT > total - queue.size()) {
                 long[] next = queue.poll();
                 world.getChunkAtAsync((int) next[0], (int) next[1], true).whenComplete((chunk, error) -> {
-                    if (chunk != null) paint(chunk, image, minX, minZ, size, sliceY);
+                    try {
+                        if (chunk != null && error == null) paint(chunk, image, minX, minZ, size, sliceY);
+                        else failed[0]++;
+                    } catch (RuntimeException ex) {
+                        if (++failed[0] == 1) plugin.getLogger().warning("Rendu de terrain interrompu sur un tronçon : " + ex);
+                    }
                     done[0]++;
                     if (done[0] % Math.max(1, total / 10) == 0 && done[0] < total) report.accept("Rendu : " + done[0] * 100 / total + " %");
-                    if (done[0] == total) finish(image, report, minX, minZ, size, sliceY);
+                    if (done[0] == total && failed[0] > 0) {
+                        running = false;
+                        report.accept("Rendu incomplet, " + failed[0] + " tronçon(s) en erreur. Carte précédente conservée.");
+                    } else if (done[0] == total) finish(image, report, minX, minZ, size, sliceY);
                     else Bukkit.getScheduler().runTask(plugin, pump[0]);
                 });
             }
@@ -106,6 +131,23 @@ public final class MapRenderer {
                     Material material = data.getMaterial();
                     int rgb = material == Material.CHEST ? 0xFF2020 : material == Material.BARREL ? 0xFF00FF
                             : material.isAir() ? 0x101010 : data.getMapColor().asRGB();
+                    if (sliceY == Metro.FLOOR + 2) {
+                        // Draw what is actually in the chunk, including older, missing or broken stretches.
+                        if (material == Material.STONE || material.name().endsWith("_ORE")) rgb = 0x10141F;
+                        else if (material == Material.DEEPSLATE_BRICKS) rgb = 0x202B3E;
+                        else if (material.isAir() || material == Material.WARPED_WALL_SIGN) {
+                            Material below = snapshot.getBlockType(dx, sliceY - 1, dz);
+                            if (below == Material.RAIL) rgb = 0xFFA53E;
+                            else if (below == Material.LEVER) rgb = 0x00F2D5;
+                            else if (below == Material.BARREL) rgb = 0xFF00FF;
+                            else if (below.isAir()) {
+                                Material floor = snapshot.getBlockType(dx, sliceY - 2, dz);
+                                if (floor == Material.YELLOW_CONCRETE) rgb = 0xD6B06C;
+                                else if (floor == Material.POLISHED_ANDESITE) rgb = 0x607D90;
+                                else if (floor.isSolid()) rgb = 0x314858;
+                            }
+                        }
+                    }
                     image.setRGB(px, pz, rgb);
                     continue;
                 }

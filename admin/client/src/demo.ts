@@ -227,6 +227,17 @@ function encountersAtWave(marchSeconds?: number) {
   return demoEncounters(apocalypseThreat.wave, hp, marchSeconds);
 }
 let apocalypseEnabled = true;
+let cityEpoch = 2;
+let renderedAt = Date.now() - 3600000;
+let mapSlice: number | null = null;
+const metro = {
+  line: 'M1', y: 46,
+  stations: ['Les Docks', 'Briqueterie', 'Halles', 'République', 'Hôpital', 'Fonderie', 'Terminus Est']
+    .map((name, i) => {
+      const x = [-480, -288, -96, 0, 144, 288, 480][i];
+      return { name, x, z: -120, entryX: x - 10, entryZ: -116 };
+    }),
+};
 const evacuated = new Set<string>();
 let weather: { kind: keyof typeof forecasts, start: number, duration: number, marching?: boolean, announced?: boolean } | null = null;
 const crewAt = { Alex: { x: -124, z: 172 }, Sam: { x: 126, z: -58 }, Mia: { x: 2, z: 4 } };
@@ -377,7 +388,7 @@ function demoApocalypse() {
     version: 3,
     capabilities: [
       'live-map', 'extractions', 'biometrics', 'bestiary-spawn', 'weapon-lab', 'emergency-radio',
-      'cold-front', 'atmosphere',
+      'cold-front', 'atmosphere', 'metro', 'terrain-rebuild',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
       'mouse-driving',
@@ -399,12 +410,13 @@ function demoApocalypse() {
     enabled: apocalypseEnabled,
     cold, atmosphere,
     world: 'ground_zero',
-    epoch: 2,
+    epoch: cityEpoch,
+    generatedCity: true, metro, mapRendering: false,
     database: true,
     time: { day: 4, night: false, ticks: 11400 },
     grid: { vending:12, pumps:4, generators:3, outages:gzOutages.size },
     ...encounters, ...layers, survivorNpcs:gzHelp, nextSupplyDropSeconds:400,
-    bags: [
+    bags: !apocalypseEnabled || cityEpoch > 2 ? [] : [
       { id:'noah-1', owner:'Noah', x:207, y:65, z:110, secondsLeft:97, items:14, guarded:false },
       { id:'lea-2', owner:'Lea', x:207, y:58, z:-10, secondsLeft:296, items:9, guarded:true },
     ],
@@ -431,7 +443,7 @@ function demoApocalypse() {
     archetypeLabels: Object.fromEntries(demoArchetypes.map(a => [a.id, a.name])),
     incubatingAnimals: 1,
     activeInfections: cured ? 0 : 1,
-    activeBags: 2,
+    activeBags: apocalypseEnabled && cityEpoch === 2 ? 2 : 0,
     damagedBlocks: 3,
     survivors: [
       {
@@ -500,8 +512,10 @@ function demoApocalypse() {
     classicProfilesHeld: 0,
     refuge: demoRefuge.area,
     borderSize: 3072,
-    map: { minX: -320, minZ: -320, size: 640 },
-    mapRenderedAt: Date.now() - 3600000,
+    map: mapSlice === metro.y
+      ? { minX: -640, minZ: -640, size: 1280, sliceY: mapSlice }
+      : { minX: -320, minZ: -320, size: 640, sliceY: mapSlice },
+    mapRenderedAt: renderedAt,
     settings: gzSettings,
     settingsCatalog: gzCatalog,
     presets: gzPresets,
@@ -586,6 +600,11 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       supplyDrops, extractions });
   }
   if (u.pathname === '/api/apocalypse/action') {
+    if (data.action === 'map') {
+      mapSlice = data.value?.slice ?? null;
+      renderedAt = Date.now();
+      return { result: 'Aperçu de démonstration actualisé.' };
+    }
     if (['cure', 'rally', 'radio'].includes(data.action)) {
       const crew = demoApocalypse().survivors;
       const player = crew.find(s => s.name === data.player);
@@ -903,6 +922,16 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     return { id: 'demo-policy' };
   }
   if (u.pathname === '/api/jobs') {
+    if (data.type === 'terrain-rebuild') {
+      if (apocalypseEnabled || data.epoch !== cityEpoch || data.world !== 'ground_zero' ||
+          data.confirm !== 'RECONSTRUIRE' || data.password !== 'demo')
+        throw new Error('Vérifie la pause, la confirmation et le code de démonstration.');
+      cityEpoch++;
+      renderedAt = 0;
+      mapSlice = null;
+      gzRelocated.clear();
+      return { id: 'demo-rebuild' };
+    }
     if (['backup', 'restore', 'backup-delete'].includes(data.type)) {
       const scope = data.scope ?? 'server';
       if (!['server', 'val', 'zero'].includes(scope)) throw new Error('Catégorie inconnue.');
@@ -941,6 +970,8 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     }
     return { id: 'demo-job' };
   }
+  if (u.pathname === '/api/jobs/demo-rebuild')
+    return { status: 'done', ok: true, message: 'Reconstruction simulée. Génération ' + cityEpoch + ' en pause.' };
   if (u.pathname.startsWith('/api/jobs/'))
     return { status: 'done', ok: true, message: 'Opération simulée terminée.' };
   return { ok: true, result: 'Action simulée.' };

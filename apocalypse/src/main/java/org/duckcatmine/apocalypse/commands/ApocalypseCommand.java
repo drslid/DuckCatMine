@@ -26,6 +26,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.MapRenderer;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.survival.SurvivalJournal;
 
 public final class ApocalypseCommand implements TabExecutor {
@@ -38,7 +39,7 @@ public final class ApocalypseCommand implements TabExecutor {
 
     public ApocalypseCommand(DuckCatApocalypse plugin) {
         this.plugin = plugin;
-        this.renderer = new MapRenderer(plugin);
+        this.renderer = plugin.renderer();
         this.links = new RadioLinks(plugin.getDataFolder().toPath().resolve("radio-grants"));
     }
 
@@ -100,6 +101,18 @@ public final class ApocalypseCommand implements TabExecutor {
                     Text.info(player, "À 100 % de froid, les infectés entendent tes dents claquer. Un toit, du cuir, le refuge ou un feu de camp allumé à 3 blocs te protègent.");
                 }
             }
+            case "metro" -> {
+                if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().generatedCity()) {
+                    Text.info(player, "La M1 dessert la ville générée de Ground Zero.");
+                    break;
+                }
+                var station = Metro.closestEntrance(player.getLocation().getBlockX());
+                Text.info(player, "M1 · Entrée " + station.name() + " · X " + station.entryX() + " · Z " + (Metro.Z + 4)
+                        + " · Descends sous la marquise turquoise jusqu’à Y " + (Metro.FLOOR + 1) + ".");
+                Text.info(player, "Ouest ← " + String.join(" · ", Metro.STATIONS.stream().map(Metro.Station::name).toList()) + " → Est");
+                Text.info(player, "Clique sur le levier bleu vers l’ouest ou orange vers l’est. La rame s’arrête au prochain quai et attire les infectés.");
+                Text.info(player, "Anciennes rues sans station ? Le métro apparaît dans les nouveaux secteurs ou après reconstruction.");
+            }
             case "carnet" -> SurvivalJournal.open(plugin, player);
             case "alertes" -> alerts(player, args);
             case "effets" -> effects(player, args);
@@ -139,6 +152,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apocalypse guide — règles, antidotes et pharmacie la plus proche, voitures");
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
+        Text.info(sender, "/apoc metro — entrée la plus proche et directions de la M1");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
         Text.info(sender, "/apoc effets [on|off] — vignette et distorsion de l’infection et de l’éclipse");
@@ -777,8 +791,11 @@ public final class ApocalypseCommand implements TabExecutor {
         } else if (mode.equals("recreate") && args.length == 4 && args[3].equals("confirm")) {
             String error = plugin.scenario().recreate();
             if (error != null) Text.error(sender, error);
-            else Text.good(sender, "Ground Zero reconstruit (génération " + plugin.scenario().epoch()
-                    + "). Les survivants reprendront au refuge avec ce qu'ils portent. Ouvre-le avec /apocalypse admin enable.");
+            else {
+                Text.good(sender, "Ground Zero reconstruit (génération " + plugin.scenario().epoch()
+                        + "). Les survivants reprendront au refuge avec ce qu'ils portent. Ouvre-le avec /apocalypse admin enable.");
+                if (!(sender instanceof Player)) Text.info(sender, "DCAPO_REBUILT:" + plugin.scenario().epoch());
+            }
         } else {
             Text.info(sender, "/apocalypse admin world create — crée un monde neuf dédié (aucun monde existant n'est touché)");
             Text.info(sender, "/apocalypse admin world bind <monde> confirm — associe un monde déjà chargé (règles de jeu modifiées)");
@@ -822,7 +839,7 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "metro", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());

@@ -61,6 +61,13 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `ServiceNetwork` dessine les sous-sols dans `CityLayout.generate`. Conserver les clés historiques de surface et distinguer les étages dans `IndoorSpawns`. Vérifier les trajets aller-retour et les coffres avec `AccessAudit.verifyNetwork`, puis contrôler les chunks produits sur Paper. Un plan en mémoire peut être correct alors que le générateur ne le dessine pas.
 - Pour tout dégât de façade, vérifier la parcelle, les protections et la limite commune de `SiegeManager`. `SiegeLedger` indexe `siege_damage` par chunk. Conserver les dégâts à la rénovation comme au redémarrage, jusqu’à réparation. Maintenir le contrôle de correspondance dans `admin/terrain.py` pour les retours du terrain seul. Tester `CityLayoutTest`, `IndoorSitesTest`, `StoreTest` et les réparations sur Paper.
 
+### Carte et rues, métro et infiltration
+
+- Générer `UrbanDetails`, `StreetDetails` et `Metro` sur les nouveaux tronçons uniquement. Préserver les voies de migration, les accès et les réserves. Tester `AccessAudit.verifyMetro` sur le réseau joint puis comparer les blocs aux vrais tampons Paper dans `CityLayout.verifyUnderground`. Vérifier les frontières de chunks et les 4 orientations.
+- Conserver les clés `metro_` indépendantes de `sub_`. Dans `IndoorSpawns`, contrôler l’étage, la géométrie réelle, les marqueurs d’exploration et les protections avant de préparer une embuscade. Garder les rails et commandes libres. `MetroService` transporte un joueur avec la physique native, sans forçage de chunks. Retirer la rame et ses décors à toute interruption.
+- `NoiseService` distingue les pas des signaux explicites. Une poursuite sans contact utilise le dernier point perçu. Vérifier la perte de vue, le départ après inspection, la réacquisition, les alarmes et les leurres avec les deux autotests Paper.
+- Séparer la carte calculée par `MapRenderer` et le plan de `StatusWriter`. Pour `terrain-rebuild`, revalider la provenance `world_origin`, l’identité PDC, la génération, les joueurs, les sacs et la sauvegarde complète avant le déplacement hors ligne. Garder la dimension et sa base ensemble. Une réponse RCON perdue exige de vérifier l’état avant toute reprise. Tester uniquement sur une copie jetable.
+
 ### Infection et sacs
 
 - Calculer les stades dans `InfectionRules` à partir du début et de l’échéance enregistrés pour la vie courante. Garder la toux dans `NoiseService`, les hallucinations côté client et l’adrénaline transitoire. Nettoyer ces effets lors d’une guérison, d’une mort, d’une suspension et d’un changement de profil. Le panneau lit le pourcentage du serveur.

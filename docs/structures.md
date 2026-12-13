@@ -1,0 +1,61 @@
+# Construire un quartier de Ground Zero
+
+[Ouvrir l’atlas des 13 modèles](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
+
+## Ajouter un modèle sans recompiler
+
+1. Dans un monde de création, oriente la façade au nord. Le trottoir se trouve du côté des Z décroissants. Place le seuil au milieu de la première rangée, en X = largeur divisée par deux, arrondie vers le bas. Le supermarché utilise X = 16.
+2. Sélectionne le sol et le bâtiment, puis exporte en structure Java `.nbt` ou en schéma Sponge v2 ou v3 `.schem`. Avec Axiom, WorldEdit ou FAWE, choisis l’un de ces formats. Pour un sous-sol, voir la section suivante.
+3. Dépose le fichier dans le dossier du thème sous `data/plugins/DuckCatApocalypse/structures/`. Par exemple, `houses/cerisiers.schem` ajoute une maison au catalogue local. Conserve une copie de tes originaux.
+4. Redémarre le serveur de test. Cherche **Structures Ground Zero** dans le journal et vérifie le nombre de variantes locales. Un modèle rejeté est identifié par son chemin et la raison du refus. Quand au moins un modèle local est valide, ce dossier a priorité sur les fichiers intégrés de son thème. Pour mélanger les deux, copie aussi les variantes intégrées souhaitées dans ce dossier.
+5. Teste sur un monde jetable. Les nouveaux chunks utilisent le catalogue chargé au démarrage. Changer les modèles en cours de partie peut couper un bâtiment à une frontière entre chunks ou déplacer du butin encore non découvert. Garde le même catalogue pour toute la partie et avec sa sauvegarde.
+
+**Pour déployer la ville complète**, sauvegarde d’abord Ground Zero, puis choisis **Ground Zero → Nouvelle partie** dans le panneau. Cette action efface la progression de la partie. **Redessiner le terrain** a une portée différente, décrite dans le [guide des sauvegardes](ground-zero.md). Les opérations sur la ville restent séparées du Val d’Aube.
+
+## Gabarits
+
+Les mesures sont en blocs, largeur de façade × profondeur, avant rotation. Les coordonnées commencent à zéro. Les modèles plus étroits autorisés sont centrés en X.
+
+| Dossier | Emprise | Accès à conserver |
+|---|---|---|
+| `houses/` | jusqu’à 15 × 14 | Porche central et descente de cave |
+| `police/` | 21 × 17 | Escalier de service vers l’ouest depuis (9, 5), cellules en (2, 14) et (6, 14) |
+| `hospital/` | 33 × 29 | Escalier depuis (9, 3) vers l’arrière, héliport central à +15 |
+| `shops/` | 31 × 25 | Escalier vers l’ouest depuis (13, 20) |
+| `firestation/` | jusqu’à 29 × 25 | Accès aux réserves et dortoirs |
+| `gasstation/` | 35 × 35 | Pompes en (7, 9), (11, 9), (15, 9), bloc de fer à +1 et muret d’andésite à +2 |
+| `military/` | jusqu’à 21 × 21 | Couloir central sur la route |
+| `subway/` | 7 × 4, hauteur 5 | Ouverture en (3, 0), coffre unique en (1, 2) à +1 sur ardoise polie avec plafond de briques d’ardoise à +4 |
+| `wrecks/` | 4 × 3 | Roues au niveau zéro, sans conteneur |
+
+Laisse deux blocs libres au-dessus du seuil sur les trois premières rangées. Prévois trois blocs au-dessus des marches. Les trémies de service occupent deux voies parallèles. Pars du plan fourni pour ne pas fermer les paliers. Un coffre doit avoir un couvercle dégagé et chaque lit ou réserve doit pouvoir être atteint à pied. La rotation porte sur les coordonnées, les escaliers, les lits, les portes et les autres états directionnels.
+
+Le lecteur accepte les données brutes ou gzip, dans la limite de 4 Mio avant et après décompression, 32 blocs de haut et 32 variantes par dossier. Il ignore les entités, le contenu des inventaires et les données de blocs. Les coffres piégés sont convertis en coffres simples. Les blocs de commande, portails et générateurs de monstres sont refusés. Les blocs doivent exister dans la version Paper configurée.
+
+## Butin et sous-sols
+
+Le plancher de rue correspond à la première couche du fichier, sauf si la racine porte le champ entier `city_floor` entre 0 et 5. Une cave à cinq blocs sous la rue utilise `city_floor = 5`. Les vides creusés dans le terrain doivent contenir des blocs d’air explicites. Le relief rural est nivelé à partir de la hauteur médiane de la parcelle puis raccordé au terrain naturel.
+
+Le plugin détecte coffres, tonneaux, distributeurs et droppers. Pour une structure Java, le champ texte facultatif `city_loot` se place sur l’entrée de `blocks`, à côté de `pos` et `state`. Les éditeurs peuvent supprimer ces métadonnées lors d’un nouvel export. En leur absence, le dossier fournit la table de référence. Les tables se règlent dans `config.yml`, section `places`.
+
+| Emplacement | Valeurs usuelles de `city_loot` |
+|---|---|
+| Logement | `kitchen`, `bathroom`, `bedroom`, `cellar`, `survivor` |
+| Services publics | `police`, `armory`, `hospital`, `firestation`, `military` |
+| Commerces | `supermarket`, `hardware`, `garage`, `gas_station` |
+| Rame déraillée | `sublevel` |
+
+Les modèles modulaires utilisent des tables spécialisées. Par exemple, `garage` sélectionne `motorpool`, `hospital` sélectionne `triage` et `armory` sélectionne `reserve`. Les anciennes tables restent disponibles pour les bâtiments historiques. La première fouille d’une cache `survivor` déclenche une alarme. Le pied-de-biche ouvre les portes en fer prévues au plan de l’hôpital et du commissariat.
+
+## Reconstruire la bibliothèque intégrée
+
+Le script produit les 13 fichiers originaux de `apocalypse/src/main/resources/structures/`. Utilise Python 3.13 et `nbtlib==2.0.4` dans un environnement isolé. Pour examiner les fichiers avant copie, ajoute `--out chemin-du-dossier`.
+
+```bash
+python3 scripts/generate_structures.py
+python3 scripts/preview_structures.py --out site/public/atlas-structures.html
+python3 -m unittest discover -s tests -p 'test_generate_structures.py'
+mvn -B -f apocalypse/pom.xml clean verify
+```
+
+`StructureLibrary` prépare les états à l’activation du plugin. `Structures` choisit une variante avec la graine de la parcelle. `Frame` applique la rotation et `ChunkCanvas` limite les écritures au chunk en cours. `CityLayout.placeAt` rejoue le plan pour la fouille. `AccessAudit` contrôle les quatre orientations et les correspondances souterraines. Les [autotests Paper](../AGENTS.md) comparent aussi le plan à des buffers de chunks générés. Exécute-les uniquement sur une copie locale jetable.

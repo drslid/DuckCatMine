@@ -18,19 +18,24 @@ final class Structures {
     }
 
     static void render(CityLayout.Placement p, Canvas world, CityLayout layout, boolean legacy) {
-        renderRevision(p,world,layout,legacy?1:3);
+        renderRevision(p,world,layout,legacy?1:4);
     }
 
-    static void renderRevision(CityLayout.Placement p, Canvas world, CityLayout layout, int revision) {
+    /** Returns true for an authored module which already includes its own façade. */
+    static boolean renderRevision(CityLayout.Placement p, Canvas world, CityLayout layout, int revision) {
         boolean legacy=revision==1;
         Frame f = new Frame(world, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         Random r = new Random(p.seed());
         int y = p.floorY();
+        if (revision >= 4 && modular(p, f, layout)) {
+            AccessKit.approach(p, world, layout);
+            return true;
+        }
         switch (p.kind()) {
-            case HOUSE_SMALL -> { if (legacy) LegacyHomes.house(f, r, y, 1, PlaceType.HOUSE); else if(revision==2) V2Homes.house(f, r, y, 1, PlaceType.HOUSE); else Homes.house(f,r,y,1,PlaceType.HOUSE); }
-            case HOUSE_LARGE -> { if (legacy) LegacyHomes.house(f, r, y, 2, PlaceType.HOUSE); else if(revision==2) V2Homes.house(f, r, y, 2, PlaceType.HOUSE); else Homes.house(f,r,y,2,PlaceType.HOUSE); }
-            case FARMHOUSE -> { if (legacy) LegacyHomes.house(f, r, y, 1, PlaceType.FARM); else if(revision==2) V2Homes.house(f, r, y, 1, PlaceType.FARM); else Homes.house(f,r,y,1,PlaceType.FARM); }
-            case APARTMENT -> { if (legacy) LegacyHomes.apartment(f, r, y); else if(revision==2) V2Homes.apartment(f, r, y); else Homes.apartment(f,r,y); }
+            case HOUSE_SMALL -> { if (legacy) LegacyHomes.house(f, r, y, 1, PlaceType.HOUSE); else if(revision==2) V2Homes.house(f, r, y, 1, PlaceType.HOUSE); else Homes.house(f,r,y,1,PlaceType.HOUSE,revision>=4); }
+            case HOUSE_LARGE -> { if (legacy) LegacyHomes.house(f, r, y, 2, PlaceType.HOUSE); else if(revision==2) V2Homes.house(f, r, y, 2, PlaceType.HOUSE); else Homes.house(f,r,y,2,PlaceType.HOUSE,revision>=4); }
+            case FARMHOUSE -> { if (legacy) LegacyHomes.house(f, r, y, 1, PlaceType.FARM); else if(revision==2) V2Homes.house(f, r, y, 1, PlaceType.FARM); else Homes.house(f,r,y,1,PlaceType.FARM,revision>=4); }
+            case APARTMENT -> { if (legacy) LegacyHomes.apartment(f, r, y); else if(revision==2) V2Homes.apartment(f, r, y); else Homes.apartment(f,r,y,p.seed(),revision>=4); }
             case RUIN -> Homes.ruin(f, r, y);
             case YARD -> Homes.yard(f, r, y);
             case CABIN -> Rural.cabin(f, r, y, layout);
@@ -38,7 +43,7 @@ final class Structures {
             case SUPERMARKET -> { if (legacy) LegacyShops.supermarket(f, r, y); else if(revision==2) V2Shops.supermarket(f, r, y); else Shops.supermarket(f,r,y); }
             case PHARMACY -> Shops.pharmacy(f, r, y);
             case GARAGE -> Shops.garage(f, r, y);
-            case WAREHOUSE -> Shops.warehouse(f, r, y);
+            case WAREHOUSE, FIRE_STATION -> Shops.warehouse(f, r, y);
             case GAS_STATION -> Shops.gasStation(f, r, y, layout);
             case HOSPITAL -> Civic.hospital(f, r, y);
             case POLICE -> Civic.police(f, r, y);
@@ -49,6 +54,30 @@ final class Structures {
             case CHECKPOINT -> Rural.checkpoint(f, r, y, layout);
         }
         if(revision>=3) AccessKit.approach(p,world,layout);
+        return false;
+    }
+
+    private static boolean modular(CityLayout.Placement p, Frame f, CityLayout layout) {
+        // Terrain.pad chose a dry median foundation. Blend its edges only beyond the urban grid.
+        if (p.kind() == CityLayout.Kind.CHECKPOINT || p.kind() == CityLayout.Kind.GAS_STATION) {
+            if (!CityLayout.urban(p.minX(), p.minZ())) flatten(f, layout, p.floorY(), 5);
+        }
+        return switch (p.kind()) {
+            case HOUSE_SMALL, HOUSE_LARGE -> {
+                if (p.width() != 15 || p.depth() != 14) yield false;
+                // The yard is rendered first. Clear tree branches and fences inside the footprint.
+                f.fill(0, p.floorY() + 1, 0, p.width() - 1, p.floorY() + 9, p.depth() - 1, B.AIR);
+                yield StructureLibrary.render("houses", p, f, PlaceType.HOUSE);
+            }
+            case HOSPITAL -> StructureLibrary.render("hospital", p, f, PlaceType.HOSPITAL);
+            case POLICE -> StructureLibrary.render("police", p, f, PlaceType.POLICE);
+            case FIRE_STATION -> StructureLibrary.render("firestation", p, f, PlaceType.FIRESTATION);
+            case GAS_STATION -> StructureLibrary.render("gasstation", p, f, PlaceType.GAS_STATION);
+            case CHECKPOINT -> StructureLibrary.render("military", p, f, PlaceType.MILITARY);
+            case SUPERMARKET -> p.width() == 31 && p.depth() == 25
+                    && StructureLibrary.render("shops", p, f, PlaceType.SUPERMARKET);
+            default -> false;
+        };
     }
 
     // ---------------------------------------------------------------- kit

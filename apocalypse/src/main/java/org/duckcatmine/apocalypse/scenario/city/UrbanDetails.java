@@ -2,7 +2,6 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
@@ -86,10 +85,6 @@ public final class UrbanDetails {
         boolean copper = (seed & 1) == 0;
         Material eave = copper ? Material.WAXED_WEATHERED_CUT_COPPER_STAIRS : Material.DARK_OAK_STAIRS;
         f.fill(mid - 1, y + 3, -1, mid + 1, y + 3, -1, B.stairs(eave, BlockFace.SOUTH, false));
-        if (LegacyHomes.flat(seed)) {
-            condenser(f, 2, top + 1, 2);
-            return;
-        }
         int chimney = (seed & 2) == 0 ? 1 : f.width() - 2, ridge = top + (f.depth() - 1) / 2;
         f.fill(chimney, ridge, f.depth() / 2, chimney, ridge + 2, f.depth() / 2, B.of(Material.BRICKS));
         f.set(chimney, ridge + 3, f.depth() / 2, B.of(Material.MUD_BRICK_WALL));
@@ -104,7 +99,7 @@ public final class UrbanDetails {
     }
 
     private static void apartments(Frame f, int y, long seed) {
-        int floors = LegacyHomes.storeys(new Random(seed)), roof = y + floors * 4;
+        int floors = Homes.storeys(seed), roof = y + floors * 4;
         BlockData bars = B.pane(Material.IRON_BARS, true);
         BlockData coping = B.slab(Material.SMOOTH_STONE_SLAB, true);
         BlockData pillar = B.of((seed & 1) == 0 ? Material.LIGHT_GRAY_CONCRETE : Material.BRICKS);
@@ -177,6 +172,7 @@ public final class UrbanDetails {
         record Sample(Kind kind, int width, int depth, Material detail) {}
         var samples = List.of(
                 new Sample(Kind.HOUSE_SMALL, 7, 8, Material.MUD_BRICK_WALL),
+                new Sample(Kind.HOUSE_SMALL, 12, 15, Material.MUD_BRICK_WALL),
                 new Sample(Kind.HOUSE_LARGE, 12, 16, Material.MUD_BRICK_WALL),
                 new Sample(Kind.APARTMENT, 15, 15, Material.IRON_BARS),
                 new Sample(Kind.SHOP, 12, 15, Material.WHITE_WOOL_STAIRS),
@@ -215,6 +211,7 @@ public final class UrbanDetails {
                     || (side <= CityLayout.ROAD_HALF && at.y() > Terrain.CITY_Y && at.y() <= Terrain.CITY_Y + 3))
                 throw new IllegalStateException("Carrefour encombré " + at);
         }
-        return samples.size() + " façades × 4 orientations, accès et butin préservés, voies dégagées";
+        RoofRoutes.verify(layout);
+        return samples.size() + " façades × 4 orientations, caves et passerelles accessibles, voies dégagées";
     }
 }

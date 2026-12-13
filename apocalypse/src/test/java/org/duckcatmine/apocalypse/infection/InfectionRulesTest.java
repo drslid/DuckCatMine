@@ -31,6 +31,15 @@ class InfectionRulesTest {
     }
 
     @Test
+    void aLatePackResponseMustNotRestoreHiddenOrExpiredSymptoms() {
+        assertEquals(InfectionRules.Stage.INCUBATION, InfectionRules.visibleStage(-1, 1000, 1000));
+        assertEquals(InfectionRules.Stage.FEVER, InfectionRules.visibleStage(25, 1000, 250));
+        assertEquals(InfectionRules.Stage.COUGH, InfectionRules.visibleStage(50, 1000, 500));
+        assertEquals(InfectionRules.Stage.HALLUCINATIONS, InfectionRules.visibleStage(99, 1000, 999));
+        assertEquals(InfectionRules.Stage.TERMINAL, InfectionRules.visibleStage(99, 1000, 1000));
+    }
+
+    @Test
     void feverDoublesTheUsualDrainAndPersistsDuringCoughAndHallucinations() {
         double base = ThirstService.drain(10, false);
         assertEquals(base, ThirstService.drain(10, false, 24));

@@ -22,6 +22,8 @@ import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
 
 /** Prepare an upgrade against the revision actually present; retain inventories and player changes. */
 final class BuildingUpgrade {
@@ -31,13 +33,34 @@ final class BuildingUpgrade {
     private BuildingUpgrade() {}
 
     /**
+     * Only compare a stable plot. Old civic and commercial buildings have a smooth-stone roof
+     * where the modular version has a courtyard, office or open shop. Never load a nearby chunk.
+     */
+    static boolean previousFacade(World world, Placement p, CityLayout layout) {
+        int u = p.width() / 2, v, dy;
+        Material marker = Material.SMOOTH_STONE;
+        switch (p.kind()) {
+            case POLICE -> { v = p.depth() / 2; dy = 5; }
+            case SUPERMARKET -> { v = 1; dy = 6; }
+            case GAS_STATION -> { u = p.width() - 8; v = p.depth() - 7; dy = 5; }
+            case APARTMENT -> { v = p.depth() - 2; dy = 1; marker = Material.LADDER; }
+            default -> { return false; }
+        }
+        Frame frame = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        int x = frame.worldX(u, v), z = frame.worldZ(u, v);
+        return world.isChunkLoaded(x >> 4, z >> 4) && world.getBlockAt(x, p.floorY() + dy, z).getType() == marker
+                && layout.unchangedPlot(p);
+    }
+
+    /**
      * Only close intact, original façade windows. Openings, old breaches and player-built
      * replacements stay as they are. Validate the entire batch before charging for a level.
      */
     static String fortify(DuckCatApocalypse plugin, World world, CityLayout.Placement p, UUID owner) {
-        BlueprintCanvas plan = new BlueprintCanvas();
-        Structures.render(p, plan, CityLayout.of(world.getSeed()));
-        var face = BuildingPower.envelope(p);
+        var layout = CityLayout.of(world.getSeed());
+        int revision = previousFacade(world, p, layout) ? 3 : 4;
+        BlueprintCanvas plan = reference(p, layout, revision);
+        var face = BuildingPower.envelope(p, revision);
         Frame frame = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         Map<Block, BlockData> changes = new LinkedHashMap<>();
         for (int u = face.left(); u <= face.right(); u++) for (int v = face.front(); v <= face.back(); v++) {
@@ -66,6 +89,8 @@ final class BuildingUpgrade {
                 changes.put(block, fence);
             }
         }
+        // The caller only consumes a level-I kit on success. Never sell an empty batch.
+        if (changes.isEmpty()) return "Aucune fenêtre intacte à barricader. Kit conservé.";
         // The access graph is defined for the same building set as the renovation tool.
         if (AccessKit.eligible(p.kind())) {
             try { AccessAudit.verify(p, plan); }
@@ -80,18 +105,15 @@ final class BuildingUpgrade {
     }
 
     static Plan prepare(DuckCatApocalypse plugin,World world,CityLayout.Placement p,CityLayout layout) {
-        BlueprintCanvas one=reference(p,layout,1),two=reference(p,layout,2),next=new BlueprintCanvas();
-        Structures.render(p,next,layout);
-        int scoreOne=0,scoreTwo=0;
-        for(var entry:one.blocks.entrySet()) {
-            var other=two.blocks.get(entry.getKey());
-            if(other==null || other.equals(entry.getValue())) continue;
-            var at=entry.getKey();var actual=world.getBlockAt(at.x(),at.y(),at.z()).getBlockData();
-            if(actual.equals(entry.getValue())) scoreOne++;
-            if(actual.equals(other)) scoreTwo++;
-        }
-        int revision=scoreOne>scoreTwo?1:2;
-        BlueprintCanvas before=revision==1?one:two;
+        var versions = List.of(reference(p, layout, 1), reference(p, layout, 2),
+                reference(p, layout, 3), reference(p, layout, 4));
+        int revision = closestRevision(versions, at -> {
+            if (!world.isChunkLoaded(at.x() >> 4, at.z() >> 4))
+                throw new IllegalStateException("Plan précédent hors des tronçons chargés");
+            return world.getBlockAt(at.x(), at.y(), at.z()).getBlockData();
+        });
+        if (revision == 4) return new Plan(List.of(), revision, 0);
+        BlueprintCanvas before = versions.get(revision - 1), next = versions.getLast();
         extendApproach(before,next,p,layout,revision);
         Map<BlueprintCanvas.Pos,Edit> edits=new LinkedHashMap<>();
         BlueprintCanvas effective=new BlueprintCanvas();
@@ -151,6 +173,22 @@ final class BuildingUpgrade {
         }
         for(var edit:edits.values()) if(!used.contains(edit.pos())) batches.add(new Batch(List.of(edit)));
         return new Plan(List.copyOf(batches),revision,preserved);
+    }
+
+    /** A missing wall is not evidence for a newer layout. Ignore air and prefer the newest plan on ties. */
+    static int closestRevision(List<BlueprintCanvas> references, java.util.function.Function<Pos, BlockData> read) {
+        Set<Pos> points = new HashSet<>();
+        for (var plan : references) points.addAll(plan.blocks.keySet());
+        int[] scores = new int[references.size()];
+        for (var at : points) {
+            BlockData actual = read.apply(at);
+            if (actual == null || actual.getMaterial().isAir()) continue;
+            for (int i = 0; i < references.size(); i++)
+                if (actual.equals(references.get(i).blocks.get(at))) scores[i]++;
+        }
+        int best = 0;
+        for (int i = 1; i < scores.length; i++) if (scores[i] >= scores[best]) best = i;
+        return best + 1;
     }
     private static boolean doorIdentity(BlockData actual,BlockData expected) {
         if(!(actual instanceof Door a) || !(expected instanceof Door e)) return false;

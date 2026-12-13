@@ -88,9 +88,9 @@ public final class InfectionService implements Listener {
     /** Mirror the displayed symptoms of this life, never a hidden or suspended timer. */
     public InfectionRules.Stage visibleStage(Player player) {
         Active infection = active.get(player.getUniqueId());
-        if (infection == null || infection.shownPercent < 0 || !infection.run.equals(plugin.sessions().runOf(player)))
+        if (infection == null || !infection.run.equals(plugin.sessions().runOf(player)))
             return InfectionRules.Stage.INCUBATION;
-        return InfectionRules.stage(infection.shownPercent);
+        return InfectionRules.visibleStage(infection.shownPercent, infection.deadline, plugin.clock().now());
     }
 
     /** A lethal hit can land between the deadline and the next quarter-second pulse. */
@@ -207,6 +207,8 @@ public final class InfectionService implements Listener {
         int percent = InfectionRules.percent(infection.startedAt, infection.deadline, now);
         long second = Math.ceilDiv(remaining, 1000L);
         boolean first = infection.shownPercent < 0;
+        var stage = InfectionRules.stage(percent);
+        boolean refresh = first || stage != InfectionRules.stage(infection.shownPercent);
         if (second != infection.shownSecond || percent != infection.shownPercent) {
             infection.shownSecond = second;
             infection.shownPercent = percent;
@@ -215,7 +217,8 @@ public final class InfectionService implements Listener {
             infection.bar.progress(percent / 100f);
             if (first) player.showBossBar(infection.bar);
         }
-        symptoms.update(player, infection.symptoms, InfectionRules.stage(percent), now);
+        symptoms.update(player, infection.symptoms, stage, now);
+        if (refresh) plugin.handLight().refreshEffects(player);
         int warning = InfectionRules.crossedWarning(infection.lastRemaining, remaining);
         infection.lastRemaining = remaining;
         if (warning == 0) return;

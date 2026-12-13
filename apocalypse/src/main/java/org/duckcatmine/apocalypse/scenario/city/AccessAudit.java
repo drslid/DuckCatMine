@@ -133,16 +133,56 @@ final class AccessAudit {
         }
     }
 
-    static void verify(CityLayout.Placement p,BlueprintCanvas plan) {
+    /** Check the finished template in its rotated frame, before it is eligible for generation. */
+    static void verifyTemplate(String folder, CityLayout.Placement p, BlueprintCanvas plan) {
+        if (folder.equals("wrecks")) {
+            if (!plan.containers.isEmpty()) throw new IllegalStateException("Épave avec butin hors parcelle");
+            return;
+        }
+        var reachable = verify(p, plan, true);
+        Frame frame = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        if (folder.equals("subway")) {
+            Pos cache = new Pos(frame.worldX(1, 2), p.floorY() + 1, frame.worldZ(1, 2));
+            if (plan.containers.size() != 1 || plan.containers.get(cache) != PlaceType.SUBLEVEL
+                    || !CityLayout.sublevelShell(data(plan.blocks, cache.x(), cache.y() - 1, cache.z()).getMaterial(),
+                            data(plan.blocks, cache.x(), cache.y() + 3, cache.z()).getMaterial()))
+                throw new IllegalStateException("Réserve de la rame inaccessible ou mal balisée");
+        }
+        if (folder.equals("hospital")) {
+            var pad = Civic.extractionSite(p);
+            if (!reachable.contains(new Pos(pad.x(), pad.y(), pad.z())))
+                throw new IllegalStateException("Héliport sans escalier");
+        }
+        if (folder.equals("police") || folder.equals("hospital") || folder.equals("shops")) {
+            // The station landing is cut after the building is placed. Validate both the normal
+            // floor plan and the final one so a rail cannot close a doorway or erase a cache.
+            var before = Map.copyOf(plan.containers);
+            ServiceNetwork.flight(p).draw(frame);
+            if (!before.equals(plan.containers)) throw new IllegalStateException("Réserve sur la trémie");
+            var finished = verify(p, plan, true);
+            var flight = ServiceNetwork.flight(p);
+            int x = frame.worldX(flight.u(), flight.v()), z = frame.worldZ(flight.u(), flight.v());
+            if (!finished.contains(new Pos(x, p.floorY() + 1, z)))
+                throw new IllegalStateException("Accès aux galeries techniques obstrué");
+        }
+    }
+
+    static Set<Pos> verify(CityLayout.Placement p, BlueprintCanvas plan) {
+        return verify(p, plan, false);
+    }
+
+    private static Set<Pos> verify(CityLayout.Placement p, BlueprintCanvas plan, boolean reversible) {
         Frame f=new Frame(plan,p.minX(),p.minZ(),p.width(),p.depth(),p.front());
         int u=AccessKit.entry(p),y=p.floorY()+1;
         var start=new BlueprintCanvas.Pos(f.worldX(u,0),y,f.worldZ(u,0));
         if(!stand(plan.blocks,start)) throw new IllegalStateException("Entrée obstruée : "+p.kind()+" "+p.width()+"×"+p.depth());
         for(int v=0;v<=2;v++) if(!stand(plan.blocks,new BlueprintCanvas.Pos(f.worldX(u,v),y,f.worldZ(u,v))))
             throw new IllegalStateException("Passage derrière la porte obstrué : "+p.kind());
-        var reachable = walk(plan, start, pos -> pos.y() >= y && pos.y() <= p.floorY() + 25
+        var reachable = walk(plan, start, pos -> pos.y() > p.floorY() - 9 && pos.y() <= p.floorY() + 40
+                && (pos.y() >= y || plan.blocks.containsKey(pos)
+                    && plan.blocks.containsKey(new Pos(pos.x(), pos.y() + 1, pos.z())))
                 && pos.x() >= p.minX() - AccessKit.MARGIN && pos.x() <= p.maxX() + AccessKit.MARGIN
-                && pos.z() >= p.minZ() - AccessKit.MARGIN && pos.z() <= p.maxZ() + AccessKit.MARGIN, false);
+                && pos.z() >= p.minZ() - AccessKit.MARGIN && pos.z() <= p.maxZ() + AccessKit.MARGIN, reversible);
         int outside=0;
         for(int step=1;step<=AccessKit.MARGIN;step++) {
             var floor=plan.blocks.get(new BlueprintCanvas.Pos(f.worldX(u,-step),p.floorY(),f.worldZ(u,-step)));
@@ -167,6 +207,7 @@ final class AccessAudit {
                     throw new IllegalStateException("Moitiés de porte incohérentes : "+p.kind());
             }
         }
+        return reachable;
     }
     private static boolean adjacent(Set<BlueprintCanvas.Pos> points,BlueprintCanvas.Pos goal) {
         for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1}}) for(int dy=-1;dy<=1;dy++)

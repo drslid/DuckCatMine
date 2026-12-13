@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.6.0"
+VERSION = "1.8.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -204,13 +204,47 @@ from labpbr import write_maps
 from vehicles import build_vehicles
 TEXTURE_KEYS = ["skin","face","wound","bone","eye","cloth","blood"]
 
+# Original mono recordings synthesized deterministically. The first two labels are FR and EN.
+CITY_SOUNDS = {
+    "siren": ("Une sirène au loin", "A distant siren wails", 5.1, 80),
+    "timber": ("Des poutres craquent", "Timbers creak", 1.65, 16),
+    "static": ("Une radio grésille", "A radio crackles", 2.0, 20),
+    "fever": ("Une respiration courte", "Laboured breathing", 2.4, 8),
+}
+
+
+def city_sample(name, t, noise, filtered):
+    tau = math.tau
+    if name == 'siren':
+        # Phase integral of a slowing mechanical sweep, plus its reflection one street away.
+        def horn(t):
+            phase = tau * 432 * t - 305 * math.cos(tau * .34 * t)
+            return .48 * math.sin(phase) + .11 * math.sin(2 * phase)
+        return (horn(t) + .31 * horn(t - .21)) * min(1, t / .7)
+    if name == 'timber':
+        bend = math.sin(tau * (109*t - 18*t*t + .15*math.sin(27*t)))
+        return (bend * .31 + filtered) * sum(math.exp(-abs(t-beat)*21) for beat in (.12,.28,.37,.45,.75,.9,1.3))
+    if name == 'static':
+        gate = .16 if .25 < t < .38 or .85 < t < 1.25 else .8
+        return gate * (.29 * noise + filtered + .2 * math.sin(tau*842*t) * (t < .12 or 1.48 < t < 1.61))
+    inhale = math.sin(math.pi * t / .92)**2 if t < .92 else 0
+    exhale = math.sin(math.pi * (t - 1) / 1.4)**2 if t > 1 else 0
+    return (3 * filtered + .15 * noise) * (inhale + .85 * exhale) + .18 * math.sin(tau * 83*t) * exhale
+
+
 def sound(path: Path, name: str, ffmpeg: str, work: Path):
     gun=name in ('pistol','shotgun','smg','rocket_launch','rocket_impact')
     duration = {'pistol':.22,'shotgun':.4,'smg':.16,'rocket_launch':.8,'rocket_impact':1.2,'nemesis_roar':3.2,'smiler_laugh':1.6}.get(name,0.65 if name in ('spit','jump') else 1.5)
+    if name in CITY_SOUNDS:
+        duration = CITY_SOUNDS[name][2]
     rate = 22050; rng = random.Random(name); filtered = 0.0; samples = []
     for n in range(int(rate*duration)):
         t = n/rate; noise = rng.uniform(-1, 1); filtered = .94*filtered+.06*noise
         envelope = min(1, t/.045)*max(0, 1-t/duration)**.65
+        if name in CITY_SOUNDS:
+            value = city_sample(name, t, noise, filtered) * envelope
+            samples.append(round(max(-.92, min(.92, value)) * 32767))
+            continue
         frequency = {"charge":73,"spit":220,"jump":95,"breath":42,"burst":55,"growl":48,'pistol':95,'shotgun':55,'smg':110,'rocket_launch':65,'rocket_impact':38,'nemesis_roar':52,'smiler_laugh':260}[name]
         tone = math.sin(2*math.pi*frequency*t + 2.8*math.sin(t*19))
         grit = .5*math.sin(2*math.pi*frequency*2.37*t) + .5*math.sin(2*math.pi*frequency*3.1*t)
@@ -250,15 +284,24 @@ def build_effects(assets: Path):
             'uniforms': {block: [{'name': param, 'type': f'vec{len(value)}', 'value': value}]},
         }
 
-    for stage, fever in [('', 0), ('fever', .28), ('cough', .58), ('hallucinations', 1)]:
-        for sky, night in [('', 0), ('eclipse', .84), ('eclipse_lit', .38)]:
+    # Keep the IDs used by the previous pack and GroundZeroLens. One uniform
+    # supplies the complete state, even when a player switches on a lamp.
+    #                    redness, green tint, distortion
+    symptoms = {
+        '':              (0., 0., 0.),
+        'fever':         (.15, .55, .10),
+        'cough':         (.60, .46, .42),
+        'hallucinations': (1., .86, 1.),
+    }
+    for stage, (red, green, warp) in symptoms.items():
+        for sky, night in [('', 0.), ('eclipse', .86), ('eclipse_lit', .34)]:
             if not stage and not sky:
                 continue
             name = '_'.join(filter(None, (sky, stage)))
             write_json(assets / 'post_effect' / (name + '.json'), {
                 'targets': {'swap': {}},
                 'passes': [
-                    render(main, 'swap', 'duckcatmine:post/lens', 'GroundZero', 'Exposure', [fever, night]),
+                    render(main, 'swap', 'duckcatmine:post/lens', 'GroundZero', 'Exposure', [red, night, green, warp]),
                     render('swap', main, 'minecraft:post/blit', 'BlitConfig', 'ColorModulate', [1., 1., 1., 1.]),
                 ],
             })
@@ -419,10 +462,19 @@ def build(output: Path, ffmpeg: str):
             sound(assets/"sounds/horror"/(name+".ogg"),name,ffmpeg,work)
             sounds["horror."+name]={"subtitle":"duckcatmine.subtitle."+name,"sounds":[{"name":"duckcatmine:horror/"+name,"attenuation_distance":96 if name=="nemesis_roar" else 24}]}
         write_json(assets/"sounds.json",sounds)
+        city = {}
+        for name, (_, _, _, distance) in CITY_SOUNDS.items():
+            sound(assets / "sounds/city" / (name + ".ogg"), name, ffmpeg, work)
+            city["duckcatmine.city." + name] = {
+                "subtitle": "duckcatmine.subtitle.city." + name,
+                "sounds": [{"name": "duckcatmine:city/" + name, "attenuation_distance": distance}],
+            }
+        write_json(pack / "assets/minecraft/sounds.json", city)
         labels={"charge":"Un infecté prépare une attaque","spit":"Crachat d’acide","jump":"Un infecté bondit","breath":"Une respiration inquiétante","burst":"Un nuage toxique se répand","growl":"Un briseur gronde"}
         labels.update(pistol='Tir de pistolet',shotgun='Tir de fusil à pompe',smg='Rafale de mitraillette',rocket_launch='Départ de roquette',rocket_impact='Explosion de roquette',nemesis_roar='Le Némésis rugit',smiler_laugh='Un rire dans le noir')
+        labels.update({"city." + k: v[0] for k, v in CITY_SOUNDS.items()})
         write_json(assets/"lang/fr_fr.json",{"duckcatmine.subtitle."+k:v for k,v in labels.items()})
-        write_json(assets/"lang/en_us.json",{"duckcatmine.subtitle."+k:v for k,v in {"charge":"An infected prepares an attack","spit":"Acid spits","jump":"An infected leaps","breath":"Uneasy breathing","burst":"A toxic cloud spreads","growl":"A breaker growls","pistol":"Pistol shot","shotgun":"Shotgun blast","smg":"Submachine gun burst","rocket_launch":"Rocket launch","rocket_impact":"Rocket impact","nemesis_roar":"The Nemesis roars","smiler_laugh":"Laughter in the dark"}.items()})
+        write_json(assets/"lang/en_us.json",{"duckcatmine.subtitle."+k:v for k,v in {**{"city." + n: e[1] for n, e in CITY_SOUNDS.items()}, "charge":"An infected prepares an attack","spit":"Acid spits","jump":"An infected leaps","breath":"Uneasy breathing","burst":"A toxic cloud spreads","growl":"A breaker growls","pistol":"Pistol shot","shotgun":"Shotgun blast","smg":"Submachine gun burst","rocket_launch":"Rocket launch","rocket_impact":"Rocket impact","nemesis_roar":"The Nemesis roars","smiler_laugh":"Laughter in the dark"}.items()})
         temporary_zip=work/"pack.zip"
         with zipfile.ZipFile(temporary_zip,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for path in sorted(pack.rglob("*")):
@@ -434,7 +486,7 @@ def build(output: Path, ffmpeg: str):
         (output/name).write_bytes(data)
         write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
-        print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)},ensure_ascii=False))
+        print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)+len(city)},ensure_ascii=False))
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser();parser.add_argument("--out",type=Path,default=ROOT/"dist");parser.add_argument("--ffmpeg",default=shutil.which("ffmpeg"));args=parser.parse_args()

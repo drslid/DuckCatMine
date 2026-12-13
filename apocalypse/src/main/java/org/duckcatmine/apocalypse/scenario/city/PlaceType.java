@@ -5,6 +5,19 @@ import java.util.Locale;
 /** Kind of searchable place; each has its own loot table in config.yml. */
 public enum PlaceType {
     HOUSE("Logement"),
+    KITCHEN("Cuisine"),
+    BATHROOM("Salle de bains"),
+    BEDROOM("Chambre"),
+    CELLAR("Cave"),
+    SURVIVOR("Réserve barricadée"),
+    FIRESTATION("Caserne de pompiers"),
+    HARDWARE("Quincaillerie"),
+    TRIAGE("Soins d’urgence"),
+    PATROL("Poste de garde"),
+    QUARANTINE("Quarantaine"),
+    RESERVE("Armurerie sécurisée"),
+    MARKET("Rayon du supermarché"),
+    MOTORPOOL("Atelier mécanique"),
     SHOP("Commerce"),
     SUPERMARKET("Supermarché"),
     PHARMACY("Pharmacie"),
@@ -25,6 +38,19 @@ public enum PlaceType {
 
     PlaceType(String label) {
         this.label = label;
+    }
+
+    /** Keep historical loot ids for existing worlds and their custom tables. */
+    PlaceType inModule() {
+        return switch (this) {
+            case POLICE -> PATROL;
+            case HOSPITAL, PHARMACY -> TRIAGE;
+            case MILITARY -> QUARANTINE;
+            case ARMORY -> RESERVE;
+            case SUPERMARKET -> MARKET;
+            case GARAGE, GAS_STATION -> MOTORPOOL;
+            default -> this;
+        };
     }
 
     public String label() {

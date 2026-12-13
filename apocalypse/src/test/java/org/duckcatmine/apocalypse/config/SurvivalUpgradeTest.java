@@ -202,6 +202,22 @@ class SurvivalUpgradeTest {
         assertEquals("Mon coffre", result.get("vault_kit").usage());
     }
 
+    @Test void cityLootPreservesExistingTablesAndAddsMissingRoomRules() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 15);
+        old.set("places.kitchen", null);
+        old.set("places.police.rolls-max", 12);
+        old.set("places.cellar.rolls-min", 0);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var settings = ApocalypseConfig.parse(saved);
+        assertEquals(12, settings.place("police").rollsMax());
+        assertEquals(0, settings.place("cellar").rollsMin());
+        assertTrue(settings.place("kitchen").loot().entries().stream().anyMatch(e -> e.item().equals("apocalypse:water")));
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+    }
+
     @Test void extractionSchematicsMigrateOnceAndKeepCustomRecipes() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 14);
@@ -210,7 +226,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(old, defaults()));
         var saved = new YamlConfiguration();
         saved.loadFromString(old.saveToString());
-        assertEquals(15, saved.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), saved.getInt("survival-content-version"));
         assertEquals(ApocalypseConfig.parse(defaults()).play().recipes(), ApocalypseConfig.parse(saved).play().recipes());
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
 

@@ -7,6 +7,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.bukkit.Chunk;
+import org.bukkit.GameMode;
+import org.bukkit.Sound;
+import org.bukkit.block.data.type.Door;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -99,6 +107,8 @@ public final class SiteService implements Listener {
         seconds++;
         World world = plugin.scenario().world();
         if (world == null || !plugin.scenario().isEnabled() || seconds % 3 != 0) return;
+        CityLayout city = layout(world);
+        if (city != null && !world.getPlayers().isEmpty()) custody(world, city);
         for (Site site : sites(world)) {
             if (built.contains(site.id())) continue;
             boolean near = forced.contains(site.id());
@@ -244,6 +254,80 @@ public final class SiteService implements Listener {
         head.setBlockData(headData, false);
     }
 
+    /** Occupy the two intact cells once. Don't ticket any chunks, or populate a reclaimed building. */
+    private void custody(World world, CityLayout city) {
+        for (var landmark : city.landmarks()) {
+            if (!landmark.kind().equals("police")) continue;
+            boolean nearby = world.getPlayers().stream().anyMatch(player -> plugin.sessions().isSurvivor(player)
+                    && !player.isDead() && Math.hypot(player.getX() - landmark.x(), player.getZ() - landmark.z()) < 36);
+            if (!nearby) continue;
+            for (var p : city.placementsAt(landmark.x(), landmark.z())) {
+                if (p.kind() != CityLayout.Kind.POLICE) continue;
+                Frame frame = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                for (int u : new int[]{2, 6}) {
+                    int x = frame.worldX(u, 14), z = frame.worldZ(u, 14);
+                    int barsX = frame.worldX(u, 12), barsZ = frame.worldZ(u, 12);
+                    if (!world.isChunkLoaded(x >> 4, z >> 4) || !world.isChunkLoaded(barsX >> 4, barsZ >> 4)) continue;
+                    var tags = world.getChunkAt(x >> 4, z >> 4).getPersistentDataContainer();
+                    var key = new NamespacedKey(plugin, "custody_" + x + "_" + z);
+                    if (tags.has(key) || plugin.mobs().count() >= plugin.settings().spawning().globalCap()) continue;
+                    Block feet = world.getBlockAt(x, p.floorY() + 1, z);
+                    var at = feet.getLocation().add(.5, 0, .5);
+                    if (!plugin.placed().claimsAt(at).isEmpty()
+                            || world.getBlockAt(barsX, feet.getY(), barsZ).getType() != Material.IRON_BARS
+                            || !feet.isEmpty() || !feet.getRelative(BlockFace.UP).isEmpty()
+                            || !feet.getRelative(BlockFace.DOWN).getType().isSolid()
+                            || plugin.generators().claimAt(at) != null || !world.getNearbyLivingEntities(at, 2).isEmpty())
+                        continue;
+                    var walker = plugin.mobs().spawnWalker(at);
+                    if (walker != null && walker.isValid()) tags.set(key, PersistentDataType.BOOLEAN, true);
+                }
+            }
+        }
+    }
+
+    /** Only unlock authored doors. A survivor's door or the entrance to a claimed base is never a target. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void interact(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || event.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        Player player = event.getPlayer();
+        if (!plugin.scenario().isEnabled() || !plugin.clock().running() || !plugin.sessions().isSurvivor(player)
+                || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player)
+                || player.getGameMode() != GameMode.SURVIVAL || player.isDead()) return;
+        Block block = event.getClickedBlock();
+        if (block == null || block.getType() != Material.IRON_DOOR
+                || !(block.getBlockData() instanceof Door door) || door.isOpen()) return;
+        CityLayout city = layout(block.getWorld());
+        if (city == null || plugin.scenario().inRefuge(block.getLocation())) return;
+        Block bottom = door.getHalf() == Bisected.Half.TOP ? block.getRelative(BlockFace.DOWN) : block;
+        Block top = bottom.getRelative(BlockFace.UP);
+        if (bottom.getType() != Material.IRON_DOOR || top.getType() != Material.IRON_DOOR
+                || plugin.placed().get(bottom) != null || plugin.placed().get(top) != null) return;
+        if (!plugin.teams().mayAlterClaim(player, bottom) || !plugin.teams().mayAlterClaim(player, top)
+                || plugin.placed().unreadable(bottom) || plugin.placed().unreadable(top)) return;
+        for (var p : city.placementsAt(bottom.getX(), bottom.getZ())) {
+            if (p.kind() != CityLayout.Kind.POLICE && p.kind() != CityLayout.Kind.HOSPITAL) continue;
+            var plan = new BlueprintCanvas();
+            Structures.render(p, plan, city);
+            var expected = plan.blocks.get(new BlueprintCanvas.Pos(bottom.getX(), bottom.getY(), bottom.getZ()));
+            if (!(expected instanceof Door original) || expected.getMaterial() != Material.IRON_DOOR
+                    || original.getFacing() != door.getFacing()) continue;
+            event.setCancelled(true);
+            if (!plugin.items().is(event.getItem(), ItemRegistry.CROWBAR)) {
+                Text.info(player, "Porte blindée · cherche un pied-de-biche au garage ou à la caserne.");
+                return;
+            }
+            for (Block half : List.of(bottom, top)) {
+                Door changed = (Door) half.getBlockData();
+                changed.setOpen(true);
+                half.setBlockData(changed, false);
+            }
+            bottom.getWorld().playSound(bottom.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 1.4f, .65f);
+            plugin.noise().emit(bottom.getLocation(), 28, player);
+            return;
+        }
+    }
+
     // ------------------------------------------------------------------ cellars
 
     /** A third of the houses get a cellar under their floor, entered through a trapdoor. Done once per chunk. */
@@ -266,6 +350,9 @@ public final class SiteService implements Listener {
                     houses.put(p.minX() + ":" + p.minZ(), p);
         boolean complete = true;
         for (CityLayout.Placement house : houses.values()) {
+            // Modular plots own the entire basement, including their two-wide staircase.
+            if ((house.width() == 15 && house.depth() == 14)
+                    || (house.width() >= 12 && house.depth() >= 15)) continue;
             int bx = house.minX() + 2, bz = house.minZ() + 2;
             if ((bx >> 4) != chunk.getX() || (bz >> 4) != chunk.getZ()) continue; // owned by the chunk holding its corner
             if (Math.floorMod(house.seed() >>> 11, 3L) != 0 || house.maxX() - house.minX() < 8 || house.maxZ() - house.minZ() < 8) continue;

@@ -10,6 +10,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 
 /**
  * Ambient cries, human and infected, close and muffled or far away, at irregular moments with long silences between. They
@@ -40,16 +41,34 @@ public final class AmbienceService {
     public void tick() {
         World world = plugin.scenario().world();
         if (world == null || !plugin.scenario().isEnabled()) return;
-        long now = System.currentTimeMillis();
+        long now = plugin.clock().now();
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())) continue;
             long at = due.computeIfAbsent(player.getUniqueId(), id -> now + 20_000 + random.nextInt(40_000));
             if (now < at) continue;
             due.put(player.getUniqueId(), now + interval(random));
             // A distant cry in another direction would mask the column's approach.
-            if (!plugin.threat().migrating()) cry(player);
+            if (plugin.threat().migrating() || player.isDead() || plugin.sessions().isTransitioning(player)) continue;
+            if (plugin.horrorModels().ready(player.getUniqueId()) && random.nextInt(3) != 0) scene(player);
+            else cry(player);
         }
         due.keySet().removeIf(id -> plugin.getServer().getPlayer(id) == null);
+    }
+
+    private void scene(Player player) {
+        Location at = player.getLocation();
+        String id;
+        if (plugin.infections().percent(player.getUniqueId()) >= 25 && random.nextBoolean()) {
+            id = "fever";
+        } else if (CityLayout.of(at.getWorld().getSeed()).interiorAt(at.getBlockX(), at.getBlockY(), at.getBlockZ()) != null) {
+            id = "timber";
+            at.add(random.nextInt(-3, 4), 2, random.nextInt(-3, 4));
+        } else if (random.nextBoolean()) {
+            id = "siren";
+            double angle = random.nextDouble() * 2 * Math.PI;
+            at.add(38 * Math.cos(angle), 6, 38 * Math.sin(angle));
+        } else id = "static";
+        player.playSound(at, "minecraft:duckcatmine.city." + id, SoundCategory.AMBIENT, .66f, .93f + random.nextFloat() * .14f);
     }
 
     private void cry(Player player) {

@@ -17,6 +17,7 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
 /** One continuous maintenance line. The plan is pure, rendering clips to the chunk being generated. */
 final class ServiceNetwork {
     private final List<Placement> buildings;
+    private final Placement residence;
     private final List<InteriorSite> sites;
     private final List<SublevelEntry> entries;
     private final List<ContainerSpot> chests;
@@ -63,6 +64,7 @@ final class ServiceNetwork {
             lastZ = z;
         }
         buildings = List.copyOf(stops);
+        residence = layout.cell(-3, 0).placements().get(1);
         sites = List.copyOf(rooms);
         entries = List.copyOf(stairs);
         chests = List.copyOf(loot);
@@ -142,12 +144,13 @@ final class ServiceNetwork {
             canvas.fill(s.minX(), y, s.minZ(), s.maxX(), y, s.maxZ(), B.of(Material.DEEPSLATE_TILES));
             canvas.fill(s.minX(), y + 1, s.minZ(), s.maxX(), y + 3, s.maxZ(), B.AIR);
             // Some gallery circuits are dead. Keep landings and service rooms illuminated.
-            if (!s.kind().equals("gallery") || Math.floorMod(CityLayout.mix(17, x, z), 5) >= 2)
+            if (!s.kind().equals("gallery") || Math.floorMod(CityLayout.mix(17, x, z), 5) >= 3)
                 canvas.set(x, y + 4, z, B.of(Material.SEA_LANTERN));
             if (s.kind().equals("gallery")) {
                 var strip = B.of(Material.POLISHED_DEEPSLATE);
                 if (s.maxX() - s.minX() > 2) canvas.fill(s.minX(), y, z, s.maxX(), y, z, strip);
                 else canvas.fill(x, y, s.minZ(), x, y, s.maxZ(), strip);
+                Sewers.render(canvas, s);
             }
         }
         for (var p : buildings) {
@@ -155,19 +158,66 @@ final class ServiceNetwork {
             Frame f = frame(p, canvas);
             if (p.kind() == Kind.SUPERMARKET) V2Shops.receivingBay(f, y, AccessKit.entry(p));
             else Civic.serviceRoom(f, p.kind(), y);
+            if (p.kind() == Kind.HOSPITAL) morgue(f, y);
             Structures.chest(f, p.width() - 3, y + 1, p.depth() - 3, BlockFace.NORTH, PlaceType.SUBLEVEL);
             flight(p).draw(f);
         }
+        if (!(canvas instanceof ChunkCanvas chunk) || chunk.touches(residence.minX(), residence.minZ(),
+                residence.maxX(), residence.maxZ())) residentialExit(frame(residence, canvas));
+    }
+
+    /** A two-wide descent from the financial district cellar to the dry bank. The last
+     * riser replaces just the shared retaining wall and opens directly onto the grate. */
+    private static void residentialExit(Frame f) {
+        var stairs = B.stairs(Material.DEEPSLATE_TILE_STAIRS, BlockFace.EAST, false);
+        for (int u = 0; u <= 4; u++) {
+            int y = SUBLEVEL_Y + 1 + u;
+            f.fill(u, SUBLEVEL_Y, 7, u, y - 1, 8, B.of(Material.DEEPSLATE_BRICKS));
+            f.fill(u, y, 7, u, y, 8, stairs);
+            f.fill(u, y + 1, 7, u, y + 3, 8, B.AIR);
+        }
+    }
+
+    /** Cold room behind the west stair. Both central through-routes and the pump alcoves stay clear. */
+    private static void morgue(Frame f, int y) {
+        var tile = B.of(Material.SMOOTH_QUARTZ);
+        var steel = B.of(Material.IRON_BLOCK);
+        f.fill(2, y, 17, 13, y, 25, B.of(Material.POLISHED_ANDESITE));
+        for (int v : new int[]{17, 25}) {
+            f.fill(2, y + 1, v, 13, y + 3, v, tile);
+            f.fill(2, y + 2, v, 13, y + 2, v, B.of(Material.CYAN_TERRACOTTA));
+        }
+        f.fill(13, y + 1, 18, 13, y + 3, 24, tile);
+        f.fill(13, y + 1, 20, 13, y + 2, 21, B.AIR);
+        f.fill(13, y + 3, 20, 13, y + 3, 21, B.of(Material.RED_CONCRETE));
+        f.fill(2, y + 1, 18, 2, y + 3, 24, steel);
+        for (int v = 18; v <= 24; v += 2) {
+            for (int h = 1; h <= 2; h++)
+                f.set(3, y + h, v, B.open(Material.IRON_TRAPDOOR, BlockFace.EAST, true));
+        }
+        for (int v : new int[]{19, 23}) {
+            f.fill(6, y + 1, v, 8, y + 1, v, B.slab(Material.SMOOTH_STONE_SLAB, true));
+            f.fill(6, y + 2, v, 7, y + 2, v, B.of(Material.WHITE_CARPET));
+            f.set(8, y + 2, v, B.of(Material.BROWN_CARPET));
+        }
+        f.set(11, y + 1, 24, B.of(Material.CAULDRON));
+        f.set(11, y + 2, 24, B.facing(Material.TRIPWIRE_HOOK, BlockFace.NORTH));
+        f.set(8, y + 4, 21, B.of(Material.SEA_LANTERN));
     }
 
     String verify(CityLayout layout) {
         BlueprintCanvas plan = new BlueprintCanvas();
-        for (var p : buildings) Structures.render(p, plan, layout);
+        var connected = new ArrayList<>(buildings);
+        connected.add(residence);
+        for (var p : connected) Structures.render(p, plan, layout);
         var existing = java.util.Map.copyOf(plan.containers);
         render(plan);
         if (!plan.containers.entrySet().containsAll(existing.entrySet()) || plan.containers.size() != existing.size() + chests.size())
             throw new IllegalStateException("Butin de surface modifié par les souterrains");
-        AccessAudit.verifyNetwork(plan, buildings, chests, sites);
-        return buildings.size() + " accès reliés, " + chests.size() + " réserves souterraines accessibles";
+        AccessAudit.verifyNetwork(plan, connected, chests, sites);
+        int water = sites.stream().mapToInt(site -> Sewers.verify(plan, site)).sum();
+        if (water == 0) throw new IllegalStateException("Réseau d’égouts vide");
+        return buildings.size() + " accès et une cave résidentielle reliés, " + chests.size() + " réserves accessibles et "
+                + water + " blocs d’égouts étanches avec passerelle";
     }
 }

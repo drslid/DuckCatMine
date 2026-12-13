@@ -16,6 +16,14 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
 3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
 
+## Trouver des provisions et un passage
+
+[Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
+
+Sur BlueMap, affichez **Quartiers**, **Services et ravitaillement** ou **M1 · Accès**. Une cuisine fournit de quoi boire et manger. Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
+
+Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées du commissariat et de l’hôpital au clic droit. Préparez une sortie avant de faire du bruit. Dans le quartier financier, cherchez les passerelles entre les toits ou descendez vers les égouts par la cave près de **X −142, Z −10**. L’eau du canal présente un risque d’infection même par temps sec.
+
 ## Prendre le métro ou disparaître à pied
 
 Avec l’alpha.48, sept stations relient **Les Docks** au **Terminus Est**. Tapez `/apoc metro` pour trouver l’entrée la plus proche. Près du refuge, cherchez la marquise turquoise de République à **X −10, Z −116**. Descendez sur le quai. Un clic droit sur le levier bleu vous conduit vers l’ouest. Le levier orange dessert l’est. La rame transporte un joueur jusqu’à la station suivante. Accroupissez-vous pour descendre avant l’arrêt.
@@ -36,7 +44,7 @@ Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou f
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.
 
-Avec l’alpha.46 et le pack 1.6.0, l’infection colore les bords de l’écran en rouge. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver la déformation et les teintes ou `/apoc effets on` pour les rétablir.
+Avec le pack 1.8.0, les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et se déforment davantage à 80 %. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver la déformation et les teintes ou `/apoc effets on` pour les rétablir.
 
 ## Semer la meute
 

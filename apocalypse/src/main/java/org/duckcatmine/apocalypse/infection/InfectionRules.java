@@ -33,6 +33,12 @@ public final class InfectionRules {
         return Stage.INCUBATION;
     }
 
+    /** A pack response can arrive between the last symptom update and the death tick. */
+    static Stage visibleStage(int shownPercent, long deadline, long now) {
+        if (shownPercent < 0) return Stage.INCUBATION;
+        return now >= deadline ? Stage.TERMINAL : stage(shownPercent);
+    }
+
     public static String stageLabel(int percent) { return stage(percent).label; }
 
     /** Health or absorption actually lost: a cancelled hit or a full shield block never infects. */

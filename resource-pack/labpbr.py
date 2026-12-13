@@ -4,7 +4,14 @@ Channel definitions: https://shaderlabs.org/wiki/LabPBR_Material_Standard
 """
 from math import isqrt, sqrt
 from pathlib import Path
-from typing import NamedTuple
+from typing import Callable, NamedTuple
+
+
+class Texel(NamedTuple):
+    rgb: tuple[int, int, int]
+    tone: int  # Signed distance from the local median luminance
+    x: int
+    y: int
 
 
 class Material(NamedTuple):
@@ -12,12 +19,53 @@ class Material(NamedTuple):
     f0: int          # Linear reflectance or metal ID (230–255)
     porosity: int    # 65–255 encodes subsurface scattering instead
     depth: int       # Maximum steps below the surface, in 1/1020 texture widths
+    finish: Callable[['Material', Texel], 'Material'] | None = None
+
+    def sample(self, texel):
+        # Resolve material boundaries before taking the normal derivatives. A
+        # painted white tooth and a black eye socket are not tall relief maps.
+        surface = self.finish(self, texel) if self.finish else self
+        depth = ((32 - texel.tone) * surface.depth + 32) // 64
+        gloss = max(0, min(255, surface.smoothness + texel.tone // 4))
+        return depth, (gloss, surface.f0, surface.porosity, 255)
+
+
+def _coat(base, pixel):
+    # Scuffs expose the matte primer, which is still dielectric.
+    return Material(76, 9, 4, 12) if pixel.tone <= -14 else base
+
+
+def _rubber(base, pixel):
+    # Recesses keep their mould texture. Contact patches wear smoother.
+    return Material(25, 8, 0, 27) if pixel.tone <= -7 else base
 
 
 METAL = Material(169, 230, 0, 9)  # iron
-PAINT = Material(145, 10, 0, 8)
-RUBBER = Material(48, 8, 2, 20)
+ALUMINIUM = Material(154, 232, 0, 8)
+DARK_METAL = Material(117, 230, 0, 9)
+PAINT = Material(165, 10, 0, 6, _coat)
+RUBBER = Material(54, 8, 0, 16, _rubber)
 GLASS = Material(225, 10, 0, 4)
+
+
+def _islands(luma, size):
+    """Treat each connected opaque cutout independently, even for relief scaling."""
+    if None not in luma:
+        yield range(len(luma))
+        return
+    seen = bytearray(v is None for v in luma)
+    for start in range(len(luma)):
+        if seen[start]:
+            continue
+        seen[start] = 1
+        island = [start]
+        for i in island:
+            x = i % size
+            for n in (i - 1 if x else i, i + 1 if x + 1 < size else i, i - size, i + size):
+                if 0 <= n < len(luma) and not seen[n]:
+                    island.append(n)
+                    seen[n] = 1
+        yield island
 
 
 def maps(pixels, material: Material):
@@ -27,24 +75,29 @@ def maps(pixels, material: Material):
         raise ValueError("Expected a non-empty square texture")
 
     luma = [(54*r + 183*g + 19*b + 128) // 256 if a else None for r, g, b, a in pixels]
-    visible = [v for v in luma if v is not None]
-    mean = sum(visible) // max(len(visible), 1)
-    # Keep painted highlights and shadows from displacing the whole face of a cube.
-    tones = [max(-32, min(32, v - mean)) if v is not None else 0 for v in luma]
-    depth = [((32 - t) * material.depth + 32) // 64 for t in tones]
-    # Keep the tallest point at the mesh surface, including a completely flat texture.
-    surface = min(depth)
-    height = [255 - (d - surface) for d in depth]
+    height = [255] * len(pixels)
+    # Alpha 255 is the non-emissive sentinel, even on eyes and invisible texels.
+    specular = [(0, 0, 0, 255)] * len(pixels)
+    for island in _islands(luma, size):
+        median = sorted(luma[i] for i in island)[len(island) // 2]
+        for i in island:
+            tone = max(-32, min(32, luma[i] - median))
+            pixel = Texel(pixels[i][:3], tone, i % size, i // size)
+            depth, specular[i] = material.sample(pixel)
+            height[i] = 255 - depth
+        # Anchor flat surfaces at 255 and avoid zero, which can break POM.
+        offset = 255 - max(height[i] for i in island)
+        for i in island:
+            height[i] = max(1, height[i] + offset)
 
-    normals, specular = [], []
-    for i, tone in enumerate(tones):
-        if luma[i] is None:
+    normals = []
+    for i, value in enumerate(luma):
+        if value is None:
             normals.append((128, 128, 255, 255))
-            specular.append((0, 0, 0, 255))
             continue
         x, y = i % size, i // size
         h = height[i]
-        # Clamp at UV and cutout edges. Neighbouring islands must not cast a bevel.
+        # Never sample across a UV seam or a transparent cutout.
         left = height[i-1] if x and luma[i-1] is not None else h
         right = height[i+1] if x+1 < size and luma[i+1] is not None else h
         up = height[i-size] if y and luma[i-size] is not None else h
@@ -54,9 +107,6 @@ def maps(pixels, material: Material):
         scale = 127.5 / sqrt(1 + dx*dx + dy*dy)
         ao = 255 - min(24, max(0, left + right + up + down - 4*h))
         normals.append((round(127.5 + dx*scale), round(127.5 + dy*scale), ao, h))
-        gloss = max(0, min(255, material.smoothness + tone // 4))
-        # LabPBR reserves alpha 255 for non-emissive surfaces, including eyes.
-        specular.append((gloss, material.f0, material.porosity, 255))
     return normals, specular
 
 

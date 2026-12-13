@@ -1,0 +1,154 @@
+package org.duckcatmine.apocalypse.scenario.city;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.jar.JarFile;
+import org.bukkit.block.BlockFace;
+import org.bukkit.plugin.java.JavaPlugin;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
+
+/** Snapshot prepared on enable. Generation threads never read files or parse Bukkit block states. */
+public final class StructureLibrary {
+    private record Plot(Kind kind, PlaceType place, int width, int depth, boolean exact) {}
+    private static final Map<String, Plot> PLOTS = Map.of(
+            "houses", new Plot(Kind.HOUSE_LARGE, PlaceType.HOUSE, 15, 14, false),
+            "police", new Plot(Kind.POLICE, PlaceType.POLICE, 21, 17, true),
+            "hospital", new Plot(Kind.HOSPITAL, PlaceType.HOSPITAL, 33, 29, true),
+            "shops", new Plot(Kind.SUPERMARKET, PlaceType.SUPERMARKET, 31, 25, true),
+            "firestation", new Plot(Kind.FIRE_STATION, PlaceType.FIRESTATION, 29, 25, false),
+            "gasstation", new Plot(Kind.GAS_STATION, PlaceType.GAS_STATION, 35, 35, true),
+            "military", new Plot(Kind.CHECKPOINT, PlaceType.MILITARY, 21, 21, false),
+            "subway", new Plot(Kind.RUIN, PlaceType.SUBLEVEL, 7, 4, true),
+            "wrecks", new Plot(Kind.RUIN, PlaceType.GARAGE, 4, 3, true));
+
+    private static volatile StructureLibrary active = new StructureLibrary();
+    private final Map<String, List<StructureTemplate>> builtin = new HashMap<>();
+    private final Map<String, List<StructureTemplate>> external = new HashMap<>();
+    private final List<String> failures = new ArrayList<>();
+
+    private StructureLibrary() {}
+
+    public static void load(JavaPlugin plugin) {
+        var next = new StructureLibrary();
+        try {
+            var source = Path.of(plugin.getClass().getProtectionDomain().getCodeSource().getLocation().toURI());
+            if (Files.isDirectory(source)) next.folders(plugin, source.resolve("structures"), false);
+            else next.archive(plugin, source);
+        } catch (Exception ex) {
+            next.rejected(plugin, "structures intégrées", false, ex);
+        }
+        next.folders(plugin, plugin.getDataFolder().toPath().resolve("structures"), true);
+        active = next;
+        plugin.getLogger().info(next.summary());
+    }
+
+    private static boolean supported(String name) {
+        String lower = name.toLowerCase(Locale.ROOT);
+        return lower.endsWith(".nbt") || lower.endsWith(".schem");
+    }
+
+    private void archive(JavaPlugin plugin, Path source) throws IOException {
+        try (JarFile jar = new JarFile(source.toFile())) {
+            var names = jar.stream().map(entry -> entry.getName())
+                    .filter(name -> name.startsWith("structures/") && supported(name)).sorted().toList();
+            for (String name : names) {
+                String[] parts = name.split("/");
+                if (parts.length != 3 || !PLOTS.containsKey(parts[1])) continue;
+                try (var stream = jar.getInputStream(jar.getJarEntry(name))) {
+                    register(plugin, parts[1], stream, false);
+                } catch (IOException | RuntimeException ex) {
+                    rejected(plugin, name, false, ex);
+                }
+            }
+        }
+    }
+
+    private void folders(JavaPlugin plugin, Path root, boolean local) {
+        for (String folder : PLOTS.keySet()) {
+            Path dir = root.resolve(folder);
+            try {
+                if (local) Files.createDirectories(dir);
+                if (!Files.isDirectory(dir, LinkOption.NOFOLLOW_LINKS)) continue;
+                try (var paths = Files.list(dir)) {
+                    var files = paths.filter(path -> supported(path.toString())
+                            && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)).limit(33).sorted().toList();
+                    if (files.size() > 32) throw new IOException("Maximum 32 modèles par dossier");
+                    for (Path file : files) {
+                        try (var stream = Files.newInputStream(file)) {
+                            register(plugin, folder, stream, local);
+                        } catch (IOException | RuntimeException ex) {
+                            rejected(plugin, file.toString(), local, ex);
+                        }
+                    }
+                }
+            } catch (IOException | RuntimeException ex) {
+                rejected(plugin, dir.toString(), local, ex);
+            }
+        }
+    }
+
+    private void rejected(JavaPlugin plugin, String name, boolean local, Exception ex) {
+        String reason = name + " ignoré · " + ex.getMessage();
+        plugin.getLogger().warning(reason);
+        if (!local) failures.add(reason);
+    }
+
+    private void register(JavaPlugin plugin, String folder, InputStream in, boolean local) throws IOException {
+        var templates = StructureTemplate.read(in, plugin.getServer()::createBlockData);
+        var index = local ? external : builtin;
+        if (index.getOrDefault(folder, List.of()).size() + templates.size() > 32)
+            throw new IOException("Maximum 32 variantes par dossier");
+        for (var template : templates) check(folder, template);
+        index.computeIfAbsent(folder, key -> new ArrayList<>()).addAll(templates);
+    }
+
+    private static void check(String folder, StructureTemplate template) throws IOException {
+        var plot = PLOTS.get(folder);
+        int w = template.width(), d = template.depth();
+        if (w > plot.width || d > plot.depth || plot.exact && (w != plot.width || d != plot.depth))
+            throw new IOException("Dimensions attendues " + (plot.exact ? "" : "au maximum ") + plot.width + "×" + plot.depth);
+        if (folder.equals("subway") && (template.floor() != 0 || template.height() != 5))
+            throw new IOException("Rame attendue sur cinq niveaux à partir du quai");
+        for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+            var p = new Placement(plot.kind, 0, 0, w, d, face, 0, Terrain.CITY_Y);
+            var plan = new BlueprintCanvas();
+            template.draw(new Frame(plan, p.minX(), p.minZ(), w, d, face), p.floorY(), plot.place);
+            AccessAudit.verifyTemplate(folder, p, plan);
+        }
+    }
+
+    static boolean render(String folder, Placement p, Frame f, PlaceType defaultPlace) {
+        var library = active;
+        var variants = library.external.getOrDefault(folder, library.builtin.get(folder));
+        if (variants == null) return false;
+        // All variants were checked against this folder's plot. A smaller legacy plot keeps its renderer.
+        var template = variants.get(Math.floorMod(p.seed(), variants.size()));
+        if (template.width() > f.width() || template.depth() > f.depth()) return false;
+        template.draw(f, p.floorY(), defaultPlace);
+        return true;
+    }
+
+    private String summary() {
+        return "Structures Ground Zero · " + builtin.values().stream().mapToInt(List::size).sum()
+                + " intégrées, " + external.values().stream().mapToInt(List::size).sum()
+                + " locales, quatre orientations contrôlées par modèle";
+    }
+
+    /** A bad user file falls back to the library. A broken or missing bundled model must fail SelfTest. */
+    public static String verify() {
+        var library = active;
+        if (!library.failures.isEmpty()) throw new IllegalStateException(String.join(" / ", library.failures));
+        for (String folder : PLOTS.keySet()) if (!library.builtin.containsKey(folder))
+            throw new IllegalStateException("Aucune structure intégrée dans " + folder);
+        return library.summary();
+    }
+}

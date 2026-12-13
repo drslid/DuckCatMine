@@ -130,15 +130,23 @@ class PackTest(unittest.TestCase):
                 self.assertEqual(lens['output'], blit['inputs'][0]['target'])
                 self.assertEqual(lens['output'], 'swap')
                 uniform, = lens['uniforms']['GroundZero']
-                self.assertEqual((uniform['name'], uniform['type']), ('Exposure', 'vec2'))
+                self.assertEqual((uniform['name'], uniform['type']), ('Exposure', 'vec4'))
+                self.assertEqual(len(uniform['value']), 4)
+                self.assertTrue(all(0 <= weight <= 1 for weight in uniform['value']))
                 exposure[Path(file).stem] = uniform['value']
             self.assertEqual(len(exposure), 11)
             for sky in ('', 'eclipse_', 'eclipse_lit_'):
-                fever, cough, late = (exposure[sky + symptom][0] for symptom in ('fever', 'cough', 'hallucinations'))
-                self.assertTrue(0 < fever < cough < late <= 1)
+                fever, cough, late = (exposure[sky + symptom] for symptom in ('fever', 'cough', 'hallucinations'))
+                self.assertTrue(0 < fever[0] < cough[0] < late[0])
+                self.assertTrue(fever[2] > fever[0] and cough[2] < cough[0])
+                self.assertTrue(0 < fever[3] < cough[3] < .9 < late[3])
             for stage in ('', '_fever', '_cough', '_hallucinations'):
                 dark, lit = exposure['eclipse' + stage], exposure['eclipse_lit' + stage]
-                self.assertEqual(dark[0], lit[0])
+                normal = exposure[stage[1:]] if stage else [0.] * 4
+                self.assertEqual(normal[1], 0.)
+                for i in (0, 2, 3):
+                    self.assertEqual(dark[i], normal[i])
+                    self.assertEqual(lit[i], normal[i])
                 self.assertTrue(0 < lit[1] < dark[1] <= 1)
 
     def test_published_pack_supports_both_client_formats(self):
@@ -163,7 +171,7 @@ class PackTest(unittest.TestCase):
             names=set(z.namelist());self.assertEqual(z.testzip(),None)
             self.assertIn('LICENSE.txt',names)
             self.assertTrue(all('..' not in Path(n).parts and not n.startswith('/') for n in names))
-            self.assertEqual({n for n in names if n.startswith('assets/minecraft/')},{'assets/minecraft/items/paper.json','assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png',
+            self.assertEqual({n for n in names if n.startswith('assets/minecraft/')},{'assets/minecraft/sounds.json','assets/minecraft/items/paper.json','assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png',
                 'assets/minecraft/optifine/texture.properties', *{f'assets/minecraft/items/{color}_concrete.json' for color in vehicles.PAINTS},
                 'assets/minecraft/textures/gui/sprites/hud/experience_bar_background.png','assets/minecraft/textures/gui/sprites/hud/experience_bar_progress.png'})
             radar=json.loads(z.read('assets/duckcatmine/font/radar.json'))['providers']
@@ -193,6 +201,13 @@ class PackTest(unittest.TestCase):
                 for texture in model['textures'].values():self.assertTrue(z.read('assets/duckcatmine/textures/'+texture.split(':')[1]+'.png').startswith(b'\x89PNG'))
                 for box in model['elements']:
                     for lo,hi in zip(box['from'],box['to']):self.assertTrue(-16<=lo<hi<=32)
+            city = json.loads(z.read("assets/minecraft/sounds.json"))
+            self.assertEqual(set(city), {"duckcatmine.city." + k for k in ("siren", "static", "timber", "fever")})
+            for event in city.values():
+                for lang in ("fr_fr", "en_us"):
+                    self.assertIn(event["subtitle"], json.loads(z.read(f"assets/duckcatmine/lang/{lang}.json")))
+                path = event["sounds"][0]["name"].removeprefix("duckcatmine:")
+                self.assertTrue(z.read(f"assets/duckcatmine/sounds/{path}.ogg").startswith(b"OggS"))
             sounds=json.loads(z.read('assets/duckcatmine/sounds.json'));self.assertEqual(len(sounds),13)
             for sound in sounds.values():
                 self.assertTrue(z.read('assets/duckcatmine/sounds/'+sound['sounds'][0]['name'].split(':')[1]+'.ogg').startswith(b'OggS'))

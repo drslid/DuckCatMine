@@ -35,11 +35,12 @@ public final class BuildingPower {
         final Set<Pos> shown = new HashSet<>();
         int cursor;
 
-        Circuit(Placement p) {
-            envelope = frontage(p);
-            height = BuildingPower.envelope(p).height() + 1;
-            primary = ceilings(p, 0);
-            upgraded = ceilings(p, 2);
+        Circuit(Placement p, int revision) {
+            var face = BuildingPower.envelope(p, revision);
+            envelope = frontage(p, face);
+            height = face.height() + 1;
+            primary = ceilings(p, 0, face);
+            upgraded = ceilings(p, 2, face);
         }
     }
 
@@ -60,17 +61,24 @@ public final class BuildingPower {
 
     /** A rural building occupies only the inner part of its plot. Leave the compound and yard alone. */
     static CityRenovator.Facade envelope(Placement p) {
+        return envelope(p, 4);
+    }
+
+    static CityRenovator.Facade envelope(Placement p, int revision) {
         return switch (p.kind()) {
             case CABIN -> new CityRenovator.Facade(2, 8, 2, 8, 5, 3, 4);
             case LAB -> new CityRenovator.Facade(Rural.LAB_BUILDING_U, Rural.LAB_BUILDING_U + 29,
                     Rural.LAB_BUILDING_V, Rural.LAB_BUILDING_V + 21, Rural.LAB_BUILDING_U + 15, 9, 5);
             case FARMHOUSE -> new CityRenovator.Facade(0, p.width() - 1, 0, p.depth() - 1, AccessKit.entry(p), 3, 4);
-            default -> CityRenovator.facadeOf(p);
+            default -> CityRenovator.facadeOf(p, revision);
         };
     }
 
     static InteriorSite frontage(Placement p) {
-        var face = envelope(p);
+        return frontage(p, envelope(p));
+    }
+
+    private static InteriorSite frontage(Placement p, CityRenovator.Facade face) {
         var frame = new Frame(new BlueprintCanvas(), p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         int ax = frame.worldX(face.left(), face.front()), bx = frame.worldX(face.right(), face.back());
         int az = frame.worldZ(face.left(), face.front()), bz = frame.worldZ(face.right(), face.back());
@@ -80,17 +88,26 @@ public final class BuildingPower {
 
     /** One central ceiling lamp per floor. Upgraded rooms add four lights spread into the corners. */
     static Set<Pos> ceilings(Placement p, int level) {
-        var shape = envelope(p);
+        return ceilings(p, level, envelope(p));
+    }
+
+    private static Set<Pos> ceilings(Placement p, int level, CityRenovator.Facade shape) {
         var frame = new Frame(new BlueprintCanvas(), p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         Set<Pos> points = new LinkedHashSet<>();
         int u = (shape.left() + shape.right()) / 2, v = (shape.front() + shape.back()) / 2;
         int du = (shape.right() - shape.left() + 1) / 4, dv = (shape.back() - shape.front() + 1) / 4;
-        for (int dy = shape.storey(); dy <= shape.height() + 1; dy += shape.storey()) {
-            points.add(new Pos(frame.worldX(u, v), p.floorY() + dy, frame.worldZ(u, v)));
-            if (level >= 2) for (int x : new int[]{u-du, u+du}) for (int z : new int[]{v-dv, v+dv})
-                points.add(new Pos(frame.worldX(x, z), p.floorY() + dy, frame.worldZ(x, z)));
-        }
+        for (int dy = shape.storey(); dy <= shape.height() + 1; dy += shape.storey())
+            panels(frame, points, level, p.floorY() + dy, u, v, du, dv);
+        // The firehouse has a tall vehicle bay at street level and a smaller dormitory over its east wing.
+        if (p.kind() == CityLayout.Kind.FIRE_STATION)
+            panels(frame, points, level, p.floorY() + 12, 19, 14, 4, 5);
         return points;
+    }
+
+    private static void panels(Frame frame, Set<Pos> points, int level, int y, int u, int v, int du, int dv) {
+        points.add(new Pos(frame.worldX(u, v), y, frame.worldZ(u, v)));
+        if (level >= 2) for (int x : new int[]{u-du, u+du}) for (int z : new int[]{v-dv, v+dv})
+            points.add(new Pos(frame.worldX(x, z), y, frame.worldZ(x, z)));
     }
 
     /** Check newly installed lamps incrementally, including on previously unloaded floors. */
@@ -165,7 +182,8 @@ public final class BuildingPower {
             return;
         }
         World world = core.getWorld();
-        Circuit circuit = circuits.computeIfAbsent(key, k -> new Circuit(p));
+        Circuit circuit = circuits.computeIfAbsent(key, k -> new Circuit(p,
+                BuildingUpgrade.previousFacade(world, p, CityLayout.of(world.getSeed())) ? 3 : 4));
         discover(world, circuit);
         Set<Pos> next = new HashSet<>();
         circuit.lamps.removeIf(at -> {
@@ -221,6 +239,7 @@ public final class BuildingPower {
             long count = before.keySet().stream().filter(b -> b.getType() == Material.DARK_OAK_FENCE
                     && new PlacedBlocks.Placed(ItemRegistry.BARRICADE, owner, -1).equals(plugin.placed().get(b))).count();
             if (count < 1 || changed.getType() != Material.STONE) throw new IllegalStateException("Fenêtres mal barricadées.");
+            if (fortify(core, p) == null) throw new IllegalStateException("Kit accepté sans fenêtre à renforcer.");
             power(core, p, 0, true);
             Circuit current = circuits.get(core.getLocation());
             if (current == null || current.shown.size() != 3) throw new IllegalStateException("Circuit de base incomplet.");

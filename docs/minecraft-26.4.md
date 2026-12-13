@@ -1,6 +1,6 @@
 # Tester Minecraft Java 26.4 avec Ground Zero
 
-Le code source cible [Minecraft Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4), [Paper 65 alpha](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/65) et Java 25. Le fichier `plugins.lock.json` fixe BlueMap 5.31 Paper, SkinsRestorer 15.12.7 et WorldEdit 7.4.7 Beta 1. Le pack [Ground Zero 1.6.0](../resource-pack/README.md) couvre les formats 97.1 à 104.0.
+Le code source cible [Minecraft Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4), [Paper 65 alpha](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds/65) et Java 25. Le fichier `plugins.lock.json` fixe BlueMap 5.31 Paper, SkinsRestorer 15.12.7 et WorldEdit 7.4.7 Beta 1. Le pack [Ground Zero 1.8.0](../resource-pack/README.md) couvre les formats 97.1 à 104.0.
 
 [Paper déconseille les builds instables en production](https://docs.papermc.io/misc/downloads-service/). Pour accueillir des clients 26.4 sur un serveur 26.3 sans convertir le monde, [ViaVersion 5.13.0](https://github.com/ViaVersion/ViaVersion/releases/tag/5.13.0) propose la traduction du protocole. Les blocs et contenus natifs de 26.4 demandent un serveur 26.4.
 

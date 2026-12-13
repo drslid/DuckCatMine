@@ -4,6 +4,13 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import com.google.gson.Gson;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
@@ -67,13 +74,71 @@ public final class BlueMapHook {
                 return;
             }
         }
+        if (world.getGenerator() instanceof GroundZeroGenerator) {
+            try {
+                String original = Files.readString(file.toPath());
+                String updated = markers(original, CityLayout.of(world.getSeed()));
+                if (!original.equals(updated)) {
+                    var temp = Files.createTempFile(maps.toPath(), "gz-", ".tmp");
+                    try {
+                        Files.writeString(temp, updated, StandardCharsets.UTF_8);
+                        Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                        created = true;
+                    } finally {
+                        Files.deleteIfExists(temp);
+                    }
+                }
+            } catch (IOException | IllegalArgumentException e) {
+                plugin.getLogger().warning("Repères BlueMap inchangés · " + e.getMessage());
+            }
+        }
         String map = world.getName();
+        if (created) {
+            plugin.getServer().getScheduler().runTaskLater(plugin, () -> console("bluemap reload light"), 200L);
+        }
         if (rebuilt) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> console("bluemap purge " + map), 400L);
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> console("bluemap update " + map), 600L);
-        } else if (created) {
-            plugin.getServer().getScheduler().runTaskLater(plugin, () -> console("bluemap reload light"), 600L);
         }
+    }
+
+    private static final String BEGIN = "# DuckCatMine markers begin";
+    private static final String END = "# DuckCatMine markers end";
+
+    /** HOCON merges objects. Only replace our own delimited section, never the administrator's sets. */
+    static String markers(String input, CityLayout layout) {
+        int start = input.indexOf(BEGIN), end = input.indexOf(END);
+        if ((start >= 0) != (end >= 0) || end < start || start != input.lastIndexOf(BEGIN) || end != input.lastIndexOf(END))
+            throw new IllegalArgumentException("section de repères modifiée");
+        var stations = Metro.STATIONS.stream()
+                .map(s -> new CityLayout.Landmark("m1", "M1 · " + s.name(), s.entryX(), s.entryZ())).toList();
+        var sets = new LinkedHashMap<String, Object>();
+        sets.put("gz-districts", group("Quartiers", layout, layout.districts(), 30));
+        sets.put("gz-sites", group("Services et ravitaillement", layout, layout.landmarks(), 18));
+        sets.put("gz-metro", group("M1 · Accès", layout, stations, 5));
+        String generated = BEGIN + "\nmarker-sets: " + new Gson().toJson(sets) + "\n" + END;
+        if (start < 0) return input + "\n" + generated + "\n";
+        return input.substring(0, start) + generated + input.substring(end + END.length());
+    }
+
+    private static Map<String, Object> group(String label, CityLayout layout, List<CityLayout.Landmark> points, int height) {
+        var markers = new LinkedHashMap<String, Object>();
+        for (var point : points) {
+            var position = new LinkedHashMap<String, Integer>();
+            position.put("x", point.x());
+            position.put("y", layout.groundY(point.x(), point.z()) + height);
+            position.put("z", point.z());
+            var poi = new LinkedHashMap<String, Object>();
+            poi.put("type", "poi");
+            poi.put("label", point.label());
+            poi.put("position", position);
+            markers.put(point.kind() + "_" + point.x() + "_" + point.z(), poi);
+        }
+        var group = new LinkedHashMap<String, Object>();
+        group.put("label", label);
+        group.put("toggleable", true);
+        group.put("markers", markers);
+        return group;
     }
 
     private static void console(String command) {

@@ -13,6 +13,8 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.core.Durations;
+import org.duckcatmine.apocalypse.survival.SurvivalJournal;
 import org.duckcatmine.apocalypse.journal.OpState;
 import org.duckcatmine.apocalypse.journal.OpType;
 import org.duckcatmine.apocalypse.journal.PlayerOp;
@@ -218,6 +220,7 @@ public final class SessionService {
         } else {
             Text.good(player, "Retour dans Ground Zero : ta survie reprend où tu l'avais laissée.");
             Text.warn(player, scenario.rulesLine());
+            player.sendMessage(SurvivalJournal.link());
             plugin.protection().start(player);
         }
         plugin.events().add("join", player.getName() + (survivor == null ? " commence une nouvelle vie" : " revient dans Ground Zero"));
@@ -227,10 +230,12 @@ public final class SessionService {
     }
 
     private void announceDrop(Player player) {
-        Text.warn(player, "Largage : une nouvelle vie commence quelque part dans Ground Zero. Ton kit est prêt : fouille, fabrique, survis. Sonar : carte en seconde main (F).");
-        Text.info(player, "Une morsure laisse 60 secondes pour finir un antidote. À ta mort, tout ce que tu portes"
-                + " reste 5 minutes dans ton sac, là où tu es tombé. Le refuge muré au centre-ville est sûr ; on en sort par là.");
+        Text.warn(player, "Nouvelle vie dans Ground Zero. Avance accroupi pour fouiller les environs en silence.");
+        Text.info(player, "Après une morsure, tu as " + Durations.clock(plugin.settings().infection().durationMs())
+                + " pour finir un antidote. Après ta mort, ton sac reste sur place pendant "
+                + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
         Text.warn(player, plugin.scenario().rulesLine());
+        player.sendMessage(SurvivalJournal.link());
     }
 
     /** End of the first introduction: the survivor wakes up at the drop point (if still waiting in the refuge). */

@@ -1,11 +1,13 @@
 package org.duckcatmine.apocalypse.persistence;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.List;
@@ -354,6 +356,30 @@ class StoreTest {
         }));
         assertNull(db.call(c -> Store.profile(c, alex, "APOCALYPSE")));
         assertNull(db.call(c -> Store.profile(c, other, "APOCALYPSE")));
+    }
+
+    @Test
+    void onlySaveAllWritesASnapshotAndAFailurePreservesThePreviousCopySeparately() throws Exception {
+        Path snapshot = Database.snapshotPath(dir.resolve("apocalypse.db"));
+        Logger logger = Logger.getAnonymousLogger();
+        logger.setUseParentHandlers(false);
+        BackupListener listener = new BackupListener(db, snapshot, logger);
+        listener.handle("save-off");
+        listener.handle("say save-all");
+        listener.handle("save-all-other");
+        assertFalse(Files.exists(snapshot));
+        listener.handle("/minecraft:save-all flush");
+        byte[] previous = Files.readAllBytes(snapshot);
+        Path temporary = snapshot.resolveSibling(snapshot.getFileName() + ".tmp");
+        Files.createDirectory(temporary);
+        Files.createFile(temporary.resolve("block-write"));
+        listener.handle("save-all");
+        assertFalse(Files.exists(snapshot));
+        assertArrayEquals(previous, Files.readAllBytes(snapshot.resolveSibling(snapshot.getFileName() + ".previous")));
+        Files.delete(temporary.resolve("block-write"));
+        Files.delete(temporary);
+        listener.handle("save-all");
+        assertTrue(Files.isRegularFile(snapshot));
     }
 
     @Test

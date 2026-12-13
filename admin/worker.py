@@ -161,9 +161,32 @@ def snapshot_before_restore():
     return filename
 
 
-def backup_required_files():
-    return ['plugins/' + item['filename']
-            for item in PluginManager(DATA, JOBS).inventory() if item['core']]
+def backup_required_files(installed=None):
+    if installed is None:
+        installed = PluginManager(DATA, JOBS).inventory()
+    required = []
+    for item in installed:
+        ground_zero = item['name'].lower() == 'duckcatapocalypse'
+        if item['core'] or ground_zero:
+            required.append('plugins/' + item['filename'])
+        if ground_zero:
+            required.append(backup_manager.GZ_SNAPSHOT)
+    return required
+
+
+def backup_now():
+    required = backup_required_files()
+    # Tar headers store whole seconds. A previously valid snapshot left in
+    # place after a failed save-all must not be used to approve a restart.
+    started = int(time.time())
+    compose('exec', '-T', 'backups', 'backup', 'now', timeout=1800)
+    if backup_manager.GZ_SNAPSHOT not in required:
+        return
+    with backup_manager.archive_lock(BACKUPS):
+        entries = backup_manager.inventory(BACKUPS)
+        if not entries or entries[0][0].name.startswith('pre-restore-') or entries[0][1].st_mtime < started:
+            raise ValueError('Aucune nouvelle sauvegarde Ground Zero à vérifier.')
+        backup_manager.verify_latest(entries[0], JOBS, required, snapshot_since=started)
 
 
 def prune_backups():
@@ -208,7 +231,7 @@ def run_job(job):
     if kind == 'plugin-cancel':
         return PluginManager(DATA, JOBS).cancel(job.get('artifact'))
     if kind == 'backup':
-        compose('exec', '-T', 'backups', 'backup', 'now', timeout=1800)
+        backup_now()
         return 'Sauvegarde créée.'
     if kind == 'map-policy':
         policy = job.get('policy')
@@ -237,7 +260,7 @@ def run_job(job):
     if kind == 'apply':
         settings = job.get('settings')
         no_players()
-        compose('exec', '-T', 'backups', 'backup', 'now', timeout=1800)
+        backup_now()
         no_players()
         try:
             compose('stop', 'backups', 'minecraft', timeout=180)
@@ -250,7 +273,7 @@ def run_job(job):
         return 'Sauvegarde créée, réglages appliqués, puis Minecraft relancé.'
     if kind == 'restart':
         no_players()
-        compose('exec', '-T', 'backups', 'backup', 'now', timeout=1800)
+        backup_now()
         no_players()
         settings = json.loads(PENDING.read_text(encoding='utf-8')) if PENDING.exists() else {}
         try:
@@ -270,14 +293,9 @@ def run_job(job):
         source = BACKUPS / name
         if source.is_symlink() or not source.is_file():
             raise FileNotFoundError('Sauvegarde introuvable.')
-        with tarfile.open(source, 'r:gz') as archive:
-            members = safe_members(archive)
-            archived = {member.name.removeprefix('./') for member in members}
-            installed = PluginManager(DATA, JOBS).inventory()
-            required = {'plugins/' + item['filename'] for item in installed if item['core']}
-            has_jars = any(re.fullmatch(r'plugins/[^/]+\.jar', name) for name in archived)
-            if not required.issubset(archived) or (installed and not has_jars):
-                raise ValueError('Cette ancienne archive ne contient pas toutes les extensions. Crée une sauvegarde complète récente ; pour récupérer cette archive, utilise une restauration manuelle en conservant les extensions.')
+        installed = PluginManager(DATA, JOBS).inventory()
+        backup_manager.verify_archive(source, JOBS, backup_required_files(installed),
+                                      require_plugin=bool(installed))
         no_players()
         compose('stop', 'backups', 'minecraft', timeout=180)
         snapshot = None

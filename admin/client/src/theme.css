@@ -3125,3 +3125,29 @@ canvas {
     display: none;
   }
 }
+
+/* Ground Zero uses its own palette only while the scenario is on screen. */
+.ground-zero-active {
+  --bg: #0e2029;
+  --sidebar: #10232c;
+  --surface: #162f39;
+  --surface2: #203d48;
+  --surface3: #2a4b57;
+  --hover: #274c57;
+  --input: #102630;
+  --border: #31505b;
+  --text: #f2f7f5;
+  --soft: #d3e2e6;
+  --muted: #a7bec6;
+  --accent: #59e0c2;
+  color:var(--text);
+  background:var(--bg);
+}
+.ground-zero-active .sidebar nav button.active,
+.ground-zero-active .bottom-nav button.active {background:#59e0c215}
+.ground-zero-active .primary {color:#0a2728}
+.ground-zero-active .primary:hover:not(:disabled) {background:#9df6dc;border-color:#9df6dc}
+.ground-zero-active .account-avatar {background:#264853;color:var(--accent)}
+.ground-zero-active :focus-visible {outline:3px solid #ffbe70;outline-offset:3px}
+.ground-zero-active .chat-launcher {display:none}
+.ground-zero-active .app-header {background:var(--bg)}

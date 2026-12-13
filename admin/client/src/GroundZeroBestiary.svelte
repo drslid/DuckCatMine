@@ -1,398 +1,580 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { asset } from './api';
+  import { asset, fold } from './api';
   import Icon from './Icon.svelte';
   import { monsters } from './bestiary';
+  import GroundZeroField from './GroundZeroField.svelte';
+  import type { Setting, Values } from './ground-zero-settings';
+
   let { status, busy, act }: any = $props();
   let selected = $state('spitter');
   let picker: HTMLElement;
-  let draft = $state<Record<string, any>>({}),
-    dirty = $state<Record<string, boolean>>({});
-  let kinds = $derived(
-    (status.archetypes || []).map((a: any) => a.id) as string[],
+  let draft = $state<Values>({});
+  let query = $state('');
+  let filter = $state('all');
+  const pending = $derived(Object.keys(draft));
+  const available = $derived(
+    !!status.capabilities?.includes('infected-tuning'),
   );
-  let info = $derived(
-    monsters[selected] || { name: selected, role: 'Infecté', note: '' },
+  const disabled = $derived(!!busy || status.stale || !available);
+  const search = $derived(fold(query.trim()));
+  const types = $derived(
+    (status.archetypes ?? []) as { id: string; name: string }[],
   );
-  let fields = $derived(
-    (status.settingsCatalog || []).filter((s: any) =>
-      s.key.startsWith(`mob-${selected}-`),
+  const catalog = $derived((status.settingsCatalog ?? []) as Setting[]);
+  const kinds = $derived(
+    types.map(({ id, name }) => {
+      const model = monsters[id];
+      const label = status.archetypeLabels?.[id] || name || model?.name || id;
+      const role = model?.role || 'Infecté';
+      return {
+        id,
+        label,
+        role,
+        count: Number(status.infected?.[id] || 0),
+        pending: pending.filter((key) => key.startsWith('mob-' + id + '-'))
+          .length,
+        keywords: fold([id, label, model?.name, role].join(' ')),
+      };
+    }),
+  );
+  const present = $derived(kinds.filter((kind) => kind.count > 0).length);
+  const visible = $derived(
+    kinds.filter(
+      (kind) =>
+        (filter === 'all' ||
+          (filter === 'present' ? kind.count > 0 : kind.pending > 0)) &&
+        kind.keywords.includes(search),
     ),
   );
-  const basics = ['health', 'damage', 'speed', 'spawn-weight'];
-  let basic = $derived(
-    fields.filter((s: any) =>
-      basics.includes(s.key.slice(`mob-${selected}-`.length)),
+  const chosen = $derived(
+    visible.find((kind) => kind.id === selected) || visible[0],
+  );
+  const info = $derived(monsters[chosen?.id]);
+  const fields = $derived(
+    catalog.filter((field) => field.key.startsWith('mob-' + chosen?.id + '-')),
+  );
+  const basics = [
+    'health',
+    'damage',
+    'speed',
+    'spawn-weight',
+    'bite-chance',
+    'max-alive',
+  ];
+  const basic = $derived(
+    fields.filter((field) =>
+      basics.includes(field.key.slice(('mob-' + chosen?.id + '-').length)),
     ),
   );
-  let advanced = $derived(fields.filter((s: any) => !basic.includes(s)));
+  const advanced = $derived(fields.filter((field) => !basic.includes(field)));
+  const advancedDrafts = $derived(
+    advanced.filter((field) => Object.hasOwn(draft, field.key)).length,
+  );
+
   $effect(() => {
-    for (const [key, value] of Object.entries(status.settings || {}))
-      if (!dirty[key]) draft[key] = value;
+    for (const key of pending)
+      if (draft[key] === status.settings?.[key]) delete draft[key];
+    if (filter === 'drafts' && !pending.length) filter = 'all';
+    if (chosen && chosen.id !== selected) selected = chosen.id;
   });
-  function centerChoice() {
-    const button = picker?.querySelector('[aria-pressed="true"]');
-    if (button && picker.scrollWidth > picker.clientWidth) {
-      const a = button.getBoundingClientRect(),
-        b = picker.getBoundingClientRect();
+  function keepVisible() {
+    const button = picker?.querySelector('button[aria-pressed="true"]');
+    if (!button || !picker.clientWidth) return;
+    const a = button.getBoundingClientRect(),
+      b = picker.getBoundingClientRect();
+    if (picker.scrollWidth > picker.clientWidth) {
       picker.scrollLeft += a.left - b.left - (picker.clientWidth - a.width) / 2;
+    } else if (a.top < b.top || a.bottom > b.bottom) {
+      picker.scrollTop += a.top - b.top - (picker.clientHeight - a.height) / 2;
     }
   }
   $effect(() => {
     selected;
-    requestAnimationFrame(centerChoice);
+    const frame = requestAnimationFrame(keepVisible);
+    return () => cancelAnimationFrame(frame);
   });
   onMount(() => {
-    const observer = new ResizeObserver(centerChoice);
+    const observer = new ResizeObserver(keepVisible);
     observer.observe(picker);
     return () => observer.disconnect();
   });
-  async function save(key: string) {
-    if (await act('set', { key, value: draft[key] })) dirty[key] = false;
-  }
 </script>
 
-<div class="bestiary-heading">
-  <div>
-    <h2>Le bestiaire de Ground Zero</h2>
-    <p class="muted">Choisis une créature, façonne ta prochaine rencontre.</p>
-  </div>
-  <span class="pill">En direct</span>
-</div>
-<p class="muted bestiary-hint">
-  Apparitions à plus de 100 et moins de 200 blocs. Les infectés sont retirés
-  quand aucun joueur n’est à moins de 200 blocs. Certaines pièces abandonnées
-  sont occupées ; les lieux visités et les bases protégées restent à l’abri des
-  réapparitions.
-</p>
-{#if !status.capabilities?.includes('infected-tuning')}<p class="notice">
-    Le nouveau plugin doit être activé pour modifier le bestiaire.
-  </p>{/if}
 <div class="bestiary-layout">
-  <nav
-    class="creature-picker"
-    bind:this={picker}
-    aria-label="Choisir un type d’infecté"
-  >
-    {#each kinds as id}<button
-        class:chosen={selected === id}
-        aria-pressed={selected === id}
-        onclick={() => (selected = id)}
-      >
-        {#if monsters[id]?.model}<img
-            src={asset(`horror/${id}.svg`)}
-            alt=""
-            width="58"
-            height="58"
-            loading="lazy"
-          />{:else}<span class="native-portrait"
-            ><Icon
-              name={id.startsWith('infected_') ? 'paw' : 'skull'}
-              size={30}
-            /></span
-          >{/if}
-        <span
-          ><strong
-            >{status.archetypeLabels?.[id] || monsters[id]?.name || id}</strong
-          ><small
-            >{monsters[id]?.role || 'Infecté'} · {status.infected?.[id] || 0} présents</small
-          ></span
-        >
-      </button>{/each}
-  </nav>
-  <article class="card creature-detail">
-    <div class="creature-hero">
-      {#if info.model}<img
-          src={asset(`horror/${selected}.svg`)}
-          alt={info.name}
-          width="128"
-          height="128"
-        />{:else}<span class="native-portrait large"
-          ><Icon
-            name={selected.startsWith('infected_') ? 'paw' : 'skull'}
-            size={54}
-          /></span
-        >{/if}
-      <div>
-        <span class="eyebrow">{info.role}</span>
-        <h2>{status.archetypeLabels?.[selected] || info.name}</h2>
-        <p class="muted">{info.note}</p>
-      </div>
-    </div>
-    <p class="live-note">
-      <Icon name="check" size={16} />Vie, dégâts, vitesse et résistance changent
-      immédiatement. La vie restante garde la même proportion. Fréquence et
-      plafonds concernent les prochaines apparitions.
-    </p>
-    <div class="creature-fields">
-      {#each basic as field (field.key)}{@render input(field)}{/each}
-    </div>
-    <details class="creature-advanced">
-      <summary
-        >Résistance et capacités spéciales <Icon
-          name="chevron"
-          size={16}
-        /></summary
-      >
-      <div class="creature-fields">
-        {#each advanced as field (field.key)}{@render input(field)}{/each}
-      </div>
-    </details>
-    {#if !fields.length}<p class="notice">
-        Le serveur n’a pas encore publié les réglages de cette créature.
-      </p>{/if}
-  </article>
-</div>
-
-{#snippet input(field: any)}
-  <form
-    onsubmit={(e) => {
-      e.preventDefault();
-      save(field.key);
-    }}
-  >
-    <label for={`bestiary-${field.key}`}>{field.label}</label>
-    <div class="field-controls">
+  <aside class="card roster">
+    <div class="filter">
+      <Icon name="search" size={18} />
       <input
-        id={`bestiary-${field.key}`}
-        type="number"
-        min={field.min}
-        max={field.max}
-        step={field.kind === 'integer' ? 1 : 'any'}
-        bind:value={draft[field.key]}
-        oninput={() => (dirty[field.key] = true)}
-        disabled={!!busy || status.stale}
-        required
+        type="search"
+        placeholder="Trouver un infecté"
+        aria-label="Rechercher un infecté ou un rôle"
+        bind:value={query}
       />
+    </div>
+    <div class="filters">
+      <button aria-pressed={filter === 'all'} onclick={() => (filter = 'all')}
+        >Tous · {types.length}</button
+      >
       <button
-        class="secondary"
-        disabled={!!busy || status.stale || !dirty[field.key]}
-        aria-label={`Appliquer : ${field.label}`}
-        title="Appliquer immédiatement"><Icon name="check" size={18} /></button
+        aria-pressed={filter === 'present'}
+        onclick={() => (filter = 'present')}>Présents · {present}</button
       >
     </div>
-    <small class="muted">{field.min} à {field.max}</small>
-  </form>
-{/snippet}
+    <nav bind:this={picker} aria-label="Choisir un type d’infecté">
+      {#each visible as kind (kind.id)}
+        <button
+          aria-pressed={chosen?.id === kind.id}
+          class:modified={kind.pending > 0}
+          onclick={() => (selected = kind.id)}
+        >
+          {#if monsters[kind.id]?.model}
+            <img
+              src={asset('horror/' + kind.id + '.svg')}
+              alt=""
+              width="50"
+              height="50"
+              loading="lazy"
+            />
+          {:else}
+            <span class="fallback"
+              ><Icon
+                name={kind.id.startsWith('infected_') ? 'paw' : 'skull'}
+                size={28}
+              /></span
+            >
+          {/if}
+          <span>
+            <strong>{kind.label}</strong>
+            <small
+              >{kind.pending
+                ? kind.pending === 1
+                  ? '1 brouillon'
+                  : kind.pending + ' brouillons'
+                : kind.role}</small
+            >
+          </span>
+          <span
+            class:populated={kind.count > 0}
+            class="count"
+            aria-label={kind.count + ' en jeu'}>{kind.count}</span
+          >
+        </button>
+      {/each}
+    </nav>
+    {#if !visible.length}
+      <p class="muted" role="status">
+        {search
+          ? 'Aucun infecté trouvé.'
+          : filter === 'present'
+            ? 'Aucun infecté en jeu.'
+            : 'Aucune créature disponible.'}
+      </p>
+      {#if search || filter !== 'all'}<button
+          class="secondary full"
+          onclick={() => {
+            query = '';
+            filter = 'all';
+          }}>Afficher tout</button
+        >{/if}
+    {/if}
+  </aside>
+  <div class="editor">
+    {#if pending.length}
+      <div class="unsaved">
+        <span role="status"
+          >{pending.length} réglage{pending.length > 1
+            ? 's non enregistrés'
+            : ' non enregistré'}</span
+        >
+        <button
+          aria-pressed={filter === 'drafts'}
+          onclick={() => {
+            query = '';
+            filter = filter === 'drafts' ? 'all' : 'drafts';
+          }}
+          >{filter === 'drafts'
+            ? 'Tout afficher'
+            : 'Voir les brouillons'}</button
+        >
+        <button disabled={!!busy} onclick={() => (draft = {})}
+          >Tout annuler</button
+        >
+      </div>
+    {/if}
+    {#if chosen}
+      <article class="card">
+        <div class="hero">
+          <div class="portrait">
+            {#if info?.model}
+              <img
+                src={asset('horror/' + chosen.id + '.svg')}
+                alt=""
+                width="146"
+                height="146"
+              />
+            {:else}
+              <Icon
+                name={chosen.id.startsWith('infected_') ? 'paw' : 'skull'}
+                size={64}
+              />
+            {/if}
+          </div>
+          <div>
+            <span class="role">{chosen.role}</span>
+            <h2>{chosen.label}</h2>
+            <p>{info?.note || ''}</p>
+            <div class="population">
+              <strong>{chosen.count} en jeu</strong>
+              {#if status.settings?.['mob-' + chosen.id + '-max-alive']}
+                <span
+                  >Limite de {status.settings[
+                    'mob-' + chosen.id + '-max-alive'
+                  ]}</span
+                >
+              {:else if status.rules?.globalCap != null}
+                <span>Plafond global de {status.rules.globalCap}</span>
+              {/if}
+            </div>
+          </div>
+        </div>
+        {#if !available}
+          <p class="warning">
+            Cette version du plugin ne permet pas de modifier les infectés.
+          </p>
+        {:else if !fields.length}
+          <p class="warning">
+            Le serveur n’a pas encore envoyé les réglages de cette créature.
+          </p>
+        {:else}
+          <h3>Caractéristiques</h3>
+          <p class="muted">
+            Les changements prennent effet dès l’enregistrement. La fréquence et
+            la limite s’appliquent aux prochaines apparitions.
+          </p>
+          <div class="fields">
+            {#each basic as field (field.key)}
+              <GroundZeroField
+                {field}
+                current={status.settings?.[field.key]}
+                bind:draft
+                {disabled}
+                {act}
+              />
+            {/each}
+          </div>
+          {#if advanced.length}
+            <details
+              class="advanced"
+              open={filter === 'drafts' && advancedDrafts > 0}
+            >
+              <summary>
+                Résistance et capacités spéciales
+                {#if advancedDrafts}<span class="warning"
+                    >{advancedDrafts} en attente</span
+                  >{/if}
+                <Icon name="chevron" size={17} />
+              </summary>
+              <div class="fields">
+                {#each advanced as field (field.key)}
+                  <GroundZeroField
+                    {field}
+                    current={status.settings?.[field.key]}
+                    bind:draft
+                    {disabled}
+                    {act}
+                  />
+                {/each}
+              </div>
+            </details>
+          {/if}
+        {/if}
+      </article>
+    {/if}
+    {#if status.rules?.minSpawnDistance != null && status.rules?.maxSpawnDistance != null}
+      <p class="hint">
+        Les infectés apparaissent entre {status.rules.minSpawnDistance} et {status
+          .rules.maxSpawnDistance} blocs des survivants.
+        {#if status.rules.despawnDistance}Ils disparaissent quand aucun joueur
+          ne se trouve à moins de {status.rules.despawnDistance} blocs.{/if}
+      </p>
+    {/if}
+  </div>
+</div>
 
 <style>
-  .bestiary-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin: 20px 0 8px;
-  }
-  .bestiary-heading h2 {
-    margin: 0;
-  }
-  .bestiary-heading p {
-    margin-bottom: 0;
-  }
-  .bestiary-hint {
-    max-width: 850px;
-    font-size: 12px;
-    line-height: 1.7;
-    margin: 14px 0 24px;
-  }
   .bestiary-layout {
     display: grid;
-    grid-template-columns: 238px minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: 272px minmax(0, 1fr);
+    gap: 16px;
     align-items: start;
   }
-  .creature-picker {
-    display: grid;
-    gap: 7px;
-    max-height: 730px;
-    overflow: auto;
-    padding-right: 3px;
-  }
-  .creature-picker button {
-    width: 100%;
-    display: flex;
-    gap: 9px;
-    align-items: center;
-    text-align: left;
-    padding: 8px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    color: var(--text);
-  }
-  .creature-picker button.chosen {
-    background: var(--surface2);
-    border-color: var(--accent);
-  }
-  .creature-picker button > span:last-child {
+  .roster {
     min-width: 0;
-    display: grid;
-    gap: 5px;
+    padding: 13px;
   }
-  .creature-picker strong {
-    font-size: 12px;
+  .filter {
+    position: relative;
+    display: flex;
+    align-items: center;
   }
-  .creature-picker small {
-    font-size: 10px;
+  .filter :global(svg) {
+    position: absolute;
+    left: 12px;
     color: var(--muted);
+    pointer-events: none;
   }
-  .creature-picker img {
-    flex: none;
+  .filter input {
+    padding-left: 38px;
   }
-  .native-portrait {
-    width: 58px;
-    height: 58px;
-    flex: none;
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 4px;
+    padding: 10px 0;
+  }
+  .filters button,
+  .unsaved button {
+    font-size: 12px;
+    color: var(--soft);
+    padding: 7px;
+  }
+  .filters button[aria-pressed='true'],
+  .unsaved button[aria-pressed='true'] {
+    color: var(--accent);
+    background: var(--surface2);
+    font-weight: 600;
+  }
+  nav {
+    display: grid;
+    gap: 4px;
+    max-height: 610px;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding: 3px;
+  }
+  nav button {
+    display: grid;
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    gap: 7px;
+    text-align: left;
+    align-items: center;
+    min-width: 0;
+    padding: 7px 5px;
+  }
+  nav button:focus-visible {
+    outline-offset: 0;
+  }
+  nav button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  }
+  nav img,
+  .fallback {
+    width: 50px;
+    height: 50px;
     display: grid;
     place-items: center;
-    color: var(--accent);
-    background: var(--surface2);
-    border-radius: 10px;
+    object-fit: contain;
   }
-  .native-portrait.large {
-    width: 128px;
-    height: 128px;
-  }
-  .creature-hero {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 12px;
-  }
-  .creature-hero img {
-    flex: none;
-  }
-  .creature-hero h2 {
-    margin: 6px 0 10px;
-  }
-  .creature-hero p {
-    font-size: 12px;
-    line-height: 1.65;
-    margin: 0;
-  }
-  .live-note {
-    font-size: 11px;
-    line-height: 1.7;
-    color: var(--muted);
-    border-left: 2px solid var(--accent);
-    padding: 10px 13px;
-    margin: 20px 0;
-  }
-  .live-note :global(svg) {
-    vertical-align: middle;
-    color: var(--accent);
-    margin-right: 5px;
-  }
-  .creature-fields {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 22px;
-  }
-  .creature-fields form {
-    min-width: 0;
-  }
-  .creature-fields label {
+  nav strong {
     display: block;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+  }
+  nav small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .count {
+    min-width: 23px;
     font-size: 12px;
     font-weight: 600;
-    margin-bottom: 8px;
+    color: var(--muted);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
-  .field-controls {
-    display: flex;
-    gap: 7px;
+  .count.populated {
+    color: var(--accent);
   }
-  .field-controls input {
+  .editor {
     min-width: 0;
-    width: 100%;
-    font-size: 16px;
+    container-type: inline-size;
   }
-  .field-controls button {
-    padding: 8px 12px;
-    flex: none;
+  .hero {
+    display: grid;
+    grid-template-columns: 154px minmax(0, 1fr);
+    gap: 22px;
+    align-items: center;
+    margin-bottom: 24px;
   }
-  .creature-fields small {
-    display: block;
-    font-size: 10px;
-    margin-top: 5px;
+  .portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: var(--input);
+    background-image:
+      radial-gradient(
+        circle,
+        color-mix(in srgb, var(--accent) 18%, transparent) 0%,
+        transparent 73%
+      ),
+      linear-gradient(to right, #71e6db0d 1px, transparent 1px),
+      linear-gradient(to bottom, #71e6db0d 1px, transparent 1px);
+    background-size:
+      100% 100%,
+      19px 19px,
+      19px 19px;
   }
-  .creature-advanced {
-    margin-top: 24px;
+  .portrait img {
+    width: 95%;
+    height: 95%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 6px #0005);
+  }
+  .role {
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h2 {
+    margin-top: 4px;
+    font-size: 23px;
+  }
+  p {
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--soft);
+    margin: 7px 0 12px;
+  }
+  .population {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 13px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .population strong {
+    color: var(--text);
+  }
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+  .advanced {
     border-top: 1px solid var(--border);
-    padding-top: 17px;
   }
-  .creature-advanced summary {
+  .advanced summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 10px;
     cursor: pointer;
-    font-size: 12px;
+    padding: 16px 0 0;
+    font-size: 14px;
     font-weight: 600;
     list-style: none;
   }
-  .creature-advanced .creature-fields {
-    margin-top: 22px;
+  .advanced[open] summary {
+    padding-bottom: 14px;
   }
-  @media (max-width: 850px) {
+  .advanced[open] summary :global(svg) {
+    transform: rotate(90deg);
+  }
+  .advanced summary :global(svg) {
+    flex: none;
+  }
+  .hint {
+    color: var(--muted);
+    margin: 14px 6px;
+    font-size: 12px;
+  }
+  .modified small,
+  .unsaved,
+  .warning {
+    color: var(--amber, #ffbe70);
+  }
+  .unsaved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0 12px;
+    font-size: 13px;
+  }
+  .unsaved span {
+    margin-right: auto;
+  }
+  @media (max-width: 860px) {
     .bestiary-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
     }
-    .creature-picker {
+    .roster {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 225px;
+      gap: 10px;
+    }
+    .filters {
+      padding: 0;
+    }
+    nav {
+      grid-column: 1/-1;
       display: flex;
       max-width: 100%;
       overflow-x: auto;
+      padding-bottom: 7px;
       scroll-snap-type: x proximity;
-      padding: 0 0 9px;
-      scrollbar-width: none;
     }
-    .creature-picker::-webkit-scrollbar {
-      display: none;
-    }
-    .creature-picker button {
-      flex: 0 0 190px;
+    nav button {
+      flex: 0 0 215px;
       scroll-snap-align: start;
     }
-    .creature-detail {
-      min-width: 0;
-    }
-    .creature-hero {
-      gap: 12px;
-    }
-    .creature-hero img,
-    .native-portrait.large {
-      width: 92px;
-      height: 92px;
-    }
-    .creature-hero h2 {
-      font-size: 18px;
-    }
-    .creature-hero p {
-      font-size: 11px;
-    }
-    .creature-fields {
-      gap: 16px;
-    }
-    .bestiary-hint {
-      font-size: 11px;
+    .roster p {
+      grid-column: 1/-1;
+      margin: 0;
     }
   }
-  @media (max-width: 450px) {
-    .creature-fields {
-      grid-template-columns: 1fr;
+  @media (max-width: 550px) {
+    .roster {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 11px;
+      gap: 6px;
     }
-    .bestiary-heading {
-      align-items: flex-start;
+    .editor .card {
+      padding: 16px;
     }
-    .bestiary-heading h2 {
-      font-size: 19px;
+  }
+  @container (max-width:605px) {
+    .fields {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .creature-hero {
-      align-items: flex-start;
+    .hero {
+      grid-template-columns: 108px minmax(0, 1fr);
+      gap: 15px;
     }
-    .creature-hero .eyebrow {
-      font-size: 9px;
+    h2 {
+      font-size: 20px;
     }
-    .live-note {
-      font-size: 10px;
+  }
+  @container (max-width:400px) {
+    .hero {
+      grid-template-columns: 80px minmax(0, 1fr);
+      align-items: start;
+      gap: 12px;
+    }
+    .hero p {
+      font-size: 12px;
+    }
+    h2 {
+      font-size: 18px;
     }
   }
 </style>

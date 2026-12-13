@@ -36,7 +36,7 @@ class ApocalypseConfigTest {
         assertEquals(600_000, config.death().bagLifetimeMs());
         assertEquals(30_000, config.protectionMs());
         assertEquals(0.12, config.loot().bonusRollChance(), 1e-9);
-        assertEquals(30 * 60_000L, config.search().refillMs());
+        assertEquals(60 * 60_000L, config.search().refillMs());
         assertEquals(3072, config.scenario().borderSize());
         ApocalypseConfig.Archetype walker = config.archetype(ApocalypseConfig.WALKER);
         assertFalse(walker.guaranteed().isEmpty());

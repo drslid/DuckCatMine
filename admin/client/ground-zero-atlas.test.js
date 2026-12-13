@@ -1,0 +1,46 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  viewport,
+  contains,
+  project,
+  unproject,
+  labels,
+} from './src/ground-zero-atlas.ts';
+
+const map = { minX: -320, minZ: -320, size: 640 };
+test('edges of the rendered terrain stay inside the world even after panning', () => {
+  assert.deepEqual(viewport(map, 1, { x: 4000, z: -900 }), map);
+  const view = viewport(map, 4, { x: 319, z: -320 });
+  assert.deepEqual(view, { minX: 160, minZ: -320, size: 160 });
+  assert.deepEqual(unproject(view, 500, -2, 500), { x: 319, z: -320 });
+  assert.equal(contains(map, { x: 320, z: 0 }), false);
+  assert.equal(contains(map, { x: -320, z: -320 }), true);
+});
+
+test('markers point at the same blocks as mouse clicks at every scale', () => {
+  for (const zoom of [1, 2, 4, 8]) {
+    const view = viewport(map, zoom, { x: 50.2, z: -15.75 });
+    for (const point of [
+      { x: 50, z: -16 },
+      { x: 34, z: -36 },
+    ]) {
+      const px = project(view, point, 375);
+      assert.deepEqual(unproject(view, px.x, px.y, 375), point);
+    }
+  }
+});
+
+test('players in one block have distinct labels, also at the edge on mobile', () => {
+  const names = ['Alex', 'Sam', 'Mia'];
+  for (const pos of [1, 150, 299]) {
+    const layout = labels(
+      names.map((name) => ({ name, x: pos, y: pos })),
+      300,
+    );
+    for (const a of layout) {
+      assert.ok(a.x >= 0 && a.x + a.w <= 300 && a.y >= 0 && a.y + 26 <= 300);
+      assert.ok(layout.every((b) => b === a || Math.abs(b.y - a.y) >= 29));
+    }
+  }
+});

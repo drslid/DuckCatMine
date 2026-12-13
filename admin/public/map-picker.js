@@ -120,9 +120,14 @@
       const label = `${escapeLabel(String(n.name || 'Survivant').slice(0, 24))}${n.owner ? '' : ' · appelle à l’aide'}`;
       put('dc-npc-' + n.id, n.x + .5, n.y + 2.2, n.z + .5, `<span class="dc-npc ${n.state === 'infected' ? 'sick' : ''}"><i></i><b>${label}</b></span>`, label);
     }
-    for (const s of (Array.isArray(data.sites) ? data.sites.slice(0, 16) : [])) {
+    for (const s of (Array.isArray(data.sites) ? data.sites.slice(0, 64) : [])) {
       if (!s || typeof s.id !== 'string' || !/^[a-z0-9-]{1,32}$/.test(s.id) || ![s.x,s.z].every(finite)) continue;
       put('dc-site-' + s.id, s.x + .5, 90, s.z + .5, `<span class="dc-site"><i></i><b>${escapeLabel(String(s.label || s.id).slice(0, 40))}</b></span>`, String(s.label || s.id));
+    }
+    for (const [index, bag] of (Array.isArray(data.bags) ? data.bags.slice(0, 64) : []).entries()) {
+      if (!bag || ![bag.x, bag.z, bag.secondsLeft].every(finite)) continue;
+      const label = 'Sac de ' + escapeLabel(String(bag.owner || 'survivant').slice(0, 24));
+      put('dc-bag-' + index, bag.x + .5, 70, bag.z + .5, `<span class="dc-npc"><i></i><b>${label} · ${clockText(bag.secondsLeft)}</b></span>`, label);
     }
     for (const [id, marker] of overlayMarkers) if (!active.has(id)) { overlayLayer.remove(marker); overlayMarkers.delete(id); }
     overlayLayer.visible = overlayMarkers.size > 0 && window.bluemap.mapViewer.map?.data?.id === scenarioMap;

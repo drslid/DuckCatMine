@@ -1,127 +1,275 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { asset } from './api';
+  import { asset, fold } from './api';
+  import GroundZeroField from './GroundZeroField.svelte';
+  import {
+    differences,
+    type Preset,
+    type Setting,
+    type Values,
+  } from './ground-zero-settings';
   let { status, busy, act, ask }: any = $props();
-  let draft = $state<Record<string, any>>({}),
-    dirty = $state<Record<string, boolean>>({});
-  let threat = $state<number | undefined>();
   const weapons=[
     {id:'pistol',name:'Pistolet',note:'Précis, maniable, un tir au clic droit. Une balle par tir, F pour recharger.',shots:120},
     {id:'shotgun',name:'Fusil à pompe',note:'Une gerbe de huit plombs pour le combat rapproché, une balle par tir.',shots:96},
     {id:'smg',name:'Mitraillette',note:'Maintiens le clic droit pour tirer en rafale. Mêmes balles que le pistolet.',shots:360},
     {id:'rocket_launcher',name:'Lance-roquettes',note:'La frappe la plus puissante : explosion sur 6 blocs, sans détruire les constructions. Trouvé chargé de 5 à 20 roquettes, F pour recharger.',shots:60},
   ];
-  let groups = $derived([
-    ...new Set((status.settingsCatalog || []).filter((s:any)=>s.group!=='Bestiaire').map((s: any) => s.group)),
-  ] as string[]);
-  $effect(() => {
-    for (const [key, value] of Object.entries(status.settings || {}))
-      if (!dirty[key]) draft[key] = value;
-  });
-  async function save(key: string) {
-    if (await act('set', { key, value: draft[key] })) dirty[key] = false;
+  const disabled = $derived(!!busy || status.stale);
+  const fields = $derived(
+    (status.settingsCatalog || []).filter(
+      (s: Setting) => s.group !== 'Bestiaire',
+    ) as Setting[],
+  );
+  const groups = $derived([...new Set(fields.map((s) => s.group))]);
+  const presets = $derived(
+    Object.entries(status.presets || {}) as [string, Preset][],
+  );
+  let profile = $state('');
+  const matching = $derived(
+    presets.find(
+      ([, p]) => differences(p, status.settings || {}, fields).length === 0,
+    ),
+  );
+  const selected = $derived(
+    presets.find(([id]) => id === profile) ||
+      matching ||
+      presets.find(([id]) => id === 'normal') ||
+      presets[0],
+  );
+  const changes = $derived(
+    selected ? differences(selected[1], status.settings || {}, fields) : [],
+  );
+
+  let query = $state('');
+  let group = $state('');
+  let draft = $state<Values>({});
+  let draftsOnly = $state(false);
+  const pending = $derived(Object.keys(draft));
+  const active = $derived(groups.includes(group) ? group : groups[0]);
+  const search = $derived(fold(query.trim()));
+  const visible = $derived(
+    fields.filter((s) =>
+      draftsOnly && pending.length
+        ? Object.hasOwn(draft, s.key)
+        : search
+          ? fold([s.label, s.group, s.key].join(' ')).includes(search)
+          : s.group === active,
+    ),
+  );
+  const pendingPreset = $derived(
+    selected && pending.some((key) => Object.hasOwn(selected[1].values, key)),
+  );
+  const liveThreat = $derived(
+    Number(Number(status.threat?.level || 1).toFixed(1)),
+  );
+  let level = $state<number | undefined | null>(null);
+  const threat = $derived(level === null ? liveThreat : level);
+  const hasLevel = $derived(level !== null && threat !== liveThreat);
+  const validLevel = $derived(
+    threat >= 1 && threat <= 50 && Number.isInteger(threat * 10),
+  );
+  async function setThreat() {
+    if (!disabled && hasLevel && validLevel && (await act('threat', threat)))
+      level = null;
   }
+  function selectGroup(name: string) {
+    group = name;
+    query = '';
+    draftsOnly = false;
+  }
+  $effect(() => {
+    for (const key of pending)
+      if (draft[key] === status.settings?.[key]) delete draft[key];
+    if (!pending.length) draftsOnly = false;
+    if (level === liveThreat) level = null;
+  });
 </script>
 
 <div class="rules-layout">
-  <article class="card">
+  <article class="card difficulty">
     <div class="card-heading">
-      <h2>Le rythme de votre partie</h2>
-      <span class="pill">En direct</span>
+      <h2>Difficulté</h2>
+      <span class="active-profile"
+        >En jeu · {matching ? matching[1].label : 'Personnalisée'}</span
+      >
     </div>
-    <p class="muted">
-      Choisis une ambiance, puis ajuste seulement ce qui vous intéresse.
-    </p>
-    <div class="presets">
-      {#each Object.entries(status.presets || {}) as [id, preset]}
+    {#if selected}
+      <p class="muted">
+        Choisis un profil pour comparer ses réglages avec la partie en cours.
+      </p>
+      <div class="presets">
+        {#each presets as [id, p] (id)}
+          <button
+            type="button"
+            class="preset"
+            aria-pressed={selected[0] === id}
+            onclick={() => (profile = id)}
+          >
+            <Icon
+              name={id === 'relaxed'
+                ? 'sun'
+                : id === 'nightmare'
+                  ? 'skull'
+                  : 'shield'}
+              size={19}
+            />
+            {p.label}
+          </button>
+        {/each}
+      </div>
+      {#if changes.length}
+        <div class="comparison">
+          <div class="line heading">
+            <span
+              >{changes.length} modification{changes.length > 1
+                ? 's'
+                : ''}</span
+            >
+            <span>En jeu</span>
+            <span>{selected[1].label}</span>
+          </div>
+          <!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable comparisons must be keyboard accessible.) -->
+          <div
+            class="diff"
+            role="region"
+            aria-label="Modifications du profil"
+            tabindex="0"
+          >
+            {#each changes as change (change.key)}
+              <div class="line">
+                <span>{change.label}</span>
+                <span>{change.current}</span>
+                <strong>{change.next}</strong>
+              </div>
+            {/each}
+          </div>
+        </div>
+        {#if pendingPreset}<p class="warning">
+            Certains brouillons concernent ce profil. Ils resteront à vérifier
+            après son application.
+          </p>{/if}
         <button
-          class="preset"
-          disabled={!!busy || status.stale}
+          class="primary"
+          {disabled}
           onclick={() =>
             ask({
               action: 'preset',
-              value: id,
-              title: `Difficulté ${(preset as any).label}`,
+              value: selected[0],
+              title: 'Appliquer le profil ' + selected[1].label + ' ?',
               description:
-                'Les réglages de ce préréglage sont appliqués immédiatement. Les autres options restent à leur valeur actuelle.',
+                (changes.length === 1
+                  ? 'Le réglage affiché sera modifié'
+                  : 'Les ' +
+                    changes.length +
+                    ' réglages affichés seront modifiés') +
+                ' immédiatement. Les autres paramètres restent inchangés.',
             })}
         >
-          <Icon
-            name={id === 'relaxed'
-              ? 'sun'
-              : id === 'nightmare'
-                ? 'skull'
-                : 'shield'}
-            size={24}
-          />
-          <strong>{(preset as any).label}</strong><small
-            >{id === 'relaxed'
-              ? 'Explorer et construire'
-              : id === 'nightmare'
-                ? 'La ville ne pardonne pas'
-                : 'Survivre ensemble'}</small
-          >
+          <Icon name="check" size={16} />Appliquer le profil {selected[1].label}
         </button>
-      {/each}
-    </div>
-    <p class="notice">
-      Les morsures et les sacs déjà en cours gardent leur échéance. Les
-      nouvelles durées concernent les prochains événements.
-    </p>
+      {:else}
+        <p class="matched">
+          <Icon name="check" size={18} />Les réglages correspondent déjà à ce
+          profil.
+        </p>
+      {/if}
+      <p class="footnote">
+        Les morsures et sacs en cours conservent leur échéance.
+      </p>
+    {:else}
+      <p class="muted">Aucun profil publié par le serveur.</p>
+    {/if}
   </article>
-
-  <article class="card">
+  <article class="card pressure">
     <div class="card-heading">
       <h2>Menace</h2>
-      <span class="pill"
-        >{Number(status.threat?.level || 1).toFixed(1)} / 50</span
+      <span class="threat-value"
+        >{liveThreat.toLocaleString('fr', { minimumFractionDigits: 1 })}
+        <small>/ 50</small></span
       >
     </div>
-    <p class="muted">Une valeur élevée augmente la pression des infectés.</p>
+    <p class="muted">
+      Augmente le niveau pour intensifier la pression des infectés.
+    </p>
     <form
-      class="inline"
       onsubmit={(e) => {
         e.preventDefault();
-        act('threat', threat);
+        setThreat();
       }}
     >
-      <label
-        >Niveau<input
+      <div class="level-controls">
+        <input
+          type="range"
+          min="1"
+          max="50"
+          step="0.1"
+          aria-label="Ajuster la menace"
+          {disabled}
+          value={threat ?? liveThreat}
+          oninput={(e) => (level = e.currentTarget.valueAsNumber)}
+        />
+        <input
           type="number"
           min="1"
           max="50"
           step="0.1"
-          placeholder="1 à 50"
-          bind:value={threat}
+          aria-label="Niveau de menace"
           required
-        /></label
-      >
-      <button class="secondary" disabled={!!busy || status.stale}
-        ><Icon name="check" />Appliquer</button
-      >
+          value={threat}
+          inputmode="decimal"
+          {disabled}
+          oninput={(e) =>
+            (level =
+              e.currentTarget.value === ''
+                ? undefined
+                : e.currentTarget.valueAsNumber)}
+        />
+      </div>
+      <div class="level-actions">
+        {#if hasLevel}
+          <span class="warning"
+            >{validLevel ? 'Non enregistré' : 'De 1 à 50 par pas de 0,1'}</span
+          >
+          <button
+            type="button"
+            class="icon-button"
+            disabled={!!busy}
+            onclick={() => (level = null)}
+            aria-label="Annuler le nouveau niveau"
+            ><Icon name="close" size={18} /></button
+          >
+        {/if}
+        <button
+          class="secondary"
+          disabled={disabled || !hasLevel || !validLevel}>Appliquer</button
+        >
+      </div>
     </form>
     {#each [{ key: 'pvp', label: 'Combat entre joueurs', icon: 'users', note: 'Toujours interdit au refuge et entre coéquipiers.' }, { key: 'destruction', label: 'Destruction par les infectés', icon: 'build', note: 'Les infectés peuvent enfoncer portes, vitres et murs construits.' }] as rule}
       <div class="rule">
         <div>
-          <strong><Icon name={rule.icon} size={16} />{rule.label}</strong><small
-            class="muted">{rule.note}</small
-          >
+          <strong><Icon name={rule.icon} size={16} />{rule.label}</strong>
+          <small class="muted">{rule.note}</small>
         </div>
         <button
           class="toggle"
-          class:on={status.rules?.[rule.key]}
           role="switch"
           aria-checked={!!status.rules?.[rule.key]}
           aria-label={rule.label}
-          disabled={!!busy || status.stale}
+          {disabled}
           onclick={() =>
             ask({
               action: rule.key,
               value: !status.rules?.[rule.key],
               title: rule.label,
-              description: `${status.rules?.[rule.key] ? 'Désactiver' : 'Activer'} cette règle immédiatement ? Les survivants seront informés.`,
-            })}><i></i></button
+              description:
+                (status.rules?.[rule.key] ? 'Désactiver' : 'Activer') +
+                ' cette règle immédiatement ? Les survivants seront informés.',
+            })}
         >
+          <i></i>
+        </button>
       </div>
     {/each}
   </article>
@@ -134,81 +282,78 @@
   {/if}
   <article class="card detailed">
     <div class="card-heading">
-      <h2>Réglages à la carte</h2>
-      <span class="muted small">Enregistrés pour les prochaines sessions</span>
-    </div>
-    {#if !groups.length}<p class="notice">
-        Le plugin doit publier son catalogue de réglages pour les afficher ici.
-      </p>{/if}
-    {#each groups as group, index}
-      <details class="setting-group" open={index === 0}>
-        <summary
-          ><Icon
-            name={group === 'Infection'
-              ? 'heart'
-              : group === 'Monde'
-                ? 'map'
-                : group === 'Faune'
-                  ? 'paw'
-                  : 'skull'}
-            size={18}
-          />{group}
-          <span class="muted"
-            >{status.settingsCatalog.filter((s: any) => s.group === group)
-              .length}</span
-          ></summary
-        >
-        <div class="setting-list">
-          {#each status.settingsCatalog.filter((s: any) => s.group === group) as setting (setting.key)}
-            <form
-              class="setting-row"
-              onsubmit={(e) => {
-                e.preventDefault();
-                save(setting.key);
-              }}
-            >
-              <label for={`gz-${setting.key}`}
-                ><strong>{setting.label}</strong><small class="muted"
-                  >{setting.kind === 'boolean'
-                    ? 'Activer ou désactiver'
-                    : `${setting.min} à ${setting.max}`}</small
-                ></label
-              >
-              {#if setting.kind === 'boolean'}
-                <select
-                  id={`gz-${setting.key}`}
-                  bind:value={draft[setting.key]}
-                  onchange={() => (dirty[setting.key] = true)}
-                  disabled={!!busy || status.stale}
-                >
-                  <option value={true}>Activé</option><option value={false}
-                    >Désactivé</option
-                  >
-                </select>
-              {:else}
-                <input
-                  id={`gz-${setting.key}`}
-                  type="number"
-                  min={setting.min}
-                  max={setting.max}
-                  step={setting.kind === 'integer' ? 1 : 'any'}
-                  bind:value={draft[setting.key]}
-                  oninput={() => (dirty[setting.key] = true)}
-                  required
-                  disabled={!!busy || status.stale}
-                />
-              {/if}
-              <button
-                class="secondary"
-                disabled={!!busy || status.stale || !dirty[setting.key]}
-                aria-label={`Enregistrer : ${setting.label}`}
-                ><Icon name="check" size={16} /><span>Enregistrer</span></button
-              >
-            </form>
-          {/each}
+      <h2>Réglages de la partie</h2>
+      {#if fields.length}
+        <div class="filter">
+          <Icon name="search" size={18} />
+          <input
+            type="search"
+            placeholder="Rechercher un réglage"
+            aria-label="Rechercher un réglage"
+            bind:value={query}
+            oninput={() => (draftsOnly = false)}
+          />
         </div>
-      </details>
-    {/each}
+      {/if}
+    </div>
+    {#if fields.length}
+      <nav class="categories" aria-label="Groupes de réglages">
+        {#each groups as name}
+          {@const count = fields.filter(
+            (f) => f.group === name && Object.hasOwn(draft, f.key),
+          ).length}
+          <button
+            aria-pressed={!search && !draftsOnly && name === active}
+            onclick={() => selectGroup(name)}
+          >
+            {name}
+            {#if count}<span aria-label={count + ' non enregistrés'}
+                >{count}</span
+              >{/if}
+          </button>
+        {/each}
+      </nav>
+      {#if pending.length}
+        <div class="unsaved">
+          <span role="status"
+            >{pending.length} réglage{pending.length > 1
+              ? 's non enregistrés'
+              : ' non enregistré'}</span
+          >
+          <button
+            aria-pressed={draftsOnly}
+            onclick={() => {
+              draftsOnly = !draftsOnly;
+              query = '';
+            }}>{draftsOnly ? 'Retour au groupe' : 'Voir les brouillons'}</button
+          >
+          <button disabled={!!busy} onclick={() => (draft = {})}
+            >Tout annuler</button
+          >
+        </div>
+      {/if}
+      {#if search}<p class="muted" role="status">
+          {visible.length} résultat{visible.length > 1 ? 's' : ''} dans tous les groupes
+        </p>{/if}
+      {#if !visible.length}
+        <button class="secondary" onclick={() => selectGroup(active)}
+          >Effacer la recherche</button
+        >
+      {/if}
+      {#each visible as field (field.key)}
+        <GroundZeroField
+          {field}
+          current={status.settings?.[field.key]}
+          bind:draft
+          {disabled}
+          {act}
+        />
+      {/each}
+    {:else}
+      <p class="muted">
+        Le serveur n’a pas encore envoyé le catalogue de réglages.
+      </p>
+    {/if}
   </article>
 </div>
 
@@ -224,184 +369,274 @@
   .bestiary-grid p { font-size:11px;line-height:1.5;color:var(--muted);margin:5px 0 0; }
   .rules-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 14px;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
   }
   .detailed {
     grid-column: 1/-1;
   }
+  .card.difficulty {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .difficulty .primary {
+    align-self: flex-start;
+  }
+  .difficulty .footnote {
+    margin-top: auto;
+    padding-top: 12px;
+  }
+  .card-heading {
+    margin-bottom: 9px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .active-profile {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 13px;
+  }
+  p {
+    font-size: 13px;
+    line-height: 1.55;
+  }
   .presets {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
+    gap: 6px;
     margin: 16px 0;
   }
   .preset {
-    display: grid;
-    justify-items: start;
-    text-align: left;
-    gap: 6px;
-    padding: 14px;
-    background: var(--surface2);
-  }
-  .preset strong {
+    background: var(--input);
+    color: var(--soft);
+    border: 1px solid var(--border);
+    padding: 12px 4px;
     font-size: 13px;
+    font-weight: 600;
   }
-  .preset small {
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 1.4;
-  }
-  .preset :global(svg) {
+  .preset[aria-pressed='true'] {
     color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    border-color: var(--accent);
   }
-  .notice {
-    padding: 11px 13px;
-    border-radius: 10px;
-    background: var(--surface2);
+  .difficulty,
+  .pressure {
+    container-type: inline-size;
+  }
+  .comparison {
+    margin: 0 0 16px;
+  }
+  .diff {
+    max-height: 210px;
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 56px 83px;
+    gap: 8px;
+    align-items: center;
+    padding: 9px 5px 9px 0;
+    border-top: 1px solid var(--border);
     font-size: 12px;
-    line-height: 1.6;
     color: var(--soft);
   }
-  .small {
-    font-size: 11px;
+  .line > :not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .line strong {
+    color: var(--accent);
+  }
+  .heading {
+    font-weight: 600;
+    color: var(--muted);
+    border: 0;
+  }
+  .footnote {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 12px 0 0;
+  }
+  .matched {
+    padding: 10px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--accent);
+  }
+  .primary {
+    font-size: 13px;
+  }
+  .threat-value {
+    font-size: 20px;
+    font-weight: 650;
+    color: var(--amber, #ffbe70);
+    font-variant-numeric: tabular-nums;
+  }
+  .threat-value small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  form {
+    gap: 8px;
+    margin-bottom: 15px;
+  }
+  .level-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 90px;
+    gap: 16px;
+    align-items: center;
+  }
+  .level-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  input[type='range'] {
+    accent-color: var(--amber, #ffbe70);
+    padding: 0;
+    cursor: pointer;
+  }
+  input[type='number'] {
+    text-align: center;
+    font-size: 16px;
+  }
+  .warning,
+  .unsaved {
+    color: var(--amber, #ffbe70);
+    font-size: 12px;
   }
   .rule {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    gap: 14px;
-    padding: 15px 0;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 0;
     border-top: 1px solid var(--border);
+  }
+  .rule:last-child {
+    padding-bottom: 0;
   }
   .rule strong {
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 12px;
+    font-size: 13px;
   }
   .rule small {
     display: block;
-    font-size: 11px;
-    margin-top: 5px;
+    font-size: 12px;
+    margin-top: 4px;
   }
   .toggle {
-    flex-shrink: 0;
-    width: 44px;
-    height: 26px;
-    min-height: 0;
-    border-radius: 20px;
-    padding: 3px;
-    display: flex;
-    background: var(--surface3);
+    flex: none;
+    padding: 0;
+    width: 45px;
+    min-height: 42px;
   }
   .toggle i {
+    display: flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 15px;
+    width: 43px;
+    height: 24px;
+    background: var(--surface3);
+  }
+  .toggle i::before {
+    content: '';
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    background: var(--muted);
+    background: var(--soft);
   }
-  .toggle.on {
-    background: #4d6a3b;
-  }
-  .toggle.on i {
-    transform: translateX(18px);
+  .toggle[aria-checked='true'] i {
     background: var(--accent);
   }
-  .inline {
-    align-items: end;
-    margin: 14px 0;
+  .toggle[aria-checked='true'] i::before {
+    margin-left: auto;
+    background: #0e2029;
   }
-  .inline label {
-    min-width: 0;
-    flex: 1;
+  .categories,
+  .unsaved {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
   }
-  .inline input {
-    width: 100%;
+  .categories button,
+  .unsaved button {
+    font-size: 13px;
+    padding: 8px 11px;
+    color: var(--soft);
   }
-  .setting-group {
+  .categories button[aria-pressed='true'] {
+    background: var(--surface2);
+    color: var(--accent);
+    border-color: var(--border);
+    font-weight: 600;
+  }
+  .categories span {
+    color: var(--amber, #ffbe70);
+  }
+  .unsaved span {
+    margin-right: auto;
+  }
+  .unsaved {
     border-top: 1px solid var(--border);
   }
-  .setting-group summary {
-    cursor: pointer;
+  .filter {
     display: flex;
     align-items: center;
-    gap: 9px;
-    padding: 16px 0;
-    font-size: 13px;
-    font-weight: 650;
-  }
-  .setting-group summary span {
-    margin-left: auto;
-  }
-  .setting-list {
-    display: grid;
-    gap: 8px;
-    padding-bottom: 12px;
-  }
-  .setting-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 140px 128px;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    border-radius: 10px;
-    background: var(--surface2);
-  }
-  .setting-row label {
-    margin: 0;
-  }
-  .setting-row strong {
-    font-weight: 550;
-    font-size: 12px;
-  }
-  .setting-row small {
-    font-size: 10px;
-    margin-top: 3px;
-  }
-  .setting-row input,
-  .setting-row select {
-    width: 100%;
+    position: relative;
     min-width: 0;
   }
-  .setting-row button {
-    justify-content: center;
+  .filter :global(svg) {
+    position: absolute;
+    left: 12px;
+    color: var(--muted);
+    pointer-events: none;
   }
-  @media (max-width: 900px) {
+  .filter input {
+    padding-left: 38px;
+  }
+  @media (max-width: 940px) {
     .rules-layout {
       grid-template-columns: minmax(0, 1fr);
     }
-    .detailed {
-      grid-column: auto;
+  }
+  @media (max-width: 600px) {
+    .rules-layout {
+      gap: 12px;
+    }
+    .card {
+      padding: 16px;
+    }
+    .filter {
+      width: 100%;
+    }
+    .categories button {
+      font-size: 12px;
+      padding: 7px;
+    }
+    .categories {
+      gap: 1px;
     }
   }
-  @media (max-width: 550px) {
-    .presets {
-      gap: 6px;
-    }
+  @container (max-width:400px) {
     .preset {
-      padding: 10px;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
     }
-    .preset small {
-      font-size: 10px;
-    }
-    .setting-row {
-      grid-template-columns: minmax(0, 1fr) 44px;
-      gap: 8px;
-    }
-    .setting-row label {
-      grid-column: 1/-1;
-    }
-    .setting-row button span {
-      display: none;
-    }
-    .setting-row input,
-    .setting-row select,
-    .inline input {
-      font-size: 16px;
-    }
-    .card-heading {
-      flex-wrap: wrap;
+    .line {
+      font-size: 11px;
+      grid-template-columns: minmax(0, 1fr) 46px 68px;
+      gap: 5px;
     }
   }
 </style>

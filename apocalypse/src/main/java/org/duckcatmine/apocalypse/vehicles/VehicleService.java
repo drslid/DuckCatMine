@@ -14,6 +14,7 @@ import java.util.UUID;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -104,6 +105,7 @@ public final class VehicleService implements Listener {
     /** Server stop: everyone gets out beside the car, cars are parked (solid) and saved in their chunks. */
     public void stop() {
         if (task != null) task.cancel();
+        holds.forEach(this::saveHold);
         for (Vehicle vehicle : List.copyOf(vehicles.values())) {
             for (int seat = 0; seat < Vehicle.SEATS; seat++) {
                 Player rider = vehicle.riders[seat] == null ? null : Bukkit.getPlayer(vehicle.riders[seat]);
@@ -122,6 +124,38 @@ public final class VehicleService implements Listener {
             park(vehicle);
         }
         active.clear();
+    }
+
+    /** What a pump needs to know about a car: where it is, how fast, litres in the tank and the tank's size. */
+    public record Ride(UUID id, double speed, double fuel, double capacity, Location at) {
+    }
+
+    /** The car this player drives, or {@code null}. */
+    public Ride drivenBy(Player player) {
+        UUID carId = riderToCar.get(player.getUniqueId());
+        Vehicle vehicle = carId == null ? null : vehicles.get(carId);
+        return vehicle == null || !player.getUniqueId().equals(vehicle.riders[0]) ? null : ride(vehicle);
+    }
+
+    public Ride ride(UUID id) {
+        Vehicle vehicle = vehicles.get(id);
+        return vehicle == null ? null : ride(vehicle);
+    }
+
+    private Ride ride(Vehicle vehicle) {
+        double capacity = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor();
+        return new Ride(vehicle.id, vehicle.speed, vehicle.fuel, capacity, new Location(vehicle.world, vehicle.x, vehicle.y, vehicle.z));
+    }
+
+    /** Pours litres into a tank, never past its capacity; returns what it took. */
+    public double addFuel(UUID id, double litres) {
+        Vehicle vehicle = vehicles.get(id);
+        if (vehicle == null || vehicle.model == VehicleModel.WRECK) return 0;
+        double room = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor() - vehicle.fuel;
+        double poured = Math.max(0, Math.min(litres, room));
+        vehicle.fuel += poured;
+        save(vehicle);
+        return poured;
     }
 
     public int loaded() {
@@ -655,7 +689,107 @@ public final class VehicleService implements Listener {
             salvage(player, vehicle);
             return;
         }
+        if (player.isSneaking() && hand.isEmpty()) {
+            openHold(player, vehicle);
+            return;
+        }
         enter(player, vehicle);
+    }
+
+    // ------------------------------------------------------------------ hold (boot)
+
+    private static final class Hold implements org.bukkit.inventory.InventoryHolder {
+        final UUID car;
+        Inventory inventory;
+
+        Hold(UUID car) {
+            this.car = car;
+        }
+
+        @Override
+        public Inventory getInventory() {
+            return inventory;
+        }
+    }
+
+    private final Map<UUID, Inventory> holds = new HashMap<>();
+
+    private org.bukkit.NamespacedKey holdKey() {
+        return new org.bukkit.NamespacedKey(plugin, "vehicle_hold");
+    }
+
+    /** The shared inventory of a car's hold, read from its saved bytes the first time. */
+    private Inventory loadHold(Vehicle vehicle) {
+        Inventory inventory = holds.get(vehicle.id);
+        if (inventory != null) return inventory;
+        int slots = vehicle.model.holdSlots();
+        Hold holder = new Hold(vehicle.id);
+        inventory = Bukkit.createInventory(holder, slots, Component.text("Soute · " + vehicle.model.label(), NamedTextColor.GOLD));
+        holder.inventory = inventory;
+        Entity body = vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
+        byte[] raw = body == null ? null : body.getPersistentDataContainer().get(holdKey(), PersistentDataType.BYTE_ARRAY);
+        if (raw != null) {
+            try {
+                ItemStack[] saved = ItemStack.deserializeItemsFromBytes(raw);
+                for (int slot = 0; slot < Math.min(saved.length, slots); slot++) inventory.setItem(slot, saved[slot]);
+            } catch (RuntimeException e) {
+                plugin.getLogger().log(Level.WARNING, "Soute illisible pour la voiture " + vehicle.id, e);
+            }
+        }
+        holds.put(vehicle.id, inventory);
+        return inventory;
+    }
+
+    private void saveHold(UUID car, Inventory inventory) {
+        Vehicle vehicle = vehicles.get(car);
+        Entity body = vehicle == null || vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
+        if (body != null) body.getPersistentDataContainer().set(holdKey(), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(inventory.getContents()));
+    }
+
+    private void openHold(Player player, Vehicle vehicle) {
+        if (vehicle.model.holdSlots() <= 0) {
+            Text.info(player, "Ce véhicule n'a pas de soute.");
+            return;
+        }
+        if (vehicle.occupied() || Math.abs(vehicle.speed) > 0.05) {
+            Text.warn(player, "Impossible : le véhicule est en service.");
+            return;
+        }
+        player.openInventory(loadHold(vehicle));
+        vehicle.world.playSound(player.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.8f, 1.1f);
+    }
+
+    @EventHandler
+    public void onHoldClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
+        if (!(event.getInventory().getHolder(false) instanceof Hold hold)) return;
+        saveHold(hold.car, event.getInventory());
+        if (event.getInventory().getViewers().size() <= 1) holds.remove(hold.car);
+    }
+
+    /** Self-test: each model keeps its stacks through a save, a restart of the cache and a reload. */
+    public String holdTest(Location base) {
+        World world = base.getWorld();
+        StringBuilder summary = new StringBuilder();
+        for (VehicleModel model : new VehicleModel[] {VehicleModel.SEDAN, VehicleModel.JEEP, VehicleModel.VAN}) {
+            Vehicle vehicle = spawn(world, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, model, Material.RED_CONCRETE, 5, 100);
+            try {
+                Inventory first = loadHold(vehicle);
+                if (first.getSize() != model.holdSlots()) throw new IllegalStateException(model.label() + " : " + first.getSize() + " places");
+                first.setItem(0, ItemStack.of(Material.DIAMOND, 7));
+                first.setItem(first.getSize() - 1, plugin.items().create("scrap", 3));
+                saveHold(vehicle.id, first);
+                holds.remove(vehicle.id);
+                Inventory again = loadHold(vehicle);
+                if (again == first || again.getItem(0) == null || again.getItem(0).getAmount() != 7 || again.getItem(0).getType() != Material.DIAMOND
+                        || !plugin.items().is(again.getItem(again.getSize() - 1), "scrap") || again.getItem(again.getSize() - 1).getAmount() != 3)
+                    throw new IllegalStateException(model.label() + " : soute non conservée");
+                summary.append(model.label()).append(' ').append(model.holdSlots()).append(" places, ");
+            } finally {
+                holds.remove(vehicle.id);
+                remove(vehicle);
+            }
+        }
+        return summary + "contenu conservé après rechargement";
     }
 
     private void enter(Player player, Vehicle vehicle) {
@@ -1105,6 +1239,35 @@ public final class VehicleService implements Listener {
     }
 
     /** Runs into what stands in front: infected and animals are hurt and thrown aside; protected survivors stop the car. */
+    /** A dog in the way is moved to a free block beside the car, whoever drives and in either direction; its health is untouched. */
+    private void nudgeDog(Vehicle vehicle, org.bukkit.entity.Wolf dog, double fx, double fz) {
+        Location here = dog.getLocation();
+        double side = Math.signum((here.getX() - vehicle.x) * -fz + (here.getZ() - vehicle.z) * fx);
+        if (side == 0) side = 1;
+        double reach = vehicle.model.halfWidth() + 1.5;
+        for (double[] attempt : new double[][] {{side, reach}, {-side, reach}, {side, reach + 1.3}, {-side, reach + 1.3}, {side, reach + 2.6}, {-side, reach + 2.6}}) {
+            double x = vehicle.x - fz * attempt[0] * attempt[1], z = vehicle.z + fx * attempt[0] * attempt[1];
+            Location spot = landing(vehicle.world, x, here.getY(), z);
+            if (spot == null) continue;
+            spot.setYaw(here.getYaw());
+            dog.teleport(spot);
+            dog.setVelocity(new Vector(0, 0, 0));
+            return;
+        }
+    }
+
+    private static Location landing(World world, double x, double y, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+        if (!world.isChunkLoaded(bx >> 4, bz >> 4)) return null;
+        for (int dy : new int[] {0, 1, -1}) {
+            int by = (int) Math.floor(y) + dy;
+            Block feet = world.getBlockAt(bx, by, bz);
+            if (feet.isPassable() && !feet.isLiquid() && world.getBlockAt(bx, by + 1, bz).isPassable()
+                    && world.getBlockAt(bx, by - 1, bz).getType().isSolid()) return new Location(world, bx + 0.5, by, bz + 0.5);
+        }
+        return null;
+    }
+
     private void hit(Vehicle vehicle, Player driver, double fx, double fz) {
         double sign = Math.signum(vehicle.speed), ahead = vehicle.model.halfLength() + 0.4, reach = vehicle.model.halfWidth() + 0.45;
         // Only what stands in the path: a friend beside the doors must not pin the car in place.
@@ -1113,6 +1276,14 @@ public final class VehicleService implements Listener {
         for (Entity entity : vehicle.world.getNearbyEntities(front, reach, 0.9, reach)) {
             if (!(entity instanceof LivingEntity living) || living.isDead() || entity instanceof ArmorStand
                     || riderToCar.containsKey(entity.getUniqueId())) continue;
+            if (entity instanceof org.bukkit.entity.Wolf dog && plugin.dogs().isDog(dog)) {
+                Long pushed = vehicle.hits.get(dog.getUniqueId());
+                if (pushed == null || now - pushed > 400) {
+                    vehicle.hits.put(dog.getUniqueId(), now);
+                    nudgeDog(vehicle, dog, fx, fz);
+                }
+                continue;
+            }
             if (living instanceof Player target && (target.getGameMode() == GameMode.SPECTATOR || target.getGameMode() == GameMode.CREATIVE)) continue;
             double impact = Math.abs(vehicle.speed);
             if (living instanceof Player target && (driver == null || !plugin.teams().canHarm(driver, target))) {

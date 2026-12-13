@@ -6,6 +6,42 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
+[Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
+
+## Carnet de survie et appels radio
+
+Ouvre **`/apoc carnet`** ou clique sur **Carnet de survie** à l’arrivée. Le carnet propose une priorité selon ton état et tes réserves. Il affiche la direction du refuge et, dans la ville générée, les pharmacies, supermarchés et stations-service les plus proches. Tu y retrouves aussi le dernier signal du survivant à secourir le plus proche et le largage le plus proche. **Le jeu continue pendant la lecture.** Utilise **Actualiser** après un déplacement ou pour revoir les délais. Échap ferme le carnet.
+
+Les appels en préparation s’annulent si le joueur quitte Ground Zero ou change de vie. Un appel de secours sans réponse libère sa place après 20 minutes, même loin des joueurs. Le plafond de trois largages simultanés vaut aussi pour les administrateurs. Si le terrain est occupé à l’atterrissage, la radio signale l’annulation. Le retrait d’une caisse expirée vérifie son identifiant pour préserver un coffre de remplacement.
+
+Pour retrouver une cache, garde la carte en main. Une croix de particules apparaît à proximité du coffre sans modifier le sol. La cache peut se décaler sur un terrain libre et la carte suit sa position. Un autre coffre à proximité ou à un étage différent laisse la carte intacte.
+
+Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan court avec les éventuels échecs. Les journaux Paper conservent le détail. Les contrôles de fouille et de réassort se font dans des tonneaux temporaires pour préserver le contenu des coffres de la ville. L’autotest complet manipule des blocs et des entités, il reste destiné à un monde de test.
+
+## Cuisinier, soutes et éclairage — alpha.24
+
+- **Cuisinier** : nouveau métier de survivant à secourir (comme l'ingénieur ou le scientifique). Une fois recruté, dépose dans son sac **2 pains et 2 pommes de terre cuites** ; son menu propose la recette « Ration » (4 rations en 45 s), à récupérer une seule fois dans son sac. Son infecté garde l'allure d'un fermier.
+- **Soutes persistantes** : accroupi, clic droit **à mains nues** sur un véhicule à l'arrêt pour ouvrir sa soute (voiture 9 places, 4x4 18 places, camionnette 27 places ; pas de soute pour la moto). Le contenu est enregistré avec le véhicule et survit aux redémarrages. Le camion de fret n'existe pas encore.
+- **Cris d'ambiance** : hors du refuge, des cris humains et d'infectés retentissent par moments, tantôt proches et étouffés (graves, discrets), tantôt lointains ; au moins 25 s entre deux cris, souvent des minutes de silence. Ce sont de simples sons joués à toi seul : aucun marqueur, aucune attaque ni renfort n'en découle, contrairement au vrai hurleur. Timbres : sons du jeu de base pour l'instant (voix du pack à venir).
+- **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
+- **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
+
+## Réassort, arsenal, trésors et tenues — alpha.22
+
+- **Réassort toutes les 60 minutes** (réglage `search.refill-minutes`, migré de 30 à 60) : le butin généré d'un coffre ou tonneau de fouille est renouvelé à l'échéance, même dans un secteur occupé, au premier accès (deux joueurs voient le même nouveau lot). Les piles du lot précédent que personne n'a touchées sont remplacées par un lot différent quand la table le permet ; ce qu'un joueur a déposé ou déplacé garde sa place et le nouveau butin n'occupe que les cases libres. Un coffre vidé et transformé en stockage n'est pas réassorti.
+- **Fragments et plan d'arsenal** : une nouvelle famille de fragments (« Fragment de plan d'arsenal », trouvés surtout dans les postes de police, casernes, entrepôts et garages) ; trois de la même famille s'assemblent (clic droit) en un « Plan d'arsenal » qui guide vers une cache marquée de béton bleu, riche en armes et en munitions (au moins une arme et deux boîtes de cartouches). Mélanger des fragments de trésor et d'arsenal ne valide aucune recette.
+- **Cartes au trésor** : la cache contient toujours une tourelle laser, **60 $**, une pièce d'équipement rare (jetpack ou armure de diamant) et de bons objets, **jamais de nourriture ni de boisson** (pomme dorée retirée). Seul le coffre portant la marque de la carte la valide : un coffre voisin ne compte pas.
+- **Tenues** (au torse, bonus chiffré tant qu'elles sont portées, sans cumul) : patrouille +4 PV max, manutentionnaire +2 dégâts de mêlée, éclaireur +12 % de vitesse de marche et de sprint, sauveteur nage +60 % et +4 s de souffle. Trouvables à l'hôpital, au commissariat, en entrepôt, dans les garages, fermes et casernes.
+
+## Économie de survie — alpha.21
+
+- **Billets** : l'argent est un objet physique (« Billet », pile de 64). On en trouve en fouillant (maisons, commerces, stations, postes de police, armureries, largages...), en prime de sauvetage (+25 $ la première fois qu'un survivant te rejoint) et il reste dans le sac de mort. Trajet de référence simulé par les tests : quatre maisons rapportent en moyenne plus de 20 $, de quoi payer une ration (6 $) **ou** les litres du retour en voiture (environ 10 $) dans plus de 9 sorties sur 10.
+- **Distributeurs** (rouge, voyant cyan) sur les trottoirs de plusieurs quartiers : un menu indique le produit, le prix et le stock (5 par produit, réassort toutes les 60 min) ; ration 6 $, bouteille d'eau 3 $. Dernier article vendu à un seul acheteur ; solde insuffisant ou inventaire plein : rien n'est débité.
+- **Pompes** des stations-service : en voiture, le menu s'ouvre une seule fois à l'arrivée (jusqu'à ce que tu repartes) avec prix du litre (2 $), litres actuels, maximum du modèle et total ; on choisit la quantité (+/- 1, +/- 5, Plein) puis on confirme. À pied, clic droit sur la pompe avec un jerrican : même menu, limité à la place restante du bidon (18/20 L : 2 L).
+- **Pannes de quartier** : toutes les ~40 min, un quartier (une case de 48 blocs de la ville) perd le courant pendant 12 min : pompes, distributeurs et groupes affichent « HORS TENSION » et refusent toute vente sans débit. Le **groupe électrogène** orange du quartier repart avec 5 L d'un jerrican (clic droit), pour tout le monde. Siphonner une voiture reste possible. `/apocalypse admin outage <joueur> [minutes|stop]` provoque ou arrête une panne.
+- **Chiens** : un véhicule qui touche un chien (assis ou en mouvement, marche avant ou arrière, quel que soit le conducteur) le pousse sur un bloc libre à côté, sans lui retirer de vie.
+- Réglages dans le panneau, groupe « Économie » : prix, prime, fréquence et durée des pannes.
+
 ## Chiens, 4x4 et jetpack — alpha.19 et alpha.20
 
 - **Jetpack (alpha.20)** : une caisse de largage sur cinq en contient un. Porte-le sur le torse ; en l'air, maintiens **Saut** pour monter. Il brûle l'essence d'un jerrican de ton inventaire (environ 50 s de poussée pour 20 L) et laisse une descente ralentie pour atterrir. Très bruyant : les infectés l'entendent à près de 50 blocs.

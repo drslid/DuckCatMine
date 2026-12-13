@@ -117,20 +117,95 @@ public final class SearchService implements Listener {
         });
     }
 
-    /** Rolls the loot of a searchable container that is due (first search or restocked); returns true when it did. */
+    /** Rolls the loot of a searchable container that is due (first search or hourly restock); returns true when it did. */
     public boolean roll(Block block) {
         PlaceType place = identify(block);
         if (place == null || !(block.getState(false) instanceof Container tile)) return false;
         Inventory inventory = localInventory(tile);
-        if (tile.getPersistentDataContainer().has(plugin.keys().searchRolled)) {
-            if (tile.getPersistentDataContainer().has(new org.bukkit.NamespacedKey(plugin, "stock_v2"))) return false;
-            mark(block, place, plugin.clock().now());
-            fill(inventory, place, 3);
+        PersistentDataContainer data = tile.getPersistentDataContainer();
+        if (data.has(plugin.keys().searchRolled)) {
+            long now = plugin.clock().now();
+            if (data.has(new org.bukkit.NamespacedKey(plugin, "stock_v2"))) {
+                Long rolledAt = data.get(plugin.keys().searchRolled, PersistentDataType.LONG);
+                if (rolledAt == null || now - rolledAt < plugin.settings().search().refillMs()) return false;
+                return restock(block, place, tile, inventory, now);
+            }
+            mark(block, place, now);
+            persist(block, fill(inventory, place, 3));
             return true;
         }
         mark(block, place, plugin.clock().now());
-        fill(inventory, place);
+        persist(block, fill(inventory, place, -1));
         return true;
+    }
+
+    /** The loot of one container, drawn but not yet placed: slot to stack. */
+    private record Lot(java.util.Map<Integer, ItemStack> stacks, java.util.function.Function<ItemStack, String> name) {
+        String key() {
+            return stacks.values().stream().map(stack -> name.apply(stack) + "#" + stack.getAmount()).sorted().collect(java.util.stream.Collectors.joining(","));
+        }
+
+        String signature() {
+            return stacks.entrySet().stream().map(e -> e.getKey() + "|" + name.apply(e.getValue()) + "|" + e.getValue().getAmount()).collect(java.util.stream.Collectors.joining(";"));
+        }
+    }
+
+    private String nameOf(ItemStack stack) {
+        String id = plugin.items().idOf(stack);
+        return id != null ? id : stack.getType().getKey().toString();
+    }
+
+    private void persist(Block block, Lot lot) {
+        if (!(block.getState() instanceof TileState tile)) return;
+        tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING, lot.signature());
+        tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_key"), PersistentDataType.STRING, lot.key());
+        tile.update(true, false);
+    }
+
+    /**
+     * Hourly restock: stacks of the previous lot that nobody touched are replaced by a new, different lot (when the table
+     * allows it); anything a player deposited or moved keeps its slot, and new loot only takes free slots. A chest the
+     * players emptied and turned into storage (nothing of the lot left, their own items inside) is left alone.
+     */
+    private boolean restock(Block block, PlaceType place, Container tile, Inventory inventory, long now) {
+        PersistentDataContainer data = tile.getPersistentDataContainer();
+        String signature = data.get(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING);
+        String previous = data.get(new org.bukkit.NamespacedKey(plugin, "stock_key"), PersistentDataType.STRING);
+        java.util.Set<Integer> untouched = new java.util.HashSet<>();
+        if (signature != null && !signature.isEmpty()) {
+            for (String part : signature.split(";")) {
+                String[] fields = part.split("\\|");
+                if (fields.length != 3) continue;
+                try {
+                    int slot = Integer.parseInt(fields[0]);
+                    ItemStack current = inventory.getItem(slot);
+                    if (current != null && nameOf(current).equals(fields[1]) && current.getAmount() == Integer.parseInt(fields[2])) untouched.add(slot);
+                } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
+                    // A damaged record keeps the stack: nothing is lost.
+                }
+            }
+        }
+        int foreign = 0;
+        for (int slot = 0; slot < inventory.getSize(); slot++) {
+            ItemStack current = inventory.getItem(slot);
+            if (current != null && !current.isEmpty() && !untouched.contains(slot)) foreign++;
+        }
+        boolean legacy = signature == null || signature.isEmpty();
+        if (foreign > 0 && (legacy || untouched.isEmpty())) return false;
+        mark(block, place, now);
+        for (int slot : untouched) inventory.setItem(slot, null);
+        Lot lot = draw(inventory, place, -1);
+        for (int attempt = 0; attempt < 4 && lot.key().equals(previous) && !lot.stacks().isEmpty(); attempt++) lot = draw(inventory, place, -1);
+        for (var entry : lot.stacks().entrySet()) inventory.setItem(entry.getKey(), entry.getValue());
+        persist(block, lot);
+        return true;
+    }
+
+    /** Makes the container due again by moving its last roll back in time (administration and self-test). */
+    public void age(Block block, long ms) {
+        if (!(block.getState() instanceof TileState tile) || !tile.getPersistentDataContainer().has(plugin.keys().searchRolled)) return;
+        tile.getPersistentDataContainer().set(plugin.keys().searchRolled, PersistentDataType.LONG, plugin.clock().now() - ms);
+        tile.update(true, false);
     }
 
     /** Empties a searchable container and makes it due again (administration and self-test). */
@@ -141,11 +216,16 @@ public final class SearchService implements Listener {
         mark(block, place, null);
     }
 
-    private void fill(Inventory inventory, PlaceType place) { fill(inventory, place, -1); }
+    private Lot fill(Inventory inventory, PlaceType place, int fixedRolls) {
+        Lot lot = draw(inventory, place, fixedRolls);
+        for (var entry : lot.stacks().entrySet()) inventory.setItem(entry.getKey(), entry.getValue());
+        return lot;
+    }
 
-    private void fill(Inventory inventory, PlaceType place, int fixedRolls) {
+    private Lot draw(Inventory inventory, PlaceType place, int fixedRolls) {
+        java.util.Map<Integer, ItemStack> placed = new java.util.LinkedHashMap<>();
         ApocalypseConfig.Place table = plugin.settings().place(place.id());
-        if (table == null) return;
+        if (table == null) return new Lot(placed, this::nameOf);
         int rolls = fixedRolls >= 0 ? fixedRolls : table.rollsMin() + random.nextInt(table.rollsMax() - table.rollsMin() + 1);
         List<Integer> free = new ArrayList<>();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
@@ -155,8 +235,9 @@ public final class SearchService implements Listener {
         for (int k = 0; k < rolls && !free.isEmpty(); k++) {
             LootTable.Entry entry = table.loot().pick(random.nextDouble());
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
-            if (stack != null) inventory.setItem(free.remove(random.nextInt(free.size())), stack);
+            if (stack != null) placed.put(free.remove(random.nextInt(free.size())), stack);
         }
+        return new Lot(placed, this::nameOf);
     }
 
     /** Restock happens only for empty containers, once their chunk is loaded again (nobody was around). */

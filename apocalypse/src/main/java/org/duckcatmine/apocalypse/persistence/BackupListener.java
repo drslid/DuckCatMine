@@ -1,6 +1,9 @@
 package org.duckcatmine.apocalypse.persistence;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -35,15 +38,26 @@ public final class BackupListener implements Listener {
         handle(event.getCommand());
     }
 
-    private void handle(String command) {
+    void handle(String command) {
         String normalized = command.strip().toLowerCase(Locale.ROOT);
         if (normalized.startsWith("/")) normalized = normalized.substring(1);
+        if (normalized.startsWith("minecraft:")) normalized = normalized.substring("minecraft:".length());
         if (!normalized.equals("save-all") && !normalized.startsWith("save-all ")) return;
         try {
             database.snapshotTo(snapshot);
             logger.info("Instantané de la base du scénario écrit pour la sauvegarde.");
         } catch (PersistenceException e) {
-            logger.log(Level.SEVERE, "Instantané de la base du scénario impossible : cette sauvegarde ne contiendra pas l'état Apocalypse", e);
+            // Never let an old, structurally valid DB pass for the snapshot of
+            // this world save. Keep the last good copy for manual recovery.
+            if (Files.isRegularFile(snapshot)) {
+                try {
+                    Files.move(snapshot, snapshot.resolveSibling(snapshot.getFileName() + ".previous"),
+                            StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException moveError) {
+                    e.addSuppressed(moveError);
+                }
+            }
+            logger.log(Level.SEVERE, "Échec de l’instantané Ground Zero. Ne pas restaurer cette sauvegarde.", e);
         }
     }
 }

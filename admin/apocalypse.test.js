@@ -118,3 +118,20 @@ test('renovation requires empty or excluded player locations, supported plugin a
   assert.throws(() => command({...input,value:{...input.value,radius:769}},s,'Alex'));
   assert.throws(() => command(input,{...s,renovation:{state:'paused'}},'Alex'));
 });
+
+test('district power uses the live scenario, its rules, an eligible player and an integer duration', () => {
+  const active = { ...status(), enabled: true, settings: { economy: true, outages: true }, capabilities: ['power-grid'] };
+  const power = (minutes, patch = {}, player = 'Alex') => build('outage', { player, minutes }, {}, { ...active, ...patch });
+  assert.equal(power(240).command, 'apocalypse admin outage Alex 240');
+  assert.equal(power('stop').command, 'apocalypse admin outage Alex stop');
+  for (const value of [0, 241, 'stop\n', 1.5, '1']) refused(() => power(value));
+  for (const patch of [{enabled:false},{stale:true},{settings:{economy:true,outages:false}},{capabilities:[]}])
+    refused(() => power(1, patch), 409);
+  refused(() => power(2, {}, 'Sam'), 409);
+  refused(() => power(2, {}, 'Offline'), 409);
+});
+
+test('the panel covers every economy rule published by Ground Zero', () => {
+  for (const key of ['economy', 'outages','outage-interval','outage-minutes','generator-litres','fuel-price','ration-price','water-price','rescue-bounty'])
+    assert.ok(Object.hasOwn(SETTINGS, key), key);
+});

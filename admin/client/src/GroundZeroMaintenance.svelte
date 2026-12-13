@@ -37,7 +37,7 @@
       <button
         class="secondary"
         disabled={!!busy || status.stale}
-        onclick={() => act('selftest')}><Icon name="check" />Autotest</button
+        onclick={() => ask({action:'selftest',title:'Lancer les tests en jeu',description:'Les tests créent temporairement des blocs, des objets et des créatures dans la ville. Utilise une copie de test et vérifie que personne ne joue.',danger:true})}><Icon name="check" />Autotest</button
       >
       <button
         class="quiet"
@@ -47,8 +47,7 @@
       >
     </div>
     <p class="muted small">
-      L’autotest crée puis retire des objets et des entités de test. Lance-le de
-      préférence hors d’une session chargée.
+      Réserve l’autotest à une copie de test. Le diagnostic peut être consulté à tout moment.
     </p>
     {#if report.length}<pre class="report" aria-live="polite">{report.join(
           '\n',

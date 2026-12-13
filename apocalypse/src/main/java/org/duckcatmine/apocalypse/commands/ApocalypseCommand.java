@@ -15,6 +15,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.MapRenderer;
+import org.duckcatmine.apocalypse.survival.SurvivalJournal;
 
 public final class ApocalypseCommand implements TabExecutor {
     private static final String PLAY = "duckcat.apocalypse.play";
@@ -70,6 +71,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 else plugin.sessions().requestLeave(player);
             }
             case "guide" -> guide(player);
+            case "carnet" -> SurvivalJournal.open(plugin, player);
             case "status" -> status(player);
             case "infection" -> infection(player);
             case "bag" -> {
@@ -102,8 +104,9 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apocalypse group [survivant] — attendre le groupe ; /apocalypse start — départ commun dans 5 s ; /apocalypse join solo — partir seul");
         Text.info(sender, "/apocalypse leave — quitter : immédiat au refuge, sinon après quelques secondes immobile (jamais avec une morsure)");
         Text.info(sender, "/apocalypse guide — règles, antidotes et pharmacie la plus proche, voitures");
+        Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
-        Text.info(sender, "/apocalypse radar — sonar en seconde main : bleu survivants, rouge infectés, anneau extérieur joueurs éloignés");
+        Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
         Text.info(sender, "/apocalypse team create <nom> | invite <joueur> | accept | decline | leave | kick <joueur> | bags on|off | disband");
         Text.info(sender, "Injecter un antidote à un autre survivant mordu : accroupi, clic droit sur lui, antidote en main (2 s).");
         if (sender.hasPermission(ADMIN)) {
@@ -117,7 +120,7 @@ public final class ApocalypseCommand implements TabExecutor {
     private void guide(Player player) {
         Text.info(player, "— Guide de survie de Ground Zero —");
         Text.warn(player, "Morsure : " + plugin.settings().infection().durationMs() / 1000 + " s pour finir un antidote (barre rouge en haut)."
-                + " À la mort, tout ce que tu portes reste " + plugin.settings().death().bagLifetimeMs() / 60000 + " min dans ton sac.");
+                + " Après ta mort, ton sac reste sur place pendant " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire NEXUS. Ou au poste médical : sérum + inhibiteur + seringue (hôpital, laboratoire).");
         var world = plugin.scenario().world();
         if (plugin.sessions().isSurvivor(player) && world != null && world.getGenerator() instanceof org.duckcatmine.apocalypse.scenario.GroundZeroGenerator) {
@@ -137,6 +140,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "Armes : /apocalypse recipes (massues, hache, arc silencieux, pistolet, fusil à pompe, mitraillette, bombe artisanale, cocktail Molotov).");
         Text.info(player, "Partir : /apocalypse leave — au refuge tout de suite, ailleurs après " + plugin.settings().play().leaveSeconds()
                 + " s immobile sans combattre. Ta vie t'attend pour ton retour.");
+        if (plugin.sessions().isSurvivor(player)) player.sendMessage(SurvivalJournal.link());
     }
 
     private static String direction(int dx, int dz) {
@@ -246,15 +250,48 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "nemesis", "drop", "survivor" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
-                if (target == null || !plugin.sessions().isSurvivor(target) || plugin.scenario().inRefuge(target.getLocation())) {
+                if (target == null || target.isDead() || !plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(target)
+                        || plugin.sessions().isTransitioning(target) || plugin.scenario().inRefuge(target.getLocation())) {
                     Text.error(sender, "/apocalypse admin " + action + " <joueur> — le joueur doit être dans Ground Zero, hors du refuge.");
                     return;
                 }
-                if (action.equals("drop")) plugin.supplyDrops().launch(target, 0);
-                else if (action.equals("survivor")) plugin.survivors().call(target, 0);
-                else if (!plugin.nemesis().summon(target)) { Text.error(sender, "Un Némésis chasse déjà (ou arrive)."); return; }
+                if (action.equals("drop")) {
+                    if (!plugin.supplyDrops().launch(target)) {
+                        Text.error(sender, "Largage en préparation ou trois caisses encore en jeu.");
+                        return;
+                    }
+                } else if (action.equals("survivor")) {
+                    if (!plugin.survivors().call(target)) { Text.error(sender, "Un appel est déjà en préparation."); return; }
+                } else if (!plugin.nemesis().summon(target)) { Text.error(sender, "Un Némésis chasse déjà (ou arrive)."); return; }
                 audit(actor, "admin_" + action, target.getName());
-                Text.good(sender, action.equals("survivor") ? "Un survivant appelle à l'aide près de " + target.getName() + "." : action.equals("drop") ? "Largage annoncé près de " + target.getName() + "." : "Le Némésis arrive à 200 blocs de " + target.getName() + ".");
+                Text.good(sender, action.equals("survivor") ? "Appel de détresse en préparation près de " + target.getName() + "." : action.equals("drop") ? "Largage en préparation près de " + target.getName() + "." : "Le Némésis arrive à 200 blocs de " + target.getName() + ".");
+            }
+            case "outage" -> {
+                Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
+                if (target == null || !plugin.sessions().isSurvivor(target) || plugin.scenario().inRefuge(target.getLocation())) {
+                    Text.error(sender, "/apocalypse admin outage <joueur> [minutes|stop] — coupe ou rétablit le courant du quartier du joueur.");
+                    return;
+                }
+                if (args.length > 3 && args[3].equalsIgnoreCase("stop")) {
+                    Text.good(sender, plugin.fixtures().restore(target.getLocation()) ? "Courant rétabli." : "Ce quartier n'était pas en panne.");
+                } else {
+                    int minutes;
+                    try {
+                        minutes = args.length > 3 ? Integer.parseInt(args[3]) : plugin.settings().economy().outageMinutes();
+                    } catch (NumberFormatException e) {
+                        minutes = -1;
+                    }
+                    if (minutes < 1 || minutes > 240) {
+                        Text.error(sender, "Durée invalide (1 à 240 minutes).");
+                        return;
+                    }
+                    if (!plugin.settings().economy().enabled() || !plugin.settings().economy().outages()) {
+                        Text.error(sender, "Les pannes sont désactivées.");
+                        return;
+                    }
+                    Text.good(sender, plugin.fixtures().cut(target.getLocation(), minutes) ? "Panne de " + minutes + " min dans le quartier de " + target.getName() + "." : "Ce quartier est déjà en panne.");
+                }
+                audit(actor, "admin_outage", target.getName());
             }
             case "upgrade" -> {
                 int radius;
@@ -397,10 +434,17 @@ public final class ApocalypseCommand implements TabExecutor {
                 if (error != null) Text.error(sender, error);
             }
             case "selftest" -> {
-                boolean failed = false;
-                for (String line : SelfTest.run(plugin)) {
+                List<String> report = SelfTest.run(plugin);
+                boolean failed = report.stream().anyMatch(line -> line.startsWith("ÉCHEC"));
+                if (sender instanceof org.bukkit.command.RemoteConsoleCommandSender) {
+                    for (String line : report) plugin.getLogger().info("Autotest · " + line);
+                    String summary = SelfTest.remoteSummary(report);
+                    if (failed) Text.error(sender, summary);
+                    else Text.good(sender, summary);
+                    return;
+                }
+                for (String line : report) {
                     if (line.startsWith("ÉCHEC")) {
-                        failed = true;
                         Text.error(sender, line);
                     } else {
                         Text.info(sender, line);
@@ -426,6 +470,11 @@ public final class ApocalypseCommand implements TabExecutor {
                 + plugin.infections().count() + " | sacs actifs : " + plugin.bags().count()
                 + " | horloge : " + plugin.clock().now() / 1000 + " s" + (plugin.clock().running() ? "" : " (figée)"));
         int held = plugin.database().call(c -> Store.countProfiles(c, "CLASSIC"));
+        var fixtures = plugin.fixtures();
+        Text.info(sender, "Appareils chargés : " + fixtures.loadedCount(org.duckcatmine.apocalypse.economy.FixtureService.Kind.VENDING) + " distributeur(s), "
+                + fixtures.loadedCount(org.duckcatmine.apocalypse.economy.FixtureService.Kind.PUMP) + " pompe(s), "
+                + fixtures.loadedCount(org.duckcatmine.apocalypse.economy.FixtureService.Kind.GENERATOR) + " groupe(s) | quartiers en panne : " + fixtures.outages()
+                + " | tronçons à traiter : " + fixtures.pendingCount());
         var threat = plugin.threat();
         Text.info(sender, String.format(Locale.ROOT, "Menace : %.2f | phase : %s (%d s) | hordes : %d | siège : %s, %d bloc(s) entamé(s) | animaux en incubation : %d",
                 threat.level(), threat.phase().label(), threat.secondsLeft(), threat.hordes(),
@@ -536,7 +585,7 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "guide", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "guide", "carnet", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
@@ -561,14 +610,14 @@ public final class ApocalypseCommand implements TabExecutor {
             options.add("skip");
         } else if (args[0].equalsIgnoreCase("admin") && sender.hasPermission(ADMIN)) {
             if (args.length == 2) options.addAll(List.of("status", "enable", "disable", "reload", "selftest", "world", "give", "map", "threat",
-                    "destruction", "horde", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "renovate", "departure", "nemesis", "drop", "survivor", "site"));
+                    "destruction", "horde", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "renovate", "departure", "nemesis", "drop", "survivor", "outage", "site"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("departure")) options.addAll(List.of("start", "cancel"));
             else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("teleport"))
                 Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));
             else if (args.length == 3 && args[1].equalsIgnoreCase("set"))
                 org.duckcatmine.apocalypse.config.SettingsService.CATALOG.forEach(setting -> options.add(setting.key()));
             else if (args.length == 3 && args[1].equalsIgnoreCase("preset")) options.addAll(org.duckcatmine.apocalypse.config.SettingsService.PRESETS.keySet());
-            else if (args.length == 3 && (args[1].equalsIgnoreCase("evacuate") || args[1].equalsIgnoreCase("nemesis") || args[1].equalsIgnoreCase("drop") || args[1].equalsIgnoreCase("survivor"))) Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
+            else if (args.length == 3 && (args[1].equalsIgnoreCase("evacuate") || args[1].equalsIgnoreCase("nemesis") || args[1].equalsIgnoreCase("drop") || args[1].equalsIgnoreCase("survivor") || args[1].equalsIgnoreCase("outage"))) Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
             else if (args.length == 3 && args[1].equalsIgnoreCase("lives")) options.add("reset");
             else if (args.length == 4 && args[1].equalsIgnoreCase("lives")) options.add("confirm");
             else if (args.length == 3 && args[1].equalsIgnoreCase("horde")) Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));

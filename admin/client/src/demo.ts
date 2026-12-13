@@ -297,7 +297,7 @@ function demoLayers() {
     noiseZones: [
       {id:'signal',x:162,y:65,z:-6,radius:78,count:4,kind:'shot',remainingMs:12000-(second%10)*1000},
       {id:'steps',x:102,y:65,z:-68,radius:32,count:2,kind:'noise',remainingMs:12000-(second%7)*1000},
-      {id:'south',x:-95,y:65,z:112,radius:42,count:3,kind:'noise',remainingMs:12000-(second%9)*1000},
+      {id:'south',x:-124,y:65,z:172,radius:54,count:3,kind:'noise',remainingMs:12000-(second%1)*1000},
     ],
   };
 }
@@ -386,6 +386,7 @@ function demoApocalypse() {
         z: 172,
         water:82,
         inVehicle:true,
+        gauges: {model:'Berline', kmh:32, fuel:13.5, capacity:45, engine:62, noise:54, attached:1},
         sector: 'Centre-ville',
         inRefuge: false,
         health: 14,

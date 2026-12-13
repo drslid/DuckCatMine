@@ -250,7 +250,8 @@ test('activation, login, session, CSRF and logout', async () => {
     const spot = { id: 'a', x: -24, y: 65, z: 15 };
     const frame = {
       world: 'ground_zero', epoch: 5, generatedAt: Date.now() - 1500, enabled: true, running: true,
-      survivorPositions: [{ name: 'Sam', x: 2, y: 65, z: 1, yaw: 90 }],
+      survivorPositions: [{ name: 'Sam', x: 2, y: 65, z: 1, yaw: 90, inVehicle: true,
+        gauges: {model:'4x4', kmh:30, fuel:22.3, capacity:58.5, engine:42, noise:51, attached:1} }],
       infectedPositions: apocalypse.infectedPositions, journal: ['not a map field'],
       noiseZones: [{ ...spot, radius: 64, kind: 'shot', count: 4, remainingMs: 12000 },
         { ...spot, radius: 8, kind: 'noise', count: 1, remainingMs: 100 }, null, { ...spot, radius: -1 }],
@@ -269,6 +270,7 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(live.noiseZones[0].remainingMs, 12000 - live.ageMs);
     assert.equal(live.activeSieges.length, 1);
     assert.equal(live.survivorPositions[0].yaw, 90);
+    assert.deepEqual(live.survivorPositions[0].gauges, frame.survivorPositions[0].gauges);
     assert.equal(live.vehiclePositions.length, 256);
     assert.equal(live.supplyDrops[0].landed, false);
     for (const patch of [{ running:false }, { enabled:false }, { generatedAt:Date.now()-4001 }]) {

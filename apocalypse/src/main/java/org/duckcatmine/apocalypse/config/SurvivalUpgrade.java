@@ -12,7 +12,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 11) return false;
+        if (version >= 12) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -143,7 +143,22 @@ public final class SurvivalUpgrade {
                 config.set("places.cache.loot", cache);
             }
         }
-        config.set("survival-content-version", 11);
+        if (version < 12) {
+            if (!config.isSet("recipes.repair_kit")) copy(config, defaults, "recipes.repair_kit");
+            String usage = "recipes.jerrycan.usage";
+            if ("Accroupi + clic droit sur une voiture pour siphonner, clic droit pour faire le plein.".equals(config.getString(usage)))
+                config.set(usage, defaults.getString(usage));
+            for (String place : List.of("garage", "gas_station")) {
+                String path = "places." + place + ".loot";
+                if (!config.isSet(path)) continue;
+                List<Map<?, ?>> loot = new ArrayList<>(config.getMapList(path));
+                if (loot.stream().anyMatch(entry -> "apocalypse:repair_kit".equals(entry.get("item")))) continue;
+                for (Map<?, ?> entry : defaults.getMapList(path))
+                    if ("apocalypse:repair_kit".equals(entry.get("item"))) loot.add(entry);
+                config.set(path, loot);
+            }
+        }
+        config.set("survival-content-version", 12);
         return true;
     }
     private static void copy(YamlConfiguration target,YamlConfiguration defaults,String path){

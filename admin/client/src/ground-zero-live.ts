@@ -108,12 +108,13 @@ export function mapView(status: any, frame: any, now: number) {
     liveMapFresh: true,
     survivors: frame.survivorPositions
       .filter((p: any) => crew.has(p.name))
-      .map(({ name, x, y, z, yaw }: any) => ({
+      .map(({ name, x, y, z, yaw, inVehicle, gauges }: any) => ({
         ...crew.get(name),
         x,
         y,
         z,
         yaw,
+        ...(typeof inVehicle === 'boolean' ? { inVehicle, gauges: inVehicle ? gauges : undefined } : {}),
       })),
     infectedPositions: frame.infectedPositions,
     vehiclePositions: frame.vehiclePositions,

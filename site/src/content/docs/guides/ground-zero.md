@@ -20,6 +20,13 @@ Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille,
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
 
+## Ramener le butin en véhicule
+
+1. Utilisez `/apoc guide` pour repérer une station-service. Jerrican en main, faites un clic droit sur une pompe, choisissez les litres puis confirmez. Pour siphonner une voiture garée, accroupissez-vous et faites un clic droit avec le jerrican. Relevez-vous pour verser le carburant dans votre véhicule.
+2. À l’arrêt, faites descendre tous les occupants. Un clic droit avec une ferraille rend 15 points de moteur. Un kit de réparation en rend 50. Fabriquez-le à l’atelier avec deux ferrailles, un ruban adhésif et un ressort ou fouillez les garages et les stations.
+3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un moteur abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
+4. Garez-vous à la limite du refuge et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
+
 ## Échapper à Némésis
 
 Quand la barre rouge apparaît, regardez la résistance affichée près de son nom. À chaque nouvelle rencontre, Némésis résiste davantage à la catégorie qui lui a fait perdre le plus de vie au combat précédent. Les étincelles indiquent les balles, la fumée les explosions et les flammes bleues le feu.

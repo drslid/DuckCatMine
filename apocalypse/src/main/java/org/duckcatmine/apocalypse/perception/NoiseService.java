@@ -105,6 +105,7 @@ public final class NoiseService implements Listener {
                         at.getX(), at.getY(), at.getZ(), radius);
         }
         if (sound == Sound.ALARM) plugin.mobs().alarm(at, radius);
+        else if (sound == Sound.VEHICLE) plugin.mobs().hearVehicle(at, radius);
         else plugin.mobs().hear(at, radius, true);
         if (loud) plugin.threat().loudNoise();
     }

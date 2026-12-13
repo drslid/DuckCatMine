@@ -61,6 +61,12 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `ServiceNetwork` dessine les sous-sols dans `CityLayout.generate`. Conserver les clés historiques de surface et distinguer les étages dans `IndoorSpawns`. Vérifier les trajets aller-retour et les coffres avec `AccessAudit.verifyNetwork`, puis contrôler les chunks produits sur Paper. Un plan en mémoire peut être correct alors que le générateur ne le dessine pas.
 - Pour tout dégât de façade, vérifier la parcelle, les protections et la limite commune de `SiegeManager`. `SiegeLedger` indexe `siege_damage` par chunk. Conserver les dégâts à la rénovation comme au redémarrage, jusqu’à réparation. Maintenir le contrôle de correspondance dans `admin/terrain.py` pour les retours du terrain seul. Tester `CityLayoutTest`, `IndoorSitesTest`, `StoreTest` et les réparations sur Paper.
 
+### Véhicules
+
+- Conserver la compatibilité des clés `vehicle_state` et `vehicle_hold` sur la carrosserie. Avant tout remplacement, fermer les vues et transférer les octets du coffre avec `VehicleHold.takeSnapshot` et `restore`. Ne jamais écraser une cargaison illisible. Tester le changement de carrosserie et la récupération après redémarrage.
+- Distinguer une interaction avec le véhicule garé de la commande de la pompe au volant. Revérifier la session, le monde, le prix et la place avant tout débit. Conserver les pompes reconnues par `CityLayout.pumps` sur les anciens plans. Vérifier la migration avec `SurvivalUpgradeTest`.
+- `VehiclePhysics` calcule le bruit avant la collision. `NoiseService.vehicle` publie la position sonore. Les supports temporaires de `VehicleClingers` doivent libérer leurs passagers à l’arrêt, au déchargement du monde et à proximité du refuge. Vérifier les quatre modèles, les soutes, les infectés et l’économie dans `SelfTest`. Seules les jauges publiques d’un occupant accompagnent sa position sur la carte.
+
 ## Panneau et contrats entre services
 
 - `panel/StatusWriter.java` prend un instantané sur le thread principal toutes les cinq secondes, puis écrit `status.json` hors de ce thread par remplacement atomique. `scenario/MapRenderer.java` produit `map.png`. `admin/server.js` lit ces fichiers via `/mc-data` en lecture seule et expose `GET /api/apocalypse` et `GET /api/apocalypse/map.png`. Conserver les contrôles de fraîcheur (30 s), `running`, `capabilities` et le comportement en l’absence du plugin.

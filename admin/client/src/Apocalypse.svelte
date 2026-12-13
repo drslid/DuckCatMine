@@ -113,6 +113,8 @@
   const liveMap = $derived(!!status?.capabilities?.includes('live-map'));
   const mapStatus = $derived(mapView(status, frame, now));
   const radarPlayer = $derived(mapStatus.survivors?.find((p: any) => p.name === selected));
+  const gauges = $derived(radarPlayer?.inVehicle ? radarPlayer.gauges : null);
+  const litres = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
   let infectedPositions = $derived<any[]>(
     mapStatus.infectedPositions || [],
   );
@@ -169,6 +171,7 @@
     bow: 'bow',
     arrow: 'arrow',
     jerrycan: 'bucket',
+    repair_kit: 'red_shulker_box',
   };
   let survivors = $derived<any[]>(status?.survivors || []);
   let bites = $derived(
@@ -802,9 +805,34 @@
                 value={survivor.water}
                 aria-label="Hydratation"
               ></progress>
-              {#if survivor.inVehicle}
+              {#if !gauges && (radarPlayer?.inVehicle ?? survivor.inVehicle)}
                 · En véhicule{/if}
             </p>
+          {/if}
+          {#if gauges}
+            <section class="cockpit" aria-label="État du véhicule">
+              <div>
+                <b><Icon name="car" size={18} /> {gauges.model}</b>
+                <strong>{gauges.kmh} km/h</strong>
+              </div>
+              <label class:low={gauges.fuel < gauges.capacity * .2}>
+                <span>Essence <b>{gauges.fuel > 0 && gauges.fuel < .1 ? '<0,1' : litres.format(gauges.fuel)} / {litres.format(gauges.capacity)} L</b></span>
+                <progress max={gauges.capacity} value={gauges.fuel} aria-label="Essence"></progress>
+              </label>
+              <label class:low={gauges.engine < 30}>
+                <span>Moteur <b>{gauges.engine} %</b></span>
+                <progress max="100" value={gauges.engine} aria-label="État du moteur"></progress>
+              </label>
+              <small><Icon name="sound" size={15} /> Bruit du moteur · {gauges.noise} blocs</small>
+              {#if gauges.attached > 0}
+                <aside>
+                  <b>{gauges.attached === 1 ? '1 infecté accroché' : gauges.attached + ' infectés accrochés'}</b>
+                  Frein à main avec <kbd>Saut</kbd>
+                </aside>
+              {:else if gauges.engine === 0 || gauges.fuel === 0}
+                <aside>{gauges.engine === 0 ? 'Moteur en panne · Kit ou ferraille' : 'Réservoir vide · Jerrican requis'}</aside>
+              {/if}
+            </section>
           {/if}
           {#if cold?.phase === 'active' && survivor.cold}
             {@const exposure = survivor.cold.exposure}
@@ -1706,6 +1734,77 @@
     width: 80px;
     height: 10px;
     accent-color: #79d4fc;
+  }
+  .cockpit {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding: 12px;
+    color: #d7edeb;
+    border: 1px solid #335451;
+    border-radius: 6px;
+    background: linear-gradient(125deg,#142827,#111919);
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+  }
+  .cockpit div, .cockpit span, .cockpit small, .cockpit div b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cockpit div, .cockpit span {
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .cockpit div b {
+    color: #89eed6;
+    text-transform: capitalize;
+  }
+  .cockpit strong {
+    font: bold 15px monospace;
+  }
+  .cockpit label {
+    display: grid;
+    gap: 5px;
+    font-size: inherit;
+    color: inherit;
+  }
+  .cockpit progress {
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 7px;
+    border: 0;
+    background: #394642;
+    color: #69e2c4;
+    mask-image: repeating-linear-gradient(to right,#000 0 calc(5% - 2px),transparent calc(5% - 2px) 5%);
+  }
+  .cockpit progress::-webkit-progress-bar { background: transparent; }
+  .cockpit progress::-webkit-progress-value { background: currentColor; }
+  .cockpit progress::-moz-progress-bar { background: currentColor; }
+  .cockpit .low, .cockpit aside {
+    color: #ffd393;
+  }
+  .cockpit .low progress {
+    color: #ffb764;
+  }
+  .cockpit small {
+    color: #b7cfca;
+    font-size: 11px;
+  }
+  .cockpit aside {
+    padding: 7px 10px;
+    background: #342119;
+    border-left: 3px solid #ff9859;
+    line-height: 1.65;
+  }
+  .cockpit aside b {
+    display: block;
+  }
+  .cockpit kbd {
+    padding: 1px 5px;
+    border: 1px solid #9c7156;
+    border-radius: 3px;
   }
   .exposure {
     display: grid;

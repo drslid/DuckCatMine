@@ -507,6 +507,7 @@ export const gzItems = [
   ['bow', 'Arc de fortune', 'bow'],
   ['arrow', 'Flèche artisanale', 'arrow'],
   ['jerrycan', 'Jerrican', 'bucket'],
+  ['repair_kit', 'Kit de réparation', 'red_shulker_box'],
 ].map(([id, name, icon]) => ({ id, name, icon: 'minecraft:' + icon }));
 
 const bestiary = __DEMO_BESTIARY__;

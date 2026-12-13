@@ -3,7 +3,6 @@ package org.duckcatmine.apocalypse.vehicles;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Material;
@@ -27,6 +26,9 @@ final class Vehicle {
     double health;
     boolean salvaged;
     boolean engineOn;
+    boolean burning;
+    double peakNoise;
+    double audibleRadius;
     final List<UUID> parts = new ArrayList<>();
     UUID body;
     UUID interaction;
@@ -46,8 +48,38 @@ final class Vehicle {
         this.y = y;
         this.z = z;
         this.yaw = yaw;
-        this.fuel = fuel;
-        this.health = health;
+        this.fuel = Double.isFinite(fuel) && model.drivable() ? Math.max(0, fuel) : 0;
+        this.health = Double.isFinite(health) && model.drivable() ? Math.clamp(health, 0, 100) : 0;
+    }
+
+    double fill(double litres, double capacity) {
+        if (!model.drivable() || burning || !Double.isFinite(litres) || !Double.isFinite(capacity)) return 0;
+        double delivered = Math.max(0, Math.min(litres, capacity - fuel));
+        fuel += delivered;
+        return delivered;
+    }
+
+    boolean stationary() {
+        return !occupied() && speed == 0 && fall == 0 && !engineOn && !burning;
+    }
+
+    int enginePercent() {
+        return health <= 0 ? 0 : Math.max(1, (int) Math.round(health));
+    }
+
+    /** A zero return leaves the player's stack untouched. */
+    double repair(boolean kit) {
+        if (!model.drivable() || !stationary() || health >= 99.5) return 0;
+        double restored = Math.min(kit ? 50 : 15, 100 - health);
+        health += restored;
+        return restored;
+    }
+
+    /** Wear depends on real ground covered, never on server tick rate or holding the gas against a wall. */
+    void travel(double blocks, double litresPerBlock) {
+        if (!engineOn || blocks <= 0) return;
+        fuel = Math.max(0, fuel - blocks * litresPerBlock * model.fuelFactor());
+        health = Math.max(0, health - blocks / 200);
     }
 
     boolean occupied() {
@@ -62,7 +94,7 @@ final class Vehicle {
 
     String encode() {
         StringBuilder out = new StringBuilder("1;").append(model.name()).append(';').append(paint.name()).append(';')
-                .append(String.format(Locale.ROOT, "%.2f;%.1f;", fuel, health)).append(salvaged ? 1 : 0).append(';');
+                .append(fuel).append(';').append(health).append(';').append(salvaged ? 1 : 0).append(';');
         for (int k = 0; k < barriers.size(); k++) {
             int[] b = barriers.get(k);
             if (k > 0) out.append('|');

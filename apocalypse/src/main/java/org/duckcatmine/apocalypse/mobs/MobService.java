@@ -62,6 +62,8 @@ public final class MobService {
         long nextCall;
         boolean navigatingSearch;
         long nextPath;
+        long vehicleHeardUntil;
+        long nextGrip;
         Location lastPosition;
         long lastMovedAt;
 
@@ -347,16 +349,34 @@ public final class MobService {
 
     /** A sound supplies its position, never the hidden survivor's current position. */
     public void hear(Location at, double radius, boolean refreshActive) {
-        signal(at, radius, refreshActive, null);
+        signal(at, radius, refreshActive ? Signal.NOISE : Signal.INFECTED, null);
+    }
+
+    public void hearVehicle(Location at, double radius) {
+        if (!plugin.scenario().inRefuge(at)) signal(at, radius, Signal.VEHICLE, null);
+    }
+
+    /** Only an agile infected that heard a vehicle in the last two seconds can catch one passing by. */
+    public boolean canGrip(Mob mob) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        long now = plugin.clock().now();
+        return state != null && now < state.vehicleHeardUntil && now >= state.nextGrip;
+    }
+
+    public void shakenOff(UUID mob) {
+        Tracked state = tracked.get(mob);
+        if (state != null) state.nextGrip = plugin.clock().now() + 3000;
     }
 
     /** The pack follows the device, never its owner. Other creatures still hear the original sound. */
     public void alarm(Location at, double audibleRadius) {
-        signal(at, audibleRadius, true, at);
+        signal(at, audibleRadius, Signal.PACK, at);
     }
 
+    private enum Signal { NOISE, INFECTED, VEHICLE, PACK }
+
     /** One pass over loaded infected. The hearing radius and the rally point need not coincide. */
-    private void signal(Location at, double radius, boolean refreshActive, Location rally) {
+    private void signal(Location at, double radius, Signal signal, Location rally) {
         if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         double pack = plugin.settings().play().perception().packRadius();
         if (radius <= 0 && (rally == null || pack <= 0)) return;
@@ -371,11 +391,13 @@ public final class MobService {
                     || !mob.getWorld().equals(at.getWorld())) continue;
             Location here = mob.getLocation();
             if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.scenario().inRefuge(here)) continue;
+            if (signal == Signal.VEHICLE && ("runner".equals(state.archetype) || "jumper".equals(state.archetype)))
+                state.vehicleHeardUntil = now + 2000;
             Player target = target(mob);
             if (target != null && mob.hasLineOfSight(target)) continue;
-            if (rally != null) {
-                state.hunt.investigate(rally.clone(), now, duration, true);
-            } else if (!state.hunt.hear(at.clone(), now, duration, refreshActive)) {
+            if (signal == Signal.PACK || signal == Signal.VEHICLE) {
+                state.hunt.investigate((rally != null ? rally : at).clone(), now, duration, true);
+            } else if (!state.hunt.hear(at.clone(), now, duration, signal != Signal.INFECTED)) {
                 continue;
             }
             // Turn the native field of view too, even without the pack. Movement controls yaw in motion.
@@ -476,7 +498,7 @@ public final class MobService {
             var delta=goal.toVector().subtract(here.toVector());waypoint=here.clone().add(delta.normalize().multiply(16));
             if(!mob.getWorld().isChunkLoaded(waypoint.getBlockX()>>4,waypoint.getBlockZ()>>4))return;
         }
-        mob.getPathfinder().moveTo(waypoint, "pursuer".equals(state.archetype) ? 1.15 : 1.0);
+        mob.getPathfinder().moveTo(waypoint, now < state.vehicleHeardUntil || "pursuer".equals(state.archetype) ? 1.15 : 1.0);
     }
 
     /** A new sighting shares one snapshot. Neither continued vision nor an echo rebroadcasts it. */
@@ -484,7 +506,7 @@ public final class MobService {
         state.hunt.see(at.clone(), now, searchMs());
         state.navigatingSearch = false;
         if ("howler".equals(state.archetype) && !player.equals(state.seenPlayer) && now >= state.nextCall) {
-            signal(mob.getLocation(), 0, false, state.hunt.goal(now));
+            signal(mob.getLocation(), 0, Signal.PACK, state.hunt.goal(now));
             state.nextCall = now + 2_000;
             state.seenPlayer = player;
         }

@@ -38,6 +38,14 @@ Dans **Ground Zero → Règles → Discrétion**, règle **Hurleurs et alarmes**
 
 Voir le réglage dans la démo sur [ordinateur](screens/ground-zero-pack-radius-desktop.png) et [mobile](screens/ground-zero-pack-radius-mobile.png).
 
+## Suivre un véhicule
+
+Dans **Carte**, sélectionne un conducteur ou un passager. Sa fiche indique la vitesse, les litres disponibles et la capacité du réservoir, l’état moteur, la portée du dernier bruit moteur et les infectés accrochés. Les jauges suivent le relevé de la carte. Elles disparaissent quand le joueur descend ou quand le relevé expire. Le panneau ne lit pas la cargaison.
+
+Si une alerte apparaît, conseille au conducteur de freiner avec **Saut**. Pour dépanner un véhicule, cherche « Kit de réparation » ou « Jerrican » dans **Donner un objet**. Le don est journalisé. Un jerrican donné est vide et se remplit à la pompe. Les [commandes de conduite et de chargement](../apocalypse/README.md#expéditions-en-véhicule--alpha34) restent accessibles en jeu via `/apoc guide`.
+
+[Vue sur ordinateur](screens/ground-zero-vehicle-desktop.png) · [Vue sur téléphone](screens/ground-zero-vehicle-mobile.png)
+
 ## La traque de Némésis
 
 Depuis la fiche d’un survivant hors du refuge, clique sur **Némésis** et confirme. Le panneau indique la préparation de son arrivée puis ses PV et, à partir de la deuxième rencontre avec dégâts, sa résistance. Le boss apparaît à 80–120 blocs. Les vagues automatiques gardent leur réglage dans **Règles → Survie**.

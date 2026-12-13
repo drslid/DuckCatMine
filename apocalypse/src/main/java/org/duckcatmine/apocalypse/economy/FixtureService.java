@@ -78,7 +78,9 @@ public final class FixtureService implements Listener {
         final Kind kind;
         final UUID fixture;
         UUID car;
-        boolean can;
+        int canSlot = -1;
+        int price;
+        boolean confirming;
         int litres;
         Inventory inventory;
 
@@ -318,7 +320,8 @@ public final class FixtureService implements Listener {
             case VENDING -> Component.text("Distributeur", NamedTextColor.AQUA).appendNewline().append(off ? dark
                     : Component.text("Ration " + eco.rationPrice() + " $ · Eau " + eco.waterPrice() + " $", NamedTextColor.WHITE));
             case PUMP -> Component.text("Pompe à essence", NamedTextColor.GOLD).appendNewline().append(off ? dark
-                    : Component.text(eco.fuelPrice() + " $ le litre", NamedTextColor.WHITE));
+                    : Component.text(eco.fuelPrice() + " $ le litre", NamedTextColor.WHITE).appendNewline()
+                            .append(Component.text("Clic droit avec un jerrican", NamedTextColor.YELLOW)));
             case GENERATOR -> Component.text("Groupe électrogène", NamedTextColor.YELLOW).appendNewline().append(off
                     ? Component.text("ARRÊTÉ · " + eco.generatorLitres() + " L pour relancer", NamedTextColor.RED)
                     : Component.text("En marche", NamedTextColor.GREEN));
@@ -367,7 +370,7 @@ public final class FixtureService implements Listener {
         Material base = fixture.world().getBlockAt(fixture.x(), fixture.y(), fixture.z()).getType();
         boolean ok = switch (fixture.kind()) {
             case VENDING -> base == Material.RED_CONCRETE;
-            case PUMP -> base == Material.IRON_BLOCK;
+            case PUMP -> base == Material.IRON_BLOCK && fixture.world().getBlockAt(fixture.x(), fixture.y() + 1, fixture.z()).getType() == Material.ANDESITE_WALL;
             case GENERATOR -> base == Material.ORANGE_CONCRETE || base == Material.GRAY_CONCRETE;
         };
         if (ok) return true;
@@ -439,15 +442,25 @@ public final class FixtureService implements Listener {
     public void onBlock(PlayerInteractEvent event) {
         Block block = event.getClickedBlock();
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND || block == null) return;
-        UUID id = byBlock.get(pack(block.getX(), block.getY(), block.getZ()));
+        UUID id = fixtureAt(block);
         if (id == null || !(Bukkit.getEntity(id) instanceof Interaction hit)) return;
         event.setCancelled(true);
         use(event.getPlayer(), hit);
     }
 
+    // The block index is local to Ground Zero. The same coordinates in the classic world must remain untouched.
+    private UUID fixtureAt(Block block) {
+        return plugin.scenario().isScenarioWorld(block.getWorld()) ? byBlock.get(pack(block.getX(), block.getY(), block.getZ())) : null;
+    }
+
+    private boolean canUse(Player player) {
+        return eco().enabled() && plugin.scenario().isEnabled() && plugin.sessions().isSurvivor(player)
+                && !player.isDead() && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player);
+    }
+
     private void use(Player player, Interaction hit) {
         Fixture fixture = loaded.get(hit.getUniqueId());
-        if (fixture == null || !eco().enabled() || !plugin.sessions().isSurvivor(player) || plugin.intro().playing(player)) return;
+        if (fixture == null || !canUse(player) || !fixture.world().equals(player.getWorld())) return;
         long now = System.currentTimeMillis();
         Long last = lastClick.put(player.getUniqueId(), now);
         if (last != null && now - last < 300) return;
@@ -578,7 +591,7 @@ public final class FixtureService implements Listener {
             return ride == null ? 0 : Prices.room(ride.capacity(), ride.fuel());
         }
         ItemStack hand = player.getInventory().getItemInMainHand();
-        if (!plugin.items().is(hand, ItemRegistry.JERRYCAN)) return 0;
+        if (player.getInventory().getHeldItemSlot() != menu.canSlot || !plugin.items().singleCan(hand)) return 0;
         return Prices.room(plugin.settings().play().vehicles().jerrycanLitres(), plugin.items().fuel(hand));
     }
 
@@ -588,17 +601,18 @@ public final class FixtureService implements Listener {
         else {
             VehicleService.Ride ride = plugin.vehicles().drivenBy(player);
             if (ride != null) menu.car = ride.id();
-            else if (plugin.items().is(player.getInventory().getItemInMainHand(), ItemRegistry.JERRYCAN)) menu.can = true;
+            else if (plugin.items().singleCan(player.getInventory().getItemInMainHand())) menu.canSlot = player.getInventory().getHeldItemSlot();
             else {
                 Text.info(player, "Pompe : " + eco().fuelPrice() + " $ le litre. Arrive en voiture, ou tiens un jerrican en main.");
                 return;
             }
         }
-        menu.litres = room(player, menu);
-        if (menu.litres <= 0) {
-            Text.info(player, menu.can ? "Ton jerrican est plein." : "Le réservoir est plein.");
+        int room = room(player, menu);
+        if (room <= 0) {
+            Text.info(player, menu.car == null ? "Ton jerrican ne peut plus recevoir un litre entier." : "Le réservoir ne peut plus recevoir un litre entier.");
             return;
         }
+        menu.litres = Math.max(1, Prices.affordable(trade.balance(player.getInventory()), eco().fuelPrice(), room));
         menu.inventory = Bukkit.createInventory(menu, 27, Component.text("Pompe à essence", NamedTextColor.GOLD));
         renderPump(menu, player);
         player.openInventory(menu.inventory);
@@ -609,6 +623,7 @@ public final class FixtureService implements Listener {
         ItemStack filler = button(Material.GRAY_STAINED_GLASS_PANE, " ", NamedTextColor.GRAY, List.of());
         for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, filler);
         int room = room(player, menu), perLitre = eco().fuelPrice();
+        menu.price = perLitre;
         menu.litres = Prices.litres(menu.litres, room);
         int cost = Prices.fuelCost(menu.litres, perLitre), balance = trade.balance(player.getInventory());
         String target;
@@ -619,57 +634,72 @@ public final class FixtureService implements Listener {
             ItemStack hand = player.getInventory().getItemInMainHand();
             target = "Jerrican : " + Math.round(plugin.items().fuel(hand)) + " / " + Math.round(plugin.settings().play().vehicles().jerrycanLitres()) + " L";
         }
-        inventory.setItem(4, button(Material.BARREL, target, NamedTextColor.GOLD,
-                List.of("Prix : " + perLitre + " $ le litre", "Place disponible : " + room + " L", "Tes billets : " + balance + " $")));
+        inventory.setItem(4, button(menu.car == null ? Material.BUCKET : Material.BARREL, target, NamedTextColor.GOLD,
+                List.of(perLitre + " $ le litre", "Place disponible pour " + room + " L", "Tu possèdes " + balance + " $.")));
         inventory.setItem(10, button(Material.RED_STAINED_GLASS_PANE, "- 5 L", NamedTextColor.RED, List.of()));
         inventory.setItem(11, button(Material.RED_STAINED_GLASS_PANE, "- 1 L", NamedTextColor.RED, List.of()));
         inventory.setItem(13, button(Material.LAVA_BUCKET, menu.litres + " L = " + cost + " $", cost <= balance ? NamedTextColor.GREEN : NamedTextColor.RED,
-                List.of(cost <= balance ? "Tu peux payer." : "Il te manque " + (cost - balance) + " $.")));
+                List.of(cost <= balance ? "Il te restera " + (balance - cost) + " $." : "Il te manque " + (cost - balance) + " $.")));
         inventory.setItem(15, button(Material.LIME_STAINED_GLASS_PANE, "+ 1 L", NamedTextColor.GREEN, List.of()));
         inventory.setItem(16, button(Material.LIME_STAINED_GLASS_PANE, "+ 5 L", NamedTextColor.GREEN, List.of()));
-        inventory.setItem(20, button(Material.WATER_BUCKET, "Plein (" + room + " L)", NamedTextColor.AQUA, List.of("Remplit jusqu'au maximum : " + Prices.fuelCost(room, perLitre) + " $.")));
-        inventory.setItem(22, button(Material.EMERALD_BLOCK, "Confirmer : " + menu.litres + " L pour " + cost + " $", NamedTextColor.GREEN, List.of("Rien n'est payé avant ce clic.")));
+        int affordable = Prices.affordable(balance, perLitre, room);
+        inventory.setItem(19, button(Material.EMERALD, "Mon budget · " + affordable + " L", NamedTextColor.YELLOW, List.of("Choisit le maximum selon tes billets.")));
+        inventory.setItem(20, button(Material.WATER_BUCKET, "Plein (" + room + " L)", NamedTextColor.AQUA, List.of("Le plein coûte " + Prices.fuelCost(room, perLitre) + " $.")));
+        inventory.setItem(22, button(Material.EMERALD_BLOCK, "Confirmer · " + menu.litres + " L pour " + cost + " $",
+                cost <= balance && menu.litres > 0 ? NamedTextColor.GREEN : NamedTextColor.RED, List.of("Rien n'est payé avant ce clic.")));
         inventory.setItem(24, button(Material.BARRIER, "Annuler", NamedTextColor.RED, List.of()));
     }
 
     private void confirmPump(Player player, Menu menu) {
-        if (!(Bukkit.getEntity(menu.fixture) instanceof Interaction hit) || !loaded.containsKey(hit.getUniqueId())) {
+        Fixture fixture = loaded.get(menu.fixture);
+        if (!canUse(player) || fixture == null || fixture.kind() != Kind.PUMP || !fixture.world().equals(player.getWorld())
+                || !(Bukkit.getEntity(menu.fixture) instanceof Interaction hit) || !intact(fixture, hit)) {
             player.closeInventory();
             return;
         }
-        Fixture fixture = loaded.get(hit.getUniqueId());
         if (off(fixture)) {
             Text.warn(player, "Panne de courant : la pompe s'arrête, rien n'est débité.");
             player.closeInventory();
             return;
         }
         double reach = menu.car != null ? 9 : 5;
-        Location where = menu.car != null ? (plugin.vehicles().ride(menu.car) == null ? null : plugin.vehicles().ride(menu.car).at()) : player.getLocation();
+        VehicleService.Ride ride = plugin.vehicles().drivenBy(player);
+        if (menu.car != null && (ride == null || !menu.car.equals(ride.id()) || Math.abs(ride.speed()) > 0.12)) {
+            Text.warn(player, "Reste au volant du véhicule arrêté pour faire le plein. Aucun débit.");
+            player.closeInventory();
+            return;
+        }
+        Location where = menu.car != null ? ride.at() : player.getLocation();
         if (where == null || !where.getWorld().equals(fixture.world()) || where.distance(fixture.at()) > reach) {
             Text.warn(player, "Tu t'es éloigné de la pompe : rien n'est débité.");
             player.closeInventory();
             return;
         }
-        int litres = Prices.litres(menu.litres, room(player, menu));
-        if (litres <= 0) {
-            Text.info(player, menu.car != null ? "Le réservoir est plein : rien n'est débité." : "Rien à livrer : rien n'est débité.");
+        int litres = menu.litres;
+        if (litres <= 0 || litres > room(player, menu)) {
+            Text.info(player, "Quantité indisponible. Aucun débit.");
             player.closeInventory();
             return;
         }
-        int cost = Prices.fuelCost(litres, eco().fuelPrice());
+        if (menu.price != eco().fuelPrice()) {
+            Text.warn(player, "Le prix a changé. Vérifie le nouveau montant avant de confirmer.");
+            renderPump(menu, player);
+            return;
+        }
+        int cost = Prices.fuelCost(litres, menu.price);
         if (trade.balance(player.getInventory()) < cost) {
             Text.warn(player, "Solde insuffisant : " + litres + " L coûtent " + cost + " $, tu en as " + trade.balance(player.getInventory()) + ".");
             renderPump(menu, player);
             return;
         }
-        trade.charge(player.getInventory(), cost);
         int delivered = litres;
         if (menu.car != null) {
+            if (!trade.charge(player.getInventory(), cost)) return;
             delivered = (int) Math.round(plugin.vehicles().addFuel(menu.car, litres));
-        } else {
-            ItemStack hand = player.getInventory().getItemInMainHand();
-            plugin.items().setFuel(hand, plugin.items().fuel(hand) + litres);
-            player.getInventory().setItemInMainHand(hand);
+        } else if (!fillCan(player.getInventory(), menu.canSlot, litres)) {
+            Text.warn(player, "Remplissage impossible. Aucun débit.");
+            player.closeInventory();
+            return;
         }
         if (delivered < litres) trade.pay(player.getInventory(), Prices.fuelCost(litres - delivered, eco().fuelPrice()));
         player.playSound(player.getLocation(), Sound.ITEM_BUCKET_EMPTY_LAVA, 1f, 1.1f);
@@ -678,11 +708,24 @@ public final class FixtureService implements Listener {
         player.closeInventory();
     }
 
+    /** Main thread only. Prepare the replacement before charging and publish it in the same slot. */
+    private boolean fillCan(Inventory inventory, int slot, int litres) {
+        ItemStack can = inventory.getItem(slot);
+        if (!plugin.items().singleCan(can) || litres <= 0) return false;
+        double before = plugin.items().fuel(can);
+        if (litres > Prices.room(plugin.settings().play().vehicles().jerrycanLitres(), before)) return false;
+        ItemStack filled = can.clone();
+        plugin.items().setFuel(filled, before + litres);
+        if (!trade.charge(inventory, Prices.fuelCost(litres, eco().fuelPrice()))) return false;
+        inventory.setItem(slot, filled);
+        return true;
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(InventoryClickEvent event) {
         if (!(event.getInventory().getHolder(false) instanceof Menu menu) || !(event.getWhoClicked() instanceof Player player)) return;
         event.setCancelled(true);
-        if (event.getClickedInventory() != event.getInventory()) return;
+        if (event.getClickedInventory() != event.getInventory() || menu.confirming) return;
         int slot = event.getSlot();
         if (menu.kind == Kind.VENDING) {
             if (slot == 11) buy(player, menu, 0);
@@ -694,9 +737,18 @@ public final class FixtureService implements Listener {
             case 11 -> menu.litres -= 1;
             case 15 -> menu.litres += 1;
             case 16 -> menu.litres += 5;
+            case 19 -> menu.litres = Prices.affordable(trade.balance(player.getInventory()), eco().fuelPrice(), room(player, menu));
             case 20 -> menu.litres = room(player, menu);
             case 22 -> {
-                confirmPump(player, menu);
+                // Close or replace the view after Bukkit finishes the click transaction. Ignore duplicate packets.
+                menu.confirming = true;
+                UUID id = player.getUniqueId();
+                Bukkit.getScheduler().runTask(plugin, () -> {
+                    Player current = Bukkit.getPlayer(id);
+                    if (current == null || current.getOpenInventory().getTopInventory().getHolder(false) != menu) return;
+                    menu.confirming = false;
+                    confirmPump(current, menu);
+                });
                 return;
             }
             case 24 -> {
@@ -727,19 +779,19 @@ public final class FixtureService implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Block block = event.getBlock();
-        if (!byBlock.containsKey(pack(block.getX(), block.getY(), block.getZ())) || event.getPlayer().getGameMode() == GameMode.CREATIVE) return;
+        if (fixtureAt(block) == null || event.getPlayer().getGameMode() == GameMode.CREATIVE) return;
         event.setCancelled(true);
         Text.warn(event.getPlayer(), "Cet appareil est trop solide pour être cassé.");
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        event.blockList().removeIf(block -> byBlock.containsKey(pack(block.getX(), block.getY(), block.getZ())));
+        event.blockList().removeIf(block -> fixtureAt(block) != null);
     }
 
     @EventHandler(ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        event.blockList().removeIf(block -> byBlock.containsKey(pack(block.getX(), block.getY(), block.getZ())));
+        event.blockList().removeIf(block -> fixtureAt(block) != null);
     }
 
     // ------------------------------------------------------------------ outages and arrival at a pump
@@ -763,6 +815,50 @@ public final class FixtureService implements Listener {
             tell(district, "Le courant est revenu dans le quartier.");
         }
         return was;
+    }
+
+    /** Replay the actual station drawings on Paper without loading their distant chunks. */
+    private int verifyPumps(CityLayout layout) {
+        int total = 0;
+        for (CityLayout.Landmark spot : layout.landmarks()) {
+            if (!spot.kind().equals("gas_station")) continue;
+            var columns = new LinkedHashSet<Long>();
+            for (int cx = (spot.x() - 17) >> 4; cx <= (spot.x() + 17) >> 4; cx++) {
+                for (int cz = (spot.z() - 17) >> 4; cz <= (spot.z() + 17) >> 4; cz++) {
+                    for (int[] pump : layout.pumps(cx, cz)) {
+                        if ((pump[0] >> 4) != cx || (pump[2] >> 4) != cz || !columns.add(pack(pump[0], pump[1], pump[2])))
+                            throw new IllegalStateException("Pompe mal indexée à " + pump[0] + ", " + pump[2]);
+                    }
+                }
+            }
+            if (columns.size() != 3) throw new IllegalStateException("Station " + spot + " avec " + columns.size() + " pompes");
+            total += columns.size();
+        }
+        if (total != 24) throw new IllegalStateException("Nombre de pompes inattendu dans les huit stations : " + total);
+        return total;
+    }
+
+    private void verifyRefill() {
+        ItemRegistry items = plugin.items();
+        Inventory bag = Bukkit.createInventory(null, 9);
+        ItemStack can = items.create(ItemRegistry.JERRYCAN, 64);
+        ItemStack kit = items.create(ItemRegistry.REPAIR_KIT, 64);
+        if (!items.singleCan(can) || can.getMaxStackSize() != 1 || can.getType() != Material.PAPER || items.fuel(can) != 0
+                || !items.is(kit, ItemRegistry.REPAIR_KIT) || kit.getType() != Material.PAPER || kit.getAmount() != 4)
+            throw new IllegalStateException("Jerrican ou kit de réparation incorrect");
+        double capacity = plugin.settings().play().vehicles().jerrycanLitres();
+        items.setFuel(can, capacity + 12);
+        if (items.fuel(can) != capacity) throw new IllegalStateException("Jerrican au-delà de sa capacité");
+        items.setFuel(can, capacity - 1);
+        bag.setItem(1, kit);
+        bag.setItem(2, can);
+        int price = eco().fuelPrice();
+        if (price > 0 && fillCan(bag, 2, 1)) throw new IllegalStateException("Remplissage à crédit");
+        trade.pay(bag, price * 2);
+        if (fillCan(bag, 1, 1) || fillCan(bag, 2, 2) || trade.balance(bag) != price * 2 || items.fuel(bag.getItem(2)) != capacity - 1)
+            throw new IllegalStateException("Débit ou remplissage invalide");
+        if (!fillCan(bag, 2, 1) || fillCan(bag, 2, 1) || trade.balance(bag) != price || items.fuel(bag.getItem(2)) != capacity)
+            throw new IllegalStateException("Débit et livraison du dernier litre");
     }
 
     /** Server self-test: the last ration, an empty purse, a full bag, fuel limits, a real machine and an outage. */
@@ -789,11 +885,10 @@ public final class FixtureService implements Listener {
             Trade.Result d = trade.buy(full, items.create(ItemRegistry.RATION, 1), 6, () -> stock[0], n -> stock[0] = n);
             if (c != Trade.Result.BROKE || d != Trade.Result.FULL || trade.balance(poor) != 3 || trade.balance(full) != 10 || stock[0] != 1)
                 throw new IllegalStateException("solde ou sac plein : " + c + "/" + d + " sans débit attendu");
-            double jerry = plugin.settings().play().vehicles().jerrycanLitres();
-            ItemStack can = items.create(ItemRegistry.JERRYCAN, 1);
-            items.setFuel(can, 18);
-            if (Prices.room(45, 42) != 3 || Prices.room(jerry, items.fuel(can)) != 2 || Prices.litres(10, 3) != 3 || Prices.fuelCost(3, eco().fuelPrice()) != 3 * eco().fuelPrice())
-                throw new IllegalStateException("quantités de carburant : 42/45 -> " + Prices.room(45, 42) + " L, jerrican 18/" + jerry + " -> " + Prices.room(jerry, 18) + " L");
+            if (Prices.room(45, 42) != 3 || Prices.room(20, 18) != 2 || Prices.litres(10, 3) != 3 || Prices.fuelCost(3, eco().fuelPrice()) != 3 * eco().fuelPrice())
+                throw new IllegalStateException("Quantités de carburant incorrectes");
+            verifyRefill();
+            int pumps = verifyPumps(CityLayout.of(world.getSeed()));
             Interaction machine = spawn(world, Kind.VENDING, x, y, z, 2.0);
             made.add(machine);
             Fixture vending = loaded.get(machine.getUniqueId());
@@ -802,11 +897,14 @@ public final class FixtureService implements Listener {
             if (sell(buyer, machine, ItemRegistry.RATION) != Trade.Result.OK || trade.balance(buyer) != 20 - eco().rationPrice()
                     || freshStock(machine).get(ItemRegistry.RATION) != eco().vendingStock() - 1)
                 throw new IllegalStateException("distributeur : achat, solde ou stock incorrects");
-            Interaction pumpHit;
             world.getBlockAt(x + 3, y, z).setType(Material.IRON_BLOCK, false);
             world.getBlockAt(x + 3, y + 1, z).setType(Material.ANDESITE_WALL, false);
-            pumpHit = spawn(world, Kind.PUMP, x + 3, y, z, 2.0);
+            placePump(world, x + 3, y, z);
+            UUID pump = fixtureAt(world.getBlockAt(x + 3, y, z));
+            if (pump == null || !(Bukkit.getEntity(pump) instanceof Interaction pumpHit))
+                throw new IllegalStateException("Pompe non enregistrée");
             made.add(pumpHit);
+            if (!pump.equals(fixtureAt(world.getBlockAt(x + 3, y + 1, z)))) throw new IllegalStateException("Haut de pompe non protégé");
             Interaction generatorHit = spawn(world, Kind.GENERATOR, x + 6, y, z, 1.5);
             made.add(generatorHit);
             String lit = plainLabel(machine) + "|" + plainLabel(pumpHit) + "|" + plainLabel(generatorHit);
@@ -824,7 +922,7 @@ public final class FixtureService implements Listener {
             refreshAll();
             if (off(vending) || world.getBlockAt(x, y + 1, z).getType() != Material.SEA_LANTERN || !plainLabel(generatorHit).contains("En marche"))
                 throw new IllegalStateException("courant non rétabli");
-            return "3 achats refusés sans débit, 42/45 L -> 3 L, jerrican 18/" + Math.round(jerry) + " L -> 2 L, distributeur, pompe et groupe en état, panne limitée au quartier";
+            return "3 achats refusés sans débit, " + pumps + " pompes sur plan, jerrican rempli et facturé une fois, kit vérifié, panne limitée au quartier";
         } finally {
             for (Entity entity : made) {
                 String stored = entity.getPersistentDataContainer().get(labelKey, PersistentDataType.STRING);
@@ -908,12 +1006,12 @@ public final class FixtureService implements Listener {
             Fixture pump = nearestPump(ride.at(), 5.5);
             if (pump == null || Math.abs(ride.speed()) > 0.12) continue;
             served.put(ride.id(), pump.id());
-            if (!plugin.sessions().isSurvivor(player) || player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) continue;
+            if (!canUse(player) || player.getOpenInventory().getTopInventory().getHolder(false) instanceof Menu) continue;
             if (off(pump)) {
                 Text.warn(player, "Pompe hors tension : panne de courant dans le quartier.");
                 continue;
             }
-            if (Bukkit.getEntity(pump.id()) instanceof Interaction hit) openPump(player, hit, ride.id());
+            if (Bukkit.getEntity(pump.id()) instanceof Interaction hit && intact(pump, hit)) openPump(player, hit, ride.id());
         }
         served.keySet().removeIf(id -> plugin.vehicles().ride(id) == null);
     }

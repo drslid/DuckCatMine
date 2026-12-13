@@ -141,8 +141,10 @@ public final class StatusWriter {
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player)) continue;
             Location at = player.getLocation();
-            players.add(gson.toJsonTree(Map.of("name", player.getName(), "x", at.getBlockX(),
-                    "y", at.getBlockY(), "z", at.getBlockZ(), "yaw", at.getYaw())));
+            JsonObject point = gson.toJsonTree(Map.of("name", player.getName(), "x", at.getBlockX(),
+                    "y", at.getBlockY(), "z", at.getBlockZ(), "yaw", at.getYaw())).getAsJsonObject();
+            vehicleInfo(point, player);
+            players.add(point);
         }
         live.add("infectedPositions", gson.toJsonTree(plugin.mobs().mapPositions(world, org.duckcatmine.apocalypse.mobs.MobService.MAP_LIMIT)));
         live.add("noiseZones", gson.toJsonTree(plugin.noise().zones(world)));
@@ -150,6 +152,12 @@ public final class StatusWriter {
         live.add("vehiclePositions", gson.toJsonTree(plugin.vehicles().positions(world)));
         live.add("supplyDrops", gson.toJsonTree(plugin.supplyDrops().snapshot()));
         return live;
+    }
+
+    private void vehicleInfo(JsonObject point, Player player) {
+        var gauges = plugin.vehicles().gauges(player);
+        point.addProperty("inVehicle", gauges != null);
+        if (gauges != null) point.add("gauges", gson.toJsonTree(gauges));
     }
 
     private JsonObject snapshot(JsonObject live) {
@@ -277,7 +285,7 @@ public final class StatusWriter {
                 JsonObject skills = new JsonObject();
                 plugin.progress().ranks(player).forEach(skills::addProperty);
                 survivor.add("skills", skills);
-                survivor.addProperty("inVehicle", plugin.vehicles().isRiding(player));
+                vehicleInfo(survivor, player);
                 survivors.add(survivor);
             }
         }

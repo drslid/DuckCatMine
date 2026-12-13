@@ -85,6 +85,7 @@ public final class ItemRegistry {
     public static final String BOW = "bow";
     public static final String ARROW = "arrow";
     public static final String JERRYCAN = "jerrycan";
+    public static final String REPAIR_KIT = "repair_kit";
     public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
     /** Worn on the chest: each gives one numbered bonus that exists only while it is worn. */
     public static final String OUTFIT_PATROL = "outfit_patrol", OUTFIT_HANDLER = "outfit_handler", OUTFIT_SCOUT = "outfit_scout", OUTFIT_RESCUER = "outfit_rescuer";
@@ -191,7 +192,11 @@ public final class ItemRegistry {
         definitions.put(ARROW, new Definition("Flèche artisanale", NamedTextColor.WHITE, Material.ARROW, null, 32,
                 List.of("Pour l'arc de fortune.")));
         definitions.put(JERRYCAN, new Definition("Jerrican", NamedTextColor.RED, "minecraft:bucket", 1,
-                List.of("Accroupi + clic droit sur une voiture : siphonner.", "Clic droit sur une voiture : faire le plein.")));
+                List.of("Clic droit sur une pompe pour acheter de l'essence.",
+                        "Clic droit sur un véhicule pour remplir son réservoir.", "Accroupis-toi pour siphonner à la place.")));
+        definitions.put(REPAIR_KIT, new Definition("Kit de réparation", NamedTextColor.GOLD, "minecraft:red_shulker_box", 4,
+                List.of("Clic droit sur un véhicule à l'arrêt.",
+                        "Restaure jusqu'à 50 points de moteur.", "À usage unique. Sans effet sur les épaves.")));
         definitions.put(WATER, new Definition("Bouteille d'eau", NamedTextColor.AQUA, "minecraft:potion", 8,
                 List.of("Maintiens le clic droit pour boire : +50 % d'hydratation.", "La bouteille vide se remplit à un point d'eau.")));
         definitions.put(ALARM_CLOCK, new Definition("Réveil mécanique", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:clock", 4,
@@ -307,7 +312,6 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
         if (OUTFITS.contains(id)) outfit(stack, id);
-        if (JERRYCAN.equals(id)) setFuel(stack, 0);
         if (WATER.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
                     .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
@@ -316,6 +320,7 @@ public final class ItemRegistry {
         if (RADAR.equals(id)) radarConfigurer.accept(stack);
         stack.editPersistentDataContainer(data -> data.set(keys.item, PersistentDataType.STRING, id));
         stack.setAmount(Math.max(1, Math.min(amount, definition.maxStack())));
+        if (JERRYCAN.equals(id)) setFuel(stack, 0);
         return stack;
     }
 
@@ -394,20 +399,36 @@ public final class ItemRegistry {
         return stack;
     }
 
+    /** A single PDC value cannot represent independent fuel levels on a stack. */
+    public boolean singleCan(ItemStack stack) {
+        return is(stack, JERRYCAN) && stack.getAmount() == 1;
+    }
+
+    private double boundedFuel(double litres) {
+        return Double.isFinite(litres) ? Math.clamp(litres, 0, config.play().vehicles().jerrycanLitres()) : 0;
+    }
+
     /** Litres in a jerrycan (0 for anything else). */
     public double fuel(ItemStack stack) {
-        if (!is(stack, JERRYCAN)) return 0;
+        if (!singleCan(stack)) return 0;
         Double litres = stack.getPersistentDataContainer().get(keys.fuel, PersistentDataType.DOUBLE);
-        return litres == null ? 0 : litres;
+        return litres == null ? 0 : boundedFuel(litres);
     }
 
     /** Sets the litres of a jerrycan and shows them in its name and look. */
     public void setFuel(ItemStack stack, double litres) {
-        double value = Math.max(0, litres);
+        if (!singleCan(stack)) return;
+        double value = boundedFuel(litres);
         stack.editPersistentDataContainer(data -> data.set(keys.fuel, PersistentDataType.DOUBLE, value));
-        stack.setData(DataComponentTypes.ITEM_NAME, Component.text(value < 0.5 ? "Jerrican (vide)"
-                : "Jerrican (" + Math.round(value) + " L d'essence)", NamedTextColor.RED));
-        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(value < 0.5 ? "minecraft:bucket" : "minecraft:lava_bucket"));
+        double capacity = config.play().vehicles().jerrycanLitres();
+        String level = value == 0 ? "vide" : (value < 0.1 ? "<0,1" : litresLabel(value)) + " / " + litresLabel(capacity) + " L";
+        stack.setData(DataComponentTypes.ITEM_NAME, Component.text("Jerrican (" + level + ")", NamedTextColor.RED));
+        stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(value == 0 ? "minecraft:bucket" : "minecraft:lava_bucket"));
+    }
+
+    private static String litresLabel(double litres) {
+        long tenths = Math.round(litres * 10);
+        return tenths % 10 == 0 ? Long.toString(tenths / 10) : tenths / 10 + "," + tenths % 10;
     }
 
     public String idOf(ItemStack stack) {

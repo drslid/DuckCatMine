@@ -15,21 +15,38 @@ final class VehiclePhysics {
 
     /** Next speed: the engine pulls less near top speed, a car above the ground's limit slows down. */
     static double speed(double speed, boolean forward, boolean backward, boolean handbrake, boolean engine, double max) {
+        return speed(speed, forward, backward, handbrake, engine, max, 0);
+    }
+
+    static double speed(double speed, boolean forward, boolean backward, boolean handbrake, boolean engine, double max, int clingers) {
+        double pull = 1 - .2 * Math.clamp(clingers, 0, 2);
+        max *= pull;
+        double reverse = MAX_REVERSE * pull;
         double next = speed;
         if (forward && engine) {
-            next = speed < 0 ? Math.min(0, speed + BRAKING) : Math.min(max, speed + ACCELERATION * (1 - 0.6 * speed / max));
+            if (speed < 0) next = Math.min(0, speed + BRAKING);
+            else if (speed < max) next = Math.min(max, speed + ACCELERATION * pull * (1 - 0.6 * speed / max));
         } else if (backward) {
             if (speed > 0) next = Math.max(0, speed - BRAKING);
-            else if (engine) next = Math.max(-MAX_REVERSE, speed - REVERSE_ACCELERATION);
-            else next = speed * ROLLING;
+            else if (!engine) next = speed * ROLLING;
+            else if (speed > -reverse) next = Math.max(-reverse, speed - REVERSE_ACCELERATION * pull);
         } else {
             next = speed * ROLLING;
         }
         if (handbrake) next *= HANDBRAKE;
         if (next > max) next = Math.max(max, next - BRAKING);
+        if (next < -reverse) next = Math.min(-reverse, next + BRAKING);
         boolean pulling = engine && (forward || backward);
         if (!pulling && Math.abs(next) < 0.004) next = 0;
         return next;
+    }
+
+    /** Sample the pull before collisions, so braking and rebounds never sound like acceleration. */
+    static double engineNoise(double base, double health, double previous, double next) {
+        if (base <= 0) return 0;
+        double pull = (Math.abs(next) - Math.abs(previous)) / (next < 0 ? REVERSE_ACCELERATION : ACCELERATION);
+        double damage = 1 - Math.clamp(health, 0, 100) / 100;
+        return Math.min(160, base * (1 + damage) + 30 * Math.abs(next) + 16 * Math.clamp(pull, 0, 1));
     }
 
     /** Yaw change in degrees: none at rest, full lock from walking pace, a little less at high speed; reversed backwards. */

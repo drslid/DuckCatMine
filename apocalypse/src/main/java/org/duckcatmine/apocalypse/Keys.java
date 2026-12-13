@@ -43,6 +43,8 @@ public final class Keys {
     public final NamespacedKey vehicle;
     public final NamespacedKey vehiclePart;
     public final NamespacedKey vehicleState;
+    /** Serialized stacks on the body, carried over even when a vehicle becomes a wreck. */
+    public final NamespacedKey vehicleHold;
     /** Generation revision applied to a loaded chunk (cars as entities, street trees). */
     public final NamespacedKey chunkRevision;
     /** Litres in a jerrycan. */
@@ -79,6 +81,7 @@ public final class Keys {
         vehicle = new NamespacedKey(plugin, "vehicle");
         vehiclePart = new NamespacedKey(plugin, "vehicle_part");
         vehicleState = new NamespacedKey(plugin, "vehicle_state");
+        vehicleHold = new NamespacedKey(plugin, "vehicle_hold");
         chunkRevision = new NamespacedKey(plugin, "chunk_revision");
         fuel = new NamespacedKey(plugin, "fuel");
         thrown = new NamespacedKey(plugin, "thrown");

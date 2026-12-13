@@ -8,6 +8,28 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Expéditions en véhicule · alpha.34
+
+Utilise `/apoc guide` pour repérer la station-service la plus proche. La pompe propose le nombre de litres que tes billets permettent d’acheter. Vérifie le prix avant de confirmer. Une panne de courant bloque la vente dans le quartier. À pied, tiens ton jerrican en main. Au volant, arrête-toi à la pompe pour remplir directement le réservoir.
+
+| Action sur un véhicule vide à l’arrêt | Geste |
+| --- | --- |
+| Monter | Clic droit sur le côté |
+| Ouvrir le coffre partagé | Clic droit à main vide depuis l’arrière |
+| Verser le contenu du jerrican | Clic droit avec le jerrican |
+| Siphonner de l’essence | Maj + clic droit avec le jerrican |
+| Réparer le moteur | Clic droit avec un kit (+50 points) ou de la ferraille (+15) |
+
+Un **kit de réparation** se fabrique à l’atelier avec deux ferrailles, un ruban adhésif et un ressort. Les garages et les stations-service peuvent aussi en contenir. Une intervention réussie consomme un seul objet et le moteur reste plafonné à 100 %. Une épave reste irréparable.
+
+Le moteur perd un point tous les 200 blocs parcourus, en plus des dégâts de collision. La consommation suit la distance et le modèle. La barre du conducteur indique vitesse, essence et état moteur. Les accélérations et les dégâts augmentent la portée du bruit. Le réglage `vehicles.engine-noise` fixe le rayon de base en blocs, avec un plafond de 160 après modulation. Zéro coupe le signal du moteur. Le klaxon reste indépendant.
+
+Les **Sprinteurs** et les **Bondisseurs** peuvent s’accrocher au passage sur les flancs pendant six secondes si un véhicule a attiré leur attention dans les deux dernières secondes. Chaque prise réduit l’accélération et la vitesse maximale de 20 %, avec une prise par côté et une seule sur la moto. **Saut** actionne le frein à main et les décroche. Ils lâchent aussi prise à l’arrêt ou près du Refuge.
+
+Le coffre a 9 cases sur la voiture, 18 sur le 4×4 et 27 sur la camionnette. La moto n’en a pas. Les équipiers accèdent au même inventaire. **Tout survivant** peut y accéder depuis l’arrière. S’éloigner ferme la vue et monter ferme le coffre pour tous. Après un incendie, récupère le contenu à l’arrière de l’épave, en retrait uniquement. Garde le véhicule hors du périmètre protégé et termine à pied. À six blocs ou moins de la limite, le coffre affiche « Déchargement · Refuge ».
+
+Les véhicules existants gardent leur carrosserie, leur état et leur cargaison. La version 12 du contenu ajoute la recette et complète le butin sans recréer la carte. La [fiche du survivant](../docs/ground-zero.md#suivre-un-véhicule) permet de suivre le trajet.
+
 ## Némésis apprend de ses rencontres · alpha.33
 
 Par défaut, toutes les dix vagues, un Némésis peut apparaître entre **80 et 120 blocs** d’un survivant. La distance horizontale est revérifiée après le chargement du quartier. Aucun autre joueur ne peut se trouver à moins de 80 blocs. Si le survivant part ou qu’aucun point sûr n’est trouvé, l’arrivée est annulée.
@@ -76,7 +98,7 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 ## Cuisinier, soutes et éclairage — alpha.24
 
 - **Cuisinier** : nouveau métier de survivant à secourir (comme l'ingénieur ou le scientifique). Une fois recruté, dépose dans son sac **2 pains et 2 pommes de terre cuites** ; son menu propose la recette « Ration » (4 rations en 45 s), à récupérer une seule fois dans son sac. Son infecté garde l'allure d'un fermier.
-- **Soutes persistantes** : accroupi, clic droit **à mains nues** sur un véhicule à l'arrêt pour ouvrir sa soute (voiture 9 places, 4x4 18 places, camionnette 27 places ; pas de soute pour la moto). Le contenu est enregistré avec le véhicule et survit aux redémarrages. Le camion de fret n'existe pas encore.
+- Le coffre conserve le butin avec le véhicule. Depuis l’alpha.34, place-toi à l’arrière à main vide et fais un clic droit. Les [consignes de déchargement](#expéditions-en-véhicule--alpha34) s’appliquent aussi aux anciennes soutes.
 - **Cris d'ambiance** : hors du refuge, des cris humains et d'infectés retentissent par moments, tantôt proches et étouffés (graves, discrets), tantôt lointains ; au moins 25 s entre deux cris, souvent des minutes de silence. Ce sont de simples sons joués à toi seul : aucun marqueur, aucune attaque ni renfort n'en découle, contrairement au vrai hurleur. Timbres : sons du jeu de base pour l'instant (voix du pack à venir).
 - **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
 - **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.

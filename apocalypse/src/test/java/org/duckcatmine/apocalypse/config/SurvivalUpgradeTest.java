@@ -37,7 +37,7 @@ class SurvivalUpgradeTest {
         c.set("recipes.pistol.usage","Ma recette conservée");
         String loot=c.getMapList("places.police.loot").toString();
         assertTrue(SurvivalUpgrade.migrate(c,defaults()));
-        assertEquals(11,c.getInt("survival-content-version"));
+        assertEquals(12,c.getInt("survival-content-version"));
         assertEquals(2,c.getInt("places.house.rolls-min"));
         assertTrue(c.getMapList("places.police.loot").toString().startsWith(loot.substring(0,loot.length()-1)));
         assertEquals("Ma recette conservée",c.getString("recipes.pistol.usage"));
@@ -107,9 +107,43 @@ class SurvivalUpgradeTest {
         assertTrue(c.getMapList("places.house.loot").stream().anyMatch(e->"apocalypse:arsenal_fragment".equals(e.get("item"))));
         assertTrue(c.getMapList("places.police.loot").stream().anyMatch(e->"apocalypse:outfit_patrol".equals(e.get("item"))));
         assertTrue(c.getMapList("places.cache.loot").stream().noneMatch(e->"minecraft:golden_apple".equals(e.get("item"))));
-        assertEquals(11,c.getInt("survival-content-version"));
+        assertEquals(12,c.getInt("survival-content-version"));
         String first=c.saveToString();assertFalse(SurvivalUpgrade.migrate(c,defaults()));assertEquals(first,c.saveToString());
         var custom=defaults();custom.set("survival-content-version",10);custom.set("search.refill-minutes",90);
         assertTrue(SurvivalUpgrade.migrate(custom,defaults()));assertEquals(90,custom.getInt("search.refill-minutes"));
+    }
+
+    @Test void vehicleKitsReachExistingWorkshopsAndLootTablesExactlyOnce() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 11);
+        old.set("recipes.repair_kit", null);
+        old.set("recipes.jerrycan.usage", "Ma consigne");
+        old.set("vehicles.jerrycan-litres", 7);
+        old.set("places.garage.loot", java.util.List.of(java.util.Map.of("item", "apocalypse:scrap", "weight", 12)));
+        old.set("places.gas_station.loot", java.util.List.of(java.util.Map.of("item", "apocalypse:repair_kit", "weight", 2)));
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(12, saved.getInt("survival-content-version"));
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+        var config = ApocalypseConfig.parse(saved);
+        var recipe = config.play().recipes().get("repair_kit");
+        assertEquals("workshop", recipe.station());
+        assertEquals("apocalypse:repair_kit", recipe.result().item());
+        assertEquals("Ma consigne", config.play().recipes().get("jerrycan").usage());
+        assertEquals(7, config.play().vehicles().jerrycanLitres());
+        assertEquals(2, config.place("garage").loot().entries().size());
+        assertEquals("apocalypse:scrap", config.place("garage").loot().entries().getFirst().item());
+        assertEquals("apocalypse:repair_kit", config.place("garage").loot().entries().getLast().item());
+        assertEquals(1, config.place("gas_station").loot().entries().size());
+        assertEquals(2, config.place("gas_station").loot().entries().getFirst().weight());
+    }
+
+    @Test void vehicleMigrationDoesNotReplaceACustomKitRecipe() throws Exception {
+        var config = defaults();
+        config.set("survival-content-version", 11);
+        config.set("recipes.repair_kit.ingredients.apocalypse:scrap", 7);
+        assertTrue(SurvivalUpgrade.migrate(config, defaults()));
+        assertEquals(7, ApocalypseConfig.parse(config).play().recipes().get("repair_kit").ingredients().get("apocalypse:scrap"));
     }
 }

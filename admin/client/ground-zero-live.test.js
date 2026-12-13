@@ -66,6 +66,19 @@ test('a live frame updates positions without changing admin state, roster or hea
   );
 });
 
+test('driver gauges update with the live sample and disappear on foot or on stale data', () => {
+  const gauges = {model:'4x4', kmh:30, fuel:22.3, capacity:58.5, engine:42, noise:51, attached:1};
+  const riding = {...frame.survivorPositions[0], inVehicle:true, gauges};
+  const feed = {...frame, survivorPositions:[riding]};
+  const seated = mapView(status, feed, 50_500);
+  assert.deepEqual(seated.survivors[0].gauges, gauges);
+  assert.equal(seated.survivors[0].health, 12);
+  const foot = mapView(seated, {...feed, survivorPositions:[{...riding, inVehicle:false}]}, 50_900);
+  assert.equal(foot.survivors[0].gauges, undefined);
+  assert.equal(foot.survivors[0].inVehicle, false);
+  assert.deepEqual(mapView(seated, feed, 55_000).survivors, []);
+});
+
 test('world changes, shutdown or a four-second gap purge all live markers', () => {
   for (const [main, sample, now] of [
     [status, frame, 53_500],

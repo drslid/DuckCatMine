@@ -34,6 +34,30 @@ class EconomyTest {
     }
 
     @Test
+    void pumpBudgetNeverOverspendsOrOverfillsAfterPartialUse() {
+        int room = Prices.room(20, 16.25);
+        assertEquals(3, room);
+        assertEquals(0, Prices.affordable(1, 2, room));
+        assertEquals(2, Prices.affordable(5, 2, room));
+        assertEquals(3, Prices.affordable(9, 2, room));
+        assertEquals(3, Prices.affordable(0, 0, room));
+    }
+
+    @Test
+    void mechanicsCanFindBothItemsOrMakeThemAtTheWorkshop() throws Exception {
+        ApocalypseConfig config = shipped();
+        for (String id : new String[] {"jerrycan", "repair_kit"}) {
+            var recipe = config.play().recipes().get(id);
+            assertEquals("workshop", recipe.station());
+            assertEquals("apocalypse:" + id, recipe.result().item());
+            for (String place : new String[] {"garage", "gas_station"})
+                assertTrue(config.place(place).loot().entries().stream().anyMatch(entry -> entry.item().equals(recipe.result().item()) && entry.weight() > 0));
+        }
+        assertEquals(java.util.Map.of("apocalypse:scrap", 2, "apocalypse:tape", 1, "apocalypse:spring", 1),
+                config.play().recipes().get("repair_kit").ingredients());
+    }
+
+    @Test
     void outageStaysInItsDistrict() {
         PowerGrid grid = new PowerGrid();
         long district = PowerGrid.district(130, -150);

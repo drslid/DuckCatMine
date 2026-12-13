@@ -9,6 +9,87 @@ class VehiclePhysicsTest {
     private static final double ROAD = 0.75;
 
     @Test
+    void throttleDamageAndRoadSpeedAllIncreaseHearingRange() {
+        double coast = VehiclePhysics.engineNoise(24, 100, .21, .2);
+        assertTrue(coast > VehiclePhysics.engineNoise(24, 100, 0, 0));
+        double pulling = VehiclePhysics.engineNoise(24, 100, .195, .2);
+        assertTrue(pulling > coast);
+        assertTrue(VehiclePhysics.engineNoise(24, 30, .195, .2) > pulling);
+        assertTrue(VehiclePhysics.engineNoise(24, 100, -.195, -.2) > coast);
+        assertEquals(coast, VehiclePhysics.engineNoise(24, 100, -.21, -.2));
+        assertEquals(160, VehiclePhysics.engineNoise(160, 10, .71, .72));
+        assertEquals(0, VehiclePhysics.engineNoise(0, 10, .71, .72));
+    }
+
+    @Test
+    void passengersOnTheFlanksReducePullAndTopSpeedInBothDirections() {
+        for (int n = 0; n <= 2; n++) {
+            double factor = 1 - n * .2;
+            double speed = VehiclePhysics.speed(0, true, false, false, true, ROAD, n);
+            assertEquals(VehiclePhysics.ACCELERATION * factor, speed, 1e-8);
+            double reverse = 0;
+            for (int k = 0; k < 300; k++) {
+                speed = VehiclePhysics.speed(speed, true, false, false, true, ROAD, n);
+                reverse = VehiclePhysics.speed(reverse, false, true, false, true, ROAD, n);
+            }
+            assertEquals(ROAD * factor, speed, 1e-8);
+            assertEquals(-VehiclePhysics.MAX_REVERSE * factor, reverse, 1e-8);
+        }
+        assertEquals(ROAD - VehiclePhysics.BRAKING, VehiclePhysics.speed(ROAD, true, false, false, true, ROAD, 2), 1e-8);
+    }
+
+    private Vehicle car() {
+        return Vehicle.decode(java.util.UUID.randomUUID(), null, "1;SEDAN;WHITE_CONCRETE;43.75;55.1;0;", 0, 0, 0, 0);
+    }
+
+    @Test
+    void useUpOnlyRoomInTheTankAndActualRepairSupplies() {
+        Vehicle v = car();
+        assertEquals(0, v.fill(Double.NaN, 45));
+        assertEquals(0, v.fill(-2, 45));
+        assertEquals(1.25, v.fill(10, 45));
+        assertEquals(0, v.fill(10, 45));
+        assertEquals(45, v.fuel);
+        assertEquals(15, v.repair(false));
+        assertEquals(29.9, v.repair(true), 1e-9);
+        assertEquals(0, v.repair(true));
+        v.health = 0;
+        v.riders[1] = java.util.UUID.randomUUID();
+        assertEquals(0, v.repair(true));
+        v.riders[1] = null;
+        v.speed = -.01;
+        assertEquals(0, v.repair(true));
+        v.speed = 0;
+        v.burning = true;
+        assertEquals(0, v.repair(true));
+        assertEquals(0, v.fill(10, 60));
+        v.burning = false;
+        assertEquals(50, v.repair(true));
+        v.model = VehicleModel.WRECK;
+        assertEquals(0, v.repair(true));
+    }
+
+    @Test
+    void wearSurvivesEvenShortTripsAcrossUnloadReloadBoundaries() {
+        Vehicle v = car();
+        v.travel(20, .017);
+        assertEquals(43.75, v.fuel);
+        for (int i = 0; i < 400; i++) {
+            v.engineOn = true;
+            v.travel(.5, .017);
+            v = Vehicle.decode(v.id, null, v.encode(), 0, 0, 0, 0);
+        }
+        assertEquals(54.1, v.health, 1e-9);
+        assertEquals(43.75 - 200 * .017 * .5, v.fuel, 1e-9);
+        v.engineOn = true;
+        v.travel(0, .017);
+        assertEquals(54.1, v.health, 1e-9);
+        v.travel(20000, .017);
+        assertEquals(0, v.health);
+        assertEquals(0, v.fuel);
+    }
+
+    @Test
     void reachesTopSpeedInAFewSecondsAndNeverMore() {
         double speed = 0;
         int ticks = 0;

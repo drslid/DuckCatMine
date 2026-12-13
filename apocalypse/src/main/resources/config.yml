@@ -1,4 +1,4 @@
-survival-content-version: 11
+survival-content-version: 12
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -673,6 +673,7 @@ places:
       - {item: minecraft:iron_pickaxe, weight: 1}
       - {item: minecraft:bucket, weight: 2}
       - {item: apocalypse:jerrycan, weight: 9}
+      - {item: apocalypse:repair_kit, weight: 6}
       - {item: apocalypse:ammo, weight: 3, amount: 6}
       - {item: apocalypse:treasure_fragment, weight: 1}
   warehouse:
@@ -719,6 +720,7 @@ places:
       - {item: minecraft:torch, weight: 8, amount: 4}
       - {item: minecraft:flint_and_steel, weight: 2}
       - {item: apocalypse:jerrycan, weight: 10}
+      - {item: apocalypse:repair_kit, weight: 4}
       - {item: apocalypse:water, weight: 7}
       - {item: apocalypse:treasure_fragment, weight: 1}
   farm:
@@ -1059,7 +1061,13 @@ recipes:
     result: {item: apocalypse:jerrycan}
     ingredients: {"apocalypse:scrap": 4, "apocalypse:tape": 1}
     noise: low
-    usage: Accroupi + clic droit sur une voiture pour siphonner, clic droit pour faire le plein.
+    usage: Achète de l'essence à la pompe ou siphonne un véhicule en t'accroupissant.
+  repair_kit:
+    station: workshop
+    result: {item: apocalypse:repair_kit}
+    ingredients: {"apocalypse:scrap": 2, "apocalypse:tape": 1, "apocalypse:spring": 1}
+    noise: low
+    usage: Clic droit sur un véhicule à l'arrêt pour restaurer jusqu'à 50 points de moteur.
 
 # Armes de mêlée : dégâts par coup (cœurs = dégâts / 2), cadence, usure (coups), portée (lance), recul.
 weapons:
@@ -1204,9 +1212,10 @@ economy:
 
 # Voitures abandonnées : clic droit sur une portière pour monter (conducteur, puis passagers), Maj pour descendre.
 # Avancer/reculer et tourner avec les touches de déplacement, saut = frein à main, sprint = klaxon. Vitesses en blocs
-# par tick (0,75 = 54 km/h), plus lentes hors des routes. Le moteur fait du bruit (attire les infectés), consomme de
-# l'essence (litres par bloc ; une voiture en brûle moitié moins, une camionnette 0,7 fois) et la voiture s'abîme en percutant murs et infectés. Jerrican : siphonner une autre
-# voiture (accroupi + clic droit) puis faire le plein (clic droit). Ferraille en main : réparation.
+# par tick (0,75 = 54 km/h), plus lentes hors des routes. Consommation en litres par bloc.
+# Les collisions abîment le moteur. Les accélérations et les dégâts augmentent le bruit qui attire les infectés.
+# Jerrican en main, clic droit à la pompe pour acheter de l'essence, sur un véhicule pour verser ou, accroupi, siphonner.
+# À l'arrêt, clic droit avec de la ferraille (+15) ou un kit de réparation (+50). Coffre à l'arrière.
 vehicles:
   enabled: true
   max-speed-road: 0.75

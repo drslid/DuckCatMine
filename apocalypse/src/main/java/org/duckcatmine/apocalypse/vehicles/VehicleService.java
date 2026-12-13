@@ -16,7 +16,6 @@ import java.util.function.Predicate;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.inventory.Inventory;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
@@ -43,7 +42,9 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDismountEvent;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
@@ -90,15 +91,20 @@ public final class VehicleService implements Listener {
     private final LinkedHashSet<Long> pending = new LinkedHashSet<>();
     private final Set<Long> fresh = new HashSet<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
+    private final VehicleHold holds;
+    private final VehicleClingers clingers;
     private BukkitTask task;
     private long ticks;
     private int converted;
 
     public VehicleService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        holds = new VehicleHold(plugin, vehicles);
+        clingers = new VehicleClingers(plugin);
     }
 
     public void start() {
+        plugin.getServer().getPluginManager().registerEvents(holds, plugin);
         World world = plugin.scenario().world();
         if (world != null) {
             register(world.getEntities());
@@ -110,7 +116,8 @@ public final class VehicleService implements Listener {
     /** Server stop: everyone gets out beside the car, cars are parked (solid) and saved in their chunks. */
     public void stop() {
         if (task != null) task.cancel();
-        holds.forEach(this::saveHold);
+        holds.closeAll();
+        clingers.clear();
         for (Vehicle vehicle : List.copyOf(vehicles.values())) {
             for (int seat = 0; seat < Vehicle.SEATS; seat++) {
                 Player rider = vehicle.riders[seat] == null ? null : Bukkit.getPlayer(vehicle.riders[seat]);
@@ -148,19 +155,31 @@ public final class VehicleService implements Listener {
     }
 
     private Ride ride(Vehicle vehicle) {
-        double capacity = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor();
+        double capacity = capacity(vehicle);
         return new Ride(vehicle.id, vehicle.speed, vehicle.fuel, capacity, new Location(vehicle.world, vehicle.x, vehicle.y, vehicle.z));
+    }
+
+    private double capacity(Vehicle vehicle) {
+        return plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor();
     }
 
     /** Pours litres into a tank, never past its capacity; returns what it took. */
     public double addFuel(UUID id, double litres) {
         Vehicle vehicle = vehicles.get(id);
-        if (vehicle == null || vehicle.model == VehicleModel.WRECK) return 0;
-        double room = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor() - vehicle.fuel;
-        double poured = Math.max(0, Math.min(litres, room));
-        vehicle.fuel += poured;
-        save(vehicle);
+        if (vehicle == null) return 0;
+        double poured = vehicle.fill(litres, capacity(vehicle));
+        if (poured > 0) save(vehicle);
         return poured;
+    }
+
+    public record Gauges(String model, int kmh, double fuel, double capacity, int engine, int noise, int attached) {}
+
+    /** Read the same instrument panel as the driver, without loading a chunk or disclosing the cargo. */
+    public Gauges gauges(Player rider) {
+        Vehicle car = vehicles.get(riderToCar.get(rider.getUniqueId()));
+        if (car == null || !car.world.equals(rider.getWorld()) || !car.model.drivable()) return null;
+        return new Gauges(car.model.label(), VehiclePhysics.kmh(car.speed), car.fuel, capacity(car), car.enginePercent(),
+                (int) Math.round(car.audibleRadius), clingers.count(car));
     }
 
     public int loaded() {
@@ -314,15 +333,23 @@ public final class VehicleService implements Listener {
             }
             Vehicle vehicle = vehicles.get(carId);
             if (vehicle != null && !vehicle.occupied()) {
+                holds.close(vehicle);
+                clingers.release(vehicle);
                 vehicles.remove(carId);
                 active.remove(carId);
             }
         }
     }
 
-    @EventHandler
+    @EventHandler(ignoreCancelled = true)
     public void onWorldUnload(WorldUnloadEvent event) {
-        vehicles.values().removeIf(vehicle -> vehicle.world.equals(event.getWorld()));
+        for (Vehicle car : List.copyOf(vehicles.values())) {
+            if (!car.world.equals(event.getWorld())) continue;
+            holds.close(car);
+            clingers.release(car);
+            for (int seat = 0; seat < Vehicle.SEATS; seat++) clearSeat(car, seat);
+            vehicles.remove(car.id);
+        }
         active.removeIf(id -> !vehicles.containsKey(id));
         pending.clear();
         fresh.clear();
@@ -460,12 +487,14 @@ public final class VehicleService implements Listener {
         for (Vehicle vehicle : List.copyOf(vehicles.values())) {
             if (vehicle.model != VehicleModel.SEDAN || vehicle.occupied() || active.contains(vehicle.id)
                     || Math.abs(vehicle.x - spot.centerX()) > 1.5 || Math.abs(vehicle.z - spot.centerZ()) > 1.5) continue;
+            byte[] cargo = holds.takeSnapshot(vehicle);
             for (UUID id : vehicle.parts) { Entity part = Bukkit.getEntity(id); if (part != null) part.remove(); }
             vehicle.parts.clear();
             vehicle.body = null;
             unpark(vehicle);
             vehicle.model = model;
             spawnParts(vehicle);
+            holds.restore(vehicle, cargo);
             Entity door = vehicle.interaction == null ? null : Bukkit.getEntity(vehicle.interaction);
             if (door instanceof Interaction hitbox) { hitbox.setInteractionWidth(model.hitboxWidth()); hitbox.setInteractionHeight(model.hitboxHeight()); }
             park(vehicle);
@@ -565,6 +594,7 @@ public final class VehicleService implements Listener {
     Vehicle spawn(World world, double x, double y, double z, float yaw, VehicleModel model, Material paint, double fuel, double health) {
         UUID id = UUID.randomUUID();
         Vehicle vehicle = new Vehicle(id, world, model, paint, x, y, z, yaw, fuel, health);
+        vehicle.fuel = Math.min(vehicle.fuel, capacity(vehicle));
         spawnParts(vehicle);
         Location at = new Location(world, x, y, z, yaw, 0);
         Interaction door = world.spawn(at, Interaction.class, hit -> {
@@ -606,6 +636,7 @@ public final class VehicleService implements Listener {
 
     /** An empty car standing still becomes solid: barrier blocks in its free footprint, removed when someone gets in. */
     private void park(Vehicle vehicle) {
+        clingers.release(vehicle);
         unpark(vehicle);
         if (vehicle.model == VehicleModel.MOTORBIKE) {
             // Barriers would enclose the bike's small hitbox: clicks would hit the blocks, never the bike.
@@ -685,112 +716,85 @@ public final class VehicleService implements Listener {
 
     // ------------------------------------------------------------------ getting in and out
 
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof Interaction door)) return;
+        if (!(event.getRightClicked() instanceof Interaction door) || !scenarioWorld(door.getWorld())) return;
         String id = tag(door, NamespacedKeyKind.ID);
         if (id == null) return;
         event.setCancelled(true);
         if (event.getHand() != EquipmentSlot.HAND) return;
-        Player player = event.getPlayer();
-        long now = System.currentTimeMillis();
-        Long last = lastClick.put(player.getUniqueId(), now);
-        if (last != null && now - last < 350) return;
-        Vehicle vehicle = vehicles.get(UUID.fromString(id));
-        if (vehicle == null) {
-            register(door.getWorld().getNearbyEntities(door.getLocation(), 1, 2, 1));
-            vehicle = vehicles.get(UUID.fromString(id));
+        UUID carId;
+        try { carId = UUID.fromString(id); }
+        catch (IllegalArgumentException ex) { return; }
+        if (!vehicles.containsKey(carId)) register(door.getWorld().getNearbyEntities(door.getLocation(), 1, 2, 1));
+        Vehicle car = vehicles.get(carId);
+        if (car != null && door.getUniqueId().equals(car.interaction)) use(event.getPlayer(), car);
+    }
+
+    /** At the rear, the solid parked footprint can hide the central Interaction entity. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onBody(PlayerInteractEvent event) {
+        Block block = event.getClickedBlock();
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || block == null || block.getType() != Material.BARRIER
+                || !scenarioWorld(block.getWorld())) return;
+        Vehicle car = parkedAt(block);
+        if (car == null) return;
+        event.setCancelled(true);
+        if (event.getHand() == EquipmentSlot.HAND) use(event.getPlayer(), car);
+    }
+
+    private Vehicle parkedAt(Block block) {
+        for (Entity entity : block.getWorld().getNearbyEntities(block.getLocation().add(.5, .5, .5), 4, 3, 4)) {
+            if (!(entity instanceof Interaction)) continue;
+            String id = tag(entity, NamespacedKeyKind.ID);
+            if (id == null) continue;
+            Vehicle car;
+            try { car = vehicles.get(UUID.fromString(id)); }
+            catch (IllegalArgumentException ex) { continue; }
+            if (car == null || !entity.getUniqueId().equals(car.interaction)) continue;
+            for (int[] cell : car.barriers)
+                if (cell[0] == block.getX() && cell[1] == block.getY() && cell[2] == block.getZ()) return car;
         }
-        if (vehicle == null || !plugin.sessions().isSurvivor(player) || plugin.intro().playing(player) || player.isInsideVehicle()) return;
+        return null;
+    }
+
+    private void use(Player player, Vehicle vehicle) {
+        if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player) || plugin.sessions().isTransitioning(player)
+                || player.isDead() || plugin.intro().playing(player) || player.isInsideVehicle()
+                || player.getGameMode() != GameMode.SURVIVAL || !player.getWorld().equals(vehicle.world)) return;
+        if (ticks - lastClick.getOrDefault(player.getUniqueId(), -5L) < 5) return;
+        lastClick.put(player.getUniqueId(), ticks);
+        if (vehicle.burning) {
+            Text.warn(player, "Véhicule en feu ! Éloigne-toi.");
+            return;
+        }
         ItemStack hand = player.getInventory().getItemInMainHand();
-        if (plugin.items().is(hand, ItemRegistry.JERRYCAN)) {
-            if (player.isSneaking()) siphon(player, vehicle, hand);
-            else if (!refuel(player, vehicle, hand)) enter(player, vehicle);
-            return;
-        }
-        if (plugin.items().is(hand, "scrap")) {
-            repair(player, vehicle, hand);
-            return;
-        }
+        if (hand.isEmpty() && holds.interact(player, vehicle)) return;
+        boolean can = plugin.items().is(hand, ItemRegistry.JERRYCAN);
+        boolean kit = plugin.items().is(hand, ItemRegistry.REPAIR_KIT);
+        boolean scrap = plugin.items().is(hand, "scrap");
         if (vehicle.model == VehicleModel.WRECK) {
-            salvage(player, vehicle);
+            if (kit || can) Text.warn(player, "Une épave calcinée ne roulera plus.");
+            else salvage(player, vehicle);
             return;
         }
-        if (player.isSneaking() && hand.isEmpty()) {
-            openHold(player, vehicle);
+        if ((kit || scrap || can) && !vehicle.stationary()) {
+            Text.warn(player, "Pour intervenir, gare le véhicule et fais descendre les occupants.");
             return;
         }
-        enter(player, vehicle);
-    }
-
-    // ------------------------------------------------------------------ hold (boot)
-
-    private static final class Hold implements org.bukkit.inventory.InventoryHolder {
-        final UUID car;
-        Inventory inventory;
-
-        Hold(UUID car) {
-            this.car = car;
-        }
-
-        @Override
-        public Inventory getInventory() {
-            return inventory;
+        if (can) {
+            if (!plugin.items().singleCan(hand)) Text.warn(player, "Prends un seul jerrican en main.");
+            else if (player.isSneaking()) siphon(player, vehicle, hand);
+            else if (!refuel(player, vehicle, hand)) enter(player, vehicle);
+        } else if (kit || scrap) {
+            repair(player, vehicle, hand, kit);
+        } else {
+            enter(player, vehicle);
         }
     }
 
-    private final Map<UUID, Inventory> holds = new HashMap<>();
-
-    private org.bukkit.NamespacedKey holdKey() {
-        return new org.bukkit.NamespacedKey(plugin, "vehicle_hold");
-    }
-
-    /** The shared inventory of a car's hold, read from its saved bytes the first time. */
-    private Inventory loadHold(Vehicle vehicle) {
-        Inventory inventory = holds.get(vehicle.id);
-        if (inventory != null) return inventory;
-        int slots = vehicle.model.holdSlots();
-        Hold holder = new Hold(vehicle.id);
-        inventory = Bukkit.createInventory(holder, slots, Component.text("Soute · " + vehicle.model.label(), NamedTextColor.GOLD));
-        holder.inventory = inventory;
-        Entity body = vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
-        byte[] raw = body == null ? null : body.getPersistentDataContainer().get(holdKey(), PersistentDataType.BYTE_ARRAY);
-        if (raw != null) {
-            try {
-                ItemStack[] saved = ItemStack.deserializeItemsFromBytes(raw);
-                for (int slot = 0; slot < Math.min(saved.length, slots); slot++) inventory.setItem(slot, saved[slot]);
-            } catch (RuntimeException e) {
-                plugin.getLogger().log(Level.WARNING, "Soute illisible pour la voiture " + vehicle.id, e);
-            }
-        }
-        holds.put(vehicle.id, inventory);
-        return inventory;
-    }
-
-    private void saveHold(UUID car, Inventory inventory) {
-        Vehicle vehicle = vehicles.get(car);
-        Entity body = vehicle == null || vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
-        if (body != null) body.getPersistentDataContainer().set(holdKey(), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(inventory.getContents()));
-    }
-
-    private void openHold(Player player, Vehicle vehicle) {
-        if (vehicle.model.holdSlots() <= 0) {
-            Text.info(player, "Ce véhicule n'a pas de soute.");
-            return;
-        }
-        if (vehicle.occupied() || Math.abs(vehicle.speed) > 0.05) {
-            Text.warn(player, "Impossible : le véhicule est en service.");
-            return;
-        }
-        player.openInventory(loadHold(vehicle));
-        vehicle.world.playSound(player.getLocation(), Sound.BLOCK_BARREL_OPEN, 0.8f, 1.1f);
-    }
-
-    @EventHandler
-    public void onHoldClose(org.bukkit.event.inventory.InventoryCloseEvent event) {
-        if (!(event.getInventory().getHolder(false) instanceof Hold hold)) return;
-        saveHold(hold.car, event.getInventory());
-        if (event.getInventory().getViewers().size() <= 1) holds.remove(hold.car);
+    public String clingersTest(Location base) {
+        return clingers.selfTest(base);
     }
 
     /** Self-test: each model keeps its stacks through a save, a restart of the cache and a reload. */
@@ -800,19 +804,10 @@ public final class VehicleService implements Listener {
         for (VehicleModel model : new VehicleModel[] {VehicleModel.SEDAN, VehicleModel.JEEP, VehicleModel.VAN}) {
             Vehicle vehicle = spawn(world, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, model, Material.RED_CONCRETE, 5, 100);
             try {
-                Inventory first = loadHold(vehicle);
-                if (first.getSize() != model.holdSlots()) throw new IllegalStateException(model.label() + " : " + first.getSize() + " places");
-                first.setItem(0, ItemStack.of(Material.DIAMOND, 7));
-                first.setItem(first.getSize() - 1, plugin.items().create("scrap", 3));
-                saveHold(vehicle.id, first);
-                holds.remove(vehicle.id);
-                Inventory again = loadHold(vehicle);
-                if (again == first || again.getItem(0) == null || again.getItem(0).getAmount() != 7 || again.getItem(0).getType() != Material.DIAMOND
-                        || !plugin.items().is(again.getItem(again.getSize() - 1), "scrap") || again.getItem(again.getSize() - 1).getAmount() != 3)
-                    throw new IllegalStateException(model.label() + " : soute non conservée");
+                holds.selfTest(vehicle, () -> toWreck(vehicle));
                 summary.append(model.label()).append(' ').append(model.holdSlots()).append(" places, ");
             } finally {
-                holds.remove(vehicle.id);
+                holds.close(vehicle);
                 remove(vehicle);
             }
         }
@@ -830,6 +825,7 @@ public final class VehicleService implements Listener {
             Text.warn(player, "Plus de place dans cette " + vehicle.model.label() + ".");
             return;
         }
+        holds.close(vehicle);
         if (!vehicle.occupied()) unpark(vehicle);
         ItemDisplay chair = vehicle.world.spawn(seatLocation(vehicle, seat), ItemDisplay.class, d -> {
             d.setPersistent(false);
@@ -851,9 +847,10 @@ public final class VehicleService implements Listener {
             Text.info(player, "Au volant. Avancer/reculer : tes touches habituelles. Direction : souris (ou gauche/droite). Saut : frein à main. Sprint : klaxon."
                     + " Maj : descendre. Le moteur s'entend de loin.");
             if (!plugin.settings().play().vehicles().enabled()) Text.warn(player, "Les voitures sont immobilisées sur ce serveur.");
-            else if (vehicle.health <= 0) Text.warn(player, "Moteur hors d'usage : clic droit avec de la ferraille pour le réparer.");
-            else if (vehicle.fuel <= 0.05) Text.warn(player, "Réservoir vide : siphonne une autre voiture avec un jerrican.");
-            else Text.info(player, String.format(java.util.Locale.ROOT, "Essence : %.0f L — état : %.0f %%.", vehicle.fuel, vehicle.health));
+            else if (vehicle.health <= 0) Text.warn(player, "Moteur en panne. Descends puis utilise un kit de réparation ou de la ferraille.");
+            else if (vehicle.fuel <= 0) Text.warn(player, "Réservoir vide : siphonne une autre voiture avec un jerrican.");
+            else Text.info(player, "Plus tu accélères, plus les infectés t’entendent. Un coup de frein à main les décroche.");
+            if (vehicle.model.holdSlots() > 0) Text.info(player, "Coffre partagé à l’arrêt. Clic droit à main vide à l’arrière.");
         } else {
             Text.info(player, "Passager. Maj pour descendre.");
         }
@@ -892,6 +889,7 @@ public final class VehicleService implements Listener {
     @EventHandler(priority = EventPriority.LOW)
     public void onQuit(PlayerQuitEvent event) {
         Player player = event.getPlayer();
+        lastClick.remove(player.getUniqueId());
         UUID carId = riderToCar.get(player.getUniqueId());
         if (carId == null) return;
         Vehicle vehicle = vehicles.get(carId);
@@ -931,11 +929,11 @@ public final class VehicleService implements Listener {
     private void siphon(Player player, Vehicle vehicle, ItemStack can) {
         double capacity = plugin.settings().play().vehicles().jerrycanLitres();
         double room = capacity - plugin.items().fuel(can);
-        if (room < 0.5) {
+        if (room <= 1e-6) {
             Text.warn(player, "Ton jerrican est plein.");
             return;
         }
-        if (vehicle.fuel < 0.5) {
+        if (vehicle.fuel <= 1e-6) {
             Text.warn(player, "Réservoir vide : rien à siphonner.");
             return;
         }
@@ -944,48 +942,40 @@ public final class VehicleService implements Listener {
         plugin.items().setFuel(can, plugin.items().fuel(can) + taken);
         player.getInventory().setItemInMainHand(can);
         vehicle.world.playSound(player.getLocation(), Sound.ITEM_BUCKET_FILL, 1f, 0.8f);
-        Text.good(player, String.format(java.util.Locale.ROOT, "Siphonné : %.0f L. Il reste %.0f L dans cette voiture.", taken, vehicle.fuel));
+        Text.good(player, String.format(java.util.Locale.ROOT, "Siphonné %.1f L. Il reste %.1f L dans le réservoir.", taken, vehicle.fuel));
         save(vehicle);
     }
 
     /** Pours the jerrycan into the tank; false when there is nothing to pour (the click then gets the player in). */
     private boolean refuel(Player player, Vehicle vehicle, ItemStack can) {
-        if (vehicle.model == VehicleModel.WRECK) {
-            Text.warn(player, "Une épave calcinée ne roulera plus.");
+        double litres = plugin.items().fuel(can);
+        if (litres == 0 && vehicle.fuel == 0) {
+            Text.warn(player, "Jerrican vide. Remplis-le à une pompe ou siphonne un véhicule avec Maj + clic droit.");
             return true;
         }
-        double tank = plugin.settings().play().vehicles().tankLitres() * vehicle.model.tankFactor();
-        double poured = Math.min(plugin.items().fuel(can), tank - vehicle.fuel);
-        if (plugin.items().fuel(can) < 0.5 && vehicle.fuel < 0.5) {
-            Text.warn(player, "Jerrican vide : accroupis-toi et clic droit sur une autre voiture pour siphonner.");
-            return true;
-        }
-        if (poured < 0.5) return false;
-        vehicle.fuel += poured;
-        plugin.items().setFuel(can, plugin.items().fuel(can) - poured);
+        double poured = vehicle.fill(litres, capacity(vehicle));
+        if (poured <= 0) return false;
+        plugin.items().setFuel(can, litres - poured);
         player.getInventory().setItemInMainHand(can);
         vehicle.world.playSound(player.getLocation(), Sound.ITEM_BUCKET_EMPTY_LAVA, 1f, 1.2f);
-        Text.good(player, String.format(java.util.Locale.ROOT, "Plein fait : +%.0f L (réservoir : %.0f L). Clic droit à nouveau pour monter.", poured, vehicle.fuel));
+        Text.good(player, String.format(Locale.FRANCE, "Ajout de %.1f L. Réservoir %.1f / %.1f L. Clique à nouveau pour monter.",
+                poured, vehicle.fuel, capacity(vehicle)));
         save(vehicle);
         return true;
     }
 
-    private void repair(Player player, Vehicle vehicle, ItemStack scrap) {
-        if (vehicle.model == VehicleModel.WRECK) {
-            salvage(player, vehicle);
+    private void repair(Player player, Vehicle vehicle, ItemStack supplies, boolean kit) {
+        double restored = vehicle.repair(kit);
+        if (restored <= 0) {
+            Text.info(player, "Le moteur est en bon état.");
             return;
         }
-        if (vehicle.health >= 99.5) {
-            Text.info(player, "Cette voiture est en bon état.");
-            return;
-        }
-        scrap.setAmount(scrap.getAmount() - 1);
-        player.getInventory().setItemInMainHand(scrap.getAmount() <= 0 ? null : scrap);
-        vehicle.health = Math.min(100, vehicle.health + 15);
+        if (supplies.getAmount() == 1) player.getInventory().setItemInMainHand(null);
+        else player.getInventory().setItemInMainHand(supplies.asQuantity(supplies.getAmount() - 1));
+        save(vehicle);
         vehicle.world.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.3f);
         plugin.noise().emit(player.getLocation(), 10, player);
-        Text.good(player, String.format(java.util.Locale.ROOT, "Réparée : état %.0f %%.", vehicle.health));
-        save(vehicle);
+        Text.good(player, String.format(Locale.FRANCE, "Moteur réparé de %.0f points · état %.0f %%", restored, vehicle.health));
     }
 
     /** A burnt-out car gives a little scrap, once. */
@@ -1013,6 +1003,7 @@ public final class VehicleService implements Listener {
     private void tick() {
         ticks++;
         upgradePending();
+        holds.tick();
         if (active.isEmpty()) return;
         for (UUID id : List.copyOf(active)) {
             Vehicle vehicle = vehicles.get(id);
@@ -1025,6 +1016,8 @@ public final class VehicleService implements Listener {
             } catch (RuntimeException e) {
                 plugin.getLogger().log(Level.WARNING, "Voiture " + id + " immobilisée après une erreur", e);
                 vehicle.speed = 0;
+                clingers.release(vehicle);
+                if (vehicle.engineOn) stopEngine(vehicle);
             }
         }
     }
@@ -1060,7 +1053,11 @@ public final class VehicleService implements Listener {
         CityLayout layout = vehicle.world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(vehicle.world.getSeed()) : null;
         boolean street = layout == null || layout.isStreet((int) Math.floor(vehicle.x), (int) Math.floor(vehicle.z));
         double max = (street || vehicle.model.offroad() ? rules.maxSpeedRoad() : rules.maxSpeedOffroad()) * vehicle.model.speedFactor();
-        double speed = VehiclePhysics.speed(vehicle.speed, forward, backward, handbrake, vehicle.engineOn, max);
+        double speed = VehiclePhysics.speed(vehicle.speed, forward, backward, handbrake, vehicle.engineOn, max, clingers.count(vehicle));
+        if (vehicle.engineOn) {
+            // Keep a brief acceleration audible even if the driver releases the key before the one-second pulse.
+            vehicle.peakNoise = Math.max(vehicle.peakNoise, VehiclePhysics.engineNoise(rules.engineNoise(), vehicle.health, vehicle.speed, speed));
+        }
         float steering = driver != null && left == right
                 ? VehiclePhysics.steerToward(speed, vehicle.yaw, driver.getLocation().getYaw())
                 : VehiclePhysics.steer(speed, left, right);
@@ -1099,7 +1096,9 @@ public final class VehicleService implements Listener {
         vehicle.yaw = yaw;
         vehicle.speed = speed;
         if (changed) place(vehicle);
-        if (vehicle.engineOn) vehicle.fuel = Math.max(0, vehicle.fuel - moved * rules.fuelPerBlock() * vehicle.model.fuelFactor());
+        vehicle.travel(moved, rules.fuelPerBlock());
+        if (vehicle.engineOn && vehicle.health <= 0) engineDestroyed(vehicle);
+        clingers.tick(vehicle, driver, handbrake);
         if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, fx, fz);
         effects(vehicle, driver, horn, rules);
         if (driver != null && vehicle.ticks % 5 == 0) gauge(driver, vehicle);
@@ -1147,6 +1146,11 @@ public final class VehicleService implements Listener {
             int barriers = vehicle.barriers.size();
             if (model == VehicleModel.MOTORBIKE ? barriers != 0 : barriers < 12)
                 throw new IllegalStateException(model.label() + " garée : " + barriers + " blocs barrière (une moto doit rester cliquable, une voiture solide)");
+            if (barriers > 0) {
+                int[] cell = vehicle.barriers.getFirst();
+                if (parkedAt(world.getBlockAt(cell[0], cell[1], cell[2])) != vehicle)
+                    throw new IllegalStateException("Carrosserie garée inaccessible au clic");
+            }
             unpark(vehicle);
             testSeat = world.spawn(seatLocation(vehicle,0),ItemDisplay.class);
             passenger = world.spawn(seatLocation(vehicle,0),ArmorStand.class, entity -> { entity.setGravity(false); entity.setVisible(false); });
@@ -1163,7 +1167,7 @@ public final class VehicleService implements Listener {
             double travelled = vehicle.z - startZ;
             if (travelled < 8) throw new IllegalStateException("n'a roulé que " + Math.round(travelled) + " blocs");
             if (vehicle.z > base.getZ() + 16 - model.halfLength()) throw new IllegalStateException("a traversé le mur (z " + vehicle.z + ")");
-            if (vehicle.health >= 100) throw new IllegalStateException("choc sans dégât");
+            if (vehicle.health >= 100 - travelled / 200 - .01) throw new IllegalStateException("choc sans dégât");
             if (vehicle.fuel >= 10) throw new IllegalStateException("aucune essence consommée");
             if (!testSeat.getPassengers().contains(passenger) || Math.abs(passenger.getLocation().getYaw()-63f) > .01
                     || Math.abs(passenger.getLocation().getPitch()-17f) > .01) throw new IllegalStateException("Direction du passager écrasée pendant le déplacement");
@@ -1174,11 +1178,26 @@ public final class VehicleService implements Listener {
             if (!point.occupied() || !point.model().equals(model.name().toLowerCase(Locale.ROOT))
                     || point.x() != Math.floor(vehicle.x) || point.z() != Math.floor(vehicle.z) || point.yaw() != vehicle.yaw)
                 throw new IllegalStateException("Position du véhicule incorrecte sur la carte");
-            world.getEntity(vehicle.body).remove();
+            double afterImpact = vehicle.health, consumed = 10 - vehicle.fuel;
+            stopEngine(vehicle);
+            vehicle.speed = 0;
+            vehicle.health = 0;
+            if (vehicle.repair(true) != 50 || vehicle.repair(false) != 15 || vehicle.repair(true) != 35 || vehicle.repair(true) != 0)
+                throw new IllegalStateException("Réparation du moteur incorrecte");
+            double tank = capacity(vehicle);
+            vehicle.fuel = tank - .25;
+            if (addFuel(vehicle.id, 4) != .25 || addFuel(vehicle.id, 1) != 0)
+                throw new IllegalStateException("Dépassement du réservoir");
+            Entity body = world.getEntity(vehicle.body);
+            String state = body.getPersistentDataContainer().get(plugin.keys().vehicleState, PersistentDataType.STRING);
+            Vehicle restored = Vehicle.decode(vehicle.id, world, state, 0, 0, 0, 0);
+            if (restored.health != 100 || restored.fuel != tank)
+                throw new IllegalStateException("État du moteur ou carburant perdu");
+            body.remove();
             if (positions(world).stream().anyMatch(p -> p.id().equals(id)))
                 throw new IllegalStateException("Véhicule retiré encore publié");
-            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), regard du passager et position sur la carte vérifiés",
-                    parts, barriers, travelled, VehiclePhysics.kmh(top), vehicle.health, 10 - vehicle.fuel);
+            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager et carte vérifiés",
+                    parts, barriers, travelled, VehiclePhysics.kmh(top), afterImpact, consumed);
         } finally {
             if (passenger != null) passenger.remove();
             if (testSeat != null) testSeat.remove();
@@ -1188,6 +1207,8 @@ public final class VehicleService implements Listener {
     }
 
     private void remove(Vehicle vehicle) {
+        holds.close(vehicle);
+        clingers.release(vehicle);
         unpark(vehicle);
         for (UUID id : vehicle.parts) {
             Entity part = Bukkit.getEntity(id);
@@ -1312,7 +1333,7 @@ public final class VehicleService implements Listener {
         long now = System.currentTimeMillis();
         for (Entity entity : vehicle.world.getNearbyEntities(front, reach, 0.9, reach)) {
             if (!(entity instanceof LivingEntity living) || living.isDead() || entity instanceof ArmorStand
-                    || riderToCar.containsKey(entity.getUniqueId())) continue;
+                    || riderToCar.containsKey(entity.getUniqueId()) || clingers.attached(entity.getUniqueId())) continue;
             if (entity instanceof org.bukkit.entity.Wolf dog && plugin.dogs().isDog(dog)) {
                 Long pushed = vehicle.hits.get(dog.getUniqueId());
                 if (pushed == null || now - pushed > 400) {
@@ -1354,7 +1375,10 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn && vehicle.ticks % 20 == 0) {
             float pace = (float) Math.abs(vehicle.speed);
             vehicle.world.playSound(hood, Sound.ENTITY_MINECART_RIDING, 0.6f + pace * 0.5f, 0.5f + pace * 0.9f);
-            plugin.noise().vehicle(hood, rules.engineNoise() + Math.abs(vehicle.speed) * 30, driver);
+            vehicle.audibleRadius = vehicle.peakNoise;
+            vehicle.peakNoise = 0;
+            plugin.noise().vehicle(hood, vehicle.audibleRadius, driver);
+            if (vehicle.health < 40) vehicle.world.playSound(hood, Sound.BLOCK_CHAIN_HIT, .9f, .55f);
         }
         if (horn && driver != null && vehicle.ticks - vehicle.lastHorn > 20 && vehicle.model.drivable() && vehicle.health > 0) {
             vehicle.lastHorn = vehicle.ticks;
@@ -1366,11 +1390,26 @@ public final class VehicleService implements Listener {
             vehicle.world.spawnParticle(vehicle.health <= 0 ? Particle.CAMPFIRE_COSY_SMOKE : Particle.LARGE_SMOKE, hood, 2, 0.2, 0.1, 0.2, 0.01);
     }
 
+    private static Component meter(String label, double percent, String value) {
+        int lit = percent <= 0 ? 0 : Math.clamp((int) Math.round(percent / 20), 1, 5);
+        NamedTextColor color = percent < 20 ? NamedTextColor.RED : percent < 50 ? NamedTextColor.GOLD : NamedTextColor.GREEN;
+        return Component.text("  " + label + " ", NamedTextColor.GRAY)
+                .append(Component.text("▮".repeat(lit), color))
+                .append(Component.text("▮".repeat(5 - lit), NamedTextColor.DARK_GRAY))
+                .append(Component.text(" " + value, color));
+    }
+
     private void gauge(Player driver, Vehicle vehicle) {
-        NamedTextColor color = vehicle.health < 30 || vehicle.fuel < 3 ? NamedTextColor.RED : NamedTextColor.GOLD;
-        String engine = vehicle.engineOn ? "" : vehicle.health <= 0 ? " — moteur hors d'usage" : vehicle.fuel <= 0 ? " — réservoir vide" : " — moteur coupé";
-        driver.sendActionBar(Component.text(VehiclePhysics.kmh(vehicle.speed) + " km/h · essence " + Math.round(vehicle.fuel)
-                + " L · état " + Math.round(vehicle.health) + " %" + engine, color));
+        int count = clingers.count(vehicle);
+        String warn = vehicle.health <= 0 ? " · Panne" : vehicle.fuel <= 0 ? " · À sec"
+                : count == 1 ? " · 1 accroché · Saut" : count == 2 ? " · 2 accrochés · Saut"
+                : !vehicle.engineOn ? " · Arrêt" : "";
+        String litres = vehicle.fuel > 0 && vehicle.fuel < 1 ? "<1" : Long.toString(Math.round(vehicle.fuel));
+        driver.sendActionBar(Component.text(VehiclePhysics.kmh(vehicle.speed) + " km/h", NamedTextColor.WHITE)
+                .append(meter("Ess.", 100 * vehicle.fuel / capacity(vehicle), litres + " L"))
+                .append(meter("Moteur", vehicle.health, vehicle.enginePercent() + "%"))
+                .append(Component.text(warn, vehicle.engineOn || vehicle.fuel <= 0 || vehicle.health <= 0
+                        ? NamedTextColor.RED : NamedTextColor.GRAY)));
     }
 
     private void startEngine(Vehicle vehicle) {
@@ -1378,12 +1417,16 @@ public final class VehicleService implements Listener {
         Location hood = local(vehicle, 0, 0.8, 1.4);
         vehicle.world.playSound(hood, Sound.BLOCK_PISTON_EXTEND, 1f, 0.5f);
         vehicle.world.playSound(hood, Sound.ENTITY_MINECART_RIDING, 1f, 0.6f);
-        plugin.noise().vehicle(hood, plugin.settings().play().vehicles().engineNoise(), rider(vehicle, 0));
+        vehicle.audibleRadius = VehiclePhysics.engineNoise(plugin.settings().play().vehicles().engineNoise(), vehicle.health,
+                vehicle.speed, vehicle.speed);
+        plugin.noise().vehicle(hood, vehicle.audibleRadius, rider(vehicle, 0));
         lights(vehicle, true);
     }
 
     private void stopEngine(Vehicle vehicle) {
         vehicle.engineOn = false;
+        vehicle.peakNoise = vehicle.audibleRadius = 0;
+        clingers.release(vehicle);
         lights(vehicle, false);
         save(vehicle);
     }
@@ -1402,7 +1445,7 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn) stopEngine(vehicle);
         vehicle.world.playSound(local(vehicle, 0, 1, 1.4), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.6f);
         Player driver = rider(vehicle, 0);
-        if (driver != null) Text.warn(driver, "Le moteur a lâché : répare-le avec de la ferraille (clic droit, hors de la voiture).");
+        if (driver != null) Text.warn(driver, "Le moteur a lâché. À l’arrêt, utilise un kit de réparation ou de la ferraille.");
         save(vehicle);
     }
 
@@ -1426,10 +1469,12 @@ public final class VehicleService implements Listener {
     }
 
     private void burnOut(Vehicle vehicle, Player source) {
+        vehicle.burning = true;
+        holds.close(vehicle);
         int[] count = {0};
         BukkitTask[] fire = new BukkitTask[1];
         fire[0] = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
-            if (!vehicles.containsKey(vehicle.id) || !vehicle.model.drivable()) {
+            if (vehicles.get(vehicle.id) != vehicle || !vehicle.model.drivable()) {
                 fire[0].cancel();
                 return;
             }
@@ -1449,6 +1494,9 @@ public final class VehicleService implements Listener {
     }
 
     private void toWreck(Vehicle vehicle) {
+        clingers.release(vehicle);
+        byte[] cargo = holds.takeSnapshot(vehicle);
+        vehicle.burning = false;
         for (UUID id : vehicle.parts) {
             Entity part = Bukkit.getEntity(id);
             if (part != null) part.remove();
@@ -1456,10 +1504,13 @@ public final class VehicleService implements Listener {
         vehicle.parts.clear();
         vehicle.body = null;
         vehicle.model = VehicleModel.WRECK;
+        vehicle.engineOn = false;
+        vehicle.fall = 0;
         vehicle.fuel = 0;
         vehicle.health = 0;
         vehicle.speed = 0;
         spawnParts(vehicle);
+        holds.restore(vehicle, cargo);
         if (!vehicle.occupied()) park(vehicle);
         save(vehicle);
     }

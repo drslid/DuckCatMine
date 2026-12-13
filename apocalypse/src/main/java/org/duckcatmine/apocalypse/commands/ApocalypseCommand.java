@@ -136,14 +136,17 @@ public final class ApocalypseCommand implements TabExecutor {
         if (plugin.sessions().isSurvivor(player) && world != null && world.getGenerator() instanceof org.duckcatmine.apocalypse.scenario.GroundZeroGenerator) {
             var layout = org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world.getSeed());
             int x = player.getLocation().getBlockX(), z = player.getLocation().getBlockZ();
-            for (String kind : List.of("pharmacy", "hospital", "lab")) {
+            for (String kind : List.of("pharmacy", "hospital", "lab", "gas_station")) {
                 var place = layout.nearest(kind, x, z);
                 if (place != null) Text.info(player, place.label() + (kind.equals("pharmacy") ? " la plus proche" : "") + " : "
                         + direction(place.x() - x, place.z() - z) + " (x " + place.x() + ", z " + place.z() + ").");
             }
         }
-        Text.info(player, "Voitures : clic droit pour monter, avancer/reculer avec tes touches habituelles, souris pour tourner, saut = frein à main,"
-                + " sprint = klaxon, Maj = descendre. Les occupants restent attaquables. Le moteur attire les infectés. Essence : jerrican.");
+        Text.info(player, "Clic droit sur le côté pour monter. Souris pour tourner, Sprint pour klaxonner, Maj pour descendre."
+                + " Accélération et moteur abîmé attirent les infectés. Appuie sur Saut pour les décrocher.");
+        Text.info(player, "À pied, remplis ton jerrican à la pompe. Sur le véhicule garé, Maj + clic droit pour siphonner, clic droit pour remplir."
+                + " Répare le moteur avec un kit (+50) ou de la ferraille (+15).");
+        Text.info(player, "Pour charger ou décharger le coffre, fais descendre tout le monde puis clique droit à main vide à l’arrière.");
         Text.info(player, "Discrétion : marche, course, casse et pose de blocs attirent les infectés. Accroupis-toi pour avancer sans bruit. Cache-toi et reste silencieux "
                 + (int) plugin.settings().play().perception().investigateSeconds() + " secondes pour les semer. S'ils te voient encore, ils poursuivent et peuvent enfoncer les obstacles.");
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");

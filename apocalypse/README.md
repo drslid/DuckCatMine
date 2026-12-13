@@ -8,6 +8,17 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Némésis apprend de ses rencontres · alpha.33
+
+Par défaut, toutes les dix vagues, un Némésis peut apparaître entre **80 et 120 blocs** d’un survivant. La distance horizontale est revérifiée après le chargement du quartier. Aucun autre joueur ne peut se trouver à moins de 80 blocs. Si le survivant part ou qu’aucun point sûr n’est trouvé, l’arrivée est annulée.
+
+- **Traque.** Sans piste, il vise d’abord un carrefour du quartier où la vague a commencé. Il retient le dernier bruit audible, y compris les tirs, les moteurs, les klaxons et les alarmes. Il entend ces signaux jusqu’à trois fois leur portée ordinaire, avec un plafond de 128 blocs. Une trace expire après `archetypes.nemesis.memory-seconds` (60 secondes par défaut), à compter de son émission. Le cri du boss ne prolonge pas sa propre piste.
+- **Contact visuel.** Il doit voir un survivant à 24 blocs ou moins et tient compte de sa discrétion. Quand la cible disparaît, il cherche au dernier point connu. Une alarme peut le détourner. Les renforts du rugissement requièrent un contact visuel.
+- **Passage.** Après `siege.blocked-seconds` d’immobilité (2 secondes par défaut), il prépare une charge d’une seconde contre une porte en bois fermée ou une barricade légère. Il faut une cible confirmée à vue. Le bloc et ses protections sont vérifiés une nouvelle fois à l’impact. Le boss se baisse sous un linteau puis reprend sa taille dès qu’il a la place.
+- **Adaptation.** La table SQLite `nemesis_damage` conserve le total des PV perdus par catégorie lors de la dernière rencontre avec dégâts reconnus. À l’apparition suivante, la catégorie dominante reçoit une réduction de 30 % avant armure. Une seule résistance est active. À égalité, la priorité va aux balles, puis aux explosions, puis au feu. Les dégâts annulés et les PV excédentaires du dernier coup sont ignorés.
+
+La barre du boss et le panneau indiquent sa résistance. Les [signaux de proximité](../docs/ground-zero.md#la-traque-de-némésis) fonctionnent également sans pack. Le bilan d’apprentissage et les vagues survivent au redémarrage. La position, les PV du boss et les traces sonores sont temporaires. Une nouvelle génération de ville repart sans résistance.
+
 ## Carte en direct · alpha.32
 
 Les [calques de la carte et du sonar](../docs/ground-zero.md#carte-et-sonar-en-direct) affichent les zones de bruit des survivants, les tirs, les sièges en cours, les véhicules chargés et les caisses de ravitaillement. Le panneau lit un relevé léger chaque seconde pendant la consultation de la carte. La vue 2D et BlueMap partagent ces données.
@@ -126,7 +137,7 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 | Lit | Clic droit sur un lit de Ground Zero : ta prochaine vie commence à côté, s’il est encore debout. On ne dort pas (le cycle jour/nuit continue). |
 | Réveil et minuteur | Leurres à lancer. Accroupi + clic droit pour régler le délai (réveil : 30 s à 5 min, très fort ; minuteur : 10 s à 1 min, tic-tac puis sonnerie). Ils se ramassent ensuite. Trouvés dans les maisons et magasins. |
 | Ravitaillement | Toutes les 5 à 15 minutes de jeu, message radio militaire et caisse parachutée à 60–150 blocs d’un survivant : **carré blanc** sur la carte du site, barre blanche et chrono dans le jeu. **10 minutes** pour l’ouvrir, sinon elle disparaît. |
-| Némésis | Toutes les **10 vagues** (pics de horde et hordes de la nuit), il arrive à 200 blocs d’un survivant et traque le plus proche. Près de 3 blocs de haut, ne saute pas, casse murs, portes et barricades, **tue d’un coup**, rugit pour appeler les infectés. Un survivant qui court le distance. Environ **5 roquettes** pour l’abattre. Barre de vie rouge à moins de 128 blocs. |
+| Némésis | Il apparaît entre 80 et 120 blocs, suit les bruits et peut briser les portes en bois et les barricades légères. Sa résistance dépend de la dernière rencontre. Il reste capable de tuer en un coup. |
 | Le Souriant | Nouvel infecté lent à la tête énorme et au sourire diabolique : la nuit, on ne voit presque que son sourire lumineux (sans pack : une tête de citrouille flottante). **Tue en deux coups**, l’armure ne protège pas. |
 | Hurleurs | Trois cris : appel de renforts, alerte qui porte deux fois plus loin et avance le prochain pic, cri strident qui assombrit la vue et ralentit les survivants proches. |
 | Survivants | Un appel au talkie toutes les ~15 min : un survivant attend à 40–90 blocs (4 au plus par joueur). Clic droit pour le recruter, puis clic droit pour ses missions. **Ingénieur** : fabrique une arme, des balles ou des roquettes avec ce que tu déposes dans son sac (45 s). **Scientifique** : antidote ou bandages. **Garde** : se poste où tu es et tire sur les infectés avec l’arme de la 1re case de son sac (balles prises dans son sac). **Explorateur** : part 5 minutes et ramène du matériel (risque de morsure ou de disparition). « Me suivre / Rester ici », « Renvoyer ». Un survivant **mordu** (40 % le sont déjà à l’appel) refuse toute mission : soigne-le avec un antidote dans les 5 minutes, sinon il devient un infecté vêtu de son métier. Il peut aussi mourir. |
@@ -141,7 +152,7 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 
 Administration : `/apocalypse admin nemesis|drop|survivor <joueur>`, `/apocalypse admin site [id]`, et les mêmes boutons sur la fiche d’un survivant du site. Nouveaux réglages dans **Règles → Survie** (soif, lit, largages, Némésis, survivants) et **Faune** (chevaux). La migration de contenu 8 sauvegarde `config.yml`, ajoute les nouveaux butins, recettes (roquette) et infectés, sans toucher aux réglages personnalisés. Le pack passe en **1.3.0** (~340 Ko) : nouveaux modèles, sons (rugissement du Némésis, rire du Souriant), skins des survivants, police du radar.
 
-À vérifier avec un client Minecraft : rendu du radar (position selon la taille de l’interface), skins des survivants, sourire du Souriant la nuit. Les autotests serveur couvrent le Némésis (5 à 6 roquettes), les caisses, les survivants (sac, morsure, transformation) et les munitions.
+À vérifier avec un client Minecraft : rendu du radar (position selon la taille de l’interface), skins des survivants, sourire du Souriant la nuit. Les autotests serveur couvrent Némésis (résistance, charge et navigation sonore), les caisses, les survivants (sac, morsure, transformation) et les munitions.
 
 ## Sens de marche des mutants — alpha.14
 
@@ -153,7 +164,7 @@ Le rendu compense le demi-tour ajouté par le client Minecraft aux entités d’
 
 Les sept mutants possèdent six parties articulées, tournent de face selon leur mouvement réel et adaptent la cadence de marche/course à leur déplacement. Les préparations d’attaque animent aussi le corps et les bras. Le rendu est borné à 16 créatures / 96 pièces près des joueurs et s’arrête sans spectateur. Le pack original complet reste inférieur à 170 Ko.
 
-Les apparitions ont lieu **à plus de 100 et moins de 200 blocs**, avec un réglage par défaut de 110–190 blocs et vérification de la distance à tous les joueurs. Les infectés sont retirés si aucun joueur du monde n’est à 200 blocs ou moins, même si les apparitions sont désactivées. Trois groupes d’approche et 36 chunks maximum ; au plus un groupe intérieur en attente. Le plafond par défaut passe à 120, densité 2,5, trois renforts par passage. Les plafonds personnalisés sont préservés.
+Les apparitions ordinaires ont lieu **à plus de 100 et moins de 200 blocs**, avec un réglage par défaut de 110–190 blocs et vérification de la distance à tous les joueurs. Les infectés sont retirés si aucun joueur du monde n’est à 200 blocs ou moins, même si les apparitions sont désactivées. Trois groupes d’approche et 36 chunks maximum ; au plus un groupe intérieur en attente. Le plafond par défaut passe à 120, densité 2,5, trois renforts par passage. Les plafonds personnalisés sont préservés.
 
 Certains **bâtiments abandonnés générés** peuvent abriter des infectés : 35 % des bâtiments sont éligibles, et 30 % des préparations cherchent un intérieur. Une visite laisse une marque persistante dans le chunk ; les pièces visitées et les bases revendiquées ne sont pas repeuplées. Les quartiers de `renovation-exclusions.json` sont aussi protégés. Les hôpitaux et les maisons construites par les joueurs sont exclus. Un fichier de protection invalide suspend les rencontres intérieures.
 
@@ -189,7 +200,7 @@ Toutes les hauteurs sont couvertes, bornes incluses. Les bâtiments dont l’app
 
 **Repère le danger avant le contact.** Sonar de **100 blocs** dans Minecraft et sur le site. Accroupi + clic droit : zoom 50 / 100 blocs. Points bleus extérieurs : direction des joueurs éloignés. Actualisation native toutes les 500 ms, web toutes les 5 s ; aucun chargement de chunk par le radar.
 
-**Ils arrivent de loin.** Chaque apparition automatique, animal infecté, renfort et membre d’une horde reste à **plus de 100 blocs horizontalement de tous les joueurs** et à moins de 200 blocs d’au moins un joueur. Préparation asynchrone, trois groupes d’approche et 36 chunks simultanés au maximum ; journal d’appartenance et nettoyage à l’arrêt. Les infectés approchent le lieu initial sans suivre les coordonnées d’un joueur caché. L’approche expire après deux minutes ; les plafonds incluent les réservations. Les hordes annoncent une préparation, pas un nombre déjà apparu.
+**Ils arrivent de loin.** À l’exception de Némésis, chaque apparition automatique, animal infecté, renfort et membre d’une horde reste à **plus de 100 blocs horizontalement de tous les joueurs** et à moins de 200 blocs d’au moins un joueur. Préparation asynchrone, trois groupes d’approche et 36 chunks simultanés au maximum ; journal d’appartenance et nettoyage à l’arrêt. Les infectés approchent le lieu initial sans suivre les coordonnées d’un joueur caché. L’approche expire après deux minutes ; les plafonds incluent les réservations. Les hordes annoncent une préparation, pas un nombre déjà apparu.
 
 | Infecté | Comment réagir |
 |---|---|

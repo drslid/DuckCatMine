@@ -408,6 +408,8 @@ final class SelfTest {
                 double health = boss.getHealth();
                 if (health < 300 || jump == null || jump.getValue() > 0.001 || scale == null || scale.getValue() < 1.4)
                     throw new IllegalStateException("vie " + boss.getHealth() + ", saut " + (jump == null ? "?" : jump.getValue()) + ", échelle " + (scale == null ? "?" : scale.getValue()));
+                String breach = plugin.siege().trial(boss);
+                String resistance = plugin.nemesis().adaptation().selfTest(boss);
                 int rockets = 0;
                 while (!boss.isDead() && rockets < 8) {
                     plugin.throwables().explode(boss.getLocation().add(0, 1, 0), org.duckcatmine.apocalypse.combat.RocketService.RADIUS,
@@ -416,7 +418,7 @@ final class SelfTest {
                     rockets++;
                 }
                 if (!boss.isDead() || rockets < 4 || rockets > 6) throw new IllegalStateException("abattu en " + rockets + " roquettes");
-                return String.format(java.util.Locale.ROOT, "%.0f", health) + " PV, ne saute pas, " + String.format(java.util.Locale.ROOT, "%.1f", 1.95 * scale.getValue()) + " blocs de haut, abattu en " + rockets + " roquettes";
+                return String.format(java.util.Locale.ROOT, "%.0f", health) + " PV, ne saute pas, " + String.format(java.util.Locale.ROOT, "%.1f", 1.95 * scale.getValue()) + " blocs de haut, abattu en " + rockets + " roquettes, " + breach + ", " + resistance;
             } finally {
                 if (boss.isValid()) boss.remove();
                 plugin.mobs().forget(boss.getUniqueId());

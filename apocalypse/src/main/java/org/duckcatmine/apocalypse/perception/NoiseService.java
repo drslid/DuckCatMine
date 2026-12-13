@@ -23,6 +23,7 @@ import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.mobs.NemesisService;
 
 /**
  * Server-side noise events (spec §9): a noise draws nearby infected to where it happened, never to the player's current
@@ -30,10 +31,11 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
  */
 public final class NoiseService implements Listener {
     public record NoiseZone(String id, int x, int y, int z, double radius, String kind, int count, long remainingMs) {}
-    private enum Sound { NOISE, SHOT, ALARM }
+    private enum Sound { NOISE, SHOT, VEHICLE, ALARM }
 
     private final DuckCatApocalypse plugin;
     private final NoiseZones zones = new NoiseZones();
+    private final NemesisTrail trail = new NemesisTrail();
     private final Map<UUID, Long> noisyUntil = new HashMap<>();
     private final Map<UUID, Location> footsteps = new HashMap<>();
     private long emitted;
@@ -61,23 +63,50 @@ public final class NoiseService implements Listener {
         emit(at, radius, source, Sound.SHOT);
     }
 
+    public void vehicle(Location at, double radius, Player driver) {
+        emit(at, radius, driver, Sound.VEHICLE);
+    }
+
     public void alarm(Location at, double audibleRadius) {
         emit(at, audibleRadius, null, Sound.ALARM);
     }
 
+    /** Called only when the hunter has lost sight. A trace is a snapshot, never a tracked player. */
+    public boolean followNemesisTrail(Location here, HuntMemory<Location> hunt) {
+        World world = here.getWorld();
+        if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world)) return false;
+        long now = plugin.clock().now();
+        var trace = trail.newest(world.getUID(), plugin.scenario().epoch(), now, here.getX(), here.getY(), here.getZ());
+        if (trace == null) return false;
+        Location at = new Location(world, trace.x(), trace.y(), trace.z());
+        return !plugin.scenario().inRefuge(at) && hunt.followTrace(at, trace.emittedAt(), trace.expiresAt(), now);
+    }
+
     private void emit(Location at, double radius, Player source, Sound sound) {
-        if (radius <= 0 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
+        if (!Double.isFinite(radius) || radius <= 0 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
+        long now = plugin.clock().now();
+        boolean survivor = source != null && plugin.sessions().isSurvivor(source);
+        boolean loud = radius >= plugin.settings().play().noise().gunshot() * 0.9;
         if (source != null) {
-            long now = plugin.clock().now();
             noisyUntil.put(source.getUniqueId(), now + 3000);
-            if (plugin.sessions().isSurvivor(source))
+            if (survivor)
                 zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, at.getBlockX(), at.getBlockY(),
                         at.getBlockZ(), radius, sound == Sound.SHOT);
         }
+        boolean leavesTrace = switch (sound) {
+            case SHOT, VEHICLE, ALARM -> source == null || survivor;
+            case NOISE -> survivor && loud;
+        };
+        if (leavesTrace && !plugin.scenario().inRefuge(at)) {
+            var boss = plugin.settings().archetype(NemesisService.NEMESIS);
+            if (boss != null)
+                trail.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, (long) (boss.memorySeconds() * 1000),
+                        at.getX(), at.getY(), at.getZ(), radius);
+        }
         if (sound == Sound.ALARM) plugin.mobs().alarm(at, radius);
         else plugin.mobs().hear(at, radius, true);
-        if (radius >= plugin.settings().play().noise().gunshot() * 0.9) plugin.threat().loudNoise();
+        if (loud) plugin.threat().loudNoise();
     }
 
     /** Infected sounds attract idle neighbours without extending their existing search forever. */

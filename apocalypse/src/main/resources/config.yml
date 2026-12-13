@@ -1246,7 +1246,7 @@ supply-drops:
   max-minutes: 15
   lifetime-minutes: 10
 
-# Boss : le Némésis arrive à 200 blocs d'un survivant toutes les every-waves vagues (pics de horde et hordes de la nuit).
+# Boss : le Némésis arrive entre 80 et 120 blocs d'un survivant toutes les every-waves vagues (pics de horde et hordes de la nuit).
 boss:
   enabled: true
   every-waves: 10

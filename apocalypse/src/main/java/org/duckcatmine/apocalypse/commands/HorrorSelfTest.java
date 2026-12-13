@@ -8,6 +8,7 @@ import org.bukkit.entity.*;
 import org.bukkit.block.Block;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.*;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
 
 /** Native projectile, jump, optional-rig and chunk ownership integration check; never runs around players. */
 final class HorrorSelfTest {
@@ -22,6 +23,8 @@ final class HorrorSelfTest {
         final List<Entity> entities=new ArrayList<>();final List<Block> blocks=new ArrayList<>(),wall=new ArrayList<>();
         final List<Chunk> forced=new ArrayList<>(),tickets=new ArrayList<>();final List<String> details=new ArrayList<>();
         final ApproachChunks leases;ApproachChunks.Lease first,second;
+        Mob nemesis; Location nemesisStart; NemesisService tracker;
+        final HuntMemory<Location> hunt = new HuntMemory<>();
         Zombie spitter,jumper,crawler,approaching,walker,runner;Location approachStart,packOrigin;Cow target;int y,frames,waits;double peak;boolean ended;Chunk manual;
         Trial(DuckCatApocalypse p,World w){this.p=p;this.w=w;leases=p.director().approachLeases();}
         void step(Runnable r){if(ended)return;try{if(!w.getPlayers().isEmpty())throw new IllegalStateException("Un joueur est entré : test arrêté.");r.run();}catch(Exception e){finish(false,e.toString());}}
@@ -80,6 +83,29 @@ final class HorrorSelfTest {
             details.add("Bruit : le Cracheur immobile ignore un son lointain puis tourne la tête vers la source à portée.");
             details.add(p.mobs().verifyPack(packOrigin, walker, runner));
             liveTuning();indoorEncounter();
+            nemesisStart = new Location(w, 391.5, y, 412.5);
+            tracker = new NemesisService(p);
+            nemesis = tracker.trial(nemesisStart);
+            if (nemesis == null) throw new IllegalStateException("Némésis d’essai absent");
+            // As for the other fixtures, the empty-world director must not despawn it between frames.
+            p.mobs().forget(nemesis.getUniqueId());
+            entities.add(nemesis);
+            later(this::trail, 4);
+        }
+        void trail(){
+            tracker.verifyTrail(nemesis, hunt, nemesisStart.clone().add(0,0,-12), false);
+            later(this::redirect, 25);
+        }
+        void redirect(){
+            if (nemesis.getZ() >= nemesisStart.getZ() - 1) throw new IllegalStateException("Némésis ne suit pas le moteur");
+            tracker.verifyTrail(nemesis, hunt, nemesis.getLocation().add(10,0,0), true);
+            later(this::arrived, 25);
+        }
+        void arrived(){
+            if (nemesis.getX() <= nemesisStart.getX() + 1) throw new IllegalStateException("Némésis ne bifurque pas vers l’alarme");
+            nemesis.remove();
+            details.add("Némésis suit le moteur, bifurque vers une alarme et ignore son propre cri. Aucune cible de siège.");
+
             // A pre-existing manual force flag must survive two overlapping leases.
             manual=w.getChunkAt(50,50);if(!manual.isForceLoaded()){manual.setForceLoaded(true);forced.add(manual);}
             waits=0;
@@ -99,12 +125,13 @@ final class HorrorSelfTest {
         }
         void indoorEncounter(){
             org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite site=null;
-            for(int z=395;z<=399&&site==null;z++){
-                var candidate=new org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite("house_small",404,z,412,z+8,y-1);
+            // Probe the whole platform. On some city seeds none of the first five houses is infested.
+            for(int x=388;x<=404&&site==null;x++) for(int z=394;z<=408&&site==null;z++){
+                var candidate=new org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite("house_small",x,z,x+8,z+8,y-1);
                 if(candidate.infested(w.getSeed()))site=candidate;
             }
             if(site==null)throw new IllegalStateException("Fixture intérieure non trouvée");
-            var indoor=p.director().indoor();int x=408,z=site.minZ()+4;
+            var indoor=p.director().indoor();int x=site.minX()+4,z=site.minZ()+4;
             if(indoor.spot(w,x,z,site)!=null)throw new IllegalStateException("Intérieur accepté sans plafond");
             put(w.getBlockAt(x,y+3,z),Material.BRICKS);
             if(indoor.spot(w,x,z,site)==null||!indoor.allowed(w,site))throw new IllegalStateException("Pièce abandonnée admissible refusée");

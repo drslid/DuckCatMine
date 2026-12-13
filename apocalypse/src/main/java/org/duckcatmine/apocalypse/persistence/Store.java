@@ -299,6 +299,34 @@ public final class Store {
                 sysNow, System.currentTimeMillis(), actor, action, detail);
     }
 
+    // ------------------------------------------------------------------ Nemesis
+
+    public enum NemesisDamage { BULLET, EXPLOSION, FIRE }
+
+    public static void clearNemesisDamage(Connection c) throws SQLException {
+        update(c, "DELETE FROM nemesis_damage");
+    }
+
+    /** One boss at a time. Only its first effective hit retires the previous encounter's totals. */
+    public static void addNemesisDamage(Connection c, int epoch, UUID encounter, NemesisDamage kind, double damage) throws SQLException {
+        if (kind == null || !Double.isFinite(damage) || damage <= 0) return;
+        update(c, "DELETE FROM nemesis_damage WHERE epoch <> ? OR encounter <> ?", epoch, encounter.toString());
+        update(c, "INSERT INTO nemesis_damage(epoch, encounter, kind, damage) VALUES(?, ?, ?, ?)"
+                        + " ON CONFLICT(kind) DO UPDATE SET damage = nemesis_damage.damage + excluded.damage",
+                epoch, encounter.toString(), kind.name(), damage);
+    }
+
+    /** At most three rows. Ties use a stable order, including across restarts. */
+    public static NemesisDamage nemesisResistance(Connection c, int epoch) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("SELECT kind FROM nemesis_damage WHERE epoch = ?"
+                + " ORDER BY damage DESC, kind LIMIT 1")) {
+            s.setInt(1, epoch);
+            try (ResultSet r = s.executeQuery()) {
+                return r.next() ? NemesisDamage.valueOf(r.getString(1)) : null;
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ city façades
 
     /** Full block states from the original façade and the last damage stage, including air for a breach. */

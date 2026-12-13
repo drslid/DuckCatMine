@@ -232,10 +232,12 @@ public final class StatusWriter {
         nemesisJson.addProperty("nextIn", plugin.nemesis().nextIn());
         var boss = plugin.nemesis().boss();
         nemesisJson.addProperty("alive", boss != null);
+        nemesisJson.addProperty("incoming", boss == null && plugin.nemesis().presentOrIncoming());
         if (boss != null) {
             nemesisJson.addProperty("x", boss.getLocation().getBlockX());
             nemesisJson.addProperty("z", boss.getLocation().getBlockZ());
             nemesisJson.addProperty("health", Math.round(boss.getHealth()));
+            nemesisJson.addProperty("resistance", plugin.nemesis().adaptation().label());
         }
         root.add("nemesis", nemesisJson);
         root.add("survivorNpcs", gson.toJsonTree(plugin.survivors().snapshot()));

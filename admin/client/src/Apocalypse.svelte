@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nemesisLabel } from './bestiary';
   import { onMount, tick } from 'svelte';
   import { api, demo, fold, iconUrl, asset } from './api';
   import { modal } from './modal';
@@ -1043,13 +1044,14 @@
                 disabled={!!busy ||
                   !open ||
                   survivor.inRefuge ||
+                  status.nemesis?.incoming ||
                   status.nemesis?.alive}
                 onclick={() =>
                   ask({
                     action: 'nemesis',
                     value: survivor.name,
                     title: 'Faire venir le Némésis',
-                    description: `Le boss arrive à 200 blocs de ${survivor.name} et traque le survivant le plus proche. Il tue d’un coup.`,
+                    description: `Némésis apparaît entre 80 et 120 blocs de ${survivor.name}. Il suit les bruits et peut tuer en un coup.`,
                     danger: true,
                   })}><Icon name="skull" size={16} />Némésis</button
               >{/if}
@@ -1100,12 +1102,14 @@
             <h2><Icon name="skull" size={17} />Némésis</h2>
             <p>
               {status.nemesis?.alive
-                ? 'En chasse · ' + status.nemesis.health + ' PV'
-                : status.settings?.boss === false
-                  ? 'Apparitions désactivées'
-                  : 'Prochaine apparition dans ' +
-                    (status.nemesis?.nextIn ?? '—') +
-                    ' vague(s)'}
+                ? 'En chasse · ' + nemesisLabel(status.nemesis)
+                : status.nemesis?.incoming
+                  ? 'Arrivée en préparation'
+                  : status.settings?.boss === false
+                    ? 'Apparitions désactivées'
+                    : 'Prochaine apparition dans ' +
+                      (status.nemesis?.nextIn ?? '—') +
+                      ' vague(s)'}
             </p>
           </section>
         {/if}

@@ -389,6 +389,12 @@ public final class MobService {
         }
     }
 
+    /** The boss has its own navigator but shares the same memory with the rig, radar and awareness. */
+    HuntMemory<Location> nemesisMemory(Mob mob) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        return state != null && NemesisService.NEMESIS.equals(state.archetype) ? state.hunt : null;
+    }
+
     public HuntMemory.State huntState(Entity entity, long now) {
         Tracked state = tracked.get(entity.getUniqueId());
         return state == null ? HuntMemory.State.PATROL : state.hunt.state(now);

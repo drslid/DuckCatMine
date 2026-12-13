@@ -23,6 +23,8 @@ public final class Keys {
     public final NamespacedKey playerPlaced;
     public final NamespacedKey burst;
     public final NamespacedKey slowed;
+    /** Temporary scale modifier while Némésis stoops through a low doorway. */
+    public final NamespacedKey nemesisPassage;
     /** Generation of Ground Zero in which the player's survivor position is valid. */
     public final NamespacedKey worldEpoch;
     public final NamespacedKey magazine;
@@ -62,6 +64,7 @@ public final class Keys {
         playerPlaced = new NamespacedKey(plugin, "player_placed");
         burst = new NamespacedKey(plugin, "burst");
         slowed = new NamespacedKey(plugin, "slowed");
+        nemesisPassage = new NamespacedKey(plugin, "nemesis_passage");
         worldEpoch = new NamespacedKey(plugin, "world_epoch");
         magazine = new NamespacedKey(plugin, "magazine");
         ammoReady = new NamespacedKey(plugin, "ammo_ready");

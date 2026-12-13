@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.duckcatmine.apocalypse.persistence.Store.NemesisDamage.*;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -64,6 +65,66 @@ class StoreTest {
         db.close();
         db = Database.open(dir.resolve("apocalypse.db"), LOG);
         assertEquals(Integer.toString(Schema.VERSION), db.call(c -> Store.meta(c, "schema_version")));
+    }
+
+    @Test
+    void nemesisLearnsTheLargestTotalFromAnUpgradedCityAndRemembersAcrossRestart() {
+        String run = life();
+        db.call(c -> {
+            try (var s = c.createStatement()) {
+                s.execute("DROP TABLE nemesis_damage");
+            }
+            return null;
+        });
+        db.close();
+        open();
+        assertNull(db.call(c -> Store.nemesisResistance(c, 1)));
+        UUID boss = UUID.randomUUID();
+        db.submit(c -> {
+            Store.addNemesisDamage(c, 1, boss, BULLET, 5.25);
+            Store.addNemesisDamage(c, 1, boss, EXPLOSION, 10.4);
+            Store.addNemesisDamage(c, 1, boss, FIRE, 10);
+            Store.addNemesisDamage(c, 1, boss, BULLET, 5.25);
+            return null;
+        });
+        assertEquals(BULLET, db.call(c -> Store.nemesisResistance(c, 1)));
+        db.close();
+        open();
+        assertEquals(BULLET, db.call(c -> Store.nemesisResistance(c, 1)));
+        assertNull(db.call(c -> Store.nemesisResistance(c, 2)));
+        assertEquals(run, db.call(c -> Store.player(c, alex)).currentRun());
+    }
+
+    @Test
+    void bindingAnotherWorldInTheSameGenerationClearsOnlyTheBossHistory() {
+        String run = life();
+        db.call(c -> {
+            Store.addNemesisDamage(c, 0, UUID.randomUUID(), FIRE, 15);
+            Store.clearNemesisDamage(c);
+            return null;
+        });
+        assertNull(db.call(c -> Store.nemesisResistance(c, 0)));
+        assertEquals(run, db.call(c -> Store.player(c, alex)).currentRun());
+    }
+
+    @Test
+    void nemesisOnlyReplacesItsHistoryOnceTheNewEncounterTakesRealDamage() {
+        UUID first = UUID.randomUUID(), next = UUID.randomUUID();
+        db.call(c -> {
+            Store.addNemesisDamage(c, 1, first, FIRE, 100);
+            Store.addNemesisDamage(c, 1, next, EXPLOSION, 0);
+            Store.addNemesisDamage(c, 1, next, EXPLOSION, -5);
+            Store.addNemesisDamage(c, 1, next, EXPLOSION, Double.NaN);
+            Store.addNemesisDamage(c, 1, next, null, 50);
+            return null;
+        });
+        assertEquals(FIRE, db.call(c -> Store.nemesisResistance(c, 1)));
+        db.call(c -> {
+            Store.addNemesisDamage(c, 1, next, FIRE, 3.25);
+            Store.addNemesisDamage(c, 1, next, EXPLOSION, 3.25);
+            return null;
+        });
+        assertEquals(EXPLOSION, db.call(c -> Store.nemesisResistance(c, 1)));
     }
 
     @Test

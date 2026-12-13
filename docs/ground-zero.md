@@ -38,6 +38,20 @@ Dans **Ground Zero → Règles → Discrétion**, règle **Hurleurs et alarmes**
 
 Voir le réglage dans la démo sur [ordinateur](screens/ground-zero-pack-radius-desktop.png) et [mobile](screens/ground-zero-pack-radius-mobile.png).
 
+## La traque de Némésis
+
+Depuis la fiche d’un survivant hors du refuge, clique sur **Némésis** et confirme. Le panneau indique la préparation de son arrivée puis ses PV et, à partir de la deuxième rencontre avec dégâts, sa résistance. Le boss apparaît à 80–120 blocs. Les vagues automatiques gardent leur réglage dans **Règles → Survie**.
+
+| Résistance affichée | Indice près du boss |
+| --- | --- |
+| Balles −30 % | Étincelles électriques et choc métallique grave |
+| Explosions −30 % | Fumée sombre et résonance grave |
+| Feu −30 % | Flammes bleues et souffle étouffé |
+
+Le signal se répète toutes les huit secondes. Le calque **Bruit** montre l’activité récente des survivants. Némésis garde les traces sonores plus longtemps que la carte et peut aussi suivre les alarmes. Lorsque la destruction est coupée, il continue sa recherche sans briser les obstacles. Les barricades renforcées, les bases protégées et les conteneurs résistent à sa charge.
+
+[Écran de gestion sur ordinateur](screens/ground-zero-nemesis-desktop.png) · [Vue sur téléphone](screens/ground-zero-nemesis-mobile.png) · [Détails du comportement](../apocalypse/README.md#némésis-apprend-de-ses-rencontres--alpha33)
+
 ## Sous-sols et dégâts de siège
 
 Avec l’alpha.30, les nouveaux quartiers peuvent abriter des galeries entre les commissariats, les supermarchés et l’hôpital. Les zones de fouille et les embuscades souterraines sont indépendantes des étages. Les anciens chunks restent intacts. Sur une carte déjà explorée, les galeries peuvent donc s’interrompre.

@@ -4,6 +4,40 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HuntMemoryTest {
+    @Test void anEchoCanReplaceTheArrivalWaypointButCannotOutliveItsOriginalDeadline() {
+        var hunt = new HuntMemory<String>();
+        hunt.investigate("arrival", 30_000, 60_000, false);
+        assertTrue(hunt.followTrace("old shot", 100, 60_100, 30_001));
+        assertEquals(HuntMemory.State.ALERT, hunt.state(30_001));
+        assertFalse(hunt.confirmed(30_001));
+        assertFalse(hunt.followTrace("old shot", 100, 60_100, 50_000));
+        assertEquals("old shot", hunt.goal(60_099));
+        assertNull(hunt.goal(60_100));
+        assertFalse(hunt.followTrace("expired", 5_000, 60_100, 60_100));
+    }
+
+    @Test void onlyNewerSoundsCanReplaceSightAndTheyNeverConfirmAPlayer() {
+        var hunt = new HuntMemory<String>();
+        hunt.see("visible", 500, 60_000);
+        assertFalse(hunt.followTrace("previous", 499, 60_499, 600));
+        assertFalse(hunt.followTrace("simultaneous", 500, 60_500, 600));
+        assertTrue(hunt.confirmed(600));
+        assertTrue(hunt.followTrace("alarm", 800, 60_800, 900));
+        assertFalse(hunt.confirmed(900));
+        hunt.clear();
+        assertFalse(hunt.followTrace("alarm", 800, 60_800, 1_000));
+        assertNull(hunt.goal(1_000));
+    }
+
+    @Test void aMovingEngineUpdatesTheDestinationWithoutKeepingTheHunterStartled() {
+        var hunt = new HuntMemory<String>();
+        assertTrue(hunt.followTrace("street", 0, 60_000, 0));
+        assertTrue(hunt.followTrace("square", 1_000, 61_000, 1_000));
+        assertTrue(hunt.followTrace("station", 2_000, 62_000, 2_000));
+        assertEquals("station", hunt.goal(2_000));
+        assertEquals(HuntMemory.State.PURSUIT, hunt.state(2_000));
+        assertFalse(hunt.followTrace("street", 0, 60_000, 2_000));
+    }
     @Test void soundStartlesThenSendsTheCreatureToInvestigateBeforeItResumesPatrol() {
         var memory = new HuntMemory<String>();
         assertEquals(HuntMemory.State.PATROL, memory.state(0));

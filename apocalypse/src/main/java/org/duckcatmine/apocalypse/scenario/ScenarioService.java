@@ -144,6 +144,7 @@ public final class ScenarioService {
             Store.putMeta(c, "world_id", id);
             Store.putMeta(c, "world_epoch", Integer.toString(next));
             Store.clearSiegeDamage(c);
+            Store.clearNemesisDamage(c);
             Store.putMeta(c, "enabled", "false");
             Store.audit(c, now, "console", "world_recreate", name + " " + id + " epoch " + next);
             return null;
@@ -190,6 +191,7 @@ public final class ScenarioService {
         String name = target.getName();
         long now = plugin.clock().now();
         plugin.database().call(c -> {
+            if (!id.equals(Store.meta(c, "world_id"))) Store.clearNemesisDamage(c);
             Store.putMeta(c, "world", name);
             Store.putMeta(c, "world_id", id);
             Store.putMeta(c, "enabled", "false");
@@ -217,6 +219,7 @@ public final class ScenarioService {
             plugin.clock().resume();
         } else {
             plugin.sessions().evacuateAll();
+            plugin.nemesis().close();
             plugin.mobs().removeAll();
             plugin.bags().hideAll();
             long paused = plugin.clock().pause();

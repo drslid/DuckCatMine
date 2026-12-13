@@ -268,6 +268,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(alarms, this);
         events.registerEvents(horses, this);
         events.registerEvents(nemesis, this);
+        events.registerEvents(nemesis.adaptation(), this);
         events.registerEvents(supplyDrops, this);
         events.registerEvents(survivors, this);
         events.registerEvents(treasures, this);
@@ -346,6 +347,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         try {
             infections.tick();
             mobs.tick();
+            nemesis.tick();
             horror.tick();
             horrorModels.tick();
             firearms.tick();
@@ -365,7 +367,6 @@ public final class DuckCatApocalypse extends JavaPlugin {
                 threat.tick();
                 thirst.tick();
                 horses.tick();
-                nemesis.tick();
                 nemesis.smilers();
                 supplyDrops.tick();
                 survivors.tick();
@@ -418,11 +419,11 @@ public final class DuckCatApocalypse extends JavaPlugin {
     public void onDisable() {
         if (cold != null) cold.clear();
         if (radio != null) radio.stop();
+        if(nemesis!=null)nemesis.close();
         if(director!=null)director.close();
         if(horrorModels!=null)horrorModels.close();
         if(horror!=null)horror.close();
         if(rockets!=null)rockets.close();
-        if(nemesis!=null)nemesis.close();
         if(alarms!=null)alarms.stop();
         if(supplyDrops!=null)supplyDrops.stop();
         if(survivors!=null)survivors.stop();

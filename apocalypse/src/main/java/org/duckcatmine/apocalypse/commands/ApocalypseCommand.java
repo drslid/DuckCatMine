@@ -299,9 +299,9 @@ public final class ApocalypseCommand implements TabExecutor {
                     }
                 } else if (action.equals("survivor")) {
                     if (!plugin.survivors().call(target)) { Text.error(sender, "Un appel est déjà en préparation."); return; }
-                } else if (!plugin.nemesis().summon(target)) { Text.error(sender, "Un Némésis chasse déjà (ou arrive)."); return; }
+                } else if (!plugin.nemesis().summon(target)) { Text.error(sender, "Némésis est déjà en chasse ou ce survivant ne peut pas être traqué."); return; }
                 audit(actor, "admin_" + action, target.getName());
-                Text.good(sender, action.equals("survivor") ? "Appel de détresse en préparation près de " + target.getName() + "." : action.equals("drop") ? "Largage en préparation près de " + target.getName() + "." : "Le Némésis arrive à 200 blocs de " + target.getName() + ".");
+                Text.good(sender, action.equals("survivor") ? "Appel de détresse en préparation près de " + target.getName() + "." : action.equals("drop") ? "Largage en préparation près de " + target.getName() + "." : "Némésis cherche un point d’arrivée entre 80 et 120 blocs de " + target.getName() + ".");
             }
             case "outage" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;

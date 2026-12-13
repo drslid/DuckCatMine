@@ -538,7 +538,10 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       const point={x:target.x+52,y:65,z:target.z+54};
       if(data.action==='drop') gzCrates.push({...point,id:'drop-'+gzCrates.length,landed:false,secondsLeft:420});
       if(data.action==='survivor') gzHelp.push({...point,name:'Indra',role:'scientist',state:'waiting'});
-      if(data.action==='nemesis') gzBoss={...point,alive:true,health:400,waves:4};
+      if (data.action === 'nemesis') {
+        const profile = demoApocalypse().archetypes.find(mob => mob.id === 'nemesis');
+        gzBoss = { x: target.x + 80, z: target.z + 60, alive: true, health: profile?.health, waves: 4, resistance: 'Feu −30 %' };
+      }
       return {result:'Signal ajouté à la carte de démonstration.'};
     }
     if (data.action === 'departure-start') {

@@ -8,6 +8,11 @@ export type Archetype = {
   speed?: number;
 };
 
+export function nemesisLabel(boss: { health: number; resistance?: string }) {
+  const life = `${boss.health} PV`;
+  return boss.resistance ? `${life} · ${boss.resistance}` : life;
+}
+
 export const coreStats = [
   { key: 'health', label: 'PV max.' },
   { key: 'damage', label: 'Dégâts' },
@@ -135,9 +140,9 @@ export const monsters: Record<
   },
   nemesis: {
     name: 'Némésis',
-    role: 'Le boss',
+    role: 'Le traqueur',
     model: true,
-    note: 'Ce géant traque les survivants et enfonce les murs. Prévois un itinéraire de repli.',
+    note: 'Il remonte les bruits et charge les portes fragiles. Sa barre de vie indique la résistance acquise au combat précédent.',
   },
   smiler: {
     name: 'Souriant',

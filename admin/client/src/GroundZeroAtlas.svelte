@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nemesisLabel } from './bestiary';
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
@@ -178,7 +179,7 @@
         'Némésis',
         'boss',
         'skull',
-        status.nemesis.health + ' PV',
+        nemesisLabel(status.nemesis),
       );
     if (status.refuge) add(status.refuge, 'Refuge', 'refuge', 'shield');
     return list;

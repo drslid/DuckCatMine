@@ -1,6 +1,6 @@
 package org.duckcatmine.apocalypse.mobs;
 
-import java.util.ArrayList;
+import com.destroystokyo.paper.entity.ai.GoalType;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -11,14 +11,14 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.title.Title;
-import org.bukkit.GameMode;
+import org.bukkit.Bukkit;
+import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
-import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -34,30 +34,41 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.persistence.Store;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
+import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 
-/**
- * The Nemesis: one boss every N waves. It arrives about 200 blocks from a survivor, always walks towards the nearest
- * survivor, never jumps (it steps up one block), smashes walls in its way, roars to call the infected and kills with
- * one blow. A sprinting survivor outruns it. Also the Souriant's two-blow strike and its night look.
- */
+/** One hunting boss per scenario. Sight grants a target, sound grants only a place to investigate. */
 public final class NemesisService implements Listener, AutoCloseable {
     public static final String NEMESIS = "nemesis", SMILER = "smiler";
-    public static final double ARRIVAL = 190;
+    private static final int SIGHT = 24;
+    private static final long ABSENCE_MS = 300_000;
+    private record Arrival(UUID survivor, Location wave, int epoch, long deadline) {}
     private final DuckCatApocalypse plugin;
     private final Random random = new Random();
-    private final Set<long[]> tickets = new HashSet<>();
+    private final NemesisAdaptation adaptation;
+    private final NemesisBreach breach;
+    private ApproachChunks.Lease lease;
+    private int chunkX, chunkZ;
+    private Arrival pending;
+    private boolean loading;
+    private int attempts;
     private final BossBar bar = BossBar.bossBar(Component.text("NÉMÉSIS", NamedTextColor.DARK_RED, TextDecoration.BOLD), 1f,
             BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
     private final Set<UUID> viewers = new HashSet<>();
     private UUID boss;
-    private boolean summoning;
     private int waves;
-    private long nextRoar, lastMovedAt, aloneSince;
+    private long nextRoar, lastMovedAt, aloneSince, nextPath, nextUpdate;
     private Location lastPosition;
 
     public NemesisService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        this.adaptation = new NemesisAdaptation(plugin);
+        this.breach = new NemesisBreach(plugin);
     }
+
+    public NemesisAdaptation adaptation() { return adaptation; }
+    public boolean presentOrIncoming() { return pending != null || boss != null; }
 
     public void load() {
         try {
@@ -74,7 +85,7 @@ public final class NemesisService implements Listener, AutoCloseable {
 
     /** Waves left before the next Nemesis (0 while one is hunting). */
     public int nextIn() {
-        if (boss() != null) return 0;
+        if (presentOrIncoming()) return 0;
         int every = plugin.settings().play().survival().bossEveryWaves();
         return every - Math.floorMod(waves, every);
     }
@@ -93,38 +104,102 @@ public final class NemesisService implements Listener, AutoCloseable {
         });
         var rules = plugin.settings().play().survival();
         if (!rules.boss() || waves % rules.bossEveryWaves() != 0 || active.isEmpty()) return;
-        summon(active.get(random.nextInt(active.size())));
+        List<Player> survivors = active.stream().filter(this::eligible).toList();
+        if (!survivors.isEmpty()) summon(survivors.get(random.nextInt(survivors.size())));
+    }
+
+    private boolean eligible(Player player) {
+        return player != null && plugin.scenario().isScenarioWorld(player.getWorld()) && plugin.horror().eligible(player)
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player);
     }
 
     public boolean summon(Player target) {
-        if (summoning || boss() != null || !plugin.scenario().isScenarioWorld(target.getWorld())) return false;
-        summoning = true;
-        attempt(target.getWorld(), target.getLocation().clone(), 0);
+        if (presentOrIncoming() || !plugin.scenario().isEnabled() || !eligible(target)) return false;
+        // A horde may be acquiring chunks in the same tick. Retry on the main loop, with a deadline.
+        // Existing approach groups expire within 120 s. Never evict them to make room.
+        pending = new Arrival(target.getUniqueId(), target.getLocation(), plugin.scenario().epoch(), plugin.clock().now() + 150_000);
+        attempts = 0;
         return true;
     }
 
-    private void attempt(World world, Location center, int tries) {
-        if (tries >= 10 || !plugin.scenario().isEnabled()) {
-            summoning = false;
-            plugin.getLogger().info("Némésis : aucun point d'arrivée trouvé à " + (int) ARRIVAL + " blocs.");
+    private boolean valid(Arrival request, Player player) {
+        return pending == request && plugin.scenario().isEnabled() && request.epoch() == plugin.scenario().epoch()
+                && plugin.clock().now() < request.deadline() && eligible(player) && player.getWorld().equals(request.wave().getWorld());
+    }
+
+    private boolean clearOfPlayers(Location spot) {
+        for (Player p : spot.getWorld().getPlayers())
+            if (!SpawnDistance.outside(spot.getX(), spot.getZ(), p.getX(), p.getZ(), NemesisRoute.MIN)) return false;
+        return true;
+    }
+
+    private void attempt(Arrival request) {
+        Player player = plugin.getServer().getPlayer(request.survivor());
+        if (!valid(request, player) || attempts >= 10) {
+            pending = null;
+            plugin.events().add("boss", "Arrivée de Némésis annulée, aucun point sûr ou survivant disponible.");
             return;
         }
-        double angle = random.nextDouble() * Math.PI * 2;
-        int x = (int) Math.floor(center.getX() + Math.cos(angle) * ARRIVAL), z = (int) Math.floor(center.getZ() + Math.sin(angle) * ARRIVAL);
-        if (!world.getWorldBorder().isInside(new Location(world, x, center.getY(), z))) { attempt(world, center, tries + 1); return; }
-        world.getChunkAtAsync(x >> 4, z >> 4).thenAccept(chunk -> {
-            Location spot = plugin.director().outdoorSpot(world, x, z);
-            if (spot == null || near(world, spot, 120)) { attempt(world, center, tries + 1); return; }
-            Zombie mob = plugin.mobs().spawn(NEMESIS, Appearance.NEMESIS, spot);
-            summoning = false;
-            if (mob == null) return;
-            configure(mob);
-            boss = mob.getUniqueId();
-            lastMovedAt = plugin.clock().now();
-            nextRoar = lastMovedAt + 8000;
-            hold(mob);
-            announce(spot);
-        });
+        ApproachChunks chunks = plugin.director().approachLeases();
+        if (!plugin.director().roomForNemesis()) return;
+        World world = player.getWorld();
+        CityLayout city = world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world.getSeed()) : null;
+        Location center = player.getLocation();
+        for (int i = 0; i < 24; i++) {
+            Location candidate = NemesisRoute.candidate(center, random);
+            int x = candidate.getBlockX(), z = candidate.getBlockZ();
+            if (!world.getWorldBorder().isInside(candidate) || plugin.scenario().refugeArea().near(x, z, 8)
+                    || city != null && !city.openGround(x, z) || !clearOfPlayers(candidate)) continue;
+            loading = chunks.acquire(world, x >> 4, z >> 4, acquired -> {
+                if (pending != request) {
+                    if (acquired != null) acquired.close();
+                    return;
+                }
+                loading = false;
+                if (acquired == null) return;
+                try {
+                    Player current = plugin.getServer().getPlayer(request.survivor());
+                    if (!valid(request, current)) return;
+                    Location spot = plugin.director().outdoorSpot(world, x, z);
+                    if (spot == null || !NemesisRoute.inRing(spot, current.getLocation()) || !clearOfPlayers(spot)) return;
+                    int height = (int) Math.ceil(1.95 * plugin.settings().archetype(NEMESIS).scale());
+                    for (int dy = 1; dy < height; dy++) {
+                        var block = spot.getBlock().getRelative(0, dy, 0);
+                        if (!block.isPassable() || block.isLiquid()) return;
+                    }
+                    Zombie mob = plugin.mobs().spawn(NEMESIS, Appearance.NEMESIS, spot);
+                    if (mob == null || !mob.isValid()) return;
+                    configure(mob);
+                    boss = mob.getUniqueId();
+                    pending = null;
+                    lease = acquired;
+                    chunkX = x >> 4;
+                    chunkZ = z >> 4;
+                    long now = plugin.clock().now();
+                    lastMovedAt = now;
+                    nextRoar = now + 8000;
+                    HuntMemory<Location> hunt = plugin.mobs().nemesisMemory(mob);
+                    if (!plugin.noise().followNemesisTrail(spot, hunt)) {
+                        Location corner = NemesisRoute.district(request.wave());
+                        if (world.getWorldBorder().isInside(corner) && !plugin.scenario().inRefuge(corner)) {
+                            corner.setY(city == null ? spot.getY() : city.groundY(corner.getBlockX(), corner.getBlockZ()) + 1);
+                            hunt.investigate(corner, now, memoryMs(), false);
+                        }
+                    }
+                    adaptation.spawn(mob);
+                    announce(spot);
+                } finally {
+                    if (lease != acquired) acquired.close();
+                }
+            });
+            if (loading) attempts++;
+            return;
+        }
+        attempts++;
+    }
+
+    private long memoryMs() {
+        return (long) (plugin.settings().archetype(NEMESIS).memorySeconds() * 1000);
     }
 
     /** Self-test only: a configured Nemesis that is not the hunting boss. */
@@ -134,10 +209,28 @@ public final class NemesisService implements Listener, AutoCloseable {
         return mob;
     }
 
+    /** Exercise the real navigator on the isolated arena without touching a live encounter. */
+    public void verifyTrail(Mob mob, HuntMemory<Location> hunt, Location signal, boolean alarm) {
+        if (plugin.nemesis().isBoss(mob) || !mob.getWorld().getPlayers().isEmpty() || !NEMESIS.equals(plugin.mobs().archetypeOf(mob)))
+            throw new IllegalStateException("Test de traque réservé à une arène vide");
+        Location snapshot = signal.clone();
+        if (alarm) plugin.noise().alarm(signal, 32);
+        else plugin.noise().vehicle(signal, 24, null);
+        signal.add(50, 0, 0);
+        track(mob, hunt, null, plugin.clock().now());
+        plugin.noise().emitInfected(mob.getLocation(), 96);
+        long now = plugin.clock().now();
+        if (hunt.goal(now) == null || snapshot.distanceSquared(hunt.goal(now)) > 1e-6
+                || hunt.confirmed(now) || hunt.state(now) != HuntMemory.State.ALERT
+                || plugin.noise().followNemesisTrail(mob.getLocation(), hunt) || !mob.getPathfinder().hasPath())
+            throw new IllegalStateException("Piste de Némésis, état d’alerte ou navigation incorrects");
+    }
+
     private void configure(Mob mob) {
         set(mob, Attribute.JUMP_STRENGTH, 0);
         set(mob, Attribute.STEP_HEIGHT, 1.1);
-        set(mob, Attribute.FOLLOW_RANGE, 128);
+        // Keep native melee, physics and pathfinding. Vanilla targeting would follow a hidden attacker.
+        Bukkit.getMobGoals().removeAllGoals(mob, GoalType.TARGET);
         set(mob, Attribute.SAFE_FALL_DISTANCE, 12);
         mob.setRemoveWhenFarAway(false);
         mob.setPersistent(false);
@@ -149,17 +242,14 @@ public final class NemesisService implements Listener, AutoCloseable {
         if (instance != null) instance.setBaseValue(value);
     }
 
-    private boolean near(World world, Location spot, double distance) {
-        for (Player p : world.getPlayers()) if (p.getLocation().distanceSquared(spot) < distance * distance) return true;
-        return false;
-    }
-
     private void announce(Location at) {
-        plugin.events().add("boss", "Le Némésis est arrivé (vague " + waves + ")");
+        String hint = adaptation.label().isEmpty() ? "" : " · " + adaptation.label();
+        bar.name(Component.text("NÉMÉSIS" + hint, NamedTextColor.DARK_RED, TextDecoration.BOLD));
+        plugin.events().add("boss", "Le Némésis est arrivé (vague " + waves + ")" + hint);
         for (Player player : at.getWorld().getPlayers()) {
             if (!plugin.sessions().isSurvivor(player)) continue;
             player.showTitle(Title.title(Component.text("NÉMÉSIS", NamedTextColor.DARK_RED, TextDecoration.BOLD),
-                    Component.text("Il arrive. Il te trouvera. Cours.", NamedTextColor.RED),
+                    Component.text("Il suit les bruits. Perds-le de vue.", NamedTextColor.RED),
                     Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofSeconds(4), java.time.Duration.ofSeconds(1))));
             Vector toward = at.toVector().subtract(player.getLocation().toVector()).setY(0);
             Location from = player.getLocation().add(toward.lengthSquared() > 1 ? toward.normalize().multiply(12) : new Vector());
@@ -174,72 +264,117 @@ public final class NemesisService implements Listener, AutoCloseable {
         listener.playSound(from, "duckcatmine:horror.nemesis_roar", SoundCategory.HOSTILE, 2f, 1f);
     }
 
-    /** Every second. */
+    /** Every five ticks. Navigation, chunk changes and player cues have independent lower rates. */
     public void tick() {
+        if (pending != null) {
+            if (!loading) attempt(pending);
+            return;
+        }
+        if (boss == null) return;
         Mob mob = boss();
-        if (mob == null) {
-            if (boss != null) clear();
+        if (mob == null || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())
+                || plugin.scenario().inRefuge(mob.getLocation()) || !plugin.mobs().tracks(mob)) {
+            close();
             return;
         }
         long now = plugin.clock().now();
-        hold(mob);
-        Player target = nearest(mob);
-        updateBar(mob);
-        if (target == null) {
+        Location here = mob.getLocation();
+        if (now >= nextUpdate) {
+            nextUpdate = now + 1000;
+            hold(mob);
+            updateBar(mob);
+            adaptation.tick(mob, now);
+        }
+        HuntMemory<Location> hunt = plugin.mobs().nemesisMemory(mob);
+        Player visible = null;
+        double best = SIGHT * SIGHT;
+        boolean present = false;
+        for (Player player : mob.getWorld().getPlayers()) {
+            if (!eligible(player)) continue;
+            present = true;
+            double distance = player.getLocation().distanceSquared(here);
+            if (distance > best || plugin.noise().concealed(player, mob) || !mob.hasLineOfSight(player)) continue;
+            visible = player;
+            best = distance;
+        }
+        if (!present) {
             if (aloneSince == 0) aloneSince = now;
-            if (now - aloneSince > 300_000) { mob.remove(); clear(); }
+            if (now - aloneSince >= ABSENCE_MS) { close(); return; }
+            if (mob.getTarget() != null) mob.setTarget(null);
+            mob.getPathfinder().stopPathfinding();
+            breach.tick(mob, null, lastMovedAt, now);
             return;
         }
         aloneSince = 0;
+        track(mob, hunt, visible, now);
+    }
+
+    private void track(Mob mob, HuntMemory<Location> hunt, Player visible, long now) {
         Location here = mob.getLocation();
-        if (lastPosition == null || lastPosition.distanceSquared(here) > 0.25) { lastPosition = here; lastMovedAt = now; }
-        double distance = Math.hypot(target.getX() - here.getX(), target.getZ() - here.getZ());
-        if (distance < 24 && mob.hasLineOfSight(target)) {
-            mob.setTarget(target);
+        if (lastPosition == null || lastPosition.distanceSquared(here) > .25) {
+            lastPosition = here;
+            lastMovedAt = now;
+        }
+        if (visible != null) {
+            hunt.see(visible.getLocation(), now, memoryMs());
+            if (mob.getTarget() != visible) mob.setTarget(visible);
         } else {
-            Vector step = target.getLocation().toVector().subtract(here.toVector()).setY(0);
-            if (step.lengthSquared() > 1) {
-                step.normalize().multiply(Math.min(14, distance));
-                Location waypoint = here.clone().add(step);
-                int top = waypoint.getWorld().isChunkLoaded(waypoint.getBlockX() >> 4, waypoint.getBlockZ() >> 4)
-                        ? waypoint.getWorld().getHighestBlockYAt(waypoint, org.bukkit.HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1 : here.getBlockY();
-                waypoint.setY(Math.abs(top - here.getY()) < 6 ? top : here.getY());
-                mob.getPathfinder().moveTo(waypoint, 1.0);
+            if (mob.getTarget() != null) {
+                mob.setTarget(null);
+                mob.getPathfinder().stopPathfinding();
+                nextPath = 0;
             }
+            plugin.noise().followNemesisTrail(here, hunt);
         }
-        if (now - lastMovedAt > 1500 && distance < 48) smash(mob, target.getLocation());
-        if (now >= nextRoar && distance < 64) roar(mob, target, now);
+        Location goal = hunt.goal(now);
+        if (goal != null && (plugin.scenario().inRefuge(goal) || !mob.getWorld().equals(goal.getWorld())
+                || visible == null && here.distanceSquared(goal) < .75)) {
+            hunt.clear();
+            goal = null;
+        }
+        if (breach.tick(mob, hunt.confirmed(now) ? goal : null, lastMovedAt, now)) {
+            if (!breach.charging()) {
+                lastMovedAt = now;
+                nextPath = 0;
+            }
+            return;
+        }
+        if (visible != null) {
+            if (now >= nextRoar) roar(mob, visible, now);
+            return;
+        }
+        if (goal == null) {
+            if (nextPath > 0) mob.getPathfinder().stopPathfinding();
+            nextPath = 0;
+            return;
+        }
+        if (now < nextPath) return;
+        nextPath = now + 1000;
+        navigate(mob, goal, now - lastMovedAt > 2000);
     }
 
-    private Player nearest(Mob mob) {
-        Player best = null;
-        double bestDistance = Double.MAX_VALUE;
-        for (Player player : mob.getWorld().getPlayers()) {
-            if (!plugin.sessions().isSurvivor(player) || player.isDead() || player.getGameMode() == GameMode.CREATIVE
-                    || player.getGameMode() == GameMode.SPECTATOR || plugin.scenario().inRefuge(player.getLocation())) continue;
-            double d = player.getLocation().distanceSquared(mob.getLocation());
-            if (d < bestDistance) { bestDistance = d; best = player; }
+    /** At most three local probes per second. A blocked street permits a detour, never a teleport. */
+    private void navigate(Mob mob, Location goal, boolean stuck) {
+        Location here = mob.getLocation();
+        World world = here.getWorld();
+        for (double turn : stuck ? new double[]{.85, -.85, 0} : new double[]{0, .85, -.85}) {
+            Location waypoint = NemesisRoute.step(here, goal, turn);
+            if (!allowedStep(waypoint) || !world.isChunkLoaded(waypoint.getBlockX() >> 4, waypoint.getBlockZ() >> 4)
+                    || !world.getWorldBorder().isInside(waypoint)) continue;
+            if (!waypoint.equals(goal)) {
+                int top = world.getHighestBlockYAt(waypoint, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1;
+                if (Math.abs(top - here.getY()) < 6) waypoint.setY(top);
+            }
+            var path = mob.getPathfinder().findPath(waypoint);
+            if (path == null || path.getFinalPoint() == null || path.getFinalPoint().distanceSquared(here) < .5
+                    || !path.getPoints().stream().allMatch(this::allowedStep)) continue;
+            if (mob.getPathfinder().moveTo(path, 1.0)) return;
         }
-        return best;
     }
 
-    /** Walls, doors and barricades in front of it, up to its full height, break at once. */
-    private void smash(Mob mob, Location target) {
-        Vector direction = target.toVector().subtract(mob.getLocation().toVector()).setY(0);
-        if (direction.lengthSquared() < 0.04) return;
-        direction.normalize();
-        boolean broke = false;
-        for (double ahead : new double[] {0.8, 1.4})
-            for (int dy = 0; dy < 3; dy++) {
-                Block block = mob.getLocation().add(direction.clone().multiply(ahead)).add(0, dy + 0.2, 0).getBlock();
-                if (!block.equals(mob.getLocation().getBlock()) && plugin.siege().smash(block)) broke = true;
-            }
-        if (broke) {
-            plugin.horrorModels().play(mob, HorrorRig.Action.SMASH);
-            mob.swingMainHand();
-            mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ZOMBIE_BREAK_WOODEN_DOOR, 2f, 0.5f);
-            lastMovedAt = plugin.clock().now();
-        }
+    private boolean allowedStep(Location step) {
+        return !plugin.scenario().inRefuge(step)
+                && (lease == null || lease.contains(step.getBlockX() >> 4, step.getBlockZ() >> 4));
     }
 
     private void roar(Mob mob, Player target, long now) {
@@ -271,26 +406,43 @@ public final class NemesisService implements Listener, AutoCloseable {
         viewers.addAll(now);
     }
 
-    /** Keeps the boss's 3×3 chunks ticking so it really walks from 200 blocks away. */
+    /** Transfer the shared entity-ticking lease only once the next neighbourhood is ready. */
     private void hold(Mob mob) {
-        World world = mob.getWorld();
-        int cx = mob.getLocation().getBlockX() >> 4, cz = mob.getLocation().getBlockZ() >> 4;
-        Set<long[]> wanted = new HashSet<>();
-        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) wanted.add(new long[] {cx + dx, cz + dz});
-        for (long[] old : new ArrayList<>(tickets))
-            if (wanted.stream().noneMatch(w -> w[0] == old[0] && w[1] == old[1])) { world.removePluginChunkTicket((int) old[0], (int) old[1], plugin); tickets.remove(old); }
-        for (long[] chunk : wanted)
-            if (tickets.stream().noneMatch(t -> t[0] == chunk[0] && t[1] == chunk[1])) { world.addPluginChunkTicket((int) chunk[0], (int) chunk[1], plugin); tickets.add(chunk); }
+        int x = mob.getLocation().getBlockX() >> 4, z = mob.getLocation().getBlockZ() >> 4;
+        if (loading || x == chunkX && z == chunkZ) return;
+        UUID id = boss;
+        loading = plugin.director().approachLeases().acquire(mob.getWorld(), x, z, next -> {
+            if (!id.equals(boss)) {
+                if (next != null) next.close();
+                return;
+            }
+            loading = false;
+            if (next == null) return;
+            Location current = mob.getLocation();
+            if (!mob.isValid() || !next.contains(current.getBlockX() >> 4, current.getBlockZ() >> 4)) {
+                next.close();
+                return;
+            }
+            lease.close();
+            lease = next;
+            chunkX = x;
+            chunkZ = z;
+        });
     }
 
     private void clear() {
         boss = null;
-        World world = plugin.scenario().world();
-        if (world != null) for (long[] t : tickets) world.removePluginChunkTicket((int) t[0], (int) t[1], plugin);
-        tickets.clear();
+        pending = null;
+        loading = false;
+        if (lease != null) lease.close();
+        lease = null;
+        breach.clear();
+        adaptation.clear();
+        bar.name(Component.text("NÉMÉSIS", NamedTextColor.DARK_RED, TextDecoration.BOLD));
         for (UUID id : viewers) { Player p = plugin.getServer().getPlayer(id); if (p != null) p.hideBossBar(bar); }
         viewers.clear();
         lastPosition = null;
+        nextPath = nextUpdate = aloneSince = 0;
     }
 
     /** One blow from the Nemesis kills; the Souriant needs two. Armour does not save you. */
@@ -310,7 +462,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         if (NEMESIS.equals(kind)) player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.5f, 0.5f);
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
         if (!event.getEntity().getUniqueId().equals(boss)) return;
         Location at = event.getEntity().getLocation();
@@ -348,14 +500,11 @@ public final class NemesisService implements Listener, AutoCloseable {
         return entity != null && entity.getUniqueId().equals(boss);
     }
 
-    boolean hunting(Mob mob) {
-        return isBoss(mob) && aloneSince == 0;
-    }
-
     @Override
     public void close() {
         Mob mob = boss();
         if (mob != null) mob.remove();
+        if (boss != null) plugin.mobs().forget(boss);
         clear();
     }
 }

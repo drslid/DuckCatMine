@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SETTINGS } from '../apocalypse.js';
-import { activeArchetypes, formatStat } from './src/bestiary.ts';
+import { activeArchetypes, formatStat, nemesisLabel } from './src/bestiary.ts';
 import { buildDemoBestiary } from './src/bestiary-demo.ts';
 import { readDemoBestiary } from './demo-assets.mjs';
 
@@ -89,4 +89,10 @@ test('demo builds follow changes to YAML values and omit unrelated plugin data',
     () => buildDemoBestiary({ ash: { ...creature, speed: null } }),
     /ash.speed/,
   );
+});
+
+test('Némésis shows its current resistance only when supplied by the plugin', () => {
+  assert.equal(nemesisLabel({ health: 201 }), '201 PV');
+  assert.equal(nemesisLabel({ health: 380, resistance: '' }), '380 PV');
+  assert.equal(nemesisLabel({ health: 65, resistance: 'Feu −30 %' }), '65 PV · Feu −30 %');
 });

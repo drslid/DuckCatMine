@@ -25,7 +25,7 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 
-/** NEXUS-13 bites: one countdown per life, measured on the scenario clock, never on server ticks. */
+/** NEXUS-13 infection: one countdown per life, measured on the scenario clock, never on server ticks. */
 public final class InfectionService implements Listener {
     private static final class Active {
         final UUID player;
@@ -82,10 +82,17 @@ public final class InfectionService implements Listener {
                 ? -event.getDamage(EntityDamageEvent.DamageModifier.ABSORPTION) : 0;
         if (!InfectionRules.reachedPlayer(event.getFinalDamage(), absorbed)) return;
         if (!InfectionRules.bites(Math.min(1, archetype.biteChance() * plugin.settings().infection().biteMultiplier()), random.nextDouble())) return;
-        bite(player);
+        infect(player, false);
     }
 
-    private void bite(Player player) {
+    /** A tainted drink may start an infection, never extend the current life by resetting its timer. */
+    public void drinkContaminated(Player player) {
+        if (!plugin.threat().exposed(player) || isInfected(player.getUniqueId())) return;
+        if (InfectionRules.contaminatedDrink(plugin.settings().infection().biteMultiplier(), random.nextDouble()))
+            infect(player, true);
+    }
+
+    private void infect(Player player, boolean water) {
         UUID id = player.getUniqueId();
         String run = plugin.sessions().runOf(player);
         if (run == null) return;
@@ -113,10 +120,11 @@ public final class InfectionService implements Listener {
         });
         display(player, infection, deadline - now);
         player.showBossBar(infection.bar);
-        plugin.events().add("bite", player.getName() + " a été mordu");
-        player.sendActionBar(Component.text("Morsure : trouve un antidote avant la fin du compte à rebours.", NamedTextColor.RED));
+        plugin.events().add(water ? "infection" : "bite", player.getName() + (water ? " a bu de l’eau contaminée" : " a été mordu"));
+        player.sendActionBar(Component.text("Infection · Trouve un antidote avant la fin du compte à rebours.", NamedTextColor.RED));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_HURT_SWEET_BERRY_BUSH, 0.7f, 0.8f);
-        Text.warn(player, "Tu as été mordu : termine un antidote NEXUS avant la fin du compte à rebours, sinon cette vie s'achève.");
+        Text.warn(player, (water ? "L’eau t’a infecté. " : "Tu as été mordu. ")
+                + "Termine un antidote NEXUS avant la fin du compte à rebours, sinon cette vie s’achève.");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire, ou poste médical (sérum + inhibiteur + seringue)."
                 + " /apocalypse guide indique la pharmacie la plus proche.");
     }
@@ -163,14 +171,14 @@ public final class InfectionService implements Listener {
         long second = Math.ceilDiv(remaining, 1000L);
         if (second != infection.shownSecond) {
             infection.shownSecond = second;
-            infection.bar.name(Component.text("MORSURE — ANTIDOTE : " + Durations.clock(remaining), NamedTextColor.RED));
+            infection.bar.name(Component.text("INFECTION · ANTIDOTE " + Durations.clock(remaining), NamedTextColor.RED));
             float total = Math.max(1, infection.deadline - infection.startedAt);
             infection.bar.progress(Math.max(0f, Math.min(1f, remaining / total)));
         }
         int warning = InfectionRules.crossedWarning(infection.lastRemaining, remaining);
         if (warning == 0) return;
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.45f, warning == 30 ? 0.8f : 1.4f);
-        player.sendActionBar(Component.text("Morsure : plus que " + warning + " secondes pour l'antidote", NamedTextColor.RED));
+        player.sendActionBar(Component.text("Infection · Plus que " + warning + " secondes pour l’antidote", NamedTextColor.RED));
     }
 
     /** One dose, consumed only when the cure is validated before the deadline. */

@@ -15,6 +15,10 @@ public final class InfectionRules {
         return chance >= 1.0 || roll < chance;
     }
 
+    public static boolean contaminatedDrink(double multiplier, double roll) {
+        return bites(Math.clamp(.35 * multiplier, 0, 1), roll);
+    }
+
     /** Administration must complete strictly before the deadline. */
     public static boolean curable(long now, long deadline) {
         return now < deadline;

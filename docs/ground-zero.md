@@ -74,6 +74,28 @@ Avec l’alpha.28, la conductrice du dernier bus a laissé une piste radio dans 
 
 Le signal est personnel. Il utilise les commerces déjà présents sans remplacer les constructions. `/apoc radio pause` coupe le guidage et `/apoc radio` affiche les messages retrouvés. Le [guide de la ligne 7](../site/src/content/docs/guides/ground-zero.md) explique aussi comment revenir au Val d’Aube.
 
+## Événements atmosphériques
+
+Dans **Ground Zero → Gestion**, choisis une scène et confirme pour lancer le préavis de 20 secondes. **Annuler le préavis** évite le déclenchement. **Arrêter l’événement** lève une alerte en cours. Le bandeau reste visible dans les autres onglets. Retrouve l’historique dans **Journal** et l’exposition à la pluie dans la fiche d’un survivant.
+
+![Gestion des trois alertes avec les données de démonstration](screens/ground-zero-atmosphere-desktop.png)
+
+**Réglages météo** ouvre **Règles → Survie**. Les réglages s’appliquent à l’alerte suivante. Le [guide de survie](../site/src/content/docs/guides/ground-zero.md#réagir-aux-alertes-de-la-ville) détaille les gestes à faire en jeu.
+
+| Commande | Fonction |
+| --- | --- |
+| `/apoc admin meteo` | Consulter le préavis ou l’événement. Les joueurs disposent de `/apoc meteo`. |
+| `/apoc admin meteo eclipse` | Annoncer la nuit d’éclipse. Durée par défaut de 120 s. |
+| `/apoc admin meteo rain` | Annoncer la pluie contaminée. Durée par défaut de 150 s. |
+| `/apoc admin meteo migration` | Lancer une traversée. Le panneau affiche le sens, la coordonnée de l’avenue, la progression et l’effectif restant. |
+| `/apoc admin meteo stop` | Annuler le préavis ou arrêter l’événement. L’eau déjà prélevée garde sa marque, les Errants sortis des rangs restent en ville. |
+
+Dans `config.yml`, la section `threat.atmosphere` contient `automatic` (activé par défaut), `eclipse-seconds` et `rain-seconds` (30 à 600 s). Le tirage automatique a lieu à l’entrée dans la phase **indices**. Les commandes manuelles fonctionnent aussi quand le tirage est désactivé. Les alertes ne se cumulent pas avec la vague de froid.
+
+La migration nécessite la ville générée, les apparitions actives, un survivant sans protection à 80 blocs au plus d’une avenue praticable et 32 places d’Errants libres. Le serveur revérifie ces conditions après le préavis. Le passage remplace les vagues automatiques prévues pendant la traversée. Les portions éloignées avancent en simulation à quatre blocs par seconde. À proximité des joueurs, les Errants marchent sur la chaussée dans une fenêtre mobile de neuf chunks. Les obstacles peuvent ralentir la traversée. Elle s’arrête au bout de dix minutes au maximum.
+
+[Aperçu mobile de la traversée en démonstration](screens/ground-zero-atmosphere-mobile.png)
+
 ## Vagues de froid
 
 Dans **Ground Zero → Gestion**, clique sur **Lancer la vague** et confirme. La carte affiche l’alerte pendant 30 secondes, puis le décompte de la vague. Ouvre **Survivants** pour repérer les joueurs exposés et voir ce qui les protège. Tu peux annuler l’alerte ou arrêter la vague depuis Gestion. En console, utilise `apocalypse admin froid`, `apocalypse admin froid start` ou `apocalypse admin froid stop`.

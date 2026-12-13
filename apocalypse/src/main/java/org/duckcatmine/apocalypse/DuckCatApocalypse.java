@@ -262,6 +262,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(intro, this);
         events.registerEvents(departures, this);
         events.registerEvents(thirst, this);
+        events.registerEvents(handLight, this);
         events.registerEvents(dogs, this);
         events.registerEvents(fixtures, this);
         events.registerEvents(beds, this);
@@ -417,6 +418,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (threat != null) threat.clear();
         if (cold != null) cold.clear();
         if (radio != null) radio.stop();
         if(nemesis!=null)nemesis.close();
@@ -517,6 +519,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     }
     public org.duckcatmine.apocalypse.mobs.HorrorService horror(){return horror;}
     public org.duckcatmine.apocalypse.survival.ThirstService thirst(){return thirst;}
+    public org.duckcatmine.apocalypse.survival.HandLight handLight(){return handLight;}
     public org.duckcatmine.apocalypse.survival.BedSpawns beds(){return beds;}
     public org.duckcatmine.apocalypse.combat.AlarmService alarms(){return alarms;}
     public org.duckcatmine.apocalypse.fauna.HorseService horses(){return horses;}

@@ -23,6 +23,15 @@ class InfectionRulesTest {
     }
 
     @Test
+    void contaminatedWaterUsesConfiguredInfectionMultiplier() {
+        assertFalse(InfectionRules.contaminatedDrink(0, 0));
+        assertTrue(InfectionRules.contaminatedDrink(1, .349));
+        assertFalse(InfectionRules.contaminatedDrink(1, .35));
+        assertTrue(InfectionRules.contaminatedDrink(2, .699));
+        assertTrue(InfectionRules.contaminatedDrink(3, .999));
+    }
+
+    @Test
     void administrationMustCompleteBeforeTheDeadline() {
         long deadline = 60_000;
         assertTrue(InfectionRules.curable(59_999, deadline));

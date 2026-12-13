@@ -104,6 +104,9 @@ public final class NoiseService implements Listener {
                 trail.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, (long) (boss.memorySeconds() * 1000),
                         at.getX(), at.getY(), at.getZ(), radius);
         }
+        // A column reacts to a fixed sound, not to the hidden survivor who made it.
+        if (plugin.threat().migrating() && (source == null || plugin.threat().exposed(source)))
+            plugin.threat().hear(at, radius);
         if (sound == Sound.ALARM) plugin.mobs().alarm(at, radius);
         else if (sound == Sound.VEHICLE) plugin.mobs().hearVehicle(at, radius);
         else plugin.mobs().hear(at, radius, true);
@@ -127,7 +130,10 @@ public final class NoiseService implements Listener {
         if (distance > 3 && !inView(mob, player)) return true;
         if (player.isSneaking() && distance > perception.sneakDetection()) return true;
         if (org.duckcatmine.apocalypse.survival.HandLight.level(player) > 0) return false;
-        return light(player.getLocation().getBlock()) <= perception.darkLightLevel() && distance > perception.darkDetection();
+        // The eclipse hides daylight and street lamps on this client while Paper keeps their original light levels.
+        boolean dark = plugin.threat().eclipse() && plugin.threat().exposed(player)
+                || light(player.getLocation().getBlock()) <= perception.darkLightLevel();
+        return dark && distance > perception.darkDetection();
     }
 
     /** Infected see in a 130° cone ahead of them; behind them a silent survivor goes unnoticed. */

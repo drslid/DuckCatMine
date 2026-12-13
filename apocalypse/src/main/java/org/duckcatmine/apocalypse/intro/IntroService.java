@@ -132,7 +132,7 @@ public final class IntroService implements Listener {
     public void replay(Player player) {
         if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().inRefuge(player.getLocation())
                 || plugin.infections().isInfected(player.getUniqueId())) {
-            Text.error(player, "L'introduction se rejoue depuis le refuge, sans morsure.");
+            Text.error(player, "L'introduction se rejoue depuis le refuge, sans infection.");
             return;
         }
         play(player, null);

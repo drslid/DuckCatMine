@@ -69,6 +69,7 @@ public final class NemesisService implements Listener, AutoCloseable {
 
     public NemesisAdaptation adaptation() { return adaptation; }
     public boolean presentOrIncoming() { return pending != null || boss != null; }
+    boolean incoming() { return pending != null; }
 
     public void load() {
         try {
@@ -159,7 +160,7 @@ public final class NemesisService implements Listener, AutoCloseable {
                 if (acquired == null) return;
                 try {
                     Player current = plugin.getServer().getPlayer(request.survivor());
-                    if (!valid(request, current)) return;
+                    if (!valid(request, current) || !plugin.director().roomForNemesis()) return;
                     Location spot = plugin.director().outdoorSpot(world, x, z);
                     if (spot == null || !NemesisRoute.inRing(spot, current.getLocation()) || !clearOfPlayers(spot)) return;
                     int height = (int) Math.ceil(1.95 * plugin.settings().archetype(NEMESIS).scale());
@@ -480,7 +481,7 @@ public final class NemesisService implements Listener, AutoCloseable {
     public void smilers() {
         World world = plugin.scenario().world();
         if (world == null) return;
-        boolean night = !world.isDayTime();
+        boolean night = !world.isDayTime() || plugin.threat().eclipse();
         for (UUID id : plugin.mobs().trackedIds()) {
             if (!(plugin.getServer().getEntity(id) instanceof Mob mob) || !SMILER.equals(plugin.mobs().archetypeOf(mob))) continue;
             if (!plugin.horrorModels().active(mob)) {

@@ -100,7 +100,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     /** Persistent threat and tension cycle (spec §16). Phase durations in seconds, spawn factors per phase. */
     public record Threat(double perHour, int maxLocalBonus, double specialBoostPerLevel, double specialBoostMax,
                          Map<String, Double> cycleSeconds, Map<String, Double> cycleFactors, int hordeMin, int hordeMax,
-                         boolean nightHorde) {
+                         boolean nightHorde, boolean atmosphericEvents, int eclipseSeconds, int rainSeconds) {
         public Threat {
             cycleSeconds = Map.copyOf(cycleSeconds);
             cycleFactors = Map.copyOf(cycleFactors);
@@ -454,7 +454,10 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.decimal("threat.special-boost-per-level", 0.08, 0, 1),
                 read.decimal("threat.special-boost-max", 2.5, 1, 10),
                 cycleSeconds, cycleFactors, hordeMin, hordeMax,
-                read.bool("threat.night-horde", true));
+                read.bool("threat.night-horde", true),
+                read.bool("threat.atmosphere.automatic", true),
+                read.integer("threat.atmosphere.eclipse-seconds", 120, 30, 600),
+                read.integer("threat.atmosphere.rain-seconds", 150, 30, 600));
         int incubationMin = read.integer("fauna.incubation-min-seconds", 30, 5, 3600);
         int incubationMax = read.integer("fauna.incubation-max-seconds", 60, 5, 3600);
         if (incubationMin > incubationMax) read.errors.add("fauna.incubation-min-seconds doit être inférieur ou égal au maximum.");

@@ -52,6 +52,24 @@ Le dernier bus n’est jamais rentré au dépôt. Jeanne, sa conductrice, a lais
 
 Aucun objet ni emplacement libre n’est nécessaire. Ouvrez `/apoc radio` pour relire les messages. La commande `/apoc radio pause` coupe le suivi. Reprenez avec `/apoc radio suivre`, même après une déconnexion ou un redémarrage. Une nouvelle vie recommence la mission.
 
+## Réagir aux alertes de la ville
+
+Une cloche retentit et une barre apparaît en haut de l’écran. Vous avez **20 secondes** pour vous préparer. Retrouvez la consigne dans `/apoc carnet` ou avec `/apoc meteo`.
+
+### Nuit d’éclipse
+
+Les lampadaires s’éteignent et la brume envahit les rues. Gardez une torche ou une lanterne dans une main et tournez-vous vers le Traqueur ou le Souriant. Le faisceau d’une torche ordinaire les repousse jusqu’à **12 blocs**. Un mur arrête la lumière. Ces créatures sont plus nombreuses pendant l’éclipse.
+
+### Pluie contaminée
+
+Cherchez un toit solide. Un sous-sol convient aussi. Un arbre laisse passer la pluie. Après **15 secondes** à découvert, vous perdez un point de vie, puis un autre toutes les cinq secondes. Dès que vous êtes à couvert, les dégâts cessent et votre jauge redescend.
+
+L’eau prélevée à ciel ouvert pendant l’averse reste contaminée dans une bouteille ou un seau. **Faites un clic droit sur un feu de camp allumé** avec le récipient en main, même après le retour du beau temps. Boire l’eau suspecte comporte par défaut un risque de 35 % d’infection. Si la barre d’infection apparaît, terminez un antidote avant la fin du compte à rebours.
+
+### Horde migratoire
+
+Un grondement annonce le passage de **32 Errants**. Quittez la chaussée, rangez vos lumières dans les deux mains et accroupissez-vous. Les pas ordinaires portent à huit blocs et la course à 32 par défaut. Si un Errant voit votre lampe ou entend un bruit, il quitte les rangs. Attendez le passage du dernier rang avant de repartir.
+
 ## Survivre à une vague de froid
 
 Consultez la prévision avec `/apoc froid` ou ouvrez le carnet. Quand la radio annonce une vague, vous avez **30 secondes** pour trouver un abri. Par défaut, la vague dure trois minutes.

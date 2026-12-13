@@ -234,6 +234,7 @@ public final class SiegeManager implements Listener {
     }
 
     public String attemptAt(Mob mob, ApocalypseConfig.Archetype archetype, Location target, long lastMovedAt, long now) {
+        if (plugin.threat().marching(mob)) return "en migration";
         if (!enabled() || archetype.siegePower() <= 0) return "désactivé";
         ApocalypseConfig.Siege rules = plugin.settings().play().siege();
         if (target == null || !target.getWorld().equals(mob.getWorld())) return "sans cible";

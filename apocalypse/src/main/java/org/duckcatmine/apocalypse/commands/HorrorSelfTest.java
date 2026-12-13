@@ -81,7 +81,12 @@ final class HorrorSelfTest {
             for(String kind:HorrorModels.KINDS){Zombie mob=fixture(kind,new Location(w,408,y,400));mob.setAI(false);mob.setGravity(false);p.horrorModels().verifyRig(mob,kind);}
             details.add(HorrorModels.KINDS.size()+" rigs : six articulations, quatre orientations, apparence native restaurée et équipement conservé.");
             details.add("Bruit : le Cracheur immobile ignore un son lointain puis tourne la tête vers la source à portée.");
-            details.add(p.mobs().verifyPack(packOrigin, walker, runner));
+            // Test exactly six blocks from the runner after its first physics ticks, even if it settled off-centre.
+            Location call = runner.getLocation().subtract(6, 0, 0);
+            call.setYaw(0);
+            call.setPitch(0);
+            if (call.distanceSquared(packOrigin) > .25) throw new IllegalStateException("Sprinteur déplacé avant le test de meute");
+            details.add(p.mobs().verifyPack(call, walker, runner));
             liveTuning();indoorEncounter();
             nemesisStart = new Location(w, 391.5, y, 412.5);
             tracker = new NemesisService(p);

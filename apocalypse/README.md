@@ -8,6 +8,22 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Événements atmosphériques · alpha.35
+
+Le directeur de menace tire une alerte en phase **indices** si la ville compte un survivant exposé. La nuit double le poids de l’éclipse, une tempête celui de la pluie. Les événements disponibles passent chacun à leur tour avant un nouveau tirage. La vague de froid a sa propre horloge et attend la fin de l’alerte. La fermeture du scénario ou le redémarrage met fin à l’événement.
+
+Une cloche, une barre et une consigne donnent **20 secondes** pour réagir. Relis la consigne avec `/apoc meteo` ou `/apoc carnet`.
+
+| Alerte | Effet et parade |
+| --- | --- |
+| Nuit d’éclipse | Minuit et brouillard côté client, lampadaires éteints hors Refuge. Le poids d’apparition des Traqueurs et Souriants est multiplié par cinq dans les secteurs qui les autorisent, avec les plafonds habituels. Une torche ou une lanterne dans une main les repousse dans un cône de 50° sur 12 blocs. Le cuivre porte à 11 blocs, les âmes à 8 et la redstone à 5. Un mur coupe le faisceau. |
+| Pluie contaminée | À ciel ouvert, la jauge atteint 100 % en 15 s, puis la pluie retire 1 PV toutes les 5 s à partir de ce seuil. Un toit coupe les dégâts et vide la jauge deux fois plus vite. Le risque d’infection d’une bouteille marquée vaut 35 % multiplié par le réglage de morsure et plafonné à 100 %. L’eau suspecte rend 35 points d’hydratation, l’eau purifiée 50. |
+| Horde migratoire | Huit rangs de quatre Errants suivent un axe de 1 200 blocs qui évite le Refuge. Le grondement porte à 320 blocs. Les membres qui voient une lampe à 32 blocs au plus ou entendent un bruit quittent la colonne. Les autres poursuivent leur route sans cibler les joueurs ni attaquer les barricades. |
+
+Les prélèvements dans une source ou un chaudron à ciel ouvert pendant la pluie gardent leur marque dans l’inventaire après l’accalmie. Utilise le clic droit sur un feu de camp allumé pour purifier une bouteille ou un seau. Un seau contaminé ne peut pas être vidé. Les écoulements du monde ne conservent aucun historique. Le Refuge et la protection de départ préservent les survivants des effets de l’alerte.
+
+Le [guide du panneau](../docs/ground-zero.md#événements-atmosphériques) décrit la programmation, les commandes d’administration et le suivi de la colonne. Aucune régénération de ville n’est nécessaire.
+
 ## Expéditions en véhicule · alpha.34
 
 Utilise `/apoc guide` pour repérer la station-service la plus proche. La pompe propose le nombre de litres que tes billets permettent d’acheter. Vérifie le prix avant de confirmer. Une panne de courant bloque la vente dans le quartier. À pied, tiens ton jerrican en main. Au volant, arrête-toi à la pompe pour remplir directement le réservoir.

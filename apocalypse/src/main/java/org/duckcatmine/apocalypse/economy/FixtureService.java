@@ -140,6 +140,10 @@ public final class FixtureService implements Listener {
     public void stop() {
         loaded.clear();
         byBlock.clear();
+        World world = plugin.scenario().world();
+        if (world != null) for (Player player : world.getPlayers()) {
+            if (darkened.containsKey(player.getUniqueId())) streetLights(player, new StreetLighting(0, false, false));
+        }
         darkened.clear();
     }
 
@@ -769,6 +773,11 @@ public final class FixtureService implements Listener {
         lastClick.remove(event.getPlayer().getUniqueId());
     }
 
+    @EventHandler
+    public void onWorldChange(org.bukkit.event.player.PlayerChangedWorldEvent event) {
+        darkened.remove(event.getPlayer().getUniqueId());
+    }
+
     @EventHandler(priority = EventPriority.HIGH)
     public void onDrag(InventoryDragEvent event) {
         if (event.getInventory().getHolder(false) instanceof Menu) event.setCancelled(true);
@@ -982,9 +991,10 @@ public final class FixtureService implements Listener {
         return best;
     }
 
-    /** Every tick: placement of new chunks; every half second a car arriving at a pump; every second the outages. */
+    /** Called every five server ticks. Street lighting also works when the economy is disabled. */
     public void tick() {
         ticks++;
+        if (ticks % 4 == 0) refreshStreetLights(plugin.threat().eclipse());
         if (!eco().enabled()) return;
         PendingWork.drain(pending, 2, 8, this::process);
         if (ticks % 10 == 0) arrivals();
@@ -1027,27 +1037,49 @@ public final class FixtureService implements Listener {
         return Math.min(m, CityLayout.CELL - m);
     }
 
-    /** During an outage the lanterns of the district go dark for the players who can see them, and come back with the power. */
-    private void streetLights(Player player, long now) {
+    /** Reconcile both masks on eclipse exit. A dark district must stay dark until the generator restarts. */
+    public void refreshStreetLights(boolean eclipse) {
+        World world = plugin.scenario().world();
+        if (world == null) {
+            darkened.clear();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        boolean outages = plugin.scenario().isEnabled() && eco().enabled() && eco().outages() && power.active(now) > 0;
+        if (!eclipse && !outages && darkened.isEmpty()) return;
+        for (Player player : world.getPlayers()) {
+            boolean night = eclipse && plugin.threat().exposed(player);
+            boolean district = outages && plugin.sessions().isSurvivor(player);
+            if (night || district || darkened.containsKey(player.getUniqueId())) streetLights(player, new StreetLighting(now, night, district));
+        }
+    }
+
+    record StreetLighting(long now, boolean eclipse, boolean outages) {
+        boolean off(PowerGrid power, int x, int z, boolean refuge) {
+            return (eclipse && !refuge) || (outages && power.isOff(x, z, now));
+        }
+    }
+
+    private void streetLights(Player player, StreetLighting lighting) {
         World world = player.getWorld();
         Map<Long, int[]> shown = darkened.computeIfAbsent(player.getUniqueId(), id -> new HashMap<>());
         Map<Long, int[]> dark = new HashMap<>();
-        if (power.active(now) > 0) {
+        if (lighting.eclipse() || lighting.outages()) {
             int px = player.getLocation().getBlockX(), pz = player.getLocation().getBlockZ(), range = 56;
             int lowX = px - range, lowZ = pz - range;
             for (int along = lowX + Math.floorMod(11 - lowX, 24); along <= px + range; along += 24) {
                 for (int line = lowZ - 5 + Math.floorMod(CityLayout.CELL / 2 - (lowZ - 5), CityLayout.CELL); line <= pz + range + 5; line += CityLayout.CELL) {
                     if (roadDistance(along) > 9) {
-                        considerLamp(world, along, line - 5, now, dark);
-                        considerLamp(world, along, line + 5, now, dark);
+                        considerLamp(world, along, line - 5, lighting, dark);
+                        considerLamp(world, along, line + 5, lighting, dark);
                     }
                 }
             }
             for (int along = lowZ + Math.floorMod(11 - lowZ, 24); along <= pz + range; along += 24) {
                 for (int line = lowX - 5 + Math.floorMod(CityLayout.CELL / 2 - (lowX - 5), CityLayout.CELL); line <= px + range + 5; line += CityLayout.CELL) {
                     if (roadDistance(along) > 9) {
-                        considerLamp(world, line - 5, along, now, dark);
-                        considerLamp(world, line + 5, along, now, dark);
+                        considerLamp(world, line - 5, along, lighting, dark);
+                        considerLamp(world, line + 5, along, lighting, dark);
                     }
                 }
             }
@@ -1060,14 +1092,17 @@ public final class FixtureService implements Listener {
         for (Map.Entry<Long, int[]> entry : shown.entrySet()) {
             if (dark.containsKey(entry.getKey())) continue;
             int[] at = entry.getValue();
+            if (!world.isChunkLoaded(at[0] >> 4, at[2] >> 4)) continue;
             player.sendBlockChange(new Location(world, at[0], at[1], at[2]), world.getBlockAt(at[0], at[1], at[2]).getBlockData());
         }
         if (dark.isEmpty()) darkened.remove(player.getUniqueId());
         else darkened.put(player.getUniqueId(), dark);
     }
 
-    private void considerLamp(World world, int x, int z, long now, Map<Long, int[]> dark) {
-        if (!world.isChunkLoaded(x >> 4, z >> 4) || world.getBlockAt(x, LAMP_Y, z).getType() != Material.LANTERN || !power.isOff(x, z, now)) return;
+    private void considerLamp(World world, int x, int z, StreetLighting lighting, Map<Long, int[]> dark) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4) || world.getBlockAt(x, LAMP_Y, z).getType() != Material.LANTERN) return;
+        boolean refuge = lighting.eclipse() && plugin.scenario().inRefuge(new Location(world, x, LAMP_Y, z));
+        if (!lighting.off(power, x, z, refuge)) return;
         dark.put(pack(x, LAMP_Y, z), new int[] {x, LAMP_Y, z});
     }
 
@@ -1078,8 +1113,6 @@ public final class FixtureService implements Listener {
             tell(district, "Le courant est revenu dans le quartier.");
         }
         World world = plugin.scenario().world();
-        if (world != null && (power.active(now) > 0 || !darkened.isEmpty()))
-            for (Player player : world.getPlayers()) if (plugin.sessions().isSurvivor(player)) streetLights(player, now);
         if (world == null || !eco().outages() || now < nextOutage || world.getPlayers().isEmpty()) return;
         nextOutage = now + (long) (eco().outageIntervalMinutes() * 60_000L * (0.7 + ThreadLocalRandom.current().nextDouble() * 0.6));
         List<Fixture> candidates = new ArrayList<>();

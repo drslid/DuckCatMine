@@ -22,6 +22,7 @@
     leave: ['Sortie', 'logout'],
     departure: ['Départ groupé', 'arrow'],
     bite: ['Morsure', 'heart'],
+    infection: ['Eau contaminée', 'heart'],
     cure: ['Guérison', 'heart'],
     death: ['Décès', 'skull'],
     boss: ['Némésis', 'skull'],
@@ -30,6 +31,7 @@
     fauna: ['Faune', 'paw'],
     survivor: ['Rescapé', 'users'],
     drop: ['Ravitaillement', 'box'],
+    atmosphere: ['Météo', 'cloud'],
     cold: ['Vague de froid', 'cloud'],
     site: ['Découverte', 'pin'],
     treasure: ['Trésor', 'map'],
@@ -52,7 +54,7 @@
     hour: '2-digit',
     minute: '2-digit',
   });
-  const alerts = new Set(['bite', 'death', 'explosion', 'horde', 'boss']);
+  const alerts = new Set(['bite', 'infection', 'atmosphere', 'cold', 'death', 'explosion', 'horde', 'boss']);
   const finds = new Set(['drop', 'treasure', 'site', 'economy', 'survivor']);
   const pageSize = 8;
   let query = $state('');

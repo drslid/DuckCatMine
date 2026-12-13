@@ -54,6 +54,8 @@ public final class ColdService implements Listener {
 
     private ApocalypseConfig.Survival settings() { return plugin.settings().play().survival(); }
 
+    public boolean busy() { return front.phase() != Phase.IDLE && epoch == plugin.scenario().epoch(); }
+
     public boolean active() {
         return plugin.scenario().isEnabled() && plugin.clock().running() && front.phase() == Phase.ACTIVE
                 && epoch == plugin.scenario().epoch();
@@ -69,7 +71,7 @@ public final class ColdService implements Listener {
         return new Forecast(front.phase().name().toLowerCase(Locale.ROOT),
                 front.secondsLeft(rules.coldAuto(), rules.coldIntervalMinutes() * 60_000L),
                 rules.coldAuto(), plugin.mobs().frostbiteAvailable(), rules.coldDurationMinutes(),
-                !plugin.clock().running() || front.waiting(rules.coldAuto(), occupied));
+                !plugin.clock().running() || plugin.threat().busy() || front.waiting(rules.coldAuto(), occupied));
     }
 
     public Conditions conditions(Player player) {
@@ -94,6 +96,7 @@ public final class ColdService implements Listener {
             if (front.phase() == Phase.IDLE) return "Aucune vague de froid en cours.";
             finish("Fin de l’alerte au froid.");
         } else if (action.equals("start")) {
+            if (plugin.threat().busy()) return "Termine d’abord l’événement atmosphérique en cours.";
             if (!plugin.scenario().isEnabled() || !plugin.clock().running() || plugin.scenario().world() == null)
                 return "Ouvre Ground Zero avant de lancer une vague de froid.";
             if (!front.start(settings().coldDurationMinutes() * 60_000L, true)) return "Une vague de froid est déjà annoncée.";
@@ -125,6 +128,7 @@ public final class ColdService implements Listener {
         }
         var crew = world.getPlayers().stream().filter(this::eligible).toList();
         occupied = !crew.isEmpty();
+        if (plugin.threat().busy()) return;
         var rules = settings();
         Phase before = front.phase();
         front.advance(delta, occupied, rules.coldAuto(), rules.coldIntervalMinutes() * 60_000L,

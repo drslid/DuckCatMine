@@ -157,7 +157,7 @@
           'npc',
           'users',
           npc.state === 'infected'
-            ? 'Morsure'
+            ? 'Infection'
             : npc.owner
               ? 'Recruté'
               : 'À secourir',
@@ -398,7 +398,7 @@
         m.data.health + ' PV',
         showVehicles && m.data.inVehicle ? 'En véhicule' : '',
         m.data.infectionSeconds != null
-          ? 'Morsure · ' + time(m.data.infectionSeconds)
+          ? 'Infection · ' + time(m.data.infectionSeconds)
           : '',
         coords(m.data),
       ]

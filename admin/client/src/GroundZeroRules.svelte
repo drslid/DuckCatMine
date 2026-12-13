@@ -79,10 +79,10 @@
     query = '';
     draftsOnly = false;
   }
-  export async function showColdSettings() {
+  export async function showWeatherSettings(key: 'atmosphere' | 'cold-front') {
     selectGroup('Survie');
     await tick();
-    const field = document.getElementById('gz-cold-front');
+    const field = document.getElementById('gz-' + key);
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
   }
@@ -183,7 +183,7 @@
         </p>
       {/if}
       <p class="footnote">
-        Les morsures et sacs en cours conservent leur échéance.
+        Les infections et sacs en cours conservent leur échéance.
       </p>
     {:else}
       <p class="muted">Aucun profil publié par le serveur.</p>

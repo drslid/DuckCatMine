@@ -1,26 +1,39 @@
 package org.duckcatmine.apocalypse.survival;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
+import java.util.Objects;
 import java.util.UUID;
+import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.data.type.Light;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.Appearance;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
 
-/**
- * A torch or a lantern held in either hand lights the surroundings: a light block, sent to nearby clients only, follows
- * the survivor's head. The world never changes, so a crash cannot leave light blocks behind.
- */
-public final class HandLight {
+/** Personal night, fog and lights are sent to clients only. The server clock, blocks and potion state stay intact. */
+public final class HandLight implements Listener {
     private static final int VIEW = 64 * 64;
+    private static final double COS_HALF_ANGLE = Math.cos(Math.toRadians(25));
+    private static final long MIDNIGHT = 18_000;
     private final DuckCatApocalypse plugin;
-    private final Map<UUID, Location> lit = new HashMap<>();
+    private final Map<UUID, Night> nights = new HashMap<>();
+    private Map<Location, Integer> lit = Map.of();
     private long ticks;
 
     public HandLight(DuckCatApocalypse plugin) {
@@ -41,34 +54,137 @@ public final class HandLight {
         };
     }
 
-    /** Every 5 ticks: move each light with its holder, resend now and then for players who just came close. */
+    private static final class Night {
+        final long offset;
+        final boolean relative;
+        PotionEffectType mask;
+
+        Night(Player player) {
+            offset = player.getPlayerTimeOffset();
+            relative = player.isPlayerTimeRelative();
+            player.setPlayerTime(MIDNIGHT, false);
+        }
+
+        void fog(Player player, boolean holding, boolean refresh) {
+            PotionEffectType fog = holding ? PotionEffectType.DARKNESS : PotionEffectType.BLINDNESS;
+            if (mask != fog) unmask(player);
+            if (player.hasPotionEffect(fog)) {
+                mask = null; // the real effect now owns the client slot
+            } else if (mask == null || refresh) {
+                player.sendPotionEffectChange(player, new PotionEffect(fog, 60, 0, false, false, false));
+                mask = fog;
+            }
+        }
+
+        void unmask(Player player) {
+            if (mask == null) return;
+            PotionEffect effect = player.getPotionEffect(mask);
+            if (effect == null) player.sendPotionEffectChangeRemove(player, mask);
+            else player.sendPotionEffectChange(player, effect);
+            mask = null;
+        }
+
+        void restore(Player player) {
+            unmask(player);
+            if (!player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == MIDNIGHT)
+                player.setPlayerTime(offset, relative);
+        }
+    }
+
+    private void leave(Player player) {
+        Night night = nights.remove(player.getUniqueId());
+        if (night != null) night.restore(player);
+    }
+
+    @EventHandler public void quit(PlayerQuitEvent event) { leave(event.getPlayer()); }
+    @EventHandler public void changeWorld(PlayerChangedWorldEvent event) { leave(event.getPlayer()); }
+    @EventHandler public void death(PlayerDeathEvent event) { leave(event.getEntity()); }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetLivingEntityEvent event) {
+        if (event.getTarget() != null && plugin.threat().eclipse() && plugin.mobs().repelled(event.getEntity()))
+            event.setCancelled(true);
+    }
+
+    /** Every five ticks. Merge overlapping head and beam lights before restoring moved lights. */
     public void tick() {
         ticks++;
         World world = plugin.scenario().world();
-        Set<UUID> holding = new HashSet<>();
-        if (world != null) {
-            for (Player player : world.getPlayers()) {
-                int level = player.isDead() ? 0 : level(player);
-                if (level == 0) continue;
-                Block block = player.getEyeLocation().getBlock();
-                if (!block.getType().isAir()) block = player.getLocation().getBlock();
-                if (!block.getType().isAir()) continue;
-                holding.add(player.getUniqueId());
-                Location at = block.getLocation();
-                Location previous = lit.get(player.getUniqueId());
-                if (at.equals(previous) && ticks % 8 != 0) continue;
-                if (previous != null && !previous.equals(at)) restore(previous);
-                Light light = (Light) Material.LIGHT.createBlockData();
-                light.setLevel(level);
-                for (Player viewer : world.getPlayers()) if (viewer.getLocation().distanceSquared(at) < VIEW) viewer.sendBlockChange(at, light);
-                lit.put(player.getUniqueId(), at);
+        boolean eclipse = plugin.threat().eclipse();
+        Map<Location, Integer> next = new HashMap<>();
+        if (world != null) for (Player player : world.getPlayers()) {
+            boolean eligible = plugin.scenario().isEnabled() && plugin.sessions().isSurvivor(player)
+                    && !plugin.sessions().isTransitioning(player) && !player.isDead() && !plugin.intro().playing(player);
+            boolean exposed = eligible && eclipse && plugin.threat().exposed(player);
+            int level = eligible ? level(player) : 0;
+            if (exposed) nights.computeIfAbsent(player.getUniqueId(), id -> new Night(player)).fog(player, level > 0, ticks % 4 == 0);
+            else leave(player);
+            if (level == 0) continue;
+            Location eye = player.getEyeLocation();
+            Block block = eye.getBlock();
+            if (!block.getType().isAir()) block = player.getLocation().getBlock();
+            if (block.getType().isAir()) next.merge(block.getLocation(), level, Math::max);
+            if (exposed) beam(eye, level, next);
+        }
+        for (Location at : lit.keySet()) if (!next.containsKey(at)) restore(at);
+        next.forEach((at, level) -> {
+            if (ticks % 8 != 0 && Objects.equals(lit.get(at), level)) return;
+            Light light = (Light) Material.LIGHT.createBlockData();
+            light.setLevel(level);
+            for (Player viewer : at.getWorld().getPlayers()) if (viewer.getLocation().distanceSquared(at) < VIEW) viewer.sendBlockChange(at, light);
+        });
+        lit = next;
+    }
+
+    static int range(int level) {
+        return Math.clamp(level - 2, 0, 12);
+    }
+
+    static boolean inBeam(Vector direction, Vector delta, int level) {
+        double distance2 = delta.lengthSquared();
+        double forward = direction.dot(delta);
+        int range = range(level);
+        return forward > 0 && distance2 <= range * range
+                && forward * forward >= COS_HALF_ANGLE * COS_HALF_ANGLE * distance2 * direction.lengthSquared();
+    }
+
+    /** At most four chunks intersect this short ray. A flashlight must never load any. */
+    private static boolean loaded(Location eye, Location end) {
+        int x0 = eye.getBlockX() >> 4, z0 = eye.getBlockZ() >> 4;
+        int x1 = end.getBlockX() >> 4, z1 = end.getBlockZ() >> 4;
+        World world = eye.getWorld();
+        return world.isChunkLoaded(x0, z0) && world.isChunkLoaded(x1, z1)
+                && world.isChunkLoaded(x0, z1) && world.isChunkLoaded(x1, z0);
+    }
+
+    private void beam(Location eye, int level, Map<Location, Integer> next) {
+        World world = eye.getWorld();
+        Vector direction = eye.getDirection();
+        int reach = range(level);
+        // Keep the spot on the near side of a wall. Shorten it at the edge of loaded terrain.
+        while (reach > 0 && !loaded(eye, eye.clone().add(direction.clone().multiply(reach)))) reach--;
+        if (reach > 0) {
+            var hit = world.rayTraceBlocks(eye, direction, reach, FluidCollisionMode.NEVER, true);
+            double distance = hit == null ? reach : hit.getHitPosition().distance(eye.toVector()) - .1;
+            for (; distance >= 1; distance--) {
+                Location spot = eye.clone().add(direction.clone().multiply(distance));
+                if (spot.getY() < world.getMinHeight() || spot.getY() >= world.getMaxHeight() || !spot.getBlock().getType().isAir()) continue;
+                next.merge(spot.getBlock().getLocation(), level, Math::max);
+                break;
             }
         }
-        lit.entrySet().removeIf(entry -> {
-            if (holding.contains(entry.getKey())) return false;
-            restore(entry.getValue());
-            return true;
-        });
+        for (Mob mob : world.getNearbyEntitiesByType(Mob.class, eye, range(level))) {
+            if (plugin.mobs().tracks(mob) && !mob.isDead()) illuminate(eye, level, mob);
+        }
+    }
+
+    private void illuminate(Location eye, int level, Mob mob) {
+        Location target = mob.getEyeLocation();
+        Vector delta = target.toVector().subtract(eye.toVector());
+        if (!inBeam(eye.getDirection(), delta, level) || !loaded(eye, target)) return;
+        double distance = delta.length();
+        if (eye.getWorld().rayTraceBlocks(eye, delta.normalize(), distance, FluidCollisionMode.NEVER, true) == null)
+            plugin.mobs().repel(mob, eye);
     }
 
     private void restore(Location at) {
@@ -78,8 +194,54 @@ public final class HandLight {
         for (Player viewer : world.getPlayers()) if (viewer.getLocation().distanceSquared(at) < VIEW) viewer.sendBlockChange(at, real);
     }
 
+    public void endEclipse() {
+        nights.forEach((id, night) -> {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) night.restore(player);
+        });
+        nights.clear();
+        lit.keySet().forEach(this::restore);
+        lit = Map.of();
+        plugin.mobs().endEclipse();
+        plugin.fixtures().refreshStreetLights(false);
+    }
+
     public void stop() {
-        lit.values().forEach(this::restore);
-        lit.clear();
+        endEclipse();
+    }
+
+    /** Disposable Paper instance only. Test a real collision ray and the hunt/rig transition without a connected client. */
+    public String eclipseTest(Location base) {
+        Location at = base.getBlock().getLocation().add(.5, 0, .5);
+        // Fit both ends in the same loaded chunk regardless of the configured refuge centre.
+        double sign = Math.floorMod(at.getBlockZ(), 16) >= 7 ? 1 : -1;
+        for (String kind : new String[]{"stalker", "smiler", "walker"}) {
+            Mob mob = plugin.mobs().spawn(kind, Appearance.CITIZEN, at);
+            if (mob == null) throw new IllegalStateException("Absent du bestiaire " + kind);
+            try {
+                Location eye = mob.getEyeLocation().subtract(0, 0, sign * 6).setDirection(new Vector(0, 0, sign));
+                plugin.mobs().send(mob, eye, 5000);
+                Block wall = eye.clone().add(0, 0, sign * 3).getBlock();
+                if (!wall.getType().isAir()) throw new IllegalStateException("Emplacement d'essai occupé");
+                var original = wall.getBlockData();
+                try {
+                    wall.setType(Material.BRICKS, false);
+                    illuminate(eye, 14, mob);
+                    if (plugin.mobs().repelled(mob)) throw new IllegalStateException("Faisceau à travers un mur");
+                } finally {
+                    wall.setBlockData(original, false);
+                }
+                illuminate(eye, 14, mob);
+                boolean sensitive = !"walker".equals(kind);
+                if (plugin.mobs().repelled(mob) != sensitive || (plugin.mobs().searchGoal(mob) == null) != sensitive
+                        || sensitive && (plugin.mobs().huntState(mob, plugin.clock().now()) != HuntMemory.State.ALERT
+                        || mob.getVelocity().getZ() * sign <= 0))
+                    throw new IllegalStateException("Réaction au faisceau incorrecte pour " + kind);
+            } finally {
+                plugin.mobs().forget(mob.getUniqueId());
+                mob.remove();
+            }
+        }
+        return "Traqueur et Souriant en fuite, marcheur indifférent, faisceau bloqué par un mur";
     }
 }

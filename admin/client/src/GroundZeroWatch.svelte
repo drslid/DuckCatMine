@@ -66,7 +66,7 @@
         {/if}
       </span>
       <span class="vital"
-        >{#if s.infectionSeconds != null}<strong>Morsure</strong>
+        >{#if s.infectionSeconds != null}<strong>Infection</strong>
           <small>{remaining(s.infectionSeconds)}</small>
         {:else}<span><Icon name="heart" size={14} />{s.health ?? '—'}</span>
           {#if s.water != null}<small>Eau {s.water} %</small>{/if}

@@ -49,6 +49,8 @@ public final class Keys {
     public final NamespacedKey chunkRevision;
     /** Litres in a jerrycan. */
     public final NamespacedKey fuel;
+    /** Ground Zero water drawn from an exposed source during contaminated rain. */
+    public final NamespacedKey contaminatedWater;
     /** Kind of a thrown explosive in flight. */
     public final NamespacedKey thrown;
 
@@ -84,6 +86,7 @@ public final class Keys {
         vehicleHold = new NamespacedKey(plugin, "vehicle_hold");
         chunkRevision = new NamespacedKey(plugin, "chunk_revision");
         fuel = new NamespacedKey(plugin, "fuel");
+        contaminatedWater = new NamespacedKey(plugin, "contaminated_water");
         thrown = new NamespacedKey(plugin, "thrown");
     }
 }

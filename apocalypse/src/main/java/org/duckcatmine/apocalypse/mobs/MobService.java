@@ -62,6 +62,7 @@ public final class MobService {
         long nextCall;
         boolean navigatingSearch;
         long nextPath;
+        long fleeUntil;
         long vehicleHeardUntil;
         long nextGrip;
         Location lastPosition;
@@ -308,7 +309,9 @@ public final class MobService {
             Tracked state = entry.getValue();
             ApocalypseConfig.Archetype archetype = plugin.settings().archetype(state.archetype);
             if (archetype == null) continue;
-            if (plugin.director().approaching(mob) || NemesisService.NEMESIS.equals(state.archetype)) continue;
+            if (plugin.director().approaching(mob) || plugin.threat().marching(mob)
+                    || NemesisService.NEMESIS.equals(state.archetype) || now < state.fleeUntil) continue;
+            if (state.fleeUntil != 0) stopFleeing(mob, state);
             perceive(mob, state, archetype, now);
             Location remembered = state.hunt.goal(now);
             if (remembered != null && state.hunt.confirmed(now)) plugin.siege().consider(mob, archetype, remembered, state.lastMovedAt, now);
@@ -335,6 +338,68 @@ public final class MobService {
 
     public boolean tracks(Entity entity) {
         return tracked.containsKey(entity.getUniqueId());
+    }
+
+    public boolean repelled(Entity entity) {
+        Tracked state = tracked.get(entity.getUniqueId());
+        return state != null && plugin.clock().now() < state.fleeUntil;
+    }
+
+    /** A direct beam interrupts the stalker's dash and breaks contact, including native targeting. */
+    public void repel(Mob mob, Location source) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        if (state == null || !("stalker".equals(state.archetype) || NemesisService.SMILER.equals(state.archetype))
+                || !mob.getWorld().equals(source.getWorld()) || !plugin.scenario().isScenarioWorld(mob.getWorld())
+                || plugin.scenario().inRefuge(mob.getLocation()) || plugin.director().approaching(mob)) return;
+        long now = plugin.clock().now();
+        boolean start = now >= state.fleeUntil;
+        state.fleeUntil = now + 750;
+        Location here = mob.getLocation();
+        if (start) {
+            state.hunt.clear();
+            state.seenPlayer = null;
+            state.navigatingSearch = false;
+            state.phase = Phase.IDLE;
+            clearSpeed(mob, plugin.keys().burst);
+            clearSpeed(mob, plugin.keys().slowed);
+            mob.setTarget(null);
+            mob.getPathfinder().stopPathfinding();
+            here.getWorld().spawnParticle(Particle.SMOKE, mob.getEyeLocation(), 6, .2, .15, .2, .02);
+        } else if (now < state.nextPath) return;
+        state.nextPath = now + 1000;
+        Vector away = here.toVector().subtract(source.toVector()).setY(0);
+        if (away.lengthSquared() < .001) away = mob.getLocation().getDirection().setY(0).multiply(-1);
+        if (away.lengthSquared() < .001) return;
+        away.normalize();
+        if (start && safeRetreat(here.clone().add(away))) {
+            mob.setVelocity(away.clone().multiply(.32).setY(mob.getVelocity().getY()));
+        }
+        // A wall behind the infected may leave a way out to one side. Never route through the refuge.
+        for (double turn : new double[]{0, 1, -1}) {
+            Location goal = here.clone().add(away.clone().rotateAroundY(turn).multiply(6));
+            if (!safeRetreat(goal)) continue;
+            var path = mob.getPathfinder().findPath(goal);
+            if (path == null || path.getFinalPoint() == null || path.getFinalPoint().distanceSquared(source) <= here.distanceSquared(source)
+                    || !path.getPoints().stream().allMatch(this::safeRetreat)) continue;
+            if (mob.getPathfinder().moveTo(path, 1.25)) return;
+        }
+    }
+
+    private boolean safeRetreat(Location at) {
+        return at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)
+                && at.getWorld().getWorldBorder().isInside(at) && !plugin.scenario().inRefuge(at);
+    }
+
+    private void stopFleeing(Mob mob, Tracked state) {
+        state.fleeUntil = 0;
+        state.nextPath = 0;
+        mob.getPathfinder().stopPathfinding();
+    }
+
+    public void endEclipse() {
+        tracked.forEach((id, state) -> {
+            if (state.fleeUntil != 0 && Bukkit.getEntity(id) instanceof Mob mob) stopFleeing(mob, state);
+        });
     }
 
     /** Sends an infected towards a place (a horde walking to where a survivor was), without tracking them afterwards. */
@@ -390,7 +455,8 @@ public final class MobService {
             if (reach <= 0 || !(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()
                     || !mob.getWorld().equals(at.getWorld())) continue;
             Location here = mob.getLocation();
-            if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.scenario().inRefuge(here)) continue;
+            if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.threat().marching(mob)
+                    || now < state.fleeUntil || plugin.scenario().inRefuge(here)) continue;
             if (signal == Signal.VEHICLE && ("runner".equals(state.archetype) || "jumper".equals(state.archetype)))
                 state.vehicleHeardUntil = now + 2000;
             Player target = target(mob);
@@ -419,6 +485,7 @@ public final class MobService {
 
     public HuntMemory.State huntState(Entity entity, long now) {
         Tracked state = tracked.get(entity.getUniqueId());
+        if (state != null && now < state.fleeUntil) return HuntMemory.State.ALERT;
         return state == null ? HuntMemory.State.PATROL : state.hunt.state(now);
     }
 
@@ -536,7 +603,9 @@ public final class MobService {
             for (Mob member : List.of(walker, runner)) {
                 var state = tracked.get(member.getUniqueId());
                 if (!seen.equals(searchGoal(member)) || state.hunt.confirmed(now) || member.getTarget() != null)
-                    throw new IllegalStateException("Piste de meute incorrecte");
+                    throw new IllegalStateException("Piste de meute incorrecte pour " + state.archetype
+                            + ", distance=" + member.getLocation().distance(howler.getLocation())
+                            + ", destination=" + searchGoal(member) + ", cible=" + member.getTarget());
                 perceive(member, state, plugin.settings().archetype(state.archetype), now);
                 if (!member.getPathfinder().hasPath())
                     throw new IllegalStateException("Trajet de meute absent pour " + state.archetype + ", au sol=" + member.isOnGround());

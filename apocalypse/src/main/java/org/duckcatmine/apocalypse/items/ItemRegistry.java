@@ -69,6 +69,9 @@ public final class ItemRegistry {
     public static final Set<String> GUNS = Set.of(PISTOL, SHOTGUN, SMG,ROCKET_LAUNCHER);
     public static final String AMMO = "ammo", ROCKET = "rocket";
     public static final String DECOY = "decoy";
+    public static final String SONIC_DECOY = "sonic_decoy";
+    public static final String SMOKE_FLARE = "smoke_flare";
+    public static final String SNARE = "snare";
     public static final String WORKSHOP = "workshop";
     public static final String MEDICAL_STATION = "medical_station";
     public static final String BARRICADE = "barricade";
@@ -153,8 +156,17 @@ public final class ItemRegistry {
                 List.of("Pistolet, fusil à pompe et mitraillette.", "Arme en main, F pour recharger.")));
         definitions.put(ROCKET, new Definition("Roquette", NamedTextColor.LIGHT_PURPLE, "minecraft:firework_rocket", 16,
                 List.of("Pour le lance-roquettes.", "Arme en main, F pour recharger.")));
-        definitions.put(DECOY, new Definition("Leurre sonore", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:note_block", 8,
+        definitions.put(DECOY, new Definition("Leurre de poche", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:note_block", 8,
                 List.of("À lancer (clic droit) : sonne quelques secondes", "et attire les infectés vers lui.")));
+        definitions.put(SONIC_DECOY, new Definition("Leurre sonore", NamedTextColor.YELLOW, Material.SNOWBALL, "minecraft:bell", 4,
+                List.of("Clic droit pour lancer. Sonne pendant 12 s.",
+                        "Attire les Errants, les Sprinteurs et même", "le Némésis à 96 blocs à la ronde.")));
+        definitions.put(SMOKE_FLARE, new Definition("Fumigène lumineux", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:soul_lantern", 4,
+                List.of("Clic droit pour lancer une balise lumineuse.",
+                        "La brume coupe la vue des infectés sur 8 blocs", "pendant 12 s et étourdit les Souriants.")));
+        definitions.put(SNARE, new Definition("Fil-piège", NamedTextColor.LIGHT_PURPLE, Material.SNOWBALL, "minecraft:cobweb", 4,
+                List.of("Clic droit pour lancer à l'entrée d'une pièce.",
+                        "Le fil magique ralentit un infecté et prévient", "ton équipe. Un seul passage, 90 s au maximum.")));
         definitions.put(WORKSHOP, new Definition("Atelier mécanique", NamedTextColor.AQUA, Material.SMITHING_TABLE, null, 1,
                 List.of("À poser : armes à feu, munitions, barricades renforcées,", "leurres et réparations.")));
         definitions.put(MEDICAL_STATION, new Definition("Poste médical", NamedTextColor.AQUA, Material.BREWING_STAND, null, 1,
@@ -242,6 +254,12 @@ public final class ItemRegistry {
     public String label(String id) {
         Definition definition = definitions.get(id);
         return definition == null ? null : definition.name();
+    }
+
+    /** A panel gift creates one stack, just like the console command. */
+    public int maxStack(String id) {
+        Definition definition = definitions.get(id);
+        return definition == null ? 0 : definition.maxStack();
     }
 
     /** Vanilla visual used by the panel; no ItemStack allocation on each status refresh. */

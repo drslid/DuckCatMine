@@ -73,6 +73,11 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
 - `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
 
+### Objets de diversion
+
+- Pour les objets tactiques de `combat/ThrowableService`, vérifier le profil, la vie en cours, le Refuge et les droits de base au lancer et à l’impact. Isoler les identifiants des objets sans dégâts. Une valeur inconnue ne doit déclencher aucun effet.
+- Le leurre utilise `NoiseService.decoy` et une échéance fixe de `HuntMemory`. Faire passer les tests de vision des infectés par `MobService.canSee`. Éviter les chargements de chunks et les écritures de blocs. Couvrir les étages, les effets temporaires et leur nettoyage avec JUnit et les trois contrôles Paper de diversion.
+
 ### Compagnons
 
 - Garder le grognement de `DogService` privé. Le flair de `SearchService` lit uniquement les secteurs chargés, sans tirage de butin. Revérifier la fouille et les droits sur la cache pendant le trajet. Respecter les bases, les cartes au trésor et les Revenants.

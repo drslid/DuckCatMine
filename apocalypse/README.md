@@ -8,6 +8,20 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Faire diversion · alpha.38
+
+Lance ces objets d’un **clic droit** en survie, hors du Refuge et des bases protégées d’une autre équipe. Le lancer met fin à ta protection de départ. Chaque objet s’utilise une seule fois et s’empile par quatre.
+
+| Recette | Poste et ingrédients | Effet à l’impact |
+| --- | --- | --- |
+| Leurre sonore (`sonic_decoy`) | Atelier mécanique · 1 leurre de poche et 2 poudres de redstone | Un bip par seconde pendant 12 s. À 96 blocs à la ronde, les Errants, les Sprinteurs et Némésis abandonnent leur poursuite pour rejoindre le son. Les Revenants gardent leur sac. |
+| Fumigène lumineux (`smoke_flare`) | Établi · 1 poudre de redstone, 1 torche et 2 tissus récupérés | Une balise indique le point de ralliement pendant 12 s. Toute ligne de vue des infectés qui traverse la brume de 8 blocs de rayon est coupée. Un Souriant qui voit l’éclat dans cette zone est étourdi une fois, jusqu’à 3 s. |
+| Fil-piège (`snare`) | Établi · 1 poudre de redstone et 2 ficelles | Vise un seuil ou une marche. Le premier infecté qui croise le fil lumineux subit Lenteur V pendant 5 s. Ton équipe reçoit un son et les coordonnées. Le fil disparaît au déclenchement ou après 90 s. |
+
+Tu peux maintenir trois fils. Le quatrième remplace le plus ancien. Les animaux et les joueurs passent librement. Le fil ne modifie aucun bloc et laisse les embuscades des salles intactes. Le brouillard laisse passer le bruit. Si tu cours, les infectés peuvent encore te suivre à l’oreille.
+
+**Mise à jour.** Le contenu de survie v13 ajoute les recettes manquantes au démarrage et préserve les recettes personnalisées. L’ancien `decoy` devient le « leurre de poche » lors de la fabrication. Les exemplaires déjà en inventaire restent utilisables. Le réveil et le minuteur gardent leurs délais. Retrouve les recettes avec `/apocalypse recipes`. Les effets en cours s’arrêtent quand Ground Zero est désactivé ou le serveur redémarre.
+
 ## Compagnons de reconnaissance · alpha.37
 
 | Action | Commande en jeu | Résultat |

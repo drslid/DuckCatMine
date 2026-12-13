@@ -22,6 +22,19 @@ test('all supported admin operations produce bounded, explicit commands', () => 
   assert.equal(build('upgrade', 96, { confirmation: 'ACTUALISER' }).command, 'apocalypse admin upgrade 96');
 });
 
+test('a gift must fit one stack of an item published by this version of Paper', () => {
+  const state = status();
+  for (const id of ['sonic_decoy', 'smoke_flare', 'snare']) {
+    const give = count => build('give', { player: 'Alex', item: id, count }, {}, state);
+    refused(() => give(1));
+    state.items.push({ id, maxStack: 4 });
+    assert.equal(give(4).command, `apocalypse admin give Alex ${id} 4`);
+    refused(() => give(5));
+  }
+  // Old snapshots only publish the item id, name and icon.
+  assert.equal(build('give', { player: 'Alex', item: 'antidote', count: 64 }).command, 'apocalypse admin give Alex antidote 64');
+});
+
 test('atmosphere commands require a fresh alert, a free route and no overlapping cold front', () => {
   const state = { ...status(), enabled: true, capabilities: ['atmosphere', 'cold-front'],
     cold: { phase: 'idle' }, atmosphere: { phase: 'idle', canMarch: false } };

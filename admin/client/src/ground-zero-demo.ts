@@ -466,7 +466,7 @@ export const gzPresets = {
     },
   },
 };
-export const gzItems = [
+const demoItems: [string, string, string, number?][] = [
   ['antidote', 'Antidote NEXUS', 'experience_bottle'],
   ['bandage', 'Bandage', 'paper'],
   ['scrap', 'Ferraille', 'iron_nugget'],
@@ -490,7 +490,10 @@ export const gzItems = [
   ['rocket_launcher','Lance-roquettes','crossbow'],
   ['radar', 'Sonar de survie', 'filled_map'],
   ['ammo', 'Munitions', 'copper_nugget'],
-  ['decoy', 'Leurre sonore', 'note_block'],
+  ['decoy', 'Leurre de poche', 'note_block', 8],
+  ['sonic_decoy', 'Leurre sonore', 'bell', 4],
+  ['smoke_flare', 'Fumigène lumineux', 'soul_lantern', 4],
+  ['snare', 'Fil-piège', 'cobweb', 4],
   ['workshop', 'Atelier mécanique', 'smithing_table'],
   ['medical_station', 'Poste médical', 'brewing_stand'],
   ['barricade', 'Barricade légère', 'dark_oak_fence'],
@@ -508,7 +511,10 @@ export const gzItems = [
   ['arrow', 'Flèche artisanale', 'arrow'],
   ['jerrycan', 'Jerrican', 'bucket'],
   ['repair_kit', 'Kit de réparation', 'red_shulker_box'],
-].map(([id, name, icon]) => ({ id, name, icon: 'minecraft:' + icon }));
+];
+export const gzItems = demoItems.map(([id, name, icon, maxStack]) => ({
+  id, name, icon: 'minecraft:' + icon, maxStack,
+}));
 
 const bestiary = __DEMO_BESTIARY__;
 Object.assign(gzSettings, bestiary.settings);

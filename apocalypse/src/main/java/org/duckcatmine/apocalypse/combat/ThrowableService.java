@@ -8,10 +8,13 @@ import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.ArmorStand;
@@ -24,6 +27,7 @@ import org.bukkit.entity.Snowball;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.persistence.PersistentDataType;
@@ -35,12 +39,35 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /**
- * Thrown weapons. A pipe bomb is lit when thrown, lands, rolls and blows up when its fuse ends: damage fades with distance
+ * Tactical projectiles have their own non-damaging impact path.
+ * A pipe bomb is lit when thrown, lands, rolls and blows up when its fuse ends: damage fades with distance
  * and is reduced behind a wall, the thrower is not spared, survivors follow the PvP and team rules, siege handles façades
  * and the whole district hears it. A Molotov cocktail breaks where it lands and keeps a small area burning for a few
  * seconds; nothing is set on fire in the world itself.
  */
 public final class ThrowableService implements Listener {
+    private static final int MAX_FLIGHTS = 64, MAX_DECOYS = 12;
+    private record Flight(UUID owner, String run, String kind, long until) {}
+
+    static final class Decoy {
+        final Location at;
+        final long until;
+        private long next;
+
+        Decoy(Location impact, long now) {
+            at = impact.clone();
+            until = now + 12_000;
+            next = now;
+        }
+
+        // Skip missed beats after a slow tick, without drifting or extending the diversion.
+        boolean pulse(long now) {
+            if (now < next || now >= until) return false;
+            next += ((now - next) / 1_000 + 1) * 1_000;
+            return true;
+        }
+    }
+
     private record Bomb(UUID thrower, long explodeAt, Location last) {
     }
 
@@ -48,6 +75,11 @@ public final class ThrowableService implements Listener {
     }
 
     private final DuckCatApocalypse plugin;
+    private final Map<UUID, Flight> flights = new HashMap<>();
+    private final List<Decoy> decoys = new ArrayList<>();
+    private final SmokeScreen smoke;
+    private final SnareField snares;
+    private int epoch = -1;
     private final Map<UUID, Bomb> bombs = new HashMap<>();
     private final List<Fire> fires = new ArrayList<>();
     private org.bukkit.scheduler.BukkitTask task;
@@ -55,6 +87,8 @@ public final class ThrowableService implements Listener {
 
     public ThrowableService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        smoke = new SmokeScreen(plugin);
+        snares = new SnareField(plugin);
     }
 
     public void start() {
@@ -70,6 +104,45 @@ public final class ThrowableService implements Listener {
         }
         bombs.clear();
         fires.clear();
+        clearTactical();
+    }
+
+    public void clearTactical() {
+        for (UUID id : flights.keySet()) {
+            if (Bukkit.getEntity(id) instanceof Snowball ball) ball.remove();
+        }
+        flights.clear();
+        decoys.clear();
+        plugin.mobs().clearDecoys();
+        smoke.clear();
+        snares.clear();
+        epoch = -1;
+    }
+
+    public boolean obscured(LivingEntity observer, LivingEntity target) {
+        return smoke.obscured(observer, target);
+    }
+
+    public boolean stunned(Entity entity) {
+        return smoke.stunned(entity);
+    }
+
+    static boolean tactical(String id) {
+        return ItemRegistry.SONIC_DECOY.equals(id) || ItemRegistry.SMOKE_FLARE.equals(id) || ItemRegistry.SNARE.equals(id);
+    }
+
+    private boolean playing(Player player) {
+        return player != null && player.isOnline() && !player.isDead() && player.getGameMode() == GameMode.SURVIVAL
+                && plugin.scenario().isEnabled() && plugin.clock().running() && plugin.sessions().isSurvivor(player)
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
+                && !plugin.scenario().inRefuge(player.getLocation()) && plugin.sessions().runOf(player) != null;
+    }
+
+    private boolean allowed(Player player, Location at) {
+        return at.isWorldLoaded() && at.getWorld() == player.getWorld() && at.isChunkLoaded()
+                && at.getY() >= at.getWorld().getMinHeight() && at.getY() < at.getWorld().getMaxHeight()
+                && at.getWorld().getWorldBorder().isInside(at) && !plugin.scenario().inRefuge(at)
+                && plugin.teams().mayAlterClaim(player, at.getBlock());
     }
 
     private ApocalypseConfig.Explosives rules() {
@@ -80,6 +153,29 @@ public final class ThrowableService implements Listener {
     public void onLaunch(ProjectileLaunchEvent event) {
         if (!(event.getEntity() instanceof Snowball ball)) return;
         String kind = plugin.items().idOf(ball.getItem());
+        if (tactical(kind)) {
+            Player owner = ball.getShooter() instanceof Player p ? p : null;
+            if (flights.size() >= MAX_FLIGHTS) {
+                event.setCancelled(true);
+                if (owner != null) Text.warn(owner, "Trop d’objets en vol. Réessaie dans un instant.");
+                return;
+            }
+            if (!playing(owner) || !allowed(owner, ball.getLocation())) {
+                event.setCancelled(true);
+                if (owner != null) Text.warn(owner, "Lancer impossible ici. Réessaie hors du Refuge et des bases protégées.");
+                return;
+            }
+            if (epoch != plugin.scenario().epoch()) {
+                if (epoch != -1) clearTactical();
+                epoch = plugin.scenario().epoch();
+            }
+            ball.setPersistent(false);
+            ball.getPersistentDataContainer().set(plugin.keys().thrown, PersistentDataType.STRING, kind);
+            flights.put(ball.getUniqueId(), new Flight(owner.getUniqueId(), plugin.sessions().runOf(owner),
+                    kind, plugin.clock().now() + 15_000));
+            plugin.protection().endByAction(owner);
+            return;
+        }
         if (!ItemRegistry.PIPE_BOMB.equals(kind) && !ItemRegistry.MOLOTOV.equals(kind)) return;
         if (!(ball.getShooter() instanceof Player player) || !plugin.sessions().isSurvivor(player)
                 || plugin.scenario().inRefuge(player.getLocation())) {
@@ -96,17 +192,55 @@ public final class ThrowableService implements Listener {
         plugin.protection().endByAction(player);
     }
 
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onContact(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Snowball ball
+                && tactical(ball.getPersistentDataContainer().get(plugin.keys().thrown, PersistentDataType.STRING))) {
+            event.setCancelled(true);
+        }
+    }
+
     @EventHandler
     public void onHit(ProjectileHitEvent event) {
         Projectile projectile = event.getEntity();
         String kind = projectile.getPersistentDataContainer().get(plugin.keys().thrown, PersistentDataType.STRING);
         if (kind == null) return;
         Player thrower = projectile.getShooter() instanceof Player player ? player : null;
+        if (tactical(kind)) {
+            Flight flight = flights.remove(projectile.getUniqueId());
+            try {
+                if (event.isCancelled()) return;
+                event.setCancelled(true);
+                long now = plugin.clock().now();
+                if (flight == null || !flight.kind().equals(kind) || now >= flight.until()
+                        || epoch != plugin.scenario().epoch() || !playing(thrower)
+                        || !flight.owner().equals(thrower.getUniqueId()) || !flight.run().equals(plugin.sessions().runOf(thrower))) return;
+                Location impact = impact(event);
+                if (!allowed(thrower, impact)) {
+                    Text.warn(thrower, "Objet neutralisé en zone protégée.");
+                    return;
+                }
+                switch (kind) {
+                    case ItemRegistry.SONIC_DECOY -> {
+                        if (decoys.size() >= MAX_DECOYS) decoys.removeFirst();
+                        Decoy decoy = new Decoy(impact, now);
+                        decoys.add(decoy);
+                        ring(decoy, now);
+                    }
+                    case ItemRegistry.SMOKE_FLARE -> smoke.start(impact, now);
+                    case ItemRegistry.SNARE -> snares.place(thrower, impact, projectile.getVelocity(), now);
+                }
+            } finally {
+                projectile.remove();
+            }
+            return;
+        }
         Location at = event.getHitEntity() != null ? event.getHitEntity().getLocation() : projectile.getLocation();
         if (ItemRegistry.MOLOTOV.equals(kind)) {
             ignite(at, thrower);
             return;
         }
+        if (!ItemRegistry.PIPE_BOMB.equals(kind)) return;
         Bomb bomb = bombs.remove(projectile.getUniqueId());
         long explodeAt = bomb == null ? plugin.clock().now() + (long) (rules().fuseSeconds() * 1000) : bomb.explodeAt();
         Vector drift = projectile.getVelocity().multiply(0.15);
@@ -121,10 +255,55 @@ public final class ThrowableService implements Listener {
         bombs.put(resting.getUniqueId(), new Bomb(thrower == null ? null : thrower.getUniqueId(), explodeAt, at));
     }
 
+    private static Location impact(ProjectileHitEvent event) {
+        if (event.getHitEntity() != null) return event.getHitEntity().getLocation();
+        Block block = event.getHitBlock();
+        BlockFace face = event.getHitBlockFace();
+        if (block == null || face == null) return event.getEntity().getLocation();
+        // Keep the effect on the side that was hit, never behind a wall.
+        return block.getLocation().add(.5 + .51 * face.getModX(), .5 + .51 * face.getModY(), .5 + .51 * face.getModZ());
+    }
+
+    private void ring(Decoy decoy, long now) {
+        if (!decoy.pulse(now)) return;
+        Location at = decoy.at;
+        at.getWorld().playSound(at, Sound.BLOCK_NOTE_BLOCK_BIT, 3f, 1.95f);
+        at.getWorld().spawnParticle(Particle.NOTE, at.clone().add(0, .35, 0), 3, .15, .12, .15, .8);
+        plugin.noise().decoy(at, decoy.until);
+    }
+
+    private void tickTactical(long now) {
+        if (epoch == -1) return;
+        if (epoch != plugin.scenario().epoch() || !plugin.scenario().isEnabled() || !plugin.clock().running()) {
+            clearTactical();
+            return;
+        }
+        flights.entrySet().removeIf(entry -> {
+            Entity ball = Bukkit.getEntity(entry.getKey());
+            if (ball == null || !ball.isValid()) return true;
+            if (now < entry.getValue().until()) return false;
+            ball.remove();
+            return true;
+        });
+        decoys.removeIf(d -> now >= d.until || !d.at.isWorldLoaded() || !d.at.isChunkLoaded());
+        for (Decoy d : decoys) ring(d, now);
+        smoke.tick(now);
+        snares.tick(now);
+    }
+
+    public String verifySmoke(Location base) {
+        return smoke.selfTest(base);
+    }
+
+    public String verifySnare(Location base) {
+        return snares.selfTest(base);
+    }
+
     /** Every tick: fuses burn down, fires keep burning. */
     private void tick() {
         ticks++;
         long now = plugin.clock().now();
+        tickTactical(now);
         Iterator<Map.Entry<UUID, Bomb>> entries = bombs.entrySet().iterator();
         List<Runnable> blasts = new ArrayList<>();
         while (entries.hasNext()) {

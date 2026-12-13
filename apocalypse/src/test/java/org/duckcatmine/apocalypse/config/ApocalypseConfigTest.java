@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.junit.jupiter.api.Test;
 
 class ApocalypseConfigTest {
@@ -244,6 +245,26 @@ class ApocalypseConfigTest {
         for (var entry : config.play().kit().loot().entries())
             assertFalse(ApocalypseConfig.RARE_ITEMS.contains(entry.item()), entry.item() + " is rare");
         assertTrue(config.play().kit().minPreviousLifeMs() > 0, "dying on purpose does not stack start kits");
+    }
+
+    @Test
+    void tacticalItemsAreCraftableFromCityLootAndTheExistingDecoy() throws Exception {
+        var config = ApocalypseConfig.parse(bundled());
+        var recipes = config.play().recipes();
+        var available = new java.util.HashSet<String>();
+        for (var place : java.util.List.of("garage", "warehouse", "house"))
+            config.place(place).loot().entries().forEach(entry -> available.add(entry.item()));
+        for (String id : java.util.List.of(ItemRegistry.DECOY, ItemRegistry.SONIC_DECOY, ItemRegistry.SMOKE_FLARE, ItemRegistry.SNARE)) {
+            var recipe = recipes.get(id);
+            assertEquals("apocalypse:" + id, recipe.result().item());
+            assertEquals(1, recipe.result().amount());
+            assertTrue(available.containsAll(recipe.ingredients().keySet()), id);
+            available.add(recipe.result().item());
+        }
+        assertEquals("workshop", recipes.get(ItemRegistry.SONIC_DECOY).station());
+        assertEquals(1, recipes.get(ItemRegistry.SONIC_DECOY).ingredients().get("apocalypse:decoy"));
+        assertEquals("workbench", recipes.get(ItemRegistry.SMOKE_FLARE).station());
+        assertEquals("workbench", recipes.get(ItemRegistry.SNARE).station());
     }
 
     @Test

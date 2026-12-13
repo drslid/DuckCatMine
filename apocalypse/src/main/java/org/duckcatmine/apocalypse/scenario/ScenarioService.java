@@ -219,6 +219,7 @@ public final class ScenarioService {
             plugin.clock().resume();
         } else {
             plugin.threat().clear();
+            plugin.throwables().clearTactical();
             plugin.sessions().evacuateAll();
             plugin.nemesis().close();
             plugin.mobs().removeAll();

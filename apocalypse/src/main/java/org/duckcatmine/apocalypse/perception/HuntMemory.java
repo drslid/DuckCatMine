@@ -7,16 +7,38 @@ public final class HuntMemory<P> {
     private P point;
     private long until;
     private long alertUntil;
+    private long divertedUntil;
     private boolean confirmed;
     // Kept after reaching a point so the same echo cannot restart a search.
     private long evidenceAt = Long.MIN_VALUE;
 
     public void see(P point, long now, long durationMs) {
+        if (diverted(now)) return;
         this.point = point;
         evidenceAt = now;
         until = now + durationMs;
         alertUntil = 0;
         confirmed = true;
+    }
+
+    /** A later device wins. Repeated pulses reach newcomers without extending the original deadline. */
+    public boolean divert(P point, long now, long expiresAt) {
+        if (expiresAt <= now || expiresAt <= divertedUntil) return false;
+        this.point = point;
+        until = divertedUntil = expiresAt;
+        alertUntil = now + STARTLE_MS;
+        confirmed = false;
+        // After the last beep, do not replay evidence heard before or during this diversion.
+        evidenceAt = expiresAt - 1;
+        return true;
+    }
+
+    public boolean diverted(long now) { return now < divertedUntil; }
+
+    public void cancelDiversion(long now) {
+        if (!diverted(now)) return;
+        evidenceAt = now - 1;
+        clear();
     }
 
     /** A historical sound expires relative to its emission. Only fresh evidence can redirect this hunt. */
@@ -33,6 +55,7 @@ public final class HuntMemory<P> {
 
     /** Infected pounding and screaming may attract idle neighbours, but cannot perpetuate an existing hunt. */
     public boolean hear(P point, long now, long durationMs, boolean refreshActive) {
+        if (diverted(now)) return false;
         boolean active = goal(now) != null;
         if (active && !refreshActive) return false;
         this.point = point;
@@ -44,6 +67,7 @@ public final class HuntMemory<P> {
 
     /** A reported position or a lure is a lead, never visual evidence for a siege. */
     public void investigate(P point, long now, long durationMs, boolean heard) {
+        if (diverted(now)) return;
         this.point = point;
         until = now + durationMs;
         alertUntil = heard ? now + STARTLE_MS : 0;
@@ -62,5 +86,5 @@ public final class HuntMemory<P> {
 
     public boolean confirmed(long now) { return goal(now) != null && confirmed; }
 
-    public void clear() { point = null; until = 0; alertUntil = 0; confirmed = false; }
+    public void clear() { point = null; until = 0; alertUntil = 0; divertedUntil = 0; confirmed = false; }
 }

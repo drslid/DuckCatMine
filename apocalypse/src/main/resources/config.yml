@@ -1,4 +1,4 @@
-survival-content-version: 12
+survival-content-version: 13
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -1019,6 +1019,21 @@ recipes:
     result: {item: apocalypse:decoy}
     ingredients: {"minecraft:redstone": 1, "apocalypse:scrap": 2, "apocalypse:spring": 1}
     usage: "À lancer : sonne quelques secondes et attire les infectés."
+  sonic_decoy:
+    station: workshop
+    result: {item: apocalypse:sonic_decoy}
+    ingredients: {"apocalypse:decoy": 1, "minecraft:redstone": 2}
+    usage: Attire les Errants, les Sprinteurs et le Némésis à 96 blocs à la ronde pendant 12 s.
+  smoke_flare:
+    station: workbench
+    result: {item: apocalypse:smoke_flare}
+    ingredients: {"minecraft:redstone": 1, "minecraft:torch": 1, "apocalypse:cloth": 2}
+    usage: Éclaire la zone, masque la vue des infectés sur 8 blocs pendant 12 s et étourdit les Souriants.
+  snare:
+    station: workbench
+    result: {item: apocalypse:snare}
+    ingredients: {"minecraft:redstone": 1, "minecraft:string": 2}
+    usage: Ce fil magique ralentit un infecté et alerte ton équipe. Usage unique, expire après 90 s.
   spike_trap:
     station: workbench
     result: {item: apocalypse:spike_trap}

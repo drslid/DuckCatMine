@@ -24,7 +24,7 @@ final class HorrorSelfTest {
         final List<Entity> entities=new ArrayList<>();final List<Block> blocks=new ArrayList<>(),wall=new ArrayList<>();
         final List<Chunk> forced=new ArrayList<>(),tickets=new ArrayList<>();final List<String> details=new ArrayList<>();
         final ApproachChunks leases;ApproachChunks.Lease first,second;
-        Mob nemesis; Location nemesisStart; NemesisService tracker;
+        Mob nemesis; Location nemesisStart, decoy; NemesisService tracker;
         Wolf scout;
         Location cache;
         final HuntMemory<Location> hunt = new HuntMemory<>();
@@ -125,8 +125,22 @@ final class HorrorSelfTest {
         }
         void arrived(){
             if (nemesis.getX() <= nemesisStart.getX() + 1) throw new IllegalStateException("Némésis ne bifurque pas vers l’alarme");
-            nemesis.remove();
             details.add("Némésis suit le moteur, bifurque vers une alarme et ignore son propre cri. Aucune cible de siège.");
+            decoy = nemesis.getLocation();
+            decoy.setZ(415.5);
+            tracker.verifyDecoy(nemesis, decoy);
+            frames = 0;
+            later(this::atDecoy, 5);
+        }
+        void atDecoy(){
+            double distance = nemesis.getLocation().distance(decoy);
+            if (distance > 2) {
+                if (++frames >= 16) throw new IllegalStateException("Némésis n’atteint pas le leurre, distance restante " + distance);
+                later(this::atDecoy, 5);
+                return;
+            }
+            nemesis.remove();
+            details.add("Némésis quitte l’alarme et rejoint le leurre par navigation native.");
 
             // A pre-existing manual force flag must survive two overlapping leases.
             manual=w.getChunkAt(50,50);if(!manual.isForceLoaded()){manual.setForceLoaded(true);forced.add(manual);}

@@ -428,6 +428,7 @@ public final class StatusWriter {
             entry.addProperty("id", id);
             entry.addProperty("name", plugin.items().label(id));
             entry.addProperty("icon", plugin.items().icon(id));
+            entry.addProperty("maxStack", plugin.items().maxStack(id));
             var gun=org.duckcatmine.apocalypse.combat.Gun.of(id,plugin.settings());
             if(gun!=null){entry.addProperty("maxShots",gun.durability());entry.addProperty("damage",gun.damage());entry.addProperty("range",gun.range());entry.addProperty("pellets",gun.pellets());}
             items.add(entry);

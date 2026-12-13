@@ -308,7 +308,12 @@ public final class SpawnDirector {
             for(int n=0;n<Math.min(6,members.size());n++){
                 UUID id=members.get(Math.floorMod(g.cursor++,members.size()));
                 if(!(plugin.getServer().getEntity(id) instanceof Mob mob))continue;
-                Location here=mob.getLocation();double dx=g.goal.getX()-here.getX(),dz=g.goal.getZ()-here.getZ(),d=Math.hypot(dx,dz);
+                // Keep the group's existing chunk lease and route budget, even during a diversion.
+                boolean distracted=plugin.mobs().distracted(mob);
+                if(distracted&&mob.getPathfinder().hasPath())continue;
+                Location goal=distracted?plugin.mobs().searchGoal(mob):g.goal;
+                if(goal==null)continue;
+                Location here=mob.getLocation();double dx=goal.getX()-here.getX(),dz=goal.getZ()-here.getZ(),d=Math.hypot(dx,dz);
                 if(d<4)continue;
                 double base=Math.atan2(dz,dx);
                 for(int attempt=0;attempt<3;attempt++){

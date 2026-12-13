@@ -31,6 +31,7 @@ import org.duckcatmine.apocalypse.mobs.NemesisService;
  * position. Sneaking and darkness make a quiet survivor hard to spot from afar.
  */
 public final class NoiseService implements Listener {
+    private static final double DECOY_RADIUS = 96;
     public record NoiseZone(String id, int x, int y, int z, double radius, String kind, int count, long remainingMs) {}
     private enum Sound { NOISE, SHOT, VEHICLE, ALARM }
 
@@ -71,6 +72,19 @@ public final class NoiseService implements Listener {
 
     public void alarm(Location at, double audibleRadius) {
         emit(at, audibleRadius, null, Sound.ALARM);
+    }
+
+    /** One pulse at the impact point. No player exposure, wave trigger or replayable trail. */
+    public void decoy(Location at, long expiresAt) {
+        long now = plugin.clock().now();
+        if (expiresAt <= now || !plugin.clock().running() || !plugin.scenario().isEnabled()
+                || !plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at)) return;
+        emitted++;
+        zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, at.getBlockX(), at.getBlockY(),
+                at.getBlockZ(), DECOY_RADIUS, false);
+        // A marching walker must leave its rank before the shared hunt takes over.
+        if (plugin.threat().migrating()) plugin.threat().hear(at, DECOY_RADIUS);
+        plugin.mobs().decoy(at, DECOY_RADIUS, now, expiresAt);
     }
 
     /** Only the completed scream scares a horse, never the initial sighting or interrupted warm-up. */

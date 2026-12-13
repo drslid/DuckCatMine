@@ -59,6 +59,12 @@ final class SelfTest {
             for (String id : plugin.items().ids()) {
                 if (!id.equals(plugin.items().idOf(plugin.items().create(id, 2)))) throw new IllegalStateException("identité perdue : " + id);
             }
+            for (String id : List.of(ItemRegistry.SONIC_DECOY, ItemRegistry.SMOKE_FLARE, ItemRegistry.SNARE)) {
+                ItemStack stack = ItemStack.deserializeBytes(plugin.items().create(id, 5).serializeAsBytes());
+                if (!plugin.items().is(stack, id) || stack.getType() != Material.SNOWBALL || stack.getAmount() != 4
+                        || stack.getMaxStackSize() != 4 || plugin.items().maxStack(id) != 4)
+                    throw new IllegalStateException("Objet lançable ou limite de pile incorrecte pour " + id);
+            }
             ItemStack antidote = plugin.items().create(ItemRegistry.ANTIDOTE, 1);
             if (!antidote.hasData(DataComponentTypes.CONSUMABLE) || !antidote.hasData(DataComponentTypes.USE_EFFECTS))
                 throw new IllegalStateException("composants de l'antidote absents");
@@ -400,6 +406,9 @@ final class SelfTest {
         check(lines, "chien éclaireur", () -> plugin.dogs().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "cheval tout-terrain", () -> plugin.horses().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "sacoches", () -> plugin.saddlebags().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "leurre sonore", () -> plugin.mobs().verifyDecoy(street(plugin, world).add(0, 100, 0)));
+        check(lines, "fumigène lumineux", () -> plugin.throwables().verifySmoke(street(plugin, world).add(0, 200, 0)));
+        check(lines, "fil-piège", () -> plugin.throwables().verifySnare(street(plugin, world).add(0, 200, 0)));
         check(lines, "stades de l’infection", () -> plugin.infections().symptomsTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "tenue du Revenant", () -> org.duckcatmine.apocalypse.death.CarrierAppearance.selfTest(
                 plugin, street(plugin, world).getBlock().getLocation().add(0, 200, 0)));

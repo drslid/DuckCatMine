@@ -22,6 +22,20 @@ test('all supported admin operations produce bounded, explicit commands', () => 
   assert.equal(build('upgrade', 96, { confirmation: 'ACTUALISER' }).command, 'apocalypse admin upgrade 96');
 });
 
+test('cold front validates the live phase and allows ending a paused front', () => {
+  const state = { ...status(), enabled: true, capabilities: ['cold-front'], cold: { phase: 'idle' } };
+  refused(() => build('cold', 'start'), 409);
+  refused(() => build('cold', 'start\nstop', {}, state));
+  refused(() => build('cold', 'start', {}, { ...state, enabled: false }), 409);
+  refused(() => build('cold', 'stop', {}, state), 409);
+  assert.equal(build('cold', 'start', {}, state).command, 'apocalypse admin froid start');
+  for (const phase of ['warning', 'active']) {
+    state.cold.phase = phase;
+    refused(() => build('cold', 'start', {}, state), 409);
+    assert.equal(build('cold', 'stop', {}, { ...state, enabled: false }).command, 'apocalypse admin froid stop');
+  }
+});
+
 test('every live setting enforces its kind and both bounds', () => {
   for (const [key, [kind, min, max]] of Object.entries(SETTINGS)) {
     if (kind === 'boolean') {

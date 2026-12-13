@@ -53,13 +53,17 @@
       class:injured={s.infectionSeconds != null}
       onclick={() => choose(s.name)}
       aria-label={'Gérer ' + s.name}
+      aria-describedby={s.cold ? 'gz-exposure-' + s.name : undefined}
     >
       <span class="portrait">{s.name.slice(0, 2)}</span>
       <span class="name"
         ><strong>{s.name}</strong><small
           >{s.inRefuge ? 'Au refuge' : s.sector || 'En exploration'}</small
-        ></span
-      >
+        >
+        {#if s.cold}
+          <small id={'gz-exposure-' + s.name} class="cold" class:frozen={s.cold.exposure >= 100}>Froid {s.cold.exposure} %</small>
+        {/if}
+      </span>
       <span class="vital"
         >{#if s.infectionSeconds != null}<strong>Morsure</strong>
           <small>{remaining(s.infectionSeconds)}</small>
@@ -256,6 +260,14 @@
     background: #ff71610d;
     border: 1px solid #ef837d59;
     padding: 10px 6px;
+  }
+  .crew .cold {
+    color: #a4e4ff;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .crew .cold.frozen {
+    color: #ffbe70;
   }
   .injured .portrait {
     background: #663f42;

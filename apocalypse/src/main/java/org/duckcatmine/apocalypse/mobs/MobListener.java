@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.mobs;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import org.bukkit.entity.Enemy;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -10,11 +11,13 @@ import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.event.entity.EntityCombustByBlockEvent;
 import org.bukkit.event.entity.EntityCombustByEntityEvent;
 import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 
@@ -36,10 +39,30 @@ public final class MobListener implements Listener {
         }
     }
 
-    /** Drowned, husk or villager conversions would leave the registry and its rules. */
+    /** Includes both powder-snow and underwater conversions of the native cold variant. */
     @EventHandler(ignoreCancelled = true)
     public void onTransform(EntityTransformEvent event) {
         if (plugin.mobs().isScenarioMob(event.getEntity())) event.setCancelled(true);
+    }
+
+    /** Cold walkers keep the melee role. No native projectile can follow a player into the refuge. */
+    @EventHandler(ignoreCancelled = true)
+    public void onLaunch(ProjectileLaunchEvent event) {
+        if (event.getEntity().getShooter() instanceof Entity source && plugin.mobs().isFrostbite(source))
+            event.setCancelled(true);
+    }
+
+    private boolean protectedFromCold(Entity target) {
+        if (!plugin.cold().active() || !plugin.scenario().isScenarioWorld(target.getWorld())) return true;
+        if (target instanceof Player player)
+            return !plugin.horror().eligible(player) || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player);
+        return plugin.scenario().inRefuge(target.getLocation());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onColdHit(EntityDamageByEntityEvent event) {
+        if (plugin.mobs().isFrostbite(event.getDamager()) && protectedFromCold(event.getEntity()))
+            event.setCancelled(true);
     }
 
     /** Paper 26.3 ignores Zombie#setShouldBurnInDay; sunlight ignites through a plain EntityCombustEvent. */
@@ -72,9 +95,11 @@ public final class MobListener implements Listener {
         if (event.getFinalDamage() > 0 && plugin.mobs().isScenarioMob(event.getEntity())) plugin.mobs().damaged(event.getEntity());
     }
 
-    /** A husk is only a look: its hunger attack effect would be a hidden gameplay difference. */
+    /** A cold walker may freeze an eligible target. A cosmetic husk never inflicts hunger. */
     @EventHandler(ignoreCancelled = true)
     public void onEffect(EntityPotionEffectEvent event) {
+        if (event.getNewEffect() != null && plugin.mobs().isFrostbite(event.getSource()) && protectedFromCold(event.getEntity()))
+            event.setCancelled(true);
         if (event.getCause() == EntityPotionEffectEvent.Cause.ATTACK && event.getModifiedType() == PotionEffectType.HUNGER
                 && plugin.scenario().isScenarioWorld(event.getEntity().getWorld())) event.setCancelled(true);
     }

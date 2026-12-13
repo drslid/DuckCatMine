@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { api, demo, fold, iconUrl, asset } from './api';
   import { modal } from './modal';
   import Icon from './Icon.svelte';
   import GroundZeroSky from './GroundZeroSky.svelte';
+  import GroundZeroCold from './GroundZeroCold.svelte';
   import GroundZeroWatch from './GroundZeroWatch.svelte';
   import GroundZeroAtlas from './GroundZeroAtlas.svelte';
   import GroundZeroJournal from './GroundZeroJournal.svelte';
@@ -47,6 +48,18 @@
   let outageMinutes = $state(10);
   let showRules = $state(false),
     showBestiary = $state(false);
+  let rulesPanel = $state<ReturnType<typeof GroundZeroRules>>();
+  let coldPending = $state(false);
+  const cold = $derived(
+    status?.capabilities?.includes('cold-front') && !status.stale
+      ? status.cold
+      : null,
+  );
+  const obsoleteColdAction = $derived(
+    intent?.action === 'cold' &&
+      (cold?.phase !== intent.phase ||
+        (intent.value === 'start' && !status.enabled)),
+  );
   let now = $state(Date.now()),
     received = $state(Date.now());
   let clock = $derived.by(() => {
@@ -60,9 +73,11 @@
     );
   });
   let phaseLeft = $derived(remaining(status?.threat?.secondsLeft));
-  function remaining(seconds: number) {
+  function remaining(seconds: number, paused = false) {
     if (!Number.isFinite(seconds)) return '—';
-    const elapsed = open ? Math.max(0, Math.floor((now - received) / 1000)) : 0;
+    const elapsed = open && !paused
+      ? Math.max(0, Math.floor((now - received) / 1000))
+      : 0;
     const value = Math.max(0, seconds - elapsed);
     return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
   }
@@ -70,6 +85,11 @@
     tab = id;
     if (id === 'rules') showRules = true;
     if (id === 'bestiary') showBestiary = true;
+  }
+  async function openColdSettings() {
+    changeTab('rules');
+    await tick();
+    rulesPanel?.showColdSettings();
   }
   function pickSignal(p: any) {
     lightMap = true;
@@ -175,6 +195,7 @@
       loadError = '';
       if (!next.stale && next.generatedAt && next.generatedAt <= refreshAfter)
         return;
+      coldPending = false;
       if (!status) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
       // Paper may have written a new snapshot between the last poll and
       // the command. Keep live positions but never undo an acknowledged edit.
@@ -251,7 +272,8 @@
     confirmText = '';
   }
   async function act(action: string, value?: any, confirmation?: string) {
-    if (busy || status?.stale) return false;
+    if (busy || status?.stale ||
+        (action === 'cold' && (coldPending || obsoleteColdAction))) return false;
     busy = action;
     try {
       const result = await api('/api/apocalypse/action', 'POST', {
@@ -271,7 +293,11 @@
           text.split('\n').filter(Boolean).at(-1) ||
             'Commande transmise. Le panneau va s’actualiser.',
         );
-      refreshAfter = Number(status?.generatedAt || 0);
+      refreshAfter = Math.max(refreshAfter, Number(status?.generatedAt || 0));
+      if (action === 'cold') {
+        refreshAfter = Math.max(refreshAfter, Number(result.acknowledgedAt || 0));
+        coldPending = true;
+      }
       if (action === 'set' || action === 'preset')
         settingsAcknowledgedAt = result.acknowledgedAt ?? 0;
       if (action === 'set')
@@ -440,8 +466,20 @@
     {/each}
   </nav>
 
+  {#if cold && (tab === 'maintenance' || cold.phase !== 'idle')}
+    <GroundZeroCold
+      {status}
+      {ask}
+      {busy}
+      management={tab === 'maintenance'}
+      pending={coldPending}
+      countdown={remaining(cold.secondsLeft, cold.paused)}
+      manage={() => changeTab('maintenance')}
+      settings={openColdSettings}
+    />
+  {/if}
   {#if showRules}<div hidden={tab !== 'rules'}>
-      <GroundZeroRules {status} {busy} {act} {ask} />
+      <GroundZeroRules bind:this={rulesPanel} {status} {busy} {act} {ask} />
     </div>{/if}
   {#if showBestiary}<div hidden={tab !== 'bestiary'}>
       <GroundZeroBestiary {status} {busy} {act} />
@@ -715,6 +753,17 @@
               {#if survivor.inVehicle}
                 · En véhicule{/if}
             </p>
+          {/if}
+          {#if cold?.phase === 'active' && survivor.cold}
+            {@const exposure = survivor.cold.exposure}
+            <div class="exposure" class:frozen={exposure >= 100}>
+              <span>Exposition au froid <strong>{exposure} %</strong></span>
+              <progress max="100" value={exposure} aria-label="Exposition au froid"></progress>
+              <small>
+                {survivor.cold.protection || 'Sans protection'}
+                {#if exposure >= 100} · Les claquements de dents attirent les infectés.{/if}
+              </small>
+            </div>
           {/if}
           {#if survivor.infectionSeconds != null}<p class="notice error">
               <Icon name="heart" size={16} />Morsure · {remaining(
@@ -1059,6 +1108,9 @@
         >
       </div>
       <p>{intent.description}</p>
+      {#if obsoleteColdAction}
+        <p role="status">La situation a changé. Ferme cette fenêtre pour voir la météo actuelle.</p>
+      {/if}
       <form
         onsubmit={(e) => {
           e.preventDefault();
@@ -1085,6 +1137,7 @@
             class={intent.danger ? 'danger' : 'primary'}
             disabled={!!busy ||
               status?.stale ||
+              obsoleteColdAction ||
               (!!intent.required && confirmText !== intent.required)}
             >{busy ? 'Application…' : 'Confirmer'}</button
           >
@@ -1567,6 +1620,25 @@
     width: 80px;
     height: 10px;
     accent-color: #79d4fc;
+  }
+  .exposure {
+    display: grid;
+    gap: 5px;
+    color: #a4e4ff;
+    margin-bottom: 14px;
+    font-size: 12px;
+  }
+  .exposure span {
+    display: flex;
+    justify-content: space-between;
+  }
+  .exposure progress {
+    width: 100%;
+    height: 9px;
+    accent-color: currentColor;
+  }
+  .frozen {
+    color: #ffbe70;
   }
   .survivor-actions {
     margin-top: 0;

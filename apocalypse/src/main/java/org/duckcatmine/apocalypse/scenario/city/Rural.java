@@ -8,6 +8,8 @@ import org.bukkit.block.data.BlockData;
 
 /** Countryside sites: cabins, farms, road checkpoints and the NEXUS laboratory. */
 final class Rural {
+    static final int LAB_BUILDING_U = 17, LAB_BUILDING_V = 18;
+
     private Rural() {
     }
 
@@ -165,7 +167,7 @@ final class Rural {
         booth.fill(1, y0 + 2, 0, 3, y0 + 2, 0, B.pane(Material.GLASS_PANE, true));
         booth.fill(2, y0 + 1, 4, 2, y0 + 2, 4, B.AIR);
         Structures.barrel(booth, 3, y0 + 1, 3, PlaceType.MILITARY);
-        building(f.sub(17, 18, 30, 22), r, y0);
+        building(f.sub(LAB_BUILDING_U, LAB_BUILDING_V, 30, 22), r, y0);
         int hu = 5, hv = d - 18;
         f.fill(hu, y0, hv, hu + 12, y0, hv + 12, B.of(Material.YELLOW_CONCRETE));
         f.fill(hu + 1, y0, hv + 1, hu + 11, y0, hv + 11, B.of(Material.GRAY_CONCRETE));

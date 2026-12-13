@@ -1,5 +1,11 @@
 # Verification
 
+## Ground Zero cold waves · 13 December 2026
+
+- Both the native build and the [26.3 compatibility build](minecraft-26.4.md) passed 146 Java tests. On isolated Paper servers, build 202 of 26.3 and build 66 alpha of 26.4 each passed 42 in-game self-checks. The latter spawned the native Frostbite entity. Four ice crystals were present in the new NEXUS room on 26.4.
+- On 26.3, the old alpha.28 generator produced the lab before the plugin upgrade. A diamond block placed in the room prevented the entire renovation and survived the attempt. After its removal the upgrade wrote 162 blocks and the next invocation reported an unchanged room.
+- Chromium used a local authenticated panel to trigger the warning, observe the active wave, stop it and change then restore the duration. These checks cover server logic and the web panel. A multiplayer playtest is still needed to tune the difficulty and assess the sounds and particles in a Java client.
+
 ## Val d’Aube and Ground Zero · 13 December 2026
 
 The development branch was exercised with Paper 26.4 build 65 on an isolated Docker Compose installation. The existing server still uses Paper 26.3 build 202 with ViaVersion and a compatible build of DuckCatApocalypse alpha.28.

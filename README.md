@@ -55,6 +55,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. In Minecraft, use `/apoc join`, then `/apoc radio suivre` after the introduction. Find the three recordings left by the driver of line 7 and return to the shelter. The [player guide](site/src/content/docs/guides/ground-zero.md) explains how to pick up the signal. The [operator guide](docs/ground-zero.md) covers the map, alerts, rescues and difficulty settings.
 
+**Cold waves** give you 30 seconds to reach shelter. Use `/apoc froid` for the forecast. At full exposure, chattering teeth alert nearby infected. Leather, a roof or a lit campfire can save a stealth run. The [operator guide](docs/ground-zero.md#vagues-de-froid) covers manual events, the NEXUS cold room and which features need a native 26.4 server.
+
 ![Ground Zero map, live survivor alerts and city controls with demo data](docs/screens/ground-zero-desktop.png)
 
 ### Choose what to roll back

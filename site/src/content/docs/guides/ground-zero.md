@@ -25,6 +25,18 @@ Le dernier bus n’est jamais rentré au dépôt. Jeanne, sa conductrice, a lais
 
 Aucun objet ni emplacement libre n’est nécessaire. Ouvrez `/apoc radio` pour relire les messages. La commande `/apoc radio pause` coupe le suivi. Reprenez avec `/apoc radio suivre`, même après une déconnexion ou un redémarrage. Une nouvelle vie recommence la mission.
 
+## Survivre à une vague de froid
+
+Consultez la prévision avec `/apoc froid` ou ouvrez le carnet. Quand la radio annonce une vague, vous avez **30 secondes** pour trouver un abri. Par défaut, la vague dure trois minutes.
+
+- À découvert, les flocons apparaissent et la jauge de froid monte. Au bout d’environ **45 secondes**, vos dents claquent. Les infectés à proximité peuvent vous entendre même si vous restez immobile.
+- Passez sous un toit, rejoignez le refuge, équipez une seule pièce d’armure en cuir ou restez à trois blocs au plus d’un feu de camp allumé. La jauge devient verte et les claquements s’arrêtent immédiatement. Comptez neuf secondes à l’abri pour vous réchauffer complètement.
+- Sur la laine, les tapis de laine et les marches ou dalles de laine, les infectés n’entendent plus vos pas. Ils peuvent toujours vous voir et entendre vos frissons.
+
+Cherchez les auvents rayés des nouveaux campements près des cabanes. Leur foyer est éteint à votre arrivée. Plus loin, au rez-de-chaussée du laboratoire NEXUS, quatre vitrines éclairent la chambre froide.
+
+Sur un serveur 26.4 natif, des **marcheurs givrés** peuvent aussi apparaître dehors pendant la vague, au-delà du secteur de départ. Le froid ambiant ne retire aucun cœur à lui seul.
+
 ## Revenir au Val d’Aube
 
 Utilisez `/apoc leave` au refuge. Ailleurs, restez immobile quelques secondes à l’abri des attaques. Une morsure bloque le départ jusqu’à la guérison. Vous retrouvez ensuite votre inventaire classique et votre vie en ville reste disponible pour la prochaine sortie.

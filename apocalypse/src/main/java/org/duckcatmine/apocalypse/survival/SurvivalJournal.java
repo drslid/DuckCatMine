@@ -77,6 +77,11 @@ public final class SurvivalJournal {
         body.add(line(stats, NamedTextColor.AQUA));
         body.add(line(objective(infection, antidote, water, bottle, player.getFoodLevel(), rescue != null),
                 infection == null ? NamedTextColor.YELLOW : NamedTextColor.RED));
+        var forecast = plugin.cold().forecast();
+        if (forecast.automatic() || !forecast.phase().equals("idle"))
+            body.add(line(plugin.cold().summary(), NamedTextColor.AQUA));
+        if (!forecast.phase().equals("idle"))
+            body.add(line("À 100 % de froid, tes dents claquent. Mets du cuir ou cherche un toit, le refuge ou un feu de camp.", NamedTextColor.WHITE));
         if (economy.enabled()) body.add(line("Distributeurs · Eau " + economy.waterPrice() + " $ · Ration "
                 + economy.rationPrice() + " $", NamedTextColor.GRAY));
         var refuge = plugin.settings().refuge();

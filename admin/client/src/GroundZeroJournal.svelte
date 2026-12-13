@@ -30,6 +30,7 @@
     fauna: ['Faune', 'paw'],
     survivor: ['Rescapé', 'users'],
     drop: ['Ravitaillement', 'box'],
+    cold: ['Vague de froid', 'cloud'],
     site: ['Découverte', 'pin'],
     treasure: ['Trésor', 'map'],
     economy: ['Électricité', 'cpu'],

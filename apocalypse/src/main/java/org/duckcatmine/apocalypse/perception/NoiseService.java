@@ -97,7 +97,11 @@ public final class NoiseService implements Listener {
             if (previous == null || !previous.getWorld().equals(at.getWorld())) continue;
             double dx = at.getX()-previous.getX(), dz = at.getZ()-previous.getZ();
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), player.isSneaking(), player.isSprinting(), player.isInsideVehicle());
-            if (sound != Footsteps.Sound.NONE) emit(at, sound == Footsteps.Sound.SPRINT ? rules.sprint() : rules.walk(), player);
+            if (sound == Footsteps.Sound.NONE) continue;
+            // Sample just below the feet so half slabs, stairs and carpets work too.
+            Material floor = at.clone().subtract(0, .01, 0).getBlock().getType();
+            if (Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor)) continue;
+            emit(at, sound == Footsteps.Sound.SPRINT ? rules.sprint() : rules.walk(), player);
         }
         footsteps.keySet().retainAll(present);
         noisyUntil.values().removeIf(until -> until < plugin.clock().now());

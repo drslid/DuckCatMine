@@ -1,5 +1,7 @@
 package org.duckcatmine.apocalypse.mobs;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import java.util.HashMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,8 +26,11 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Snowball;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityTransformEvent;
+import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
@@ -63,12 +68,26 @@ public final class MobService {
     }
 
     private final DuckCatApocalypse plugin;
+    private final Class<? extends Zombie> frostbiteClass;
     private final Map<UUID, Tracked> tracked = new HashMap<>();
     private final Random random = new Random();
     private boolean slamming;
 
     public MobService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        // No linkage to a 26.4-only class, enum constant or effect on Paper 26.3.
+        var type = RegistryAccess.registryAccess().getRegistry(RegistryKey.ENTITY_TYPE).get(NamespacedKey.minecraft("frostbite"));
+        var entityClass = type != null && type.isSpawnable() ? type.getEntityClass() : null;
+        frostbiteClass = entityClass != null && Zombie.class.isAssignableFrom(entityClass)
+                ? entityClass.asSubclass(Zombie.class) : null;
+    }
+
+    public boolean frostbiteAvailable() {
+        return frostbiteClass != null;
+    }
+
+    boolean isFrostbite(Entity entity) {
+        return frostbiteAvailable() && frostbiteClass.isInstance(entity) && isScenarioMob(entity);
     }
 
     public String archetypeOf(Entity entity) {
@@ -114,10 +133,19 @@ public final class MobService {
     }
 
     public Zombie spawn(String archetypeId, Appearance appearance, Location location) {
+        return spawn(archetypeId, appearance, location, Wardrobe.entityClass(appearance));
+    }
+
+    Zombie spawnFrostbite(Appearance fallback, Location location) {
+        return frostbiteClass == null ? spawn(ApocalypseConfig.WALKER, fallback, location)
+                : spawn(ApocalypseConfig.WALKER, fallback, location, frostbiteClass);
+    }
+
+    private Zombie spawn(String archetypeId, Appearance appearance, Location location, Class<? extends Zombie> type) {
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
         if (archetype == null) return null;
-        Zombie zombie = location.getWorld().spawn(location, Wardrobe.entityClass(appearance), CreatureSpawnEvent.SpawnReason.CUSTOM,
-                mob -> configure(mob, archetype, appearance));
+        Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM,
+                mob -> configure(mob, archetype, appearance, type == frostbiteClass));
         tracked.put(zombie.getUniqueId(), new Tracked(archetype.id()));
         if ("abomination".equals(archetype.id()))
             location.getWorld().playSound(location, Sound.ENTITY_RAVAGER_ROAR, 3f, 0.5f);
@@ -128,7 +156,7 @@ public final class MobService {
         return spawn(ApocalypseConfig.WALKER, Appearance.CITIZEN, location);
     }
 
-    private void configure(Zombie zombie, ApocalypseConfig.Archetype archetype, Appearance appearance) {
+    private void configure(Zombie zombie, ApocalypseConfig.Archetype archetype, Appearance appearance, boolean frostbite) {
         zombie.setAdult();
         zombie.setShouldBurnInDay(false);
         zombie.setCanBreakDoors(false);
@@ -138,7 +166,7 @@ public final class MobService {
         EntityEquipment equipment = zombie.getEquipment();
         equipment.clear();
         for (EquipmentSlot slot : SLOTS) equipment.setDropChance(slot, 0f);
-        double size = Wardrobe.dress(zombie, appearance, random);
+        double size = frostbite ? 1 : Wardrobe.dress(zombie, appearance, random);
         base(zombie, Attribute.MAX_HEALTH, archetype.health());
         zombie.setHealth(archetype.health());
         base(zombie, Attribute.ATTACK_DAMAGE, archetype.damage());
@@ -157,10 +185,51 @@ public final class MobService {
             case "spitter","bloated" -> NamedTextColor.GREEN;
             default -> NamedTextColor.GRAY;
         };
-        zombie.customName(Component.text(archetype.name(), color));
+        zombie.customName(frostbite ? Component.text("Marcheur givré", NamedTextColor.AQUA) : Component.text(archetype.name(), color));
         zombie.setCustomNameVisible(false);
         zombie.getPersistentDataContainer().set(plugin.keys().archetype, PersistentDataType.STRING, archetype.id());
-        zombie.getPersistentDataContainer().set(plugin.keys().appearance, PersistentDataType.STRING, appearance.id());
+        zombie.getPersistentDataContainer().set(plugin.keys().appearance, PersistentDataType.STRING, frostbite ? "frostbite" : appearance.id());
+    }
+
+    /** Exercise both server versions without forcing a cold snap or leaving entities in the city. */
+    public String selfTestFrostbite(Location at) {
+        if (!plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at))
+            throw new IllegalArgumentException("Test attendu dans une rue de Ground Zero.");
+        int before = count();
+        Zombie walker = spawnFrostbite(Appearance.CITIZEN, at);
+        if (walker == null) throw new IllegalStateException("Marcheur indisponible");
+        try {
+            if (!walker.isValid() || !tracks(walker) || count() != before + 1
+                    || !ApocalypseConfig.WALKER.equals(archetypeOf(walker)) || walker.isPersistent()
+                    || walker.getCanPickupItems() || walker.canBreakDoors() || walker.getRemoveWhenFarAway()
+                    || !walker.getEquipment().getItemInMainHand().isEmpty()
+                    || walker.getAttribute(Attribute.SPAWN_REINFORCEMENTS).getBaseValue() != 0)
+                throw new IllegalStateException("Règles du marcheur non respectées");
+            boolean nativeType = isFrostbite(walker);
+            if (Bukkit.getMinecraftVersion().startsWith("26.4") && !nativeType)
+                throw new IllegalStateException("Variante Frostbite absente en 26.4");
+            if (Bukkit.getMinecraftVersion().startsWith("26.3") && nativeType)
+                throw new IllegalStateException("Variante Frostbite inattendue en 26.3");
+            if (!nativeType) {
+                if (!Appearance.CITIZEN.id().equals(appearanceOf(walker)) || walker.getType() != org.bukkit.entity.EntityType.ZOMBIE)
+                    throw new IllegalStateException("Repli sur le marcheur ordinaire absent");
+                return "Marcheur ordinaire, variante native indisponible";
+            }
+            if (!"frostbite".equals(appearanceOf(walker)) || !walker.getType().getKey().equals(NamespacedKey.minecraft("frostbite")))
+                throw new IllegalStateException("Variante native incorrecte");
+            // Neither stand-in is added to the world.
+            Zombie converted = at.getWorld().createEntity(at, Zombie.class);
+            if (new EntityTransformEvent(walker, List.of(converted), EntityTransformEvent.TransformReason.DROWNED).callEvent())
+                throw new IllegalStateException("Transformation du marcheur givré autorisée");
+            Snowball probe = at.getWorld().createEntity(at, Snowball.class);
+            probe.setShooter(walker);
+            if (new ProjectileLaunchEvent(probe).callEvent())
+                throw new IllegalStateException("Projectile du marcheur givré autorisé");
+            return "Frostbite natif, transformation et projectile bloqués";
+        } finally {
+            walker.remove();
+            forget(walker.getUniqueId());
+        }
     }
 
     private static void base(LivingEntity entity, Attribute attribute, double value) {
@@ -201,23 +270,23 @@ public final class MobService {
         tracked.remove(id);
     }
 
-    /** Drops stale entries and removes infected that wandered into the refuge (no reward). */
+    /** Retire refuge intruders and cold walkers after the event without granting rewards. */
     public void sweep() {
         Iterator<UUID> ids = tracked.keySet().iterator();
         while (ids.hasNext()) {
             Entity entity = Bukkit.getEntity(ids.next());
             if (entity == null || !entity.isValid()) {
                 ids.remove();
-            } else if (plugin.scenario().inRefuge(entity.getLocation())) {
-                entity.remove();
+            } else if (plugin.scenario().inRefuge(entity.getLocation()) || (isFrostbite(entity) && !plugin.cold().active())) {
                 ids.remove();
+                entity.remove();
             }
         }
     }
 
     /** Removes the spawned infected; contaminated animals of the world stay (they resume on the next start). */
     public void removeAll() {
-        for (UUID id : tracked.keySet()) {
+        for (UUID id : trackedIds()) {
             Entity entity = Bukkit.getEntity(id);
             if (entity instanceof Zombie || plugin.fauna().spawnedByDirector(entity)) entity.remove();
         }

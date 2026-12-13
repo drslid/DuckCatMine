@@ -214,6 +214,49 @@ const apocalypseRules = { pvp: false, destruction: true, globalCap: gzSettings['
 let apocalypseThreat = 3.4;
 let apocalypseEnabled = true;
 const evacuated = new Set<string>();
+Object.assign(gzSettings, { 'cold-front': true, 'cold-interval': 30, 'cold-duration': 3 });
+gzCatalog.push(
+  { key: 'cold-front', kind: 'boolean', min: 0, max: 1, label: 'Vagues de froid automatiques', group: 'Survie' },
+  { key: 'cold-interval', kind: 'integer', min: 5, max: 240, label: 'Répit entre deux vagues de froid (min de jeu)', group: 'Survie' },
+  { key: 'cold-duration', kind: 'integer', min: 1, max: 10, label: 'Durée de la prochaine vague de froid (min)', group: 'Survie' },
+);
+// Match the scenario clock. The demo opens 35 seconds into an automatic front.
+let coldPhase: 'idle' | 'warning' | 'active' = 'active';
+let coldElapsed = 35;
+let coldDuration = 180;
+let coldUpdated = 0;
+let coldManual = false;
+function setColdPhase(phase: typeof coldPhase, manual = false) {
+  coldPhase = phase;
+  coldElapsed = 0;
+  coldUpdated = Date.now();
+  if (phase === 'warning') {
+    coldDuration = gzSettings['cold-duration'] * 60;
+    coldManual = manual;
+  }
+}
+function demoCold() {
+  const now = Date.now();
+  const automatic = gzSettings['cold-front'];
+  const paused = () => !apocalypseEnabled || (coldPhase === 'idle'
+    ? !automatic || evacuated.size >= 3
+    : !coldManual && evacuated.size >= 3);
+  const duration = () => coldPhase === 'idle' ? gzSettings['cold-interval'] * 60
+    : coldPhase === 'warning' ? 30 : coldDuration;
+  if (!coldUpdated || paused()) coldUpdated = now;
+  const elapsed = Math.floor((now - coldUpdated) / 1000);
+  coldUpdated += elapsed * 1000;
+  coldElapsed += elapsed;
+  if (coldPhase === 'idle' && !automatic) coldElapsed = 0;
+  if (!paused() && coldElapsed >= duration()) {
+    setColdPhase(coldPhase === 'idle' ? 'warning' : coldPhase === 'warning' ? 'active' : 'idle');
+  }
+  return {
+    phase: coldPhase, paused: paused(), automatic, nativeFrostbite: true,
+    secondsLeft: coldPhase === 'idle' && !automatic ? 0 : Math.max(0, duration() - coldElapsed),
+    durationMinutes: gzSettings['cold-duration'],
+  };
+}
 const gzEvents = [
   {at:Date.now()-4000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
   {at:Date.now()-24000, kind:'drop', text:'Une caisse a été larguée au nord du refuge.'},
@@ -242,12 +285,14 @@ function demoApocalypse() {
     gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
     gzDepartureEnd = 0;
   }
+  const cold = demoCold();
   return {
     installed: true,
     stale: false,
-    ageSeconds: 2,
+    ageSeconds: 0,
     version: 3,
     capabilities: [
+      'cold-front',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
       'mouse-driving',
@@ -267,6 +312,7 @@ function demoApocalypse() {
     generatedAt: Date.now(),
     running: true,
     enabled: apocalypseEnabled,
+    cold,
     world: 'ground_zero',
     epoch: 2,
     database: true,
@@ -362,7 +408,13 @@ function demoApocalypse() {
         lifeSeconds: 120,
       },
     ]
-      .map((s) => ({ ...s, powerOff:gzOutages.has(s.name), ...gzRelocated.get(s.name) }))
+      .map((s) => ({
+        ...s, powerOff: gzOutages.has(s.name), ...gzRelocated.get(s.name),
+        cold: cold.phase !== 'active' ? undefined
+          : s.inRefuge ? { exposure: 0, protection: 'Refuge' }
+          : s.name === 'Alex' ? { exposure: 0, protection: 'Cuir' }
+          : { exposure: Math.min(100, Math.floor(coldElapsed * 100 / 45)), protection: '' },
+      }))
       .filter((s) => apocalypseEnabled && !evacuated.has(s.name)),
     teams: [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
     classicProfilesHeld: 0,
@@ -443,6 +495,16 @@ export async function request(url: string, method = 'GET', data: any = {}) {
   if (u.pathname === '/api/apocalypse')
     return structuredClone(demoApocalypse());
   if (u.pathname === '/api/apocalypse/action') {
+    if (data.action === 'cold') {
+      const start = data.value === 'start';
+      if (start && !apocalypseEnabled) throw new Error('Ouvre Ground Zero pour lancer une vague de froid.');
+      demoCold();
+      if (start !== (coldPhase === 'idle')) throw new Error('L’alerte au froid a changé.');
+      setColdPhase(start ? 'warning' : 'idle', start);
+      const text = start ? 'Une vague de froid arrive dans 30 secondes.' : 'Fin de l’alerte au froid.';
+      gzEvents.unshift({ at: Date.now(), kind: 'cold', text });
+      return { result: text };
+    }
     if(data.action === 'outage'){
       if(data.value.minutes==='stop') gzOutages.delete(data.value.player);
       else gzOutages.add(data.value.player);
@@ -485,9 +547,15 @@ export async function request(url: string, method = 'GET', data: any = {}) {
         result: `Démonstration : ${data.value.player} a rejoint ${at.name}.`,
       };
     }
-    if (data.action === 'enable') apocalypseEnabled = true;
-    if (data.action === 'disable') apocalypseEnabled = false;
-    if (data.action === 'set') gzSettings[data.value.key] = data.value.value;
+    if (data.action === 'enable' || data.action === 'disable') {
+      demoCold();
+      apocalypseEnabled = data.action === 'enable';
+    }
+    if (data.action === 'set') {
+      gzSettings[data.value.key] = data.value.value;
+      if (coldPhase === 'idle' && data.value.key === 'cold-front')
+        setColdPhase('idle');
+    }
     if (data.action === 'preset')
       Object.assign(gzSettings, gzPresets[data.value].values);
     if (data.action === 'evacuate') evacuated.add(data.value);

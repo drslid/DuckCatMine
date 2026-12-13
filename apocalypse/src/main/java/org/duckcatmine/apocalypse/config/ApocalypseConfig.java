@@ -58,7 +58,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
      */
     public record Survival(boolean thirst, double thirstMinutes, boolean supplyDrops, double dropMinMinutes, double dropMaxMinutes,
                            double dropLifetimeMinutes, boolean boss, int bossEveryWaves, boolean survivors, double survivorMinutes,
-                           int survivorsPerPlayer, double survivorInfectedChance, boolean bedRespawn, boolean horses) {
+                           int survivorsPerPlayer, double survivorInfectedChance, boolean bedRespawn, boolean horses,
+                           boolean coldAuto, int coldIntervalMinutes, int coldDurationMinutes) {
     }
 
     /** Antidote and its components, made more or less common in searched places by {@code loot.medical-boost}. */
@@ -512,7 +513,10 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                         read.integer("survivors.per-player", 4, 0, 12),
                         read.decimal("survivors.infected-chance", 0.4, 0, 1),
                         read.bool("respawn.bed", true),
-                        read.bool("fauna.horses", true)));
+                        read.bool("fauna.horses", true),
+                        read.bool("cold-front.automatic", true),
+                        read.integer("cold-front.interval-minutes", 30, 5, 240),
+                        read.integer("cold-front.duration-minutes", 3, 1, 10)));
     }
 
     private static final class Reader {

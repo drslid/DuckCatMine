@@ -47,6 +47,7 @@ import org.duckcatmine.apocalypse.persistence.Database;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.progress.ProgressService;
+import org.duckcatmine.apocalypse.survival.ColdService;
 import org.duckcatmine.apocalypse.survival.RadioService;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 import org.duckcatmine.apocalypse.scenario.ProtectionService;
@@ -98,6 +99,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private TeamService teams;
     private ProgressService progress;
     private RadioService radio;
+    private ColdService cold;
     private IntroService intro;
     private StatusWriter status;
     private org.duckcatmine.apocalypse.survival.ThirstService thirst;
@@ -188,6 +190,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             teams = new TeamService(this);
             progress = new ProgressService(this);
             radio = new RadioService(this);
+            cold = new ColdService(this);
             intro = new IntroService(this);
             status = new StatusWriter(this);
             tuning = new SettingsService(this);
@@ -255,6 +258,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(teams, this);
         events.registerEvents(progress, this);
         events.registerEvents(radio, this);
+        events.registerEvents(cold, this);
         events.registerEvents(intro, this);
         events.registerEvents(departures, this);
         events.registerEvents(thirst, this);
@@ -353,6 +357,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             fixtures.tick();
             sessions.tickLeaves();
             if (ticks % TICKS_PER_SECOND == 0) {
+                cold.tick();
                 noise.tick();
                 director.approachTick();
                 if(scenario.world()!=null)director.indoor().observe(scenario.world());
@@ -411,6 +416,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (cold != null) cold.clear();
         if (radio != null) radio.stop();
         if(director!=null)director.close();
         if(horrorModels!=null)horrorModels.close();
@@ -595,6 +601,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         return teams;
     }
 
+    public ColdService cold() { return cold; }
     public RadioService radio() { return radio; }
 
     public ProgressService progress() {

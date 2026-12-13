@@ -24,6 +24,8 @@ import org.duckcatmine.apocalypse.scenario.city.Sector;
  * night, outdoors or in selected abandoned interiors, out of reach, never in the refuge or unloaded chunks. Hordes and tension cycles come with the threat director.
  */
 public final class SpawnDirector {
+    enum Encounter { ORDINARY, HORDE, REINFORCEMENT }
+
     private static final int LOCAL_RADIUS = 240;
     private static final int ATTEMPTS = 8;
 
@@ -94,7 +96,7 @@ public final class SpawnDirector {
             int cap = plugin.threat().localCap(localCap(rule, spawning, sector) + (night ? spawning.nightBonus() : 0));
             int near = plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS)+reserved;
             int count=Math.min(spawning.perTick(),Math.min(cap-near,spawning.globalCap()-total));
-            if(count>0&&enqueue(player,count,false)>0)return; // one bounded async preparation at a time
+            if(count>0&&enqueue(player,count,Encounter.ORDINARY)>0)return; // one bounded async preparation at a time
         }
     }
 
@@ -126,7 +128,7 @@ public final class SpawnDirector {
 
     /** Small capped reinforcement (howler call): walkers only, inside the global budget, never next to the survivor. */
     public void reinforce(Player player, int count) {
-        enqueue(player,count,true);
+        enqueue(player,count,Encounter.REINFORCEMENT);
     }
 
     /**
@@ -134,11 +136,18 @@ public final class SpawnDirector {
      * global budget; the mix follows the sector where the group appears. Returns how many infected came.
      */
     public int horde(Player player, int size) {
-        return enqueue(player,size,false);
+        return enqueue(player,size,Encounter.HORDE);
+    }
+
+    /** A cold snap changes an existing walker slot only, never the population or the sector mix. */
+    static boolean frostbiteCandidate(Encounter encounter, boolean outdoors, Sector sector, String id, boolean cold) {
+        return cold && encounter == Encounter.ORDINARY && outdoors && ApocalypseConfig.WALKER.equals(id)
+                && sector != Sector.REFUGE && sector != Sector.STARTER;
     }
 
     /** Returns reserved capacity, not an invented synchronous spawn count. Each individual is rechecked after loading. */
-    private int enqueue(Player player,int requested,boolean walkersOnly){
+    private int enqueue(Player player,int requested,Encounter encounter){
+        boolean walkersOnly = encounter == Encounter.REINFORCEMENT;
         var rules=plugin.settings().spawning();World world=player.getWorld();
         if(closed||chunks.busy()||groups.size()>=3||!plugin.scenario().isEnabled()||!rules.enabled()
                 ||!plugin.sessions().isSurvivor(player)||!plugin.scenario().isScenarioWorld(world))return 0;
@@ -181,7 +190,13 @@ public final class SpawnDirector {
                 if(walkersOnly&&!allowed(id,plugin.mobs().countByArchetype()))continue;
                 org.bukkit.entity.LivingEntity entity=null;
                 if(site==null&&!walkersOnly&&animalSpawn(sector))entity=plugin.fauna().spawnInfected(spot,wolfFor(sector));
-                if(entity==null)entity=plugin.mobs().spawn(id,pickAppearance(plugin.settings().archetype(id),sector),spot);
+                if (entity == null) {
+                    Appearance look = pickAppearance(plugin.settings().archetype(id), sector);
+                    boolean frostbite = plugin.mobs().frostbiteAvailable()
+                            && frostbiteCandidate(encounter, site == null, sectorAt(spot), id, plugin.cold().active())
+                            && random.nextInt(8) == 0;
+                    entity = frostbite ? plugin.mobs().spawnFrostbite(look, spot) : plugin.mobs().spawn(id, look, spot);
+                }
                 if(entity!=null){entity.setRemoveWhenFarAway(false);group.members.add(entity.getUniqueId());}
             }
             if(group.members.isEmpty())lease.close();else {groups.add(group);if(site!=null)indoor.prepared(site);}

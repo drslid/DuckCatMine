@@ -1210,6 +1210,13 @@ explosives:
   pipe-bomb: {fuse-seconds: 3.5, radius: 5.0, damage: 26}
   molotov: {radius: 2.5, seconds: 8, damage-per-second: 2.0}
 
+# Le répit automatique ne décompte que le temps joué. Une alerte de 30 secondes précède le froid.
+# Une pièce de cuir, un toit, le refuge ou un feu de camp allumé à 3 blocs protègent des frissons.
+cold-front:
+  automatic: true
+  interval-minutes: 30
+  duration-minutes: 3
+
 # Soif : la barre d'expérience devient la jauge d'hydratation (100 = désaltéré). Elle se vide en `minutes` de jeu
 # actif (environ trois vagues). Bouteille d'eau +50, eau du robinet en bouteille de verre +35. À sec : lenteur puis dégâts.
 thirst:

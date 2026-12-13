@@ -106,7 +106,8 @@ public final class StatusWriter {
     JsonObject snapshot() {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front")));
+        root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
         root.addProperty("weaponModels",true);
         root.addProperty("renovationBlocked",plugin.renovator().blockedByPlayers());
@@ -209,6 +210,8 @@ public final class StatusWriter {
                 Sector sector = plugin.director().sectorAt(at);
                 survivor.addProperty("sector", sector.label());
                 survivor.addProperty("inRefuge", scenario.inRefuge(at));
+                var cold = plugin.cold().conditions(player);
+                if (cold != null) survivor.add("cold", gson.toJsonTree(cold));
                 survivor.addProperty("powerOff", fixtures.powerOffAt(at.getBlockX(), at.getBlockZ()));
                 if (plugin.settings().play().survival().thirst())
                     survivor.addProperty("water", Math.round(plugin.thirst().level(player) * 100));

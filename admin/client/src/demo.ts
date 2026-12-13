@@ -86,6 +86,7 @@ const state: any = {
   gameVersion: '26.4',
   mapPolicy: 'idle',
   online: true,
+  valIdentity: 'a'.repeat(64),
   address: 'votre-monde.duckdns.org',
   players: 'There are 4 of a max of 10 players online: Alex, Sam, Mia, Robin',
   tps: 'TPS from last 1m: 20.0',
@@ -228,6 +229,7 @@ function encountersAtWave(marchSeconds?: number) {
 }
 let apocalypseEnabled = true;
 let cityEpoch = 2;
+let freshCity = false;
 let renderedAt = Date.now() - 3600000;
 let mapSlice: number | null = null;
 const metro = {
@@ -342,7 +344,7 @@ let gzDeparture = {
 let gzDepartureEnd = 0;
 const gzRelocated = new Map<string, { x: number; z: number }>();
 const gzOutages = new Set<string>();
-const gzFlightEnd = Date.now() + 108_000;
+let gzFlightEnd = Date.now() + 108_000;
 const gzCrates = [
   {id:'north',x:-65,y:65,z:-207,landed:true,secondsLeft:226},
   {id:'east',x:195,y:65,z:-98,landed:false,secondsLeft:416},
@@ -430,8 +432,8 @@ function demoApocalypse() {
     vehicles, resourcePack:{available:true,readyPlayers:3},
     threat: {
       ...apocalypseThreat,
-      phase: 'pressure',
-      phaseLabel: 'pression',
+      phase: freshCity ? 'preparation' : 'pressure',
+      phaseLabel: freshCity ? 'préparation' : 'pression',
       secondsLeft: 74,
       hordes: 3,
     },
@@ -442,9 +444,9 @@ function demoApocalypse() {
     archetypes: activeArchetypes({ archetypes: demoArchetypes, settings: gzSettings }),
     archetypeLabels: Object.fromEntries(demoArchetypes.map(a => [a.id, a.name])),
     incubatingAnimals: 1,
-    activeInfections: cured ? 0 : 1,
+    activeInfections: cured || freshCity ? 0 : 1,
     activeBags: apocalypseEnabled && cityEpoch === 2 ? 2 : 0,
-    damagedBlocks: 3,
+    damagedBlocks: freshCity ? 0 : 3,
     survivors: [
       {
         name: 'Alex',
@@ -508,7 +510,7 @@ function demoApocalypse() {
           : { exposure: Math.min(100, Math.floor(coldElapsed * 100 / 45)), protection: '' },
       }))
       .filter((s) => apocalypseEnabled && !evacuated.has(s.name)),
-    teams: [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
+    teams: freshCity ? [] : [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
     classicProfilesHeld: 0,
     refuge: demoRefuge.area,
     borderSize: 3072,
@@ -521,7 +523,7 @@ function demoApocalypse() {
     presets: gzPresets,
     items: gzItems,
     events: gzEvents.slice(0, 60),
-    leaderboard: [
+    leaderboard: freshCity ? [] : [
       { name: 'Alex', points: 340, alive:true, kills:12, lifeSeconds:2710, careerPoints:890, bestSurvivalSeconds:4310 },
       { name: 'Sam', points: 95, alive:true, kills:4, lifeSeconds:980, careerPoints:290, bestSurvivalSeconds:1500 },
       { name: 'Mia', points: 0, alive:true, kills:0, lifeSeconds:120, careerPoints:20, bestSurvivalSeconds:300 },
@@ -922,6 +924,29 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     return { id: 'demo-policy' };
   }
   if (u.pathname === '/api/jobs') {
+    if (data.type === 'val-reset' || data.type === 'zero-reset') {
+      const val = data.type === 'val-reset';
+      if (data.password !== 'demo' || data.confirm !== (val ? 'EFFACER VAL' : 'EFFACER ZERO'))
+        throw new Error('Vérifie la confirmation et le code de démonstration.');
+      if (val) {
+        if (data.identity !== state.valIdentity) throw new Error('Le Val a changé.');
+        state.valIdentity = crypto.randomUUID().replaceAll('-', '').repeat(2);
+      } else {
+        if (data.epoch !== cityEpoch || data.world !== 'ground_zero') throw new Error('La ville a changé.');
+        for (const name of Object.keys(crewAt)) evacuated.add(name);
+        freshCity = true;
+        weather = null;
+        gzFlightEnd = renderedAt = gzDepartureEnd = 0;
+        gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
+        cityEpoch++;
+        mapSlice = null;
+        gzRelocated.clear();
+        gzOutages.clear();
+        apocalypseThreat = wavePreview(1, 0);
+        apocalypseEnabled = true;
+      }
+      return { id: 'demo-' + data.type };
+    }
     if (data.type === 'terrain-rebuild') {
       if (apocalypseEnabled || data.epoch !== cityEpoch || data.world !== 'ground_zero' ||
           data.confirm !== 'RECONSTRUIRE' || data.password !== 'demo')
@@ -970,6 +995,10 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     }
     return { id: 'demo-job' };
   }
+  if (u.pathname === '/api/jobs/demo-val-reset')
+    return { status: 'done', ok: true, message: 'Démonstration · Nouveau Val créé. Ground Zero conservé.' };
+  if (u.pathname === '/api/jobs/demo-zero-reset')
+    return { status: 'done', ok: true, message: 'Démonstration · Génération ' + cityEpoch + ' ouverte. Progression remise à zéro.' };
   if (u.pathname === '/api/jobs/demo-rebuild')
     return { status: 'done', ok: true, message: 'Reconstruction simulée. Génération ' + cityEpoch + ' en pause.' };
   if (u.pathname.startsWith('/api/jobs/'))

@@ -100,9 +100,29 @@ const equipment: Record<string, string> = {
   </g>`,
 };
 
+// Original pixel icons for the static demo and missing local textures.
+const eggColors: Record<string, [string, string]> = {
+  bee: ['#ffcc42', '#42273a'], cat: ['#ffae79', '#ffe8ce'],
+  cow: ['#805747', '#f3e5d7'], fox: ['#de682b', '#fcf2d8'],
+  horse: ['#a67a55', '#482e36'], villager: ['#b77859', '#76c287'],
+  wolf: ['#e7e6db', '#687281'], zombie: ['#729d68', '#283d5d'],
+};
+
+function eggArt(kind: string) {
+  let hash = 0;
+  for (const c of kind) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
+  const [base, spots] = eggColors[kind] ?? [`hsl(${hash % 360} 55% 65%)`, `hsl(${(hash >>> 8) % 360} 40% 29%)`];
+  return `<g shape-rendering="crispEdges">
+    <path d="M12 2h10v3h4v6h3v7h2v10h-4v4H7v-4H3V18h2v-7h3V5h4z" fill="${base}"/>
+    <path d="M12 5h9v5h-9zM5 17h7v7H5zM21 13h7v7h-7zM16 24h7v6h-7z" fill="${spots}"/>
+    <path d="M26 13h3v5h2v10h-4v4H7v-4h16v-4h3z" fill="#121530" opacity=".27"/>
+    <path d="M11 7h3v4h-3v4H8v-4h3zM6 17h3v4H6z" fill="#fff" opacity=".52"/>
+  </g>`;
+}
+
 export function image(id: string) {
   const name = id.replace('minecraft:', '');
-  const egg = name.endsWith('_egg');
+  const egg = name.endsWith('_spawn_egg');
   const green = name.includes('emerald');
   const stone = name.includes('stone') || name.includes('iron');
   const color = green
@@ -115,7 +135,7 @@ export function image(id: string) {
           ? '#dbaa64'
           : '#bd9b65';
   const art = equipment[name] ?? (egg
-    ? `<path d="M10 3h12l7 12v11l-6 6H9l-6-6V15z" fill="${color}"/><path d="M10 9h6v6h-6zM20 19h6v6h-6z" fill="#758a62"/>`
+    ? eggArt(name.slice(0, -'_spawn_egg'.length))
     : name.includes('diamond') || green
       ? `<path d="M8 3h18l7 10-16 20L1 13z" fill="${color}"/><path d="M8 3 1 13h32M8 3l9 30 9-30" fill="none" stroke="#e6f7ec" stroke-width="2"/>`
       : `<path d="m2 10 15-8 15 8v17l-15 8-15-8z" fill="${color}"/><path d="m2 10 15 8 15-8M17 18v17" fill="none" stroke="#493e34" stroke-width="2"/>`);

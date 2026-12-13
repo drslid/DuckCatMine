@@ -4,25 +4,26 @@ Le code source cible [Minecraft Java 26.4](https://www.minecraft.net/en-us/artic
 
 [Paper déconseille les builds instables en production](https://docs.papermc.io/misc/downloads-service/). Pour accueillir des clients 26.4 sur un serveur 26.3 sans convertir le monde, [ViaVersion 5.13.0](https://github.com/ViaVersion/ViaVersion/releases/tag/5.13.0) propose la traduction du protocole. Les blocs et contenus natifs de 26.4 demandent un serveur 26.4.
 
-## Conserver Paper 26.3 stable avec Ground Zero alpha.29
+## Conserver Paper 26.3 stable avec Ground Zero alpha.48
 
-Le 13 décembre 2026, [les builds Paper 26.4](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds) vont jusqu’au build 66 alpha. La [26.4.1 RC 1 de Mojang](https://feedback.minecraft.net/hc/en-us/articles/51053298222477-Minecraft-Java-Edition-26-4-1-Release-Candidate-1) concerne le téléversement vers Realms. Pour une ville existante sous Paper 26.3 build 202, on peut déjà déployer les [vagues de froid](ground-zero.md#vagues-de-froid) sans changer de serveur ni convertir de monde.
+Le 13 décembre 2026, [les builds Paper 26.4](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds) vont jusqu’au build 66 alpha. La [26.4.1 RC 1 de Mojang](https://feedback.minecraft.net/hc/en-us/articles/51053298222477-Minecraft-Java-Edition-26-4-1-Release-Candidate-1) concerne le téléversement vers Realms. Pour une ville existante sous Paper 26.3 build 202, on peut déjà déployer le [métro M1](ground-zero.md#redessiner-le-terrain) et la [nouvelle partie](ground-zero.md#nouvelle-partie) sans changer de serveur ni convertir de monde.
 
-Pour reproduire la compilation de compatibilité de l’alpha.29, utilise un clone avec l’historique de cette branche, Java 25 et Maven. Ces commandes Bash extraient la version validée de Ground Zero dans un répertoire temporaire, puis reviennent aux dépendances, aux sons et au générateur compatibles avec 26.3. Les sources de travail restent intactes.
+Pour reproduire la compilation de compatibilité de l’alpha.48, utilise cette branche, Java 25 et Maven. Ces commandes Bash extraient la version validée de Ground Zero dans un répertoire temporaire, puis reviennent aux dépendances, aux sons et au générateur compatibles avec 26.3. Les sources de travail restent intactes.
 
 ```bash
 set -euo pipefail
 mkdir -p .cache
 build=$(mktemp -d .cache/ground-zero-263.XXXXXX)
 git archive HEAD apocalypse/src apocalypse/pom.xml | tar -xf - -C "$build"
-src=apocalypse/src/main/java/org/duckcatmine/apocalypse
-git diff -U1 1497328 1497328^ -- apocalypse/pom.xml apocalypse/src/main/resources/plugin.yml \
-  "$src/items/ItemRegistry.java" "$src/scenario/ScenarioService.java" | git apply --directory="$build" -
+git apply --check --directory="$build" scripts/ground-zero-26.3.patch
+git apply --directory="$build" scripts/ground-zero-26.3.patch
 mvn -B -ntp -f "$build/apocalypse/pom.xml" clean verify
 ls "$build"/apocalypse/target/*.jar
 ```
 
 Le JAR de ce répertoire est destiné à **Paper 26.3 build 202**. Celui produit directement à la racine du dépôt cible **26.4**. Teste le JAR adapté sur une copie de la ville avant remplacement du plugin, serveur arrêté. Pour migrer ensuite vers 26.4, reprends la procédure de conversion ci-dessous avec la version native du plugin.
+
+Avec ce JAR, déploie aussi le panneau et le worker de la même révision. Conserve le catalogue `items.json` et les icônes de la version de Minecraft installée. Le panneau Docker doit monter `admin/public/icons` dans `/app/public/icons` en lecture seule. La mise à jour conserve les anciens quartiers. Seule une reconstruction les remplace intégralement.
 
 ## Monde neuf sur la machine de développement
 

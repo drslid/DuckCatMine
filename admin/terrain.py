@@ -61,7 +61,7 @@ def _worlds(scope, world):
     raise ValueError('Dimension incompatible avec le mode demandé.')
 
 
-def _ground_zero(data, since, rebuild_epoch):
+def _ground_zero(data, since, rebuild_epoch, new_game):
     # Only the fresh VACUUM INTO copy is safe online. Offline, compare the
     # final DB after clean shutdown, never open a live WAL in immutable mode.
     path = _regular(data / (GZ_SNAPSHOT if since is not None else GZ_DATABASE))
@@ -79,8 +79,12 @@ def _ground_zero(data, since, rebuild_epoch):
         if db.execute('PRAGMA quick_check(1)').fetchone() != ('ok',):
             raise ValueError('Base Ground Zero endommagée.')
         if db.execute("SELECT 1 FROM ops WHERE state='PENDING' LIMIT 1").fetchone():
-            raise ValueError('Ground Zero a des opérations de profil à terminer.')
-        if db.execute("SELECT 1 FROM bags WHERE state='ACTIVE' LIMIT 1").fetchone():
+            raise ValueError('Opération de profil en attente. Les joueurs concernés doivent se reconnecter, '
+                             'revenir au Val avec /apoc leave, puis se déconnecter.')
+        if new_game and db.execute("SELECT 1 FROM profiles WHERE kind='CLASSIC' LIMIT 1").fetchone():
+            raise ValueError('Un inventaire du Val est encore dans Ground Zero. Reconnecte les joueurs concernés, '
+                             'puis utilise /apoc leave avant de quitter le serveur.')
+        if not new_game and db.execute("SELECT 1 FROM bags WHERE state='ACTIVE' LIMIT 1").fetchone():
             raise ValueError('Récupère les sacs de mort actifs de Ground Zero ou attends leur expiration.')
         # A player who logged out in Ground Zero has a classic inventory in
         # escrow. Bind this snapshot to that exact set and their associated
@@ -100,9 +104,10 @@ def _ground_zero(data, since, rebuild_epoch):
         if rebuild_epoch is not None:
             if db.execute("SELECT value FROM meta WHERE key='world_origin'").fetchone() != ('generated',):
                 raise ValueError('Seule une ville créée par le générateur Ground Zero peut être reconstruite.')
-            if (db.execute("SELECT value FROM meta WHERE key='enabled'").fetchone() != ('false',)
-                    or meta.get('world_epoch', '1') != str(rebuild_epoch)):
+            if not new_game and db.execute("SELECT value FROM meta WHERE key='enabled'").fetchone() != ('false',):
                 raise ValueError('La ville doit rester fermée sur la génération confirmée.')
+            if meta.get('world_epoch', '1') != str(rebuild_epoch):
+                raise ValueError('La ville ne correspond plus à la génération confirmée.')
         # Terrain restores leave SQLite untouched. Match the current generation's repair records
         # to its blocks without changing legacy fingerprints when no façades are damaged.
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='siege_damage'").fetchone():
@@ -120,11 +125,13 @@ def _ground_zero(data, since, rebuild_epoch):
     return world, digest.hexdigest()
 
 
-def identity(data, scope, *, since=None, rebuild_epoch=None):
+def identity(data, scope, *, since=None, rebuild_epoch=None, new_game=False):
     version = json.loads(_regular(data / '.papermc-manifest.json').read_bytes())['minecraftVersion']
     if not isinstance(version, str) or not version:
         raise ValueError('Version de Minecraft inconnue.')
-    world, scenario = _ground_zero(data, since, rebuild_epoch) if scope == 'zero' else ('overworld', None)
+    if new_game and (scope != 'zero' or rebuild_epoch is None):
+        raise ValueError('Génération Ground Zero requise pour une nouvelle partie.')
+    world, scenario = _ground_zero(data, since, rebuild_epoch, new_game) if scope == 'zero' else ('overworld', None)
     dimensions = {name: _fingerprint(data / ROOT / name) for name in _worlds(scope, world)}
     return dict(format=1, scope=scope, version=version, world=world, dimensions=dimensions, scenario=scenario)
 

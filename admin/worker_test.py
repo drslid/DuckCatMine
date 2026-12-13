@@ -205,6 +205,8 @@ class TerrainBackupTests(unittest.TestCase):
             return 'Saving the game (this may take a moment!)Saved the game'
         if command == 'apocalypse admin world recreate confirm':
             return self.recreate_reply
+        if command == 'apocalypse admin enable':
+            return 'Ground Zero est ouvert.'
         return {'save-off': 'Automatic saving is now disabled', 'save-on': 'Automatic saving is now enabled',
                 'list': f'There are {self.online} of a max of 10 players online:', 'stop': '', 'start': ''}[command]
 
@@ -262,6 +264,60 @@ class TerrainBackupTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 worker.run_job(job)
         self.assertEqual(self.commands, [])
+
+    def test_new_game_preserves_val_and_reopens_a_fresh_scenario(self):
+        job = self.prepare_rebuild(enabled=True, activeBags=1)
+        self.sql("UPDATE profiles SET kind='APOCALYPSE'; UPDATE meta SET value='true' WHERE key='enabled';"
+                 "INSERT INTO bags VALUES ('ACTIVE'); INSERT INTO meta VALUES('waves','150'), ('pvp','true');"
+                 "INSERT INTO players VALUES('player','old')")
+        before = self.db.read_bytes()
+        result = worker.run_job({**job, 'type': 'zero-reset'})
+        self.assertIn('Nouvelle partie ouverte', result)
+        self.assertEqual(self.commands[-2:], ['apocalypse admin world recreate confirm', 'apocalypse admin enable'])
+        original, = worker.BACKUPS.glob('ground-zero-1-*')
+        self.assertEqual((original / 'apocalypse.db').read_bytes(), before)
+        self.assertEqual((original / self.snapshot.name).read_bytes(), before)
+        self.assertFalse(self.snapshot.exists())
+        self.assertTrue((original / 'ground_zero').is_dir())
+        db = sqlite3.connect(self.db)
+        try:
+            meta = dict(db.execute('SELECT key,value FROM meta'))
+            self.assertEqual(set(meta), {'world','world_epoch','world_id','world_origin','enabled','pvp'})
+            self.assertEqual(meta['enabled'], 'false')
+            self.assertEqual(db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall(), [('meta',)])
+        finally:
+            db.close()
+        self.assertEqual(self.inventory.read_bytes(), b'inventory')
+        for key in worker.terrain.VAL:
+            self.assertEqual(self.regions[key].read_bytes(), key.encode())
+
+    def test_new_game_protects_escrow_and_unfinished_operations(self):
+        job = {**self.prepare_rebuild(), 'type': 'zero-reset'}
+        with self.assertRaisesRegex(ValueError, 'inventaire du Val'):
+            worker.run_job(job)
+        self.sql("DELETE FROM profiles; INSERT INTO ops VALUES ('PENDING')")
+        with self.assertRaisesRegex(ValueError, 'profil'):
+            worker.run_job(job)
+        self.assertNotIn('stop', self.commands)
+
+    def test_new_game_rolls_back_if_database_install_fails(self):
+        job = {**self.prepare_rebuild(), 'type': 'zero-reset'}
+        self.sql("DELETE FROM profiles")
+        before = self.db.read_bytes()
+        with patch.object(pathlib.Path, 'replace', side_effect=OSError('disk error')), self.assertRaises(OSError):
+            worker.run_job(job)
+        self.assertTrue(self.regions['ground_zero'].exists())
+        self.assertEqual(self.snapshot.read_bytes(), before)
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertEqual(self.commands[-1], 'start')
+
+    def test_new_game_never_opens_on_missing_confirmation(self):
+        job = {**self.prepare_rebuild(), 'type': 'zero-reset'}
+        self.sql("DELETE FROM profiles")
+        self.recreate_reply = 'DCAPO_ERROR'
+        with self.assertRaisesRegex(RuntimeError, 'Ancienne ville et base'):
+            worker.run_job(job)
+        self.assertNotIn('apocalypse admin enable', self.commands)
 
     def test_rebuild_requires_backup_origin_and_no_players(self):
         job = self.prepare_rebuild()

@@ -28,6 +28,13 @@ test('activation, login, session, CSRF and logout', async t => {
   }));
   fs.mkdirSync(path.join(mcdata, 'logs'), { recursive: true });
   fs.writeFileSync(path.join(mcdata, '.papermc-manifest.json'), JSON.stringify({ minecraftVersion: '26.4' }));
+  const valFiles = ['overworld', 'the_nether', 'the_end'].map((name, i) => {
+    const file = path.join(mcdata, 'world/dimensions/minecraft', name, 'data/paper/metadata.dat');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.alloc(57, i + 1));
+    return file;
+  });
+  const identity = createHash('sha256').update(Buffer.alloc(57, 1)).update(Buffer.alloc(57, 2)).update(Buffer.alloc(57, 3)).digest('hex');
   fs.writeFileSync(path.join(mcdata, 'logs', 'latest.log'), [
     '[18:01:02] [Async Chat Thread - #2/INFO]: <Alex> Salut la team',
     '[18:01:03] [Server thread/INFO]: [Not Secure] [Rcon] Bienvenue',
@@ -41,6 +48,7 @@ test('activation, login, session, CSRF and logout', async t => {
   const origin = `http://127.0.0.1:${port}`;
   const env = { ...process.env, STATE_DIR: state, MC_DATA_DIR: mcdata, BACKUP_DIR: backupDir, PUBLIC_ORIGIN: origin, PORT: String(port) };
   const rconCommands = [];
+  const summonReplies = [];
   const apocalypseDir = path.join(mcdata, 'plugins', 'DuckCatApocalypse');
   const code = 'fedcba9876543210';
   const digest = createHash('sha256').update(code).digest('hex');
@@ -79,6 +87,7 @@ test('activation, login, session, CSRF and logout', async t => {
         if (type === 2) {
           rconCommands.push(value);
           const reply = value === 'list' ? `There are ${online} of a max of 10 players online:`
+            : value.includes(' run summon minecraft:') ? summonReplies.shift() || 'Unexpected summon'
             : value.startsWith('apocalypse admin teleport-point ') ? '☣ DCAPO_PENDING:00000000-0000-4000-8000-000000000001'
             : value.startsWith('apocalypse admin radio-pair ') ? pair(value)
             : value === broadcastCommand ? '☣ DCAPO_BROADCAST:2'
@@ -151,6 +160,7 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal(warm.status, 200);
     const warmStatus = await warm.json();
     assert.equal(warmStatus.gameVersion, '26.4');
+    assert.equal(warmStatus.valIdentity, identity);
     assert.equal(warmStatus.backupLimit, 5);
     assert.equal(warmStatus.backupWarning, 'Archive serveur invalide');
     for (const scope of ['server', 'val', 'zero']) {
@@ -591,6 +601,35 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal((await post('/api/mobs/spawn', { mob: 'cow;op', world: 'world', x: 0, z: 0, count: 1 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     assert.equal((await post('/api/mobs/spawn', { mob: 'cow', world: 'elsewhere', x: 0, z: 0, count: 1 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     assert.equal((await post('/api/mobs/spawn', { mob: 'cow', world: 'world', x: 0, z: 0, count: 99 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
+    await t.test('Val d’Aube only counts confirmed summons in classic dimensions', async () => {
+      const spawnMob = (patch = {}) => post('/api/mobs/spawn', { mob: 'cow', world: 'world', x: -3, z: 5, count: 1, ...patch }, auth);
+      const before = rconCommands.length;
+      for (const patch of [{ world: 'ground_zero' }, { world: 'constructor' }, { x: null }, { z: 1.5 }, { count: 0 }]) {
+        assert.equal((await spawnMob(patch)).status, 400);
+      }
+      assert.equal(rconCommands.length, before);
+      summonReplies.push('\x1b[32mSummoned new Cow\x1b[0m', 'L\'entité "Vache" a été invoquée');
+      const pair = await spawnMob({ count: 2 });
+      assert.equal(pair.status, 200);
+      assert.equal((await pair.json()).spawned, 2);
+      assert.deepEqual(rconCommands.slice(before), [-2.5, -0.5].map(x =>
+        `execute in minecraft:overworld positioned ${x} 0 5.5 positioned over motion_blocking_no_leaves run summon minecraft:cow ~ ~1 ~`));
+      for (const refusal of ['Monsters cannot be summoned in Peaceful difficulty',
+        'Les monstres ne peuvent pas être invoqués en difficulté Paisible', "Impossible d'invoquer l'entité"]) {
+        summonReplies.push(refusal);
+        const denied = await spawnMob({ mob: 'zombie', world: 'world_the_nether' });
+        assert.equal(denied.status, 409);
+        assert.match(rconCommands.at(-1), /^execute in minecraft:the_nether /);
+      }
+      summonReplies.push('That position is not loaded', 'Summoned new Cow');
+      const partial = await spawnMob({ world: 'world_the_end', count: 2 });
+      assert.equal(partial.status, 200);
+      const { spawned, requested, result } = await partial.json();
+      assert.deepEqual([spawned, requested], [1, 2]);
+      assert.match(result, /1 sur 2/);
+      assert.match(result, /chargée/);
+      assert.match(rconCommands.at(-1), /^execute in minecraft:the_end /);
+    });
     assert.equal((await post('/api/towers/place', { id: 'other', world: 'world', x: 0, z: 0 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     assert.equal((await post('/api/towers/check', { id: 'other', world: 'world', x: 0, z: 0 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     assert.equal((await post('/api/towers/upload', { filename: '../bad.schem', data: 'SGVsbG8=' }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
@@ -676,6 +715,81 @@ test('activation, login, session, CSRF and logout', async t => {
       assert.equal(task.epoch, city.epoch);
       assert.equal(task.password, undefined);
       assert.equal((await submitBackup(request)).id, task.id);
+    });
+    await t.test('fresh starts bind the chosen world, protect classic inventories and reserve the worker queue', async () => {
+      const { password } = deletion;
+      const val = { type: 'val-reset', confirm: 'EFFACER VAL', identity, password };
+      const zero = { type: 'zero-reset', confirm: 'EFFACER ZERO', world: 'ground_zero', epoch: 5, password };
+      const city = { capabilities: ['terrain-rebuild'], world: zero.world, epoch: zero.epoch, generatedCity: true,
+        enabled: true, survivors: [], activeBags: 2, classicProfilesHeld: 0, mapRendering: false, database: true };
+      const submit = (data, headers = auth) => post('/api/jobs', data, headers);
+      const jobs = path.join(state, 'jobs');
+      const pending = () => fs.readdirSync(jobs).filter(name => /\.(request|running)$/.test(name));
+      const finish = name => fs.renameSync(path.join(jobs, name), path.join(jobs, name.split('.')[0] + '.done'));
+      publish(city);
+      // Previous tests leave real restore/rebuild requests in the isolated queue.
+      assert.ok(pending().length > 0);
+      for (const reset of [val, zero]) {
+        assert.equal((await submit(reset, {})).status, 401);
+        assert.equal((await submit(reset, { Cookie: cookie })).status, 403);
+        assert.equal((await submit({ ...reset, password: 'bad' })).status, 403);
+        assert.equal((await submit({ ...reset, confirm: reset === val ? zero.confirm : val.confirm })).status, 400);
+        assert.equal((await submit({ ...reset, scope: 'val' })).status, 400);
+        assert.equal((await submit(reset)).status, 409);
+      }
+      pending().forEach(finish);
+      online = 1;
+      for (const reset of [val, zero]) assert.equal((await submit(reset)).status, 409);
+      online = 0;
+      for (const patch of [{ identity: null }, { identity: 'a'.repeat(64) }])
+        assert.equal((await submit({ ...val, ...patch })).status, 409);
+      const nether = valFiles[1];
+      fs.unlinkSync(nether);
+      assert.equal((await submit(val)).status, 409);
+      assert.equal((await (await fetch(origin + '/api/status', { headers: auth })).json()).valIdentity, null);
+      const copy = nether + '.original';
+      fs.writeFileSync(copy, Buffer.alloc(57, 2));
+      fs.symlinkSync(copy, nether);
+      assert.equal((await submit(val)).status, 409);
+      fs.unlinkSync(nether);
+      fs.writeFileSync(nether, Buffer.alloc(57, 4));
+      assert.equal((await submit(val)).status, 409);
+      fs.renameSync(copy, nether);
+      for (const patch of [{ generatedAt: 0 }, { generatedAt: Date.now() + 60000 }, { capabilities: [] }, { epoch: 6 },
+          { world: 'old_city' }, { database: false }, { enabled: null }, { survivors: null }, { survivors: [{}] },
+          { classicProfilesHeld: 1 }, { classicProfilesHeld: -1 }, { renovation: { state: 'running' } }, { mapRendering: true }]) {
+        publish({ ...city, ...patch });
+        assert.equal((await submit(zero)).status, 409);
+      }
+      assert.deepEqual(pending(), []);
+      publish(city);
+      for (const reset of [zero, val]) {
+        const [one, two] = await Promise.all([submitBackup(reset), submitBackup(reset)]);
+        assert.equal(one.id, two.id);
+        assert.deepEqual(pending(), [one.id + '.request']);
+        const { id, username, at, type, ...args } = one;
+        assert.equal(type, reset.type);
+        assert.equal(username, 'Alex');
+        assert.deepEqual(args, reset === zero ? { world: zero.world, epoch: zero.epoch } : { identity });
+        fs.renameSync(path.join(jobs, id + '.request'), path.join(jobs, id + '.running'));
+        const again = await submit(reset);
+        assert.equal(again.status, 202);
+        assert.deepEqual(await again.json(), { id });
+        const changed = reset === zero ? { ...reset, epoch: 6 } : { ...reset, identity: 'b'.repeat(64) };
+        for (const other of [changed, reset === zero ? val : zero, restore, deletion, { type: 'restart', password }, { type: 'apply', password }])
+          assert.equal((await submit(other)).status, 409);
+        assert.equal((await post('/api/apocalypse/action', { action: 'enable' }, auth)).status, 409);
+        assert.equal((await post('/api/command', { command: 'apoc admin disable' }, auth)).status, 409);
+        assert.deepEqual(pending(), [id + '.running']);
+        finish(id + '.running');
+      }
+      publish({ ...city, enabled: false });
+      assert.equal((await submit(zero)).status, 202);
+      pending().forEach(finish);
+      const race = await Promise.all([submit(val), submit(zero)]);
+      assert.deepEqual(race.map(r => r.status).sort(), [202, 409]);
+      assert.equal(pending().length, 1);
+      pending().forEach(finish);
     });
     const url = `${origin}/api/backups/${backupNames[4]}`;
     assert.equal((await fetch(url)).status, 401);

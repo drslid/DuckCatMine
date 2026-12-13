@@ -4,9 +4,12 @@
   import { api, demo, fold, iconUrl, asset } from './api';
 
   import { getCatalog } from './catalog';
+  import { creatureList } from './creatures';
+  import { image as fallbackImage } from './demo-image';
 
   import Icon from './Icon.svelte';
 
+  import NewGame from './NewGame.svelte';
   import Valley from './Valley.svelte';
   import BuildPreview from './BuildPreview.svelte';
 
@@ -32,13 +35,16 @@
     openPlayer?: (name: string) => void;
   } = $props();
 
+  let reset = $state<NewGame>();
+  let resetting = $state(false);
   let mode = $state('explore'),
     frame = $state<HTMLIFrameElement>(),
     ready = $state(demo),
     point = $state<any>(null),
     models = $state<any[]>([]),
     model = $state<any>(null),
-    mobs = $state<any[]>([]),
+    mobs = $state<ReturnType<typeof creatureList>>([]),
+    catalogLoading = $state(false),
     creature = $state(''),
     count = $state(1),
     search = $state(''),
@@ -55,10 +61,11 @@
     checkTimer,
     readyTimer;
 
+  const selectedMob = $derived(mobs.find((m) => m.id === creature));
+  const canSpawn = $derived(!!selectedMob && Number.isInteger(count) && count >= 1 && count <= 8);
   let choices = $derived(
     mobs
-      .filter((m) => fold(`${m.id} ${m.name}`).includes(fold(search)))
-      .slice(0, 24),
+      .filter((m) => fold(`${m.id} ${m.name}`).includes(fold(search.trim()))),
   );
 
   async function switchMode(value) {
@@ -78,22 +85,20 @@
         toast(e.message, true);
       }
 
-    if (value === 'mobs' && !mobs.length)
+    if (value === 'mobs' && !mobs.length && !catalogLoading) {
+      catalogLoading = true;
       try {
-        const data = await getCatalog();
-        mobs = data.items
-          .filter((id) => id.endsWith('_spawn_egg'))
-          .map((id) => ({
-            id: id.replace('minecraft:', '').replace('_spawn_egg', ''),
-            name: (data.meta[id]?.name || id).replace(
-              /^Œuf d’apparition (?:de |d’)?/i,
-              '',
-            ),
-            icon: id,
-          }));
+        mobs = creatureList(await getCatalog());
       } catch (e) {
         toast(e.message, true);
+      } finally {
+        catalogLoading = false;
       }
+    }
+  }
+
+  function showFallback(img: Element, icon: string) {
+    if (img instanceof HTMLImageElement && !img.src.startsWith('data:')) img.src = fallbackImage(icon);
   }
 
   async function check() {
@@ -127,6 +132,7 @@
   }
 
   async function place() {
+    if (busy || !point || (mode === 'mobs' && !canSpawn)) return;
     busy = true;
 
     try {
@@ -254,10 +260,15 @@
     <h1>Val d’Aube</h1>
     <p>Survie classique</p>
   </div>
-  <button class="secondary" onclick={openBackups}
-    ><Icon name="save" size={17} />Sauvegardes</button
-  >
+  <div class="val-actions">
+    <button class="secondary" onclick={openBackups}><Icon name="save" size={17} />Sauvegardes</button>
+    <button class="secondary" disabled={resetting || busy || !status?.observedAt} onclick={() => reset?.show()}>
+      <Icon name="refresh" size={17} />Nouvelle partie
+    </button>
+  </div>
 </header>
+<NewGame mode="val" {status} bind:this={reset} bind:pending={resetting}
+  refresh={() => { point = null; checked = false; if (frame) frame.src = frame.src; void refresh(); }} />
 <nav class="val-tabs" aria-label="Administration de Val d’Aube">
   {#each [['explore', 'map', 'Explorer'], ['build', 'build', 'Construire'], ['mobs', 'paw', 'Créatures'], ['rules', 'sun', 'Climat et règles']] as [id, icon, label]}
     <button
@@ -374,17 +385,17 @@
             }}
             >{mode === 'build'
               ? model?.name || 'Choisir un modèle'
-              : creature || 'Choisir une créature'}</button
+              : selectedMob?.name || 'Choisir une créature'}</button
           ><button
             class="primary"
             disabled={!ready ||
               !point ||
               busy ||
-              (mode === 'build' ? !checked : !creature)}
+              (mode === 'build' ? !checked : !canSpawn)}
             onclick={() => {
               confirmPlacement = true;
               toolsOpen = true;
-            }}>Poser ici</button
+            }}>{mode === 'build' ? 'Poser ici' : 'Faire apparaître ici'}</button
           >{/if}
       </div>
       <div class="map-caption">
@@ -418,7 +429,7 @@
         >
         <h2>
           {confirmPlacement
-            ? 'Confirmer la pose'
+            ? mode === 'build' ? 'Confirmer la pose' : 'Confirmer l’apparition'
             : mode === 'build'
               ? 'Choisir une construction'
               : 'Choisir une créature'}
@@ -459,28 +470,48 @@
             />
           </div>
           <div class="creature-grid">
-            {#each choices as m}<button
+            {#each choices as m (m.id)}<button
+                aria-pressed={creature === m.id}
                 class="item-tile"
                 class:selected={creature === m.id}
                 onclick={() => {
+                  confirmPlacement = false;
                   creature = m.id;
                   toolsOpen = false;
                 }}
-                ><img src={iconUrl(m.icon)} alt="" loading="lazy" /><span
+                ><img src={iconUrl(m.icon)} alt="" loading="lazy"
+                  onerror={(e) => showFallback(e.currentTarget, m.icon)} /><span
                   >{m.name}</span
                 ></button
-              >{/each}
+              >{:else}
+                <p class="empty-mobs muted" role="status">{catalogLoading ? 'Chargement des créatures…' :
+                  mobs.length ? 'Aucune créature trouvée.' : 'Catalogue indisponible.'}</p>
+              {/each}
           </div>
           <label
             >Nombre de créatures<input
               type="number"
               min="1"
               max="8"
+              step="1"
+              oninput={() => (confirmPlacement = false)}
               bind:value={count}
             /></label
           >{/if}
 
         <div class="placement">
+          {#if mode === 'mobs'}
+            {#if selectedMob}
+              {#key selectedMob.icon}
+                <div class="chosen-mob">
+                  <img src={iconUrl(selectedMob.icon)} alt=""
+                    onerror={(e) => showFallback(e.currentTarget, selectedMob.icon)} />
+                  <strong>{selectedMob.name}</strong>
+                </div>
+              {/key}
+            {/if}
+            <p class="muted">{canSpawn || !selectedMob ? 'Choisis une zone chargée, près d’un joueur en jeu.' : 'Choisis un nombre entier de 1 à 8.'}</p>
+          {/if}
           <small>EMPLACEMENT</small><strong
             >{point
               ? `X ${point.x} · Z ${point.z}`
@@ -490,7 +521,7 @@
             </p>{/if}{#if confirmPlacement}<p>
               Confirmer {mode === 'build'
                 ? `la pose de ${model.name}`
-                : `l’apparition de ${count} × ${creature}`} ici ?
+                : `l’apparition de ${count} × ${selectedMob?.name}`} ici ?
             </p>
             <div class="inline">
               <button class="primary" disabled={busy} onclick={place}
@@ -503,7 +534,7 @@
               disabled={!ready ||
                 !point ||
                 busy ||
-                (mode === 'build' ? !checked : !creature)}
+                (mode === 'build' ? !checked : !canSpawn)}
               onclick={() => (confirmPlacement = true)}
               >{mode === 'build'
                 ? 'Construire ici'
@@ -515,8 +546,26 @@
 </div>
 
 <style>
+  .creature-grid .item-tile img,
+  .chosen-mob img {
+    width: 36px;
+    height: 36px;
+    image-rendering: pixelated;
+  }
+  .creature-grid .item-tile span {
+    font-size: 11px;
+  }
+  .empty-mobs {
+    grid-column: 1 / -1;
+  }
+  .chosen-mob {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
   .val-banner {
-    height: 170px;
+    min-height: 170px;
+    flex-wrap: wrap;
     position: relative;
     display: flex;
     align-items: center;
@@ -529,6 +578,7 @@
     background: #183847;
     color: #fff;
   }
+  .val-actions { display: flex; flex-wrap: wrap; gap: 6px; }
   .val-banner img,
   .val-banner::before {
     position: absolute;
@@ -592,7 +642,8 @@
       justify-content: start;
     }
     .val-banner {
-      height: 140px;
+      min-height: 140px;
+      align-content: space-between;
       padding: 15px;
       align-items: end;
       gap: 4px;

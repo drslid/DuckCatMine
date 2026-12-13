@@ -1,0 +1,63 @@
+--- a/apocalypse/pom.xml
++++ b/apocalypse/pom.xml
+@@ -13,4 +13,4 @@
+   <dependencies>
+-    <dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>26.4.build.65-alpha</version><scope>provided</scope></dependency>
+-    <!-- Paper 26.4 build 65 bundles this exact driver at runtime (META-INF/libraries.list). -->
++    <dependency><groupId>io.papermc.paper</groupId><artifactId>paper-api</artifactId><version>26.3.build.202-stable</version><scope>provided</scope></dependency>
++    <!-- Paper 26.3 build 202 bundles this exact driver at runtime (META-INF/libraries.list). -->
+     <dependency><groupId>org.xerial</groupId><artifactId>sqlite-jdbc</artifactId><version>3.49.1.0</version><scope>test</scope></dependency>
+--- a/apocalypse/src/main/resources/plugin.yml
++++ b/apocalypse/src/main/resources/plugin.yml
+@@ -3,3 +3,3 @@
+ main: org.duckcatmine.apocalypse.DuckCatApocalypse
+-api-version: '26.4'
++api-version: '26.3'
+ description: Scénario de survie Ground Zero (NEXUS-13) pour DuckCatMine.
+--- a/apocalypse/src/main/java/org/duckcatmine/apocalypse/items/ItemRegistry.java
++++ b/apocalypse/src/main/java/org/duckcatmine/apocalypse/items/ItemRegistry.java
+@@ -22,3 +22,2 @@
+ import org.bukkit.Material;
+-import org.bukkit.Sound;
+ import org.bukkit.attribute.Attribute;
+@@ -323,3 +322,3 @@
+                     .animation(ItemUseAnimation.BRUSH)
+-                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER)
++                    .sound(Key.key("minecraft:item.armor.equip_leather"))
+                     .hasConsumeParticles(false)
+@@ -333,3 +332,3 @@
+                     .animation(ItemUseAnimation.DRINK)
+-                    .sound(Sound.ENTITY_GENERIC_DRINK)
++                    .sound(Key.key("minecraft:entity.generic.drink"))
+                     .hasConsumeParticles(false)
+@@ -354,3 +353,3 @@
+             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(3600f)
+-                    .animation(ItemUseAnimation.NONE).sound(Sound.create(Key.key("minecraft:intentionally_empty"), null)).hasConsumeParticles(false).build());
++                    .animation(ItemUseAnimation.NONE).sound(Key.key("minecraft:intentionally_empty")).hasConsumeParticles(false).build());
+             stack.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().canSprint(true).speedMultiplier(1f).build());
+@@ -368,3 +367,3 @@
+             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
+-                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
++                    .sound(Key.key("minecraft:entity.generic.drink")).hasConsumeParticles(false).build());
+             stack.setData(DataComponentTypes.USE_REMAINDER, io.papermc.paper.datacomponent.item.UseRemainder.useRemainder(ItemStack.of(Material.GLASS_BOTTLE)));
+--- a/apocalypse/src/main/java/org/duckcatmine/apocalypse/scenario/ScenarioService.java
++++ b/apocalypse/src/main/java/org/duckcatmine/apocalypse/scenario/ScenarioService.java
+@@ -13,3 +13,2 @@
+ import org.bukkit.WorldCreator;
+-import org.bukkit.WorldType;
+ import org.bukkit.persistence.PersistentDataType;
+@@ -93,8 +92,2 @@
+         }
+-        // Paper reuses the saved delegate on upgrades, ignoring WorldCreator.type().
+-        // Suspend only worlds using our generator. Never rewrite a world bound by an admin.
+-        if (loaded.getGenerator() instanceof GroundZeroGenerator && loaded.getWorldType() != WorldType.FLAT) {
+-            problem = "Ancien générateur de Ground Zero. Sauvegarde, arrête le serveur et consulte docs/minecraft-26.4.md avant de jouer.";
+-            return;
+-        }
+         generatedCity = loaded.getGenerator() instanceof GroundZeroGenerator
+@@ -303,5 +296,2 @@
+                 .environment(World.Environment.NORMAL)
+-                // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so
+-                // our own surface pass exclusively owns the terrain, even in newly explored chunks.
+-                .type(WorldType.FLAT)
+                 .generator(new GroundZeroGenerator())

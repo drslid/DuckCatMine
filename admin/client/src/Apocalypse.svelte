@@ -20,6 +20,7 @@
   import GroundZeroRadar from './GroundZeroRadar.svelte';
   import GroundZeroInfection from './GroundZeroInfection.svelte';
   import { infectionLabel, locateBag, mapView } from './ground-zero-live';
+  import NewGame from './NewGame.svelte';
   import GroundZeroMetro from './GroundZeroMetro.svelte';
   import { metroPlan, metroView, rebuildIssue } from './metro';
   let {
@@ -238,6 +239,8 @@
   );
   let maxGift = $derived(chosenItem?.maxStack ?? 64);
   let open = $derived(!!status?.enabled && !status?.stale);
+  let reset = $state<NewGame>();
+  let resetting = $state(false);
 
   async function loadFrame() {
     if (disposed || document.hidden || tab !== 'map' || !open || !liveMap || fetchingFrame) return;
@@ -403,7 +406,7 @@
     }
   }
   async function rebuild(form: HTMLFormElement) {
-    if (busy || rebuildIssue(status) || confirmText !== 'RECONSTRUIRE') return;
+    if (busy || resetting || rebuildIssue(status) || confirmText !== 'RECONSTRUIRE') return;
     busy = 'terrain-rebuild';
     try {
       const { id } = await api('/api/jobs', 'POST', {
@@ -419,6 +422,7 @@
   }
   async function act(action: string, value?: any, confirmation?: string) {
     if (busy || status?.stale ||
+        resetting ||
         (['cold', 'atmosphere'].includes(action) && (weatherPending || obsoleteWeather))) return false;
     busy = action;
     try {
@@ -565,9 +569,12 @@
         aria-label="Sauvegardes de Ground Zero"
         ><Icon name="save" size={17} /><span>Sauvegardes</span></button
       >
+      <button class="secondary" disabled={!!busy || resetting} onclick={() => reset?.show()}>
+        <Icon name="refresh" size={16} />Nouvelle partie
+      </button>
       <button
         class={status.enabled ? 'secondary' : 'primary'}
-        disabled={!!busy || status.stale || (!status.enabled && !status.world)}
+        disabled={!!busy || resetting || status.stale || (!status.enabled && !status.world)}
         onclick={() =>
           status.enabled
             ? ask({
@@ -584,6 +591,8 @@
       >
     </div>{/if}
 </header>
+<NewGame mode="zero" {status} bind:this={reset} bind:pending={resetting}
+  refresh={() => { frame = selection = null; void load(); }} />
 
 {#if rebuildMessage}
   <div class="notice rebuild" class:error={rebuildFailed} role="status">
@@ -1466,7 +1475,7 @@
     display: flex;
     gap: 8px;
   }
-  @media (max-width: 680px) {
+  @media (max-width: 900px) {
     .gz-copy span {
       display: none;
     }
@@ -1479,11 +1488,6 @@
     }
   }
   @media (max-width: 420px) {
-    .header-actions {
-      position: absolute;
-      right: 9px;
-      top: 10px;
-    }
     .header-actions .gz-copy {
       display: none;
     }
@@ -1700,6 +1704,8 @@
     border: 1px solid #573941;
     padding: 23px 26px;
     min-height: 170px;
+    flex-wrap: wrap;
+    gap: 12px;
   }
   .identity,
   .header-actions {
@@ -2135,7 +2141,8 @@
       gap: 7px;
     }
     .header-actions {
-      align-self: start;
+      flex-shrink: 0;
+      flex-wrap: wrap;
     }
     .header-actions button {
       font-size: 11px;

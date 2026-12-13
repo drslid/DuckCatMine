@@ -91,6 +91,23 @@ Passe derrière un mur puis avance accroupi pour quitter ta dernière position c
 
 Accroupi et sans lampe, tu restes visible de face à courte distance. Une toux, une alarme ou un moteur donne une nouvelle piste. Némésis conserve sa mémoire des bruits forts.
 
+## Nouvelle partie
+
+Le bouton **Nouvelle partie** se trouve en haut de chaque mode. Vérifie le nom du monde dans la fenêtre de confirmation. Cette opération concerne **tous les joueurs** du mode choisi.
+
+| Bouton | Effet | Confirmation |
+| --- | --- | --- |
+| **Val d’Aube → Nouvelle partie** | Recrée le Val, le Nether et l’End. Remet à zéro les constructions, les tours, les inventaires, les coffres personnels, les maisons, les destinations, les progrès et les statistiques du Val. La graine change si elle est laissée vide dans la configuration. | `EFFACER VAL` |
+| **Ground Zero → Nouvelle partie** | Recrée la ville, le Refuge, les sous-sols et les sept stations de la ligne M1. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
+| **Ground Zero → Gestion → Carte et rues → Ville neuve** | Remplace seulement la ville. Les vies, les objets portés et la progression sont conservés. Le scénario reste fermé. | `RECONSTRUIRE` |
+| **Gestion → Réinitialiser les vies uniquement** | Garde la ville et les constructions. Termine les vies et remet à zéro leurs inventaires et sacs. | `RECOMMENCER` |
+
+1. Demande à tous les survivants de revenir au Val avec `/apoc leave`. Un joueur qui a quitté la partie en ville doit se reconnecter pour récupérer son inventaire classique et terminer toute opération en attente. Laisse ensuite le serveur vide.
+2. Choisis le mode, clique sur **Nouvelle partie**, saisis ton mot de passe du panneau et la confirmation indiquée. Clique sur **Effacer et reconstruire**. Les réglages du serveur et les comptes du panneau sont conservés. Après une nouvelle partie du Val, un survivant de Ground Zero peut retrouver sa vie et son équipement au Refuge.
+3. Attends le résultat dans le panneau. Le serveur partagé redémarre, ce qui interrompt brièvement les deux modes. Sur Ground Zero, rejoins la ville avec `/apoc join`. Pour vérifier les voies, choisis **Carte → Métro M1 → Coupe Y 46** ou demande la **Carte 2D** au niveau **Métro M1**, zone **Ville**.
+
+Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde également les anciens fichiers dans le dossier `backups/val-…` ou `backups/ground-zero-…` indiqué dans le résultat. Ces dossiers sont à conserver tant que la nouvelle partie n’est pas validée. Une restauration complète depuis **Sauvegardes → Serveur** ramène **les deux modes** à la date de l’archive. Si le redémarrage ou la confirmation échoue, vérifie la génération et le journal avant de relancer. Ne remplace jamais isolément la dimension ou la base de données du scénario.
+
 ## Redessiner le terrain
 
 Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.

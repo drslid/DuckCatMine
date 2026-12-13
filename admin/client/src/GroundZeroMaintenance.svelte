@@ -101,7 +101,7 @@
       {:else}
         <button class="danger" disabled={!!busy || !!issue} onclick={() => ask({
           action: 'terrain-rebuild', value: { world: status.world, epoch: status.epoch },
-          title: 'Reconstruire Ground Zero de zéro',
+          title: 'Reconstruire la ville et conserver les vies',
           description: `Minecraft va redémarrer. Toute la génération ${status.epoch} de ${status.world} sera mise de côté avec sa base. Les constructions et le butin stocké resteront dans cette copie. La nouvelle ville restera en pause. Le retour complet à cet instant exige de restaurer la sauvegarde du serveur entier, Val d’Aube compris.`,
           required: 'RECONSTRUIRE', danger: true,
         })}>Reconstruire Ground Zero</button>
@@ -182,7 +182,7 @@
           '\n',
         )}</pre>{/if}
     <button class="quiet guide-link" onclick={openMaintenance}
-      ><Icon name="save" size={16} />Sauvegardes et relance du serveur</button
+      ><Icon name="save" size={16} />Sauvegardes de Ground Zero</button
     >
   </article>
 
@@ -323,13 +323,13 @@
 
   <article class="card wide danger-zone">
     <div class="card-heading">
-      <h2>Nouvelle partie</h2>
+      <h2>Réinitialiser les vies uniquement</h2>
       <Icon name="skull" />
     </div>
     <p class="muted">
-      Termine les vies Ground Zero : inventaires du scénario, progression des
-      vies en cours et sacs sont remis à zéro. Le terrain, les constructions et
-      les inventaires classiques sont conservés.
+      Les survivants perdent leurs inventaires, leurs sacs et la progression de leur vie en cours.
+      La ville et les constructions restent en place. Pour tout effacer et reconstruire le métro,
+      utilise <strong>Nouvelle partie</strong> en haut de la page.
     </p>
     {#if status.survivors?.length}<p class="notice">
         {status.survivors.length} survivant(s) encore présents. Fais-les sortir avant
@@ -341,7 +341,7 @@
       onclick={() =>
         ask({
           action: 'lives-reset',
-          title: 'Recommencer la partie',
+          title: 'Recommencer les vies dans la même ville',
           description:
             'Toutes les vies encore actives seront terminées, sans sac. Chacun repartira de zéro dans Ground Zero. Crée d’abord une sauvegarde si tu souhaites pouvoir revenir à cette partie.',
           required: 'RECOMMENCER',

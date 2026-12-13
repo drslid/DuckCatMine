@@ -73,6 +73,12 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
 - `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
 
+### Camouflage et radar
+
+- `perception/CamouflageService` associe l’effet à la vie et à l’époque de la ville. Garder la posture indépendante du bruit des pas et vérifier le mouvement réel lors de la pluie, même sur laine. Un tir réussi rompt le voile avant la diffusion du bruit, y compris si son rayon est nul.
+- Appliquer le contrôle de vue dans `MobService` et à l’acquisition native. Conserver la mémoire du dernier contact, l’audition et les règles du Revenant. Les habits cosmétiques de `Wardrobe` restent distincts du voile, attribué par `LootService` après validation de la participation.
+- `Keys.horde` identifie en `STRING` le groupe d’origine après la fin des réservations de chunks. Pour la migration, interroger `ThreatDirector.marching`. Le battement du `HudRadarService` reste privé et n’alimente jamais `NoiseService`. Couvrir les deux modes d’affichage, la visibilité, les hordes distinctes et la limite stricte de 15 blocs.
+
 ### Extraction
 
 - Séparer l’arrivée en ville (`DepartureService` et `DropService`), les caisses de `SupplyDropService` et la sortie par `spawn/ExtractionService`. Conserver les emplacements de `scenario/city/ExtractionSites` compatibles avec les parvis déjà générés. Interdire le chargement de chunks pour le guidage.

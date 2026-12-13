@@ -29,6 +29,14 @@ La carte 2D et BlueMap gardent le cadrage pendant les mises à jour. Si le relev
 
 [Carte sur ordinateur](screens/ground-zero-live-desktop.png) · [Carte sur téléphone](screens/ground-zero-live-mobile.png) · [Sonar](screens/ground-zero-sonar.png)
 
+## Camouflage et alerte cardiaque
+
+Dans la fiche du survivant, ouvre **Donner un objet** et cherche **Voile macabre**. Une pile comprend au maximum quatre voiles. En jeu, un clic droit en applique un pendant 60 secondes. Les joueurs peuvent aussi se camoufler en restant accroupis 5 secondes dans l’ombre. Le [guide d’infiltration](../apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41) détaille les limites de l’effet.
+
+Le cœur sur le radar en jeu avertit uniquement le joueur concerné. Le battement n’ajoute aucune zone de bruit sur la carte d’administration et le voile ne masque pas les déplacements des joueurs sur cette carte.
+
+[Catalogue sur ordinateur](screens/ground-zero-veil-desktop.png) · [Catalogue sur téléphone](screens/ground-zero-veil-mobile.png)
+
 ## Suivre une extraction
 
 Active **Secours** pour suivre le vol et **Bruit** pour voir la portée de l’alarme. Les joueurs lancent l’appel dans Ground Zero depuis l’héliport ou un parvis. Pendant les deux minutes de défense, le journal signale le lancement, les renforts et le résultat. Un joueur hors du cercle perd sa place, même s’il y retourne. À l’arrivée, le nombre de joueurs évacués peut être inférieur au dernier effectif observé si une infection persiste.

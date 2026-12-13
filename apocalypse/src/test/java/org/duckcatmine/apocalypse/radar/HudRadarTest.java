@@ -59,6 +59,23 @@ class HudRadarTest {
         assertEquals(48, HudRadarService.step(-5, 0));
     }
 
+    @Test void heartbeatAndCamouflageUseTheExistingRadarFontWithoutChangingGaugeOrWidth() {
+        Integer[][] pixels = new Integer[HudRadarService.ROWS][HudRadarService.DIAMETER];
+        pixels[HudRadarService.RADIUS][0] = HudRadarService.RIM;
+        pixels[HudRadarService.GAUGE_TOP][8] = HudRadarService.GAUGE_BACK;
+        HudRadarService.paintBeat(pixels);
+        assertEquals(HudRadarService.RED, pixels[HudRadarService.GAUGE_TOP][3]);
+        assertEquals(HudRadarService.GAUGE_BACK, pixels[HudRadarService.GAUGE_TOP][8]);
+        assertTrue(pixels[HudRadarService.RADIUS][0] != HudRadarService.RIM);
+        assertEquals("42ms 1h05", HudRadarService.statusLine(42, 65, 0));
+        assertEquals("42ms 1h05 60s", HudRadarService.statusLine(42, 65, 60));
+        String status = HudRadarService.statusLine(9000, 42 * 60, 12);
+        assertTrue(status.endsWith("12s"));
+        assertTrue(HudRadarService.textWidth(status) <= HudRadarService.DIAMETER);
+        String text = flatten(HudRadarService.compose(pixels, java.util.List.of(), "▣ 1:05 80m", status));
+        assertEquals(2 * HudRadarService.OFFSET, advance(text));
+    }
+
     @Test void forwardIsUpAndRightIsRight() {
         double[] ahead = HudRadarService.screen(0, 10, 0f), east = HudRadarService.screen(10, 0, 180f);
         assertTrue(ahead[1] < 0 && Math.abs(ahead[0]) < 1e-9, "looking south, south is up");

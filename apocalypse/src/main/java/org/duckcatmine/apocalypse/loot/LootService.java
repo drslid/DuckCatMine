@@ -16,6 +16,7 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
@@ -70,6 +71,10 @@ public final class LootService implements Listener {
         for (LootTable.Entry entry : LootRules.roll(archetype.guaranteed(), archetype.bonus(), plugin.settings().loot().bonusRollChance(), random)) {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
             if (stack != null) event.getDrops().add(stack);
+        }
+        if (LootRules.veil(archetype.id(), plugin.settings().loot().bonusRollChance(), random.nextDouble())
+                && event.getDrops().stream().noneMatch(drop -> plugin.items().is(drop, ItemRegistry.MACABRE_VEIL))) {
+            event.getDrops().add(plugin.items().create(ItemRegistry.MACABRE_VEIL, 1));
         }
         String run = plugin.sessions().runOf(credited);
         if (run != null) plugin.database().submit(c -> {

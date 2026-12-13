@@ -8,6 +8,22 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Camouflage macabre et battements de cœur · alpha.41
+
+**Se fondre dans l’ombre.** Hors du Refuge, range les sources de lumière des deux mains. Reste au sol, accroupi et immobile pendant **5 secondes** dans l’obscurité. Le compte à rebours apparaît au-dessus de ta barre d’objets. Tu peux regarder autour de toi. Un déplacement, un éclairage trop fort ou le fait de te relever interrompt la préparation.
+
+**Utiliser un voile.** Un Errant ou un Rampant abattu peut laisser un **Voile macabre** (`macabre_veil`). Prends-le en main principale et fais un clic droit à pied pour te camoufler immédiatement, même en plein jour. L’objet s’empile par quatre. Un deuxième clic pendant l’effet conserve le voile de réserve et la durée restante.
+
+Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants perdent ta trace visuelle à plus de **3 blocs**, même s’ils étaient déjà lancés à ta poursuite. Ils peuvent encore rejoindre le dernier endroit où ils t’ont vu ou entendu. Reste accroupi pour avancer en silence. Les autres créatures et le Revenant qui garde un sac conservent leurs sens habituels.
+
+**La course, un tir ou un pas sous la pluie dissipent aussitôt le camouflage.** La pluie contaminée compte aussi. À couvert, tu peux marcher. Le radar affiche les secondes restantes. Le camouflage s’arrête à la mort, à la déconnexion ou en quittant le scénario.
+
+**Écouter le cœur.** Un Némésis, un Traqueur ou une horde hors de vue à moins de **15 blocs** fait pulser le radar. Le rythme s’accélère par paliers de trois blocs, d’un battement toutes les 1,5 s à un battement toutes les 0,5 s. Seul le joueur concerné l’entend. Les infectés ne le perçoivent pas. Le cœur peut battre même quand la jauge de repérage est vide.
+
+Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et vérifie la vue sur la tête ou le torse. Un mur ou la fumée masquent le danger, une vitre permet de le voir. Repérer un membre de la horde proche suffit à faire taire son alerte. Une deuxième horde cachée ou un Traqueur dans ton dos peuvent toujours déclencher un battement. Sans pack, la jauge textuelle affiche les cœurs et le temps de camouflage.
+
+Les administrateurs peuvent régler le seuil de pénombre avec `perception.dark-light-level` (4 par défaut). Le voile suit la probabilité de bonus du butin (`loot.bonus-roll-chance`, 12 % par défaut), avec un tirage indépendant par infecté éligible. Le butin habituel reste intact.
+
 ## Extraction · alpha.40
 
 **Prépare le retour.** Dans le carnet, choisis **Extraction** ou tape `/apoc extraction`. Suis les coordonnées de la balise la plus proche. Trois sites existent en ville, sur l’héliport de l’hôpital et sur les deux parvis des commissariats. Le centre doit rester à ciel ouvert. Un toit revendiqué, une zone préservée ou un sol endommagé peuvent rendre la balise indisponible. Les anciennes villes reconnaissent le pavage des parvis sans rénovation.

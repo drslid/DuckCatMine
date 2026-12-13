@@ -63,6 +63,8 @@ public final class NoiseService implements Listener {
     }
 
     public void shot(Location at, double radius, Player source) {
+        // A successful shot breaks cover even with the noise radius configured to zero.
+        if (source != null && plugin.scenario().isScenarioWorld(at.getWorld())) plugin.camouflage().shot(source);
         emit(at, radius, source, Sound.SHOT);
     }
 
@@ -169,6 +171,7 @@ public final class NoiseService implements Listener {
 
     /** Whether a quiet player escapes the notice of an infected that has not engaged yet. */
     public boolean concealed(Player player, Mob mob) {
+        if (plugin.camouflage().hides(player, mob)) return true;
         Long noisy = noisyUntil.get(player.getUniqueId());
         if (noisy != null && noisy > plugin.clock().now()) return false;
         boolean riding = player.getVehicle() instanceof Horse horse && horse.isTamed();
@@ -177,11 +180,14 @@ public final class NoiseService implements Listener {
         double distance = player.getLocation().distance(mob.getLocation());
         if (distance > 3 && !inView(mob, player)) return true;
         if (!riding && player.isSneaking() && distance > perception.sneakDetection()) return true;
+        return distance > perception.darkDetection() && inShadow(player);
+    }
+
+    public boolean inShadow(Player player) {
         if (org.duckcatmine.apocalypse.survival.HandLight.level(player) > 0) return false;
-        // The eclipse hides daylight and street lamps on this client while Paper keeps their original light levels.
-        boolean dark = plugin.threat().eclipse() && plugin.threat().exposed(player)
-                || light(player.getLocation().getBlock()) <= perception.darkLightLevel();
-        return dark && distance > perception.darkDetection();
+        // An eclipse hides the ambient light on this client while Paper keeps its original light levels.
+        return plugin.threat().eclipse() && plugin.threat().exposed(player)
+                || light(player.getLocation().getBlock()) <= plugin.settings().play().perception().darkLightLevel();
     }
 
     /** Infected see in a 130° cone ahead of them; behind them a silent survivor goes unnoticed. */

@@ -14,6 +14,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
+import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
@@ -55,6 +56,12 @@ public final class SpawnDirector {
     }
     public void restore(){chunks.recover();}
     public void close(){closed=true;for(Group g:groups)g.lease.close();groups.clear();chunks.close();}
+    /** Membership survives the handoff from distant approach to local AI. */
+    public String hordeOf(Entity entity) {
+        if (plugin.threat().marching(entity)) return "migration";
+        return entity.getPersistentDataContainer().get(plugin.keys().horde, PersistentDataType.STRING);
+    }
+
     public int approachChunks(){return chunks.count();}
     public IndoorSpawns indoor(){return indoor;}
     public ApproachChunks approachLeases(){return chunks;}
@@ -343,6 +350,7 @@ public final class SpawnDirector {
             boolean underground = site != null && site.underground();
             if (underground && (rule == null || rule.localCap() == 0 || mix.isEmpty()
                     || plugin.scenario().inRefuge(current.getLocation()))) { lease.close(); return; }
+            String horde = encounter == Encounter.HORDE ? UUID.randomUUID().toString() : null;
             var occupied = new java.util.HashSet<Integer>();
             for(int n=0;n<count&&availableSlots()>0;n++){
                 int sx, sz;
@@ -370,7 +378,12 @@ public final class SpawnDirector {
                             && random.nextInt(8) == 0;
                     entity = frostbite ? plugin.mobs().spawnFrostbite(look, spot) : plugin.mobs().spawn(id, look, spot);
                 }
-                if(entity!=null){entity.setRemoveWhenFarAway(false);group.members.add(entity.getUniqueId());}
+                if (entity != null) {
+                    if (horde != null)
+                        entity.getPersistentDataContainer().set(plugin.keys().horde, PersistentDataType.STRING, horde);
+                    entity.setRemoveWhenFarAway(false);
+                    group.members.add(entity.getUniqueId());
+                }
             }
             if(group.members.isEmpty())lease.close();else {groups.add(group);if(site!=null)indoor.prepared(site);}
         });

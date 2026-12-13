@@ -13,16 +13,25 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Chunk;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
+import org.bukkit.entity.Cow;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionEffectType;
+import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.Appearance;
 
 /**
  * GPS-style radar in the top-right corner, drawn pixel by pixel with the resource pack's radar font inside an invisible
@@ -54,6 +63,7 @@ public final class HudRadarService {
     private final Map<Long, List<int[]>> containers = new HashMap<>();
     private final Map<Long, Long> containersUntil = new HashMap<>();
     private final Map<UUID, BossBar> bars = new HashMap<>(), gauges = new HashMap<>();
+    private final Heartbeat pulse = new Heartbeat();
     private int sampled;
     private long frames;
 
@@ -177,6 +187,74 @@ public final class HudRadarService {
         return s[0] * s[0] + s[1] * s[1] < (RADIUS - margin) * (RADIUS - margin);
     }
 
+    // ------------------------------------------------------------------ private heartbeat
+
+    boolean heartbeat(Player player, long now) {
+        if (!plugin.threat().exposed(player)) return false;
+        double squared = hiddenDistanceSquared(player);
+        if (!pulse.beat(player.getUniqueId(), squared, now)) return false;
+        float pitch = 1.1f - .25f * (float) Math.sqrt(squared) / Heartbeat.RANGE;
+        player.playSound(player.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, SoundCategory.PLAYERS, .35f, pitch);
+        return true;
+    }
+
+    /** Radar markers are rounded to blocks and capped. Use the actual nearby bodies for this strict 3D range. */
+    double hiddenDistanceSquared(LivingEntity observer) {
+        var scan = new Heartbeat.Scan();
+        Location at = observer.getLocation(), eye = observer.getEyeLocation();
+        Vector direction = eye.getDirection();
+        for (Mob mob : at.getWorld().getNearbyEntitiesByType(Mob.class, at, Heartbeat.RANGE)) {
+            if (!mob.isValid() || mob.isDead() || !plugin.mobs().tracks(mob)) continue;
+            double squared = at.distanceSquared(mob.getLocation());
+            if (squared >= Heartbeat.LIMIT || plugin.bags().isCarrier(mob)) continue;
+            String horde = plugin.director().hordeOf(mob);
+            String kind = plugin.mobs().archetypeOf(mob);
+            if (scan.needed(kind, horde))
+                scan.observe(kind, horde, squared, visible(observer, mob, eye, direction));
+        }
+        return scan.nearest();
+    }
+
+    private boolean visible(LivingEntity observer, Mob mob, Location eye, Vector direction) {
+        // A rig hides its vanilla body, while its display entities remain visible to the player.
+        if (observer instanceof Player player && !player.canSee(mob)
+                || mob.hasPotionEffect(PotionEffectType.INVISIBILITY)
+                || mob.isInvisible() && !plugin.horrorModels().active(mob)
+                || plugin.throwables().obscured(observer, mob)) return false;
+        return clear(eye, direction, mob.getEyeLocation())
+                || clear(eye, direction, mob.getLocation().add(0, mob.getHeight() * .5, 0));
+    }
+
+    private static boolean clear(Location eye, Vector direction, Location point) {
+        Vector delta = point.toVector().subtract(eye.toVector());
+        if (!Heartbeat.inView(direction, delta)) return false;
+        if (delta.lengthSquared() < .0001) return true;
+        World world = eye.getWorld();
+        // Endpoints are loaded. At less than 15 blocks the ray can only cross these two other chunks.
+        int x = eye.getBlockX() >> 4, z = eye.getBlockZ() >> 4;
+        int tx = point.getBlockX() >> 4, tz = point.getBlockZ() >> 4;
+        if (x != tx && z != tz && (!world.isChunkLoaded(x, tz) || !world.isChunkLoaded(tx, z))) return false;
+        double distance = delta.length();
+        return world.rayTraceBlocks(eye, delta.normalize(), distance, FluidCollisionMode.NEVER, true, block -> {
+            String material = block.getType().name();
+            return !material.endsWith("GLASS") && !material.endsWith("GLASS_PANE");
+        }) == null;
+    }
+
+    /** One radar frame. The heart occupies the free margin to the left of the detection gauge. */
+    static void paintBeat(Integer[][] pixels) {
+        for (int y = RADIUS - 8; y <= RADIUS + 8; y++) {
+            for (int x = 0; x < 3; x++) {
+                if (Integer.valueOf(RIM).equals(pixels[y][x])) pixels[y][x] = 0xC04752;
+                if (Integer.valueOf(RIM).equals(pixels[y][DIAMETER - 1 - x])) pixels[y][DIAMETER - 1 - x] = 0xC04752;
+            }
+        }
+        pixels[GAUGE_TOP - 1][2] = pixels[GAUGE_TOP - 1][4] = RED;
+        for (int x = 1; x <= 5; x++) pixels[GAUGE_TOP][x] = RED;
+        for (int x = 2; x <= 4; x++) pixels[GAUGE_TOP + 1][x] = RED;
+        pixels[GAUGE_TOP + 2][3] = RED;
+    }
+
     // ------------------------------------------------------------------ rendering
 
     /** Every 5 ticks: four frames a second keep the turning map smooth. */
@@ -191,20 +269,28 @@ public final class HudRadarService {
         }
         cleanup(bars, world, true);
         cleanup(gauges, world, false);
-        if (world == null || !plugin.scenario().isEnabled()) return;
+        if (world == null || !plugin.scenario().isEnabled() || !plugin.clock().running()) {
+            stop();
+            return;
+        }
+        long scenarioNow = plugin.clock().now();
+        pulse.expire(scenarioNow);
         var mobs = plugin.mobs().mapPositions(world, org.duckcatmine.apocalypse.mobs.MobService.MAP_LIMIT);
         var drops = plugin.supplyDrops().snapshot();
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player) || player.isDead()) continue;
             double gauge = Math.min(1, plugin.mobs().awareness(player) / 6.0);
+            boolean beat = heartbeat(player, scenarioNow);
+            long camouflage = Math.ceilDiv(plugin.camouflage().remaining(player), 1000L);
             if (!plugin.horrorModels().ready(player.getUniqueId())) {
-                if (frames % 4 == 0) fallback(player, gauge);
+                fallback(player, gauge, beat, camouflage);
                 continue;
             }
             Frame frame = draw(world, player, mobs, drops, gauge, now);
+            if (beat) paintBeat(frame.pixels());
             String info = info(player, drops);
             BossBar bar = bars.get(player.getUniqueId());
-            Component title = compose(frame.pixels(), frame.marks(), info, status(player, now));
+            Component title = compose(frame.pixels(), frame.marks(), info, status(player, now, camouflage));
             if (bar == null) {
                 bar = BossBar.bossBar(title, 0f, BossBar.Color.PINK, BossBar.Overlay.PROGRESS);
                 bars.put(player.getUniqueId(), bar);
@@ -224,10 +310,12 @@ public final class HudRadarService {
         }
     }
 
-    private void fallback(Player player, double gauge) {
+    private void fallback(Player player, double gauge, boolean beat, long camouflage) {
         BossBar bar = gauges.get(player.getUniqueId());
         Component title = Component.text(gauge <= 0 ? "Personne ne t'a repéré" : gauge >= 1 ? "Repéré par une foule d'infectés : cache-toi !" : "Des infectés t'ont repéré",
                 gauge <= 0 ? NamedTextColor.GREEN : gauge < 0.5 ? NamedTextColor.YELLOW : NamedTextColor.RED);
+        if (camouflage > 0) title = title.append(Component.text(" · Camouflage " + camouflage + " s", NamedTextColor.AQUA));
+        if (beat) title = Component.text("♥  ", NamedTextColor.RED).append(title).append(Component.text("  ♥", NamedTextColor.RED));
         if (bar == null) {
             bar = BossBar.bossBar(title, (float) gauge, BossBar.Color.YELLOW, BossBar.Overlay.NOTCHED_6);
             gauges.put(player.getUniqueId(), bar);
@@ -235,13 +323,21 @@ public final class HudRadarService {
         }
         bar.name(title);
         bar.progress((float) gauge);
-        bar.color(gauge < 0.5 ? BossBar.Color.YELLOW : BossBar.Color.RED);
+        bar.color(beat ? BossBar.Color.PINK : gauge < 0.5 ? BossBar.Color.YELLOW : BossBar.Color.RED);
     }
 
     /** Ping and time since this session began, e.g. "42ms 1h05". */
-    private static String status(Player player, long now) {
+    private static String status(Player player, long now, long camouflage) {
         long minutes = Math.max(0, now - player.getLastLogin()) / 60_000;
-        return Math.min(9999, player.getPing()) + "ms " + minutes / 60 + "h" + String.format("%02d", minutes % 60);
+        return statusLine(player.getPing(), minutes, camouflage);
+    }
+
+    static String statusLine(int ping, long minutes, long camouflage) {
+        String elapsed = minutes / 60 + "h" + String.format("%02d", minutes % 60);
+        String details = Math.clamp(ping, 0, 9999) + "ms " + elapsed;
+        if (camouflage <= 0) return details;
+        String timer = " " + camouflage + "s";
+        return textWidth(details + timer) <= DIAMETER ? details + timer : elapsed + timer;
     }
 
     private String info(Player player, List<Map<String, Object>> drops) {
@@ -371,7 +467,55 @@ public final class HudRadarService {
         return found;
     }
 
+    /** A disposable observer uses the same eye rays as a survivor, without a real player or client pack. */
+    public String heartbeatTest(Location base) {
+        World world = base.getWorld();
+        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
+            throw new IllegalStateException("Test du cœur réservé à une ville vide");
+        Location at = base.getBlock().getLocation().add(.5, 0, .5);
+        int sign = Math.floorMod(at.getBlockX(), 16) < 8 ? 1 : -1;
+        List<Block> wall = new ArrayList<>();
+        for (int dy = 0; dy < 3; dy++) {
+            Block block = at.getBlock().getRelative(3 * sign, dy, 0);
+            if (block.getType() != Material.AIR) throw new IllegalStateException("Zone de test occupée");
+            wall.add(block);
+        }
+        Cow observer = world.spawn(at, Cow.class, cow -> {
+            cow.setAdult();
+            cow.setAI(false);
+            cow.setPersistent(false);
+        });
+        Mob stalker = null;
+        try {
+            stalker = plugin.mobs().spawn("stalker", Appearance.CITIZEN, at.clone().add(7 * sign, 0, 0));
+            observer.setRotation(90 * sign, 0);
+            if (stalker == null || hiddenDistanceSquared(observer) != 49)
+                throw new IllegalStateException("Traqueur dans le dos ignoré");
+            observer.setRotation(-90 * sign, 0);
+            if (hiddenDistanceSquared(observer) != Heartbeat.LIMIT)
+                throw new IllegalStateException("Alerte face au Traqueur visible");
+            wall.forEach(b -> b.setType(Material.STONE, false));
+            if (hiddenDistanceSquared(observer) != 49)
+                throw new IllegalStateException("Mur traversé par le regard");
+            wall.forEach(b -> b.setType(Material.GLASS, false));
+            if (hiddenDistanceSquared(observer) != Heartbeat.LIMIT)
+                throw new IllegalStateException("Vitre traitée comme un mur");
+            stalker.setInvisible(true);
+            if (hiddenDistanceSquared(observer) != 49)
+                throw new IllegalStateException("Traqueur invisible ignoré");
+            return "Traqueur dans le dos, masqué et invisible détecté, face visible et vitre sans alerte";
+        } finally {
+            if (stalker != null) {
+                plugin.mobs().forget(stalker.getUniqueId());
+                stalker.remove();
+            }
+            observer.remove();
+            wall.forEach(b -> b.setType(Material.AIR, false));
+        }
+    }
+
     public void stop() {
+        pulse.clear();
         for (var map : List.of(bars, gauges))
             for (var entry : map.entrySet()) {
                 Player p = plugin.getServer().getPlayer(entry.getKey());

@@ -43,6 +43,7 @@ import org.duckcatmine.apocalypse.mobs.SpawnDirector;
 import org.duckcatmine.apocalypse.panel.EventLog;
 import org.duckcatmine.apocalypse.panel.StatusWriter;
 import org.duckcatmine.apocalypse.perception.NoiseService;
+import org.duckcatmine.apocalypse.perception.CamouflageService;
 import org.duckcatmine.apocalypse.persistence.BackupListener;
 import org.duckcatmine.apocalypse.persistence.Database;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
@@ -86,6 +87,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private LootService loot;
     private SearchService search;
     private NoiseService noise;
+    private CamouflageService camouflage;
     private PlacedBlocks placed;
     private CraftingService crafting;
     private FirearmService firearms;
@@ -176,6 +178,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             deaths = new DeathService(this);
             director = new SpawnDirector(this);
             noise = new NoiseService(this);
+            camouflage = new CamouflageService(this);
             placed = new PlacedBlocks(this);
             generators = new BuildingGenerators(this);
             crafting = new CraftingService(this);
@@ -255,6 +258,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         search = new SearchService(this);
         events.registerEvents(search, this);
         events.registerEvents(noise, this);
+        events.registerEvents(camouflage, this);
         events.registerEvents(placed, this);
         events.registerEvents(generators, this);
         events.registerEvents(new GeneratorVault(generators), this);
@@ -362,6 +366,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         ticks++;
         try {
             infections.tick();
+            camouflage.tick();
             mobs.tick();
             nemesis.tick();
             horror.tick();
@@ -454,6 +459,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if(alarms!=null)alarms.stop();
         if(supplyDrops!=null)supplyDrops.stop();
         if(survivors!=null)survivors.stop();
+        if (camouflage != null) camouflage.clear();
         if(hudRadar!=null)hudRadar.stop();
         if(handLight!=null)handLight.stop();
         if (renovator != null) renovator.close();
@@ -570,6 +576,10 @@ public final class DuckCatApocalypse extends JavaPlugin {
     public SearchService search() {
         return search;
     }
+
+    public CamouflageService camouflage() { return camouflage; }
+
+    public org.duckcatmine.apocalypse.radar.HudRadarService hudRadar() { return hudRadar; }
 
     public NoiseService noise() {
         return noise;

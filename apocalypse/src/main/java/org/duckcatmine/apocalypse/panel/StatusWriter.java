@@ -213,7 +213,12 @@ public final class StatusWriter {
 
         var threat = plugin.threat();
         JsonObject threatJson = new JsonObject();
-        threatJson.addProperty("level", Math.round(threat.level() * 100) / 100.0);
+        threatJson.addProperty("level", Math.floor(threat.level() * 100 + 1e-8) / 100.0);
+        threatJson.addProperty("maxLevel", org.duckcatmine.apocalypse.threat.ThreatDirector.MAX_LEVEL);
+        threatJson.addProperty("wave", threat.wave());
+        threatJson.addProperty("healthMultiplier", threat.healthMultiplier());
+        threatJson.addProperty("damageMultiplier", threat.damageMultiplier());
+        threatJson.addProperty("rewardMultiplier", threat.rewardMultiplier());
         threatJson.addProperty("phase", threat.phase().name().toLowerCase(java.util.Locale.ROOT));
         threatJson.addProperty("phaseLabel", threat.phase().label());
         threatJson.addProperty("secondsLeft", threat.secondsLeft());

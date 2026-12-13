@@ -1,4 +1,5 @@
 import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
+import { lastWave, rewards, threatLevel, waveHealth, wavePreview } from './threat';
 import { validateBroadcast, type RadioEvent } from './emergency-radio';
 import type { WeaponLab } from './weapon-lab';
 // This adapter runs entirely in the browser. It never contacts a game server.
@@ -220,7 +221,11 @@ const demoCatalog = [
   },
 ];
 const apocalypseRules = { pvp: false, destruction: true, globalCap: gzSettings['global-cap'] };
-let apocalypseThreat = 3.4;
+let apocalypseThreat = wavePreview(3.4);
+function encountersAtWave(marchSeconds?: number) {
+  const hp = waveHealth(gzSettings['mob-nemesis-health'], apocalypseThreat);
+  return demoEncounters(apocalypseThreat.wave, hp, marchSeconds);
+}
 let apocalypseEnabled = true;
 const evacuated = new Set<string>();
 let weather: { kind: keyof typeof forecasts, start: number, duration: number, marching?: boolean, announced?: boolean } | null = null;
@@ -235,7 +240,7 @@ function demoAtmosphere() {
   if (weather && (!apocalypseEnabled || age >= weather.duration)) weather = null;
   // A new spawn or evacuation during the warning can leave the column without a route or room.
   if (weather?.kind === 'migration' && age >= 0 && !weather.marching) {
-    if (canMarch(demoEncounters())) weather.marching = true;
+    if (canMarch(encountersAtWave())) weather.marching = true;
     else {
       weather = null;
       gzEvents.unshift({ at: Date.now(), kind: 'atmosphere', text: 'Traversée annulée, aucun axe ou groupe disponible.' });
@@ -248,7 +253,7 @@ function demoAtmosphere() {
   const phase = !weather ? 'idle' : age < 0 ? 'warning' : 'active';
   const [label, hint] = weather ? forecasts[weather.kind] : ['', ''];
   const march = phase === 'active' && weather?.kind === 'migration';
-  const encounters = demoEncounters(march ? age : undefined);
+  const encounters = encountersAtWave(march ? age : undefined);
   const atmosphere = {
     phase, label, hint, kind: weather?.kind ?? '', automatic: gzSettings.atmosphere,
     routeLength: 600,
@@ -412,7 +417,7 @@ function demoApocalypse() {
     ],
     vehicles, resourcePack:{available:true,readyPlayers:3},
     threat: {
-      level: apocalypseThreat,
+      ...apocalypseThreat,
       phase: 'pressure',
       phaseLabel: 'pression',
       secondsLeft: 74,
@@ -478,7 +483,8 @@ function demoApocalypse() {
         return { ...s, x: at.x, z: at.z, inRefuge, sector: inRefuge ? 'Refuge' : 'Centre-ville' };
       })
       .map((s) => ({
-        maxHealth: 20, canAssist: true,
+        skills: { vitality: s.name === 'Alex' ? 1 : 0, strength: s.name === 'Sam' ? 1 : 0 },
+        maxHealth: 20 + rewards(apocalypseThreat.wave).hp + (s.name === 'Alex' ? 4 : 0), canAssist: true,
         camouflageSeconds: s.name === 'Sam' ? Math.max(0, 60 - Math.floor((Date.now() - coverStart) / 1000)) : 0,
         jetpack: { equipped: s.name !== 'Mia', active: false, fuelLitres: s.name === 'Sam' ? 8.5 : 0 },
         ...s, powerOff: gzOutages.has(s.name),
@@ -701,6 +707,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
           'Fais d’abord sortir tous les survivants de Ground Zero.',
         );
       evacuated.clear();
+      apocalypseThreat = wavePreview(1, 0);
     }
     if (data.action.startsWith('world-'))
       throw new Error(
@@ -715,8 +722,12 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     if (data.action === 'pvp') apocalypseRules.pvp = !!data.value;
     if (data.action === 'destruction')
       apocalypseRules.destruction = !!data.value;
-    if (data.action === 'threat')
-      apocalypseThreat = Number(data.value) || apocalypseThreat;
+    if (data.action === 'threat') {
+      if (!Number.isFinite(data.value) || data.value < 1 || data.value > lastWave)
+        throw new Error('Choisis une menace entre 1 et ' + lastWave + '.');
+      apocalypseThreat = wavePreview(threatLevel(data.value));
+      return { result: 'Démonstration · Vague ' + apocalypseThreat.wave + ' sur ' + lastWave };
+    }
     if (data.action === 'selftest')
       return {
         result: [

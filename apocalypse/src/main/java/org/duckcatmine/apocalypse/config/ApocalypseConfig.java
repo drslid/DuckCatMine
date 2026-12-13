@@ -79,6 +79,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
 
     /** Points and skills of a life (spec §17): cost of each rank, effect per rank. */
     public record Progression(List<Integer> skillCosts, double endurancePerRank, double meleePerRank, double breathPerRank,
+                              double vitalityPerRank, double strengthPerRank,
                               int contributionWindowSeconds) {
         public Progression {
             skillCosts = List.copyOf(skillCosts);
@@ -487,6 +488,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.decimal("progress.endurance-per-rank", 0.03, 0, 0.1),
                 read.decimal("progress.melee-per-rank", 0.08, 0, 0.25),
                 read.decimal("progress.breath-per-rank", 1, 0, 3),
+                read.decimal("progress.vitality-per-rank", 4, 0, 10),
+                read.decimal("progress.strength-per-rank", 0.20, 0, 0.5),
                 read.integer("progress.contribution-window-seconds", 30, 5, 300));
         return new Play(spawn, kit, recipes, weapons, pistol, repair, noise, perception, traps, siege, threat, fauna, social, progression,
                 read.bool("intro.enabled", true), read.integer("session.leave-seconds", 10, 0, 120),
@@ -512,7 +515,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                         read.decimal("supply-drops.max-minutes", 15, 1, 240),
                         read.decimal("supply-drops.lifetime-minutes", 10, 1, 120),
                         read.bool("boss.enabled", true),
-                        read.integer("boss.every-waves", 10, 1, 100),
+                        read.integer("boss.every-waves", 10, 1, 200),
                         read.bool("survivors.enabled", true),
                         read.decimal("survivors.every-minutes", 15, 1, 600),
                         read.integer("survivors.per-player", 4, 0, 12),

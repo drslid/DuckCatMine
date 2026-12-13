@@ -90,7 +90,7 @@ const definitions: [
     'decimal',
     0.0,
     100.0,
-    'Montée de la menace par heure de jeu',
+    'Pression par heure entre deux vagues (plafond +0,99)',
     'Infectés',
     3,
   ],
@@ -482,6 +482,11 @@ const demoItems: [string, string, string, number?][] = [
   ['macabre_veil', 'Voile macabre', 'rabbit_hide', 4],
   ['jetpack_turbine', 'Turbine de jetpack', 'nautilus_shell', 4],
   ['jetpack', 'Jetpack', 'elytra', 1],
+  ['speed_boots', 'Bottes de rapidité I', 'leather_boots', 1],
+  ['speed_boots_2', 'Bottes de rapidité II', 'leather_boots', 1],
+  ['speed_boots_3', 'Bottes de rapidité III', 'leather_boots', 1],
+  ['speed_boots_4', 'Bottes de rapidité IV', 'leather_boots', 1],
+  ['speed_boots_5', 'Bottes de rapidité V', 'leather_boots', 1],
 ];
 export const gzItems = demoItems.map(([id, name, icon, maxStack]) => ({
   id, name, icon: 'minecraft:' + icon, maxStack,
@@ -544,15 +549,14 @@ const population = demoArchetypes
   .slice(0, gzSettings.spawning ? gzSettings['global-cap'] : 0)
   .map(({ id }, i) => marker(i, id, 103 + (i % 5) * 13, -80 + Math.floor(i / 5) * 15));
 const residents = population.length;
-let boss: (Position & { arrives: number; health: number }) | undefined;
+let boss: (Position & { arrives: number }) | undefined;
 
-export function demoEncounters(marchSeconds?: number) {
+export function demoEncounters(waves: number, bossHealth: number, marchSeconds?: number) {
   const now = Date.now();
-  const waves = 3;
   const every = gzSettings['boss-every-waves'];
   const incoming = !!boss && now < boss.arrives;
   const nemesis = boss && !incoming ? {
-    waves, nextIn: 0, alive: true, incoming, x: boss.x, z: boss.z, health: boss.health,
+    waves, nextIn: 0, alive: true, incoming, x: boss.x, z: boss.z, health: bossHealth,
     resistance: 'Balles −30 %', resistanceType: 'BULLET', damageMultiplier: 0.7,
   } : { waves, nextIn: incoming ? 0 : every - waves % every, alive: false, incoming };
   const infectedPositions = population.map((p, i) => i >= residents ? p : {
@@ -590,7 +594,7 @@ export function demoSpawn(kind: string, target: Position, current: ReturnType<ty
   const sign = demoRefuge.contains({ x: target.x + dx, z: target.z + dz }) ? -1 : 1;
   const x = target.x + sign * dx, z = target.z + sign * dz;
   if (kind === 'nemesis') {
-    boss = { x, z, arrives: Date.now() + 3000, health: gzSettings['mob-nemesis-health'] };
+    boss = { x, z, arrives: Date.now() + 3000 };
   } else {
     population.push(marker(population.length, kind, x, z));
   }

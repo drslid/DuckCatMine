@@ -17,6 +17,7 @@ import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.items.SpeedBoots;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
@@ -45,7 +46,17 @@ public final class LootService implements Listener {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
             if (stack != null) stacks.add(stack);
         }
+        addBoots(stacks, LootRules.bootsFromSearch(place, plugin.settings().loot().bonusRollChance(),
+                fixedRolls, stacks.size(), table.rollsMax(), freeSlots));
         return stacks;
+    }
+
+    /** One extra roll per lot or eligible kill, also with pre-existing loot tables. */
+    private void addBoots(List<ItemStack> drops, double chance) {
+        if (chance <= 0 || random.nextDouble() >= chance) return;
+        for (ItemStack drop : drops) if (SpeedBoots.byId(plugin.items().idOf(drop)) != null) return;
+        SpeedBoots boots = SpeedBoots.forRank(plugin.threat().rank());
+        drops.add(plugin.items().create(boots.id(), 1));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -76,6 +87,7 @@ public final class LootService implements Listener {
                 && event.getDrops().stream().noneMatch(drop -> plugin.items().is(drop, ItemRegistry.MACABRE_VEIL))) {
             event.getDrops().add(plugin.items().create(ItemRegistry.MACABRE_VEIL, 1));
         }
+        addBoots(event.getDrops(), LootRules.bootsFromKill(archetype.id(), plugin.settings().loot().bonusRollChance()));
         String run = plugin.sessions().runOf(credited);
         if (run != null) plugin.database().submit(c -> {
             Store.addKill(c, run);

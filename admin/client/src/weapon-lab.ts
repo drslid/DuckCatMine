@@ -56,6 +56,7 @@ export function simulate(
   target: ReturnType<typeof simulationTarget>,
   attacks: number,
   hits: number,
+  waveBonusPercent = 0,
 ) {
   if (
     !Number.isFinite(stats.damage) ||
@@ -68,7 +69,7 @@ export function simulate(
     return null;
   const multiplier =
     target.resistanceType === stats.kind ? target.multiplier : 1;
-  const damage = stats.damage * hits * multiplier * attacks;
+  const damage = stats.damage * hits * multiplier * attacks * (1 + waveBonusPercent / 100);
   const remaining =
     target.health > 0 ? Math.max(0, target.health - damage) : undefined;
   return { damage, remaining, multiplier };

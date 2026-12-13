@@ -199,6 +199,8 @@ final class SelfTest {
                 plugin.mobs().forget(first.getUniqueId()); plugin.mobs().forget(second.getUniqueId());
             }
         });
+        check(lines, "bottes de rapidité", plugin.items()::selfTestSpeedBoots);
+        check(lines, "puissance des vagues", () -> plugin.mobs().verifyThreat(street(plugin, world)));
         check(lines, "archétypes", () -> {
             Location at = street(plugin, world);
             List<String> done = new ArrayList<>();
@@ -209,7 +211,9 @@ final class SelfTest {
                     if (!archetype.id().equals(plugin.mobs().archetypeOf(mob))) throw new IllegalStateException(archetype.id() + " : archétype absent");
                     if (Math.abs(mob.getAttribute(Attribute.ARMOR).getValue() - archetype.armor()) > 1e-6)
                         throw new IllegalStateException(archetype.id() + " : l'équipement cosmétique donne de l'armure");
-                    if (Math.abs(mob.getHealth() - archetype.health()) > 1e-6) throw new IllegalStateException(archetype.id() + " : santé");
+                    var health = mob.getAttribute(Attribute.MAX_HEALTH);
+                    if (Math.abs(mob.getHealth() - health.getValue()) > .001
+                            || health.getBaseValue() != plugin.threat().health(archetype.health())) throw new IllegalStateException(archetype.id() + " : santé");
                     double speed = mob.getAttribute(Attribute.MOVEMENT_SPEED).getValue();
                     if (Math.abs(speed - archetype.speed()) > archetype.speedVariation() + 1e-6)
                         throw new IllegalStateException(archetype.id() + " : vitesse " + speed);
@@ -340,7 +344,9 @@ final class SelfTest {
                 plugin.fauna().transform(cow);
                 if (!FaunaService.LIVESTOCK.equals(plugin.mobs().archetypeOf(cow)) || !plugin.mobs().tracks(cow))
                     throw new IllegalStateException("vache non convertie");
-                if (Math.abs(cow.getHealth() - plugin.settings().archetype(FaunaService.LIVESTOCK).health()) > 1e-6)
+                var health = cow.getAttribute(Attribute.MAX_HEALTH);
+                if (Math.abs(cow.getHealth() - health.getValue()) > .001
+                        || health.getBaseValue() != plugin.threat().health(plugin.settings().archetype(FaunaService.LIVESTOCK).health()))
                     throw new IllegalStateException("santé " + cow.getHealth());
                 if (cow.canBreed()) throw new IllegalStateException("reproduction encore possible");
                 if (!org.bukkit.Bukkit.getMobGoals().getAllGoals(cow).isEmpty()) throw new IllegalStateException("comportement vanilla resté actif");
@@ -355,17 +361,17 @@ final class SelfTest {
             try {
                 wolf.setTamed(true);
                 plugin.fauna().transform(wolf);
-                double health = plugin.settings().archetype(FaunaService.WOLF).health();
+                double health = plugin.threat().health(plugin.settings().archetype(FaunaService.WOLF).health());
                 var max = wolf.getAttribute(Attribute.MAX_HEALTH);
                 if (wolf.isTamed() || !FaunaService.WOLF.equals(plugin.mobs().archetypeOf(wolf))
-                        || Math.abs(wolf.getHealth() - health) > 1e-4 || max.getBaseValue() != health)
+                        || Math.abs(wolf.getHealth() - max.getValue()) > .001 || max.getBaseValue() != health)
                     throw new IllegalStateException("loup converti à " + wolf.getHealth() + " PV au lieu de " + health);
                 // Simulate loading an injured wolf saved with the old vanilla maximum.
                 max.setBaseValue(8);
                 wolf.setHealth(4);
                 plugin.mobs().forget(wolf.getUniqueId());
                 plugin.fauna().onLoad(new EntitiesLoadEvent(wolf.getChunk(), List.of(wolf)));
-                if (!plugin.mobs().tracks(wolf) || max.getBaseValue() != health || Math.abs(wolf.getHealth() - health / 2) > 1e-4)
+                if (!plugin.mobs().tracks(wolf) || max.getBaseValue() != health || Math.abs(wolf.getHealth() - max.getValue() / 2) > .001)
                     throw new IllegalStateException("vie du loup blessé incorrecte à la reprise");
                 return "maximum configuré après conversion et blessure conservée après reprise";
             } finally {
@@ -465,10 +471,13 @@ final class SelfTest {
                 var jump = boss.getAttribute(org.bukkit.attribute.Attribute.JUMP_STRENGTH);
                 var scale = boss.getAttribute(org.bukkit.attribute.Attribute.SCALE);
                 double health = boss.getHealth();
-                if (health < 300 || jump == null || jump.getValue() > 0.001 || scale == null || scale.getValue() < 1.4)
+                double baseHealth = plugin.settings().archetype("nemesis").health();
+                if (Math.abs(health - plugin.threat().health(baseHealth)) > .001 || jump == null || jump.getValue() > 0.001 || scale == null || scale.getValue() < 1.4)
                     throw new IllegalStateException("vie " + boss.getHealth() + ", saut " + (jump == null ? "?" : jump.getValue()) + ", échelle " + (scale == null ? "?" : scale.getValue()));
                 String breach = plugin.siege().trial(boss);
                 String resistance = plugin.nemesis().adaptation().selfTest(boss);
+                // Keep the historical baseline fixture independent of the current wave.
+                boss.setHealth(Math.min(health, baseHealth));
                 int rockets = 0;
                 while (!boss.isDead() && rockets < 8) {
                     plugin.throwables().explode(boss.getLocation().add(0, 1, 0), org.duckcatmine.apocalypse.combat.RocketService.RADIUS,
@@ -477,7 +486,7 @@ final class SelfTest {
                     rockets++;
                 }
                 if (!boss.isDead() || rockets < 4 || rockets > 6) throw new IllegalStateException("abattu en " + rockets + " roquettes");
-                return String.format(java.util.Locale.ROOT, "%.0f", health) + " PV, ne saute pas, " + String.format(java.util.Locale.ROOT, "%.1f", 1.95 * scale.getValue()) + " blocs de haut, abattu en " + rockets + " roquettes, " + breach + ", " + resistance;
+                return String.format(java.util.Locale.ROOT, "%.0f", health) + " PV, ne saute pas, " + String.format(java.util.Locale.ROOT, "%.1f", 1.95 * scale.getValue()) + " blocs de haut, essai à la vie de base en " + rockets + " roquettes, " + breach + ", " + resistance;
             } finally {
                 if (boss.isValid()) boss.remove();
                 plugin.mobs().forget(boss.getUniqueId());

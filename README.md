@@ -73,6 +73,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Move unseen.** Crouch without moving for five seconds in the dark or use a Macabre Veil to reduce Walker and Crawler sight to three blocks for one minute. Sprinting, shooting or walking in rain breaks cover. A private heartbeat pulses faster when a hidden Stalker, Némésis or horde closes in within fifteen blocks. [Stealth guide](apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41)
 
+**Survive [200 waves](docs/ground-zero.md#les-200-vagues).** Preview a wave under **Ground Zero → Règles → Menace**. Each wave raises infected health, damage and kill rewards. Every 20 waves all survivors gain extra health and strength against infected. Spend points in `/apoc skills` and look for five tiers of speed boots.
+
 **Check your [jetpack gauge](docs/ground-zero.md#jauge-du-jetpack).** Equip the jetpack to see the total fuel in your cans and remaining thrust time. A 20 L can now lasts 2 minutes and 30 seconds at 20 ticks per second. The gauge works without the resource pack.
 
 **Adjust the [visual effects](resource-pack/README.md).** Pack 1.6.0 adds peripheral distortion during infection and eclipses. Carry a light to soften the eclipse or use `/apoc effets off` for comfort. Use `/apoc effets on` to restore the effects. Optional LabPBR materials add wet skin and metallic reflections with compatible shaders.

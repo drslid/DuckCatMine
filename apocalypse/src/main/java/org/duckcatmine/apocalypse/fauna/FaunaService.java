@@ -244,10 +244,8 @@ public final class FaunaService implements Listener {
         animal.setPersistent(true);
         animal.setRemoveWhenFarAway(false);
         configureAi(animal);
-        base(animal, Attribute.MAX_HEALTH, archetype.health());
-        animal.setHealth(archetype.health());
+        // MobService.adopt applies the current wave's health and strength after the wolf owner reset.
         base(animal, Attribute.MOVEMENT_SPEED, archetype.speed());
-        base(animal, Attribute.ATTACK_DAMAGE, archetype.damage());
         base(animal, Attribute.FOLLOW_RANGE, archetype.followRange());
         base(animal, Attribute.ARMOR, archetype.armor());
         base(animal, Attribute.KNOCKBACK_RESISTANCE, archetype.knockbackResistance());
@@ -308,7 +306,8 @@ public final class FaunaService implements Listener {
         mob.lookAt(target);
         mob.getWorld().playSound(mob.getLocation(), sickSound(mob), 1f, 0.5f);
         DamageSource source = DamageSource.builder(DamageType.MOB_ATTACK).withCausingEntity(mob).withDirectEntity(mob).build();
-        target.damage(archetype.damage(), source);
+        // Livestock lack a native melee attack. Wolves use the scaled ATTACK_DAMAGE attribute above.
+        target.damage(archetype.damage() * plugin.threat().damageMultiplier(), source);
     }
 
     private boolean valid(Mob mob, LivingEntity target, ApocalypseConfig.Archetype archetype) {
@@ -376,18 +375,9 @@ public final class FaunaService implements Listener {
         }
         String archetype = plugin.mobs().archetypeOf(animal);
         if ((WOLF.equals(archetype) || LIVESTOCK.equals(archetype)) && !plugin.mobs().tracks(animal)) {
-            plugin.mobs().adopt(animal, archetype);
             configureAi(animal);
-            // Older infected wolves were saved with the vanilla cap. Preserve wounds on migration.
-            if (animal instanceof Wolf wolf) {
-                var type = plugin.settings().archetype(archetype);
-                var max = wolf.getAttribute(Attribute.MAX_HEALTH);
-                if (type != null && max != null && max.getBaseValue() != type.health()) {
-                    double fraction = Math.min(1, wolf.getHealth() / max.getValue());
-                    max.setBaseValue(type.health());
-                    wolf.setHealth(fraction * max.getValue());
-                }
-            }
+            // Reconcile wounded animals saved at an earlier wave, including legacy wolves with only 8 HP.
+            plugin.mobs().adopt(animal, archetype);
         }
     }
 

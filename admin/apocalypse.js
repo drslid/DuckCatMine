@@ -23,7 +23,7 @@ const SETTINGS = {
   'indoor-chance': ['decimal', 0, 1],
   thirst: ['boolean'], 'thirst-minutes': ['decimal', 5, 600], 'bed-respawn': ['boolean'],
   'supply-drops': ['boolean'], 'drop-min-minutes': ['decimal', 1, 240], 'drop-max-minutes': ['decimal', 1, 240],
-  'drop-lifetime': ['decimal', 1, 120], boss: ['boolean'], 'boss-every-waves': ['integer', 1, 100],
+  'drop-lifetime': ['decimal', 1, 120], boss: ['boolean'], 'boss-every-waves': ['integer', 1, 200],
   survivors: ['boolean'], 'survivor-minutes': ['decimal', 1, 600], horses: ['boolean'],
 };
 const MOB_KINDS=['walker','pursuer','runner','howler','breaker','abomination','spitter','jumper','crawler','stalker','bloated','infected_wolf','infected_livestock','nemesis','smiler'];
@@ -156,7 +156,9 @@ function makeApocalypseCommands(HttpError) {
       return result(`${action} ${value ? 'on' : 'off'}`, String(value));
     }
     if (action === 'threat') {
-      const level = number(value, 1, 50).toFixed(1);
+      // Old servers only support levels up to 50. Never round up into another wave.
+      const max = status.threat?.maxLevel === 200 ? 200 : 50;
+      const level = (Math.floor(number(value, 1, max) * 10) / 10).toFixed(1);
       return result(`threat ${level}`, level);
     }
     if (action === 'horde' || action === 'evacuate') {
@@ -210,7 +212,10 @@ function makeApocalypseCommands(HttpError) {
       if (setting[0] === 'boolean') {
         if (typeof value.value !== 'boolean') fail('Valeur oui/non attendue.');
         text = value.value ? 'true' : 'false';
-      } else text = String(number(value.value, setting[1], setting[2], setting[0] === 'integer'));
+      } else {
+        const max = value.key === 'boss-every-waves' && status.threat?.maxLevel !== 200 ? 100 : setting[2];
+        text = String(number(value.value, setting[1], max, setting[0] === 'integer'));
+      }
       return result(`set ${value.key} ${text}`, `${value.key}=${text}`);
     }
     if (action === 'preset') {

@@ -72,7 +72,7 @@ public final class SurvivalJournal {
         double water = rules.thirst() ? plugin.thirst().level(player) : 1;
         Long infection = plugin.infections().remaining(player.getUniqueId());
         var economy = plugin.settings().economy();
-        String stats = (int) Math.ceil(player.getHealth()) + " PV · Faim " + player.getFoodLevel() + "/20";
+        String stats = (int) Math.ceil(player.getHealth()) + "/" + (int) Math.ceil(org.duckcatmine.apocalypse.session.ProfileCodec.maxHealth(player)) + " PV · Faim " + player.getFoodLevel() + "/20";
         if (rules.thirst()) stats += " · Eau " + Math.round(100 * water) + " %";
         if (economy.enabled()) stats += " · " + plugin.fixtures().trade().balance(player.getInventory()) + " $";
         var body = new ArrayList<DialogBody>();
@@ -84,6 +84,9 @@ public final class SurvivalJournal {
             body.add(line("Infection · " + percent + " % · " + InfectionRules.stageLabel(percent)
                     + " · À 100 %, élimine ton Revenant avec ton équipe pour récupérer ton sac.", NamedTextColor.RED));
         }
+        body.add(line(plugin.threat().waveSummary(), NamedTextColor.GOLD));
+        body.add(line(plugin.progress().waveBonus(), NamedTextColor.GREEN));
+        body.add(line("Compétences · Dépense tes points en Vitalité et en Force. Des bottes de rapidité se cachent dans les commerces.", NamedTextColor.GRAY));
         if (plugin.threat().busy()) {
             body.add(line(plugin.threat().summary(), NamedTextColor.GOLD));
             body.add(line(plugin.threat().forecast().hint(), NamedTextColor.WHITE));

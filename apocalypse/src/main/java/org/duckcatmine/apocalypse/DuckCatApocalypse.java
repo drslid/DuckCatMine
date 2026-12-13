@@ -232,7 +232,6 @@ public final class DuckCatApocalypse extends JavaPlugin {
             bags.load();
             siege.load();
             threat.load();
-            nemesis.load();
             survivors.load();
             sites.load();
             teams.load();
@@ -436,6 +435,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             configProblem = null;
             var previous=settings;settings = parsed;
             if(mobs!=null)mobs.applySettings(previous);
+            if (progress != null && !previous.play().progression().equals(parsed.play().progression())) progress.refreshTier();
             items.reload(parsed);
             reloadConfig();
             return List.of();

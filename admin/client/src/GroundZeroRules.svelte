@@ -3,6 +3,7 @@
   import Icon from './Icon.svelte';
   import { asset, fold } from './api';
   import GroundZeroField from './GroundZeroField.svelte';
+  import { activeWave, increase, milestones, rewards, threatLevel, threatLimit, wavePreview } from './threat';
   import {
     differences,
     type Preset,
@@ -61,15 +62,22 @@
   const pendingPreset = $derived(
     selected && pending.some((key) => Object.hasOwn(selected[1].values, key)),
   );
-  const liveThreat = $derived(
-    Number(Number(status.threat?.level || 1).toFixed(1)),
-  );
+  const liveThreat = $derived(threatLevel(status.threat?.level));
+  const maxThreat = $derived(threatLimit(status.threat));
+  const currentWave = $derived(activeWave(status.threat));
+  let threatInput: HTMLInputElement;
+  export function showThreat() {
+    threatInput?.scrollIntoView({ block: 'center' });
+    threatInput?.focus({ preventScroll: true });
+  }
   let level = $state<number | undefined | null>(null);
   const threat = $derived(level === null ? liveThreat : level);
-  const hasLevel = $derived(level !== null && threat !== liveThreat);
+  const hasLevel = $derived(level !== null && (threat !== liveThreat || currentWave?.wave === 0));
   const validLevel = $derived(
-    threat >= 1 && threat <= 50 && Number.isInteger(threat * 10),
+    threat >= 1 && threat <= maxThreat && Number.isInteger(threat * 10),
   );
+  const preview = $derived(currentWave && hasLevel && validLevel ? wavePreview(threat) : null);
+  const view = $derived(preview ?? currentWave);
   async function setThreat() {
     if (!disabled && hasLevel && validLevel && (await act('threat', threat)))
       level = null;
@@ -90,7 +98,7 @@
     for (const key of pending)
       if (draft[key] === status.settings?.[key]) delete draft[key];
     if (!pending.length) draftsOnly = false;
-    if (level === liveThreat) level = null;
+    if (level === liveThreat && currentWave?.wave !== 0) level = null;
   });
 </script>
 
@@ -193,13 +201,15 @@
     <div class="card-heading">
       <h2>Menace</h2>
       <span class="threat-value"
-        >{liveThreat.toLocaleString('fr', { minimumFractionDigits: 1 })}
-        <small>/ 50</small></span
+        >{#if preview}<small>En jeu&nbsp;</small>{/if}{liveThreat.toLocaleString('fr', { minimumFractionDigits: 1 })}
+        <small>/ {maxThreat}</small></span
       >
     </div>
-    <p class="muted">
-      Augmente le niveau pour intensifier la pression des infectés.
-    </p>
+    {#if view}
+      <p class="muted">Chaque vague renforce les infectés. Toutes les 20 vagues, les survivants gagnent 2 PV et infligent 10 % de dégâts supplémentaires aux infectés.</p>
+    {:else}
+      <p class="muted">Augmente le niveau pour intensifier la pression des infectés.</p>
+    {/if}
     <form
       onsubmit={(e) => {
         e.preventDefault();
@@ -210,7 +220,7 @@
         <input
           type="range"
           min="1"
-          max="50"
+          max={maxThreat}
           step="0.1"
           aria-label="Ajuster la menace"
           {disabled}
@@ -220,9 +230,10 @@
         <input
           type="number"
           min="1"
-          max="50"
+          max={maxThreat}
           step="0.1"
           aria-label="Niveau de menace"
+          bind:this={threatInput}
           required
           value={threat}
           inputmode="decimal"
@@ -234,10 +245,53 @@
                 : e.currentTarget.valueAsNumber)}
         />
       </div>
+      {#if view}
+        {@const bonuses = rewards(view.wave)}
+        <div class="milestones" role="group" aria-label="Paliers des bottes de rapidité">
+          {#each milestones as point}
+            <button type="button" aria-label={'Voir la vague ' + point} {disabled}
+              aria-pressed={view.wave === point} onclick={() => level = point}>{point}</button>
+          {/each}
+        </div>
+        <section class="balance" class:preview={!!preview} aria-label="Équilibre de la vague">
+          <strong>
+            <Icon name="skull" size={16} />
+            {view.wave ? 'Vague ' + view.wave : 'Avant la première vague'}
+            <small>{preview ? 'Aperçu' : status.stale ? 'Dernier relevé' : 'En jeu'}</small>
+          </strong>
+          <dl>
+            <div>
+              <dt>Infectés</dt>
+              <dd>PV {increase(view.healthMultiplier)} · Dégâts {increase(view.damageMultiplier)}</dd>
+            </div>
+            <div>
+              <dt>Survivants</dt>
+              <dd>+{bonuses.hp} PV · Dégâts +{bonuses.damagePercent} %</dd>
+            </div>
+            {#if Number.isFinite(view.rewardMultiplier)}
+              <div>
+                <dt>Points par infecté éliminé</dt>
+                <dd>{increase(view.rewardMultiplier)}</dd>
+              </div>
+            {/if}
+            <div>
+              <dt>Bottes de rapidité {bonuses.bootRank}</dt>
+              <dd>Vitesse +{bonuses.speedPercent} %</dd>
+            </div>
+          </dl>
+        </section>
+        <small class="muted">
+          {#if preview}
+            La vague et le décompte de Némésis changeront dès la validation.
+          {:else}
+            Les bottes se trouvent dans le butin. Les bonus indiqués excluent les compétences personnelles.
+          {/if}
+        </small>
+      {/if}
       <div class="level-actions">
         {#if hasLevel}
           <span class="warning"
-            >{validLevel ? 'Non enregistré' : 'De 1 à 50 par pas de 0,1'}</span
+            >{validLevel ? 'Non enregistré' : 'De 1 à ' + maxThreat + ' par pas de 0,1'}</span
           >
           <button
             type="button"
@@ -496,6 +550,57 @@
     grid-template-columns: minmax(0, 1fr) 90px;
     gap: 16px;
     align-items: center;
+  }
+  .milestones {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .milestones button {
+    font-variant-numeric: tabular-nums;
+    padding: 8px 0;
+    border: 1px solid var(--border);
+    color: var(--soft);
+    background: var(--input);
+  }
+  .milestones button[aria-pressed='true'],
+  .milestones button:hover {
+    color: var(--amber, #ffbe70);
+    border-color: currentColor;
+  }
+  .balance {
+    padding: 10px 12px;
+    background: var(--input);
+    border-left: 3px solid var(--accent);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .balance strong,
+  .balance dl > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3px 8px;
+  }
+  .balance small {
+    color: var(--accent);
+    margin-left: auto;
+  }
+  .balance.preview,
+  .balance.preview small {
+    border-color: var(--amber, #ffbe70);
+    color: var(--amber, #ffbe70);
+  }
+  .balance dl {
+    margin: 8px 0 0;
+    color: var(--muted);
+  }
+  .balance dl > div + div {
+    margin-top: 6px;
+  }
+  .balance dd {
+    margin: 0 0 0 auto;
+    color: var(--text);
   }
   .level-actions {
     display: flex;

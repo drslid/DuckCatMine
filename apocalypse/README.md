@@ -8,6 +8,15 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## 200 vagues · alpha.47
+
+Consulte le [guide des vagues et des bottes](../docs/ground-zero.md#les-200-vagues). `/apoc status` et le carnet indiquent la vague et les bonus collectifs. Les compétences `/apoc skills up vitalite` et `/apoc skills up force` s’ajoutent aux trois compétences existantes. Configure leur gain avec `progress.vitality-per-rank` et `progress.strength-per-rank`. Les valeurs par défaut s’appliquent aux anciens fichiers de configuration.
+
+- La vague 1 reprend les statistiques des archétypes. À chaque vague suivante, les infectés gagnent 1,5 % de leurs PV initiaux et 0,6 % de leurs dégâts initiaux. Les points de base augmentent de 0,5 % par vague avant répartition et arrondi. Le gain de PV est réparti sur les 199 intervalles jusqu’à 1 024 PV maximum, y compris pour Némésis.
+- Les renforts de fin de campagne gardent les statistiques de la vague 200. La cadence de Némésis continue selon `boss.every-waves` (1 à 200, 10 par défaut). Le test manuel `admin horde`, les migrations et les vagues d’extraction n’avancent pas la campagne.
+- SQLite conserve ensemble la menace et le compteur des hordes. À la première lecture d’un ancien monde, le niveau de menace sauvegardé détermine la vague si les compteurs divergent. Le réglage `threat.per-hour` augmente la pression entre les vagues, jusqu’à 0,99 au-dessus du rang. Seule une vague acceptée fait passer au rang suivant. Une nouvelle partie remet la ville en préparation.
+- Le tirage de bottes reprend `loot.bonus-roll-chance`. Il vaut la moitié dans les commerces et entrepôts, la valeur entière pour les commissariats, sites militaires, Sprinteurs et Bondisseurs, et cinq fois cette valeur pour Némésis, avec un plafond de 100 %.
+
 ## Éclairage et effets visuels · alpha.46
 
 Avec le [pack 1.6.0](../resource-pack/README.md), les bords de l’écran rougissent et ondulent à mesure que l’infection progresse. Une éclipse ajoute une teinte froide que tu peux atténuer avec une source lumineuse en main. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
@@ -331,7 +340,7 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 | Réveil et minuteur | Leurres à lancer. Accroupi + clic droit pour régler le délai (réveil : 30 s à 5 min, très fort ; minuteur : 10 s à 1 min, tic-tac puis sonnerie). Ils se ramassent ensuite. Trouvés dans les maisons et magasins. |
 | Ravitaillement | Toutes les 5 à 15 minutes de jeu, message radio militaire et caisse parachutée à 60–150 blocs d’un survivant : **carré blanc** sur la carte du site, barre blanche et chrono dans le jeu. **10 minutes** pour l’ouvrir, sinon elle disparaît. |
 | Némésis | Il apparaît entre 80 et 120 blocs, suit les bruits et peut briser les portes en bois et les barricades légères. Sa résistance dépend de la dernière rencontre. Il reste capable de tuer en un coup. |
-| Le Souriant | Nouvel infecté lent à la tête énorme et au sourire diabolique : la nuit, on ne voit presque que son sourire lumineux (sans pack : une tête de citrouille flottante). **Tue en deux coups**, l’armure ne protège pas. |
+| Le Souriant | Nouvel infecté lent à la tête énorme et au sourire diabolique : la nuit, on ne voit presque que son sourire lumineux (sans pack : une tête de citrouille flottante). Sa frappe progresse avec la vague et ignore l’armure. |
 | Hurleurs | Trois cris : appel de renforts, alerte qui porte deux fois plus loin et avance le prochain pic, cri strident qui assombrit la vue et ralentit les survivants proches. |
 | Survivants | Un appel au talkie toutes les ~15 min : un survivant attend à 40–90 blocs (4 au plus par joueur). Clic droit pour le recruter, puis clic droit pour ses missions. **Ingénieur** : fabrique une arme, des balles ou des roquettes avec ce que tu déposes dans son sac (45 s). **Scientifique** : antidote ou bandages. **Garde** : se poste où tu es et tire sur les infectés avec l’arme de la 1re case de son sac (balles prises dans son sac). **Explorateur** : part 5 minutes et ramène du matériel (risque de morsure ou de disparition). « Me suivre / Rester ici », « Renvoyer ». Un survivant **mordu** (40 % le sont déjà à l’appel) refuse toute mission : soigne-le avec un antidote dans les 5 minutes, sinon il devient un infecté vêtu de son métier. Il peut aussi mourir. |
 | Infectés de métier | Des errants et poursuivants portent la tenue d’ingénieur, de scientifique, de garde ou d’explorateur. |
@@ -465,7 +474,7 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 | Bases : dans le rayon d'une balise, les autres survivants ne peuvent ni casser, ni poser, ni ouvrir les conteneurs posés ou les stations (les coffres de fouille de la ville restent ouverts à tous) ; les infectés n'assiègent pas une base dont toute l'équipe est absente | Implémenté | **Non testé en jeu** |
 | Sacs : récupérables par les coéquipiers si le chef l'autorise (`/apocalypse team bags on|off`, autorisé par défaut), jamais par les autres | Implémenté | **Non testé en jeu** |
 | Antidote injecté à un autre survivant mordu : accroupi, clic droit sur lui antidote en main, 2 s sans s'éloigner ; une dose consommée seulement si la guérison est validée ; ne ranime jamais une vie terminée | Implémenté | **Non testé en jeu** |
-| Points d'une vie partagés selon les dégâts réellement infligés dans les 30 s (pas de dégâts sur un infecté déjà mort, ni de coups annulés) ; 3 compétences à 3 rangs : endurance (+3 % de vitesse par rang), mêlée (+8 % de dégâts), souffle (respiration sous l'eau) ; appliquées seulement dans Ground Zero, retirées à la sortie, perdues à la mort ; `/apocalypse stats` (vie et carrière) et `/apocalypse skills` | Implémenté | Tests (rangs bornés, coûts, points refusés à une vie morte) ; **non testé en jeu** |
+| Points partagés en fonction des dégâts réels. Vitalité, force, endurance, mêlée et souffle ont trois rangs par défaut. Les compétences de la vie restent réservées à Ground Zero. | Implémenté | Tests de progression et vérification sur Paper avec joueur simulé |
 | Introduction d'environ 50 s à la première entrée (NEXUS-13, alarme, rupture, radio du refuge, réveil, « Survis jusqu'à la prochaine aube. ») dans le refuge protégé, puis largage ; ignorable (`/apocalypse intro skip`), rejouable depuis le refuge sans morsure, reprise si on se déconnecte pendant ; les survivants qui avaient déjà joué ne la voient pas d'office | Implémenté | Test de migration ; **non testé en jeu** |
 
 ## Ce que contient J4
@@ -540,7 +549,7 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 - Plus le monde est joué, plus la menace monte : plus d'infectés autour de toi et plus de spéciaux. Des gémissements lointains annoncent une horde ; un coup de feu la fait venir plus tôt. La nuit, ils sont plus nombreux.
 - Méfie-toi des animaux qui traînent, toussent et ralentissent : ils ont été mordus et deviendront hostiles. Leur morsure t'infecte comme celle d'un infecté.
 - À plusieurs : `/apocalypse team create <nom>`, puis `invite`. Pas de dégâts entre coéquipiers ; un coéquipier peut reprendre ton sac si le chef l'autorise, et n'importe quel survivant peut t'injecter un antidote (accroupi, clic droit). Le PvP est désactivé sauf annonce contraire.
-- Chaque infecté éliminé rapporte des points à ceux qui l'ont blessé. Dépense-les en compétences (`/apocalypse skills`) : endurance, mêlée, souffle. Tout est perdu à la mort.
+- Chaque infecté éliminé rapporte des points à ceux qui l'ont blessé. Dépense-les en compétences (`/apocalypse skills`) : vitalité, force, endurance, mêlée et souffle. Les rangs personnels sont perdus à la mort.
 - Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure laisse 60 secondes pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
 - Repère les infectés spéciaux : le sprinteur hurle avant de foncer puis s'essouffle ; le hurleur se fige pour crier (frappe-le pour l'interrompre) ; le briseur est lent mais encaisse ; l'abomination prépare une frappe au sol, écarte-toi.
 - À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu es largué ailleurs avec le même nom : il faut retraverser la carte pour récupérer ton sac. Tes constructions et tes coffres restent.
@@ -581,7 +590,7 @@ Les constructions et coffres de l'ancien monde disparaissent avec lui. Chaque su
 | `/apocalypse team create <nom>`, `invite <joueur>`, `accept`, `decline`, `leave`, `kick <joueur>`, `bags on|off`, `disband`, `info` | `duckcat.apocalypse.play` |
 | `/apocalypse admin status`, `enable`, `disable`, `reload`, `selftest` | `duckcat.apocalypse.admin` (OP) |
 | `/apocalypse admin map [rayon] [y]` : carte `map.png` dans le dossier du plugin (génère les tronçons manquants) | `duckcat.apocalypse.admin` |
-| `/apocalypse admin threat [1-50]` (menace), `destruction on|off` (casse de blocs par les infectés), `horde <joueur>`, `pvp on|off` (tracés) | `duckcat.apocalypse.admin` |
+| `/apocalypse admin threat [1-200]` (menace), `destruction on|off` (casse de blocs par les infectés), `horde <joueur>`, `pvp on|off` (tracés) | `duckcat.apocalypse.admin` |
 | `/apocalypse admin world create`, `world bind <monde> confirm` | `duckcat.apocalypse.admin` |
 | `/apocalypse admin give <joueur> <objet> [n]` (tracé ; objets : `antidote`, `bandage`, `scrap`, `cloth`, `tape`, `spring`, `gun_parts`, `casings`, `propellant`, `alcohol`, `syringe`, `serum`, `inhibitor`, `note`) | `duckcat.apocalypse.admin` |
 | Traverser la frontière avec son profil habituel, pour observer (tracé) | `duckcat.apocalypse.bypass` (OP) |

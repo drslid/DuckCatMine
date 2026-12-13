@@ -74,16 +74,30 @@ test('cold front validates the live phase and allows ending a paused front', () 
   }
 });
 
+test('wave controls require the new server limit and never round into another wave', () => {
+  const set = (value, maxLevel) => build('threat', value, {}, { ...status(), threat: { maxLevel } });
+  for (const max of [undefined, 50, 201, '200']) {
+    assert.equal(set(50, max).command, 'apocalypse admin threat 50.0');
+    refused(() => set(50.1, max));
+  }
+  for (const [value, expected] of [[1, '1.0'], [44.99, '44.9'], [199.99, '199.9'], [200, '200.0']])
+    assert.equal(set(value, 200).command, 'apocalypse admin threat ' + expected);
+  for (const invalid of [0.99, 200.01, '200', NaN]) refused(() => set(invalid, 200));
+  refused(() => build('set', { key: 'boss-every-waves', value: 101 }));
+  refused(() => build('threat', 200, {}, { ...status(), stale: true, threat: { maxLevel: 200 } }), 409);
+});
+
 test('every live setting enforces its kind and both bounds', () => {
+  const current = { ...status(), threat: { maxLevel: 200 } };
   for (const [key, [kind, min, max]] of Object.entries(SETTINGS)) {
     if (kind === 'boolean') {
       assert.equal(build('set', { key, value: false }).command, `apocalypse admin set ${key} false`);
       refused(() => build('set', { key, value: 'false' }));
     } else {
       assert.equal(build('set', { key, value: min }).command, `apocalypse admin set ${key} ${min}`);
-      assert.equal(build('set', { key, value: max }).command, `apocalypse admin set ${key} ${max}`);
+      assert.equal(build('set', { key, value: max }, {}, current).command, `apocalypse admin set ${key} ${max}`);
       refused(() => build('set', { key, value: min - 1 }));
-      refused(() => build('set', { key, value: max + 1 }));
+      refused(() => build('set', { key, value: max + 1 }, {}, current));
       refused(() => build('set', { key, value: String(min) }));
       if (kind === 'integer') refused(() => build('set', { key, value: min + .5 }));
     }

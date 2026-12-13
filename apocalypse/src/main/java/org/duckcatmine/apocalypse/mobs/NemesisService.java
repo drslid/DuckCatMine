@@ -33,7 +33,6 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
-import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
@@ -57,7 +56,6 @@ public final class NemesisService implements Listener, AutoCloseable {
             BossBar.Color.RED, BossBar.Overlay.NOTCHED_10);
     private final Set<UUID> viewers = new HashSet<>();
     private UUID boss;
-    private int waves;
     private long nextRoar, lastMovedAt, aloneSince, nextPath, nextUpdate;
     private Location lastPosition;
 
@@ -71,24 +69,15 @@ public final class NemesisService implements Listener, AutoCloseable {
     public boolean presentOrIncoming() { return pending != null || boss != null; }
     boolean incoming() { return pending != null; }
 
-    public void load() {
-        try {
-            String stored = plugin.database().call(c -> Store.meta(c, "waves"));
-            waves = stored == null ? 0 : Integer.parseInt(stored);
-        } catch (Exception e) {
-            waves = 0;
-        }
-    }
-
     public int waves() {
-        return waves;
+        return plugin.threat().wave();
     }
 
     /** Waves left before the next Nemesis (0 while one is hunting). */
     public int nextIn() {
         if (presentOrIncoming()) return 0;
         int every = plugin.settings().play().survival().bossEveryWaves();
-        return every - Math.floorMod(waves, every);
+        return plugin.threat().untilBoss(every);
     }
 
     public Mob boss() {
@@ -96,17 +85,11 @@ public final class NemesisService implements Listener, AutoCloseable {
     }
 
     /** A horde peak or a night horde: every N waves, the Nemesis comes. */
-    public void wave(List<Player> active) {
-        waves++;
-        int snapshot = waves;
-        plugin.database().submit(c -> {
-            Store.putMeta(c, "waves", Integer.toString(snapshot));
-            return null;
-        });
+    public boolean wave(List<Player> active) {
         var rules = plugin.settings().play().survival();
-        if (!rules.boss() || waves % rules.bossEveryWaves() != 0 || active.isEmpty()) return;
+        if (!rules.boss() || nextIn() != 1 || active.isEmpty()) return false;
         List<Player> survivors = active.stream().filter(this::eligible).toList();
-        if (!survivors.isEmpty()) summon(survivors.get(random.nextInt(survivors.size())));
+        return !survivors.isEmpty() && summon(survivors.get(random.nextInt(survivors.size())));
     }
 
     private boolean eligible(Player player) {
@@ -264,7 +247,7 @@ public final class NemesisService implements Listener, AutoCloseable {
     private void announce(Location at) {
         String hint = adaptation.label().isEmpty() ? "" : " · " + adaptation.label();
         bar.name(Component.text("NÉMÉSIS" + hint, NamedTextColor.DARK_RED, TextDecoration.BOLD));
-        plugin.events().add("boss", "Le Némésis est arrivé (vague " + waves + ")" + hint);
+        plugin.events().add("boss", "Le Némésis est arrivé (vague " + waves() + ")" + hint);
         for (Player player : at.getWorld().getPlayers()) {
             if (!plugin.sessions().isSurvivor(player)) continue;
             player.showTitle(Title.title(Component.text("NÉMÉSIS", NamedTextColor.DARK_RED, TextDecoration.BOLD),
@@ -474,21 +457,26 @@ public final class NemesisService implements Listener, AutoCloseable {
         nextPath = nextUpdate = aloneSince = 0;
     }
 
-    /** One blow from the Nemesis kills; the Souriant needs two. Armour does not save you. */
+    /** Both ignore armour. Only Nemesis always kills. Extra hearts can absorb a Smiler's scaled strike. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     @SuppressWarnings("deprecation")
     public void onStrike(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player player) || !plugin.sessions().isSurvivor(player)) return;
         String kind = plugin.mobs().archetypeOf(event.getDamager());
         if (!NEMESIS.equals(kind) && !SMILER.equals(kind)) return;
-        var max = player.getAttribute(Attribute.MAX_HEALTH);
-        double full = max == null ? 20 : max.getValue();
-        double blow = NEMESIS.equals(kind) ? full * 10 : full / 2 + 0.5;
+        if (!(event.getDamager() instanceof Mob mob)) return;
+        var attack = mob.getAttribute(Attribute.ATTACK_DAMAGE);
+        if (attack == null) return;
+        double blow = piercingBlow(NEMESIS.equals(kind), attack.getBaseValue(), player.getHealth());
         event.setDamage(EntityDamageEvent.DamageModifier.BASE, blow);
         for (var modifier : List.of(EntityDamageEvent.DamageModifier.ARMOR, EntityDamageEvent.DamageModifier.MAGIC, EntityDamageEvent.DamageModifier.RESISTANCE,
                 EntityDamageEvent.DamageModifier.BLOCKING, EntityDamageEvent.DamageModifier.ABSORPTION))
             if (event.isApplicable(modifier)) event.setDamage(modifier, 0);
         if (NEMESIS.equals(kind)) player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.5f, 0.5f);
+    }
+
+    static double piercingBlow(boolean nemesis, double scaledDamage, double health) {
+        return nemesis ? Math.max(scaledDamage, health) : scaledDamage;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

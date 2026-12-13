@@ -69,6 +69,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Événements atmosphériques
 
+- `threat/WaveProgress` conserve ensemble `threat_level` et `waves`. Garder la vague 0 de préparation, le plafond de 200 et le décompte de Némésis après ce plafond. Vérifier les blessures des infectés, la reprise des anciens mondes, le monde classique et les PV au-delà de 20 après restauration. Aligner le panneau, la démo et les tests de `admin/client/src/threat.ts` avec les multiplicateurs de `StatusWriter` et les paliers de `items/SpeedBoots`.
+
 - `threat/ThreatDirector` pilote `Atmosphere` sur l’horloge du scénario. Préserver le préavis, l’exclusion avec `ColdService` et la vérification de génération. Libérer les effets personnels, les barres et les tickets à la fermeture du scénario.
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
 - `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.

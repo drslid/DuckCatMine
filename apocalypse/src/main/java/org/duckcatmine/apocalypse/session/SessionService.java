@@ -239,7 +239,10 @@ public final class SessionService {
             plugin.protection().start(player);
         }
         plugin.events().add("join", player.getName() + (survivor == null ? " commence une nouvelle vie" : " revient dans Ground Zero"));
-        plugin.progress().apply(player);
+        if (survivor == null) plugin.progress().startLife(player);
+        else plugin.progress().applyProfile(player, survivor.health());
+        Text.info(player, plugin.threat().waveSummary());
+        Text.info(player, plugin.progress().waveBonus());
         plugin.infections().show(player);
         plugin.bags().remind(player);
     }
@@ -422,6 +425,7 @@ public final class SessionService {
                 return false;
             }
         }
+        plugin.progress().clear(player);
         if (classic != null) {
             ProfileCodec.apply(player, classic);
         } else {
@@ -447,7 +451,6 @@ public final class SessionService {
         });
         plugin.infections().hide(player);
         plugin.protection().clear(id);
-        plugin.progress().clear(player);
         plugin.events().add("leave", player.getName() + " a quitté Ground Zero");
         Text.good(player, farewell != null ? farewell
                 : forced ? "Ground Zero est fermé : tu as retrouvé ta survie habituelle. Ta vie Apocalypse est sauvegardée."
@@ -484,13 +487,14 @@ public final class SessionService {
                 }
                 count++;
             }
+            org.duckcatmine.apocalypse.threat.ThreatDirector.resetSaved(c);
             Store.audit(c, now, actor, "lives_reset", count + " vie(s) terminée(s)");
             return count;
         });
         if (ended < 0) return "Extraction à vérifier. Le survivant concerné doit se reconnecter avant la réinitialisation.";
+        plugin.threat().resetAfterCommit();
         plugin.bags().expireAll();
         plugin.infections().clearAll();
-        plugin.threat().setLevel(1);
         plugin.events().add("admin", "Nouvelle partie : " + ended + " vie(s) terminée(s) par " + actor);
         plugin.getLogger().info("Nouvelle partie (" + actor + ") : " + ended + " vie(s) terminée(s).");
         return null;

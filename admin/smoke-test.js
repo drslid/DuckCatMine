@@ -402,7 +402,8 @@ test('activation, login, session, CSRF and logout', async t => {
     fs.writeFileSync(path.join(apocalypseDir, 'status.json'), JSON.stringify({ version: 3, generatedAt: Date.now(), running: true,
       extractions:[flight],
       capabilities:['departure','teleport','map-teleport','city-renovation'], departure:{members:['Noah'],phase:'waiting'},
-      enabled: true, world: 'ground_zero', threat: { level: 2.5, phase: 'pressure', phaseLabel: 'pression', secondsLeft: 40, hordes: 1 },
+      enabled: true, world: 'ground_zero', threat: { level: 2.5, phase: 'pressure', phaseLabel: 'pression', secondsLeft: 40, hordes: 1,
+        maxLevel: 200, wave: 2, healthMultiplier: 1.015, damageMultiplier: 1.006 },
       rules: { pvp: false, destruction: true, globalCap: 60 }, infected: { walker: 3 }, infectedTotal: 3,
       infectedPositions:[{id:'00000000-0000-4000-8000-000000000001',type:'walker',x:15,y:65,z:-5}],
       survivors: [{ name: 'Mia', x: 10, z: -4, points: 30, infectionSeconds: null }, {name:'Sam',x:13,z:-4}], teams: [], items: [{id:'antidote',name:'Antidote'}] }));
@@ -410,6 +411,8 @@ test('activation, login, session, CSRF and logout', async t => {
     const apocalypse = await (await fetch(`${origin}/api/apocalypse`, { headers: { Cookie: cookie } })).json();
     assert.equal(apocalypse.installed, true);
     assert.equal(apocalypse.stale, false);
+    assert.equal(apocalypse.threat.wave, 2);
+    assert.equal(apocalypse.threat.maxLevel, 200);
     assert.deepEqual(apocalypse.extractions, [flight]);
     assert.equal(apocalypse.infectedPositions[0].type,'walker');
     assert.equal(apocalypse.survivors[0].name, 'Mia');
@@ -465,7 +468,9 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal((await post('/api/apocalypse/action', { action: 'threat', value: 3 }, { Cookie: cookie })).status, 403);
     assert.equal((await post('/api/apocalypse/action', { action: 'threat', value: 3.14 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 200);
     assert(rconCommands.includes('apocalypse admin threat 3.1'));
-    assert.equal((await post('/api/apocalypse/action', { action: 'threat', value: 99 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
+    assert.equal((await post('/api/apocalypse/action', { action: 'threat', value: 200 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 200);
+    assert(rconCommands.includes('apocalypse admin threat 200.0'));
+    assert.equal((await post('/api/apocalypse/action', { action: 'threat', value: 200.1 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     assert.equal((await post('/api/apocalypse/action', { action: 'pvp', value: 'on' }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 400);
     assert.equal((await post('/api/apocalypse/action', { action: 'pvp', value: true }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 200);
     assert(rconCommands.includes('apocalypse admin pvp on'));

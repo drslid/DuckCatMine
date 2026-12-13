@@ -259,6 +259,11 @@ public final class ItemRegistry {
                 List.of("Veste légère de randonneur.", "Porté : +12 % de vitesse de marche et de sprint.")));
         definitions.put(OUTFIT_RESCUER, new Definition("Tenue de sauveteur", NamedTextColor.RED, Material.LEATHER_CHESTPLATE, null, 1,
                 List.of("Combinaison de sauvetage.", "Porté : nage 60 % plus vite, 4 s de souffle en plus.")));
+        for (SpeedBoots boots : SpeedBoots.values()) {
+            definitions.put(boots.id(), new Definition("Bottes de rapidité " + boots.name(), boots.color, Material.LEATHER_BOOTS, null, 1,
+                    List.of("Aux pieds · +" + boots.percent + " % de vitesse de marche et de sprint.",
+                            "Le bonus s’ajoute à l’endurance.", "Les nouvelles paires suivent le niveau de menace.")));
+        }
         definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, "minecraft:emerald", 64,
                 List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
@@ -357,6 +362,8 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
         if (OUTFITS.contains(id)) outfit(stack, id);
+        SpeedBoots boots = SpeedBoots.byId(id);
+        if (boots != null) speedBoots(stack, boots);
         if (WATER.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
                     .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
@@ -367,6 +374,33 @@ public final class ItemRegistry {
         stack.setAmount(Math.max(1, Math.min(amount, definition.maxStack())));
         if (JERRYCAN.equals(id)) setFuel(stack, 0);
         return stack;
+    }
+
+    /** Like outfits, use one native slot-bound modifier. No ticking or persistent player effect. */
+    private static void speedBoots(ItemStack stack, SpeedBoots boots) {
+        stack.setData(DataComponentTypes.DYED_COLOR,
+                io.papermc.paper.datacomponent.item.DyedItemColor.dyedItemColor(org.bukkit.Color.fromRGB(boots.dye)));
+        stack.setData(DataComponentTypes.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.itemAttributes()
+                .addModifier(Attribute.MOVEMENT_SPEED, new AttributeModifier(org.bukkit.NamespacedKey.fromString("apocalypse:speed_boots"),
+                        boots.percent / 100.0, AttributeModifier.Operation.MULTIPLY_SCALAR_1), EquipmentSlotGroup.FEET)
+                .build());
+    }
+
+    /** Exercise the same native serialization used for bags and profile swaps on an isolated Paper server. */
+    public String selfTestSpeedBoots() {
+        for (SpeedBoots tier : SpeedBoots.values()) {
+            ItemStack stack = ItemStack.deserializeBytes(create(tier.id(), 2).serializeAsBytes());
+            var data = stack.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+            if (!is(stack, tier.id()) || stack.getAmount() != 1 || stack.getType() != Material.LEATHER_BOOTS
+                    || !stack.hasData(DataComponentTypes.DYED_COLOR) || data == null || data.modifiers().size() != 1)
+                throw new IllegalStateException("Bottes de rapidité " + tier + " invalides après sauvegarde");
+            var entry = data.modifiers().getFirst();
+            if (entry.getGroup() != EquipmentSlotGroup.FEET || entry.attribute() != Attribute.MOVEMENT_SPEED
+                    || entry.modifier().getOperation() != AttributeModifier.Operation.MULTIPLY_SCALAR_1
+                    || Math.abs(entry.modifier().getAmount() - tier.percent / 100.0) > 1e-6)
+                throw new IllegalStateException("Bonus de vitesse incorrect pour les bottes " + tier);
+        }
+        return "Cinq paires de rapidité, de +6 % à +22 %, bonus limité aux pieds après sauvegarde";
     }
 
     /** Colour and one numbered bonus, active only in the chest slot: nothing stacks, nothing survives taking the outfit off. */

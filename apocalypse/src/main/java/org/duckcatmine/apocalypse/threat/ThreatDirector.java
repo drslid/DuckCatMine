@@ -27,7 +27,6 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
-import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.threat.Atmosphere.Event;
 
 /**
@@ -57,13 +56,13 @@ public final class ThreatDirector {
     }
 
     private static final double START_LEVEL = 1.0;
-    private static final double MAX_LEVEL = 50.0;
+    public static final int MAX_LEVEL = WaveProgress.LIMIT;
     private static final long PERSIST_MS = 30_000;
     private static final long NOISE_PEAK_DELAY_MS = 15_000;
 
     private final DuckCatApocalypse plugin;
     private final Random random = new Random();
-    private double level = START_LEVEL;
+    private WaveProgress progress = WaveProgress.START;
     private Phase phase = Phase.CALM;
     private long phaseEnds;
     private long lastTick;
@@ -82,20 +81,37 @@ public final class ThreatDirector {
     }
 
     public void load() throws PersistenceException {
-        String stored = plugin.database().call(c -> Store.meta(c, "threat_level"));
-        try {
-            level = stored == null ? START_LEVEL : Math.max(START_LEVEL, Math.min(MAX_LEVEL, Double.parseDouble(stored)));
-        } catch (NumberFormatException e) {
-            level = START_LEVEL;
-        }
+        progress = plugin.database().call(WaveProgress::read);
+        restartCycle();
+    }
+
+    private void restartCycle() {
         long now = plugin.clock().now();
         phase = Phase.CALM;
         phaseEnds = now + seconds(Phase.CALM);
-        lastTick = now;
+        lastTick = lastPersist = now;
+        World world = plugin.scenario().world();
+        wasNight = world != null && !world.isDayTime();
+        hordes = 0;
     }
 
-    public double level() {
-        return level;
+    public double level() { return progress.level(); }
+    public int rank() { return progress.rank(); }
+    public int wave() { return progress.wave(); }
+    public int tier() { return progress.tier(); }
+    public double healthMultiplier() { return progress.healthMultiplier(); }
+    public double health(double base) { return progress.health(base); }
+    public double damageMultiplier() { return progress.damageMultiplier(); }
+    public double rewardMultiplier() { return progress.rewardMultiplier(); }
+
+    public int untilBoss(int every) {
+        return every - Math.floorMod(progress.rounds(), every);
+    }
+
+    public String waveSummary() {
+        String stage = wave() == 0 ? "Préparation · vague 1" : "Vague " + wave();
+        return String.format(Locale.FRANCE, "%s/%d · Infectés ×%.3f PV · ×%.3f dégâts",
+                stage, MAX_LEVEL, healthMultiplier(), damageMultiplier());
     }
 
     public Phase phase() {
@@ -333,19 +349,37 @@ public final class ThreatDirector {
     /** Extra local cap from the threat level, scaled by the current phase. */
     public int localCap(int base) {
         ApocalypseConfig.Threat rules = rules();
-        int bonus = (int) Math.min(rules.maxLocalBonus(), Math.floor((level - START_LEVEL) / 2));
+        int bonus = (int) Math.min(rules.maxLocalBonus(), Math.floor((level() - START_LEVEL) / 2));
         return (int) Math.round((base + bonus) * rules.cycleFactors().getOrDefault(phase.key, 1.0));
     }
 
     /** Weight multiplier for special archetypes. */
     public double specialBoost() {
         ApocalypseConfig.Threat rules = rules();
-        return Math.min(rules.specialBoostMax(), 1 + rules.specialBoostPerLevel() * (level - START_LEVEL));
+        return Math.min(rules.specialBoostMax(), 1 + rules.specialBoostPerLevel() * (level() - START_LEVEL));
     }
 
     public void setLevel(double value) throws PersistenceException {
-        level = Math.max(START_LEVEL, Math.min(MAX_LEVEL, value));
-        persist();
+        WaveProgress next = WaveProgress.at(value);
+        plugin.database().call(next::save);
+        change(next);
+    }
+
+    /** Called inside the same transaction that ends all the old lives. */
+    public static void resetSaved(java.sql.Connection connection) throws java.sql.SQLException {
+        WaveProgress.START.save(connection);
+    }
+
+    public void resetAfterCommit() {
+        change(WaveProgress.START);
+        restartCycle();
+    }
+
+    private void change(WaveProgress next) {
+        WaveProgress previous = progress;
+        progress = next;
+        if (previous.rank() != rank()) plugin.mobs().refreshThreat();
+        if (previous.tier() != tier()) plugin.progress().refreshTier();
     }
 
     /** A gunshot or explosion during signs or pressure brings the peak forward. */
@@ -378,28 +412,21 @@ public final class ThreatDirector {
             phaseEnds += delta;
             return;
         }
-        level = Math.min(MAX_LEVEL, level + rules().perHour() * delta / 3_600_000.0);
+        progress = progress.pressure(rules().perHour() * delta / 3_600_000.0);
+        boolean peak = now >= phaseEnds && phase.next() == Phase.PEAK;
         if (now >= phaseEnds) enter(phase.next(), active, now);
         boolean night = !world.isDayTime();
-        if (night && !wasNight) nightfall(active);
+        if (night && !wasNight) nightfall(active, peak);
         wasNight = night;
         if (phase == Phase.SIGNS && random.nextInt(25) == 0) sign(active.get(random.nextInt(active.size())));
         if (now - lastPersist >= PERSIST_MS) {
             lastPersist = now;
-            double snapshot = level;
-            plugin.database().submit(c -> {
-                Store.putMeta(c, "threat_level", String.format(Locale.ROOT, "%.4f", snapshot));
-                return null;
-            });
+            plugin.database().submit(progress::save);
         }
     }
 
     public void persist() throws PersistenceException {
-        double snapshot = level;
-        plugin.database().call(c -> {
-            Store.putMeta(c, "threat_level", String.format(Locale.ROOT, "%.4f", snapshot));
-            return null;
-        });
+        plugin.database().call(progress::save);
     }
 
     private void enter(Phase next, List<Player> active, long now) {
@@ -414,7 +441,7 @@ public final class ThreatDirector {
                 for (Player player : active) sign(player);
             }
             case PEAK -> {
-                wave(active, "Une horde approche…");
+                wave(active);
             }
             case RELIEF -> {
                 if (migrating() || extraction != null) break;
@@ -426,21 +453,39 @@ public final class ThreatDirector {
         }
     }
 
-    private void nightfall(List<Player> active) {
+    private void nightfall(List<Player> active, boolean peak) {
         for (Player player : active) {
             player.showTitle(Title.title(Component.empty(), Component.text("La nuit tombe. Ils sont plus nombreux.", NamedTextColor.DARK_RED),
                     Title.Times.times(java.time.Duration.ofMillis(500), java.time.Duration.ofSeconds(3), java.time.Duration.ofSeconds(1))));
             player.playSound(player.getLocation(), Sound.AMBIENT_CAVE, SoundCategory.AMBIENT, 1f, 0.6f);
         }
-        if (rules().nightHorde()) wave(active, null);
+        if (!peak && rules().nightHorde()) wave(active);
     }
 
-    private void wave(List<Player> active, String message) {
-        if (migrating() || extraction != null) return;
+    private void wave(List<Player> active) {
+        if (active.isEmpty() || migrating() || extraction != null || !plugin.settings().spawning().enabled()
+                || plugin.director().availableSlots() == 0) return;
+        // Reserve the boss before group requests. A rejected wave must not advance difficulty or its cadence.
+        boolean accepted = plugin.nemesis().wave(active);
+        for (Player player : active) accepted |= horde(player);
+        if (!accepted) return;
+        boolean overtime = wave() == MAX_LEVEL;
+        change(progress.next());
         hordes++;
-        // Reserve room for the boss before the same wave can enqueue a third distant group.
-        plugin.nemesis().wave(active);
-        for (Player player : active) horde(player, message);
+        plugin.database().submit(progress::save);
+        lastPersist = plugin.clock().now();
+        String label = overtime ? "Renforts · menace maximale" : waveSummary();
+        plugin.events().add("horde", label);
+        for (Player player : active) {
+            player.sendActionBar(Component.text(label, NamedTextColor.RED));
+            if (!overtime && wave() % 50 == 0) {
+                Text.good(player, "Bottes de rapidité " + org.duckcatmine.apocalypse.items.SpeedBoots.forRank(rank()).name()
+                        + " disponibles · Fouille un commissariat ou traque un Sprinteur.");
+            }
+            if (!overtime && wave() % 20 == 0) {
+                Text.good(player, "Vague " + wave() + " · +2 PV max et +10 % de dégâts contre les infectés pour tous les survivants.");
+            }
+        }
     }
 
     /** Distant groans from the direction the next wave will come from. */
@@ -453,17 +498,15 @@ public final class ThreatDirector {
     }
 
     /** A group spawned out of sight that walks to where the survivor is now, never homing in on them afterwards. */
-    private void horde(Player player, String message) {
+    private boolean horde(Player player) {
         ApocalypseConfig.Threat rules = rules();
         int size = rules.hordeMin() + random.nextInt(rules.hordeMax() - rules.hordeMin() + 1);
-        size = (int) Math.round(size * Math.min(2.0, 1 + (level - START_LEVEL) * 0.05)
+        size = (int) Math.round(size * Math.min(2.0, 1 + (level() - START_LEVEL) * 0.05)
                 * Math.max(0.5, plugin.settings().spawning().density() / 1.5));
         int spawned = plugin.director().horde(player, size);
         if (spawned > 0) plugin.events().add("horde", "Horde en préparation : jusqu’à " + spawned + " infectés vers " + player.getName());
-        if (spawned > 0 && message != null) {
-            player.sendActionBar(Component.text(message, NamedTextColor.RED));
-            player.playSound(player.getLocation(), Sound.ENTITY_ZOMBIE_AMBIENT, SoundCategory.HOSTILE, 1f, 0.5f);
-        }
+        if (spawned > 0) player.playSound(player.getLocation(), Sound.ENTITY_ZOMBIE_AMBIENT, SoundCategory.HOSTILE, 1f, 0.5f);
+        return spawned > 0;
     }
 
     private List<Player> active(World world) {

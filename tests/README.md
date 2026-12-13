@@ -67,3 +67,12 @@ After the empty-world checks, use a test survivor outside the Refuge with no spa
 1. Join Ground Zero without the pack. Equip the jetpack with no cans, then add a full 20 L can and an empty one. Expect `Aucun jerrican`, then `20 / 40 L · 02:30`. Stand still and verify that the reading holds. Thrust in short bursts and check the profile panel. At 20 TPS, one full can gives 150 seconds of thrust. Check the yellow and red warnings at 30 and 10 seconds. Unequip and leave the world to check cleanup.
 2. Repeat with pack 1.6.0, first on vanilla and then on Iris with LabPBR enabled in each supported shader pack. Compare a dark garage and daylight. Inspect skin highlights, metal, paint, tires and ordinary concrete. Check parked and running lights, the shadow under each model and cargo after loading an older vehicle.
 3. At 25%, 50% and 80% infection, check the edge tint, a sharp crosshair and a legible jetpack bar. Repeat during an eclipse, with and without a light. Check `/apoc effets off` across a reconnect and restore with `/apoc effets on`. Cure, end the eclipse and return to the classic world. Check the client log for shader errors and confirm that unrelated post effects survive.
+
+## Ground Zero campaign
+
+Use an isolated city. Run the empty-world checks from `AGENTS.md` before connecting a player. Repeat at `/apoc admin threat 200` and restart the disposable server to verify the saved wave. A new game must restore preparation and the full boss countdown.
+
+- In the panel, preview 50, 100, 150 and 200. Only **Appliquer** should change the wave. Check that the bestiary preserves editable base values and the actual health of a wounded boss. An old plugin should still cap the control at 50.
+- Equip speed boots, replace them with a different tier and remove them. Check that only the equipped pair affects movement. At 199.9 the current tier is IV. Wave 200 unlocks tier V.
+- Join at wave 200 with a fresh life. Expect 40 HP before gear. Buy Vitality and Strength through `/apoc skills`. Each default Vitality rank gives 4 HP. Check that a wounded survivor above 20 HP keeps the same health after a profile swap. Check that the classic profile retains its own HP, inventory and speed.
+- Return to wave 19 and watch a natural wave launch with multiple survivors. Check for one collective bonus at wave 20, no free healing and one boss countdown update. Moving to the Refuge, leaving the server empty or staging an extraction must not advance ordinary waves.

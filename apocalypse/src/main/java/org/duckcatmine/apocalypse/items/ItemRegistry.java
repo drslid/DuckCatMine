@@ -78,6 +78,10 @@ public final class ItemRegistry {
     public static final String BARRICADE_REINFORCED = "barricade_reinforced";
     public static final String SPIKE_TRAP = "spike_trap";
     public static final String BEACON = "beacon";
+    public static final String GENERATOR = "generator";
+    public static final String FORTIFY_KIT = "fortify_kit";
+    public static final String POWER_KIT = "power_kit";
+    public static final String VAULT_KIT = "vault_kit";
     public static final String AUTO_TURRET = "auto_turret";
     public static final String LASER_TURRET = "laser_turret", LASER_TURRET_GOLD = "laser_turret_gold";
     public static final Set<String> TURRETS = Set.of(AUTO_TURRET, LASER_TURRET, LASER_TURRET_GOLD);
@@ -95,7 +99,7 @@ public final class ItemRegistry {
     public static final Set<String> OUTFITS = Set.of(OUTFIT_PATROL, OUTFIT_HANDLER, OUTFIT_SCOUT, OUTFIT_RESCUER);
     /** Items that become a tracked block when placed (station, defence or claim). */
     public static final Set<String> PLACEABLE = Set.of(WORKSHOP, MEDICAL_STATION, BARRICADE, BARRICADE_REINFORCED, SPIKE_TRAP, BEACON, AUTO_TURRET,
-            LASER_TURRET, LASER_TURRET_GOLD);
+            LASER_TURRET, LASER_TURRET_GOLD, GENERATOR);
 
     private final Keys keys;
     private final Map<String, Definition> definitions = new LinkedHashMap<>();
@@ -192,6 +196,19 @@ public final class ItemRegistry {
                 List.of("Tiens-la en main : direction et distance de la cache.", "Une cache de défense t'y attend.")));
         definitions.put(BEACON, new Definition("Balise de base", NamedTextColor.AQUA, Material.LODESTONE, null, 1,
                 List.of("Revendique ta base (rayon 12) pour toi et ton équipe.", "Pas de siège quand vous êtes tous absents.")));
+        definitions.put(GENERATOR, new Definition("Générateur de bâtiment", NamedTextColor.GOLD,
+                Material.BARREL, "minecraft:blast_furnace", 1,
+                List.of("Pose-le dans un bâtiment hors du Refuge", "pour le revendiquer avec ton équipe.",
+                        "Clic droit avec un jerrican pour faire le plein.", "1 L dure 2 min. Capacité de 20 L.",
+                        "En marche, il éclaire le bâtiment et empêche", "les apparitions à l’intérieur. Son bruit attire les Errants.")));
+        definitions.put(FORTIFY_KIT, new Definition("Kit de barricadage (I)", NamedTextColor.YELLOW, "minecraft:oak_trapdoor", 1,
+                List.of("Clic droit sur le générateur pour barricader", "les fenêtres du bâtiment.")));
+        definitions.put(POWER_KIT, new Definition("Kit d’atelier (II)", NamedTextColor.AQUA, "minecraft:copper_bulb", 1,
+                List.of("Clic droit sur le générateur de niveau I", "pour renforcer l’éclairage et installer l’atelier.",
+                        "Maj + clic droit à main vide pour y accéder.")));
+        definitions.put(VAULT_KIT, new Definition("Kit de coffre fortifié (III)", NamedTextColor.LIGHT_PURPLE, "minecraft:trial_key", 1,
+                List.of("Clic droit sur le générateur de niveau II", "pour ajouter le coffre de ton équipe.",
+                        "Clic droit à main vide pour l’ouvrir.")));
         definitions.put(PIPE_BOMB, new Definition("Bombe artisanale", NamedTextColor.RED, Material.SNOWBALL, "minecraft:tnt", 4,
                 List.of("À lancer (clic droit) : explose 3,5 s plus tard.", "Blesse tout ce qui est proche, toi compris.",
                         "L'explosion s'entend dans tout le quartier.")));
@@ -205,7 +222,8 @@ public final class ItemRegistry {
                 List.of("Pour l'arc de fortune.")));
         definitions.put(JERRYCAN, new Definition("Jerrican", NamedTextColor.RED, "minecraft:bucket", 1,
                 List.of("Clic droit sur une pompe pour acheter de l'essence.",
-                        "Clic droit sur un véhicule pour remplir son réservoir.", "Accroupis-toi pour siphonner à la place.")));
+                        "Clic droit sur un générateur ou un véhicule", "pour remplir son réservoir.",
+                        "Accroupis-toi pour siphonner un véhicule.")));
         definitions.put(REPAIR_KIT, new Definition("Kit de réparation", NamedTextColor.GOLD, "minecraft:red_shulker_box", 4,
                 List.of("Clic droit sur un véhicule à l'arrêt.",
                         "Restaure jusqu'à 50 points de moteur.", "À usage unique. Sans effet sur les épaves.")));

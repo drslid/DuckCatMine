@@ -8,6 +8,27 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Bases alimentées · alpha.39
+
+Pose un **générateur de bâtiment** à l’intérieur d’une maison, d’un immeuble, d’une boutique, d’un supermarché, d’une pharmacie, d’un commissariat, d’un garage, d’un entrepôt, d’un chalet ou du laboratoire. Choisis un sol solide sous un toit, hors du Refuge et des quartiers préservés. Un seul générateur par bâtiment. Une balise d’un autre propriétaire empêche la pose, même entre coéquipiers.
+
+| Recette | Poste | Composants |
+| --- | --- | --- |
+| Générateur (`generator`) | Atelier mécanique | 4 ferrailles, 2 lingots de fer, 2 poudres de redstone, 1 ressort |
+| I · Kit de barricadage (`fortify_kit`) | Établi | 4 barricades légères, 2 rubans techniques, 2 ferrailles |
+| II · Kit d’atelier (`power_kit`) | Établi | 1 atelier mécanique, 2 poudres de redstone, 4 torches |
+| III · Kit de coffre fortifié (`vault_kit`) | Atelier mécanique | 1 coffre, 4 lingots de fer, 6 ferrailles, 2 ressorts |
+
+**Réseau.** Clic droit avec un jerrican pour faire le plein et démarrer. Le surplus reste dans le jerrican. Maj + clic droit avec le jerrican pour couper ou relancer. Avant le niveau III, un clic droit à main vide suffit aussi. Chaque litre dure 2 minutes, jusqu’à 40 minutes par plein. La consommation suit le temps actif du scénario et s’arrête au déchargement du secteur du générateur.
+
+Le réseau alimente les plafonniers, les lampes à redstone et les ampoules de cuivre. L’éclairage est envoyé aux clients et préserve le câblage. Les tourelles d’équipe du bâtiment suivent le courant et conservent leur pause manuelle. Les installations extérieures restent autonomes. Le courant empêche les nouvelles embuscades dans le bâtiment et son sous-sol, sans vider les pièces déjà infestées ni protéger les galeries publiques. Les salles déjà explorées conservent leur état.
+
+**Bruit.** Le démarrage met fin à ta protection de départ. Le ronronnement produit une zone sonore de 24 blocs toutes les 4 secondes. Toutes les 75 secondes, jusqu’à trois Errants peuvent rejoindre les fenêtres si un membre exposé de l’équipe reste dans les 64 blocs. Leur arrivée dépend des infectés disponibles, des secteurs chargés et des limites d’apparition. Un leurre sonore permet de les détourner. Les dégâts de siège restent à réparer.
+
+**Améliorations.** Clic droit avec chaque kit, dans l’ordre. Le premier renforce les vitres intactes et préserve les accès. Le deuxième ajoute des points lumineux et un atelier mécanique intégré, accessible sous tension avec Maj + clic droit à main vide. Au niveau III, un clic droit à main vide ouvre les 27 cases du coffre d’équipe, y compris à l’arrêt. Les entonnoirs sont bloqués. Les conteneurs de fouille de la ville restent publics.
+
+**Propriété.** L’équipe actuelle du propriétaire partage les accès. Une coupure laisse la revendication intacte. Seul le propriétaire accroupi peut démonter le générateur arrêté, coffre vide et fermé. Il récupère le générateur sans essence ni kits. Les barricades restent. La migration v14 ajoute les recettes manquantes en préservant les recettes personnalisées.
+
 ## Faire diversion · alpha.38
 
 Lance ces objets d’un **clic droit** en survie, hors du Refuge et des bases protégées d’une autre équipe. Le lancer met fin à ta protection de départ. Chaque objet s’utilise une seule fois et s’empile par quatre.

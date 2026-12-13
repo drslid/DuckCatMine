@@ -177,6 +177,31 @@ public final class SpawnDirector {
         enqueue(player,count,Encounter.REINFORCEMENT);
     }
 
+    /** A generator may fill a missing place in its group only on already simulated, distant streets. */
+    Mob generatorWalker(Player player) {
+        var rules = plugin.settings().spawning();
+        if (player == null || closed || !rules.enabled() || !plugin.threat().exposed(player) || availableSlots() == 0
+                || !allowed(ApocalypseConfig.WALKER, plugin.mobs().countByArchetype())) return null;
+        World world = player.getWorld();
+        Sector sector = sectorAt(player.getLocation());
+        var rule = plugin.settings().sector(sector.id());
+        if (rule == null || rule.localCap() == 0 || rule.mix().getOrDefault(ApocalypseConfig.WALKER, 0d) <= 0) return null;
+        boolean night = !world.isDayTime() || plugin.threat().eclipse();
+        int cap = plugin.threat().localCap(localCap(rule, rules, sector) + (night ? rules.nightBonus() : 0));
+        if (plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS) + reserved >= cap) return null;
+        int min = Math.max(SpawnDistance.MINIMUM, rules.minDistance());
+        int max = Math.min(SpawnDistance.MAXIMUM, Math.min(rules.maxDistance(), rules.despawnDistance()));
+        if (max <= min) return null;
+        Location spot = findSpot(world, player, min, max);
+        if (spot == null || SpawnDistance.outside(spot.getX(), spot.getZ(), player.getX(), player.getZ(), max)
+                || !spot.isChunkLoaded() || spot.getChunk().getLoadLevel() != org.bukkit.Chunk.LoadLevel.ENTITY_TICKING
+                || !plugin.placed().claimsAt(spot).isEmpty()
+                || plugin.renovator().protectedArea(world, spot.getBlockX(), spot.getBlockZ())) return null;
+        var street = plugin.settings().sector(sectorAt(spot).id());
+        if (street == null || street.localCap() == 0 || street.mix().getOrDefault(ApocalypseConfig.WALKER, 0d) <= 0) return null;
+        return plugin.mobs().spawnWalker(spot);
+    }
+
     /**
      * A horde: a group gathered out of sight, further than usual, that walks to where the survivor is now. Inside the
      * global budget; the mix follows the sector where the group appears. Returns how many infected came.

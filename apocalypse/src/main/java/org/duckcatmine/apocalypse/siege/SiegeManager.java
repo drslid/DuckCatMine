@@ -257,6 +257,31 @@ public final class SiegeManager implements Listener {
         return refused;
     }
 
+    /**
+     * A walker can rattle the actual shutters beside it even without seeing someone inside.
+     * Ordinary façade blocks and other teams' defences are never eligible for this contact.
+     */
+    public void rattle(Mob mob, Block window, UUID owner, long now) {
+        if (!enabled() || !window.getWorld().equals(mob.getWorld()) || !window.getLocation().isChunkLoaded()
+                || !mob.isValid() || mob.isDead() || mob.getTarget() != null || !plugin.mobs().tracks(mob)
+                || !ApocalypseConfig.WALKER.equals(plugin.mobs().archetypeOf(mob))
+                || plugin.threat().marching(mob) || plugin.bags().isCarrier(mob)) return;
+        Location feet = mob.getLocation();
+        int dy = window.getY() - feet.getBlockY();
+        if (dy < 0 || dy > 1 || Math.abs(window.getX() - feet.getBlockX()) + Math.abs(window.getZ() - feet.getBlockZ()) != 1
+                || plugin.scenario().inRefuge(feet) || protectedBlock(window)) return;
+        var claim = plugin.placed().get(window);
+        if (claim == null || !owner.equals(claim.owner()) && !plugin.teams().sameTeam(owner, claim.owner())) return;
+        String category = category(window);
+        if (!"barricade".equals(category) && !"reinforced".equals(category)) return;
+        var rules = plugin.settings().play().siege();
+        var walker = plugin.settings().archetype(ApocalypseConfig.WALKER);
+        Double resistance = rules.resistance().get(category);
+        if (walker == null || walker.siegePower() <= 0 || resistance == null || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now
+                || now - plugin.mobs().lastMovedAt(mob) < rules.blockedSeconds() * 1000) return;
+        strike(mob, target(window, category, resistance), walker.siegePower(), now, rules);
+    }
+
     private String strike(Mob mob, Damage state, double power, long now, ApocalypseConfig.Siege rules) {
         state.attackers.values().removeIf(at -> now - at > ATTACKER_MS);
         if (!state.attackers.containsKey(mob.getUniqueId()) && state.attackers.size() >= rules.maxAttackersPerBlock()) return "trop d'assaillants";
@@ -751,7 +776,21 @@ public final class SiegeManager implements Listener {
             rebuilt(light);
             load();
             if (hasDamage(block) || hasDamage(light)) throw new IllegalStateException("réparation non enregistrée");
-            return "Briseur, siège actif sur la carte, fissures, brèche, relecture SQLite et réparations vérifiés";
+            plugin.placed().put(light, new PlacedBlocks.Placed(ItemRegistry.BARRICADE, owner, -1));
+            Mob walker = plugin.mobs().spawnWalker(light.getLocation().add(.5, 0, -.5));
+            try {
+                rattle(walker, light, UUID.randomUUID(), hitAt);
+                if (hasDamage(light)) throw new IllegalStateException("fenêtre étrangère touchée");
+                rattle(walker, light, owner, hitAt);
+                rattle(walker, light, owner, hitAt);
+                if (!hasDamage(light) || damage.get(light).points != plugin.settings().archetype(ApocalypseConfig.WALKER).siegePower())
+                    throw new IllegalStateException("contact avec la fenêtre ou cadence de siège incorrecte");
+            } finally {
+                nextHit.remove(walker.getUniqueId());
+                plugin.mobs().forget(walker.getUniqueId());
+                walker.remove();
+            }
+            return "Briseur, contact de l’Errant, siège actif sur la carte, fissures, brèche, relecture SQLite et réparations vérifiés";
         } finally {
             for (Block b : List.of(block, light)) {
                 damage.remove(b);

@@ -35,6 +35,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite;
 
 /**
  * Identity of blocks placed from scenario items (stations, barricades, traps, base beacons), stored in the chunk's
@@ -50,15 +51,31 @@ public final class PlacedBlocks implements Listener {
         }
 
         static Placed decode(String value) {
+            if (value == null) return null;
             String[] parts = value.split(";", 3);
-            return new Placed(parts[0], UUID.fromString(parts[1]), Integer.parseInt(parts[2]));
+            if (parts.length != 3 || parts[0].isBlank()) return null;
+            try {
+                return new Placed(parts[0], UUID.fromString(parts[1]), Integer.parseInt(parts[2]));
+            } catch (IllegalArgumentException ex) {
+                return null;
+            }
         }
     }
 
-    public record Claim(String world, int x, int y, int z, UUID owner) {
+    public record Claim(String world, int x, int y, int z, UUID owner, InteriorSite building, int roof) {
+        public Claim(String world, int x, int y, int z, UUID owner) {
+            this(world, x, y, z, owner, null, Integer.MAX_VALUE);
+        }
+
         public boolean covers(Location location) {
-            return location.getWorld().getName().equals(world) && Math.abs(location.getBlockX() - x) <= CLAIM_RADIUS
-                    && Math.abs(location.getBlockZ() - z) <= CLAIM_RADIUS;
+            return location.getWorld().getName().equals(world)
+                    && contains(location.getBlockX(), location.getBlockY(), location.getBlockZ());
+        }
+
+        boolean contains(int bx, int by, int bz) {
+            if (building != null) return by >= building.floorY() && by <= roof
+                    && bx >= building.minX() && bx <= building.maxX() && bz >= building.minZ() && bz <= building.maxZ();
+            return Math.abs(bx - x) <= CLAIM_RADIUS && Math.abs(bz - z) <= CLAIM_RADIUS;
         }
     }
 
@@ -76,8 +93,19 @@ public final class PlacedBlocks implements Listener {
 
     public Placed get(Block block) {
         if (!plugin.scenario().isScenarioWorld(block.getWorld())) return null;
-        String value = block.getChunk().getPersistentDataContainer().get(key(block), PersistentDataType.STRING);
-        return value == null ? null : Placed.decode(value);
+        return read(block.getChunk().getPersistentDataContainer(), key(block));
+    }
+
+    private static Placed read(PersistentDataContainer data, NamespacedKey key) {
+        return data.has(key, PersistentDataType.STRING) ? Placed.decode(data.get(key, PersistentDataType.STRING)) : null;
+    }
+
+    /** A damaged marker on a real storage block must not turn it into public storage. */
+    public boolean unreadable(Block block) {
+        if (!plugin.scenario().isScenarioWorld(block.getWorld())) return false;
+        var data = block.getChunk().getPersistentDataContainer();
+        var key = key(block);
+        return data.has(key) && read(data, key) == null;
     }
 
     public void put(Block block, Placed placed) {
@@ -101,14 +129,22 @@ public final class PlacedBlocks implements Listener {
         return new Claim(block.getWorld().getName(), block.getX(), block.getY(), block.getZ(), placed.owner());
     }
 
-    /** Claims covering a place (only loaded ones: a siege never happens in an unloaded chunk). */
+    /** A building keeps its bounds even when just the generator chunk unloads. */
     public List<Claim> claimsAt(Location location) {
         List<Claim> found = new ArrayList<>();
         for (Claim claim : claims.values()) if (claim.covers(location)) found.add(claim);
+        Claim building = plugin.generators().claimAt(location);
+        if (building != null) found.add(building);
         return found;
     }
 
     public List<Claim> claims() {
+        List<Claim> all = new ArrayList<>(claims.values());
+        all.addAll(plugin.generators().claims());
+        return List.copyOf(all);
+    }
+
+    public List<Claim> beacons() {
         return List.copyOf(claims.values());
     }
 
@@ -127,20 +163,38 @@ public final class PlacedBlocks implements Listener {
     /** Loaded before listeners were installed: reindex persistent bases at startup too. */
     public void resumeLoaded() {
         var world = plugin.scenario().world();
-        if (world != null) for (Chunk chunk : world.getLoadedChunks()) index(chunk, true);
+        if (world != null) for (Chunk chunk : world.getLoadedChunks()) {
+            index(chunk, true);
+            plugin.generators().reconcile(chunk);
+        }
     }
 
     private void index(Chunk chunk, boolean add) {
         PersistentDataContainer data = chunk.getPersistentDataContainer();
         for (NamespacedKey key : data.getKeys()) {
             if (!key.getNamespace().equals(plugin.getName().toLowerCase(java.util.Locale.ROOT)) || !key.getKey().startsWith("pb_")) continue;
-            String value = data.get(key, PersistentDataType.STRING);
-            if (value == null) continue;
-            Placed placed = Placed.decode(value);
-            if (!ItemRegistry.BEACON.equals(placed.kind()) && !ItemRegistry.TURRETS.contains(placed.kind())) continue;
-            String[] position = key.getKey().substring(3).split("_");
-            Block block = chunk.getBlock(Integer.parseInt(position[0]), Integer.parseInt(position[1]), Integer.parseInt(position[2]));
-            if (ItemRegistry.BEACON.equals(placed.kind())) {
+            Placed placed = read(data, key);
+            if (placed == null) {
+                if (add) plugin.getLogger().warning("Marqueur de bloc illisible · " + key + " · chunk " + chunk.getX() + ", " + chunk.getZ());
+                continue;
+            }
+            if (!ItemRegistry.BEACON.equals(placed.kind()) && !ItemRegistry.TURRETS.contains(placed.kind())
+                    && !ItemRegistry.GENERATOR.equals(placed.kind())) continue;
+            Block block;
+            try {
+                String[] position = key.getKey().substring(3).split("_");
+                if (position.length != 3) throw new IllegalArgumentException();
+                int x = Integer.parseInt(position[0]), y = Integer.parseInt(position[1]), z = Integer.parseInt(position[2]);
+                if (x < 0 || x >= 16 || z < 0 || z >= 16 || y < chunk.getWorld().getMinHeight()
+                        || y >= chunk.getWorld().getMaxHeight()) throw new IllegalArgumentException();
+                block = chunk.getBlock(x, y, z);
+            } catch (IllegalArgumentException invalid) {
+                if (add) plugin.getLogger().warning("Position de bloc illisible · " + key);
+                continue;
+            }
+            if (ItemRegistry.GENERATOR.equals(placed.kind())) {
+                if (add) plugin.generators().load(block, placed);
+            } else if (ItemRegistry.BEACON.equals(placed.kind())) {
                 if (add) claims.put(claimKey(block), claim(block, placed)); else claims.remove(claimKey(block));
             } else if (add) plugin.turrets().track(block, placed);
             else plugin.turrets().untrack(block);
@@ -150,7 +204,7 @@ public final class PlacedBlocks implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         String id = plugin.items().idOf(event.getItemInHand());
-        if (id == null || !ItemRegistry.PLACEABLE.contains(id)) return;
+        if (id == null || !ItemRegistry.PLACEABLE.contains(id) || ItemRegistry.GENERATOR.equals(id)) return;
         Player player = event.getPlayer();
         Block block = event.getBlockPlaced();
         if (!plugin.sessions().isSurvivor(player) || plugin.scenario().refugeArea().near(block.getX(), block.getZ(), 2)) {
@@ -167,7 +221,8 @@ public final class PlacedBlocks implements Listener {
             Text.warn(player, "Le piège doit être posé sur un sol solide.");
             return;
         }
-        if (ItemRegistry.BEACON.equals(id) && !claimsAt(block.getLocation()).isEmpty()) {
+        if (ItemRegistry.BEACON.equals(id) && (!claimsAt(block.getLocation()).isEmpty()
+                || plugin.generators().overlapsBeacon(block))) {
             event.setCancelled(true);
             Text.warn(player, "Une balise revendique déjà ce lieu.");
             return;
@@ -184,7 +239,7 @@ public final class PlacedBlocks implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         Placed placed = get(event.getBlock());
-        if (placed == null) return;
+        if (placed == null || ItemRegistry.GENERATOR.equals(placed.kind())) return;
         if (ItemRegistry.TURRETS.contains(placed.kind()) && !plugin.turrets().canManage(event.getPlayer(), placed.owner())) {
             event.setCancelled(true); Text.warn(event.getPlayer(), "Seuls le propriétaire, son équipe ou un administrateur peuvent récupérer cette mini-arbalète."); return;
         }
@@ -192,6 +247,7 @@ public final class PlacedBlocks implements Listener {
         // Wait for all protection listeners before returning an automatic turret to its owner.
         if (ItemRegistry.TURRETS.contains(placed.kind())) return;
         ItemStack item = plugin.items().create(placed.kind(), 1);
+        if (ItemRegistry.BARRICADE.equals(placed.kind()) && placed.data() == -1) item = null;
         if (item != null && ItemRegistry.SPIKE_TRAP.equals(placed.kind())) {
             if (placed.data() <= 0) item = null;
             else item.editPersistentDataContainer(data -> data.set(plugin.keys().charges, PersistentDataType.INTEGER, placed.data()));
@@ -263,8 +319,8 @@ public final class PlacedBlocks implements Listener {
         PersistentDataContainer data = chunk.getPersistentDataContainer();
         for (NamespacedKey key : data.getKeys()) {
             if (!key.getKey().startsWith("pb_")) continue;
-            String value = data.get(key, PersistentDataType.STRING);
-            if (value != null && filter.test(Placed.decode(value))) count++;
+            Placed placed = read(data, key);
+            if (placed != null && filter.test(placed)) count++;
         }
         return count;
     }

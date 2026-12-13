@@ -1,4 +1,4 @@
-survival-content-version: 13
+survival-content-version: 14
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -1044,6 +1044,30 @@ recipes:
     result: {item: apocalypse:beacon}
     ingredients: {"apocalypse:scrap": 2, "apocalypse:tape": 1, "minecraft:torch": 1}
     usage: Revendique ta base (rayon 12) ; elle n'est pas assiégée en ton absence.
+  generator:
+    station: workshop
+    result: {item: apocalypse:generator}
+    ingredients: {"apocalypse:scrap": 4, "minecraft:iron_ingot": 2, "minecraft:redstone": 2, "apocalypse:spring": 1}
+    noise: medium
+    usage: Revendique un bâtiment et alimente ses équipements avec un jerrican.
+  fortify_kit:
+    station: workbench
+    result: {item: apocalypse:fortify_kit}
+    ingredients: {"apocalypse:barricade": 4, "apocalypse:tape": 2, "apocalypse:scrap": 2}
+    noise: low
+    usage: Niveau I · Utilise ce kit sur le générateur pour barricader les fenêtres.
+  power_kit:
+    station: workbench
+    result: {item: apocalypse:power_kit}
+    ingredients: {"apocalypse:workshop": 1, "minecraft:redstone": 2, "minecraft:torch": 4}
+    noise: medium
+    usage: Niveau II · Intègre un atelier au générateur et renforce l’éclairage.
+  vault_kit:
+    station: workshop
+    result: {item: apocalypse:vault_kit}
+    ingredients: {"minecraft:chest": 1, "minecraft:iron_ingot": 4, "apocalypse:scrap": 6, "apocalypse:spring": 2}
+    noise: high
+    usage: Niveau III · Ajoute un coffre fortifié réservé à ton équipe.
   pipe_bomb:
     station: workshop
     result: {item: apocalypse:pipe_bomb}

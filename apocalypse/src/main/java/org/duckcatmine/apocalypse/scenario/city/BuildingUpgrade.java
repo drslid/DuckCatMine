@@ -7,13 +7,21 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Container;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.MultipleFacing;
+import org.bukkit.block.data.Waterlogged;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /** Prepare an upgrade against the revision actually present; retain inventories and player changes. */
 final class BuildingUpgrade {
@@ -21,6 +29,55 @@ final class BuildingUpgrade {
     record Batch(List<Edit> edits) {}
     record Plan(List<Batch> batches,int revision,int preserved) {}
     private BuildingUpgrade() {}
+
+    /**
+     * Only close intact, original façade windows. Openings, old breaches and player-built
+     * replacements stay as they are. Validate the entire batch before charging for a level.
+     */
+    static String fortify(DuckCatApocalypse plugin, World world, CityLayout.Placement p, UUID owner) {
+        BlueprintCanvas plan = new BlueprintCanvas();
+        Structures.render(p, plan, CityLayout.of(world.getSeed()));
+        var face = BuildingPower.envelope(p);
+        Frame frame = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        Map<Block, BlockData> changes = new LinkedHashMap<>();
+        for (int u = face.left(); u <= face.right(); u++) for (int v = face.front(); v <= face.back(); v++) {
+            if (!face.column(u, v)) continue;
+            int x = frame.worldX(u, v), z = frame.worldZ(u, v);
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) return "Approche-toi de la façade avant de lancer les travaux.";
+            for (int dy = 1; dy <= face.height(); dy++) {
+                if (!face.course(dy)) continue;
+                var at = new BlueprintCanvas.Pos(x, p.floorY() + dy, z);
+                var original = plan.blocks.get(at);
+                if (original == null || original.getMaterial() != Material.GLASS_PANE) continue;
+                Block block = world.getBlockAt(x, at.y(), z);
+                if (block.getType() != Material.GLASS_PANE || ((Waterlogged) block.getBlockData()).isWaterlogged()
+                        || plugin.placed().get(block) != null || plugin.siege().hasDamage(block)
+                        || plugin.renovator().protectedArea(world, x, z) || !world.getWorldBorder().isInside(block.getLocation())
+                        || plugin.scenario().inRefuge(block.getLocation())) continue;
+                for (var claim : plugin.placed().claimsAt(block.getLocation())) {
+                    if (claim.owner() != null && !owner.equals(claim.owner()) && !plugin.teams().sameTeam(owner, claim.owner()))
+                        return "Une autre équipe possède une partie de la façade.";
+                }
+                // Fences have a taller collision box than panes. Never build through an occupant.
+                if (!world.getNearbyEntities(new org.bukkit.util.BoundingBox(x, at.y(), z, x + 1, at.y() + 1.5, z + 1),
+                        e -> e instanceof org.bukkit.entity.LivingEntity).isEmpty()) return "Quelqu’un occupe une fenêtre.";
+                var fence = B.pane(Material.DARK_OAK_FENCE, ((MultipleFacing) original).hasFace(BlockFace.EAST));
+                plan.blocks.put(at, fence);
+                changes.put(block, fence);
+            }
+        }
+        // The access graph is defined for the same building set as the renovation tool.
+        if (AccessKit.eligible(p.kind())) {
+            try { AccessAudit.verify(p, plan); }
+            catch (IllegalStateException inaccessible) { return "Le plan de barricadage bloque un accès."; }
+        }
+        var board = new PlacedBlocks.Placed(ItemRegistry.BARRICADE, owner, -1);
+        changes.forEach((block, fence) -> {
+            block.setBlockData(fence, false);
+            plugin.placed().put(block, board);
+        });
+        return null;
+    }
 
     static Plan prepare(DuckCatApocalypse plugin,World world,CityLayout.Placement p,CityLayout layout) {
         BlueprintCanvas one=reference(p,layout,1),two=reference(p,layout,2),next=new BlueprintCanvas();

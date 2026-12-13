@@ -102,6 +102,7 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "carnet" -> SurvivalJournal.open(plugin, player);
             case "alertes" -> alerts(player, args);
+            case "effets" -> effects(player, args);
             case "radio" -> plugin.radio().command(player, args.length > 1 ? args[1] : "");
             case "status" -> status(player);
             case "infection" -> infection(player);
@@ -140,6 +141,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
+        Text.info(sender, "/apoc effets [on|off] — vignette et distorsion de l’infection et de l’éclipse");
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
         Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
@@ -230,6 +232,22 @@ public final class ApocalypseCommand implements TabExecutor {
         List<String> lines = plugin.bags().describe(player.getUniqueId());
         if (lines.isEmpty()) Text.info(player, "Aucun sac en attente.");
         for (String line : lines) Text.warn(player, line + " · /apoc bag open à portée du sac au sol");
+    }
+
+    private void effects(Player player, String[] args) {
+        var light = plugin.handLight();
+        if (args.length == 2 && ("on".equalsIgnoreCase(args[1]) || "off".equalsIgnoreCase(args[1])))
+            light.setEffectsEnabled(player, "on".equalsIgnoreCase(args[1]));
+        else if (args.length != 1) {
+            Text.error(player, "/apoc effets [on|off]");
+            return;
+        }
+        if (!light.effectsEnabled(player))
+            Text.info(player, "Vignette et distorsion désactivées. Tape /apoc effets on pour les rétablir. Le brouillard et les symptômes restent actifs.");
+        else if (!plugin.horrorModels().postEffectsReady(player.getUniqueId()))
+            Text.info(player, "Vignette et distorsion activées dès le chargement du pack compatible dans Ground Zero. /apoc effets off pour les couper.");
+        else
+            Text.info(player, "Vignette et distorsion activées. /apoc effets off pour les couper.");
     }
 
     private void alerts(Player player, String[] args) {
@@ -800,7 +818,7 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "radio", "alertes", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
@@ -811,6 +829,8 @@ public final class ApocalypseCommand implements TabExecutor {
             options.addAll(List.of("pret", "lancer", "annuler"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("alertes")) {
             options.add("stop");
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("effets")) {
+            options.addAll(List.of("on", "off"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("radio")) {
             options.addAll(List.of("suivre", "pause"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bag")) {

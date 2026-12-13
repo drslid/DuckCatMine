@@ -127,6 +127,10 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Pack original Ground Zero
 
+Pour les matériaux, régénérer les paires `_n` et `_s` avec `resource-pack/labpbr.py`. Synchroniser les sélecteurs de `vehicles.py` avec `VehicleModel`, conserver le modèle standard des objets sans marqueur et laisser intactes les textures des blocs du monde. Vérifier la lumière ambiante, les feux et le coffre après conversion.
+
+Pour les effets d’écran, aligner `GroundZeroLens`, les chaînes `post_effect` de `build.py` et les sources de `resource-pack/shaders/`. N’activer qu’une seule chaîne du scénario après confirmation du chargement d’un pack compatible. Préserver les effets tiers, la préférence du joueur et la sortie propre du scénario. Tester aussi le refus du pack et les anciens manifestes.
+
 Pour les poses en jeu, conserver la séparation entre `perception/HuntMemory` (état et dernière position connue), `mobs/MobService` (coordination, orientation et navigation) et `mobs/HorrorModels` (affichage). Les actions temporaires de `HorrorRig` utilisent l’horloge du scénario. Une alarme ou une position partagée ne doit jamais confirmer une cible pour le siège. Tester aussi le comportement sans pack. Un changement de pose Java seul conserve les modèles et les archives existants.
 
 Pour Némésis, conserver la mémoire de `MobService` partagée avec l’affichage. `NemesisService` ne garde qu’une position observée et `NoiseService` enregistre des traces bornées par monde, génération et date. Réserver les chunks via `ApproachChunks` et les libérer aussi en cas d’annulation. Toute charge passe par `SiegeManager` avec une cible confirmée et une nouvelle vérification à l’impact. Seul le boss actif alimente `Store.addNemesisDamage`. Tester la réouverture SQLite et garder les créatures d’essai hors de cet historique.

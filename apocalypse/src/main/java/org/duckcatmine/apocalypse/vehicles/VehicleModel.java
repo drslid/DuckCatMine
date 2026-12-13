@@ -1,15 +1,22 @@
 package org.duckcatmine.apocalypse.vehicles;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.CustomModelData;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.block.data.BlockData;
+import org.bukkit.entity.BlockDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 /**
- * Car bodies built from block displays, all placed at the car centre (ground level) and offset by their transformation,
+ * Car bodies built from item and block displays, all placed at the car centre (ground level) and offset by their transformation,
  * so one yaw turns the whole model. Local axes: x towards the left side, y up, z towards the front.
  */
 public enum VehicleModel {
@@ -41,8 +48,7 @@ public enum VehicleModel {
     public int holdSlots() { return this == SEDAN ? 9 : this == JEEP ? 18 : this == VAN ? 27 : 0; }
     public String label() { return this == MOTORBIKE ? "moto" : this == VAN ? "camionnette" : this == JEEP ? "4x4" : "voiture"; }
 
-    public record Part(String role, BlockData data, Transformation transformation, boolean glow) {
-    }
+    public record Part(String role, Material material, Transformation transformation) {}
 
     static final String BODY = "body";
     static final String HEADLIGHT = "headlight";
@@ -70,8 +76,8 @@ public enum VehicleModel {
             parts.add(part("wheel", Material.BLACK_CONCRETE, -0.08, 0.0, 0.55, 0.16, 0.58, 0.58));
             parts.add(part("wheel", Material.BLACK_CONCRETE, -0.08, 0.0, -1.20, 0.16, 0.58, 0.58));
             parts.add(part("fender", paint, -0.11, 0.56, -1.25, 0.22, 0.06, 0.62));
-            parts.add(light(HEADLIGHT, false, -0.10, 0.86, 0.80, 0.20, 0.16, 0.06));
-            parts.add(light(TAILLIGHT, false, -0.08, 0.80, -1.35, 0.16, 0.08, 0.04));
+            parts.add(light(HEADLIGHT, -0.10, 0.86, 0.80, 0.20, 0.16, 0.06));
+            parts.add(light(TAILLIGHT, -0.08, 0.80, -1.35, 0.16, 0.08, 0.04));
             return parts;
         }
         if (this == VAN) {
@@ -83,9 +89,9 @@ public enum VehicleModel {
             parts.add(part("stripe", Material.ORANGE_CONCRETE, -1.01, 0.95, -2.40, 2.02, 0.12, 4.05));
             for (double x : new double[]{-1.03, 0.73})
                 for (double z : new double[]{-1.85, 1.35}) parts.add(part("wheel", Material.BLACK_CONCRETE, x, 0.0, z, 0.30, 0.66, 0.66));
-            parts.add(light(HEADLIGHT, false, 0.50, 0.75, 2.44, 0.36, 0.18, 0.04));
-            parts.add(light(HEADLIGHT, false, -0.86, 0.75, 2.44, 0.36, 0.18, 0.04));
-            parts.add(light(TAILLIGHT, false, -0.95, 0.80, -2.48, 1.90, 0.12, 0.04));
+            parts.add(light(HEADLIGHT, 0.50, 0.75, 2.44, 0.36, 0.18, 0.04));
+            parts.add(light(HEADLIGHT, -0.86, 0.75, 2.44, 0.36, 0.18, 0.04));
+            parts.add(light(TAILLIGHT, -0.95, 0.80, -2.48, 1.90, 0.12, 0.04));
             parts.add(part("bumper", Material.GRAY_CONCRETE, -1.02, 0.30, 2.42, 2.04, 0.18, 0.10));
             parts.add(part("bumper", Material.GRAY_CONCRETE, -1.02, 0.30, -2.52, 2.04, 0.18, 0.10));
             parts.add(part("doors", Material.GRAY_CONCRETE, -0.55, 0.45, -2.47, 0.02, 1.55, 0.02));
@@ -100,9 +106,9 @@ public enum VehicleModel {
             for (double x : new double[]{-1.08, 0.70})
                 for (double z : new double[]{-1.70, 1.00}) parts.add(part("wheel", Material.BLACK_CONCRETE, x, 0.0, z, 0.38, 0.88, 0.85));
             parts.add(part("spare", Material.BLACK_CONCRETE, -0.40, 0.85, -2.45, 0.80, 0.80, 0.25));
-            parts.add(light(HEADLIGHT, false, 0.50, 0.95, 2.14, 0.36, 0.18, 0.04));
-            parts.add(light(HEADLIGHT, false, -0.86, 0.95, 2.14, 0.36, 0.18, 0.04));
-            parts.add(light(TAILLIGHT, false, -0.95, 1.00, -2.18, 1.90, 0.12, 0.04));
+            parts.add(light(HEADLIGHT, 0.50, 0.95, 2.14, 0.36, 0.18, 0.04));
+            parts.add(light(HEADLIGHT, -0.86, 0.95, 2.14, 0.36, 0.18, 0.04));
+            parts.add(light(TAILLIGHT, -0.95, 1.00, -2.18, 1.90, 0.12, 0.04));
             parts.add(part("bumper", Material.BLACK_CONCRETE, -1.04, 0.45, 2.12, 2.08, 0.25, 0.14));
             parts.add(part("bumper", Material.BLACK_CONCRETE, -1.04, 0.45, -2.25, 2.08, 0.25, 0.12));
             parts.add(part("grille", Material.GRAY_CONCRETE, -0.45, 0.75, 2.15, 0.90, 0.30, 0.03));
@@ -115,9 +121,9 @@ public enum VehicleModel {
         parts.add(part("headliner", Material.LIGHT_GRAY_WOOL, -0.84, 1.595, -1.15, 1.68, -0.02, 1.85));
         for (double x : new double[]{-0.97, 0.67})
             for (double z : new double[]{-1.62, 0.98}) parts.add(part("wheel", Material.BLACK_CONCRETE, x, 0.0, z, 0.30, 0.62, 0.64));
-        parts.add(light(HEADLIGHT, false, 0.48, 0.62, 2.08, 0.36, 0.16, 0.04));
-        parts.add(light(HEADLIGHT, false, -0.84, 0.62, 2.08, 0.36, 0.16, 0.04));
-        parts.add(light(TAILLIGHT, false, -0.85, 0.66, -2.12, 1.70, 0.12, 0.04));
+        parts.add(light(HEADLIGHT, 0.48, 0.62, 2.08, 0.36, 0.16, 0.04));
+        parts.add(light(HEADLIGHT, -0.84, 0.62, 2.08, 0.36, 0.16, 0.04));
+        parts.add(light(TAILLIGHT, -0.85, 0.66, -2.12, 1.70, 0.12, 0.04));
         parts.add(part("bumper", Material.LIGHT_GRAY_CONCRETE, -0.97, 0.28, 2.06, 1.94, 0.16, 0.10));
         parts.add(part("bumper", Material.LIGHT_GRAY_CONCRETE, -0.97, 0.28, -2.16, 1.94, 0.16, 0.10));
         parts.add(part("grille", Material.BLACK_CONCRETE, -0.40, 0.46, 2.09, 0.80, 0.12, 0.03));
@@ -125,22 +131,82 @@ public enum VehicleModel {
         return parts;
     }
 
-    /** A headlight or the rear lights, lit while the engine runs. */
-    static Part light(String role, boolean lit, double tx, double ty, double tz, double sx, double sy, double sz) {
-        Material material = HEADLIGHT.equals(role) ? (lit ? Material.SEA_LANTERN : Material.WHITE_STAINED_GLASS)
-                : (lit ? Material.RED_CONCRETE : Material.RED_STAINED_GLASS);
-        Part part = part(role, material, tx, ty, tz, sx, sy, sz);
-        return new Part(role, part.data(), part.transformation(), lit);
+    /** The same concrete serves as asphalt outside a car. Only tagged vehicle items use the PBR variants. */
+    String surface(String role) {
+        if (this == WRECK || role == null) return null;
+        return switch (role) {
+            case BODY, "hood", "roof", "fender", "stripe" -> "duckcatmine:vehicle_paint";
+            case "bumper", "grille", "engine", "exhaust", "fork", "rack", "handlebar", "doors" -> "duckcatmine:vehicle_metal";
+            case "wheel", "spare" -> "duckcatmine:vehicle_rubber";
+            default -> null;
+        };
     }
 
-    static BlockData lightData(String role, boolean lit) {
-        return (HEADLIGHT.equals(role) ? (lit ? Material.SEA_LANTERN : Material.WHITE_STAINED_GLASS)
-                : (lit ? Material.RED_CONCRETE : Material.RED_STAINED_GLASS)).createBlockData();
+    /** Block corners start at zero. Item cubes rotate a half turn in the client and pivot at their centre. */
+    static Transformation itemTransform(Transformation block) {
+        var centre = new Vector3f(.5f).rotate(block.getRightRotation()).mul(block.getScale())
+                .rotate(block.getLeftRotation()).add(block.getTranslation());
+        return new Transformation(centre, new Quaternionf(block.getLeftRotation()), new Vector3f(block.getScale()),
+                new Quaternionf(block.getRightRotation()).mul(new Quaternionf(0, 1, 0, 0)));
+    }
+
+    float shadowRadius(String role) {
+        return BODY.equals(role) ? hitboxWidth() * .42f : 0;
+    }
+
+    private static Part light(String role, double tx, double ty, double tz, double sx, double sy, double sz) {
+        return part(role, lamp(role, false), tx, ty, tz, sx, sy, sz);
+    }
+
+    static Material lamp(String role, boolean on) {
+        if (HEADLIGHT.equals(role)) return on ? Material.SEA_LANTERN : Material.WHITE_STAINED_GLASS;
+        if (TAILLIGHT.equals(role)) return on ? Material.RED_CONCRETE : Material.RED_STAINED_GLASS;
+        return null;
+    }
+
+    /** A running lamp emits only block light. Everything else uses the client's ambient light map. */
+    static Display.Brightness brightness(String role, boolean on) {
+        if (on && HEADLIGHT.equals(role)) return new Display.Brightness(12, 0);
+        if (on && TAILLIGHT.equals(role)) return new Display.Brightness(8, 0);
+        return null;
+    }
+
+    void applyLighting(Display display, String role, boolean on) {
+        display.setBrightness(brightness(role, on));
+        display.setShadowRadius(shadowRadius(role));
+        display.setShadowStrength(BODY.equals(role) ? .32f : 0);
+        Material lamp = lamp(role, on);
+        if (lamp != null && display instanceof BlockDisplay block && block.getBlock().getMaterial() != lamp)
+            block.setBlock(lamp.createBlockData());
+    }
+
+    Display spawn(Location at, Part part, Consumer<Display> tag) {
+        String surface = surface(part.role());
+        Consumer<Display> setup = display -> {
+            display.setTeleportDuration(2);
+            display.setViewRange(.9f);
+            applyLighting(display, part.role(), false);
+            tag.accept(display);
+        };
+        if (surface == null) return at.getWorld().spawn(at, BlockDisplay.class, display -> {
+            display.setBlock(part.material().createBlockData());
+            display.setTransformation(part.transformation());
+            setup.accept(display);
+        });
+        return at.getWorld().spawn(at, ItemDisplay.class, display -> {
+            // Keep the concrete item model as fallback when the optional resource pack is declined.
+            ItemStack item = ItemStack.of(part.material());
+            item.setData(DataComponentTypes.CUSTOM_MODEL_DATA, CustomModelData.customModelData().addString(surface).build());
+            display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            display.setItemStack(item);
+            display.setTransformation(itemTransform(part.transformation()));
+            setup.accept(display);
+        });
     }
 
     private static Part part(String role, Material material, double tx, double ty, double tz, double sx, double sy, double sz) {
         Transformation transformation = new Transformation(new Vector3f((float) tx, (float) ty, (float) tz), new Quaternionf(),
                 new Vector3f((float) sx, (float) sy, (float) sz), new Quaternionf());
-        return new Part(role, material.createBlockData(), transformation, false);
+        return new Part(role, material, transformation);
     }
 }

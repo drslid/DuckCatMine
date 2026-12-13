@@ -91,6 +91,12 @@ public final class HorrorRig {
     }
     public static Set<String> kinds(){return LAYOUTS.keySet();}
     public static Layout layout(String kind){return Objects.requireNonNull(LAYOUTS.get(kind),kind);}
+
+    /** All six displays ride the same hidden host. Only its torso owns a vanilla contact shadow. */
+    static float shadowRadius(String part, double width) {
+        return "body".equals(part) ? (float) Math.clamp(width * .65, .25, .95) : 0;
+    }
+
     public static float motionYaw(double dx,double dz,float stationary){
         return dx*dx+dz*dz<.0001?stationary:(float)Math.toDegrees(Math.atan2(-dx,dz));
     }

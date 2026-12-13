@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.5.2"
+VERSION = "1.6.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -85,6 +85,7 @@ def texture(path: Path, base, eye, seed: int, face=False, kind=""):
                     if 13 <= y <= 15 and 24 <= x <= 29: color = [96, 28, 30]
             pixels.append((*[int(c) for c in color], 255))
     png(path, pixels)
+    return pixels
 
 def fabric(path: Path, base, seed: int):
     """Worn cloth: woven lines, stains and frayed holes."""
@@ -98,6 +99,7 @@ def fabric(path: Path, base, seed: int):
             if (x * 7 + y * 3 + seed) % 41 < 2: color = [int(color[0] * .6 + 40), int(color[1] * .5), int(color[2] * .5)]
             pixels.append((*color, 255))
     png(path, pixels)
+    return pixels
 
 def blood(path: Path, seed: int):
     rng = random.Random(seed); pixels = []
@@ -107,6 +109,7 @@ def blood(path: Path, seed: int):
             color = (max(0, min(255, 104 + v + (24 if (x * y + seed) % 13 == 0 else 0))), max(0, 18 + v // 3), max(0, 24 + v // 3))
             pixels.append((*color, 255))
     png(path, pixels)
+    return pixels
 
 SURVIVORS = {  # shirt, trousers, hat (or None), accent
     "engineer": ((230, 126, 34), (52, 73, 94), (241, 196, 15), (250, 220, 60)),
@@ -196,7 +199,9 @@ def thumbnail(path: Path, elements, assets: Path, kind: str, label: str, texture
         if shade:svg.append('<polygon points="'+' '.join(f'{x:.3f},{y:.3f}' for x,y in points)+f'" opacity="{shade}"/>')
     svg.append('</svg>');path.parent.mkdir(parents=True,exist_ok=True);path.write_text(''.join(svg),encoding='utf-8')
 
-from creatures import geometry, rebase
+from creatures import creature_material, geometry, rebase
+from labpbr import write_maps
+from vehicles import build_vehicles
 TEXTURE_KEYS = ["skin","face","wound","bone","eye","cloth","blood"]
 
 def sound(path: Path, name: str, ffmpeg: str, work: Path):
@@ -229,21 +234,57 @@ def sound(path: Path, name: str, ffmpeg: str, work: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([ffmpeg,"-y","-v","error","-i",str(wav),"-fflags","+bitexact","-flags:a","+bitexact","-c:a","libvorbis","-q:a","3","-ar",str(rate),"-ac","1",str(path)],check=True)
 
+def build_effects(assets: Path):
+    # One combined pass and one vanilla blit. No end_of_frame hook or core shader override.
+    programs = assets / 'shaders/post'
+    programs.mkdir(parents=True, exist_ok=True)
+    for name in ('lens.vsh', 'lens.fsh'):
+        shutil.copyfile(ROOT / 'shaders' / name, programs / name)
+    main = 'minecraft:main'
+
+    def render(source, dest, fragment, block, param, value):
+        return {
+            'vertex_shader': 'duckcatmine:post/lens', 'fragment_shader': fragment,
+            'inputs': [{'sampler_name': 'In', 'target': source, 'bilinear': source == main}],
+            'output': dest,
+            'uniforms': {block: [{'name': param, 'type': f'vec{len(value)}', 'value': value}]},
+        }
+
+    for stage, fever in [('', 0), ('fever', .28), ('cough', .58), ('hallucinations', 1)]:
+        for sky, night in [('', 0), ('eclipse', .84), ('eclipse_lit', .38)]:
+            if not stage and not sky:
+                continue
+            name = '_'.join(filter(None, (sky, stage)))
+            write_json(assets / 'post_effect' / (name + '.json'), {
+                'targets': {'swap': {}},
+                'passes': [
+                    render(main, 'swap', 'duckcatmine:post/lens', 'GroundZero', 'Exposure', [fever, night]),
+                    render('swap', main, 'minecraft:post/blit', 'BlitConfig', 'ColorModulate', [1., 1., 1., 1.]),
+                ],
+            })
+
+
 def build(output: Path, ffmpeg: str):
     output = output.resolve(); output.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="pack-build-",dir=output) as temporary:
         work=Path(temporary);pack=work/"pack";assets=pack/"assets"/"duckcatmine";preview=[]
-        write_json(pack/"pack.mcmeta",{"pack":{"min_format":MIN_FORMAT,"max_format":MAX_FORMAT,"description":"DuckCatMine · Ground Zero — bestiaire, armes et sons"}})
+        write_json(pack/"pack.mcmeta",{"pack":{"min_format":MIN_FORMAT,"max_format":MAX_FORMAT,"description":"DuckCatMine · Ground Zero — bestiaire, véhicules, sons et effets visuels"}})
         shutil.copyfile(ROOT.parent/"LICENSE",pack/"LICENSE.txt")
         rig=json.loads((ROOT.parent/"apocalypse/src/main/resources/horror-rigs.json").read_text(encoding="utf-8"))
         for index,(kind,(label,base,eye)) in enumerate(ROSTER.items()):
-            texture(assets/"textures/item/horror"/(kind+"_skin.png"),base,eye,index*71,kind=kind)
-            texture(assets/"textures/item/horror"/(kind+"_face.png"),base,eye,index*71,True,kind=kind)
-            fabric(assets/"textures/item/horror"/(kind+"_cloth.png"),CLOTH[kind],index*53)
-            blood(assets/"textures/item/horror"/(kind+"_blood.png"),index*31)
-            for key,color in [("wound",(78,31,36)),("bone",(188,179,141)),("eye",eye)]:
-                rng=random.Random(index*17+len(key))
-                png(assets/"textures/item/horror"/(kind+"_"+key+".png"),[(*[max(0,min(255,c+rng.randrange(-10,11))) for c in color],255) for _ in range(1024)])
+            paths = {key: assets / "textures/item/horror" / f"{kind}_{key}.png" for key in TEXTURE_KEYS}
+            pixels = {
+                "skin": texture(paths["skin"], base, eye, index*71, kind=kind),
+                "face": texture(paths["face"], base, eye, index*71, True, kind=kind),
+                "cloth": fabric(paths["cloth"], CLOTH[kind], index*53),
+                "blood": blood(paths["blood"], index*31),
+            }
+            for key, color in [("wound",(78,31,36)), ("bone",(188,179,141)), ("eye",eye)]:
+                rng = random.Random(index*17 + len(key))
+                pixels[key] = [(*[max(0,min(255,c+rng.randrange(-10,11))) for c in color],255) for _ in range(1024)]
+                png(paths[key], pixels[key])
+            for key, albedo in pixels.items():
+                write_maps(paths[key], albedo, creature_material(key), png)
             parts=geometry(kind,box)
             thumbnail(ROOT.parent/'admin/public/horror'/f'{kind}.svg',[element for group in parts.values() for element in group],assets,kind,label)
             for part,elements in parts.items():
@@ -365,6 +406,12 @@ def build(output: Path, ffmpeg: str):
         png_rect(pack/"assets/minecraft/textures/gui/sprites/hud/experience_bar_background.png",bar((24,38,64,255),(10,16,30,255)),182,5)
         png_rect(pack/"assets/minecraft/textures/gui/sprites/hud/experience_bar_progress.png",
                  [(150,215,255,255) if y==1 else px for y,row in enumerate([bar((56,140,240,255),(18,62,130,255))[i*182:(i+1)*182] for i in range(5)]) for px in row],182,5)
+        # Iris reads the active material convention from the vanilla namespace.
+        marker = pack / 'assets/minecraft/optifine/texture.properties'
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_bytes(b'format=lab-pbr/1.3\n')
+        build_effects(assets)
+        build_vehicles(assets, png, write_json)
         from weapons import build_weapons
         weapons=build_weapons(assets,ROOT.parent/'admin/public/weapons',png,box,write_json,thumbnail)
         sounds={}
@@ -383,10 +430,10 @@ def build(output: Path, ffmpeg: str):
                 info=zipfile.ZipInfo(path.relative_to(pack).as_posix(),date_time=(2026,1,1,0,0,0));info.compress_type=zipfile.ZIP_DEFLATED;info.external_attr=0o644<<16
                 z.writestr(info,path.read_bytes())
         data=temporary_zip.read_bytes();sha1=hashlib.sha1(data).hexdigest();name="duckcatmine-horror-"+sha1[:16]+".zip"
+        if len(data) >= 1024*1024: raise ValueError("Resource pack exceeds its lightweight budget")
         (output/name).write_bytes(data)
-        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
+        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
-        assert len(data)<1024*1024,"Resource pack exceeds its lightweight budget"
         print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)},ensure_ascii=False))
 
 if __name__=="__main__":

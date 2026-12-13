@@ -1,9 +1,20 @@
 """Original block-model firearms: recognizable fictional silhouettes, no third-party assets."""
 import random
+from labpbr import GLASS, METAL, PAINT, RUBBER, Material, write_maps
 
 WEAPONS = {'pistol':'Pistolet', 'shotgun':'Fusil à pompe', 'smg':'Mitraillette', 'rocket_launcher':'Lance-roquettes'}
 PALETTE = {'metal':(83,94,102),'dark':(29,34,39),'wood':(119,72,39),'grip':(41,44,43),
            'brass':(191,153,65),'olive':(89,106,65),'warning':(198,151,48),'glass':(52,139,143)}
+MATERIALS = {
+    'metal': METAL,
+    'dark': Material(117, 230, 0, 9),
+    'wood': Material(83, 10, 12, 16),
+    'grip': RUBBER,
+    'brass': Material(186, 255, 0, 7),  # non-preset conductor, F0 comes from the albedo
+    'olive': PAINT,
+    'warning': PAINT,
+    'glass': GLASS,
+}
 
 def weapon(kind,box):
     def b(a,z,t='metal',**kw):return box(a,z,'#'+t,**kw)
@@ -41,7 +52,9 @@ def build_weapons(assets,output,png,box,write_json,thumbnail):
             for x in range(32):
                 d=rng.randint(-7,7)+(8 if y%8==0 else 0)
                 pixels.append((*[max(0,min(255,c+d)) for c in color],255))
-        png(assets/'textures/item/weapons'/f'{name}.png',pixels)
+        path = assets/'textures/item/weapons'/f'{name}.png'
+        png(path, pixels)
+        write_maps(path, pixels, MATERIALS[name], png)
     models=[]
     for kind in [*WEAPONS,'rocket_projectile']:
         elements=weapon(kind,box)

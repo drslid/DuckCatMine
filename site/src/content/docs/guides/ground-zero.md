@@ -16,6 +16,12 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
 3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
 
+## Lire ses jauges en exploration
+
+Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.
+
+Avec l’alpha.46 et le pack 1.6.0, l’infection colore les bords de l’écran en rouge. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver la déformation et les teintes ou `/apoc effets on` pour les rétablir.
+
 ## Semer la meute
 
 Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille, ils avancent le dos courbé. Si l’un d’eux se tourne et tremble, il vient d’entendre un bruit. Accroupissez-vous et changez de rue à couvert.

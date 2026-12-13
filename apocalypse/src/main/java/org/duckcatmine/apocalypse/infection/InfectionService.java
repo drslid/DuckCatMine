@@ -85,6 +85,14 @@ public final class InfectionService implements Listener {
         return infection == null ? 0 : InfectionRules.percent(infection.startedAt, infection.deadline, plugin.clock().now());
     }
 
+    /** Mirror the displayed symptoms of this life, never a hidden or suspended timer. */
+    public InfectionRules.Stage visibleStage(Player player) {
+        Active infection = active.get(player.getUniqueId());
+        if (infection == null || infection.shownPercent < 0 || !infection.run.equals(plugin.sessions().runOf(player)))
+            return InfectionRules.Stage.INCUBATION;
+        return InfectionRules.stage(infection.shownPercent);
+    }
+
     /** A lethal hit can land between the deadline and the next quarter-second pulse. */
     public boolean terminal(UUID id, String run, long now) {
         Active infection = active.get(id);
@@ -268,6 +276,7 @@ public final class InfectionService implements Listener {
         symptoms.clear(player, infection.symptoms);
         player.hideBossBar(infection.bar);
         infection.shownPercent = -1;
+        plugin.handLight().refreshEffects(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

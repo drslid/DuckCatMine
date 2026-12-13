@@ -8,6 +8,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Éclairage et effets visuels · alpha.46
+
+Avec le [pack 1.6.0](../resource-pack/README.md), les bords de l’écran rougissent et ondulent à mesure que l’infection progresse. Une éclipse ajoute une teinte froide que tu peux atténuer avec une source lumineuse en main. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
+
+Les créatures et les carrosseries suivent la lumière du décor. Seuls les feux des véhicules en marche reçoivent un éclairage supplémentaire. Les anciennes carrosseries compatibles sont converties à l’arrêt, au rythme maximal de deux par tick. La conversion conserve le contenu du coffre.
+
 ## Autonomie du jetpack · alpha.45
 
 Équipe le jetpack sur le torse pour voir tes réserves, même au sol et sans pack de ressources. La jauge personnelle additionne tes jerricans, y compris les contenants vides pour la capacité. Elle indique les litres utilisables et le temps de poussée restant. Elle devient jaune à 30 secondes et rouge à 10 secondes. Enlève le jetpack pour la masquer.

@@ -14,6 +14,17 @@ class HorrorRigTest {
         return new Motion(action, Math.PI / 2, false, false, seconds);
     }
 
+    @Test void onlyOneSoftShadowScalesWithTheHostFootprint() {
+        for (double width : new double[] { .2, .6, 1.1, 2.5 }) {
+            for (String part : HorrorRig.PARTS) {
+                float radius = HorrorRig.shadowRadius(part, width);
+                if (part.equals("body")) assertTrue(radius >= .25f && radius <= .95f);
+                else assertEquals(0f, radius);
+            }
+        }
+        assertTrue(HorrorRig.shadowRadius("body", 1.1) > HorrorRig.shadowRadius("body", .6));
+    }
+
     @Test void clientRenderedFacingMatchesAllFourTravelDirectionsWithoutInitialEntityYaw(){
         for(double[] move:new double[][]{{0,1},{1,0},{0,-1},{-1,0},{1,1}}){
             float yaw=HorrorRig.motionYaw(move[0],move[1],37);

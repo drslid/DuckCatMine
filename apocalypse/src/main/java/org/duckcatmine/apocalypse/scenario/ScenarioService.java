@@ -224,6 +224,7 @@ public final class ScenarioService {
             plugin.hudRadar().stop();
             plugin.extraction().stop();
             plugin.threat().clear();
+            plugin.handLight().clearEffects();
             plugin.generators().pause();
             plugin.throwables().clearTactical();
             plugin.sessions().evacuateAll();

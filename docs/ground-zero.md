@@ -26,6 +26,12 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 [Vue sur téléphone](screens/ground-zero-radio-mobile.png) · [Alertes joueur](screens/ground-zero-radio-player.png) · [Préférences admin](screens/ground-zero-radio-settings.png) · [Abonnements et révocation](../site/src/content/docs/guides/notifications.md)
 
+## Éclairage et effets visuels
+
+Avec le [pack Ground Zero 1.6.0](../resource-pack/README.md), observe les bords de l’écran. La teinte rouge et la déformation progressent à **25 %, 50 % et 80 %** d’infection. Pendant une éclipse, une lumière en main réduit le voile bleu. Le centre du viseur reste net.
+
+Si le mouvement te gêne, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
+
 ## Jauge du jetpack
 
 Porte le jetpack sur le torse. La barre en haut de l’écran indique les litres disponibles dans tes jerricans et ton autonomie, même sans décoller. Avec 20 L, tu disposes de **2 min 30 s** de poussée à 20 ticks par seconde. La barre devient jaune pour les 30 dernières secondes puis rouge pour les 10 dernières. Elle reste visible à sec et disparaît quand tu retires le jetpack. Les jauges de soif et d’infection restent indépendantes.

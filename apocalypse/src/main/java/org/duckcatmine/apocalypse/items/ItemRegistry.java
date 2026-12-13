@@ -244,7 +244,8 @@ public final class ItemRegistry {
         definitions.put(JETPACK_TURBINE, new Definition("Turbine de jetpack", NamedTextColor.AQUA, "minecraft:nautilus_shell", 4,
                 List.of("Composant du jetpack à assembler à l’atelier mécanique.", "Consulte tes schémas avec /apoc stats.")));
         definitions.put(JetpackService.ID, new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, "minecraft:elytra", 1,
-                List.of("À porter sur le torse. En l'air, maintiens Saut : décollage.", "Brûle l'essence d'un jerrican de ton inventaire.",
+                List.of("À porter sur le torse. En l'air, maintiens Saut : décollage.", "Les jerricans de ton inventaire alimentent le jetpack.",
+                        "La jauge affiche les litres et le temps de poussée restant.",
                         "Très bruyant : tout le quartier l'entend.")));
         definitions.put(ARSENAL_FRAGMENT, new Definition("Fragment de plan d'arsenal", NamedTextColor.AQUA, "minecraft:blue_dye", 16,
                 List.of("Trois fragments de la même famille forment un plan d'arsenal.", "Clic droit pour les assembler : une cache d'armes et de munitions.")));

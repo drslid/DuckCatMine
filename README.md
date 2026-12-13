@@ -73,6 +73,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Move unseen.** Crouch without moving for five seconds in the dark or use a Macabre Veil to reduce Walker and Crawler sight to three blocks for one minute. Sprinting, shooting or walking in rain breaks cover. A private heartbeat pulses faster when a hidden Stalker, Némésis or horde closes in within fifteen blocks. [Stealth guide](apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41)
 
+**Check your [jetpack gauge](docs/ground-zero.md#jauge-du-jetpack).** Equip the jetpack to see the total fuel in your cans and remaining thrust time. A 20 L can now lasts 2 minutes and 30 seconds at 20 ticks per second. The gauge works without the resource pack.
+
 **Call for extraction.** Use `/apoc extraction` to find the hospital helipad or a police forecourt. Teammates opt in with `/apoc extraction pret`. One survivor calls `/apoc extraction lancer`. Stay inside the seven-block circle for two minutes and treat any infection before departure. A successful flight saves your Ground Zero loot at the Refuge, awards 150 points and unlocks permanent jetpack recipes over two flights. [Extraction guide](apocalypse/README.md#extraction--alpha40)
 
 **Claim a building.** Install a generator indoors to claim the building for your team. Refuel it with a vehicle jerrycan to light the rooms, run connected equipment and keep new ambushes out. Walkers hear the motor. Reinforce the windows, add a powered workshop and unlock a team vault that stays accessible during blackouts. See the [building guide](site/src/content/docs/guides/ground-zero.md#revendiquer-un-bâtiment).

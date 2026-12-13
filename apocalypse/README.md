@@ -8,6 +8,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Autonomie du jetpack · alpha.45
+
+Équipe le jetpack sur le torse pour voir tes réserves, même au sol et sans pack de ressources. La jauge personnelle additionne tes jerricans, y compris les contenants vides pour la capacité. Elle indique les litres utilisables et le temps de poussée restant. Elle devient jaune à 30 secondes et rouge à 10 secondes. Enlève le jetpack pour la masquer.
+
+Un plein de 20 L donne **2 min 30 s de poussée** à 20 ticks par seconde, contre 50 secondes auparavant. Chaque impulsion consomme son carburant dès le premier tick. Relâche Saut pour économiser tes réserves. La poussée, le bruit et la descente ralentie sont inchangés.
+
 ## Fréquence radio d’urgence · alpha.44
 
 Installe le panneau et le plugin de la même révision. La ville et la base SQLite restent compatibles. Dans **Chat → Fréquence radio d’urgence**, les administrateurs peuvent filtrer les signaux et diffuser une annonce sonore aux survivants de Ground Zero. La radio privée et la mission de la ligne 7 conservent leurs propres commandes.
@@ -280,7 +286,7 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 
 ## Chiens, 4x4 et jetpack — alpha.19 et alpha.20
 
-- **Jetpack (alpha.20)** : une caisse de largage sur cinq en contient un. Porte-le sur le torse ; en l'air, maintiens **Saut** pour monter. Il brûle l'essence d'un jerrican de ton inventaire (environ 50 s de poussée pour 20 L) et laisse une descente ralentie pour atterrir. Très bruyant : les infectés l'entendent à près de 50 blocs.
+- **Jetpack (alpha.20)** : une caisse de largage sur cinq en contient un. Porte-le sur le torse ; en l'air, maintiens **Saut** pour monter. Il brûle l'essence d'un jerrican de ton inventaire (50 s de poussée pour 20 L à l’origine, 2 min 30 s depuis l’alpha.45) et laisse une descente ralentie pour atterrir. Très bruyant : les infectés l'entendent à près de 50 blocs.
 - **Chiens de compagnie** : de temps en temps, un chien errant apparaît dans les rues à une vingtaine de blocs de toi. Donne-lui de la viande (crue ou cuite, même de la chair putréfiée) ou un os : au bout de quelques bouchées il t'adopte. Il te suit, attaque les infectés à moins de 12 blocs, et les infectés ne l'attaquent jamais (ni ne le contaminent). Clic droit : il reste à cet endroit ; clic droit à nouveau : il te suit.
 - **4x4** : un véhicule garé sur six (hors camionnettes), 4 places, abrite comme une voiture, roule à pleine vitesse hors des routes et franchit des marches d'un bloc et demi, comme un cheval. Les rues déjà visitées en reçoivent à leur prochain chargement.
 - **Bestiaire du panneau** : chaque infecté a désormais son portrait, y compris l'errant, le poursuivant, le sprinteur, le hurleur, le loup, la bête infectée, le Némésis et le Souriant.

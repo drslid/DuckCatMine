@@ -15,6 +15,8 @@ public final class Keys {
     public final NamespacedKey bag;
     public final NamespacedKey carrierBag;
     public final NamespacedKey profile;
+    /** Player comfort preference, independent of the current run. Absent means enabled. */
+    public final NamespacedKey postEffectsOff;
     public final NamespacedKey appliedSeq;
     public final NamespacedKey run;
     public final NamespacedKey appearance;
@@ -67,6 +69,7 @@ public final class Keys {
         bag = new NamespacedKey(plugin, "bag");
         carrierBag = new NamespacedKey(plugin, "carrier_bag");
         profile = new NamespacedKey(plugin, "profile");
+        postEffectsOff = new NamespacedKey(plugin, "post_effects_off");
         appliedSeq = new NamespacedKey(plugin, "applied_seq");
         run = new NamespacedKey(plugin, "run");
         appearance = new NamespacedKey(plugin, "appearance");

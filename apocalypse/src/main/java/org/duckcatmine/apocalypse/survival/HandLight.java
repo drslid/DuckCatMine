@@ -6,6 +6,7 @@ import java.util.Objects;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -18,7 +19,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
@@ -38,6 +41,42 @@ public final class HandLight implements Listener {
 
     public HandLight(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        clearEffects();
+    }
+
+    public boolean effectsEnabled(Player player) {
+        return !player.getPersistentDataContainer().getOrDefault(plugin.keys().postEffectsOff, PersistentDataType.BOOLEAN, false);
+    }
+
+    public void setEffectsEnabled(Player player, boolean enabled) {
+        var data = player.getPersistentDataContainer();
+        if (enabled) data.remove(plugin.keys().postEffectsOff);
+        else data.set(plugin.keys().postEffectsOff, PersistentDataType.BOOLEAN, true);
+        refreshEffects(player);
+    }
+
+    private boolean eligible(Player player) {
+        return plugin.scenario().isEnabled() && plugin.sessions().isSurvivor(player)
+                && !plugin.sessions().isTransitioning(player) && !player.isDead() && !plugin.intro().playing(player);
+    }
+
+    /** Also used between ticks on cure, a pack status change or a change of comfort preference. */
+    public void refreshEffects(Player player) {
+        boolean eligible = eligible(player);
+        boolean exposed = eligible && nights.containsKey(player.getUniqueId())
+                && plugin.threat().eclipse() && plugin.threat().exposed(player);
+        syncEffects(player, eligible, exposed, exposed && level(player) > 0);
+    }
+
+    private void syncEffects(Player player, boolean eligible, boolean exposed, boolean holding) {
+        boolean active = eligible && plugin.clock().running() && player.isOnline() && player.getGameMode() == GameMode.SURVIVAL
+                && plugin.horrorModels().postEffectsReady(player.getUniqueId()) && effectsEnabled(player);
+        GroundZeroLens.apply(player.postEffects(), active
+                ? GroundZeroLens.select(plugin.infections().visibleStage(player), exposed, holding) : null);
+    }
+
+    public void clearEffects() {
+        for (Player player : plugin.getServer().getOnlinePlayers()) GroundZeroLens.apply(player.postEffects(), null);
     }
 
     /** Light level given by what the player holds, 0 for none. */
@@ -91,11 +130,17 @@ public final class HandLight implements Listener {
         }
     }
 
-    private void leave(Player player) {
+    private void restoreNight(Player player) {
         Night night = nights.remove(player.getUniqueId());
         if (night != null) night.restore(player);
     }
 
+    private void leave(Player player) {
+        restoreNight(player);
+        GroundZeroLens.apply(player.postEffects(), null);
+    }
+
+    @EventHandler public void join(PlayerJoinEvent event) { leave(event.getPlayer()); }
     @EventHandler public void quit(PlayerQuitEvent event) { leave(event.getPlayer()); }
     @EventHandler public void changeWorld(PlayerChangedWorldEvent event) { leave(event.getPlayer()); }
     @EventHandler public void death(PlayerDeathEvent event) { leave(event.getEntity()); }
@@ -113,12 +158,12 @@ public final class HandLight implements Listener {
         boolean eclipse = plugin.threat().eclipse();
         Map<Location, Integer> next = new HashMap<>();
         if (world != null) for (Player player : world.getPlayers()) {
-            boolean eligible = plugin.scenario().isEnabled() && plugin.sessions().isSurvivor(player)
-                    && !plugin.sessions().isTransitioning(player) && !player.isDead() && !plugin.intro().playing(player);
+            boolean eligible = eligible(player);
             boolean exposed = eligible && eclipse && plugin.threat().exposed(player);
             int level = eligible ? level(player) : 0;
             if (exposed) nights.computeIfAbsent(player.getUniqueId(), id -> new Night(player)).fog(player, level > 0, ticks % 4 == 0);
-            else leave(player);
+            else restoreNight(player);
+            syncEffects(player, eligible, exposed, level > 0);
             if (level == 0) continue;
             Location eye = player.getEyeLocation();
             Block block = eye.getBlock();
@@ -200,6 +245,8 @@ public final class HandLight implements Listener {
             if (player != null) night.restore(player);
         });
         nights.clear();
+        World world = plugin.scenario().world();
+        if (world != null) for (Player player : world.getPlayers()) syncEffects(player, eligible(player), false, false);
         lit.keySet().forEach(this::restore);
         lit = Map.of();
         plugin.mobs().endEclipse();
@@ -208,6 +255,7 @@ public final class HandLight implements Listener {
 
     public void stop() {
         endEclipse();
+        clearEffects();
     }
 
     /** Disposable Paper instance only. Test a real collision ray and the hunt/rig transition without a connected client. */

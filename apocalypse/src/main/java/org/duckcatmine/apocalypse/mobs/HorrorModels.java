@@ -1,6 +1,8 @@
 package org.duckcatmine.apocalypse.mobs;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import java.nio.file.*;
 import java.util.*;
 import org.bukkit.*;
@@ -39,6 +41,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private final Map<UUID,Rig> rigs=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>(),requested=new HashSet<>();
     private String url,sha1,problem;
+    private boolean postEffects;
     private long frames;
     private org.bukkit.scheduler.BukkitTask animator;
     public HorrorModels(DuckCatApocalypse plugin){
@@ -52,6 +55,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
             if(!"https".equals(uri.getScheme())||uri.getHost()==null||uri.getRawUserInfo()!=null||uri.getRawQuery()!=null||uri.getRawFragment()!=null
                     ||!hash.matches("[a-f0-9]{40}")||!uri.getPath().matches("/packs/duckcatmine-horror-[a-f0-9]{16}\\.zip"))
                 throw new IllegalArgumentException("URL HTTPS et SHA-1 du pack attendus");
+            postEffects = supportsPostEffects(value);
             url=candidate;sha1=hash;
         }catch(Exception e){problem=e.getMessage();plugin.getLogger().warning("Pack visuel indisponible : "+problem);}
     }
@@ -59,6 +63,11 @@ public final class HorrorModels implements Listener,AutoCloseable {
     public int modelCount(){return rigs.size();}
     public int readyCount(){return ready.size();}
     public boolean ready(UUID id){return ready.contains(id);}
+    static boolean supportsPostEffects(JsonObject manifest) {
+        return manifest.get("postEffects") instanceof JsonPrimitive flag
+                && flag.isBoolean() && flag.getAsBoolean();
+    }
+    public boolean postEffectsReady(UUID id) { return postEffects && ready(id); }
     public String problem(){return problem;}
     public String hash(){return sha1;}
     public void offer(Player player){
@@ -117,8 +126,12 @@ public final class HorrorModels implements Listener,AutoCloseable {
     }
     @EventHandler public void onPack(PlayerResourcePackStatusEvent event){
         if(!PACK_ID.equals(event.getID()))return;
-        if(event.getStatus()==PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED)ready.add(event.getPlayer().getUniqueId());
-        else {ready.remove(event.getPlayer().getUniqueId());fallbackAll();}
+        Player player = event.getPlayer();
+        UUID id = player.getUniqueId();
+        if (event.getStatus() == PlayerResourcePackStatusEvent.Status.SUCCESSFULLY_LOADED
+                && requested.contains(id) && plugin.scenario().isScenarioWorld(player.getWorld())) ready.add(id);
+        else {ready.remove(id);fallbackAll();}
+        plugin.handLight().refreshEffects(player);
     }
     public void tick(){
         frames++;
@@ -156,7 +169,14 @@ public final class HorrorModels implements Listener,AutoCloseable {
         try{
             animate(rig);
             if(!mob.isInvisible()||mob.getHeight()!=height||rig.parts().size()!=6)throw new IllegalStateException("Corps du rig altéré");
-            for(ItemDisplay part:rig.parts())if(!part.isValid()||part.getVehicle()!=mob||part.isVisibleByDefault()||!part.getItemStack().hasData(DataComponentTypes.ITEM_MODEL))throw new IllegalStateException("Pièce non attachée");
+            for (ItemDisplay part : rig.parts()) {
+                if (!part.isValid() || part.getVehicle()!=mob || part.isVisibleByDefault() || !part.getItemStack().hasData(DataComponentTypes.ITEM_MODEL))
+                    throw new IllegalStateException("Pièce non attachée");
+                boolean torso = part == rig.parts().getFirst();
+                if (part.getBrightness() != null || (part.getShadowRadius() > 0) != torso
+                        || (part.getShadowStrength() > 0) != torso || part.getShadowStrength() > .35f)
+                    throw new IllegalStateException("Éclairage artificiel ou ombre dupliquée sur " + kind);
+            }
             for(float yaw:new float[]{0,90,180,-90}){
                 mob.setBodyYaw(yaw);rig.phase=0;
                 rig.previous=mob.getLocation().subtract(-Math.sin(Math.toRadians(yaw))*.12,0,Math.cos(Math.toRadians(yaw))*.12);animate(rig);
@@ -208,7 +228,11 @@ public final class HorrorModels implements Listener,AutoCloseable {
                 ItemDisplay display=mob.getWorld().spawn(mob.getLocation(),ItemDisplay.class,e->{
                     e.setVisibleByDefault(false);e.setPersistent(false);e.setInvulnerable(true);e.setGravity(false);
                     e.setItemStack(model);e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);e.setRotation(0,0);e.setInterpolationDuration(2);e.setInterpolationDelay(0);
-                    e.setViewRange(1f);e.setDisplayWidth(3);e.setDisplayHeight(4);e.setShadowRadius(0);
+                    e.setViewRange(1f);e.setDisplayWidth(3);e.setDisplayHeight(4);
+                    // Leave both light channels to each client, including its local torch and sky.
+                    e.setBrightness(null);
+                    e.setShadowRadius(HorrorRig.shadowRadius(part, mob.getWidth()));
+                    e.setShadowStrength(part.equals("body") ? .28f : 0);
                 });displays.add(display);
                 if(!mob.addPassenger(display))throw new IllegalStateException("modèle non attaché");
                 for(Player p:mob.getWorld().getPlayers())if(ready.contains(p.getUniqueId()))p.showEntity(plugin,display);

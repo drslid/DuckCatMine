@@ -4,6 +4,8 @@ import base64,hashlib,json,tempfile,unittest,zipfile,zlib
 
 import blockbench
 import build
+import vehicles
+from test_labpbr import LabPBRTest  # Include sidecar tests in the existing CI entry point.
 
 ROOT=Path(__file__).resolve().parent.parent
 class PackTest(unittest.TestCase):
@@ -74,6 +76,71 @@ class PackTest(unittest.TestCase):
                         self.assertEqual(healthy[y][24*4:32*4], bitten[y][24*4:32*4])
                         self.assertEqual(healthy[y][32*4:], bitten[y][32*4:])
 
+    def test_only_tagged_vehicle_items_use_the_new_surfaces(self):
+        packs = ROOT / 'admin/public/packs'
+        manifest = json.loads((packs / 'manifest.json').read_text())
+        with zipfile.ZipFile(packs / manifest['filename']) as archive:
+            self.assertEqual(archive.read('assets/minecraft/optifine/texture.properties'), b'format=lab-pbr/1.3\n')
+            for color in vehicles.PAINTS:
+                block = color + '_concrete'
+                model = json.loads(archive.read(f'assets/minecraft/items/{block}.json'))['model']
+                self.assertEqual(model['fallback'], {'type':'minecraft:model', 'model':'minecraft:block/' + block})
+                self.assertEqual(model['type'], 'minecraft:select')
+                self.assertEqual(model['property'], 'minecraft:custom_model_data')
+                self.assertEqual(model['index'], 0)
+                by_tag = {case['when']: case['model']['model'] for case in model['cases']}
+                expected = {'paint'}
+                if color in ('gray', 'light_gray', 'black'):
+                    expected.add('metal')
+                if color == 'black':
+                    expected.add('rubber')
+                self.assertEqual(set(by_tag), {'duckcatmine:vehicle_' + role for role in expected})
+                for role in expected:
+                    name = f'item/vehicles/{color}_{role}'
+                    self.assertEqual(by_tag['duckcatmine:vehicle_' + role], 'duckcatmine:' + name)
+                    cube = json.loads(archive.read(f'assets/duckcatmine/models/{name}.json'))
+                    self.assertEqual(cube['parent'], 'minecraft:block/cube_all')
+                    self.assertEqual(cube['textures']['all'], 'duckcatmine:' + name)
+
+    def test_one_lens_pass_for_each_stage_and_eclipse_condition(self):
+        packs = ROOT / 'admin/public/packs'
+        manifest = json.loads((packs / 'manifest.json').read_text())
+        self.assertIs(manifest['postEffects'], True)
+        self.assertEqual(manifest['version'], build.VERSION)
+        with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(packs / manifest['filename']) as archive:
+            assets = Path(tmp) / 'assets/duckcatmine'
+            build.build_effects(assets)
+            for path in assets.rglob('*'):
+                if path.is_file():
+                    self.assertEqual(archive.read(path.relative_to(tmp).as_posix()), path.read_bytes())
+            prefix = 'assets/duckcatmine/post_effect/'
+            exposure = {}
+            for file in archive.namelist():
+                if not file.startswith(prefix):
+                    continue
+                chain = json.loads(archive.read(file))
+                self.assertEqual(chain['targets'], {'swap': {}})
+                lens, blit = chain['passes']
+                for entry in (lens, blit):
+                    self.assertEqual(entry['vertex_shader'], 'duckcatmine:post/lens')
+                self.assertEqual(lens['fragment_shader'], 'duckcatmine:post/lens')
+                self.assertEqual(blit['fragment_shader'], 'minecraft:post/blit')
+                self.assertEqual(lens['inputs'][0]['target'], blit['output'])
+                self.assertEqual(blit['output'], 'minecraft:main')
+                self.assertEqual(lens['output'], blit['inputs'][0]['target'])
+                self.assertEqual(lens['output'], 'swap')
+                uniform, = lens['uniforms']['GroundZero']
+                self.assertEqual((uniform['name'], uniform['type']), ('Exposure', 'vec2'))
+                exposure[Path(file).stem] = uniform['value']
+            self.assertEqual(len(exposure), 11)
+            for sky in ('', 'eclipse_', 'eclipse_lit_'):
+                fever, cough, late = (exposure[sky + symptom][0] for symptom in ('fever', 'cough', 'hallucinations'))
+                self.assertTrue(0 < fever < cough < late <= 1)
+            for stage in ('', '_fever', '_cough', '_hallucinations'):
+                dark, lit = exposure['eclipse' + stage], exposure['eclipse_lit' + stage]
+                self.assertEqual(dark[0], lit[0])
+                self.assertTrue(0 < lit[1] < dark[1] <= 1)
+
     def test_published_pack_supports_both_client_formats(self):
         root = ROOT / 'admin/public/packs'
         manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
@@ -97,6 +164,7 @@ class PackTest(unittest.TestCase):
             self.assertIn('LICENSE.txt',names)
             self.assertTrue(all('..' not in Path(n).parts and not n.startswith('/') for n in names))
             self.assertEqual({n for n in names if n.startswith('assets/minecraft/')},{'assets/minecraft/items/paper.json','assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png',
+                'assets/minecraft/optifine/texture.properties', *{f'assets/minecraft/items/{color}_concrete.json' for color in vehicles.PAINTS},
                 'assets/minecraft/textures/gui/sprites/hud/experience_bar_background.png','assets/minecraft/textures/gui/sprites/hud/experience_bar_progress.png'})
             radar=json.loads(z.read('assets/duckcatmine/font/radar.json'))['providers']
             self.assertEqual(len(radar),353);self.assertTrue(all(p['ascent']<=p['height'] for p in radar if p['type']=='bitmap'))

@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.vehicles;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.entity.TeleportFlag;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -59,13 +60,14 @@ import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.core.PendingWork;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Streets;
 
 /**
- * Abandoned cars that survivors can enter and drive, without client mod: the body is made of block displays, a
+ * Abandoned cars that survivors can enter and drive, without client mod: the body is made of item and block displays, a
  * hitbox lets players climb in, seats are invisible displays they ride. The server reads the driver's movement keys,
  * moves the car one tick at a time against the real blocks (steps up kerbs, stops at walls, falls), runs over
  * infected, burns fuel and makes noise. A parked empty car fills its footprint with barrier blocks so it stays solid.
@@ -89,6 +91,7 @@ public final class VehicleService implements Listener {
     private final Map<UUID, UUID> riderToCar = new HashMap<>();
     private final Map<UUID, Location> seatMoves = new HashMap<>();
     private final LinkedHashSet<Long> pending = new LinkedHashSet<>();
+    private final Set<UUID> legacyBodies = new LinkedHashSet<>();
     private final Set<Long> fresh = new HashSet<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
     private final VehicleHold holds;
@@ -191,7 +194,7 @@ public final class VehicleService implements Listener {
         if (!plugin.scenario().isEnabled() || !scenarioWorld(world)) return List.of();
         return positions(vehicles.values(), car -> world.equals(car.world) && car.body != null
                 && world.isChunkLoaded((int) Math.floor(car.x) >> 4, (int) Math.floor(car.z) >> 4)
-                && world.getEntity(car.body) instanceof BlockDisplay body && body.isValid() && !body.isDead());
+                && world.getEntity(car.body) instanceof Display body && body.isValid() && !body.isDead());
     }
 
     static List<Position> positions(Collection<Vehicle> fleet, Predicate<Vehicle> loaded) {
@@ -288,27 +291,28 @@ public final class VehicleService implements Listener {
     }
 
     private void build(UUID id, List<Entity> entities) {
-        Vehicle known = vehicles.get(id);
-        if (known != null) {
-            for (Entity entity : entities) {
-                if (entity instanceof Interaction) known.interaction = entity.getUniqueId();
-                else if (!known.parts.contains(entity.getUniqueId())) known.parts.add(entity.getUniqueId());
-            }
-            return;
+        Vehicle vehicle = vehicles.get(id);
+        boolean firstLoad = vehicle == null;
+        if (firstLoad) {
+            Entity body = null;
+            for (Entity entity : entities) if (VehicleModel.BODY.equals(tag(entity, NamespacedKeyKind.PART))) body = entity;
+            if (!(body instanceof Display)) return;
+            Location at = body.getLocation();
+            vehicle = Vehicle.decode(id, body.getWorld(), body.getPersistentDataContainer().get(plugin.keys().vehicleState,
+                    PersistentDataType.STRING), at.getX(), at.getY(), at.getZ(), at.getYaw());
+            vehicle.body = body.getUniqueId();
+            vehicles.put(id, vehicle);
+            if (body instanceof BlockDisplay && vehicle.model.drivable()) legacyBodies.add(id);
         }
-        Entity body = null;
-        for (Entity entity : entities) if (VehicleModel.BODY.equals(tag(entity, NamespacedKeyKind.PART))) body = entity;
-        if (body == null) return;
-        Location at = body.getLocation();
-        Vehicle vehicle = Vehicle.decode(id, body.getWorld(), body.getPersistentDataContainer().get(plugin.keys().vehicleState,
-                PersistentDataType.STRING), at.getX(), at.getY(), at.getZ(), at.getYaw());
-        vehicle.body = body.getUniqueId();
         for (Entity entity : entities) {
             if (entity instanceof Interaction) vehicle.interaction = entity.getUniqueId();
-            else vehicle.parts.add(entity.getUniqueId());
+            else if (entity instanceof Display display && !vehicle.parts.contains(entity.getUniqueId())) {
+                vehicle.parts.add(display.getUniqueId());
+                // A restart always leaves the engine off, even if a chunk was saved with the headlights on.
+                vehicle.model.applyLighting(display, tag(entity, NamespacedKeyKind.PART), vehicle.engineOn);
+            }
         }
-        vehicles.put(id, vehicle);
-        if (vehicle.model == VehicleModel.MOTORBIKE && !vehicle.barriers.isEmpty()) {
+        if (firstLoad && vehicle.model == VehicleModel.MOTORBIKE && !vehicle.barriers.isEmpty()) {
             unpark(vehicle);
             save(vehicle);
         }
@@ -336,6 +340,7 @@ public final class VehicleService implements Listener {
                 holds.close(vehicle);
                 clingers.release(vehicle);
                 vehicles.remove(carId);
+                legacyBodies.remove(carId);
                 active.remove(carId);
             }
         }
@@ -352,6 +357,7 @@ public final class VehicleService implements Listener {
         }
         active.removeIf(id -> !vehicles.containsKey(id));
         pending.clear();
+        legacyBodies.clear();
         fresh.clear();
     }
 
@@ -381,7 +387,7 @@ public final class VehicleService implements Listener {
             pending.clear();
             return;
         }
-        org.duckcatmine.apocalypse.core.PendingWork.drain(pending, 2, 8, key -> {
+        PendingWork.drain(pending, 2, 8, key -> {
             boolean isNew = fresh.remove(key);
             int cx = (int) (key >> 32), cz = (int) (long) key;
             if (!world.isChunkLoaded(cx, cz)) return false;
@@ -612,21 +618,51 @@ public final class VehicleService implements Listener {
     private void spawnParts(Vehicle vehicle) {
         Location at = new Location(vehicle.world, vehicle.x, vehicle.y, vehicle.z, vehicle.yaw, 0);
         for (VehicleModel.Part part : vehicle.model.parts(vehicle.paint)) {
-            BlockDisplay display = vehicle.world.spawn(at, BlockDisplay.class, d -> {
-                d.setBlock(part.data());
-                d.setTransformation(part.transformation());
-                d.setTeleportDuration(2);
-                d.setViewRange(0.9f);
-                if (part.glow()) d.setBrightness(new Display.Brightness(15, 15));
-                if (VehicleModel.BODY.equals(part.role())) {
-                    d.setShadowRadius(1.5f);
-                    d.setShadowStrength(0.55f);
-                }
-                mark(d, vehicle.id, part.role());
-            });
+            Display display = vehicle.model.spawn(at, part, d -> mark(d, vehicle.id, part.role()));
             vehicle.parts.add(display.getUniqueId());
             if (VehicleModel.BODY.equals(part.role())) vehicle.body = display.getUniqueId();
         }
+    }
+
+    /** Upgrade only complete, parked cars, outside the chunk-load callback. Keep the old entities until commit. */
+    private boolean upgradeBody(UUID id) {
+        Vehicle car = vehicles.get(id);
+        if (car == null || !car.stationary() || !car.model.drivable() || active.contains(id)) return false;
+        List<VehicleModel.Part> expected = car.model.parts(car.paint);
+        if (car.parts.size() != expected.size()) return false;
+        List<BlockDisplay> sources = new ArrayList<>();
+        for (UUID part : car.parts) {
+            if (!(car.world.getEntity(part) instanceof BlockDisplay block) || !block.isValid()) return false;
+            String role = tag(block, NamespacedKeyKind.PART);
+            Material material = block.getBlock().getMaterial();
+            // The order of entities inside a saved chunk is not guaranteed. Match each wheel separately.
+            var match = expected.stream().filter(p -> p.role().equals(role) && p.material() == material).findFirst();
+            if (match.isEmpty()) return false;
+            expected.remove(match.get());
+            if (car.model.surface(role) != null) sources.add(block);
+        }
+        UUID original = car.body;
+        Map<UUID, Display> replacements = new HashMap<>();
+        try {
+            byte[] cargo = holds.takeSnapshot(car);
+            for (BlockDisplay source : sources) {
+                var part = new VehicleModel.Part(tag(source, NamespacedKeyKind.PART), source.getBlock().getMaterial(), source.getTransformation());
+                Display replacement = car.model.spawn(source.getLocation(), part,
+                        target -> source.getPersistentDataContainer().copyTo(target.getPersistentDataContainer(), true));
+                replacements.put(source.getUniqueId(), replacement);
+                if (!replacement.isValid()) throw new IllegalStateException("Affichage du véhicule refusé");
+            }
+            car.body = replacements.get(original).getUniqueId();
+            holds.restore(car, cargo);
+        } catch (RuntimeException failure) {
+            car.body = original;
+            replacements.values().forEach(Entity::remove);
+            plugin.getLogger().log(Level.WARNING, "Carrosserie conservée sur " + id, failure);
+            return true;
+        }
+        car.parts.replaceAll(part -> replacements.containsKey(part) ? replacements.get(part).getUniqueId() : part);
+        sources.forEach(Entity::remove);
+        return true;
     }
 
     private void save(Vehicle vehicle) {
@@ -800,18 +836,84 @@ public final class VehicleService implements Listener {
     /** Self-test: each model keeps its stacks through a save, a restart of the cache and a reload. */
     public String holdTest(Location base) {
         World world = base.getWorld();
+        verifyLegacyBody(base);
         StringBuilder summary = new StringBuilder();
         for (VehicleModel model : new VehicleModel[] {VehicleModel.SEDAN, VehicleModel.JEEP, VehicleModel.VAN}) {
             Vehicle vehicle = spawn(world, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, model, Material.RED_CONCRETE, 5, 100);
             try {
                 holds.selfTest(vehicle, () -> toWreck(vehicle));
+                verifyDisplays(vehicle, false);
                 summary.append(model.label()).append(' ').append(model.holdSlots()).append(" places, ");
             } finally {
                 holds.close(vehicle);
                 remove(vehicle);
             }
         }
-        return summary + "contenu conservé après rechargement";
+        return summary + "contenu conservé après rechargement et conversion des anciennes carrosseries";
+    }
+
+    /** A pre-PBR body with an opaque hold must survive registration and the deferred display conversion. */
+    private void verifyLegacyBody(Location base) {
+        UUID id = UUID.randomUUID();
+        VehicleModel model = VehicleModel.SEDAN;
+        List<Entity> old = new ArrayList<>();
+        byte[] raw = {7, 42, -1};
+        try {
+            for (VehicleModel.Part part : model.parts(Material.CYAN_CONCRETE)) {
+                old.add(base.getWorld().spawn(base, BlockDisplay.class, display -> {
+                    mark(display, id, part.role());
+                    display.setBlock(part.material().createBlockData());
+                    display.setTransformation(part.transformation());
+                    if (VehicleModel.BODY.equals(part.role())) {
+                        var data = display.getPersistentDataContainer();
+                        data.set(plugin.keys().vehicleState, PersistentDataType.STRING, "1;SEDAN;CYAN_CONCRETE;4.0;73.0;0;");
+                        data.set(plugin.keys().vehicleHold, PersistentDataType.BYTE_ARRAY, raw);
+                    }
+                    if (VehicleModel.HEADLIGHT.equals(part.role())) {
+                        display.setBlock(Material.SEA_LANTERN.createBlockData());
+                        display.setBrightness(new Display.Brightness(12, 14));
+                    }
+                }));
+            }
+            register(old);
+            Vehicle car = vehicles.get(id);
+            if (!legacyBodies.remove(id) || !upgradeBody(id) || old.getFirst().isValid() || upgradeBody(id)
+                    || !java.util.Arrays.equals(raw, holds.takeSnapshot(car)))
+                throw new IllegalStateException("Conversion de carrosserie ou conservation de la soute incorrecte");
+            verifyDisplays(car, false);
+            String state = car.world.getEntity(car.body).getPersistentDataContainer().get(plugin.keys().vehicleState, PersistentDataType.STRING);
+            if (!car.encode().equals(state)) throw new IllegalStateException("État perdu pendant la conversion");
+        } finally {
+            legacyBodies.remove(id);
+            if (vehicles.containsKey(id)) remove(vehicles.get(id));
+            old.forEach(Entity::remove);
+        }
+    }
+
+    private void verifyDisplays(Vehicle car, boolean engineOn) {
+        int shadows = 0;
+        for (UUID id : car.parts) {
+            if (!(car.world.getEntity(id) instanceof Display display)) throw new IllegalStateException("Pièce absente");
+            String role = tag(display, NamespacedKeyKind.PART);
+            String surface = car.model.surface(role);
+            if (surface != null) {
+                if (!(display instanceof ItemDisplay item) || item.getItemDisplayTransform() != ItemDisplay.ItemDisplayTransform.NONE)
+                    throw new IllegalStateException("Pièce non convertie " + role);
+                var data = item.getItemStack().getData(DataComponentTypes.CUSTOM_MODEL_DATA);
+                if (data == null || !data.strings().equals(List.of(surface))
+                        || id.equals(car.body) && item.getItemStack().getType() != car.paint)
+                    throw new IllegalStateException("Matériau manquant " + role);
+            } else if (!(display instanceof BlockDisplay block) || VehicleModel.lamp(role, engineOn) != null
+                    && block.getBlock().getMaterial() != VehicleModel.lamp(role, engineOn)) {
+                throw new IllegalStateException("Bloc ou feu incorrect " + role);
+            }
+            if (!java.util.Objects.equals(display.getBrightness(), VehicleModel.brightness(role, engineOn))
+                    || (display.getShadowRadius() > 0) != id.equals(car.body)
+                    || (display.getShadowStrength() > 0) != id.equals(car.body))
+                throw new IllegalStateException("Éclairage ou ombre incorrect " + role);
+            if (display.getShadowRadius() > 0) shadows++;
+        }
+        if (shadows != 1) throw new IllegalStateException("Ombre de carrosserie absente ou répétée");
     }
 
     private void enter(Player player, Vehicle vehicle) {
@@ -1003,6 +1105,7 @@ public final class VehicleService implements Listener {
     private void tick() {
         ticks++;
         upgradePending();
+        if (!legacyBodies.isEmpty()) PendingWork.drain(legacyBodies, 2, 8, this::upgradeBody);
         holds.tick();
         if (active.isEmpty()) return;
         for (UUID id : List.copyOf(active)) {
@@ -1142,6 +1245,7 @@ public final class VehicleService implements Listener {
             int parts = vehicle.parts.size();
             if (parts != model.parts(Material.RED_CONCRETE).size() || vehicle.interaction == null)
                 throw new IllegalStateException(parts + " pièces, portière " + vehicle.interaction);
+            verifyDisplays(vehicle, false);
             park(vehicle);
             int barriers = vehicle.barriers.size();
             if (model == VehicleModel.MOTORBIKE ? barriers != 0 : barriers < 12)
@@ -1161,6 +1265,7 @@ public final class VehicleService implements Listener {
             int ticks = 0;
             while (ticks < 200 && (ticks < 5 || vehicle.speed > 0)) {
                 drive(vehicle, new Controls(true, false, false, false, false, false), null, true);
+                if (ticks == 0) verifyDisplays(vehicle, true);
                 top = Math.max(top, vehicle.speed);
                 ticks++;
             }
@@ -1180,6 +1285,7 @@ public final class VehicleService implements Listener {
                 throw new IllegalStateException("Position du véhicule incorrecte sur la carte");
             double afterImpact = vehicle.health, consumed = 10 - vehicle.fuel;
             stopEngine(vehicle);
+            verifyDisplays(vehicle, false);
             vehicle.speed = 0;
             vehicle.health = 0;
             if (vehicle.repair(true) != 50 || vehicle.repair(false) != 15 || vehicle.repair(true) != 35 || vehicle.repair(true) != 0)
@@ -1434,10 +1540,8 @@ public final class VehicleService implements Listener {
     private void lights(Vehicle vehicle, boolean on) {
         for (UUID id : vehicle.parts) {
             if (!(Bukkit.getEntity(id) instanceof BlockDisplay part)) continue;
-            String role = part.getPersistentDataContainer().get(plugin.keys().vehiclePart, PersistentDataType.STRING);
-            if (!VehicleModel.HEADLIGHT.equals(role) && !VehicleModel.TAILLIGHT.equals(role)) continue;
-            part.setBlock(VehicleModel.lightData(role, on));
-            part.setBrightness(on ? new Display.Brightness(15, 15) : null);
+            String role = tag(part, NamespacedKeyKind.PART);
+            if (VehicleModel.lamp(role, on) != null) vehicle.model.applyLighting(part, role, on);
         }
     }
 

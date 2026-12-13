@@ -29,7 +29,8 @@ public final class CityRenovator {
     private final DuckCatApocalypse plugin;
     private BukkitTask task;
     private final List<org.bukkit.Chunk> tickets = new ArrayList<>();
-    private final LinkedHashMap<Placement, Map<Pos, BlockData>> facades = new LinkedHashMap<>(16, .75f, true);
+    private record Shell(Map<Pos, BlockData> current, Map<Pos, BlockData> previous) {}
+    private final LinkedHashMap<Placement, Shell> facades = new LinkedHashMap<>(16, .75f, true);
     private List<RenovationAreas.Area> excluded = List.of();
     private String protectionProblem;
     private Progress progress = new Progress("idle", 0, 0, 0, 0, "Aucune rénovation en cours.");
@@ -54,11 +55,21 @@ public final class CityRenovator {
                 if (wallHeight(p) == 0) continue;
                 BlueprintCanvas plan = new BlueprintCanvas();
                 Structures.render(p, plan, layout);
-                shell = facadeBlocks(p, plan);
+                Map<Pos, BlockData> previous = Map.of();
+                if (!facadeOf(p).equals(facadeOf(p, 3)) && layout.unchangedPlot(p)) {
+                    previous = facadeBlocks(p, BuildingUpgrade.reference(p, layout, 3), 3);
+                }
+                shell = new Shell(facadeBlocks(p, plan), previous);
                 if (facades.size() >= 24) facades.pollFirstEntry();
                 facades.put(p, shell);
             }
-            BlockData expected = shell.get(new Pos(x, y, z));
+            var pos = new Pos(x, y, z);
+            // A stable plot may still have the old storefront. Don't expose an interior wall at
+            // the former façade line just because it happens to use the same masonry.
+            var current = shell.current().get(pos);
+            var older = shell.previous().get(pos);
+            if (current == null && older == null) continue;
+            var expected = !shell.previous().isEmpty() && BuildingUpgrade.previousFacade(world, p, layout) ? older : current;
             if (expected != null && matchesFacade(expected, block.getBlockData())) return true;
         }
         return false;
@@ -81,8 +92,9 @@ public final class CityRenovator {
         return switch (p.kind()) {
             case HOUSE_SMALL -> 3;
             case HOUSE_LARGE, WAREHOUSE -> 7;
-            case APARTMENT -> (3 + new java.util.Random(p.seed()).nextInt(3)) * 4 - 1;
+            case APARTMENT -> Homes.storeys(p.seed()) * 4 - 1;
             case HOSPITAL -> 14;
+            case FIRE_STATION -> 9;
             case SHOP, POLICE, GARAGE, GAS_STATION -> 4;
             case SUPERMARKET, PHARMACY -> 5;
             default -> 0;
@@ -103,24 +115,46 @@ public final class CityRenovator {
     }
 
     static Facade facadeOf(Placement p) {
-        // The police station has a forecourt. Only the small shop at the gas station is a building.
-        boolean station = p.kind() == Kind.GAS_STATION;
-        int left = station ? p.width() - 13 : 0, right = station ? left + 10 : p.width() - 1;
-        int front = station ? p.depth() - 12 : p.kind() == Kind.POLICE ? 3 : 0;
-        int back = station ? front + 9 : p.depth() - 1;
-        int entry = station ? left + 5 : AccessKit.entry(p);
+        return facadeOf(p, 4);
+    }
+
+    /** Keep the original courtyard and station shop on the v3 reference and on older plot sizes. */
+    static Facade facadeOf(Placement p, int revision) {
+        int entry = AccessKit.entry(p);
+        if (revision >= 4) {
+            if ((p.kind() == Kind.HOUSE_SMALL || p.kind() == Kind.HOUSE_LARGE)
+                    && p.width() == 15 && p.depth() == 14)
+                return new Facade(1, 13, 2, 12, entry, 9, 5);
+            if (p.kind() == Kind.POLICE && p.width() == 21 && p.depth() == 17)
+                return new Facade(0, 20, 0, 13, entry, 4, 5);
+            if (p.kind() == Kind.SUPERMARKET && p.width() == 31 && p.depth() == 25)
+                return new Facade(0, 30, 6, 24, entry, 5, 6);
+            if (p.kind() == Kind.GAS_STATION && p.width() == 35 && p.depth() == 35)
+                return new Facade(0, 34, 21, 34, 27, 5, 6);
+            if (p.kind() == Kind.FIRE_STATION)
+                return new Facade(0, 28, 4, 24, entry, 11, 7);
+        }
+        if (p.kind() == Kind.GAS_STATION)
+            return new Facade(p.width() - 13, p.width() - 3, p.depth() - 12, p.depth() - 3, p.width() - 8, 4, 5);
+        int front = p.kind() == Kind.POLICE ? 3 : 0;
         int height = wallHeight(p);
+        if (revision < 4 && p.kind() == Kind.APARTMENT)
+            height = LegacyHomes.storeys(new java.util.Random(p.seed())) * 4 - 1;
         int storey = switch (p.kind()) {
             case APARTMENT, HOUSE_LARGE -> 4;
-            case HOSPITAL -> 5;
+            case HOSPITAL, FIRE_STATION -> 5;
             default -> height + 1;
         };
-        return new Facade(left, right, front, back, entry, height, storey);
+        return new Facade(0, p.width() - 1, front, p.depth() - 1, entry, height, storey);
     }
 
     private static Map<Pos, BlockData> facadeBlocks(Placement p, BlueprintCanvas plan) {
+        return facadeBlocks(p, plan, 4);
+    }
+
+    private static Map<Pos, BlockData> facadeBlocks(Placement p, BlueprintCanvas plan, int revision) {
         Frame frame = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
-        Facade face = facadeOf(p);
+        Facade face = facadeOf(p, revision);
         Map<Pos, BlockData> shell = new HashMap<>();
         for (int u = face.left(); u <= face.right(); u++) for (int v = face.front(); v <= face.back(); v++) {
             if (!face.column(u, v)) continue;
@@ -173,12 +207,20 @@ public final class CityRenovator {
         if (radius < 16 || radius > 768) throw new IllegalArgumentException("Rayon attendu : 16 à 768 blocs.");
         CityLayout layout = CityLayout.of(world.getSeed());
         ArrayDeque<CityLayout.Placement> buildings = new ArrayDeque<>();
+        int moved = 0;
         for (int i = -CityLayout.CITY_CELLS; i <= CityLayout.CITY_CELLS; i++) for (int j = -CityLayout.CITY_CELLS; j <= CityLayout.CITY_CELLS; j++) {
-            for (var p : layout.cell(i, j).placements()) if (eligible(p) && Math.abs(p.minX() - x) <= radius && Math.abs(p.minZ() - z) <= radius) buildings.add(p);
+            for (var p : layout.cell(i, j).placements()) {
+                if (!eligible(p) || Math.abs(p.minX() - x) > radius || Math.abs(p.minZ() - z) > radius) continue;
+                // A former house or shop may have occupied a different part of this cell.
+                // Only a terrain rebuild can change the parcel itself.
+                if (layout.unchangedPlot(p)) buildings.add(p);
+                else moved++;
+            }
         }
         ArrayDeque<BuildingUpgrade.Batch> changes = new ArrayDeque<>();
         boolean[] preparing = {false};
-        progress = new Progress("running", 0, 0, 0, 0, "Rénovation de " + buildings.size() + " bâtiments existants.");
+        progress = new Progress("running", 0, 0, 0, moved, "Rénovation de " + buildings.size()
+                + " bâtiments existants. " + moved + " parcelles déplacées conservées.");
         task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             // Pause automatically if anyone enters; no surprise construction around a player.
             if (blockedByPlayers()) { progress = new Progress("paused", progress.buildings(), progress.changed(), progress.preserved(), progress.skipped(), "En pause : un joueur est hors des quartiers préservés."); return; }
@@ -314,7 +356,7 @@ public final class CityRenovator {
                 AccessAudit.verify(p,next);
                 if (kind == CityLayout.Kind.APARTMENT || kind == CityLayout.Kind.HOUSE_LARGE) {
                     Frame frame = new Frame(next, p.minX(), p.minZ(), w,d,front);
-                    int levels = kind == CityLayout.Kind.APARTMENT ? 2 + new java.util.Random(p.seed()).nextInt(3) : 1; // One flight fewer than occupied floors.
+                    int levels = kind == CityLayout.Kind.APARTMENT ? Homes.storeys(p.seed()) : 1; // Includes roof access.
                     int u = kind == CityLayout.Kind.APARTMENT ? w / 2 : w - 2, v = kind == CityLayout.Kind.APARTMENT ? d - 6 : 2;
                     for (int level=0; level<levels; level++) for (int step=0; step<4; step++) {
                         int y = 71 + level*4 + step, x = frame.worldX(u,v+step), z = frame.worldZ(u,v+step);
@@ -341,7 +383,7 @@ public final class CityRenovator {
                 checked++;
             }
         }
-        // Civic floor plans use ladders or a forecourt, outside the stair-based AccessAudit templates.
+        // Exercise both the former ladder supports and the new civic staircases after a breach.
         for (var p : List.of(layout.cell(3, -3).placements().getFirst(), layout.cell(-3, 2).placements().getFirst(),
                 layout.cell(2, 1).placements().getFirst(), layout.cell(0, -11).placements().getFirst())) {
             BlueprintCanvas plan = new BlueprintCanvas();
@@ -351,16 +393,45 @@ public final class CityRenovator {
             if (p.kind() == Kind.HOSPITAL) {
                 Frame f = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
                 int v = p.depth() / 2 - 1;
-                if (shell.containsKey(new Pos(f.worldX(0, v), p.floorY() + 1, f.worldZ(0, v))))
-                    throw new IllegalStateException("Support d’échelle de l’hôpital exposé");
+                BlueprintCanvas legacy = BuildingUpgrade.reference(p, layout, 3);
+                if (facadeBlocks(p, legacy).containsKey(new Pos(f.worldX(0, v), p.floorY() + 1, f.worldZ(0, v))))
+                    throw new IllegalStateException("Support d’échelle de l’ancien hôpital exposé");
+                for (Pos pos : shell.keySet()) plan.blocks.put(pos, B.AIR);
+                var helipad = Civic.extractionSite(p);
+                if (!AccessAudit.verify(p, plan).contains(new Pos(helipad.x(), helipad.y(), helipad.z())))
+                    throw new IllegalStateException("Héliport isolé après une brèche");
             }
             checked++;
         }
         for(var front:List.of(org.bukkit.block.BlockFace.NORTH,org.bukkit.block.BlockFace.EAST,org.bukkit.block.BlockFace.SOUTH,org.bukkit.block.BlockFace.WEST)) {
+            for (int seed = 0; seed < 4; seed++) {
+                var p = new Placement(seed % 2 == 0 ? Kind.HOUSE_SMALL : Kind.HOUSE_LARGE, -10, -12, 15, 14,
+                        front, seed, Terrain.CITY_Y);
+                var plan = BuildingUpgrade.reference(p, layout, 4);
+                var shell = facadeBlocks(p, plan);
+                verifyWindows(p, shell, Material.GLASS_PANE);
+                for (int floor : new int[]{0, 5}) {
+                    if (shell.entrySet().stream().noneMatch(entry -> entry.getValue().getMaterial() == Material.GLASS_PANE
+                            && entry.getKey().y() == p.floorY() + floor + 2))
+                        throw new IllegalStateException("Fenêtres de maison sans protection à l’étage " + floor);
+                }
+                for (Pos pos : shell.keySet()) plan.blocks.put(pos, B.AIR);
+                AccessAudit.verify(p, plan);
+                checked++;
+            }
             for(int width:new int[]{7,8,9}) for(int depth:new int[]{8,9,10}) for(int seed:new int[]{7,81}) {
                 var p=new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL,0,0,width,depth,front,seed,70);
                 BlueprintCanvas canvas=new BlueprintCanvas();Structures.render(p,canvas,layout);AccessAudit.verify(p,canvas);checked++;
             }
+        }
+        for (var p : List.of(layout.cell(-4, -1).placements().getFirst(), layout.cell(-2, -3).placements().getFirst(),
+                layout.cell(-3, 2).placements().getFirst())) {
+            var plan = BuildingUpgrade.reference(p, layout, 4);
+            var shell = facadeBlocks(p, plan);
+            verifyWindows(p, shell, Material.GLASS_PANE);
+            for (Pos pos : shell.keySet()) plan.blocks.put(pos, B.AIR);
+            AccessAudit.verify(p, plan);
+            checked++;
         }
         return checked + " plans : accès, pièces, lits, coffres, escaliers et portes préservés après brèches en façade";
     }

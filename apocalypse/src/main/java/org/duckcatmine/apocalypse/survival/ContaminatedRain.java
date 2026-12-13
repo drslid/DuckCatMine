@@ -36,6 +36,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.IndoorSpawns;
+import org.duckcatmine.apocalypse.scenario.city.Sewers;
 
 /** Personal weather and source sampling. No world-wide storm or scan of all water blocks. */
 final class ContaminatedRain {
@@ -151,8 +152,9 @@ final class ContaminatedRain {
         return !plugin.scenario().inRefuge(block.getLocation()) && !IndoorSpawns.sheltered(block.getLocation());
     }
 
-    private boolean exposedWater(Block block) {
-        if (block == null || !exposedColumn(block)) return false;
+    private boolean contaminatedSource(Block block, boolean rain) {
+        if (block == null || !(plugin.scenario().generatedCity() && Sewers.contaminated(block)
+                || rain && exposedColumn(block))) return false;
         return switch (block.getType()) {
             case WATER_CAULDRON, BUBBLE_COLUMN, KELP, KELP_PLANT, SEAGRASS, TALL_SEAGRASS -> true;
             case WATER -> block.getBlockData() instanceof Levelled level && level.getLevel() == 0;
@@ -161,8 +163,9 @@ final class ContaminatedRain {
     }
 
     void fillBucket(PlayerBucketFillEvent event) {
-        if (!plugin.threat().raining() || !canDraw(event.getPlayer()) || event.getItemStack() == null
-                || event.getItemStack().getType() != Material.WATER_BUCKET || !exposedColumn(event.getBlock())) return;
+        if (!canDraw(event.getPlayer()) || event.getItemStack() == null
+                || event.getItemStack().getType() != Material.WATER_BUCKET
+                || !contaminatedSource(event.getBlock(), plugin.threat().raining())) return;
         event.setItemStack(dirtyWater(true));
         Text.warn(event.getPlayer(), "Seau contaminé · Purifie l’eau au feu de camp avant de la verser.");
     }
@@ -176,10 +179,12 @@ final class ContaminatedRain {
             event.setCancelled(true);
             return;
         }
-        if (!plugin.threat().raining() || item.getType() != Material.BUCKET && item.getType() != Material.GLASS_BOTTLE) return;
+        if (item.getType() != Material.BUCKET && item.getType() != Material.GLASS_BOTTLE) return;
+        boolean rain = plugin.threat().raining();
+        if (!rain && !plugin.scenario().generatedCity()) return;
         var face = ((Directional) block.getBlockData()).getFacing();
         if (!block.getWorld().isChunkLoaded((block.getX() + face.getModX()) >> 4, (block.getZ() + face.getModZ()) >> 4)
-                || exposedWater(block.getRelative(face))) event.setCancelled(true);
+                || contaminatedSource(block.getRelative(face), rain)) event.setCancelled(true);
     }
 
     /** Match vanilla cauldron consumption and let other plugins veto it. */
@@ -234,13 +239,15 @@ final class ContaminatedRain {
             return;
         }
         boolean bucket = hand.getType() == Material.BUCKET && clicked != null && clicked.getType() == Material.WATER_CAULDRON;
-        if ((!bucket && hand.getType() != Material.GLASS_BOTTLE) || plugin.items().isScenarioItem(hand) || !plugin.threat().raining()) return;
+        if ((!bucket && hand.getType() != Material.GLASS_BOTTLE) || plugin.items().isScenarioItem(hand)) return;
+        boolean rain = plugin.threat().raining();
+        if (!rain && !plugin.scenario().generatedCity()) return;
         // Water is usually RIGHT_CLICK_AIR. The clicked solid block may be several blocks behind the source.
         var reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
         var trace = player.rayTraceBlocks(reach == null ? 4.5 : Math.min(6, reach.getValue()), FluidCollisionMode.SOURCE_ONLY);
         Block source = clicked != null && clicked.getType() == Material.WATER_CAULDRON
                 ? clicked : trace == null ? null : trace.getHitBlock();
-        if (!exposedWater(source)) return;
+        if (!contaminatedSource(source, rain)) return;
         event.setCancelled(true);
         int slot = hand.getAmount() == 1 ? -1 : inventory.firstEmpty();
         if (slot < 0 && hand.getAmount() > 1) {
@@ -263,16 +270,17 @@ final class ContaminatedRain {
         if (!source.getType().isAir() || !roof.getType().isAir()) throw new IllegalStateException("Zone de test occupée");
         try {
             source.setType(Material.WATER, false);
-            if (!exposedWater(source)) throw new IllegalStateException("Eau extérieure non reconnue");
+            if (!contaminatedSource(source, true) || contaminatedSource(source, false))
+                throw new IllegalStateException("Eau extérieure non reconnue");
             ItemStack dirty = ItemStack.deserializeBytes(dirtyWater(false).serializeAsBytes());
             ItemStack bucket = ItemStack.deserializeBytes(dirtyWater(true).serializeAsBytes());
             if (!contaminated(dirty) || !contaminated(bucket) || contaminated(water(false)) || contaminated(water(true)))
                 throw new IllegalStateException("Marquage d’eau contaminée incorrect");
             roof.setType(Material.GLASS, false);
-            if (exposedWater(source) || !IndoorSpawns.sheltered(base.clone().add(0, 1, 0)))
+            if (contaminatedSource(source, true) || !IndoorSpawns.sheltered(base.clone().add(0, 1, 0)))
                 throw new IllegalStateException("Toit inefficace");
             roof.setType(Material.AIR, false);
-            if (!exposedWater(source)) throw new IllegalStateException("Brèche dans le toit ignorée");
+            if (!contaminatedSource(source, true)) throw new IllegalStateException("Brèche dans le toit ignorée");
             Campfire fire = (Campfire) Material.CAMPFIRE.createBlockData();
             fire.setLit(false);
             source.setBlockData(fire, false);

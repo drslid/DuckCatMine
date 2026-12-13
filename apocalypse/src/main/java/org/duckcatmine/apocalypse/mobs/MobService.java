@@ -457,7 +457,8 @@ public final class MobService {
     /** A direct beam interrupts the stalker's dash and breaks contact, including native targeting. */
     public void repel(Mob mob, Location source) {
         Tracked state = tracked.get(mob.getUniqueId());
-        if (state == null || !("stalker".equals(state.archetype) || NemesisService.SMILER.equals(state.archetype))
+        if (state == null || !("stalker".equals(state.archetype) || NemesisService.SMILER.equals(state.archetype)
+                || "crawler".equals(state.archetype) && plugin.scenario().generatedCity() && IndoorSpawns.inTunnel(mob.getLocation()))
                 || plugin.throwables().stunned(mob)
                 || !mob.getWorld().equals(source.getWorld()) || !plugin.scenario().isScenarioWorld(mob.getWorld())
                 || plugin.scenario().inRefuge(mob.getLocation()) || plugin.director().approaching(mob)) return;

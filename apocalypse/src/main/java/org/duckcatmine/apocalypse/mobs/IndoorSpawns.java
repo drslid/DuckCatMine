@@ -13,7 +13,7 @@ import org.duckcatmine.apocalypse.scenario.city.RenovationAreas;
 /** One encounter in some abandoned buildings. Surveyed rooms stay clear across unloads and restarts. */
 public final class IndoorSpawns {
     private static final Set<String> INDOOR = Set.of("walker", "runner", "crawler", "stalker", "spitter");
-    private static final Set<String> AMBUSH = Set.of("crawler", "stalker");
+    private static final Set<String> AMBUSH = Set.of("crawler", "stalker", "smiler");
     private final DuckCatApocalypse plugin;
     private final List<RenovationAreas.Area> protectedAreas;
     private final boolean protectionValid;
@@ -38,7 +38,7 @@ public final class IndoorSpawns {
         if (!data.has(key, PersistentDataType.BYTE)) data.set(key, PersistentDataType.BYTE, (byte) 1);
     }
 
-    /** Restrict the existing sector mix. A sector with both ambush species disabled stays empty below ground. */
+    /** Restrict the existing sector mix. Disabled species and zero-cap sectors stay disabled underground. */
     public static Map<String, Double> mix(CityLayout.InteriorSite site, Map<String, Double> sector) {
         var allowed = site.underground() ? AMBUSH : INDOOR;
         var result = new LinkedHashMap<>(sector);
@@ -47,6 +47,20 @@ public final class IndoorSpawns {
     }
 
     public record Ambush(CityLayout.InteriorSite site, int x, int z) {}
+
+    /** The light beam works throughout the tunnels, including tracks where ambushes are forbidden. */
+    public static boolean inTunnel(Location feet) {
+        int y = feet.getBlockY();
+        if (y < Metro.FLOOR + 1 || y > CityLayout.SUBLEVEL_Y + 3 || feet.getWorld() == null) return false;
+        return inTunnel(CityLayout.of(feet.getWorld().getSeed()), feet.getBlockX(), y, feet.getBlockZ());
+    }
+
+    public static boolean inTunnel(CityLayout layout, int x, int y, int z) {
+        if (Metro.inTunnel(x, y, z)) return true;
+        if (y < CityLayout.SUBLEVEL_Y || y > CityLayout.SUBLEVEL_Y + 3) return false;
+        var site = layout.interiorAt(x, CityLayout.SUBLEVEL_Y + 1, z);
+        return site != null && site.underground();
+    }
 
     /** Shelter follows the actual roof, even in a cleared room, a player base or a basement.
      * A breach in the roof immediately exposes that column. Leaves and open water offer no protection. */
@@ -101,13 +115,16 @@ public final class IndoorSpawns {
             int x = at.getBlockX(), y = at.getBlockY(), z = at.getBlockZ();
             var site = layout.interiorAt(x, y, z);
             if (site == null || plugin.generators().shelters(world, site)) continue;
-            if (site.underground() ? sublevelShell(world, x, site.floorY(), z)
+            if (site.underground() ? sublevelShell(world, x, site, z)
                     : world.getHighestBlockYAt(x, z) >= y + 2) mark(world, site, p.getChunk());
         }
     }
 
-    private static boolean sublevelShell(World world, int x, int floor, int z) {
-        return CityLayout.sublevelShell(world.getType(x, floor, z), world.getType(x, floor + 4, z));
+    private static boolean sublevelShell(World world, int x, CityLayout.InteriorSite site, int z) {
+        var floor = world.getType(x, site.floorY(), z);
+        var roof = world.getType(x, site.floorY() + 4, z);
+        return CityLayout.sublevelShell(floor, roof) || site.kind().equals("gallery")
+                && floor == Material.WAXED_WEATHERED_COPPER_GRATE && roof == Material.DEEPSLATE_BRICKS;
     }
     public boolean allowed(World world,CityLayout.InteriorSite site){
         if(site==null||!protectionValid||!site.infested(world.getSeed())||System.currentTimeMillis()<retry.getOrDefault(site.key(),0L))return false;
@@ -125,7 +142,7 @@ public final class IndoorSpawns {
         int y=site.floorY()+1;
         if (site.underground()) {
             // A matching blueprint alone would also accept solid terrain or a player mine in an old chunk.
-            if (!sublevelShell(world, x, site.floorY(), z)) return null;
+            if (!sublevelShell(world, x, site, z)) return null;
             for (int h = 0; h < 3; h++) if (!world.getType(x, y + h, z).isAir()) return null;
         } else if (world.getHighestBlockYAt(x, z) < y + 2) return null;
         Location at=new Location(world,x+.5,y,z+.5);if(!world.getWorldBorder().isInside(at))return null;

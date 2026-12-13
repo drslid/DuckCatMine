@@ -3,6 +3,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.duckcatmine.apocalypse.scenario.RefugeArea;
 
@@ -91,7 +92,10 @@ public final class Streets {
             for (int dz = 0; dz < 16; dz++) {
                 int x = x0 + dx, z = z0 + dz;
                 if (!CityLayout.urban(x, z) || Metro.entrance(x, z)) continue;
-                if (canvas instanceof ChunkCanvas) StreetDetails.column(canvas, layout, x, z);
+                if (canvas instanceof ChunkCanvas) {
+                    StreetDetails.column(canvas, layout, x, z);
+                    boulevard(canvas, layout, x, z);
+                }
                 int rx = CityLayout.roadDistance(x), rz = CityLayout.roadDistance(z);
                 long h = CityLayout.mix(seed ^ 0x7A11L, x, z);
                 boolean sidewalkX = rz == CityLayout.ROAD_HALF + 2 && rx > CityLayout.ROAD_HALF + 6;
@@ -99,6 +103,13 @@ public final class Streets {
                 if ((sidewalkX && Math.floorMod(x, 24) == 11) || (sidewalkZ && Math.floorMod(z, 24) == 11)) {
                     canvas.fill(x, y, z, x, y + 2, z, POST);
                     if ((h & 7) > 2) canvas.set(x, y + 3, z, LAMP);
+                    else if ((h & 7) == 1) {
+                        // Folded arm above pedestrian head height, within its owning chunk.
+                        int tx = sidewalkX ? x + ((x & 15) > 8 ? -1 : 1) : x;
+                        int tz = sidewalkZ ? z + ((z & 15) > 8 ? -1 : 1) : z;
+                        canvas.set(tx, y + 2, tz, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+                        canvas.set(tx, y + 3, tz, B.of(Material.BLACK_STAINED_GLASS));
+                    }
                     continue;
                 }
                 boolean onRoad = rx <= CityLayout.ROAD_HALF || rz <= CityLayout.ROAD_HALF;
@@ -118,6 +129,58 @@ public final class Streets {
             int xc = line * CityLayout.CELL + half;
             for (int seg = Math.floorDiv(z0 - 40 - half, CityLayout.CELL); seg <= Math.floorDiv(z0 + 40 - half, CityLayout.CELL); seg++)
                 segment(canvas, layout, xc, seg * CityLayout.CELL + half, false, y);
+        }
+    }
+
+    /** Half-height curbs stop before zebra landings. Keep both traffic lanes and M1 clear. */
+    private static void boulevard(Canvas out, CityLayout layout, int x, int z) {
+        int dx = StreetDetails.offset(x), dz = StreetDetails.offset(z);
+        int radius = Math.max(Math.abs(x), Math.abs(z));
+        if (radius < 40 || radius >= CityLayout.CITY_EDGE - 6) return;
+        int y = Terrain.CITY_Y;
+        if (dx == 0 && dz == 0) {
+            // The 48-block grid centres every intersection at local chunk (8,8).
+            // Leave a two-block route on each axis, even around a burned-out vehicle.
+            long seed = CityLayout.mix(layout.seed() ^ 0x9135L, x, z);
+            int roll = Math.floorMod(seed, 100);
+            if (roll < 16) {
+                BlockFace front = switch ((int) (seed >>> 12) & 3) {
+                    case 1 -> BlockFace.EAST;
+                    case 2 -> BlockFace.SOUTH;
+                    case 3 -> BlockFace.WEST;
+                    default -> BlockFace.NORTH;
+                };
+                var p = new CityLayout.Placement(CityLayout.Kind.RUIN, x - 3, z - 3, 4, 3, front, seed, y + 1);
+                StructureLibrary.render("wrecks", p, new Frame(out, p.minX(), p.minZ(), 4, 3, front), PlaceType.GARAGE);
+                out.set(x + 1, y, z - 2, B.of(Material.BLACKSTONE));
+                out.set(x + 2, y + 1, z - 2, B.slab(Material.COBBLED_DEEPSLATE_SLAB, false));
+            } else if (roll < 23) {
+                // A shallow sinkhole with a broken rim and an open ramp on every side.
+                for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+                    int d = i * i + j * j;
+                    if (d <= 2) {
+                        out.set(x + i, y, z + j, B.AIR);
+                        out.set(x + i, y - 1, z + j, B.of(d == 0 ? Material.MUD : Material.ROOTED_DIRT));
+                    } else if (d <= 5) out.set(x + i, y, z + j, B.slab(Material.ANDESITE_SLAB, false));
+                }
+                out.set(x, y, z, B.of(Material.SHORT_GRASS));
+            }
+            return;
+        }
+        boolean alongX = Math.abs(dx) > Math.abs(dz);
+        int line = alongX ? z - dz : x - dx;
+        int lane = Math.abs(alongX ? dz : dx);
+        int distance = Math.abs(alongX ? dx : dz);
+        if (lane == CityLayout.ROAD_HALF + 1 && distance >= 12 && distance <= 23) {
+            out.set(x, y + 1, z, B.slab(Material.SMOOTH_STONE_SLAB, false));
+        }
+        if (lane != 0 || distance < 10 || distance > 21 || Math.floorMod(line - 24, 144) != 0) return;
+        long seed = CityLayout.mix(layout.seed(), x, z);
+        if (distance == 10 || distance == 21 || (seed & 7) > 3) {
+            out.set(x, y + 1, z, B.slab(Material.STONE_BRICK_SLAB, false));
+        } else {
+            out.set(x, y, z, B.of(Material.ROOTED_DIRT));
+            out.set(x, y + 1, z, (seed & 3) == 0 ? B.leaves(Material.AZALEA_LEAVES) : B.of(Material.SHORT_GRASS));
         }
     }
 

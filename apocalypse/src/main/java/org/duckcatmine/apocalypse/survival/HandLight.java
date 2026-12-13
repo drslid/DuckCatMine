@@ -27,6 +27,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
+import org.duckcatmine.apocalypse.mobs.IndoorSpawns;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 
 /** Personal night, fog and lights are sent to clients only. The server clock, blocks and potion state stay intact. */
@@ -147,7 +148,8 @@ public final class HandLight implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent event) {
-        if (event.getTarget() != null && plugin.threat().eclipse() && plugin.mobs().repelled(event.getEntity()))
+        if (event.getTarget() != null && plugin.scenario().isScenarioWorld(event.getEntity().getWorld())
+                && plugin.mobs().repelled(event.getEntity()))
             event.setCancelled(true);
     }
 
@@ -169,7 +171,8 @@ public final class HandLight implements Listener {
             Block block = eye.getBlock();
             if (!block.getType().isAir()) block = player.getLocation().getBlock();
             if (block.getType().isAir()) next.merge(block.getLocation(), level, Math::max);
-            if (exposed) beam(eye, level, next);
+            if (exposed || plugin.scenario().generatedCity() && IndoorSpawns.inTunnel(player.getLocation()))
+                beam(eye, level, next);
         }
         for (Location at : lit.keySet()) if (!next.containsKey(at)) restore(at);
         next.forEach((at, level) -> {

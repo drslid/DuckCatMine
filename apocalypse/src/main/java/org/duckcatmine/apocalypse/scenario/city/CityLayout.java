@@ -11,8 +11,8 @@ import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator;
 
 /**
- * Deterministic city plan of Ground Zero for one world seed. A square street grid of 48-block cells around the
- * refuge (cell 0,0), districts by distance, then countryside with farms, cabins, checkpoints and the NEXUS
+ * Deterministic city plan of Ground Zero for one world seed. A connected road grid of 48-block cells around the
+ * refuge (cell 0,0), staggered neighbourhoods, then countryside with farms, cabins, checkpoints and the NEXUS
  * complex. Generation and loot identification replay the same plan, so they always agree.
  */
 public final class CityLayout {
@@ -31,7 +31,7 @@ public final class CityLayout {
 
     enum Kind {
         HOUSE_SMALL, HOUSE_LARGE, FARMHOUSE, APARTMENT, SHOP, SUPERMARKET, PHARMACY, HOSPITAL, POLICE, GARAGE,
-        WAREHOUSE, GAS_STATION, PARK, RUIN, PLAZA, YARD, FARM, CABIN, LAB, CHECKPOINT
+        WAREHOUSE, GAS_STATION, FIRE_STATION, PARK, RUIN, PLAZA, YARD, FARM, CABIN, LAB, CHECKPOINT
     }
 
     enum Ground { GRASS, PAVED, GRAVEL, PLAZA, FIELD }
@@ -123,10 +123,16 @@ public final class CityLayout {
             ProbeCanvas probe = new ProbeCanvas(x, y, z);
             Structures.render(placement, probe, this);
             if (probe.found() != null) return probe.found();
-            Structures.renderRevision(placement,probe,this,2);
-            if(probe.found()!=null) return probe.found();
-            Structures.render(placement, probe, this, true);
-            if (probe.found() != null) return probe.found();
+        }
+        List<Placement> previous = urban(x, z)
+                ? planCell(cellOf(x), cellOf(z), false).placements() : placementsAt(x, z);
+        for (var placement : previous) {
+            if (!placement.contains(x, z)) continue;
+            ProbeCanvas probe = new ProbeCanvas(x, y, z);
+            for (int revision = 3; revision > 0; revision--) {
+                Structures.renderRevision(placement, probe, this, revision);
+                if (probe.found() != null) return probe.found();
+            }
         }
         return null;
     }
@@ -150,10 +156,11 @@ public final class CityLayout {
     }
 
     /** Searchable containers of the city block (i, j) as the generator leaves them (needs a running server). */
-    public List<ContainerSpot> containers(int i, int j) { return containers(i,j,3); }
+    public List<ContainerSpot> containers(int i, int j) { return containers(i,j,4); }
     public List<ContainerSpot> containers(int i,int j,int revision) {
         CollectCanvas canvas = new CollectCanvas();
-        for (Placement placement : cell(i, j).placements()) Structures.renderRevision(placement,canvas,this,revision);
+        var planned = revision >= 4 ? cell(i, j) : planCell(i, j, false);
+        for (Placement placement : planned.placements()) Structures.renderRevision(placement, canvas, this, revision);
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
         if (revision >= 3) {
@@ -220,12 +227,22 @@ public final class CityLayout {
             case PHARMACY -> "Pharmacie";
             case HOSPITAL -> "Hôpital";
             case POLICE -> "Commissariat";
+            case FIRE_STATION -> "Caserne de pompiers";
             case SUPERMARKET -> "Supermarché";
             case GAS_STATION -> "Station-service";
             case CHECKPOINT -> "Barrage militaire";
             case LAB -> "Laboratoire NEXUS";
             default -> kind.name();
         };
+    }
+
+    /** Map annotations follow the exact plan. Group names are separate from encounter sectors. */
+    public List<Landmark> districts() {
+        return List.of(new Landmark("finance", "La Bourse · centre financier", -96, 0),
+                new Landmark("commercial", "Les Halles · commerces", -96, -144),
+                new Landmark("medical", "Saint-Roch · urgences", 144, -144),
+                new Landmark("housing", "Les Jardins · banlieue", -336, 96),
+                new Landmark("industry", "Les Forges · zone industrielle", 384, -48));
     }
 
     /** Closest landmark of a kind, or null. */
@@ -289,10 +306,40 @@ public final class CityLayout {
     }
 
     /** Check the walk graph and the actual chunk writer, without loading or editing the live city. */
+    /** Compare final chunk buffers against the loot plan, including seams and the second decor pass. */
+    public String verifyStructures(org.bukkit.World world) {
+        String report = StructureLibrary.verify();
+        var sample = CityLayout.of(4242);
+        int count = 0;
+        for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-7, 0}, {1, 0}}) {
+            var chunks = new java.util.HashMap<Long, ChunkGenerator.ChunkData>();
+            for (var spot : sample.containers(cell[0], cell[1])) {
+                int x = spot.x(), y = spot.y(), z = spot.z();
+                var chunk = chunks.computeIfAbsent(pack(x >> 4, 0, z >> 4), id -> {
+                    var buffer = org.bukkit.Bukkit.createChunkData(world);
+                    sample.generate(buffer, x >> 4, z >> 4);
+                    return buffer;
+                });
+                var material = chunk.getType(x & 15, y, z & 15);
+                boolean intact = switch (material) {
+                    case CHEST -> !chunk.getType(x & 15, y + 1, z & 15).isOccluding();
+                    case DISPENSER, DROPPER, BARREL -> true;
+                    default -> false;
+                };
+                if (!intact || sample.placeAt(x, y, z) != spot.place())
+                    throw new IllegalStateException("Réserve écrasée ou incohérente " + spot + " · " + material);
+                count++;
+            }
+        }
+        return report + ", " + count + " conteneurs vérifiés dans les chunks";
+    }
+
     public String verifyUnderground(org.bukkit.World world) {
         String report = network.verify(this);
         for (var entry : network.entries())
             verifyGenerated(world, entry.x(), Terrain.CITY_Y, entry.z(), Material.DEEPSLATE_TILE_STAIRS);
+        for (int step = 0; step < 5; step++) for (int z : new int[]{-10, -9})
+            verifyGenerated(world, -142 + step, SUBLEVEL_Y + 1 + step, z, Material.DEEPSLATE_TILE_STAIRS);
         for (var chest : network.chests())
             verifyGenerated(world, chest.x(), chest.y(), chest.z(), Material.CHEST);
         BlueprintCanvas plan = new BlueprintCanvas();
@@ -333,7 +380,7 @@ public final class CityLayout {
     /** Generated abandoned interiors only: never invent an interior in a player-built house. */
     public InteriorSite interiorAt(int x,int z){
         for(Placement p:placementsAt(x,z)){
-            if(!switch(p.kind()){case HOUSE_SMALL,HOUSE_LARGE,FARMHOUSE,APARTMENT,SHOP,SUPERMARKET,PHARMACY,POLICE,GARAGE,WAREHOUSE,CABIN,LAB -> true;default -> false;})continue;
+            if(!switch(p.kind()){case HOUSE_SMALL,HOUSE_LARGE,FARMHOUSE,APARTMENT,SHOP,SUPERMARKET,PHARMACY,POLICE,FIRE_STATION,HOSPITAL,GARAGE,WAREHOUSE,CABIN,LAB -> true;default -> false;})continue;
             var site=new InteriorSite(p.kind().name().toLowerCase(java.util.Locale.ROOT),p.minX(),p.minZ(),p.maxX(),p.maxZ(),p.floorY());
             if(site.contains(x,z))return site;
         }
@@ -371,9 +418,19 @@ public final class CityLayout {
         if (ring <= 1) return Sector.STARTER;
         if (industrial(i, j)) return Sector.INDUSTRIAL;
         if (Math.abs(i - 3) <= 1 && Math.abs(j + 3) <= 1) return Sector.MEDICAL;
-        if (ring <= 5) return Sector.DOWNTOWN;
-        if (ring <= 10) return Sector.RESIDENTIAL;
+        // Long commercial fingers radiate from the avenues. A seeded transition breaks
+        // the square rings without moving the streets used by migrations and M1.
+        double distance = Math.hypot(i, j) + ((mix(seed, i, j) >>> 56) / 255.0 - .5) * 1.65;
+        if (distance <= 5.2 || (Math.abs(j) <= 1 && Math.abs(i) < 7)) return Sector.DOWNTOWN;
+        if (distance <= 10.7) return Sector.RESIDENTIAL;
         return Sector.OUTSKIRTS;
+    }
+
+    private Sector previousSector(int i, int j) {
+        int ring = Math.max(Math.abs(i), Math.abs(j));
+        if (ring <= 1 || industrial(i, j) || Math.abs(i - 3) <= 1 && Math.abs(j + 3) <= 1) return sector(i, j);
+        if (ring <= 5) return Sector.DOWNTOWN;
+        return ring <= 10 ? Sector.RESIDENTIAL : Sector.OUTSKIRTS;
     }
 
     private static boolean industrial(int i, int j) {
@@ -383,6 +440,7 @@ public final class CityLayout {
     private Kind special(int i, int j) {
         if (i == 0 && j == 0) return Kind.PLAZA;
         if (i == 3 && j == -3) return Kind.HOSPITAL;
+        if ((i == -4 && j == -1) || (i == 7 && j == 2)) return Kind.FIRE_STATION;
         if ((i == -3 && j == 2) || (i == 6 && j == 6)) return Kind.POLICE;
         if ((i == -2 && j == -3) || (i == 4 && j == 4) || (i == -7 && j == 6) || (i == 8 && j == -7)) return Kind.SUPERMARKET;
         if ((i == 2 && j == 1) || (i == -6 && j == -5) || (i == 7 && j == 5) || (i == -4 && j == 8) || (i == 2 && j == -9))
@@ -393,17 +451,30 @@ public final class CityLayout {
     }
 
     private Cell planCell(int i, int j) {
+        return planCell(i, j, true);
+    }
+
+    /** Renovations may compare revisions only on the same plot, including its type and orientation. */
+    boolean unchangedPlot(Placement p) {
+        return !urban(p.minX(), p.minZ())
+                || planCell(cellOf(p.minX()), cellOf(p.minZ()), false).placements().contains(p);
+    }
+
+    // Replay the old parcel sizes for unopened containers in worlds generated before the modular city.
+    private Cell planCell(int i, int j, boolean modular) {
         Random r = new Random(mix(seed, i, j));
         int cx = i * CELL, cz = j * CELL;
         int minX = cx - 18, minZ = cz - 18;
-        Sector sector = sector(i, j);
+        Sector sector = modular ? sector(i, j) : previousSector(i, j);
         List<Placement> list = new ArrayList<>();
         Kind special = special(i, j);
         int y = Terrain.CITY_Y;
+        if (!modular && special == Kind.FIRE_STATION) special = null;
         if (special != null) {
             switch (special) {
                 case PLAZA -> list.add(new Placement(Kind.PLAZA, minX, minZ, 37, 37, BlockFace.NORTH, r.nextLong(), y));
                 case HOSPITAL -> list.add(new Placement(Kind.HOSPITAL, minX + 2, minZ + 4, 33, 29, BlockFace.WEST, r.nextLong(), y));
+                case FIRE_STATION -> list.add(centered(Kind.FIRE_STATION, cx, cz, 29, 25, face(r), r, y));
                 case POLICE -> list.add(centered(Kind.POLICE, cx, cz, 21, 17, face(r), r, y));
                 case SUPERMARKET -> list.add(centered(Kind.SUPERMARKET, cx, cz, 31, 25, face(r), r, y));
                 case PHARMACY -> {
@@ -435,26 +506,33 @@ public final class CityLayout {
             }
             case DOWNTOWN, MEDICAL -> {
                 ground = Ground.PAVED;
-                if (roll < 40) apartments(list, r, cx, cz, y);
+                boolean financial = modular && sector == Sector.DOWNTOWN && i <= -2 && Math.abs(j) <= 2;
+                if (modular && i == -3 && j == 0) {
+                    // This entrance must align with the west sewer, regardless of the seed.
+                    apartments(list, r, cx, cz, y);
+                    var corner = list.get(1);
+                    list.set(1, new Placement(Kind.APARTMENT, cx + 2, cz - 17, 15, 15, BlockFace.NORTH, corner.seed(), y));
+                } else if (roll < (financial ? 80 : 40)) apartments(list, r, cx, cz, y);
                 else if (roll < 82) shopRow(list, r, cx, cz, y, sector);
                 else if (roll < 90) list.add(new Placement(Kind.PARK, minX, minZ, 37, 37, BlockFace.NORTH, r.nextLong(), y));
                 else ruins(list, r, cx, cz, y);
             }
             case STARTER -> {
                 ground = Ground.GRASS;
-                if (roll < 70) houses(list, r, cx, cz, y, 0);
+                if (roll < 70) houses(list, r, cx, cz, y, 0, modular);
                 else {
                     ground = Ground.PAVED;
                     shopRow(list, r, cx, cz, y, sector);
                 }
             }
             case OUTSKIRTS -> {
-                ground = roll < 25 ? Ground.FIELD : Ground.GRASS;
-                if (roll >= 25) houses(list, r, cx, cz, y, 45);
+                int fields = modular ? Math.clamp((int) ((Math.hypot(i, j) - 10) * 22), 18, 98) : 25;
+                ground = roll < fields ? Ground.FIELD : Ground.GRASS;
+                if (roll >= fields) houses(list, r, cx, cz, y, 45, modular);
             }
             default -> {
                 ground = Ground.GRASS;
-                if (roll < 72) houses(list, r, cx, cz, y, 8);
+                if (roll < 72) houses(list, r, cx, cz, y, 8, modular);
                 else if (roll < 84) shopRow(list, r, cx, cz, y, sector);
                 else if (roll < 90) list.add(new Placement(Kind.PARK, minX, minZ, 37, 37, BlockFace.NORTH, r.nextLong(), y));
                 else ruins(list, r, cx, cz, y);
@@ -483,7 +561,7 @@ public final class CityLayout {
     }
 
     /** Four parcels of 18 x 18; each house faces one of its two streets. */
-    private static void houses(List<Placement> list, Random r, int cx, int cz, int y, int emptyPercent) {
+    private static void houses(List<Placement> list, Random r, int cx, int cz, int y, int emptyPercent, boolean modular) {
         int[][] parcels = {{cx - 18, cz - 18, 0}, {cx + 1, cz - 18, 1}, {cx - 18, cz + 1, 2}, {cx + 1, cz + 1, 3}};
         for (int[] parcel : parcels) {
             long s = r.nextLong();
@@ -502,6 +580,11 @@ public final class CityLayout {
                 d = 13;
             }
             int setback = 3 + r.nextInt(2);
+            if (modular && (kind == Kind.HOUSE_SMALL || kind == Kind.HOUSE_LARGE)) {
+                w = 15;
+                d = 14;
+                setback = 2;
+            }
             int sx = Frame.spanX(w, d, front), sz = Frame.spanZ(w, d, front);
             int x = switch (front) {
                 case WEST -> parcel[0] + setback;
@@ -764,12 +847,13 @@ public final class CityLayout {
                 if (Math.max(Math.abs(i), Math.abs(j)) > CITY_CELLS) continue;
                 for (Placement placement : cell(i, j).placements()) {
                     if (canvas.touches(placement.minX() - 1, placement.minZ() - 1, placement.maxX() + 1, placement.maxZ() + 1)) {
-                        Structures.render(placement, canvas, this);
-                        UrbanDetails.decorate(placement, canvas);
+                        if (!Structures.renderRevision(placement, canvas, this, 4))
+                            UrbanDetails.decorate(placement, canvas);
                     } else if(canvas.touches(placement.minX()-AccessKit.MARGIN,placement.minZ()-AccessKit.MARGIN,placement.maxX()+AccessKit.MARGIN,placement.maxZ()+AccessKit.MARGIN))
                         AccessKit.approach(placement,canvas,this);
                     if (placement.kind() == Kind.POLICE) Civic.markForecourt(placement, canvas);
                 }
+                RoofRoutes.render(cell(i, j), canvas);
             }
         }
         if (Math.max(Math.abs(x0), Math.abs(z0)) <= CITY_EDGE + CELL) Streets.furnish(canvas, this, x0, z0);

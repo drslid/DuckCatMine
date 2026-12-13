@@ -86,7 +86,7 @@ final class SelfTest {
             if (rolls.size() < 2) throw new IllegalStateException("butin non aléatoire");
             return "40 kits complets et variés, sans carte en main";
         });
-        check(lines, "bâtiments praticables v3", () -> {
+        check(lines, "bâtiments praticables v4", () -> {
             org.duckcatmine.apocalypse.scenario.city.CityRenovator.writePreview(plugin.getDataFolder().toPath().resolve("building-preview.json"));
             return org.duckcatmine.apocalypse.scenario.city.CityRenovator.verifyBlueprints();
         });
@@ -551,6 +551,7 @@ final class SelfTest {
         }
         check(lines, "radio", () -> plugin.radio().selfTest(world));
         CityLayout layout = CityLayout.of(world.getSeed());
+        check(lines, "bibliothèque de structures", () -> layout.verifyStructures(world));
         check(lines, "sous-sols et galeries techniques", () -> layout.verifyUnderground(world));
         check(lines, "réserve souterraine", () -> {
             var sample = layout.containers(3, -3).stream().filter(s -> s.place() == PlaceType.SUBLEVEL).findFirst().orElseThrow();
@@ -591,7 +592,7 @@ final class SelfTest {
             int[][] cells = {{0, 1}, {1, 0}, {-1, -1}, {1, 1}, {3, -3}, {-3, 2}, {2, 1}, {-2, -3}};
             for (int[] cell : cells) {
                 var candidates=new java.util.LinkedHashMap<String,CityLayout.ContainerSpot>();
-                for(int revision:new int[]{3,2,1}) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
+                for(int revision:new int[]{4,3,2,1}) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
                 for(var spot:candidates.values()) {
                     var block=world.getBlockAt(spot.x(),spot.y(),spot.z());Material type=block.getType();
                     if(type!=Material.CHEST && type!=Material.BARREL) continue; // Destroyed loot containers are a supported player action.

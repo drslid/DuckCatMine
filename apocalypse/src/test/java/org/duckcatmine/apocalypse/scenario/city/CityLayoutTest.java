@@ -69,7 +69,7 @@ class CityLayoutTest {
         for (var entry : layout.sublevelEntries()) {
             var p = layout.placementsAt(entry.x(), entry.z()).getFirst();
             var face = CityRenovator.facadeOf(p);
-            int front = p.kind() == CityLayout.Kind.POLICE ? 3 : 0;
+            int front = face.front();
             assertTrue(face.column(0, front + 2));
             assertTrue(face.course(2));
             assertFalse(face.column(0, front));
@@ -181,6 +181,55 @@ class CityLayoutTest {
                 }
             }
         }
+    }
+
+    @Test
+    void theWestSewerAlwaysHasAResidentialEntrance() {
+        for (long seed = 0; seed < 40; seed++) {
+            var plot = CityLayout.fresh(seed).cell(-3, 0).placements().get(1);
+            assertEquals(CityLayout.Kind.APARTMENT, plot.kind());
+            assertEquals(BlockFace.NORTH, plot.front());
+            assertEquals(-142, plot.minX());
+            assertEquals(-17, plot.minZ());
+        }
+    }
+
+    @Test
+    void civicModulesUseDedicatedLootWithoutChangingOldIds() {
+        assertEquals(PlaceType.TRIAGE, PlaceType.HOSPITAL.inModule());
+        assertEquals(PlaceType.PATROL, PlaceType.POLICE.inModule());
+        assertEquals(PlaceType.QUARANTINE, PlaceType.MILITARY.inModule());
+        assertEquals(PlaceType.RESERVE, PlaceType.ARMORY.inModule());
+        assertEquals(PlaceType.MOTORPOOL, PlaceType.GAS_STATION.inModule());
+        assertEquals(PlaceType.MARKET, PlaceType.SUPERMARKET.inModule());
+        for (var type : PlaceType.values()) {
+            assertEquals(type, PlaceType.byId(type.id()));
+            assertEquals(type.inModule(), type.inModule().inModule());
+        }
+    }
+
+    @Test
+    void districtsBlendAtThePerimeterAndKeepEmergencyLandmarks() {
+        var city = CityLayout.fresh(SEED);
+        assertEquals(5, city.districts().size());
+        assertEquals(2, city.landmarks().stream().filter(m -> m.kind().equals("fire_station")).count());
+        assertEquals(Sector.OUTSKIRTS, city.cell(10, 10).sector());
+        assertEquals(Sector.RESIDENTIAL, city.cell(-8, 0).sector());
+        int detached = 0;
+        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+            var cell = city.cell(x, z);
+            for (var p : cell.placements()) {
+                if (p.kind() != CityLayout.Kind.HOUSE_SMALL && p.kind() != CityLayout.Kind.HOUSE_LARGE) continue;
+                if (cell.placements().stream().noneMatch(yard -> yard.kind() == CityLayout.Kind.YARD)) continue;
+                assertEquals(15, p.width());
+                assertEquals(14, p.depth());
+                assertTrue(cell.placements().stream().anyMatch(yard -> yard.kind() == CityLayout.Kind.YARD
+                        && p.minX() > yard.minX() && p.maxX() < yard.maxX()
+                        && p.minZ() > yard.minZ() && p.maxZ() < yard.maxZ()));
+                detached++;
+            }
+        }
+        assertTrue(detached > 100);
     }
 
     @Test

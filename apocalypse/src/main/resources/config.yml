@@ -1,4 +1,4 @@
-survival-content-version: 15
+survival-content-version: 16
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -498,6 +498,157 @@ archetypes:
 
 # Fouille : tables par type de lieu (rolls = nombre de piles tirées au remplissage).
 places:
+  # Pièces des bâtiments modulaires. Les tables des anciens quartiers restent personnalisables.
+  kitchen:
+    rolls-min: 1
+    rolls-max: 3
+    loot:
+      - {item: apocalypse:water, weight: 10}
+      - {item: apocalypse:ration, weight: 8}
+      - {item: minecraft:bread, weight: 6}
+      - {item: minecraft:apple, weight: 5}
+      - {item: minecraft:baked_potato, weight: 4}
+      - {item: minecraft:mushroom_stew, weight: 2}
+  bathroom:
+    rolls-min: 1
+    rolls-max: 2
+    loot:
+      - {item: apocalypse:bandage, weight: 10}
+      - {item: apocalypse:alcohol, weight: 6}
+      - {item: apocalypse:cloth, weight: 4}
+      - {item: apocalypse:syringe, weight: 2}
+      - {item: apocalypse:inhibitor, weight: 1}
+  bedroom:
+    rolls-min: 1
+    rolls-max: 2
+    loot:
+      - {item: apocalypse:cloth, weight: 7}
+      - {item: minecraft:leather_helmet, weight: 4}
+      - {item: minecraft:leather_chestplate, weight: 6}
+      - {item: minecraft:leather_boots, weight: 5}
+      - {item: apocalypse:outfit_scout, weight: 2}
+      - {item: apocalypse:ammo, weight: 1, amount: 3}
+  cellar:
+    rolls-min: 1
+    rolls-max: 3
+    loot:
+      - {item: apocalypse:scrap, weight: 9, amount: 2}
+      - {item: minecraft:oak_planks, weight: 9, amount: 4}
+      - {item: minecraft:iron_ingot, weight: 4}
+      - {item: minecraft:torch, weight: 7, amount: 3}
+      - {item: apocalypse:tape, weight: 5}
+      - {item: apocalypse:spring, weight: 3}
+      - {item: minecraft:stone_pickaxe, weight: 3}
+      - {item: apocalypse:crowbar, weight: 3}
+  survivor:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:ration, weight: 8}
+      - {item: apocalypse:water, weight: 8}
+      - {item: apocalypse:bandage, weight: 6}
+      - {item: minecraft:torch, weight: 4, amount: 3}
+      - {item: apocalypse:ammo, weight: 4, amount: 6}
+      - {item: apocalypse:smoke_flare, weight: 2}
+      - {item: apocalypse:fortify_kit, weight: 1}
+  firestation:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:iron_axe, weight: 7}
+      - {item: minecraft:chainmail_chestplate, weight: 6}
+      - {item: apocalypse:outfit_rescuer, weight: 4}
+      - {item: minecraft:lantern, weight: 7}
+      - {item: minecraft:torch, weight: 7, amount: 4}
+      - {item: apocalypse:fortify_kit, weight: 3}
+      - {item: apocalypse:power_kit, weight: 1}
+      - {item: apocalypse:crowbar, weight: 3}
+  hardware:
+    rolls-min: 1
+    rolls-max: 3
+    loot:
+      - {item: minecraft:iron_pickaxe, weight: 4}
+      - {item: minecraft:iron_axe, weight: 5}
+      - {item: minecraft:oak_planks, weight: 9, amount: 5}
+      - {item: minecraft:iron_ingot, weight: 5, amount: 2}
+      - {item: minecraft:lantern, weight: 4}
+      - {item: apocalypse:fortify_kit, weight: 2}
+      - {item: apocalypse:crowbar, weight: 4}
+  triage:
+    rolls-min: 1
+    rolls-max: 3
+    loot:
+      - {item: apocalypse:bandage, weight: 15, amount: 2}
+      - {item: apocalypse:alcohol, weight: 8}
+      - {item: apocalypse:medical_station, weight: 1}
+      - {item: apocalypse:inhibitor, weight: 5}
+      - {item: apocalypse:syringe, weight: 6}
+      - {item: apocalypse:serum, weight: 3}
+      - {item: apocalypse:antidote, weight: 2}
+      - {item: apocalypse:stimulant, weight: 5}
+  patrol:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:ammo, weight: 16, amount: 8}
+      - {item: apocalypse:pistol, weight: 6}
+      - {item: apocalypse:smg, weight: 2}
+      - {item: apocalypse:shotgun, weight: 3}
+      - {item: minecraft:chainmail_chestplate, weight: 7}
+      - {item: minecraft:iron_helmet, weight: 6}
+      - {item: apocalypse:outfit_patrol, weight: 4}
+      - {item: apocalypse:smoke_flare, weight: 6}
+      - {item: apocalypse:radio, weight: 2}
+  quarantine:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:ammo, weight: 16, amount: 10}
+      - {item: apocalypse:smg, weight: 4}
+      - {item: apocalypse:shotgun, weight: 4}
+      - {item: minecraft:iron_chestplate, weight: 8}
+      - {item: minecraft:iron_helmet, weight: 6}
+      - {item: apocalypse:outfit_patrol, weight: 4}
+      - {item: apocalypse:smoke_flare, weight: 6}
+      - {item: apocalypse:radio, weight: 3}
+      - {item: apocalypse:pipe_bomb, weight: 2}
+  reserve:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:ammo, weight: 16, amount: 12}
+      - {item: apocalypse:smg, weight: 5}
+      - {item: apocalypse:shotgun, weight: 4}
+      - {item: apocalypse:pistol, weight: 5}
+      - {item: minecraft:iron_chestplate, weight: 6}
+      - {item: minecraft:iron_helmet, weight: 5}
+      - {item: apocalypse:smoke_flare, weight: 5}
+      - {item: apocalypse:radio, weight: 2}
+      - {item: apocalypse:pipe_bomb, weight: 2}
+  market:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:ration, weight: 9}
+      - {item: apocalypse:water, weight: 11}
+      - {item: minecraft:bread, weight: 6}
+      - {item: minecraft:baked_potato, weight: 5}
+      - {item: minecraft:cooked_beef, weight: 5}
+      - {item: minecraft:bundle, weight: 3}
+      - {item: minecraft:oak_planks, weight: 4, amount: 5}
+      - {item: apocalypse:barricade, weight: 3}
+      - {item: minecraft:torch, weight: 3, amount: 4}
+  motorpool:
+    rolls-min: 1
+    rolls-max: 3
+    loot:
+      - {item: apocalypse:jerrycan, weight: 8}
+      - {item: apocalypse:repair_kit, weight: 6}
+      - {item: apocalypse:spring, weight: 6}
+      - {item: apocalypse:scrap, weight: 7, amount: 3}
+      - {item: minecraft:iron_ingot, weight: 4, amount: 2}
+      - {item: apocalypse:tape, weight: 3}
+      - {item: apocalypse:crowbar, weight: 5}
   house:
     rolls-min: 5
     rolls-max: 9

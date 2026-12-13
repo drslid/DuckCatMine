@@ -147,6 +147,14 @@ public final class AlarmService implements Listener {
         }
     }
 
+    /** The search marker arms this once per hidden cache, including breaking it open. */
+    public void breach(Location at) {
+        if (!plugin.scenario().isEnabled() || !plugin.clock().running() || plugin.scenario().inRefuge(at)) return;
+        at.getWorld().playSound(at, Sound.BLOCK_BELL_USE, SoundCategory.BLOCKS, 3f, 1.6f);
+        plugin.events().radio("alarm", "alarm", "Réserve forcée · X " + at.getBlockX() + " Z " + at.getBlockZ());
+        plugin.noise().alarm(at, 48);
+    }
+
     /** The flight owns the timer. No alarm item can drop or keep ringing after cancellation. */
     public void extraction(Location at, int halfSeconds, boolean pulse) {
         float pitch = halfSeconds % 2 == 0 ? 1.15f : 0.8f;

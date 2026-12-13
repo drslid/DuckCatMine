@@ -1,0 +1,200 @@
+package org.duckcatmine.apocalypse.scenario.city;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.zip.GZIPOutputStream;
+import org.bukkit.Material;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.structure.StructureRotation;
+import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
+import org.junit.jupiter.api.Test;
+
+class StructureTemplateTest {
+    // Record the actual Paper rotation requested by Frame, without a running Bukkit registry.
+    private static BlockData block(String state) {
+        String id = state.split("\\[", 2)[0].replace("minecraft:", "");
+        var material = Material.valueOf(id.toUpperCase(Locale.ROOT));
+        var rotation = new StructureRotation[]{StructureRotation.NONE};
+        return (BlockData) Proxy.newProxyInstance(BlockData.class.getClassLoader(), new Class<?>[]{BlockData.class},
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "getMaterial" -> material;
+                    case "clone" -> block(state);
+                    case "rotate" -> rotation[0] = (StructureRotation) args[0];
+                    case "getAsString" -> state + "/" + rotation[0];
+                    default -> throw new AssertionError(method.getName());
+                });
+    }
+
+    private static StructureTemplate parse(byte[] bytes) throws IOException {
+        return StructureTemplate.read(new ByteArrayInputStream(bytes), StructureTemplateTest::block).getFirst();
+    }
+
+    @Test
+    void allBundledTemplatesUseRecognisedMaterialsAndRoomTables() throws IOException {
+        try (var files = Files.walk(Path.of("src/main/resources/structures"))) {
+            var models = files.filter(path -> path.toString().endsWith(".nbt") || path.toString().endsWith(".schem")).toList();
+            assertTrue(models.size() >= 9);
+            for (var file : models) try (var source = Files.newInputStream(file)) {
+                var variants = StructureTemplate.read(source, StructureTemplateTest::block);
+                if (file.endsWith("houses/heath.nbt")) {
+                    assertEquals(5, variants.getFirst().floor());
+                    assertTrue(variants.getFirst().rows().stream().anyMatch(row -> row.loot() == PlaceType.KITCHEN));
+                }
+            }
+        }
+    }
+
+    @Test
+    void multiplePalettesKeepContainerRolesAndValidateEveryVariant() throws IOException {
+        var variants = StructureTemplate.read(new ByteArrayInputStream(vanilla("chest", "kitchen", 0, true)),
+                StructureTemplateTest::block);
+        assertEquals(2, variants.size());
+        assertEquals(Material.CHEST, variants.getFirst().rows().getFirst().block().getMaterial());
+        assertEquals(Material.DROPPER, variants.getLast().rows().getFirst().block().getMaterial());
+        assertTrue(variants.stream().allMatch(t -> t.rows().getFirst().loot() == PlaceType.KITCHEN));
+    }
+
+    @Test
+    void rotateCoordinatesAndStatesWithoutMutatingThePalette() throws IOException {
+        var template = parse(vanilla("chest", "kitchen", 0));
+        var faces = List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST, BlockFace.NORTH);
+        var corners = List.of(new Pos(-16, 69, -8), new Pos(-16, 69, -9),
+                new Pos(-13, 69, -9), new Pos(-15, 69, -6), new Pos(-16, 69, -8));
+        var turns = List.of("NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "NONE");
+        for (int i = 0; i < faces.size(); i++) {
+            var canvas = new BlueprintCanvas();
+            template.draw(new Frame(canvas, -16, -9, 4, 2, faces.get(i)), 70, PlaceType.HOUSE);
+            assertEquals(PlaceType.KITCHEN, canvas.containers.get(corners.get(i)));
+            assertEquals("minecraft:chest[facing=north]/" + turns.get(i), canvas.blocks.get(corners.get(i)).getAsString());
+            assertTrue(canvas.containers.containsValue(PlaceType.HOUSE));
+            assertEquals(2, canvas.containers.size());
+        }
+    }
+
+    @Test
+    void spongeV2GzipAndReferenceFixtureUseXThenZThenY() throws IOException {
+        // The isolated Docker build only copies the plugin directory. Always test a gzip V2 export there too.
+        var bytes = new ByteArrayOutputStream();
+        try (var gzip = new GZIPOutputStream(bytes)) {
+            gzip.write(sponge(2, new byte[]{0, 0, 0, 1, 0, 1, 0, 1}));
+        }
+        var canvas = new BlueprintCanvas();
+        parse(bytes.toByteArray()).draw(new Frame(canvas, 0, 0, 2, 2, BlockFace.NORTH), 64, PlaceType.GARAGE);
+        assertEquals(3, canvas.containers.size());
+        for (var point : List.of(new Pos(1, 64, 1), new Pos(1, 65, 0), new Pos(1, 65, 1)))
+            assertEquals(PlaceType.MOTORPOOL, canvas.containers.get(point));
+
+        Path fixture = Path.of("../tests/fixtures/sample.schem");
+        if (Files.isRegularFile(fixture)) {
+            var sample = parse(Files.readAllBytes(fixture));
+            var blocks = new BlueprintCanvas();
+            sample.draw(new Frame(blocks, 0, 0, 3, 3, BlockFace.WEST), 64, PlaceType.HOUSE);
+            assertEquals(27, blocks.blocks.size());
+            assertTrue(blocks.blocks.values().stream().allMatch(b -> b.getMaterial() == Material.STONE_BRICKS));
+            assertEquals(9, sample.rows().size());
+        }
+    }
+
+    @Test
+    void spongeV3NestedCompoundUsesVarIntsAndCentresTheEntrance() throws IOException {
+        var template = parse(sponge(3, new byte[]{0, 0, 0, 0, 0, 0, 0, (byte) 128, 1}));
+        var canvas = new BlueprintCanvas();
+        template.draw(new Frame(canvas, 0, 0, 7, 4, BlockFace.SOUTH), 61, PlaceType.POLICE);
+        assertEquals(PlaceType.PATROL, canvas.containers.get(new Pos(3, 62, 2)));
+        assertEquals(1, canvas.containers.size());
+        assertEquals("minecraft:dispenser[facing=east]/CLOCKWISE_180",
+                canvas.blocks.get(new Pos(3, 62, 2)).getAsString());
+    }
+
+    @Test
+    void failClosedOnInvalidCoordinatesTablesOrBlockData() throws IOException {
+        assertThrows(IOException.class, () -> parse(vanilla("chest", "kitchen", 4)));
+        assertThrows(IOException.class, () -> parse(vanilla("chest", "unknown", 0)));
+        assertThrows(IOException.class, () -> parse(vanilla("command_block", "kitchen", 0)));
+        assertThrows(IOException.class, () -> parse(sponge(2, new byte[]{1, 1})));
+        assertThrows(IOException.class, () -> parse(sponge(3, new byte[]{(byte) 128})));
+        assertThrows(IOException.class, () -> parse(sponge(2, new byte[]{7, 0, 0, 0, 0, 0, 0, 0})));
+        assertThrows(IOException.class, () -> parse(sponge(3, new byte[9])));
+        // A declared array length cannot trigger allocation before the remaining input is checked.
+        assertThrows(IOException.class, () -> parse(new byte[]{10, 0, 0, 11, 0, 0, 127, -1, -1, -1}));
+    }
+
+    private static void tag(DataOutputStream out, int type, String key) throws IOException {
+        out.writeByte(type);
+        out.writeUTF(key);
+    }
+
+    private static void vector(DataOutputStream out, String key, int x, int y, int z) throws IOException {
+        tag(out, 9, key);
+        out.writeByte(3);
+        out.writeInt(3);
+        out.writeInt(x);
+        out.writeInt(y);
+        out.writeInt(z);
+    }
+
+    private static byte[] vanilla(String material, String loot, int x) throws IOException {
+        return vanilla(material, loot, x, false);
+    }
+
+    private static byte[] vanilla(String material, String loot, int x, boolean multiple) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        var out = new DataOutputStream(bytes);
+        tag(out, 10, "");
+        vector(out, "size", 4, 3, 2);
+        tag(out, 3, "city_floor"); out.writeInt(1);
+        tag(out, 9, multiple ? "palettes" : "palette");
+        if (multiple) { out.writeByte(9); out.writeInt(2); }
+        for (String id : multiple ? List.of(material, "dropper") : List.of(material)) {
+            out.writeByte(10); out.writeInt(2);
+            tag(out, 8, "Name"); out.writeUTF("minecraft:" + id);
+            tag(out, 10, "Properties");
+            tag(out, 8, "facing"); out.writeUTF("north");
+            out.writeByte(0); out.writeByte(0);
+            tag(out, 8, "Name"); out.writeUTF("minecraft:barrel");
+            out.writeByte(0);
+        }
+        tag(out, 9, "blocks"); out.writeByte(10); out.writeInt(2);
+        vector(out, "pos", x, 0, 1);
+        tag(out, 3, "state"); out.writeInt(0);
+        tag(out, 8, "city_loot"); out.writeUTF(loot);
+        out.writeByte(0);
+        vector(out, "pos", 3, 2, 0);
+        tag(out, 3, "state"); out.writeInt(1);
+        out.writeByte(0); out.writeByte(0);
+        return bytes.toByteArray();
+    }
+
+    private static byte[] sponge(int version, byte[] data) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        var out = new DataOutputStream(bytes);
+        tag(out, 10, version == 2 ? "Schematic" : "");
+        if (version == 3) tag(out, 10, "Schematic");
+        tag(out, 3, "Version"); out.writeInt(version);
+        for (String size : List.of("Width", "Height", "Length")) {
+            tag(out, 2, size); out.writeShort(2);
+        }
+        if (version == 3) tag(out, 10, "Blocks");
+        tag(out, 10, "Palette");
+        tag(out, 3, "minecraft:air"); out.writeInt(0);
+        tag(out, 3, "minecraft:dispenser[facing=east]"); out.writeInt(version == 2 ? 1 : 128);
+        out.writeByte(0);
+        tag(out, 7, version == 2 ? "BlockData" : "Data");
+        out.writeInt(data.length); out.write(data);
+        out.writeByte(0);
+        if (version == 3) { out.writeByte(0); out.writeByte(0); }
+        return bytes.toByteArray();
+    }
+}

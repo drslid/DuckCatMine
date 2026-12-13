@@ -171,7 +171,7 @@ class PackTest(unittest.TestCase):
             names=set(z.namelist());self.assertEqual(z.testzip(),None)
             self.assertIn('LICENSE.txt',names)
             self.assertTrue(all('..' not in Path(n).parts and not n.startswith('/') for n in names))
-            self.assertEqual({n for n in names if n.startswith('assets/minecraft/')},{'assets/minecraft/items/paper.json','assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png',
+            self.assertEqual({n for n in names if n.startswith('assets/minecraft/')},{'assets/minecraft/sounds.json','assets/minecraft/items/paper.json','assets/minecraft/textures/gui/sprites/boss_bar/pink_background.png',
                 'assets/minecraft/optifine/texture.properties', *{f'assets/minecraft/items/{color}_concrete.json' for color in vehicles.PAINTS},
                 'assets/minecraft/textures/gui/sprites/hud/experience_bar_background.png','assets/minecraft/textures/gui/sprites/hud/experience_bar_progress.png'})
             radar=json.loads(z.read('assets/duckcatmine/font/radar.json'))['providers']
@@ -201,6 +201,13 @@ class PackTest(unittest.TestCase):
                 for texture in model['textures'].values():self.assertTrue(z.read('assets/duckcatmine/textures/'+texture.split(':')[1]+'.png').startswith(b'\x89PNG'))
                 for box in model['elements']:
                     for lo,hi in zip(box['from'],box['to']):self.assertTrue(-16<=lo<hi<=32)
+            city = json.loads(z.read("assets/minecraft/sounds.json"))
+            self.assertEqual(set(city), {"duckcatmine.city." + k for k in ("siren", "static", "timber", "fever")})
+            for event in city.values():
+                for lang in ("fr_fr", "en_us"):
+                    self.assertIn(event["subtitle"], json.loads(z.read(f"assets/duckcatmine/lang/{lang}.json")))
+                path = event["sounds"][0]["name"].removeprefix("duckcatmine:")
+                self.assertTrue(z.read(f"assets/duckcatmine/sounds/{path}.ogg").startswith(b"OggS"))
             sounds=json.loads(z.read('assets/duckcatmine/sounds.json'));self.assertEqual(len(sounds),13)
             for sound in sounds.values():
                 self.assertTrue(z.read('assets/duckcatmine/sounds/'+sound['sounds'][0]['name'].split(':')[1]+'.ogg').startswith(b'OggS'))

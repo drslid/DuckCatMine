@@ -93,6 +93,9 @@ public final class ItemRegistry {
     public static final String BOW = "bow";
     public static final String ARROW = "arrow";
     public static final String JERRYCAN = "jerrycan";
+    public static final String RADIO = "radio";
+    public static final String STIMULANT = "stimulant";
+    public static final String CROWBAR = "crowbar";
     public static final String REPAIR_KIT = "repair_kit";
     public static final String MACABRE_VEIL = "macabre_veil";
     public static final String JETPACK_TURBINE = "jetpack_turbine";
@@ -138,6 +141,12 @@ public final class ItemRegistry {
                 List.of("Composant rare : antidote.", "Hôpital et laboratoire.")));
         definitions.put("inhibitor", new Definition("Inhibiteur", NamedTextColor.LIGHT_PURPLE, "minecraft:prismarine_crystals", 8,
                 List.of("Composant rare : antidote.", "Hôpital et laboratoire.")));
+        definitions.put(RADIO, new Definition("Radio de patrouille", NamedTextColor.AQUA, "minecraft:compass", 1,
+                List.of("Clic droit · écouter les enregistrements", "et reprendre la piste des survivants.")));
+        definitions.put(STIMULANT, new Definition("Adrénaline", NamedTextColor.AQUA, "minecraft:ghast_tear", 4,
+                List.of("Injection · vitesse accrue pendant 20 secondes.", "Ne soigne pas l’infection.")));
+        definitions.put(CROWBAR, new Definition("Pied-de-biche", NamedTextColor.YELLOW, "minecraft:iron_hoe", 1,
+                List.of("Clic droit sur une porte blindée du commissariat", "ou de l’hôpital. Le bruit attire les infectés.")));
         definitions.put(BANDAGE, new Definition("Bandage", NamedTextColor.GREEN, "minecraft:paper", 16,
                 List.of("Rend 2 cœurs. Maintiens le clic droit.", "Ne soigne pas une morsure.")));
         definitions.put(NOTE, new Definition("Note", NamedTextColor.GOLD, "minecraft:writable_book", 1, List.of()));
@@ -316,6 +325,13 @@ public final class ItemRegistry {
             List<Component> text = new ArrayList<>();
             for (String line : note.subList(1, note.size())) text.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, true));
             stack.setData(DataComponentTypes.LORE, ItemLore.lore(text));
+        }
+        if (STIMULANT.equals(id)) {
+            stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()
+                    .consumeSeconds(1.2f).animation(ItemUseAnimation.BRUSH)
+                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER).hasConsumeParticles(false)
+                    .addEffect(ConsumeEffect.applyStatusEffects(List.of(new PotionEffect(PotionEffectType.SPEED, 400, 0)), 1.0f))
+                    .build());
         }
         if (BANDAGE.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()

@@ -21,6 +21,7 @@ public final class Metro {
         public int switchX(int direction) { return x + direction * 4; }
         public int entryX() { return x - 10; }
         public int entryZ() { return z + 4; }
+        boolean derailed() { return x == -480 || x == -96 || x == 288; }
     }
 
     public static final List<Station> STATIONS = List.of(
@@ -38,6 +39,15 @@ public final class Metro {
     }
 
     public static int track(int direction) { return Z + direction * 2; }
+
+    public static boolean inTunnel(int x, int y, int z) {
+        if (Math.abs(x - LINK) <= 1 && z >= LINK_Z && z <= Z - 5) {
+            int floor = Math.max(FLOOR, CityLayout.SUBLEVEL_Y - (z - LINK_Z));
+            return y > floor && y <= floor + 3;
+        }
+        if (Math.abs(x) > END || y <= FLOOR || y > FLOOR + 4 || Math.abs(z - Z) > 7) return false;
+        return Math.abs(z - Z) <= 4 || Math.abs(nearest(x).x - x) <= 14 || recess(x, z) != null;
+    }
 
     public static Station next(Station station, int direction) {
         int i = STATIONS.indexOf(station), target = i + direction;
@@ -146,6 +156,10 @@ public final class Metro {
             out.fill(x - 14, y + 1, wall, x + 14, y + 4, wall, white);
             out.fill(x - 14, y + 3, wall, x + 14, y + 3, wall, accent);
             out.fill(x - 14, y, Z + d * 3, x + 14, y, Z + d * 3, yellow);
+            for (int i = -14; i <= 14; i += 2) {
+                out.set(x + i, y, Z + d * 4, B.of(Material.QUARTZ_BRICKS));
+                out.set(x + i, y, Z + d * 6, B.of(Material.QUARTZ_BRICKS));
+            }
             for (int i = -12; i <= 12; i += 6) {
                 out.fill(x + i, y + 1, Z + d * 7, x + i, y + 5, Z + d * 7, beam);
                 out.fill(x + i, y + 5, Z - 6, x + i, y + 5, Z + 6, beam);
@@ -166,11 +180,43 @@ public final class Metro {
         // Bench, end stops, station name and a maintenance cache away from the rolling stock.
         out.fill(x - 10, y + 1, Z - 7, x - 8, y + 1, Z - 7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
         out.set(x, y + 2, Z - 6, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
+        ticketOffice(out, s);
+        // A stranded carriage replaces the maintenance bay. Keep the same loot coordinate and
+        // clear signalling and boarding strips on both sides, including the approach at z-3.
+        boolean wreck = s.derailed() && carriage(out, s);
         // Match the protected underground loot signature checked by SearchService on old worlds.
         out.set(x + 10, y, Z - 6, B.of(Material.POLISHED_DEEPSLATE));
-        out.fill(x + 10, y + 4, Z - 6, x + 10, y + 5, Z - 6, lamp);
-        out.container(x + 10, y + 1, Z - 6, B.facing(Material.BARREL, BlockFace.SOUTH), PlaceType.SUBLEVEL);
+        if (wreck) out.set(x + 10, y + 4, Z - 6, B.of(Material.DEEPSLATE_BRICKS));
+        else {
+            out.fill(x + 10, y + 4, Z - 6, x + 10, y + 5, Z - 6, lamp);
+            out.container(x + 10, y + 1, Z - 6, B.facing(Material.BARREL, BlockFace.SOUTH), PlaceType.SUBLEVEL);
+        }
         stairs(out, s);
+    }
+
+    private static boolean carriage(Canvas out, Station s) {
+        int x = s.x + 5, z = Z - 7;
+        var p = new CityLayout.Placement(CityLayout.Kind.RUIN, x, z, 7, 4, BlockFace.SOUTH,
+                CityLayout.mix(1, x, z), FLOOR);
+        return StructureLibrary.render("subway", p, new Frame(out, x, z, 7, 4, p.front()), PlaceType.SUBLEVEL);
+    }
+
+    private static void ticketOffice(Canvas out, Station s) {
+        int x = s.x - 5, y = FLOOR;
+        var metal = B.of(Material.WAXED_EXPOSED_CUT_COPPER);
+        var window = B.pane(Material.LIGHT_BLUE_STAINED_GLASS_PANE, true);
+        out.fill(x, y + 1, Z - 6, x + 3, y + 1, Z - 6, metal);
+        out.fill(x, y + 2, Z - 6, x + 3, y + 3, Z - 6, window);
+        out.set(x + 1, y + 2, Z - 6, B.AIR);
+        out.fill(x + 2, y + 1, Z - 6, x + 2, y + 2, Z - 6, B.AIR);
+        out.fill(x - 1, y + 4, Z - 7, x + 3, y + 4, Z - 5, B.of(Material.DARK_PRISMARINE));
+        out.set(x + 1, y + 4, Z - 5, s.derailed() ? B.of(Material.BLACK_CONCRETE) : B.of(Material.SEA_LANTERN));
+        out.set(x + 3, y + 1, Z - 7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
+        // Damaged fare readers. No container or redstone activation near the train controls.
+        for (int i : new int[]{0, 3}) {
+            out.set(x + i, y + 1, Z - 5, B.of(Material.IRON_BLOCK));
+            out.set(x + i, y + 2, Z - 5, B.of(i == 0 ? Material.RED_CARPET : Material.LIME_CARPET));
+        }
     }
 
     private static void stairs(Canvas out, Station s) {

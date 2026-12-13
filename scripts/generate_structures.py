@@ -1,0 +1,688 @@
+#!/usr/bin/env python3
+"""Build original Ground Zero streetside structures with nbtlib 2.0.4.
+
+Coordinates are local, facing north (towards decreasing z). The street surface
+is y=0. Only carved space below grade and required clearances need explicit
+air. The vanilla structure format permits extra metadata alongside each block.
+"""
+import argparse
+import gzip
+import io
+from pathlib import Path
+
+from nbtlib import Compound, File, Int, List, String
+
+OUTPUT = Path(__file__).resolve().parents[1] / 'apocalypse/src/main/resources/structures'
+DATA_VERSION = 5136  # Minecraft Java 26.4
+PANE = 'glass_pane[east=true,west=true]'
+SIDE = 'glass_pane[north=true,south=true]'
+BARS = 'iron_bars[east=true,west=true]'
+RAIL = 'iron_bars[north=true,south=true]'
+CONCRETE = 'light_gray_concrete'
+SILL = 'smooth_stone_slab[type=top]'
+EAVES = 'waxed_weathered_cut_copper_slab[type=top]'
+LEAVES = 'azalea_leaves[persistent=true]'
+
+
+def state(name):
+    block, _, props = name.partition('[')
+    entry = Compound(Name=String('minecraft:' + block))
+    if props:
+        entry['Properties'] = Compound({k: String(v) for k, v in
+                                        (pair.split('=') for pair in props[:-1].split(','))})
+    return entry
+
+
+class Plan:
+    def __init__(self, width, depth, basement=0):
+        self.width, self.depth, self.basement = width, depth, basement
+        self.blocks = {}
+
+    def put(self, x, y, z, name, loot=None):
+        if not (0 <= x < self.width and 0 <= z < self.depth and -self.basement <= y < 40):
+            raise ValueError(f'Outside plot {(x, y, z)}')
+        if self.blocks.get((x, y, z), (None, None))[1]:
+            raise ValueError(f'Burying loot at {(x, y, z)}')
+        self.blocks[x, y, z] = name, loot
+
+    def fill(self, x, y, z, end_x, end_y, end_z, name):
+        if x > end_x or y > end_y or z > end_z:
+            raise ValueError(f'Reversed cuboid at {(x, y, z)}')
+        for u in range(x, end_x + 1):
+            for h in range(y, end_y + 1):
+                for v in range(z, end_z + 1):
+                    self.put(u, h, v, name)
+
+    def walls(self, x, y, z, end_x, end_y, end_z, name):
+        for v in (z, end_z):
+            self.fill(x, y, v, end_x, end_y, v, name)
+        for u in (x, end_x):
+            self.fill(u, y, z + 1, u, end_y, end_z - 1, name)
+
+    def door(self, x, y, z, material='spruce', facing='north'):
+        for h, half in enumerate(('lower', 'upper')):
+            self.put(x, y + h, z, f'{material}_door[facing={facing},half={half}]')
+
+    def loot(self, x, y, z, table=None, block='barrel', facing='north'):
+        self.put(x, y, z, f'{block}[facing={facing}]', table)
+
+    def bed(self, x, y, z, color='white'):
+        for i, part in enumerate(('head', 'foot')):
+            self.put(x, y, z + i, f'{color}_bed[facing=north,part={part}]')
+
+    def stairs(self, x, floor, z, facing, height=5, block='stone_brick_stairs'):
+        """Two lanes with a clear head even where an upper slab crosses a flight."""
+        dx, dz = {'west': (-1, 0), 'north': (0, -1), 'south': (0, 1)}[facing]
+        for i in range(height):
+            u, y, v = x + i * dx, floor + i + 1, z + i * dz
+            for lane in (0, 1):
+                a, b = u + abs(dz) * lane, v + abs(dx) * lane
+                self.put(a, y, b, f'{block}[facing={facing}]')
+                self.fill(a, y + 1, b, a, y + 3, b, 'air')
+
+    def condenser(self, x, y, z):
+        self.fill(x, y, z, x + 1, y, z + 1, 'light_gray_concrete')
+        self.fill(x, y + 1, z, x + 1, y + 1, z + 1, 'iron_trapdoor')
+        self.fill(x, y, z - 1, x + 1, y, z - 1, 'iron_trapdoor[open=true,facing=north]')
+
+    def encode(self, mirrored=False):
+        palette, blocks = {}, List[Compound]()
+        top = max(y for _, y, _ in self.blocks)
+        for (x, y, z), (name, loot) in sorted(self.blocks.items(), key=lambda it: it[0][::-1]):
+            if mirrored:
+                x = self.width - 1 - x
+                name = (name.replace('east', '@').replace('west', 'east').replace('@', 'west')
+                        .replace('left', '@').replace('right', 'left').replace('@', 'right'))
+            entry = Compound(pos=List[Int]([x, y + self.basement, z]),
+                             state=Int(palette.setdefault(name, len(palette))))
+            if loot:
+                entry['city_loot'] = String(loot)
+            blocks.append(entry)
+        data = File(dict(DataVersion=Int(DATA_VERSION), city_floor=Int(self.basement),
+                         size=List[Int]([self.width, top + self.basement + 1, self.depth]),
+                         palette=List[Compound]([state(name) for name in palette]),
+                         blocks=blocks, entities=List[Compound]()))
+        buf = io.BytesIO()
+        data.write(buf)
+        return gzip.compress(buf.getvalue(), compresslevel=9, mtime=0)
+
+
+def gable(p, x, y, z, right, back, roof, wall, across=False):
+    """Eaves extend past the gable wall, with a different ridge axis on the garage."""
+    span = right - x if across else back - z
+    for i in range(span // 2 + 1):
+        a, b = i, span - i
+        for offset, face in ((a, 'east' if across else 'south'), (b, 'west' if across else 'north')):
+            block = roof + ('_slab' if a == b else f'_stairs[facing={face}]')
+            if across:
+                p.fill(x + offset, y + i, z, x + offset, y + i, back, block)
+            else:
+                p.fill(x, y + i, z + offset, right, y + i, z + offset, block)
+        if b - a > 1:
+            if across:
+                for v in (z + 1, back - 1):
+                    p.fill(x + a + 1, y + i, v, x + b - 1, y + i, v, wall)
+            else:
+                for u in (x + 1, right - 1):
+                    p.fill(u, y + i, z + a + 1, u, y + i, z + b - 1, wall)
+
+
+def house(wall, roof, beam, *, cottage=False, fortified=False):
+    """An L with a projecting garage, or a T with a crosswing and deeper front porch."""
+    p = Plan(15, 14, 5)
+    front = 4 if cottage else 1
+    # Boiler room below the drive. The stair pitch is independent of the street grade.
+    p.fill(1, -5, 2, 13, -5, 12, 'deepslate_tiles')
+    p.walls(1, -4, 2, 13, -1, 12, 'stone_bricks')
+    p.fill(2, -4, 3, 12, -1, 11, 'air')
+    p.fill(2, -4, 4, 2, -3, 5, 'waxed_oxidized_copper')
+    p.fill(2, -2, 4, 2, -1, 4, 'lightning_rod')
+    p.fill(3, -4, 4, 3, -4, 5, 'blast_furnace[facing=east]')
+    p.fill(7, -4, 3, 7, -1, 8, 'cracked_stone_bricks')
+    p.door(7, -4, 6, 'dark_oak', 'east')
+    p.fill(4, -4, 11, 6, -4, 11, 'spruce_planks')
+    p.fill(4, -2, 11, 6, -2, 11, 'spruce_slab')
+    p.loot(3, -4, 11, 'survivor' if fortified else 'cellar', 'chest')
+    p.put(8, -4, 3, 'crafting_table')
+    p.put(9, -4, 3, 'stonecutter')
+    p.put(10, -1, 4, 'lantern[hanging=true]')
+    p.put(3, -1, 10, 'cobweb')
+
+    # Main footprint, masonry plinth and attached service wing.
+    p.fill(0, 0, 0, 14, 0, 13, 'grass_block')
+    p.fill(1, 0, 2, 13, 0, 12, 'stone_bricks')
+    p.fill(2, 0, 3, 8, 0, 11, 'spruce_planks')
+    p.fill(10, 0, 0, 13, 0, 11, 'andesite')
+    p.fill(6, 0, 0, 8, 0, 1, 'polished_andesite')
+    p.walls(1, 1, 2, 9, 9, 12, wall)
+    p.walls(9, 1, front, 13, 4, 12, 'bricks')
+    p.fill(1, 5, 2, 9, 5, 12, 'dark_oak_planks')
+    p.fill(1, 10, 2, 9, 10, 12, 'spruce_planks')
+    for u in (1, 9):
+        for v in (2, 12):
+            p.fill(u, 1, v, u, 9, v, beam)
+    for h in (2, 7):
+        p.fill(3, h, 2, 5, h + 1, 2, PANE)
+        p.fill(3, h - 1, 1, 5, h - 1, 1, SILL)
+        for u in (2, 6):
+            p.fill(u, h, 1, u, h + 1, 1, 'spruce_trapdoor[open=true,facing=north]')
+        for v in (4, 8):
+            p.fill(1, h, v, 1, h + 1, v + 1, SIDE)
+        p.fill(4, h, 12, 6, h + 1, 12, PANE)
+    # Porch, mail slot, utility meter, garden fence, rainwater chain and planters.
+    for u in (5, 9):
+        p.fill(u, 1, 0, u, 3, 0, 'dark_oak_fence')
+    p.fill(5, 4, 0, 9, 4, 1, roof + '_stairs[facing=south]')
+    p.fill(6, 1, 0, 8, 3, 2, 'air')
+    p.door(7, 1, 2, 'dark_oak')
+    p.put(8, 3, 1, 'lantern[hanging=true]')
+    p.fill(0, 1, 0, 3, 1, 0, 'spruce_fence[east=true,west=true]')
+    p.put(3, 2, 0, 'red_terracotta')
+    p.put(3, 3, 0, 'iron_trapdoor')
+    p.fill(0, 1, 2, 0, 9, 2, 'iron_chain')
+    p.fill(0, 1, 6, 0, 2, 7, LEAVES)
+    p.fill(0, 3, 7, 0, 6 if fortified else 4, 7, 'vine[east=true]')
+    p.put(14, 2, 7, 'polished_andesite')
+    p.put(14, 3, 7, 'iron_trapdoor')
+    if fortified:
+        p.fill(3, 2, 1, 5, 2, 1, 'spruce_trapdoor[open=true,facing=north]')
+        p.fill(4, 3, 1, 6, 3, 1, 'oak_trapdoor[open=true,facing=north]')
+        p.put(6, 1, 6, 'red_carpet')
+    # Garage shutters, tools and steps to the cellar.
+    p.fill(10, 1, front, 12, 3, front, 'iron_block')
+    p.fill(10, 3, front, 12, 3, front, PANE)
+    p.door(9, 1, 5, 'oak', 'east')
+    p.put(13, 1, 5, 'crafting_table')
+    p.loot(10, 1, 6, 'garage')
+    p.fill(10, 3, 9, 10, 3, 11, 'spruce_slab')
+    p.stairs(11, -5, 10, 'north', block='polished_andesite_stairs')
+    p.fill(11, 0, 7, 12, 0, 10, 'air')
+    p.fill(10, 1, 7, 10, 1, 10, RAIL)
+    p.fill(10, 1, 11, 12, 1, 11, BARS)
+    # Living room, shelves and cracked television opposite a two-seat sofa.
+    p.fill(2, 1, 3, 2, 3, 3, 'bookshelf')
+    p.fill(2, 1, 4, 2, 1, 5, 'dark_oak_planks')
+    p.put(2, 2, 4, 'black_concrete')
+    p.put(2, 2, 5, 'cracked_deepslate_tiles')
+    p.fill(5, 1, 4, 5, 1, 5, 'spruce_stairs[facing=east]')
+    p.put(3, 1, 4, 'oak_slab')
+    p.put(4, 1, 5, 'cyan_carpet')
+    p.fill(2, 1, 7, 6, 4, 7, 'white_terracotta')
+    p.door(5, 1, 7)
+    # Galley kitchen, cold cupboard and breakfast table.
+    p.loot(2, 1, 8, 'kitchen', facing='east')
+    p.put(2, 1, 9, 'water_cauldron[level=2]')
+    p.put(2, 1, 10, 'furnace[facing=east]')
+    p.fill(2, 1, 11, 2, 2, 11, 'iron_block')
+    p.fill(2, 3, 8, 2, 3, 10, 'birch_slab')
+    p.put(6, 1, 8, 'oak_fence')
+    p.put(6, 2, 8, 'oak_pressure_plate')
+    p.put(6, 1, 9, 'oak_stairs[facing=south]')
+    p.stairs(8, 0, 10, 'west', block='spruce_stairs')
+    p.fill(5, 6, 9, 7, 6, 9, 'spruce_fence[east=true,west=true]')
+    # Upstairs landing with separate bedroom and tiled bathroom.
+    p.fill(2, 6, 7, 8, 9, 7, 'birch_planks')
+    p.fill(5, 6, 3, 5, 9, 6, 'birch_planks')
+    p.door(3, 6, 7)
+    p.door(8, 6, 7)
+    p.bed(2, 6, 3, 'red' if fortified else 'blue')
+    p.loot(4, 6, 3, 'bedroom', 'chest', 'south')
+    p.fill(4, 6, 5, 4, 8, 6, 'dark_oak_planks')
+    p.put(4, 8, 4, 'chiseled_bookshelf')
+    p.fill(6, 5, 3, 8, 5, 7, 'polished_diorite')
+    p.fill(6, 6, 3, 7, 6, 3, 'quartz_stairs[facing=north]')
+    p.put(8, 6, 3, 'water_cauldron[level=3]')
+    p.put(6, 6, 6, 'quartz_stairs[facing=west]')
+    p.loot(8, 6, 5, 'bathroom')
+    # Interlocking roof axes. The visible gable ends are set back one block.
+    if cottage:
+        # A T-shaped upper storey projects to the right of the main gable.
+        p.fill(9, 5, 4, 13, 5, 12, 'spruce_planks')
+        p.walls(9, 6, 5, 13, 9, 10, wall)
+        p.fill(10, 7, 5, 12, 8, 5, PANE)
+        p.fill(13, 7, 7, 13, 8, 8, SIDE)
+        p.fill(10, 6, 12, 13, 6, 12, BARS)
+        p.put(13, 6, 11, RAIL)
+        p.door(9, 6, 9, 'birch', 'west')
+        p.door(11, 6, 10, 'spruce', 'south')
+        p.bed(12, 6, 6, 'cyan')
+        p.loot(10, 6, 6, 'bedroom', facing='south')
+        p.fill(9, 10, 5, 13, 10, 10, 'spruce_planks')
+        gable(p, 9, 10, 4, 14, 11, roof, wall)
+    else:
+        gable(p, 9, 5, front - 1, 14, 13, roof, 'bricks', across=True)
+    gable(p, 0, 10, 1, 10, 13, roof, wall, across=cottage)
+    p.fill(0, 9, 1, 10, 9, 1, EAVES)
+    p.fill(2, 10, 9, 2, 16, 9, 'bricks')
+    p.put(2, 17, 9, 'mud_brick_wall')
+    # A dormer cuts the slope above the attic, never into living space.
+    for u in (4, 6):
+        p.fill(u, 11, 2, u, 12, 4, beam)
+    p.fill(5, 11, 2, 5, 12, 2, PANE)
+    gable(p, 3, 13, 1, 7, 5, roof, wall, across=True)
+    return p
+
+
+def police():
+    p = Plan(21, 17)
+    p.fill(0, 0, 0, 20, 0, 16, 'polished_andesite')
+    p.walls(0, 1, 0, 20, 4, 13, 'stone_bricks')
+    p.fill(0, 5, 0, 20, 5, 13, CONCRETE)
+    p.fill(0, 4, 0, 20, 4, 0, 'blue_concrete')
+    p.fill(8, 4, 0, 12, 4, 2, 'yellow_concrete')
+    for u in (2, 6, 13, 17):
+        p.fill(u, 2, 0, u + 1, 3, 0, PANE)
+    for u in (0, 20):
+        p.fill(u, 2, 3, u, 3, 6, RAIL)
+    p.fill(10, 1, 0, 10, 3, 8, 'air')
+    p.door(10, 1, 0, 'dark_oak')
+    # Counters outside the protected service flight (x1..9, z5..6).
+    p.fill(2, 1, 3, 7, 1, 3, 'dark_oak_planks')
+    p.fill(2, 2, 3, 5, 3, 3, 'gray_stained_glass')
+    p.put(6, 3, 3, 'gray_stained_glass')
+    p.loot(1, 1, 1, 'police', facing='east')
+    p.fill(12, 1, 3, 12, 4, 9, CONCRETE)
+    p.door(12, 1, 6, 'oak', 'west')
+    for u in (14, 18):
+        for v in (2, 6):
+            p.fill(u, 1, v, u + 1, 1, v, 'dark_oak_planks')
+            p.put(u, 2, v, 'black_concrete')
+            p.put(u + 1, 1, v + 1, 'oak_stairs[facing=south]')
+    p.loot(19, 1, 9, 'police')
+    # Armory has a single access, monitored by the scenario. Parked bays behind.
+    p.fill(12, 1, 10, 19, 4, 10, 'deepslate_bricks')
+    p.fill(12, 1, 11, 12, 4, 12, 'deepslate_bricks')
+    p.door(16, 1, 10, 'iron')
+    p.loot(13, 1, 12, 'armory', 'chest')
+    p.loot(19, 1, 12, 'armory')
+    p.fill(14, 2, 12, 18, 2, 12, BARS)
+    for u in (11, 15, 19):
+        p.fill(u, 0, 14, u, 0, 16, 'white_concrete')
+    p.put(18, 1, 14, 'cauldron')
+    p.put(19, 1, 14, 'moss_block')
+    # Interview booth, one-way glass and custody block. Safe spawns at (2,14),(6,14).
+    p.fill(1, 1, 8, 7, 4, 8, CONCRETE)
+    p.fill(7, 1, 8, 7, 4, 10, CONCRETE)
+    p.fill(1, 1, 10, 7, 4, 10, CONCRETE)
+    p.fill(2, 2, 10, 4, 3, 10, 'tinted_glass')
+    p.door(6, 1, 10)
+    p.put(3, 1, 9, 'dark_oak_slab')
+    p.put(2, 1, 9, 'oak_stairs[facing=west]')
+    p.put(4, 1, 9, 'oak_stairs[facing=east]')
+    p.fill(1, 1, 13, 7, 4, 13, 'air')
+    p.fill(0, 5, 12, 8, 5, 16, CONCRETE)
+    for u in (0, 4, 8):
+        p.fill(u, 1, 12, u, 4, 16, 'stone_bricks')
+    p.fill(1, 1, 12, 7, 4, 12, BARS)
+    p.fill(0, 1, 16, 8, 4, 16, 'stone_bricks')
+    for u in (1, 5):
+        p.fill(u, 3, 16, u + 2, 3, 16, BARS)
+        p.put(u, 1, 15, 'cauldron')
+        p.fill(u + 2, 1, 13, u + 2, 1, 15, 'spruce_slab')
+    p.condenser(3, 6, 6)
+    p.fill(16, 6, 5, 16, 10, 5, 'iron_bars')
+    p.fill(15, 10, 5, 17, 10, 5, BARS)
+    p.put(16, 11, 5, 'polished_blackstone')
+    p.put(16, 12, 5, 'redstone_torch')
+    return p
+
+
+def hospital():
+    p = Plan(33, 29)
+    p.walls(0, 1, 0, 32, 14, 28, 'white_concrete')
+    for h in range(0, 16, 5):
+        p.fill(0, h, 0, 32, h, 28, 'light_blue_concrete')
+        p.fill(1, h, 1, 31, h, 27, 'polished_diorite')
+        if h == 15:
+            continue
+        for u in range(2, 30, 5):
+            for v in (0, 28):
+                p.fill(u, h + 2, v, u + 2, h + 3, v, PANE)
+        for u in (0, 32):
+            for v in range(2, 25, 5):
+                p.fill(u, h + 2, v, u, h + 3, v + 2, SIDE)
+        # Main transverse corridor, two operating suites, four wards upstairs.
+        p.fill(1, h + 1, 16, 25, h + 4, 16, CONCRETE)
+        p.fill(1, h, 14, 30, h, 14, 'cyan_terracotta')
+        for u in (1, 9, 17):
+            p.fill(u + 7, h + 1, 17, u + 7, h + 4, 27, CONCRETE)
+            p.fill(u + 3, h + 1, 16, u + 4, h + 3, 16, 'air')
+            p.fill(u, h + 2, 16, u + 2, h + 3, 16, PANE)
+            if h == 0:
+                p.fill(u + 2, 1, 21, u + 3, 1, 23, 'smooth_quartz_slab[type=top]')
+                p.fill(u + 2, 4, 21, u + 3, 4, 22, 'iron_trapdoor')
+                p.put(u + 5, 1, 22, 'iron_block')
+                p.put(u + 5, 2, 22, 'black_concrete')
+                p.put(u + 1, 1, 27, 'water_cauldron[level=3]')
+                p.put(u + 4, 1, 23, 'red_carpet')
+            else:
+                for v in (18, 24):
+                    p.bed(u + 1, h + 1, v, 'white')
+                    p.bed(u + 5, h + 1, v, 'light_blue')
+                    p.put(u + 2, h + 1, v, 'quartz_slab')
+                    p.fill(u + 4, h + 1, v, u + 4, h + 2, v, 'iron_bars')
+            p.loot(u + 6, h + 1, 27, 'hospital')
+        # A continuous return aisle to the east of the stairway.
+        p.fill(25, h + 1, 16, 25, h + 4, 27, 'light_blue_terracotta')
+        p.fill(27, h + 1, 16, 28, h + 4, 17, 'air')
+        if h:
+            p.fill(1, h + 1, 10, 31, h + 4, 10, CONCRETE)
+            for u in (1, 9, 17, 25):
+                if u != 25:
+                    p.fill(u + 7, h + 1, 1, u + 7, h + 4, 9, CONCRETE)
+                p.door(u + 3, h + 1, 10, 'birch')
+                p.bed(u + 1, h + 1, 3)
+                p.put(u + 5, h + 1, 2, 'cauldron')
+                p.put(u + 5, h + 1, 8, 'oak_stairs[facing=east]')
+            p.fill(8, h + 4, 12, 9, h + 4, 12, 'sea_lantern')
+            p.put(14, h + 1, 11, 'cauldron')
+            p.put(14, h + 2, 11, 'cobweb')
+    # Pharmacy shutters, sealed except for the door into the corridor.
+    p.fill(21, 1, 1, 21, 4, 10, CONCRETE)
+    p.fill(22, 1, 10, 31, 4, 10, CONCRETE)
+    p.door(24, 1, 10, 'iron')
+    p.fill(26, 2, 10, 30, 3, 10, 'light_gray_stained_glass')
+    for u in (23, 26, 29):
+        p.fill(u, 1, 3, u, 2, 6, 'bookshelf')
+        p.loot(u, 1, 7, 'hospital', 'chest', 'south')
+    # Emergency threshold, interrupted triage and turn to the service stairs.
+    p.fill(15, 1, 0, 17, 3, 13, 'air')
+    p.fill(9, 1, 2, 16, 3, 2, 'air')
+    p.fill(12, 1, 5, 12, 1, 9, 'smooth_quartz')
+    p.fill(12, 1, 9, 14, 1, 9, 'smooth_quartz')
+    p.put(12, 2, 7, 'black_concrete')
+    p.loot(13, 1, 6, 'hospital', facing='east')
+    for v in (3, 7, 11):
+        p.fill(1, 1, v, 4, 1, v, 'dark_oak_stairs[facing=north]')
+    for u, v in ((6, 4), (19, 7), (7, 12)):
+        p.bed(u, 1, v)
+        p.put(u + 1, 1, v, 'red_carpet')
+    p.fill(14, 9, 0, 18, 9, 0, 'red_concrete')
+    p.fill(16, 7, 0, 16, 11, 0, 'red_concrete')
+    for h in (0, 5, 10):
+        p.stairs(27, h, 19, 'south')
+        for u in (26, 29):
+            p.fill(u, h + 6, 20, u, h + 6, 22, RAIL)
+    # Flush landing pad around the extraction point at (16,15,14).
+    p.walls(0, 16, 0, 32, 16, 28, BARS)
+    p.fill(8, 15, 6, 24, 15, 22, 'gray_concrete')
+    for u in range(-8, 9):
+        for v in range(-8, 9):
+            if 49 <= u * u + v * v <= 64:
+                p.put(16 + u, 15, 14 + v, 'yellow_concrete')
+    for u in (13, 19):
+        p.fill(u, 15, 10, u, 15, 18, 'white_concrete')
+    p.fill(14, 15, 14, 18, 15, 14, 'white_concrete')
+    p.condenser(3, 16, 5)
+    p.condenser(4, 16, 22)
+    p.fill(29, 16, 4, 29, 19, 4, 'iron_bars')
+    p.put(29, 20, 4, 'polished_blackstone')
+    p.put(29, 21, 4, 'redstone_torch')
+    return p
+
+
+def supermarket():
+    p = Plan(31, 25)
+    p.fill(0, 0, 0, 30, 0, 24, 'gray_concrete')
+    p.fill(0, 0, 6, 30, 0, 24, 'smooth_stone')
+    for u in (1, 5, 9, 21, 25, 29):
+        p.fill(u, 0, 1, u, 0, 4, 'white_concrete')
+    p.walls(0, 1, 6, 30, 5, 24, CONCRETE)
+    p.fill(0, 6, 6, 30, 6, 24, 'smooth_stone')
+    p.fill(0, 5, 5, 30, 5, 6, 'red_concrete')
+    p.fill(12, 4, 4, 20, 4, 6, 'yellow_concrete')
+    for u in (1, 5, 9, 19, 23, 27):
+        p.fill(u, 1, 6, u + 2, 3, 6, PANE)
+    # Fallen tills, food, camping and tools in separate aisles.
+    for u in (3, 8, 21, 26):
+        p.fill(u, 1, 8, u + 2, 1, 8, 'red_concrete')
+        p.put(u + 1, 2, 8, 'polished_blackstone')
+        p.put(u + 2, 2, 8, 'heavy_weighted_pressure_plate')
+    p.put(8, 2, 8, 'air')
+    p.put(8, 1, 9, 'black_concrete')
+    p.put(18, 1, 7, 'cauldron')
+    for u in (2, 5, 8, 11, 14, 18, 21, 24, 27):
+        p.fill(u, 1, 11, u, 2, 15, 'bookshelf' if u < 18 else 'oak_planks')
+        p.fill(u, 3, 11, u, 3, 15, 'spruce_slab')
+        for v in range(11, 16, 2):
+            p.put(u, 2, v, 'hay_block' if u < 18 else 'chiseled_copper')
+        p.loot(u, 1, 10, 'hardware' if u in (21, 24) else 'supermarket')
+        if u % 2:
+            p.fill(u, 5, 11, u, 5, 15, 'iron_trapdoor')
+            p.put(u, 5, 13, 'sea_lantern')
+    p.fill(1, 1, 17, 29, 5, 17, 'stone_bricks')
+    p.fill(15, 1, 6, 17, 3, 21, 'air')
+    p.fill(14, 1, 20, 16, 3, 21, 'air')
+    p.fill(16, 1, 0, 16, 3, 6, 'air')
+    # Cold room and delivery platform outside the service stair's landing.
+    p.fill(6, 1, 18, 6, 5, 23, 'iron_block')
+    p.door(3, 1, 17, 'birch')
+    p.fill(1, 1, 19, 1, 2, 22, 'packed_ice')
+    p.loot(4, 1, 23, 'supermarket')
+    p.fill(21, 1, 24, 26, 3, 24, 'air')
+    p.fill(21, 4, 24, 26, 4, 24, 'iron_block')
+    for u in (19, 27):
+        p.fill(u, 1, 21, u + 1, 1, 22, 'stripped_oak_wood')
+        p.put(u, 2, 22, 'hay_block')
+    p.condenser(6, 7, 11)
+    p.condenser(24, 7, 11)
+    return p
+
+
+def station():
+    p = Plan(35, 35, 2)
+    p.fill(0, 0, 0, 34, 0, 34, 'gray_concrete')
+    # Keep pump coordinates on the historical columns seen by VehicleService.
+    for u in (5, 9, 13, 17):
+        p.fill(u, 0, 5, u, 0, 14, 'white_concrete')
+    for u in (4, 17):
+        for v in (4, 13):
+            p.fill(u, 1, v, u, 4, v, 'polished_andesite')
+            p.put(u, 2, v, 'red_concrete')
+    p.fill(3, 5, 3, 18, 5, 14, 'smooth_stone')
+    p.walls(3, 5, 3, 18, 5, 14, 'red_concrete')
+    for u in (7, 11, 15):
+        p.put(u, 1, 9, 'iron_block')
+        p.put(u, 2, 9, 'andesite_wall')
+        p.put(u, 3, 9, 'red_concrete')
+        p.put(u, 5, 9, 'sea_lantern')
+        p.fill(u + 1, 1, 9, u + 1, 3, 9, 'iron_chain')
+        p.put(u, 1, 10, 'black_carpet')
+    p.fill(30, 1, 3, 30, 8, 3, 'iron_bars')
+    p.fill(28, 6, 3, 32, 8, 3, 'red_concrete')
+    p.fill(29, 7, 3, 31, 7, 3, 'yellow_concrete')
+    # Corner convenience shop and separate workshop around an open courtyard.
+    for left, right in ((0, 14), (21, 34)):
+        p.walls(left, 1, 21, right, 5, 34, 'white_concrete')
+        p.fill(left, 6, 21, right, 6, 34, 'smooth_stone')
+        p.fill(left, 5, 20, right, 5, 21, 'red_concrete')
+        p.fill(left + 3, 2, 34, right - 2, 3, 34, PANE)
+        for u in (left, right):
+            p.fill(u, 2, 25, u, 3, 31, SIDE)
+        p.condenser(left + 3, 7, 29)
+    p.fill(22, 1, 21, 33, 3, 21, PANE)
+    p.door(27, 1, 21, 'birch')
+    p.fill(29, 1, 24, 32, 1, 24, 'oak_planks')
+    p.loot(33, 1, 23, 'gas_station', facing='west')
+    p.loot(22, 1, 33, 'gas_station')
+    for u in (23, 26, 29):
+        p.fill(u, 1, 27, u, 2, 31, 'bookshelf')
+    p.fill(2, 1, 21, 6, 4, 21, 'air')
+    p.fill(9, 1, 21, 12, 4, 21, 'air')
+    # Recessed inspection pit with steps at both ends.
+    p.fill(9, -2, 24, 11, -2, 30, 'deepslate_tiles')
+    p.fill(9, -1, 24, 11, 0, 30, 'air')
+    for u in (9, 10, 11):
+        for v, sign, facing in ((24, 1, 'north'), (30, -1, 'south')):
+            p.put(u, 0, v, f'polished_andesite_stairs[facing={facing}]')
+            p.put(u, -1, v + sign, f'polished_andesite_stairs[facing={facing}]')
+    for u in (2, 6):
+        p.fill(u, 1, 27, u, 4, 27, 'blue_concrete')
+        p.fill(u, 2, 25, u, 2, 29, 'yellow_concrete')
+    p.fill(3, 2, 25, 5, 2, 29, 'iron_block')
+    p.fill(3, 3, 25, 5, 3, 29, 'waxed_exposed_cut_copper')
+    p.fill(3, 4, 26, 5, 4, 28, 'gray_stained_glass')
+    for u in (3, 5):
+        for v in (26, 28):
+            p.put(u, 3, v, 'black_concrete')
+    p.put(1, 1, 32, 'smithing_table')
+    p.put(2, 1, 32, 'anvil')
+    p.loot(4, 1, 33, 'garage')
+    p.loot(13, 1, 33, 'gas_station', 'chest')
+    p.put(19, 1, 19, 'cauldron')
+    p.put(20, 1, 19, 'moss_block')
+    return p
+
+
+def firehouse():
+    p = Plan(29, 25)
+    p.fill(0, 0, 0, 28, 0, 24, 'polished_andesite')
+    p.walls(0, 1, 4, 28, 6, 24, 'bricks')
+    p.fill(0, 7, 4, 28, 7, 24, 'stone_bricks')
+    p.fill(0, 6, 3, 28, 6, 4, 'white_concrete')
+    p.fill(1, 1, 4, 8, 5, 4, 'air')
+    p.fill(11, 1, 4, 16, 5, 4, 'air')
+    for u in (1, 8, 11, 16):
+        p.fill(u, 0, 0, u, 0, 18, 'yellow_concrete')
+    # Red appliance with a ladder rack, shutters and a cracked windscreen.
+    p.fill(3, 1, 7, 6, 1, 16, 'polished_blackstone_slab[type=top]')
+    p.fill(3, 2, 7, 6, 4, 16, 'red_concrete')
+    for u in (3, 6):
+        for v in (8, 14, 15):
+            p.put(u, 1, v, 'black_concrete')
+        p.fill(u, 3, 11, u, 3, 15, 'iron_block')
+        p.fill(u, 3, 8, u, 3, 9, SIDE)
+        p.put(u, 2, 7, 'yellow_stained_glass')
+        p.put(u, 5, 8, 'blue_stained_glass')
+    p.fill(3, 3, 7, 5, 3, 7, PANE)
+    for u in (4, 5):
+        p.fill(u, 5, 9, u, 5, 16, 'rail[shape=north_south]')
+    p.fill(17, 1, 4, 17, 6, 23, CONCRETE)
+    p.door(17, 1, 13, 'oak', 'east')
+    p.fill(18, 1, 10, 27, 6, 10, CONCRETE)
+    p.door(21, 1, 10)
+    p.fill(19, 2, 4, 26, 4, 4, PANE)
+    p.door(25, 1, 4)
+    for u in (19, 22):
+        p.fill(u, 1, 6, u, 2, 8, 'spruce_planks')
+        p.loot(u + 1, 1, 8, 'hardware')
+    for u in (2, 6, 14):
+        p.loot(u, 1, 23, 'firestation')
+        p.fill(u, 3, 23, u + 1, 3, 23, 'iron_trapdoor')
+    p.put(9, 1, 23, 'smithing_table')
+    p.put(11, 1, 23, 'grindstone')
+    p.walls(11, 8, 5, 28, 11, 24, 'bricks')
+    for u in (12, 17, 22):
+        p.fill(u, 9, 5, u + 3, 10, 5, PANE)
+        p.fill(u, 9, 24, u + 3, 10, 24, PANE)
+    p.fill(21, 8, 6, 21, 11, 23, CONCRETE)
+    p.door(21, 8, 19, 'oak', 'west')
+    for u in (12, 15, 18):
+        p.bed(u, 8, 8, 'red')
+        p.bed(u, 8, 20, 'red')
+        p.loot(u + 1, 8, 7, 'firestation', facing='south')
+    p.fill(11, 12, 5, 28, 12, 24, 'deepslate_tiles')
+    p.stairs(24, 0, 13, 'south', height=7)
+    for u in (23, 26):
+        p.fill(u, 8, 16, u, 8, 18, RAIL)
+    p.condenser(15, 13, 15)
+    p.fill(3, 8, 14, 3, 12, 14, 'iron_bars')
+    p.put(3, 13, 14, 'polished_blackstone')
+    p.put(3, 14, 14, 'redstone_torch')
+    return p
+
+
+def quarantine():
+    p = Plan(21, 21)
+    p.fill(0, 0, 0, 20, 0, 20, 'coarse_dirt')
+    p.fill(8, 0, 0, 12, 0, 20, 'gray_concrete')
+    for v in (1, 18):
+        for u in (0, 13):
+            p.fill(u, 1, v, u + 7, 1, v, 'sandstone')
+            p.fill(u + 1, 2, v, u + 6, 2, v, BARS)
+            p.put(u + 2, 3, v, 'cobweb')
+        p.fill(8, 0, v, 12, 0, v, 'yellow_concrete')
+    for left, cloth in ((1, 'green_wool'), (13, 'white_wool')):
+        for i in range(4):
+            for u in {left + i, left + 6 - i}:
+                p.fill(u, 3 + i, 5, u, 3 + i, 14, cloth)
+        for u in (left, left + 6):
+            p.fill(u, 1, 5, u, 2, 14, cloth)
+        p.fill(left + 1, 1, 14, left + 5, 3, 14, cloth)
+        for u in (left + 1, left + 5):
+            p.fill(u, 1, 5, u, 3, 5, 'spruce_fence')
+        p.bed(left + 1, 1, 9, 'gray')
+        p.loot(left + 5, 1, 13, 'hospital' if left == 13 else 'military', 'chest')
+        p.put(left + 3, 1, 13, 'crafting_table')
+    p.fill(15, 6, 9, 17, 6, 9, 'red_wool')
+    p.fill(16, 6, 8, 16, 6, 10, 'red_wool')
+    p.put(5, 1, 16, 'campfire[lit=false]')
+    p.fill(0, 1, 9, 0, 6, 9, 'iron_bars')
+    p.put(0, 7, 9, 'polished_blackstone')
+    p.put(0, 8, 9, 'redstone_torch')
+    p.loot(2, 1, 3, 'military')
+    p.loot(4, 1, 3, 'military')
+    p.fill(5, 1, 3, 5, 2, 3, 'hay_block')
+    p.fill(6, 1, 3, 6, 1, 4, 'moss_block')
+    return p
+
+
+def carriage():
+    p = Plan(7, 4)
+    p.fill(0, 0, 0, 6, 0, 3, 'polished_deepslate')
+    p.walls(0, 1, 0, 6, 3, 3, 'iron_block')
+    p.fill(0, 4, 0, 6, 4, 3, 'deepslate_bricks')
+    for v in (0, 3):
+        p.fill(1, 2, v, 5, 2, v, PANE)
+        p.fill(0, 3, v, 6, 3, v, 'orange_concrete')
+    p.fill(3, 1, 0, 3, 3, 2, 'air')
+    p.fill(4, 1, 2, 5, 1, 2, 'dark_oak_stairs[facing=south]')
+    p.put(1, 2, 0, 'air')
+    p.put(5, 3, 1, 'cobweb')
+    p.fill(1, 2, 2, 1, 3, 2, 'air')
+    p.loot(1, 1, 2, 'sublevel', 'chest')
+    return p
+
+
+def wreck(body):
+    p = Plan(4, 3)
+    for v in (0, 2):
+        p.fill(0, 0, v, 3, 0, v, 'black_concrete')
+        p.fill(1, 1, v, 2, 1, v, PANE)
+        p.put(0, 1, v, body)
+        p.put(3, 1, v, 'waxed_exposed_cut_copper_stairs[facing=west]')
+        p.fill(1, 2, v, 2, 2, v, 'stone_slab')
+    p.fill(0, 0, 1, 3, 0, 1, body)
+    p.put(0, 1, 1, 'polished_blackstone')
+    p.put(3, 1, 1, 'moss_block')
+    p.put(1, 1, 1, 'dark_oak_stairs[facing=west]')
+    p.fill(1, 2, 1, 2, 2, 1, 'stone_slab')
+    p.put(1, 1, 0, 'air')
+    return p
+
+
+def library():
+    yield 'houses/orchard', house('white_terracotta', 'deepslate_tile', 'stripped_spruce_log').encode()
+    yield 'houses/lockdown', house('bricks', 'dark_oak', 'polished_andesite', fortified=True).encode(True)
+    yield 'houses/heath', house('spruce_planks', 'brick', 'dark_oak_log', cottage=True).encode()
+    yield 'houses/hill', house('calcite', 'spruce', 'bricks', cottage=True).encode(True)
+    yield 'police/watch', police().encode()
+    yield 'hospital/emergency', hospital().encode()
+    yield 'shops/market', supermarket().encode()
+    yield 'gasstation/forecourt', station().encode()
+    yield 'firestation/ladder', firehouse().encode()
+    yield 'military/triage', quarantine().encode()
+    yield 'subway/derailed', carriage().encode()
+    yield 'wrecks/umber', wreck('brown_terracotta').encode()
+    yield 'wrecks/lichen', wreck('mossy_stone_bricks').encode(True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out', type=Path, default=OUTPUT)
+    args = parser.parse_args()
+    for path, data in library():
+        destination = args.out / (path + '.nbt')
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(data)
+        print(f'{destination} ({len(data)} bytes)')

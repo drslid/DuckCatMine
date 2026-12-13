@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ground Zero · Atlas des structures</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--amber:#ffbd69;--paper:#edf1ed;--dim:#a1b1b8;--border:#304047;--plate:#141f25;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+body{margin:0;font:15px/1.35 Arial,sans-serif;background:#10171b;color:var(--paper)}
+button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;border-radius:6px;min-height:40px}
+button:hover,select:hover{background:#29363b}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+header{height:64px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:14px}
+header svg{height:31px;color:var(--amber)}
+header b{font-size:19px;letter-spacing:1.6px;font-weight:900}header b i{font-style:normal;color:var(--amber)}
+header span{font-size:14px;color:var(--dim);border-left:1px solid var(--border);padding-left:16px}
+small,.mono{font:12px var(--mono);letter-spacing:.02em;color:var(--dim)}
+header small{margin-left:auto}
+main{display:grid;grid-template-columns:258px minmax(0,1fr);height:calc(100dvh - 64px);min-height:550px}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--border);background:#121b20;min-height:0}
+aside strong{display:flex;justify-content:space-between;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:24px 21px 16px}
+aside strong span{color:var(--amber)}nav{overflow:auto;padding:0 10px 12px;scrollbar-width:thin}
+nav button{width:100%;display:flex;align-items:center;gap:11px;padding:7px 8px;margin:2px 0;border:1px solid transparent;text-align:left;font-size:14px}
+nav button[aria-current=true],button[aria-pressed=true]{color:var(--amber);background:#322c23;border:1px solid #735438}
+nav canvas{width:45px;height:45px;border-radius:4px;background:#0e161b}
+nav button span{font-weight:bold;flex:1}
+nav small{display:block;font-size:11px;margin-top:3px}
+section{min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;background:radial-gradient(ellipse at center,#243741,#10191f 76%)}
+.top{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:20px 24px 8px}
+h1{font-size:clamp(22px,2.1vw,36px);line-height:1.1;margin:0 0 7px;letter-spacing:-.03em}
+#choose{display:none}
+#toggle{display:flex;gap:9px;align-items:center;background:#182328;border:1px solid var(--border);padding:0 14px;font-weight:600;font-size:14px}
+#toggle:hover{border-color:var(--amber)}
+#toggle[aria-pressed=true]{background:#372e22;color:var(--amber);border-color:#896439}
+#toggle:disabled{opacity:.5;cursor:default}
+#toggle svg{width:20px;color:var(--amber)}
+#scene{position:relative;min-height:0}
+#view{width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#view:active{cursor:grabbing}
+#north{position:absolute;top:14px;right:28px;width:46px;height:46px;text-align:center;border-radius:50%;border:1px solid #43565d;pointer-events:none;background:#13202699}
+#north svg{width:100%;height:100%}#north span{position:absolute;top:48px;left:0;right:0;font:bold 11px var(--mono);color:var(--dim)}
+#legend{position:absolute;right:23px;top:88px;padding:12px;background:#102026ed;border:1px solid var(--border);border-radius:8px;max-height:calc(100% - 110px);overflow:auto;font-size:13px}
+#legend button{display:flex;justify-content:space-between;gap:16px;padding:5px;width:100%;min-height:28px;border:1px solid transparent}#legend b{color:var(--amber)}
+#legend small{display:block;padding:3px 4px 8px;font-size:11px}
+footer{padding:10px 25px 22px}
+.toolbar{background:#121e24;border:1px solid #36464e;display:flex;align-items:center;gap:18px;border-radius:11px;padding:12px 14px;box-shadow:0 4px 18px #0002}
+.group{display:flex;align-items:center;gap:4px}
+.group button{background:#202f36;padding:0 12px;font-size:13px;font-weight:bold}
+.group button:hover{background:#34464e}
+.group button:disabled{display:none}
+#rotate button{display:flex;align-items:center;padding:0 9px}
+#rotate svg{width:22px}
+#angle{width:44px;text-align:center;font:13px var(--mono)}
+.cut{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:4px;min-width:110px}
+.cut label{font-size:12px;color:var(--dim)}output{font:bold 12px var(--mono);color:var(--amber)}
+input{grid-column:span 2;width:100%;accent-color:var(--amber);cursor:pointer;margin:0}
+.info{margin:12px 3px 0;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+@media(max-width:1050px){main{grid-template-columns:216px minmax(0,1fr)}nav button{padding:6px 3px;font-size:13px;gap:6px}nav canvas{width:35px;height:35px}
+.toolbar{gap:9px;padding:10px}.group button{padding:0 8px}.info small{font-size:11px}}
+@media(max-width:850px){aside,header small{display:none}header{height:52px;padding:0 14px;gap:9px}header b{font-size:16px}header span{font-size:13px;padding-left:9px}
+main{display:block;height:calc(100dvh - 52px);min-height:590px}section{height:100%;grid-template-rows:auto auto 1fr auto}
+#choose{display:block;margin:12px 15px 0;padding:0 10px;border:1px solid var(--border);background:#1b282e;min-width:0}
+.top{padding:14px 15px 0}footer{padding:6px 14px 15px}#north{right:12px}#legend{right:12px}}
+@media(max-width:640px){.toolbar{display:grid;grid-template-columns:auto 1fr;gap:11px}
+.cut{grid-column:span 2;grid-row:1}#quick{justify-content:end}#quick button{padding:0 7px;font-size:12px}
+#angle{width:33px;font-size:11px}#rotate button{padding:0 5px}
+#toggle{padding:0 9px;gap:5px;font-size:12px}.top .mono{font-size:11px}
+#legend{top:auto;bottom:2px;left:12px;right:auto;max-height:120px;padding:6px;font-size:12px}
+#legend small{display:none}#legend button{min-height:24px;padding:2px 6px}.info small:last-child{display:none}}
+@media(max-width:410px){#angle,header span,.top #toggle span{display:none}#quick button{padding:0 5px}h1{font-size:21px}}
+</style>
+<header>
+<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 8 16 0l15 8-15 8zM1 12l13 7v13L1 25zm17 7 13-7v6l-7 4v3l7-4v4l-13 7z"/></svg>
+<b>GROUND <i>ZERO</i></b><span>Atlas des structures</span><small>DUCKCATMINE &nbsp; / &nbsp; JAVA 26.4</small>
+</header>
+<main>
+<aside><strong>Bibliothèque <span id="count"></span></strong><nav aria-label="Structures"></nav></aside>
+<section>
+<select id="choose" aria-label="Choisir une structure"></select>
+<div class="top">
+<div><h1></h1><div id="size" class="mono"></div></div>
+<button id="toggle" aria-pressed="false" aria-label="Afficher les réserves">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="2"/><path d="M2 11h8m4 0h8M10 10h4v4h-4z"/></svg>
+<b id="loot"></b><span>Réserves</span>
+</button>
+</div>
+<div id="scene">
+<canvas id="view" aria-label="Maquette isométrique de la structure"></canvas>
+<div id="north" aria-hidden="true"><svg viewBox="-25 -25 50 50">
+<path fill="#fece8b" d="M0 -19 6 3 0 0-6 3Z"/><path fill="#789497" d="M0 19 6 3 0 0-6 3Z"/></svg><span>Nord</span></div>
+<div id="legend" hidden></div>
+</div>
+<footer>
+<div class="toolbar">
+<div id="rotate" class="group">
+<button id="left" title="Pivoter à gauche" aria-label="Pivoter à gauche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9a9 9 0 1 1 0 6M3 3v6h6"/></svg></button>
+<span id="angle"></span>
+<button id="right" title="Pivoter à droite" aria-label="Pivoter à droite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 9a9 9 0 1 0 0 6M21 3v6h-6"/></svg></button>
+</div>
+<div class="cut"><label for="height">Hauteur de coupe</label><output id="y" for="height"></output><input type="range" id="height" step="1"></div>
+<div class="group" id="quick"><button id="below">Cave</button><button id="inside">Intérieur</button><button id="all">Entier</button></div>
+</div>
+<div class="info"><small id="file"></small><small>Glisser pour pivoter · Vue indicative des matériaux</small></div>
+</footer></section></main>
+<script>
+'use strict';
+const models=/*MODELS*/;
+const $=s=>document.querySelector(s);
+const pigments={
+  white:'#ede9db', light_gray:'#abc0c3', gray:'#5e6970', black:'#252835', brown:'#805442',
+  light_blue:'#7fc3d3',blue:'#3c68a5',cyan:'#387e8a',red:'#bc4437',orange:'#e78232',
+  yellow:'#efb840',green:'#707f4c',dark_oak:'#594237',oak:'#c39863',birch:'#e0cb91',
+  spruce:'#8f674b',stripped_spruce:'#aa8052',stripped_oak:'#bf9868',brick:'#af6350',
+  deepslate_tile:'#404656',deepslate_brick:'#505965',polished_deepslate:'#666779',
+  andesite:'#898d8b',polished_andesite:'#a1a7a5',polished_diorite:'#ddd7ca',iron:'#bac6c6',
+  grass:'#678749',moss:'#698640',azalea:'#60894d',mossy_stone:'#768258',
+  coarse_dirt:'#866348',waxed_exposed:'#ac785e',waxed_oxidized:'#509b81',waxed_weathered:'#71ae93',
+  cracked_stone:'#696e6d',stone:'#879091',smooth_stone:'#a4a8a6',stone_brick:'#92948e',
+  quartz:'#eee9da',smooth_quartz:'#ede9d7',calcite:'#d9d4ce',polished_blackstone:'#383742',
+  hay:'#cd9638',sandstone:'#e0bf85',water:'#598ba2',lantern:'#ffb13e',sea_lantern:'#deffed',
+  packed_ice:'#91c3cd',barrel:'#a77843',chest:'#df9436',bookshelf:'#9a6849',chiseled_bookshelf:'#916443',
+  crafting_table:'#956341',rail:'#70695d',redstone_torch:'#e25032',cobweb:'#bbc9cc',vine:'#669543'
+};
+function color(name){
+  if(name.includes('glass'))return name==='tinted_glass'?'#435367':'#8fc9d3';
+  for(let parts=name.split('_');parts.length;parts.pop()){
+    const key=parts.join('_');
+    if(Object.hasOwn(pigments,key))return pigments[key];
+    if(key.endsWith('s')&&pigments[key.slice(0,-1)])return pigments[key.slice(0,-1)];
+  }
+  return '#687177';
+}
+const swatches=new Map();
+function shade(hex,k){
+  const key=hex+'_'+k;
+  if(!swatches.has(key)){
+    const c=parseInt(hex.slice(1),16);
+    const rgb=[c>>16,(c>>8)&255,c&255].map(v=>Math.max(0,Math.min(255,Math.round(v*k))));
+    swatches.set(key,'rgb('+rgb.join(',')+')');
+  }
+  return swatches.get(key);
+}
+function shape(name,props){
+  const box=(x,y,z,X,Y,Z)=>[x,y,z,X,Y,Z];
+  const half=(facing,w,a,b)=>{
+    const low=facing==='north'||facing==='west',i=low?0:1-w,j=low?w:1;
+    return ['east','west'].includes(facing)?box(i,a,0,j,b,1):box(0,a,i,1,b,j);
+  };
+  if(name.endsWith('_stairs'))return [box(0,0,0,1,.5,1),half(props.facing,.5,.5,1)];
+  if(name.endsWith('_slab'))return [props.type==='top'?box(0,.5,0,1,1,1):box(0,0,0,1,.5,1)];
+  if(name.endsWith('_door'))return [half(props.facing,.13,0,1)];
+  if(name.endsWith('_trapdoor')&&props.open==='true')return [half(props.facing,.13,0,1)];
+  if(/carpet|plate|trapdoor|rail/.test(name))return [box(0,0,0,1,.12,1)];
+  if(name.endsWith('_bed')||name.includes('campfire'))return [box(0,0,0,1,.55,1)];
+  if(/lantern|torch/.test(name)&&name!=='sea_lantern')return [box(.28,.2,.28,.72,1,.72)];
+  if(/chain|lightning_rod/.test(name))return [box(.4,0,.4,.6,1,.6)];
+  if(/pane|bars|fence/.test(name)){
+    const east=props.east||props.west,side=props.north||props.south;
+    if(!east&&!side)return [box(.36,0,.36,.64,1,.64)];
+    if(name.includes('pane'))return [east?box(0,0,.44,1,1,.56):box(.44,0,0,.56,1,1)];
+    const segments=[];
+    for(const i of [0,.5])segments.push(east?box(i,0,.44,i+.14,1,.56):box(.44,0,i,.56,1,i+.14));
+    for(const i of [.28,.75])segments.push(east?box(0,i,.44,1,i+.1,.56):box(.44,i,0,.56,i+.1,1));
+    return segments;
+  }
+  return null;
+}
+function draw(canvas,m,rotation,cut,reserves,mini=false){
+  const ctx=canvas.getContext('2d'), w=canvas.clientWidth,h=canvas.clientHeight;
+  const scale=mini?2:Math.min(3,Math.max(1.5,devicePixelRatio));
+  if(!w||!h)return;
+  canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  ctx.scale(scale,scale);
+  const orient=(x,z)=>[[x,-z],[z,x],[-x,z],[-z,-x]][rotation];
+  const uv=(x,z)=>orient(x-m.w/2,z-m.d/2);
+  const [dx,dz]=[[1,-1],[1,1],[-1,1],[-1,-1]][rotation];
+  const materials=m.palette.map(([name,props])=>({name,base:color(name),parts:shape(name,props),glass:name.includes('glass')}));
+  const cells=[],filled=new Set(),marks=[];
+  const id=(x,y,z)=>x+z*128+y*16384;
+  let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+  for(const [x,y,z,index,loot] of m.blocks){
+    if(y>cut)continue;
+    const material=materials[index],[u,v]=uv(x+.5,z+.5);
+    const sx=(u-v)*.866,sy=(u+v)*.5-y;
+    minX=Math.min(minX,sx-.866);maxX=Math.max(maxX,sx+.866);
+    minY=Math.min(minY,sy-1.5);maxY=Math.max(maxY,sy+.5);
+    if(!material.parts&&!material.glass)filled.add(id(x,y,z));
+    cells.push({x,y,z,material,depth:u+v+y});
+    if(loot&&(!selectedTable||selectedTable===loot))marks.push([x+.5,y+1,z+.5]);
+  }
+  if(!cells.length)return;
+  const s=Math.min(w/(maxX-minX),h/(maxY-minY))*(mini?.9:.91);
+  const left=w/2-(minX+maxX)*s/2,top=h/2-(minY+maxY)*s/2;
+  const project=(x,y,z)=>{
+    const [u,v]=uv(x,z);
+    return [left+(u-v)*.866*s,top+((u+v)*.5-y)*s];
+  };
+  function path(points){
+    ctx.beginPath();
+    for(const [x,y] of points)ctx.lineTo(x,y);
+  }
+  function line(a,b,stroke,width){
+    path([a,b]);ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
+  }
+  function face(points,fill,edge=fill){
+    path(points);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+    ctx.strokeStyle=edge;ctx.lineWidth=.52;ctx.stroke();
+  }
+  if(!mini){
+    const y=m.low;
+    const step=Math.max(1,Math.round(30/s));
+    for(let i=-80;i<=100;i+=step){
+      line(project(i,y,-80),project(i,y,100),'#90bbcb1c',.7);
+      line(project(-80,y,i),project(100,y,i),'#90bbcb1c',.7);
+    }
+    const contour=[[0,0],[m.w,0],[m.w,m.d],[0,m.d]].map(([x,z])=>project(x,y,z));
+    ctx.shadowColor='#030a0edd';ctx.shadowBlur=18*scale;ctx.shadowOffsetY=9;
+    face(contour,'#0c1419');ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+  }
+  const along=(a,b,t)=>[a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t];
+  const texture=(name,a,b,c,d)=>{
+    function stripe(t,col,width){
+      line(along(a,d,t),along(b,c,t),col,width);
+    }
+    if(name.includes('glass')){
+      line(along(a,b,.55),along(a,d,.7),'#fff9',1);
+      return;
+    }
+    if(name.includes('brick')){
+      stripe(.5,'#eddccd66',s*.044);
+      for(const [x,y] of [[.23,0],[.73,.5]]){
+        const p=along(a,b,x);line([p[0],p[1]+y*s],[p[0],p[1]+(y+.5)*s],'#eddccd66',s*.04);
+      }
+    }else if(name.includes('planks')){for(const t of [.25,.5,.75])stripe(t,'#1b140c66',s*.034)}
+    else if(name==='barrel'||name==='chest'){
+      for(const t of [.26,.82])stripe(t,'#13100fc9',s*.11);
+      stripe(.32,'#f8eab488',s*.035);
+    }else if(name.includes('bookshelf')){
+      for(let i=1;i<8;i++)line(along(a,b,i/8),along(d,c,i/8),['#a4412d','#31837f','#efbd6d'][i%3],s*.073);
+      stripe(.5,'#4e3026',s*.15);
+    }
+  };
+  cells.sort((a,b)=>a.depth-b.depth);
+  const full=[[0,0,0,1,1,1]];
+  for(const {x,y,z,material} of cells){
+    const {name,base,parts,glass}=material;
+    if(!parts&&filled.has(id(x+dx,y,z))&&filled.has(id(x,y,z+dz))&&filled.has(id(x,y+1,z)))continue;
+    const k=1+(((x*907+y*721+z*3611)&7)-4)*.016;
+    if(glass)ctx.globalAlpha=.52;
+    for(const [a,b,c,A,B,C] of parts||full){
+      const x0=x+(dx===1?a:A),x1=x+(dx===1?A:a),z0=z+(dz===1?c:C),z1=z+(dz===1?C:c);
+      const q=project(x0,y+B,z0),r=project(x1,y+B,z0),t=project(x1,y+B,z1),l=project(x0,y+B,z1);
+      const down=p=>[p[0],p[1]+s*(B-b)];
+      const side=(a,b,d,facing)=>{
+        const col=shade(base,k*facing);
+        face([a,b,down(b),down(a)],col);
+        if(!mini&&!d&&s>7)texture(name,a,b,down(b),down(a));
+      };
+      if(parts||!filled.has(id(x+dx,y,z)))side(r,t,parts,rotation%2?.83:.61);
+      if(parts||!filled.has(id(x,y,z+dz)))side(t,l,parts,rotation%2?.61:.83);
+      if(parts||!filled.has(id(x,y+1,z))){
+        face([q,r,t,l],shade(base,k*1.1));
+        if(!mini&&s>6){
+          line(r,t,'#faf6d82c',.72);line(t,l,'#faf6d825',.72);
+          if(!parts&&filled.has(id(x-dx,y+1,z)))line(q,l,'#17181147',s*.11);
+          if(!parts&&filled.has(id(x,y+1,z-dz)))line(q,r,'#17181147',s*.11);
+        }
+      }
+    }
+    if(glass)ctx.globalAlpha=1;
+  }
+  if(reserves){
+    for(const p of marks){
+      const [x,y]=project(...p);
+      line([x,y],[x,y-13],'#ffce87',2);
+      face([[x,y-20],[x+6,y-14],[x,y-8],[x-6,y-14]],'#ffba55','#342419');
+      ctx.fillStyle='#563210';ctx.fillRect(x-2,y-16,4,4);
+    }
+  }
+}
+let current=0,rotation=0,reserves=false,selectedTable=null;
+const range=$('#height'),nav=$('nav'),choose=$('#choose');
+function render(){
+  const m=models[current],cut=+range.value;
+  $('#angle').textContent=rotation*90+'°';
+  $('#north svg').style.transform='rotate('+[-120,-60,60,120][rotation]+'deg)';
+  $('#y').textContent='Y '+(cut>0?'+':'')+cut;
+  $('#all').setAttribute('aria-pressed',cut===m.h);
+  $('#inside').setAttribute('aria-pressed',cut===Math.min(m.h,2));
+  $('#below').setAttribute('aria-pressed',cut<0);
+  $('#below').disabled=m.low>=0;
+  const legend=$('#legend'),counts=new Map();
+  for(const [x,y,z,i,label] of m.blocks){
+    if(label&&y<=cut)counts.set(label,(counts.get(label)||0)+1);
+  }
+  if(!counts.has(selectedTable))selectedTable=null;
+  draw($('#view'),m,rotation,cut,reserves);
+  legend.hidden=!reserves||$('#toggle').disabled;
+  legend.replaceChildren();
+  const title=document.createElement('small');
+  title.textContent=counts.size?'FILTRER LES REPÈRES':'AUCUNE RÉSERVE';
+  legend.append(title);
+  for(const [name,n] of counts){
+    const row=document.createElement('button'),b=document.createElement('b');
+    b.textContent=n;row.append(name,b);legend.append(row);
+    row.setAttribute('aria-pressed',selectedTable===name);
+    row.onclick=()=>{
+      const index=[...legend.children].indexOf(row);
+      selectedTable=selectedTable===name?null:name;
+      render();
+      legend.children[index].focus({preventScroll:true});
+    };
+  }
+  $('#toggle').setAttribute('aria-pressed',!legend.hidden);
+}
+function pick(index){
+  current=index;
+  selectedTable=null;
+  const m=models[index],n=m.blocks.filter(b=>b[4]).length;
+  choose.selectedIndex=index;
+  [...nav.children].forEach((el,i)=>el.setAttribute('aria-current',i===index));
+  $('h1').textContent=m.name;
+  $('#file').textContent=m.file;
+  $('#size').textContent=[m.w,m.d,m.h-m.low+1].join(' × ')+' blocs';
+  $('#loot').textContent=n;$('#toggle').disabled=n===0;
+  range.min=m.low;range.max=m.h;range.value=m.h;
+  render();
+}
+for(const [i,m] of models.entries()){
+  const el=document.createElement('button'),c=document.createElement('canvas');
+  const label=document.createElement('span'),size=document.createElement('small');
+  size.textContent=[m.w,m.d,m.h-m.low+1].join(' × ');
+  label.append(m.name,size);el.append(c,label);nav.append(el);
+  el.addEventListener('click',()=>pick(i));
+  choose.add(new Option(String(i+1).padStart(2,'0')+'    '+m.name));
+}
+$('#count').textContent=models.length;
+choose.onchange=()=>pick(choose.selectedIndex);
+range.oninput=render;
+$('#below').onclick=()=>{range.value=-1;render()};
+$('#inside').onclick=()=>{range.value=2;render()};
+$('#all').onclick=()=>{range.value=range.max;render()};
+$('#toggle').onclick=()=>{reserves=!reserves;render()};
+function turn(d){rotation=(rotation+4+d)%4;render()}
+$('#left').onclick=()=>turn(-1);$('#right').onclick=()=>turn(1);
+let start=null;
+$('#view').onpointerdown=e=>{start=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
+$('#view').onpointerup=e=>{if(start!==null&&Math.abs(e.clientX-start)>35)turn(e.clientX>start?1:-1);start=null};
+$('#view').onpointercancel=()=>{start=null};
+pick(0);
+new ResizeObserver(()=>render()).observe($('#scene'));
+new ResizeObserver(()=>{
+  [...nav.children].forEach((el,i)=>draw(el.firstChild,models[i],0,models[i].h,false,true));
+}).observe(nav);
+</script>
+</html>

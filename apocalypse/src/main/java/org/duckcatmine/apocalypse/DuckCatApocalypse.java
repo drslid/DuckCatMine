@@ -174,6 +174,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             clock.pause();
             protection = new ProtectionService(this);
             safePositions = new SafePositions(this);
+            org.duckcatmine.apocalypse.scenario.city.StructureLibrary.load(this);
             scenario = new ScenarioService(this);
             sessions = new SessionService(this);
             mobs = new MobService(this);

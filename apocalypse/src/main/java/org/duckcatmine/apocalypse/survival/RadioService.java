@@ -23,6 +23,10 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.Event;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
@@ -90,6 +94,16 @@ public final class RadioService implements Listener {
         }
         if (sent > 0) plugin.events().radio("broadcast", "broadcast", author + " · " + message);
         return sent;
+    }
+
+    // A paper-based receiver has no native right-click action in the air.
+    @EventHandler
+    public void onReceiver(PlayerInteractEvent event) {
+        if (event.getHand() != EquipmentSlot.HAND || !event.getAction().isRightClick()
+                || event.useItemInHand() == Event.Result.DENY || !plugin.items().is(event.getItem(), ItemRegistry.RADIO)
+                || !plugin.sessions().isSurvivor(event.getPlayer())) return;
+        event.setCancelled(true);
+        command(event.getPlayer(), "");
     }
 
     public void command(Player player, String action) {

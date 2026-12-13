@@ -22,7 +22,7 @@ class BuildingPowerTest {
                 assertTrue(high.containsAll(low));
                 assertEquals(low.size() * 5, high.size());
                 assertEquals(kind == Kind.HOUSE_LARGE || kind == Kind.LAB ? 2 : kind == Kind.APARTMENT
-                        ? 3 + new java.util.Random(p.seed()).nextInt(3) : 1, low.size());
+                        ? Homes.storeys(p.seed()) : 1, low.size());
                 for (var lamp : high) {
                     assertTrue(lamp.y() > p.floorY() + 2);
                     assertTrue(lamp.x() > p.minX() && lamp.x() < p.maxX());

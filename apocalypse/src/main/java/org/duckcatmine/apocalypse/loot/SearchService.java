@@ -21,6 +21,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.ClickType;
@@ -55,7 +56,10 @@ public final class SearchService implements Listener {
     }
 
     private static boolean candidate(Block block) {
-        return block.getType() == Material.CHEST || block.getType() == Material.BARREL;
+        return switch (block.getType()) {
+            case CHEST, BARREL, DISPENSER, DROPPER -> true;
+            default -> false;
+        };
     }
 
     /** Place type of a searchable container, identifying a generated one from the city plan when not marked yet. */
@@ -165,7 +169,15 @@ public final class SearchService implements Listener {
             far.setType(Material.AIR, false);
             if (available(null, second) || scan(null, origin) != null)
                 throw new IllegalStateException("Piste maintenue après destruction");
-            return "Coffre puis tonneau, aucun tirage anticipé, stockage privé ignoré, fouille et casse détectées";
+            for (var material : List.of(Material.DISPENSER, Material.DROPPER)) {
+                far.setType(material, false);
+                mark(far, PlaceType.KITCHEN, null);
+                if (identify(far) != PlaceType.KITCHEN || !roll(far) || roll(far))
+                    throw new IllegalStateException("Fouille incorrecte · " + material);
+                localInventory((Container) far.getState(false)).clear();
+                far.setType(Material.AIR, false);
+            }
+            return "Coffre puis tonneau, stockage privé ignoré, casse détectée, distributeur et dropper fouillés une seule fois";
         } finally {
             for (Block block : blocks) {
                 if (block.getState(false) instanceof Container tile) localInventory(tile).clear();
@@ -205,7 +217,7 @@ public final class SearchService implements Listener {
         if (rolledAt != null) data.set(new org.bukkit.NamespacedKey(plugin, "stock_v2"), PersistentDataType.BOOLEAN, true);
         if (rolledAt == null) data.remove(plugin.keys().searchRolled);
         else data.set(plugin.keys().searchRolled, PersistentDataType.LONG, rolledAt);
-        if (tile instanceof Container container && container.customName() == null) container.customName(Component.text(place == PlaceType.SHOP || place == PlaceType.SUPERMARKET ? "Rayon · " + place.label() : place.label()));
+        if (tile instanceof Container container && container.customName() == null) container.customName(Component.text(place == PlaceType.SHOP || place == PlaceType.SUPERMARKET || place == PlaceType.MARKET ? "Rayon · " + place.label() : place.label()));
         tile.update(true, false);
     }
 
@@ -239,6 +251,7 @@ public final class SearchService implements Listener {
         }
         mark(block, place, plugin.clock().now());
         persist(block, fill(inventory, place, -1));
+        if (place == PlaceType.SURVIVOR) plugin.alarms().breach(block.getLocation().add(.5, .5, .5));
         return true;
     }
 
@@ -376,6 +389,14 @@ public final class SearchService implements Listener {
             var left = current.getInventory().addItem(expected);
             current.setItemOnCursor(left.isEmpty() ? null : left.values().iterator().next());
         });
+    }
+
+    /** Imported dispensers are storage props. Player-built redstone remains functional. */
+    @EventHandler(ignoreCancelled = true)
+    public void onDispense(BlockDispenseEvent event) {
+        Block block = event.getBlock();
+        if ((block.getType() == Material.DISPENSER || block.getType() == Material.DROPPER)
+                && identify(block) != null) event.setCancelled(true);
     }
 
     /** Native breaking releases the inventory exactly once, including unopened generated loot. */

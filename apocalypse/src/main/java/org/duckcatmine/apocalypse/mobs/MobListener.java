@@ -74,6 +74,10 @@ public final class MobListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent event) {
+        if (event.getTarget() != null && plugin.threat().marching(event.getEntity())) {
+            event.setCancelled(true);
+            return;
+        }
         if (!plugin.mobs().isScenarioMob(event.getEntity()) || !(event.getTarget() instanceof Player player)) return;
         if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())
                 || plugin.protection().isProtected(player)) {

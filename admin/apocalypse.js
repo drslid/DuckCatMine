@@ -2,6 +2,7 @@
 
 // Keep command construction separate from HTTP and RCON. Every token is validated here.
 const SETTINGS = {
+  atmosphere: ['boolean'], 'rain-seconds': ['integer', 30, 600], 'eclipse-seconds': ['integer', 30, 600],
   'cold-front': ['boolean'], 'cold-interval': ['integer', 5, 240], 'cold-duration': ['integer', 1, 10],
   economy: ['boolean'], outages: ['boolean'], 'outage-interval': ['integer', 5, 1440],
   'outage-minutes': ['integer', 1, 240], 'generator-litres': ['integer', 1, 50],
@@ -61,14 +62,28 @@ function makeApocalypseCommands(HttpError) {
     const action = input.action, value = input.value;
     // Validate the action before the availability check, so unknown tokens never reach RCON.
     const simple = ['status', 'settings', 'enable', 'disable', 'selftest', 'reload'];
-    const known = [...simple, 'cold', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
+    const known = [...simple, 'cold', 'atmosphere', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
     if (!known.includes(action)) fail('Action inconnue.');
     if (!status?.installed || status.stale) fail('Ground Zero ne répond pas. Attends la fin du démarrage.', 409);
     const result = (suffix, detail = '') => ({ command: `apocalypse admin ${suffix}`, detail });
+    if (action === 'atmosphere') {
+      if (!['eclipse', 'rain', 'migration', 'stop'].includes(value)) fail('Événement inconnu.');
+      const sky = status.atmosphere;
+      if (!status.capabilities?.includes('atmosphere') || !sky) fail('Événements indisponibles.', 409);
+      if (value === 'stop') {
+        if (!['warning', 'active'].includes(sky.phase)) fail('Aucun événement en cours.', 409);
+      } else {
+        if (!status.enabled || sky.phase !== 'idle' || (status.cold && status.cold.phase !== 'idle'))
+          fail('Ground Zero doit être ouvert et sans alerte en cours.', 409);
+        if (value === 'migration' && !sky.canMarch) fail('Aucune traversée disponible.', 409);
+      }
+      return result(`meteo ${value}`, value);
+    }
     if (action === 'cold') {
       if (!['start', 'stop'].includes(value)) fail('Commande météo inconnue.');
       if (!status.capabilities?.includes('cold-front') || !status.cold) fail('Vague de froid indisponible.', 409);
-      if (value === 'start' && (!status.enabled || status.cold.phase !== 'idle'))
+      if (value === 'start' && (!status.enabled || status.cold.phase !== 'idle' ||
+          (status.atmosphere && status.atmosphere.phase !== 'idle')))
         fail('Ground Zero doit être ouvert et sans alerte en cours.', 409);
       if (value === 'stop' && !['warning', 'active'].includes(status.cold.phase)) fail('Aucune vague de froid en cours.', 409);
       return result(`froid ${value}`, value);

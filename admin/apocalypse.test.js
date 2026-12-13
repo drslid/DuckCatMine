@@ -22,6 +22,28 @@ test('all supported admin operations produce bounded, explicit commands', () => 
   assert.equal(build('upgrade', 96, { confirmation: 'ACTUALISER' }).command, 'apocalypse admin upgrade 96');
 });
 
+test('atmosphere commands require a fresh alert, a free route and no overlapping cold front', () => {
+  const state = { ...status(), enabled: true, capabilities: ['atmosphere', 'cold-front'],
+    cold: { phase: 'idle' }, atmosphere: { phase: 'idle', canMarch: false } };
+  const send = (value, patch) => build('atmosphere', value, {}, { ...state, ...patch });
+  refused(() => send('eclipse', { capabilities: [] }), 409);
+  refused(() => send('rain', { stale: true }), 409);
+  refused(() => send('rain', { enabled: false }), 409);
+  refused(() => send('rain', { cold: { phase: 'warning' } }), 409);
+  refused(() => send('migration'), 409);
+  refused(() => send('stop'), 409);
+  refused(() => send('eclipse\nstop'));
+  state.atmosphere.canMarch = true;
+  for (const kind of ['eclipse', 'rain', 'migration'])
+    assert.equal(send(kind).command, `apocalypse admin meteo ${kind}`);
+  for (const phase of ['warning', 'active']) {
+    state.atmosphere.phase = phase;
+    refused(() => send('rain'), 409);
+    refused(() => build('cold', 'start', {}, state), 409);
+    assert.equal(send('stop').command, 'apocalypse admin meteo stop');
+  }
+});
+
 test('cold front validates the live phase and allows ending a paused front', () => {
   const state = { ...status(), enabled: true, capabilities: ['cold-front'], cold: { phase: 'idle' } };
   refused(() => build('cold', 'start'), 409);

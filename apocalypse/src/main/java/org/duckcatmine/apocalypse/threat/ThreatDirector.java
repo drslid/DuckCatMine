@@ -1,21 +1,30 @@
 package org.duckcatmine.apocalypse.threat;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
+import org.duckcatmine.apocalypse.threat.Atmosphere.Event;
 
 /**
  * Persistent threat and tension cycle (spec §16). The level only rises while survivors actually play outside the
@@ -57,9 +66,14 @@ public final class ThreatDirector {
     private long lastPersist;
     private boolean wasNight;
     private int hordes;
+    private final Atmosphere sky = new Atmosphere();
+    private final Migration migration;
+    private final Set<UUID> viewers = new HashSet<>();
+    private final BossBar bar = BossBar.bossBar(Component.empty(), 1, BossBar.Color.PURPLE, BossBar.Overlay.PROGRESS);
 
     public ThreatDirector(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        migration = new Migration(plugin);
     }
 
     public void load() throws PersistenceException {
@@ -90,6 +104,157 @@ public final class ThreatDirector {
     public int hordes() {
         return hordes;
     }
+
+    public boolean busy() { return sky.busy(); }
+    public boolean eclipse() { return sky.active(Event.ECLIPSE); }
+    public boolean raining() { return sky.active(Event.RAIN); }
+    /** Reserve capacity as early as the warning, before the next approach request. */
+    public boolean migrating() { return sky.event() == Event.MIGRATION; }
+    /** After materialization the same walkers already count towards the global and archetype caps. */
+    public int reservedWalkers() {
+        if (!migrating()) return 0;
+        return migration.active() ? migration.reservedWalkers() : Migration.SIZE;
+    }
+    public boolean marching(Entity entity) { return migration.marching(entity); }
+    public void hear(Location at, double radius) {
+        if (sky.active(Event.MIGRATION) && !plugin.scenario().inRefuge(at)) migration.hear(at, radius);
+    }
+
+    public boolean exposed(Player player) {
+        return plugin.scenario().isEnabled() && plugin.clock().running() && player.isOnline() && !player.isDead()
+                && player.getGameMode() == GameMode.SURVIVAL && plugin.sessions().isSurvivor(player)
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
+                && !plugin.scenario().inRefuge(player.getLocation()) && !plugin.protection().isProtected(player);
+    }
+
+    public record Forecast(String phase, String kind, String label, String hint, long secondsLeft,
+                           boolean automatic, boolean canMarch, String route, int count, int progress) {}
+
+    private boolean canMarch() {
+        World world = plugin.scenario().world();
+        return world != null && migration.eligible(world, world.getPlayers());
+    }
+
+    public Forecast forecast() {
+        Event kind = sky.event();
+        boolean column = sky.active(Event.MIGRATION);
+        return new Forecast(kind == null ? "idle" : sky.warning() ? "warning" : "active",
+                kind == null ? "" : kind.id(), kind == null ? "" : kind.label, kind == null ? "" : kind.hint,
+                column ? migration.secondsLeft() : sky.secondsLeft(plugin.clock().now()),
+                rules().atmosphericEvents(), !busy() && !plugin.cold().busy() && canMarch(),
+                column ? migration.route() : "", column ? migration.count() : 0, column ? migration.progress() : 0);
+    }
+
+    public String summary() {
+        Forecast f = forecast();
+        if (!busy()) return f.automatic() ? "Météo calme · Surveillance automatique" : "Météo calme · Déclenchement manuel";
+        if (sky.active(Event.MIGRATION))
+            return f.label() + " · " + f.route() + " · " + f.count() + " en marche · " + f.progress() + " %";
+        return f.label() + (sky.warning() ? " dans " : " · encore ") + Durations.clock(f.secondsLeft() * 1000);
+    }
+
+    /** Same checks for commands and web controls, including requests from old snapshots. */
+    public String control(String action) {
+        if (action.equals("stop")) {
+            if (!busy()) return "Aucun événement atmosphérique en cours.";
+            finish("Alerte levée par l’administration.");
+            return null;
+        }
+        Event kind = switch (action) {
+            case "eclipse" -> Event.ECLIPSE;
+            case "rain" -> Event.RAIN;
+            case "migration" -> Event.MIGRATION;
+            default -> null;
+        };
+        if (kind == null) return "Utilise /apoc admin meteo eclipse|rain|migration|stop.";
+        if (!plugin.scenario().isEnabled() || plugin.scenario().world() == null || !plugin.clock().running()) return "Ouvre Ground Zero pour lancer un événement.";
+        if (busy() || plugin.cold().busy()) return "Une alerte est déjà en cours. Termine-la avant de continuer.";
+        if (kind == Event.MIGRATION && !canMarch())
+            return "La migration exige un survivant exposé près d’une avenue de la ville et 32 places d’Errants disponibles.";
+        announce(kind, plugin.clock().now());
+        return null;
+    }
+
+    private void announce(Event kind, long now) {
+        int seconds = switch (kind) {
+            case ECLIPSE -> rules().eclipseSeconds();
+            case RAIN -> rules().rainSeconds();
+            case MIGRATION -> 0; // the column itself owns its route and deadline
+        };
+        if (!sky.announce(kind, now, plugin.scenario().epoch(), seconds)) return;
+        plugin.events().add("atmosphere", summary());
+        display(active(plugin.scenario().world()), now);
+    }
+
+    private void updateEvent(World world, List<Player> active, long now) {
+        if (!busy()) return;
+        if (sky.stale(plugin.scenario().epoch())) { clear(); return; }
+        if (sky.begin(now)) {
+            if (migrating() && !migration.start(world, active)) {
+                finish("Traversée annulée, aucun axe ou groupe disponible.");
+                return;
+            }
+            plugin.events().add("atmosphere", summary());
+        }
+        if (sky.active(Event.MIGRATION)) {
+            migration.tick(active);
+            if (!migration.active()) { finish("Fin du passage de la horde."); return; }
+        } else if (sky.expired(now)) {
+            finish("Fin de l’événement · " + sky.event().label);
+            return;
+        }
+        display(active, now);
+    }
+
+    private void display(List<Player> active, long now) {
+        var kind = sky.event();
+        bar.color(sky.warning() ? BossBar.Color.YELLOW : switch (kind) {
+            case ECLIPSE -> BossBar.Color.PURPLE;
+            case RAIN -> BossBar.Color.GREEN;
+            case MIGRATION -> BossBar.Color.RED;
+        }).progress(sky.active(Event.MIGRATION) ? Math.clamp(migration.progress() / 100f, 0f, 1f) : sky.remaining(now))
+                .name(Component.text(summary()));
+        Set<UUID> present = new HashSet<>();
+        for (Player player : active) {
+            present.add(player.getUniqueId());
+            if (viewers.add(player.getUniqueId())) {
+                player.showBossBar(bar);
+                player.playSound(player.getLocation(), Sound.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, .7f, .55f);
+                Text.warn(player, kind.label + " · " + kind.hint);
+            }
+        }
+        viewers.removeIf(id -> {
+            if (present.contains(id)) return false;
+            hide(id);
+            return true;
+        });
+    }
+
+    private void hide(UUID id) {
+        Player player = plugin.getServer().getPlayer(id);
+        if (player != null) player.hideBossBar(bar);
+    }
+
+    private void finish(String message) {
+        for (UUID id : viewers) {
+            Player player = plugin.getServer().getPlayer(id);
+            if (player != null) Text.info(player, message);
+        }
+        plugin.events().add("atmosphere", message);
+        clear();
+    }
+
+    public void clear() {
+        Event ended = sky.event();
+        sky.clear();
+        viewers.forEach(this::hide);
+        viewers.clear();
+        if (ended == Event.ECLIPSE) plugin.handLight().endEclipse();
+        if (ended == Event.RAIN) plugin.thirst().endRain();
+        if (ended == Event.MIGRATION) migration.stop();
+    }
+
+    public String migrationTest(Location base) { return migration.test(base); }
 
     /** Extra local cap from the threat level, scaled by the current phase. */
     public int localCap(int base) {
@@ -128,8 +293,12 @@ public final class ThreatDirector {
         long now = plugin.clock().now();
         long delta = Math.max(0, Math.min(5_000, now - lastTick));
         lastTick = now;
-        if (!plugin.scenario().isEnabled() || world == null) return;
+        if (!plugin.scenario().isEnabled() || world == null || !plugin.clock().running()) {
+            if (busy()) clear();
+            return;
+        }
         List<Player> active = active(world);
+        updateEvent(world, active, now);
         if (active.isEmpty()) {
             phaseEnds += delta;
             return;
@@ -163,12 +332,17 @@ public final class ThreatDirector {
         phaseEnds = now + seconds(next);
         switch (next) {
             case SIGNS -> {
+                if (rules().atmosphericEvents() && !busy() && !plugin.cold().busy()) {
+                    World world = active.getFirst().getWorld();
+                    announce(sky.draw(random, !world.isDayTime(), world.hasStorm(), canMarch()), now);
+                }
                 for (Player player : active) sign(player);
             }
             case PEAK -> {
                 wave(active, "Une horde approche…");
             }
             case RELIEF -> {
+                if (migrating()) break;
                 for (Player player : active)
                     player.sendActionBar(Component.text("Le calme revient, pour l'instant.", NamedTextColor.GRAY));
             }
@@ -187,6 +361,7 @@ public final class ThreatDirector {
     }
 
     private void wave(List<Player> active, String message) {
+        if (migrating()) return;
         hordes++;
         // Reserve room for the boss before the same wave can enqueue a third distant group.
         plugin.nemesis().wave(active);
@@ -219,8 +394,7 @@ public final class ThreatDirector {
     private List<Player> active(World world) {
         List<Player> result = new ArrayList<>();
         for (Player player : world.getPlayers()) {
-            if (!player.isDead() && plugin.sessions().isSurvivor(player) && !plugin.scenario().inRefuge(player.getLocation()))
-                result.add(player);
+            if (exposed(player)) result.add(player);
         }
         return result;
     }

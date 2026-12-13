@@ -231,7 +231,7 @@ public final class SessionService {
 
     private void announceDrop(Player player) {
         Text.warn(player, "Nouvelle vie dans Ground Zero. Avance accroupi pour fouiller les environs en silence.");
-        Text.info(player, "Après une morsure, tu as " + Durations.clock(plugin.settings().infection().durationMs())
+        Text.info(player, "En cas d’infection, tu as " + Durations.clock(plugin.settings().infection().durationMs())
                 + " pour finir un antidote. Après ta mort, ton sac reste sur place pendant "
                 + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
         Text.warn(player, plugin.scenario().rulesLine());
@@ -267,7 +267,7 @@ public final class SessionService {
         }
         if (player.isDead() || !plugin.scenario().isScenarioWorld(player.getWorld())) return;
         if (plugin.infections().isInfected(id)) {
-            Text.error(player, "Impossible de partir avec une morsure : l'antidote d'abord.");
+            Text.error(player, "Soigne ton infection avec un antidote avant de partir.");
             return;
         }
         int seconds = plugin.settings().play().leaveSeconds();
@@ -304,7 +304,7 @@ public final class SessionService {
                 continue;
             }
             if (plugin.infections().isInfected(player.getUniqueId())) {
-                cancelLeave(player, "tu as été mordu");
+                cancelLeave(player, "tu es infecté");
                 continue;
             }
             long left = pending.deadline() - now;
@@ -347,7 +347,7 @@ public final class SessionService {
         if (!forced) {
             if (!plugin.scenario().isScenarioWorld(player.getWorld())) return false;
             if (plugin.infections().isInfected(id)) {
-                Text.error(player, "Impossible de partir avec une morsure : l'antidote d'abord.");
+                Text.error(player, "Soigne ton infection avec un antidote avant de partir.");
                 return false;
             }
             if (!anywhere && !plugin.scenario().inRefuge(player.getLocation())) {

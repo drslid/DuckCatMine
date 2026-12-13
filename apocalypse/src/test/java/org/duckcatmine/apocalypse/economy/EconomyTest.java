@@ -68,6 +68,23 @@ class EconomyTest {
         assertEquals(java.util.List.of(district), grid.expired(10_000));
     }
 
+    @Test
+    void endingAnEclipseOnlyRelightsPoweredDistricts() {
+        PowerGrid grid = new PowerGrid();
+        long district = PowerGrid.district(130, -150);
+        grid.cut(district, 10_000);
+        var eclipse = new FixtureService.StreetLighting(5_000, true, true);
+        assertTrue(eclipse.off(grid, 131, -149, false));
+        assertTrue(eclipse.off(grid, 179, -149, false));
+        assertFalse(eclipse.off(grid, 179, -149, true));
+        var daylight = new FixtureService.StreetLighting(6_000, false, true);
+        assertTrue(daylight.off(grid, 131, -149, false));
+        assertFalse(daylight.off(grid, 179, -149, false));
+        grid.restore(district);
+        assertFalse(daylight.off(grid, 131, -149, false));
+        assertTrue(eclipse.off(grid, 131, -149, false));
+    }
+
     /** Reference trip: four houses of two containers each, searched in the first quarter of an hour. */
     @Test
     void referenceTripPaysARationOrTheWayBack() throws Exception {

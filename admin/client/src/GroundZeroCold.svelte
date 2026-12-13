@@ -111,7 +111,7 @@
         class="secondary"
         disabled={!!busy ||
           pending ||
-          (idle && (!status.enabled || !status.world))}
+          (idle && (!status.enabled || !status.world || (status.atmosphere && status.atmosphere.phase !== 'idle')))}
         onclick={confirm}
         >{pending || busy === 'cold' ? 'Actualisation…' : action}</button
       >

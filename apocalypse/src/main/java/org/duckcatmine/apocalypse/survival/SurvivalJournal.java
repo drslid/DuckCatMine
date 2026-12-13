@@ -34,7 +34,7 @@ public final class SurvivalJournal {
     }
 
     static String objective(Long infection, boolean antidote, double water, boolean bottle, int food, boolean rescue) {
-        if (infection != null) return "Morsure · " + Durations.clock(infection) + " au moment du relevé. "
+        if (infection != null) return "Infection · " + Durations.clock(infection) + " au moment du relevé. "
                 + (antidote ? "Maintiens le clic droit avec ton antidote." : "Demande un antidote à un allié ou cherche une pharmacie.");
         if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau." : "Trouve de l’eau. Remplis une fiole à un point d’eau.";
         if (food <= 6) return "Mange pour reprendre ta course. Fouille les cuisines et les supermarchés.";
@@ -59,9 +59,10 @@ public final class SurvivalJournal {
             return;
         }
         int x = player.getLocation().getBlockX(), z = player.getLocation().getBlockZ();
-        boolean bottle = false, antidote = false;
+        boolean bottle = false, antidote = false, dirty = false;
         for (var item : player.getInventory().getContents()) {
-            if (plugin.items().is(item, ItemRegistry.WATER)) bottle = true;
+            if (plugin.thirst().contaminated(item)) dirty = true;
+            else if (plugin.items().is(item, ItemRegistry.WATER)) bottle = true;
             if (plugin.items().is(item, ItemRegistry.ANTIDOTE)) antidote = true;
         }
         var rescue = plugin.survivors().snapshot().stream().filter(npc -> npc.owner() == null)
@@ -77,6 +78,12 @@ public final class SurvivalJournal {
         body.add(line(stats, NamedTextColor.AQUA));
         body.add(line(objective(infection, antidote, water, bottle, player.getFoodLevel(), rescue != null),
                 infection == null ? NamedTextColor.YELLOW : NamedTextColor.RED));
+        if (plugin.threat().busy()) {
+            body.add(line(plugin.threat().summary(), NamedTextColor.GOLD));
+            body.add(line(plugin.threat().forecast().hint(), NamedTextColor.WHITE));
+        }
+        if (dirty && !plugin.threat().raining())
+            body.add(line("Eau contaminée dans ton sac · Clic droit sur un feu de camp allumé pour la purifier.", NamedTextColor.YELLOW));
         var forecast = plugin.cold().forecast();
         if (forecast.automatic() || !forecast.phase().equals("idle"))
             body.add(line(plugin.cold().summary(), NamedTextColor.AQUA));

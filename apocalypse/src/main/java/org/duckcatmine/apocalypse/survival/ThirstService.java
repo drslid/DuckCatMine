@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
@@ -16,8 +17,15 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockDispenseEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerBucketEmptyEvent;
+import org.bukkit.event.player.PlayerBucketFillEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerExpChangeEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -33,12 +41,14 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 public final class ThirstService implements Listener {
     public static final double BOTTLE = 0.5, TAP_WATER = 0.35, MILK = 0.2;
     private final DuckCatApocalypse plugin;
+    private final ContaminatedRain rain;
     private final NamespacedKey life;
     private final Map<UUID, Long> warned = new HashMap<>();
     private long seconds;
 
     public ThirstService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        rain = new ContaminatedRain(plugin);
         life = new NamespacedKey(plugin, "thirst_life");
     }
 
@@ -62,6 +72,7 @@ public final class ThirstService implements Listener {
     public void tick() {
         seconds++;
         World world = plugin.scenario().world();
+        rain.tick(world, seconds);
         var rules = plugin.settings().play().survival();
         if (world == null || !plugin.scenario().isEnabled() || !plugin.clock().running()) return;
         for (Player player : world.getPlayers()) {
@@ -103,12 +114,17 @@ public final class ThirstService implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDrink(PlayerItemConsumeEvent event) {
         Player player = event.getPlayer();
-        if (!plugin.sessions().isSurvivor(player) || !plugin.settings().play().survival().thirst()) return;
-        double gain = gain(event.getItem());
-        if (gain <= 0) return;
-        double level = Math.min(1, level(player) + gain);
-        set(player, level);
-        player.sendActionBar(Component.text("Hydratation : " + Math.round(level * 100) + " %", NamedTextColor.AQUA));
+        if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player)
+                || plugin.sessions().isTransitioning(player) || player.isDead() || plugin.intro().playing(player)) return;
+        boolean dirty = contaminated(event.getItem());
+        if (plugin.settings().play().survival().thirst()) {
+            double gain = dirty ? TAP_WATER : gain(event.getItem());
+            if (gain <= 0) return;
+            double level = Math.min(1, level(player) + gain);
+            set(player, level);
+            player.sendActionBar(Component.text("Hydratation : " + Math.round(level * 100) + " %", NamedTextColor.AQUA));
+        }
+        if (dirty) plugin.infections().drinkContaminated(player);
     }
 
     private double gain(ItemStack item) {
@@ -124,4 +140,39 @@ public final class ThirstService implements Listener {
     public void forget(UUID id) {
         warned.remove(id);
     }
+
+    public void endRain() { rain.clear(); }
+    public int rainExposure(Player player) { return rain.exposure(player); }
+    public boolean contaminated(ItemStack item) { return rain.contaminated(item); }
+    public String rainTest(Location base) { return rain.selfTest(base); }
+
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onWater(PlayerInteractEvent event) { rain.interact(event); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFill(PlayerBucketFillEvent event) { rain.fillBucket(event); }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPour(PlayerBucketEmptyEvent event) {
+        Player player = event.getPlayer();
+        if (plugin.sessions().isSurvivor(player) && contaminated(player.getInventory().getItem(event.getHand())))
+            event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDispense(BlockDispenseEvent event) { rain.dispense(event); }
+
+    private void leave(Player player) {
+        rain.leave(player);
+        forget(player.getUniqueId());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onLeave(PlayerQuitEvent event) { leave(event.getPlayer()); }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onMove(PlayerChangedWorldEvent event) { leave(event.getPlayer()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) { leave(event.getEntity()); }
 }

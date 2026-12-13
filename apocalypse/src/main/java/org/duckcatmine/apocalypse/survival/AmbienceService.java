@@ -46,7 +46,8 @@ public final class AmbienceService {
             long at = due.computeIfAbsent(player.getUniqueId(), id -> now + 20_000 + random.nextInt(40_000));
             if (now < at) continue;
             due.put(player.getUniqueId(), now + interval(random));
-            cry(player);
+            // A distant cry in another direction would mask the column's approach.
+            if (!plugin.threat().migrating()) cry(player);
         }
         due.keySet().removeIf(id -> plugin.getServer().getPlayer(id) == null);
     }

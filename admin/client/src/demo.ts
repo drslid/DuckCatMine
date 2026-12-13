@@ -215,12 +215,35 @@ const apocalypseRules = { pvp: false, destruction: true, globalCap: gzSettings['
 let apocalypseThreat = 3.4;
 let apocalypseEnabled = true;
 const evacuated = new Set<string>();
-Object.assign(gzSettings, { 'cold-front': true, 'cold-interval': 30, 'cold-duration': 3 });
+Object.assign(gzSettings, { atmosphere: true, 'eclipse-seconds': 120, 'rain-seconds': 150, 'cold-front': true, 'cold-interval': 30, 'cold-duration': 3 });
 gzCatalog.push(
+  { key: 'atmosphere', kind: 'boolean', min: 0, max: 1, label: 'Événements automatiques au début des indices', group: 'Survie' },
+  { key: 'eclipse-seconds', kind: 'integer', min: 30, max: 600, label: 'Durée de la prochaine éclipse (s)', group: 'Survie' },
+  { key: 'rain-seconds', kind: 'integer', min: 30, max: 600, label: 'Durée de la prochaine pluie contaminée (s)', group: 'Survie' },
   { key: 'cold-front', kind: 'boolean', min: 0, max: 1, label: 'Vagues de froid automatiques', group: 'Survie' },
   { key: 'cold-interval', kind: 'integer', min: 5, max: 240, label: 'Répit entre deux vagues de froid (min de jeu)', group: 'Survie' },
   { key: 'cold-duration', kind: 'integer', min: 1, max: 10, label: 'Durée de la prochaine vague de froid (min)', group: 'Survie' },
 );
+const forecasts = {
+  eclipse: ['Nuit d’éclipse', 'Tiens une torche ou une lanterne et vise les Traqueurs et les Souriants.'],
+  rain: ['Pluie contaminée', 'Mets-toi sous un toit. Purifie l’eau suspecte sur un feu de camp allumé.'],
+  migration: ['Horde migratoire', 'Éteins ta lumière, accroupis-toi et laisse passer la colonne.'],
+};
+let weather: { kind: keyof typeof forecasts, start: number, duration: number } | null = null;
+function demoAtmosphere() {
+  const age = weather ? Math.floor((Date.now() - weather.start) / 1000) - 20 : 0;
+  if (weather && (!apocalypseEnabled || age >= weather.duration)) weather = null;
+  const phase = !weather ? 'idle' : age < 0 ? 'warning' : 'active';
+  const [label, hint] = weather ? forecasts[weather.kind] : ['', ''];
+  const march = phase === 'active' && weather?.kind === 'migration';
+  return {
+    phase, label, hint, kind: weather?.kind ?? '', automatic: gzSettings.atmosphere,
+    canMarch: !weather && apocalypseEnabled && (!evacuated.has('Sam') || !evacuated.has('Alex')),
+    secondsLeft: weather ? (age < 0 ? -age : weather.duration - age) : 0,
+    count: march ? 32 : 0, progress: march ? Math.floor(age / 3) : 0,
+    route: march ? 'Nord → Sud · X 120' : '',
+  };
+}
 // Match the scenario clock. The demo opens 35 seconds into an automatic front.
 let coldPhase: 'idle' | 'warning' | 'active' = 'active';
 let coldElapsed = 35;
@@ -239,7 +262,7 @@ function setColdPhase(phase: typeof coldPhase, manual = false) {
 function demoCold() {
   const now = Date.now();
   const automatic = gzSettings['cold-front'];
-  const paused = () => !apocalypseEnabled || (coldPhase === 'idle'
+  const paused = () => !apocalypseEnabled || !!weather || (coldPhase === 'idle'
     ? !automatic || evacuated.size >= 3
     : !coldManual && evacuated.size >= 3);
   const duration = () => coldPhase === 'idle' ? gzSettings['cold-interval'] * 60
@@ -308,6 +331,7 @@ function demoApocalypse() {
     gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
     gzDepartureEnd = 0;
   }
+  const atmosphere = demoAtmosphere();
   const cold = demoCold();
   return {
     installed: true,
@@ -316,7 +340,7 @@ function demoApocalypse() {
     version: 3,
     capabilities: [
       'live-map',
-      'cold-front',
+      'cold-front', 'atmosphere',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
       'mouse-driving',
@@ -336,7 +360,7 @@ function demoApocalypse() {
     generatedAt: Date.now(),
     running: true,
     enabled: apocalypseEnabled,
-    cold,
+    cold, atmosphere,
     world: 'ground_zero',
     epoch: 2,
     database: true,
@@ -428,6 +452,8 @@ function demoApocalypse() {
     ]
       .map((s) => ({
         ...s, powerOff: gzOutages.has(s.name), ...gzRelocated.get(s.name),
+        rainExposure: atmosphere.kind === 'rain' && atmosphere.phase === 'active'
+          ? (s.name === 'Sam' ? 100 : 0) : undefined,
         cold: cold.phase !== 'active' ? undefined
           : s.inRefuge ? { exposure: 0, protection: 'Refuge' }
           : s.name === 'Alex' ? { exposure: 0, protection: 'Cuir' }
@@ -518,8 +544,22 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       stale: !apocalypseEnabled, infectedPositions, survivorPositions: survivors });
   }
   if (u.pathname === '/api/apocalypse/action') {
+    if (data.action === 'atmosphere') {
+      const current = demoAtmosphere();
+      const kind = data.value as keyof typeof forecasts | 'stop';
+      if (kind === 'stop') weather = null;
+      else {
+        if (!apocalypseEnabled || weather || demoCold().phase !== 'idle' || !Object.hasOwn(forecasts, kind)
+            || (kind === 'migration' && !current.canMarch)) throw new Error('Événement indisponible.');
+        weather = { kind, start: Date.now(), duration: kind === 'migration' ? 300 : gzSettings[kind + '-seconds'] };
+      }
+      const text = weather ? forecasts[weather.kind][0] + ' dans 20 secondes.' : 'Fin de l’alerte.';
+      gzEvents.unshift({ at: Date.now(), kind: 'atmosphere', text });
+      return { result: text };
+    }
     if (data.action === 'cold') {
       const start = data.value === 'start';
+      if (start && weather) throw new Error('Termine d’abord l’événement en cours.');
       if (start && !apocalypseEnabled) throw new Error('Ouvre Ground Zero pour lancer une vague de froid.');
       demoCold();
       if (start !== (coldPhase === 'idle')) throw new Error('L’alerte au froid a changé.');

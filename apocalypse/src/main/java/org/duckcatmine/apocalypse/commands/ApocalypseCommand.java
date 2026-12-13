@@ -71,6 +71,13 @@ public final class ApocalypseCommand implements TabExecutor {
                 else plugin.sessions().requestLeave(player);
             }
             case "guide" -> guide(player);
+            case "meteo" -> {
+                if (!plugin.sessions().isSurvivor(player)) Text.info(player, "Rejoins Ground Zero avec /apoc join.");
+                else {
+                    Text.info(player, plugin.threat().summary());
+                    if (plugin.threat().busy()) Text.info(player, plugin.threat().forecast().hint());
+                }
+            }
             case "froid" -> {
                 if (!plugin.sessions().isSurvivor(player)) Text.info(player, "Rejoins Ground Zero avec /apoc join.");
                 else {
@@ -110,17 +117,18 @@ public final class ApocalypseCommand implements TabExecutor {
     private void help(CommandSender sender) {
         Text.info(sender, "/apocalypse join — choisir solo ou départ groupé (inventaire habituel conservé à part)");
         Text.info(sender, "/apocalypse group [survivant] — attendre le groupe ; /apocalypse start — départ commun dans 5 s ; /apocalypse join solo — partir seul");
-        Text.info(sender, "/apocalypse leave — quitter : immédiat au refuge, sinon après quelques secondes immobile (jamais avec une morsure)");
+        Text.info(sender, "/apocalypse leave — quitter : immédiat au refuge, sinon après quelques secondes immobile (jamais pendant une infection)");
         Text.info(sender, "/apocalypse guide — règles, antidotes et pharmacie la plus proche, voitures");
+        Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
         Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
         Text.info(sender, "/apocalypse team create <nom> | invite <joueur> | accept | decline | leave | kick <joueur> | bags on|off | disband");
-        Text.info(sender, "Injecter un antidote à un autre survivant mordu : accroupi, clic droit sur lui, antidote en main (2 s).");
+        Text.info(sender, "Injecter un antidote à un autre survivant infecté · accroupi, clic droit sur lui, antidote en main (2 s).");
         if (sender.hasPermission(ADMIN)) {
-            Text.info(sender, "/apocalypse admin status | froid start|stop | enable | disable | reload | selftest | map [rayon] | threat [valeur] | destruction on|off | horde <joueur> | pvp on|off | world create | world bind <monde> confirm | give <joueur> <objet> [n]");
+            Text.info(sender, "/apocalypse admin status | meteo eclipse|rain|migration|stop | froid start|stop | enable | disable | reload | selftest | map [rayon] | threat [valeur] | destruction on|off | horde <joueur> | pvp on|off | world create | world bind <monde> confirm | give <joueur> <objet> [n]");
             Text.info(sender, "/apocalypse admin settings | set <réglage> <valeur> | preset relaxed|normal|nightmare | evacuate <joueur> | lives reset confirm");
             Text.info(sender, "/apocalypse admin teleport <joueur> <survivant> — déplacer à côté ; departure start|cancel — départ groupé");
         }
@@ -129,7 +137,8 @@ public final class ApocalypseCommand implements TabExecutor {
     /** Rules in short, where antidotes are, with the direction of the nearest pharmacy and the hospital. */
     private void guide(Player player) {
         Text.info(player, "— Guide de survie de Ground Zero —");
-        Text.warn(player, "Morsure : " + plugin.settings().infection().durationMs() / 1000 + " s pour finir un antidote (barre rouge en haut)."
+        Text.info(player, "/apoc meteo · Vise avec une torche sous l’éclipse, purifie l’eau suspecte au feu de camp et reste silencieux sans lampe au passage de la horde.");
+        Text.warn(player, "Infection · " + plugin.settings().infection().durationMs() / 1000 + " s pour finir un antidote (barre rouge en haut)."
                 + " Après ta mort, ton sac reste sur place pendant " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire NEXUS. Ou au poste médical : sérum + inhibiteur + seringue (hôpital, laboratoire).");
         var world = plugin.scenario().world();
@@ -250,6 +259,19 @@ public final class ApocalypseCommand implements TabExecutor {
                 else {
                     audit(actor, "admin_cold", mode);
                     Text.good(sender, mode.equals("start") ? "Vague de froid annoncée dans 30 secondes." : "Alerte au froid terminée.");
+                }
+            }
+            case "meteo" -> {
+                if (args.length == 2) {
+                    Text.info(sender, plugin.threat().summary());
+                    return;
+                }
+                String mode = args.length == 3 ? args[2].toLowerCase(Locale.ROOT) : "";
+                String error = plugin.threat().control(mode);
+                if (error != null) Text.error(sender, error);
+                else {
+                    audit(actor, "admin_atmosphere", mode);
+                    Text.good(sender, plugin.threat().summary());
                 }
             }
             case "threat" -> threat(sender, args, actor);
@@ -516,6 +538,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 + fixtures.loadedCount(org.duckcatmine.apocalypse.economy.FixtureService.Kind.GENERATOR) + " groupe(s) | quartiers en panne : " + fixtures.outages()
                 + " | tronçons à traiter : " + fixtures.pendingCount());
         Text.info(sender, plugin.cold().summary());
+        Text.info(sender, plugin.threat().summary());
         var threat = plugin.threat();
         Text.info(sender, String.format(Locale.ROOT, "Menace : %.2f | phase : %s (%d s) | hordes : %d | siège : %s, %d bloc(s) entamé(s) | animaux en incubation : %d",
                 threat.level(), threat.phase().label(), threat.secondsLeft(), threat.hordes(),
@@ -626,7 +649,7 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "guide", "carnet", "radio", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "guide", "carnet", "radio", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
@@ -652,7 +675,7 @@ public final class ApocalypseCommand implements TabExecutor {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("intro")) {
             options.add("skip");
         } else if (args[0].equalsIgnoreCase("admin") && sender.hasPermission(ADMIN)) {
-            if (args.length == 2) options.addAll(List.of("status", "froid", "enable", "disable", "reload", "selftest", "world", "give", "map", "threat",
+            if (args.length == 2) options.addAll(List.of("status", "meteo", "froid", "enable", "disable", "reload", "selftest", "world", "give", "map", "threat",
                     "destruction", "horde", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "renovate", "departure", "nemesis", "drop", "survivor", "outage", "site"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("departure")) options.addAll(List.of("start", "cancel"));
             else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("teleport"))
@@ -663,6 +686,7 @@ public final class ApocalypseCommand implements TabExecutor {
             else if (args.length == 3 && (args[1].equalsIgnoreCase("evacuate") || args[1].equalsIgnoreCase("nemesis") || args[1].equalsIgnoreCase("drop") || args[1].equalsIgnoreCase("survivor") || args[1].equalsIgnoreCase("outage"))) Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
             else if (args.length == 3 && args[1].equalsIgnoreCase("lives")) options.add("reset");
             else if (args.length == 4 && args[1].equalsIgnoreCase("lives")) options.add("confirm");
+            else if (args.length == 3 && args[1].equalsIgnoreCase("meteo")) options.addAll(List.of("eclipse", "rain", "migration", "stop"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("froid")) options.addAll(List.of("start", "stop"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("horde")) Bukkit.getOnlinePlayers().forEach(p -> options.add(p.getName()));
             else if (args.length == 3 && (args[1].equalsIgnoreCase("destruction") || args[1].equalsIgnoreCase("pvp"))) options.addAll(List.of("on", "off"));

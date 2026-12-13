@@ -218,6 +218,7 @@ public final class ScenarioService {
         if (value) {
             plugin.clock().resume();
         } else {
+            plugin.threat().clear();
             plugin.sessions().evacuateAll();
             plugin.nemesis().close();
             plugin.mobs().removeAll();

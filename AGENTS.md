@@ -61,6 +61,12 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `ServiceNetwork` dessine les sous-sols dans `CityLayout.generate`. Conserver les clés historiques de surface et distinguer les étages dans `IndoorSpawns`. Vérifier les trajets aller-retour et les coffres avec `AccessAudit.verifyNetwork`, puis contrôler les chunks produits sur Paper. Un plan en mémoire peut être correct alors que le générateur ne le dessine pas.
 - Pour tout dégât de façade, vérifier la parcelle, les protections et la limite commune de `SiegeManager`. `SiegeLedger` indexe `siege_damage` par chunk. Conserver les dégâts à la rénovation comme au redémarrage, jusqu’à réparation. Maintenir le contrôle de correspondance dans `admin/terrain.py` pour les retours du terrain seul. Tester `CityLayoutTest`, `IndoorSitesTest`, `StoreTest` et les réparations sur Paper.
 
+### Événements atmosphériques
+
+- `threat/ThreatDirector` pilote `Atmosphere` sur l’horloge du scénario. Préserver le préavis, l’exclusion avec `ColdService` et la vérification de génération. Libérer les effets personnels, les barres et les tickets à la fermeture du scénario.
+- `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
+- `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
+
 ### Véhicules
 
 - Conserver la compatibilité des clés `vehicle_state` et `vehicle_hold` sur la carrosserie. Avant tout remplacement, fermer les vues et transférer les octets du coffre avec `VehicleHold.takeSnapshot` et `restore`. Ne jamais écraser une cargaison illisible. Tester le changement de carrosserie et la récupération après redémarrage.

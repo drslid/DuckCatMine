@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
+import org.duckcatmine.apocalypse.scenario.RefugeArea;
 
 /** Street surfaces and furniture: road markings, lamps, trees, parked cars, barricades and rubble. */
 public final class Streets {
@@ -17,6 +18,42 @@ public final class Streets {
     private static final BlockData LAMP = B.lantern(false);
 
     private Streets() {
+    }
+
+    /** A whole avenue, indexed in the direction of travel from 0 to 1200, with lanes around the centre line. */
+    public record Axis(boolean alongX, int line, int direction) {
+        public static final int LENGTH = 2 * CityLayout.CITY_EDGE;
+
+        public int x(int travelled, int lane) {
+            return alongX ? direction * (travelled - CityLayout.CITY_EDGE) : line + lane;
+        }
+
+        public int z(int travelled, int lane) {
+            return alongX ? line + lane : direction * (travelled - CityLayout.CITY_EDGE);
+        }
+
+        public int travelled(int x, int z) {
+            return CityLayout.CITY_EDGE + direction * (alongX ? x : z);
+        }
+
+        public int lateral(int x, int z) {
+            return Math.abs(line - (alongX ? z : x));
+        }
+
+        public String label() {
+            if (alongX) return (direction > 0 ? "Ouest → Est" : "Est → Ouest") + " · Z " + line;
+            return (direction > 0 ? "Nord → Sud" : "Sud → Nord") + " · X " + line;
+        }
+
+        /** Same grid as furnish(). Keep all possible spawn lanes and the eight-block safety margin clear. */
+        public static List<Axis> avenues(RefugeArea refuge) {
+            List<Axis> result = new ArrayList<>();
+            for (int line = -CityLayout.CITY_EDGE + CityLayout.CELL; line < CityLayout.CITY_EDGE; line += CityLayout.CELL)
+                for (boolean alongX : new boolean[]{true, false})
+                    if (Math.abs(line - (alongX ? refuge.centerZ() : refuge.centerX())) > refuge.radius() + CityLayout.ROAD_HALF + 8)
+                        for (int direction : new int[]{1, -1}) result.add(new Axis(alongX, line, direction));
+            return List.copyOf(result);
+        }
     }
 
     static BlockData road(int x, int z, int rx, int rz, int noise) {

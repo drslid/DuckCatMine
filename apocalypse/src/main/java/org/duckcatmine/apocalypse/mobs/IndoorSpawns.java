@@ -47,6 +47,23 @@ public final class IndoorSpawns {
 
     public record Ambush(CityLayout.InteriorSite site, int x, int z) {}
 
+    /** Shelter follows the actual roof, even in a cleared room, a player base or a basement.
+     * A breach in the roof immediately exposes that column. Leaves and open water offer no protection. */
+    public static boolean sheltered(Location at) {
+        World world = at.getWorld();
+        int x = at.getBlockX(), z = at.getBlockZ();
+        if (world == null || !world.isChunkLoaded(x >> 4, z >> 4)) return false;
+        int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        // A railing or a puddle on top of a roof must not invalidate the solid cover below it.
+        for (int y = top; y > at.getBlockY(); y--) {
+            var roof = world.getBlockAt(x, y, z);
+            if (roof.isLiquid() || roof.isPassable() || Tag.LEAVES.isTagged(roof.getType())) continue;
+            var bounds = roof.getBoundingBox();
+            if (bounds.getWidthX() >= .99 && bounds.getWidthZ() >= .99) return true;
+        }
+        return false;
+    }
+
     /** Sample the narrow galleries from the plan without touching any chunks. */
     public static Ambush ambush(CityLayout layout, double x, double z, int min, int max, RandomGenerator random) {
         Ambush chosen = null;

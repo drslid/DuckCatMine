@@ -497,7 +497,7 @@ public final class TeamService implements Listener {
         if (!plugin.sessions().isSurvivor(healer) || !plugin.sessions().isSurvivor(target)) return;
         event.setCancelled(true);
         if (!plugin.infections().isInfected(target.getUniqueId())) {
-            Text.info(healer, target.getName() + " n'est pas mordu : la dose est conservée.");
+            Text.info(healer, target.getName() + " n’est pas infecté. La dose est conservée.");
             return;
         }
         if (injections.containsKey(healer.getUniqueId())) return;

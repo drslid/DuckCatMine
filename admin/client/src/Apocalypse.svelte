@@ -5,6 +5,7 @@
   import { modal } from './modal';
   import Icon from './Icon.svelte';
   import GroundZeroSky from './GroundZeroSky.svelte';
+  import GroundZeroAtmosphere from './GroundZeroAtmosphere.svelte';
   import GroundZeroCold from './GroundZeroCold.svelte';
   import GroundZeroWatch from './GroundZeroWatch.svelte';
   import GroundZeroAtlas from './GroundZeroAtlas.svelte';
@@ -54,17 +55,27 @@
   let showRules = $state(false),
     showBestiary = $state(false);
   let rulesPanel = $state<ReturnType<typeof GroundZeroRules>>();
-  let coldPending = $state(false);
+  let weatherPending = $state(false);
   const cold = $derived(
     status?.capabilities?.includes('cold-front') && !status.stale
       ? status.cold
       : null,
   );
-  const obsoleteColdAction = $derived(
-    intent?.action === 'cold' &&
-      (cold?.phase !== intent.phase ||
-        (intent.value === 'start' && !status.enabled)),
+  const sky = $derived(
+    status?.capabilities?.includes('atmosphere') && !status.stale
+      ? status.atmosphere
+      : null,
   );
+  const obsoleteWeather = $derived.by(() => {
+    if (intent?.action === 'cold')
+      return cold?.phase !== intent.phase ||
+        (intent.value === 'start' && (!status.enabled || (sky && sky.phase !== 'idle')));
+    if (intent?.action === 'atmosphere')
+      return sky?.phase !== intent.phase || sky?.kind !== intent.kind ||
+        (intent.value !== 'stop' && (!status.enabled || (cold && cold.phase !== 'idle'))) ||
+        (intent.value === 'migration' && !sky?.canMarch);
+    return false;
+  });
   let now = $state(Date.now()),
     received = $state(Date.now());
   let clock = $derived.by(() => {
@@ -91,10 +102,10 @@
     if (id === 'rules') showRules = true;
     if (id === 'bestiary') showBestiary = true;
   }
-  async function openColdSettings() {
+  async function openWeatherSettings(key: 'atmosphere' | 'cold-front') {
     changeTab('rules');
     await tick();
-    rulesPanel?.showColdSettings();
+    rulesPanel?.showWeatherSettings(key);
   }
   function pickSignal(p: any) {
     lightMap = true;
@@ -222,7 +233,7 @@
       loadError = '';
       if (!next.stale && next.generatedAt && next.generatedAt <= refreshAfter)
         return;
-      coldPending = false;
+      weatherPending = false;
       if (!status) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
       // Paper may have written a new snapshot between the last poll and
       // the command. Keep live positions but never undo an acknowledged edit.
@@ -307,7 +318,7 @@
   }
   async function act(action: string, value?: any, confirmation?: string) {
     if (busy || status?.stale ||
-        (action === 'cold' && (coldPending || obsoleteColdAction))) return false;
+        (['cold', 'atmosphere'].includes(action) && (weatherPending || obsoleteWeather))) return false;
     busy = action;
     try {
       const result = await api('/api/apocalypse/action', 'POST', {
@@ -328,9 +339,9 @@
             'Commande transmise. Le panneau va s’actualiser.',
         );
       refreshAfter = Math.max(refreshAfter, Number(status?.generatedAt || 0));
-      if (action === 'cold') {
+      if (['cold', 'atmosphere'].includes(action)) {
         refreshAfter = Math.max(refreshAfter, Number(result.acknowledgedAt || 0));
-        coldPending = true;
+        weatherPending = true;
       }
       if (action === 'set' || action === 'preset')
         settingsAcknowledgedAt = result.acknowledgedAt ?? 0;
@@ -500,16 +511,27 @@
     {/each}
   </nav>
 
+  {#if sky && (tab === 'maintenance' || sky.phase !== 'idle')}
+    <GroundZeroAtmosphere
+      {status}
+      {ask}
+      management={tab === 'maintenance'}
+      pending={weatherPending || !!busy}
+      countdown={remaining(sky.secondsLeft)}
+      manage={() => changeTab('maintenance')}
+      settings={() => openWeatherSettings('atmosphere')}
+    />
+  {/if}
   {#if cold && (tab === 'maintenance' || cold.phase !== 'idle')}
     <GroundZeroCold
       {status}
       {ask}
       {busy}
       management={tab === 'maintenance'}
-      pending={coldPending}
+      pending={weatherPending}
       countdown={remaining(cold.secondsLeft, cold.paused)}
       manage={() => changeTab('maintenance')}
-      settings={openColdSettings}
+      settings={() => openWeatherSettings('cold-front')}
     />
   {/if}
   {#if showRules}<div hidden={tab !== 'rules'}>
@@ -554,7 +576,7 @@
         {#if bites.length}
           <button class="urgent" onclick={() => choose(bites[0].name)}
             ><Icon name="heart" size={16} />
-            {bites[0].name} · morsure {remaining(bites[0].infectionSeconds)}
+            {bites[0].name} · infection {remaining(bites[0].infectionSeconds)}
             {#if bites.length > 1}
               +{bites.length - 1}{/if}<Icon name="chevron" size={15} />
           </button>
@@ -834,6 +856,13 @@
               {/if}
             </section>
           {/if}
+          {#if sky?.kind === 'rain' && sky.phase === 'active' && survivor.rainExposure != null}
+            <div class="exposure" class:frozen={survivor.rainExposure >= 100}>
+              <span>Pluie contaminée <strong>{survivor.rainExposure} %</strong></span>
+              <progress max="100" value={survivor.rainExposure} aria-label="Exposition à la pluie"></progress>
+              {#if survivor.rainExposure >= 100}Dégâts à ciel ouvert.{/if}
+            </div>
+          {/if}
           {#if cold?.phase === 'active' && survivor.cold}
             {@const exposure = survivor.cold.exposure}
             <div class="exposure" class:frozen={exposure >= 100}>
@@ -846,7 +875,7 @@
             </div>
           {/if}
           {#if survivor.infectionSeconds != null}<p class="notice error">
-              <Icon name="heart" size={16} />Morsure · {remaining(
+              <Icon name="heart" size={16} />Infection · {remaining(
                 survivor.infectionSeconds,
               )} pour finir l’antidote.
             </p>
@@ -1005,7 +1034,7 @@
                     action: 'teleport',
                     value: { player: survivor.name, target: destination },
                     title: 'Rejoindre un survivant',
-                    description: `Déplacer ${survivor.name} à un emplacement sûr près de ${destination}. L’inventaire, les points et les morsures sont conservés. Le déplacement sera tracé.`,
+                    description: `Déplacer ${survivor.name} à un emplacement sûr près de ${destination}. L’inventaire, les points et les infections sont conservés. Le déplacement sera tracé.`,
                   });
                 }}
               >
@@ -1195,7 +1224,7 @@
         >
       </div>
       <p>{intent.description}</p>
-      {#if obsoleteColdAction}
+      {#if obsoleteWeather}
         <p role="status">La situation a changé. Ferme cette fenêtre pour voir la météo actuelle.</p>
       {/if}
       <form
@@ -1224,7 +1253,7 @@
             class={intent.danger ? 'danger' : 'primary'}
             disabled={!!busy ||
               status?.stale ||
-              obsoleteColdAction ||
+              obsoleteWeather ||
               (!!intent.required && confirmText !== intent.required)}
             >{busy ? 'Application…' : 'Confirmer'}</button
           >

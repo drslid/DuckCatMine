@@ -1144,6 +1144,12 @@ siege:
 # Elle augmente le plafond local d'infectés (max-local-bonus) et la part des infectés spéciaux.
 # Cycle de tension : calme, indices, pression, pic (horde), répit. Les facteurs multiplient le plafond local.
 threat:
+  # Une alerte à la phase « indices », si le froid laisse la place. Préavis de 20 secondes.
+  # La migration se termine en sortie de ville. Les durées ci-dessous concernent la prochaine alerte.
+  atmosphere:
+    automatic: true
+    eclipse-seconds: 120
+    rain-seconds: 150
   per-hour: 3
   max-local-bonus: 4
   special-boost-per-level: 0.08

@@ -396,6 +396,9 @@ final class SelfTest {
         check(lines, "4x4", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 218, 0),
                 org.duckcatmine.apocalypse.vehicles.VehicleModel.JEEP));
         check(lines, "soutes", () -> plugin.vehicles().holdTest(street(plugin, world).getBlock().getLocation().add(0, 230, 0)));
+        check(lines, "éclipse et faisceau", () -> plugin.handLight().eclipseTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "pluie et purification", () -> plugin.thirst().rainTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "migration", () -> plugin.threat().migrationTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "infectés sur les véhicules", () -> plugin.vehicles().clingersTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "\u00e9conomie", () -> plugin.fixtures().selfTest(street(plugin, world).getBlock().getLocation().add(0, 224, 0)));
         check(lines, "némésis", () -> {

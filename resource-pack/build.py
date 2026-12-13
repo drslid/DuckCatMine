@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.5.1"
+VERSION = "1.5.2"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -118,7 +118,10 @@ SURVIVORS = {  # shirt, trousers, hat (or None), accent
 def skin(path: Path, shirt, trousers, hat, accent, seed: int, infected=False):
     """Original 64×64 player skin for a survivor; the infected variant is pale green with blood stains."""
     rng = random.Random(seed)
-    flesh = (112, 140, 96) if infected else rng.choice([(222, 182, 150), (198, 150, 112), (150, 104, 74), (240, 200, 170)])
+    # Draw the same palette in both states so a bite never re-rolls the survivor's identity.
+    flesh = rng.choice([(222, 182, 150), (198, 150, 112), (150, 104, 74), (240, 200, 170)])
+    if infected:
+        flesh = (112, 140, 96)
     hair = rng.choice([(48, 34, 24), (92, 60, 30), (20, 20, 22), (170, 130, 70)])
     img = [[(0, 0, 0, 0)] * 64 for _ in range(64)]
     def fill(x0, y0, x1, y1, color, jitter=8):

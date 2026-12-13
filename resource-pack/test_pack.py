@@ -1,9 +1,79 @@
 """Validate the exact bundled assets without running Minecraft or external tools."""
 from pathlib import Path
-import hashlib,json,unittest,zipfile
+import base64,hashlib,json,tempfile,unittest,zipfile,zlib
+
+import blockbench
+import build
 
 ROOT=Path(__file__).resolve().parent.parent
 class PackTest(unittest.TestCase):
+    def test_editable_models_recover_authored_geometry_from_bundled_pack(self):
+        rigs = json.loads(blockbench.RIGS.read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'models.zip'
+            blockbench.export(target)
+            with self.assertRaises(FileExistsError):
+                blockbench.export(target)
+            with zipfile.ZipFile(target) as archive, zipfile.ZipFile(ROOT / 'docs/modeles/ground-zero-blockbench.zip') as published:
+                self.assertEqual(set(archive.namelist()), {'LICENSE.txt'} | {f'{k}.bbmodel' for k in build.ROSTER})
+                self.assertEqual(archive.namelist(), published.namelist())
+                for entry in archive.namelist():
+                    self.assertTrue(archive.read(entry) == published.read(entry), f'Stale Blockbench export: {entry}')
+                for kind in build.ROSTER:
+                    model = json.loads(archive.read(f'{kind}.bbmodel'))
+                    parts = build.geometry(kind, build.box)
+                    groups = {g['name']: g for g in model['groups']}
+                    hierarchy = {g['uuid']: g['children'] for g in model['outliner']}
+                    cubes = {c['uuid']: c for c in model['elements']}
+                    self.assertEqual(set(groups), set(parts))
+                    self.assertEqual(len(cubes), len(model['elements']))
+                    textures = model['textures']
+                    for tex in textures:
+                        prefix, data = tex['source'].split(',')
+                        self.assertEqual(prefix, 'data:image/png;base64')
+                        self.assertTrue(base64.b64decode(data, validate=True).startswith(b'\x89PNG'))
+                    for name, original in parts.items():
+                        group = groups[name]
+                        pivot = rigs['models'][kind]['pivots'][name]
+                        self.assertEqual(group['origin'], [pivot[0]-8, pivot[1], pivot[2]-8])
+                        children = hierarchy[group['uuid']]
+                        self.assertEqual(len(children), len(original))
+                        for key, box in zip(children, original):
+                            cube = cubes.pop(key)
+                            for corner in ('from', 'to'):
+                                x, y, z = box[corner]
+                                for got, expected in zip(cube[corner], (x-8, y, z-8)):
+                                    self.assertAlmostEqual(got, expected, places=4)
+                            self.assertEqual(set(cube['faces']), set(box['faces']))
+                            for side, face in cube['faces'].items():
+                                original_face = box['faces'][side]
+                                texture = kind + '_' + original_face['texture'][1:] + '.png'
+                                self.assertEqual(textures[face['texture']]['name'], texture)
+                                self.assertEqual(face['uv'], [v*2 for v in original_face['uv']])
+                    self.assertFalse(cubes)
+
+    def test_bite_keeps_the_same_survivor(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+        with zipfile.ZipFile(root / manifest['filename']) as archive:
+            def rows(name):
+                # build.png writes one IDAT with unfiltered rows of 64 RGBA pixels.
+                data = archive.read(f'assets/duckcatmine/textures/entity/survivor/{name}.png')
+                self.assertEqual(data[37:41], b'IDAT')
+                raw = zlib.decompress(data[41:41 + int.from_bytes(data[33:37], 'big')])
+                self.assertEqual(len(raw), 64 * 257)
+                self.assertEqual(raw[::257], bytes(64))
+                return [raw[i + 1:i + 257] for i in range(0, len(raw), 257)]
+
+            for role in ('engineer', 'scientist', 'guard', 'explorer'):
+                with self.subTest(role=role):
+                    healthy, bitten = rows(role), rows(role + '_infected')
+                    self.assertNotEqual(healthy[12][8*4:16*4], bitten[12][8*4:16*4])
+                    # Blood can cover the face, but the hair and hat on the back stay identical.
+                    for y in range(8, 16):
+                        self.assertEqual(healthy[y][24*4:32*4], bitten[y][24*4:32*4])
+                        self.assertEqual(healthy[y][32*4:], bitten[y][32*4:])
+
     def test_published_pack_supports_both_client_formats(self):
         root = ROOT / 'admin/public/packs'
         manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))

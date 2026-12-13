@@ -1,6 +1,7 @@
 <script lang="ts">
   import { asset, iconUrl } from './api';
   import { activeArchetypes, monsters } from './bestiary';
+  import { activeWave, atWave, rewards } from './threat';
   import {
     ingredientName,
     simulate,
@@ -38,6 +39,8 @@
     Object.fromEntries((status.items ?? []).map((i: Item) => [i.id, i])),
   );
   const types = $derived(activeArchetypes(status));
+  const wave = $derived(activeWave(status.threat));
+  const bonus = $derived(wave ? rewards(wave.wave).damagePercent : 0);
   const options = $derived(
     Object.keys(lab.weapons).sort((a, b) =>
       name(a).localeCompare(name(b), 'fr'),
@@ -75,7 +78,7 @@
   );
   const target = $derived(
     simulationTarget(
-      creature ?? { id: '', name: '' },
+      atWave(creature ?? { id: '', name: '' }, wave),
       status.nemesis,
       status.stale,
     ),
@@ -87,7 +90,7 @@
     [left, right].map((id) => {
       const stats = lab.weapons[id];
       const hits = stats.pellets > 1 ? Math.min(stats.pellets, impacts) : 1;
-      return { id, stats, result: simulate(stats, target, attacks, hits) };
+      return { id, stats, result: simulate(stats, target, attacks, hits, bonus) };
     }),
   );
 
@@ -228,7 +231,10 @@
       {/each}
     </div>
     <p>
-      Dégâts théoriques avant armure, bonus et invulnérabilité temporaire. Coups
+      {#if wave}
+        {wave.wave ? 'Vague ' + wave.wave : 'Avant la première vague'} · Bonus de dégâts des survivants +{bonus} %.
+      {/if}
+      Dégâts théoriques avant armure, compétences et invulnérabilité temporaire. Coups
       à pleine puissance, explosion au centre. Cadence hors recharge.
     </p>
   </div>

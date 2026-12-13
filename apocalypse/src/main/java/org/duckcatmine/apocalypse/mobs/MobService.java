@@ -176,9 +176,7 @@ public final class MobService {
         equipment.clear();
         for (EquipmentSlot slot : SLOTS) equipment.setDropChance(slot, 0f);
         double size = frostbite ? 1 : Wardrobe.dress(zombie, appearance, random);
-        base(zombie, Attribute.MAX_HEALTH, archetype.health());
-        zombie.setHealth(archetype.health());
-        base(zombie, Attribute.ATTACK_DAMAGE, archetype.damage());
+        applyThreat(zombie, archetype, true);
         double variation = archetype.speedVariation() * (random.nextDouble() * 2 - 1);
         base(zombie, Attribute.MOVEMENT_SPEED, archetype.speed() + variation);
         base(zombie, Attribute.FOLLOW_RANGE, archetype.followRange());
@@ -245,19 +243,76 @@ public final class MobService {
         AttributeInstance instance = entity.getAttribute(attribute);
         if (instance != null) instance.setBaseValue(value);
     }
+
+    static double remainingHealth(double current, double oldMax, double newMax) {
+        return Math.clamp(current / oldMax, 0, 1) * newMax;
+    }
+
+    /** Always compute from the archetype, even on a previously scaled save. Paper may cap the effective maximum. */
+    private void applyThreat(LivingEntity mob, ApocalypseConfig.Archetype type, boolean fresh) {
+        AttributeInstance health = mob.getAttribute(Attribute.MAX_HEALTH);
+        double target = plugin.threat().health(type.health());
+        if (health != null && (fresh || health.getBaseValue() != target)) {
+            double current = mob.getHealth(), previous = health.getValue();
+            health.setBaseValue(target);
+            mob.setHealth(fresh ? health.getValue() : remainingHealth(current, previous, health.getValue()));
+        }
+        base(mob, Attribute.ATTACK_DAMAGE, type.damage() * plugin.threat().damageMultiplier());
+    }
+
+    /** A wave changes only health and strength. Random speed, posture and attack state stay intact. */
+    public void refreshThreat() {
+        applySettings(null);
+    }
+
     /** Live tuning preserves the creature's remaining health fraction and current combat state. */
-    public void applySettings(ApocalypseConfig previous){
-        for(var entry:tracked.entrySet()){
-            if(!(Bukkit.getEntity(entry.getKey()) instanceof Mob mob)||mob.isDead())continue;
-            var a=plugin.settings().archetype(entry.getValue().archetype);if(a==null)continue;
-            double fraction=mob.getHealth()/mob.getAttribute(Attribute.MAX_HEALTH).getValue();
-            base(mob,Attribute.MAX_HEALTH,a.health());mob.setHealth(Math.max(.01,Math.min(a.health(),a.health()*fraction)));
-            base(mob,Attribute.ATTACK_DAMAGE,a.damage());base(mob,Attribute.MOVEMENT_SPEED,a.speed());
-            base(mob,Attribute.ARMOR,a.armor());base(mob,Attribute.KNOCKBACK_RESISTANCE,a.knockbackResistance());base(mob,Attribute.FOLLOW_RANGE,a.followRange());
-            var old=previous.archetype(entry.getValue().archetype);
+    public void applySettings(ApocalypseConfig previous) {
+        World world = plugin.scenario().world();
+        if (world == null) return;
+        for (var entry : tracked.entrySet()) {
+            if (!(world.getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()) continue;
+            var a = plugin.settings().archetype(entry.getValue().archetype);
+            if (a == null) continue;
+            applyThreat(mob, a, false);
+            if (previous == null) continue;
+            base(mob, Attribute.MOVEMENT_SPEED, a.speed());
+            base(mob, Attribute.ARMOR, a.armor());
+            base(mob, Attribute.KNOCKBACK_RESISTANCE, a.knockbackResistance());
+            base(mob, Attribute.FOLLOW_RANGE, a.followRange());
+            var old = previous.archetype(entry.getValue().archetype);
             // Keep size variations in costumes when changing combat attributes.
-            double costume=old==null?1:mob.getAttribute(Attribute.SCALE).getBaseValue()/old.scale();
-            base(mob,Attribute.SCALE,Math.max(.4,Math.min(2,a.scale()*costume)));
+            double costume = old == null ? 1 : mob.getAttribute(Attribute.SCALE).getBaseValue() / old.scale();
+            base(mob, Attribute.SCALE, Math.clamp(a.scale() * costume, .4, 2));
+        }
+    }
+
+    /** Simulate a wounded creature from an older wave without moving the whole city to a test level. */
+    public String verifyThreat(Location at) {
+        if (!plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at))
+            throw new IllegalArgumentException("Test attendu dans une rue de Ground Zero.");
+        Zombie walker = spawnWalker(at);
+        if (walker == null) throw new IllegalStateException("Marcheur indisponible");
+        try {
+            var type = plugin.settings().archetype(ApocalypseConfig.WALKER);
+            var hp = walker.getAttribute(Attribute.MAX_HEALTH);
+            var attack = walker.getAttribute(Attribute.ATTACK_DAMAGE);
+            double speed = walker.getAttribute(Attribute.MOVEMENT_SPEED).getBaseValue();
+            double expected = plugin.threat().health(type.health());
+            double strength = type.damage() * plugin.threat().damageMultiplier();
+            if (hp.getBaseValue() != expected || Math.abs(walker.getHealth() - hp.getValue()) > .001
+                    || attack.getBaseValue() != strength) throw new IllegalStateException("Force initiale incorrecte");
+            hp.setBaseValue(expected == 80 ? 40 : 80);
+            walker.setHealth(hp.getValue() / 4);
+            attack.setBaseValue(1);
+            refreshThreat();
+            refreshThreat();
+            if (hp.getBaseValue() != expected || Math.abs(walker.getHealth() - hp.getValue() / 4) > .001
+                    || attack.getBaseValue() != strength || walker.getAttribute(Attribute.MOVEMENT_SPEED).getBaseValue() != speed)
+                throw new IllegalStateException("Blessure perdue ou puissance cumulée au changement de vague");
+            return "Vie restante à 25 %, force ajustée une seule fois et vitesse individuelle conservée";
+        } finally {
+            walker.remove();
+            forget(walker.getUniqueId());
         }
     }
 
@@ -345,6 +400,8 @@ public final class MobService {
 
     /** Registers an existing creature (an infected animal) under an archetype, with the same rules as spawned infected. */
     public void adopt(LivingEntity entity, String archetype) {
+        var type = plugin.settings().archetype(archetype);
+        if (type != null) applyThreat(entity, type, !isScenarioMob(entity));
         entity.getPersistentDataContainer().set(plugin.keys().archetype, PersistentDataType.STRING, archetype);
         tracked.put(entity.getUniqueId(), new Tracked(archetype));
     }
@@ -970,7 +1027,7 @@ public final class MobService {
     private void slam(Mob mob, ApocalypseConfig.Archetype archetype) {
         Location center = mob.getLocation();
         double radius = archetype.ability("slam-radius", 4);
-        double damage = archetype.ability("slam-damage", 10);
+        double damage = archetype.ability("slam-damage", 10) * plugin.threat().damageMultiplier();
         mob.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
         mob.getWorld().spawnParticle(Particle.EXPLOSION, center, 3, 1.5, 0.2, 1.5, 0);
         DamageSource source = DamageSource.builder(DamageType.MOB_ATTACK_NO_AGGRO).withCausingEntity(mob).withDirectEntity(mob).build();

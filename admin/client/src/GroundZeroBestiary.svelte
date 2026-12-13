@@ -13,6 +13,7 @@
     specialStat,
   } from './bestiary';
   import GroundZeroField from './GroundZeroField.svelte';
+  import { activeWave, atWave } from './threat';
   import type { Setting, Values } from './ground-zero-settings';
 
   let { status, busy, act, compare }: any = $props();
@@ -83,11 +84,14 @@
   function spawn() {
     if (canSpawn) act('spawn', { player, kind: kindId });
   }
+  const wave = $derived(activeWave(status.threat));
+  const effective = $derived(chosen && atWave(chosen.type, wave));
   const stats = $derived(
     coreStats.map(({ key, label }) => ({
       field: `mob-${chosen?.id}-${key}`,
       label,
       value: chosen?.type[key],
+      scaled: effective?.[key],
     })),
   );
   const fields = $derived(
@@ -301,7 +305,7 @@
         {/if}
         {#if stats.some((stat) => stat.value !== undefined)}
           <div class="stat-heading">
-            <h3>Attributs de base</h3>
+            <h3>{wave ? (wave.wave ? 'Vague ' + wave.wave : 'Avant la première vague') : 'Attributs de base'}</h3>
             <span class:warning={status.stale}
               >{status.stale
                 ? 'Dernier relevé'
@@ -319,7 +323,14 @@
             {#each stats as stat (stat.field)}
               <div>
                 <dt>{stat.label}</dt>
-                <dd>{formatStat(stat.value)}</dd>
+                <dd>
+                  {#if stat.scaled !== stat.value}
+                    {stat.scaled.toLocaleString('fr', { maximumFractionDigits: 2 })}
+                    <small>Base {formatStat(stat.value)}</small>
+                  {:else}
+                    {formatStat(stat.value)}
+                  {/if}
+                </dd>
               </div>
             {/each}
           </dl>
@@ -372,7 +383,7 @@
             Le serveur n’a pas encore envoyé les réglages de cette créature.
           </p>
         {:else}
-          <h3>Modifier la créature</h3>
+          <h3>Modifier les attributs de base</h3>
           <p class="muted">
             Les changements prennent effet dès l’enregistrement. La fréquence et
             la limite s’appliquent aux prochaines apparitions.
@@ -663,6 +674,13 @@
     font-variant-numeric: tabular-nums;
     color: var(--accent);
     overflow-wrap: anywhere;
+  }
+  .stats small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 5px;
   }
   .spawn {
     border-bottom: 1px solid var(--border);

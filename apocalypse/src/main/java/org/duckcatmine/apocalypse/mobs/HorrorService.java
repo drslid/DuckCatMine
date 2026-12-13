@@ -136,7 +136,8 @@ public final class HorrorService implements Listener,AutoCloseable {
         nextDamage.put(target.getUniqueId(),now+1000);
         var builder=DamageSource.builder(DamageType.MAGIC);Entity source=Bukkit.getEntity(owner);
         if(source!=null)builder.withCausingEntity(source).withDirectEntity(direct!=null?direct:source);
-        applying=true;try{target.damage(amount,builder.build());}finally{applying=false;}
+        // A spit, its puddle and the bloated's gas store unscaled damage. Resolve the current wave once per hit.
+        applying=true;try{target.damage(amount * plugin.threat().damageMultiplier(),builder.build());}finally{applying=false;}
     }
     @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)public void onDamage(EntityDamageEvent e){
         Ability state=abilities.get(e.getEntity().getUniqueId());if(state==null||state.launch<=0||e.getFinalDamage()<=0)return;

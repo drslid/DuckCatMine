@@ -12,6 +12,36 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
 - Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
 
+## Les 200 vagues
+
+Ouvre **Ground Zero → Règles → Menace**. Choisis une vague pour prévisualiser les effets sur les infectés, les survivants et le butin. **Appliquer** ajuste immédiatement les créatures en vie et le décompte de Némésis. Les infectés blessés gardent la même proportion de PV. Le réglage ne fait pas apparaître de horde. Un serveur plus ancien garde sa limite de 50.
+
+![Prévisualisation de la vague 200 dans la démo](screens/wave-preview-1440.png)
+
+[Voir la commande sur téléphone](screens/wave-preview-390.png)
+
+### Survivre plus longtemps
+
+À chaque pic de horde ou tombée de la nuit, la ville tente de lancer une vague. Les survivants doivent être actifs hors du Refuge. Une alerte simultanée compte une seule fois. L’extraction et la migration suspendent le départ des vagues ordinaires. La première vague utilise les statistiques de départ. Après la vague 200, les renforts continuent avec la difficulté maximale.
+
+Par défaut, tous les survivants gagnent **2 PV maximum et 10 % de dégâts contre les infectés toutes les 20 vagues**. Les nouveaux arrivants et les joueurs qui reviennent après une mort reçoivent le même bonus collectif. Voici les valeurs de départ, avant armure et compétences personnelles.
+
+| Vague | PV de l’Errant | Dégâts de l’Errant | PV max du survivant | Bonus contre les infectés | Bottes du butin |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 20 | 3 | 20 | 0 % | I · +6 % |
+| 50 | 34,7 | 3,882 | 24 | +20 % | II · +10 % |
+| 100 | 49,7 | 4,782 | 30 | +50 % | III · +14 % |
+| 150 | 64,7 | 5,682 | 34 | +70 % | IV · +18 % |
+| 200 | 79,7 | 6,582 | 40 | +100 % | V · +22 % |
+
+Ouvre **Compétences** dans `/apoc carnet` ou utilise `/apoc skills`. Les trois rangs coûtent 150, 300 puis 600 points par compétence. **Vitalité** ajoute 4 PV par rang et remplit ces nouveaux cœurs. **Force** ajoute 20 % de dégâts contre les infectés par rang. À la vague 200, avec les deux compétences au maximum, tu atteins **52 PV et ×2,6 de dégâts** avant les autres bonus. Le Souriant ignore l’armure. Les cœurs supplémentaires peuvent te sauver. Némésis reste mortel au contact.
+
+Les points et les rangs personnels suivent ta vie quand tu changes de monde. Tu les perds à la mort. Les points gagnés sur les infectés augmentent à chaque vague et se partagent selon la contribution de chacun.
+
+### Trouver les bottes de rapidité
+
+Les Sprinteurs et les Bondisseurs ont chacun 12 % de chance de laisser une paire et Némésis 60 %, avec les réglages par défaut et une élimination créditée. Cherche aussi dans les commerces, les entrepôts, les commissariats et les zones militaires. Le tirage supplémentaire exige une place libre dans le lot du conteneur. Chaque paire conserve son rang. Équipe-la aux pieds pour activer le bonus de vitesse, compatible avec Endurance.
+
 ## Fréquence radio d’urgence
 
 Ouvre **Chat → Fréquence radio d’urgence** ou le raccourci `/#radio`. Dans le journal, choisis un type de signal et saisis un pseudo, un lieu ou des coordonnées. Les filtres se combinent. Chaque ligne porte une heure, une icône et un libellé coloré.

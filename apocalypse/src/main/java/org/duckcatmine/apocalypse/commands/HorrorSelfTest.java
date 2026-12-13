@@ -161,11 +161,11 @@ final class HorrorSelfTest {
             if(!leases.acquire(w,50,50,l->{first=l;if(l==null){finish(false,"Première location indisponible");return;}later(this::secondLease,5);}))throw new IllegalStateException("Budget de chunks indisponible");
         }
         void liveTuning(){
-            var before=p.settings().archetype("walker");Zombie mob=p.mobs().spawnWalker(new Location(w,409,y,400));entities.add(mob);mob.setAI(false);mob.setGravity(false);mob.setHealth(before.health()/2);
+            var before=p.settings().archetype("walker");Zombie mob=p.mobs().spawnWalker(new Location(w,409,y,400));entities.add(mob);mob.setAI(false);mob.setGravity(false);mob.setHealth(mob.getHealth()/2);
             try{
                 if(!p.tuning().set("mob-walker-health","40","autotest").isEmpty())throw new IllegalStateException("Réglage de vie refusé");
-                if(Math.abs(mob.getHealth()-20)>.01)throw new IllegalStateException("La vie restante a été réinitialisée");
-                if(!p.tuning().set("mob-walker-damage","7","autotest").isEmpty()||mob.getAttribute(org.bukkit.attribute.Attribute.ATTACK_DAMAGE).getBaseValue()!=7)throw new IllegalStateException("Force non appliquée au zombie vivant");
+                if(Math.abs(mob.getHealth()-p.threat().health(40)/2)>.01)throw new IllegalStateException("La vie restante a été réinitialisée");
+                if(!p.tuning().set("mob-walker-damage","7","autotest").isEmpty()||mob.getAttribute(org.bukkit.attribute.Attribute.ATTACK_DAMAGE).getBaseValue()!=7*p.threat().damageMultiplier())throw new IllegalStateException("Force non appliquée au zombie vivant");
                 if(!p.tuning().set("mob-walker-speed","0.3","autotest").isEmpty()||Math.abs(mob.getAttribute(org.bukkit.attribute.Attribute.MOVEMENT_SPEED).getBaseValue()-.3)>.001)throw new IllegalStateException("Vitesse non appliquée au zombie vivant");
                 details.add("Bestiaire à chaud : vie conservée à 50 %, force et vitesse appliquées à un vrai zombie déjà présent.");
             }finally{

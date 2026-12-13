@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { BagFocus } from './biometrics';
   import { nemesisLabel } from './bestiary';
+  import { activeWave, increase, lastWave, threatLevel, threatLimit, wavePreview } from './threat';
   import { onMount, tick } from 'svelte';
   import { api, demo, fold, iconUrl, asset } from './api';
   import { modal } from './modal';
@@ -97,6 +98,7 @@
     );
   });
   let phaseLeft = $derived(remaining(status?.threat?.secondsLeft));
+  const wave = $derived(activeWave(status?.threat));
   function remaining(seconds: number, paused = false) {
     if (!Number.isFinite(seconds)) return '—';
     const elapsed = open && !paused
@@ -393,8 +395,11 @@
         status = { ...status, enabled: action === 'enable' };
       if (action === 'pvp' || action === 'destruction')
         status = { ...status, rules: { ...status.rules, [action]: value } };
-      if (action === 'threat')
-        status = { ...status, threat: { ...status.threat, level: value } };
+      if (action === 'threat') {
+        refreshAfter = Math.max(refreshAfter, Number(result.acknowledgedAt || 0));
+        const change = threatLimit(status.threat) === lastWave ? wavePreview(value) : { level: value };
+        status = { ...status, threat: { ...status.threat, ...change } };
+      }
       intent = null;
       load();
       return true;
@@ -589,23 +594,30 @@
     {#if !status.stale && status.threat}
       <div class="pressure" class:critical={status.threat.phase === 'peak'}>
         <div class="level">
-          <Icon name="skull" size={18} /><strong
-            >Menace {Number(status.threat.level).toLocaleString('fr', {
-              maximumFractionDigits: 1,
-            })}</strong
-          ><span>/ 50</span>
+          <Icon name="skull" size={18} />
+          {#if wave}
+            <strong>{wave.wave ? 'Vague ' + wave.wave : 'Préparation'}</strong>
+          {:else}
+            <strong>Menace {threatLevel(status.threat.level).toLocaleString('fr')}</strong>
+          {/if}
+          {#if wave?.wave !== 0}<span>/ {threatLimit(status.threat)}</span>{/if}
           <meter
             min="0"
-            max="50"
-            value={status.threat.level}
-            aria-label="Niveau de menace"
+            max={threatLimit(status.threat)}
+            value={wave?.wave ?? status.threat.level}
+            aria-label={wave ? 'Vague actuelle' : 'Niveau de menace'}
           ></meter>
         </div>
+        {#if wave}
+          <div class="boosts">
+            Infectés <strong>PV {increase(wave.healthMultiplier)}</strong> ·
+            <strong>Dégâts {increase(wave.damageMultiplier)}</strong>
+          </div>
+        {/if}
         <div class="phase">
           <strong>{phases[status.threat.phase] || 'Phase inconnue'}</strong>
-          <time>{phaseLeft}</time><span
-            >· {status.threat.hordes ?? 0} hordes</span
-          >
+          <time>{phaseLeft}</time>
+          {#if !wave}<span>· {status.threat.hordes ?? 0} hordes</span>{/if}
         </div>
         {#if bites.length}
           <button class="urgent" onclick={() => choose(bites[0].name)}
@@ -615,7 +627,11 @@
               +{bites.length - 1}{/if}<Icon name="chevron" size={15} />
           </button>
         {:else}
-          <button class="quiet" onclick={() => changeTab('rules')}
+          <button class="quiet" onclick={async () => {
+            changeTab('rules');
+            await tick();
+            rulesPanel?.showThreat();
+          }}
             >Régler la menace <Icon name="chevron" size={14} /></button
           >
         {/if}
@@ -861,11 +877,16 @@
 
           <div class="survivor-facts">
             <span
-              ><Icon name="heart" size={15} />{survivor.health ?? '—'} / 20</span
+              ><Icon name="heart" size={15} />{survivor.health ?? '—'} / {survivor.maxHealth ?? 20} PV</span
             ><span>{duration(survivor.lifeSeconds)}</span><span
               >{survivor.points ?? 0} points</span
             >
           </div>
+          {#if survivor.skills?.vitality != null && survivor.skills?.strength != null}
+            <p class="muted small">
+              Vitalité {survivor.skills.vitality} · Force {survivor.skills.strength}
+            </p>
+          {/if}
           {#if survivor.water != null}
             <p class="hydration">
               Eau {survivor.water} %
@@ -2027,11 +2048,16 @@
     .pressure > div {
       gap: 5px;
     }
+    .pressure .boosts {
+      order: 1;
+      width: 100%;
+    }
     .phase span {
       display: none;
     }
     .pressure .quiet,
     .urgent {
+      order: 2;
       justify-content: center;
       min-height: 38px;
       width: 100%;

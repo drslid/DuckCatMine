@@ -88,7 +88,7 @@ const environmentFields: [string, string, Setting['kind'], number, number, strin
   ['horses', 'fauna.horses', 'boolean', 0, 1, 'Chevaux sauvages hors de la ville', 'Faune'],
   ['vehicles', 'vehicles.enabled', 'boolean', 0, 1, 'Voitures conduisibles', 'Monde'],
   ['boss', 'boss.enabled', 'boolean', 0, 1, 'Némésis toutes les N vagues', 'Survie'],
-  ['boss-every-waves', 'boss.every-waves', 'integer', 1, 100, 'Némésis : nombre de vagues entre deux venues', 'Survie'],
+  ['boss-every-waves', 'boss.every-waves', 'integer', 1, 200, 'Némésis : nombre de vagues entre deux venues', 'Survie'],
   ['atmosphere', 'threat.atmosphere.automatic', 'boolean', 0, 1, 'Événements automatiques au début des indices', 'Survie'],
   ['eclipse-seconds', 'threat.atmosphere.eclipse-seconds', 'integer', 30, 600, 'Durée de la prochaine éclipse (s)', 'Survie'],
   ['rain-seconds', 'threat.atmosphere.rain-seconds', 'integer', 30, 600, 'Durée de la prochaine pluie contaminée (s)', 'Survie'],

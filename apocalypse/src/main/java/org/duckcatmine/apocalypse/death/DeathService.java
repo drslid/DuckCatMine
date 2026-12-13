@@ -245,6 +245,8 @@ public final class DeathService implements Listener {
             });
         }
         plugin.sessions().markApplied(player, SessionService.Profile.APOCALYPSE, run, seq);
+        plugin.progress().startLife(player);
+        Text.info(player, plugin.progress().waveBonus());
         plugin.database().submit(c -> {
             Store.setOpState(c, id, seq, OpState.DONE);
             return null;

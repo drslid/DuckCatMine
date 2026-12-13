@@ -401,7 +401,7 @@ archetypes:
       - {item: apocalypse:bandage, weight: 80}
       - {item: apocalypse:antidote, weight: 20}
   # Boss : jamais dans les mélanges de secteurs, il arrive seul toutes les N vagues (section boss).
-  # Lent comparé à un survivant qui court, ne saute pas, casse les murs, tue d'un coup, environ 5 roquettes pour l'abattre.
+  # Lent comparé à un survivant qui court, ne saute pas, casse les murs, tue d'un coup, ses PV augmentent à chaque vague.
   nemesis:
     name: Némésis
     health: 380
@@ -429,7 +429,7 @@ archetypes:
     bonus-loot:
       - {item: apocalypse:rocket, weight: 50, amount: 4}
       - {item: apocalypse:gun_parts, weight: 50, amount: 4}
-  # Le Souriant : énorme tête, sourire diabolique ; la nuit on ne voit presque que son sourire. Lent, tue en deux coups.
+  # Le Souriant : énorme tête, sourire diabolique ; la nuit on ne voit presque que son sourire. Sa frappe ignore l’armure et progresse avec la vague.
   smiler:
     name: Souriant
     health: 40
@@ -1202,6 +1202,7 @@ threat:
     automatic: true
     eclipse-seconds: 120
     rain-seconds: 150
+  # Entre deux vagues, la pression peut progresser de 0,99 au maximum. Seule une horde fait monter de rang.
   per-hour: 3
   max-local-bonus: 4
   special-boost-per-level: 0.08
@@ -1237,7 +1238,11 @@ teams:
 # Endurance : vitesse de déplacement (+3 % par rang) ; mêlée : dégâts (+8 % par rang) ; souffle : respiration sous l'eau.
 # Tout est perdu à la mort et ne s'applique qu'à Ground Zero.
 progress:
+  # Chaque palier de 20 vagues ajoute 2 PV et 10 % de dégâts contre les infectés à tous les survivants.
+  # Vitalité et Force s’ajoutent à ce bonus collectif pour la durée de la vie.
   skill-costs: [150, 300, 600]
+  vitality-per-rank: 4
+  strength-per-rank: 0.20
   endurance-per-rank: 0.03
   melee-per-rank: 0.08
   breath-per-rank: 1

@@ -16,6 +16,14 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
 3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
 
+## Tenir 200 vagues
+
+Dans l’alpha.47, chaque vague augmente la vie et les dégâts des infectés. À chaque palier de 20 vagues, toute l’équipe gagne 2 PV maximum et 10 % de dégâts supplémentaires contre les infectés. Même si vous arrivez en cours de partie, vous profitez des paliers déjà franchis.
+
+Ouvrez **Compétences** dans le carnet ou tapez `/apoc skills`. Dépensez vos points en **Vitalité** pour obtenir deux cœurs par rang ou en **Force** pour infliger 20 % de dégâts supplémentaires aux infectés par rang. Ces rangs personnels durent une vie.
+
+Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou fouillez les commerces et les commissariats. Leur bonus va de 6 % à la première vague à 22 % à la vague 200. Seule la paire équipée agit sur votre vitesse.
+
 ## Lire ses jauges en exploration
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.

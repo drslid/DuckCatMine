@@ -214,6 +214,8 @@ public final class ApocalypseCommand implements TabExecutor {
             return;
         }
         Text.info(player, "Vie en cours : " + plugin.sessions().runOf(player).substring(0, 8) + ".");
+        Text.info(player, plugin.threat().waveSummary());
+        Text.info(player, plugin.progress().waveBonus());
         infection(player);
         bags(player);
     }
@@ -691,6 +693,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, plugin.cold().summary());
         Text.info(sender, plugin.threat().summary());
         var threat = plugin.threat();
+        Text.info(sender, threat.waveSummary());
         Text.info(sender, String.format(Locale.ROOT, "Menace : %.2f | phase : %s (%d s) | hordes : %d | siège : %s, %d bloc(s) entamé(s) | animaux en incubation : %d",
                 threat.level(), threat.phase().label(), threat.secondsLeft(), threat.hordes(),
                 plugin.siege().enabled() ? "actif" : "coupé", plugin.siege().damagedBlocks(), plugin.fauna().incubatingCount()));
@@ -702,7 +705,8 @@ public final class ApocalypseCommand implements TabExecutor {
     private void threat(CommandSender sender, String[] args, String actor) {
         if (args.length < 3) {
             var threat = plugin.threat();
-            Text.info(sender, String.format(Locale.ROOT, "Menace %.2f, phase %s encore %d s. /apocalypse admin threat <1-50> pour la fixer.",
+            Text.info(sender, threat.waveSummary());
+            Text.info(sender, String.format(Locale.ROOT, "Menace %.2f, phase %s encore %d s. /apocalypse admin threat <1-200> pour la fixer.",
                     threat.level(), threat.phase().label(), threat.secondsLeft()));
             return;
         }
@@ -712,13 +716,13 @@ public final class ApocalypseCommand implements TabExecutor {
         } catch (NumberFormatException e) {
             value = -1;
         }
-        if (!(value >= 1 && value <= 50)) {
-            Text.error(sender, "Valeur entre 1 et 50.");
+        if (!(value >= 1 && value <= org.duckcatmine.apocalypse.threat.ThreatDirector.MAX_LEVEL)) {
+            Text.error(sender, "Valeur entre 1 et 200.");
             return;
         }
         plugin.threat().setLevel(value);
         audit(actor, "admin_threat", args[2]);
-        Text.good(sender, "Menace fixée à " + args[2] + " (tracé).");
+        Text.good(sender, "Menace fixée à " + args[2] + " (tracé). " + plugin.threat().waveSummary());
     }
 
     private void destruction(CommandSender sender, String[] args, String actor) {
@@ -846,7 +850,7 @@ public final class ApocalypseCommand implements TabExecutor {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("skills")) {
             options.add("up");
         } else if (args.length == 3 && args[0].equalsIgnoreCase("skills")) {
-            options.addAll(List.of("endurance", "melee", "breath"));
+            options.addAll(List.of("vitalite", "force", "endurance", "melee", "breath"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("intro")) {
             options.add("skip");
         } else if (args[0].equalsIgnoreCase("admin") && sender.hasPermission(ADMIN)) {

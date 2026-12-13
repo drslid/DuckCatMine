@@ -25,6 +25,8 @@ import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
+import org.duckcatmine.apocalypse.session.ProfileCodec;
+import org.duckcatmine.apocalypse.items.SpeedBoots;
 import org.duckcatmine.apocalypse.survival.RadioMission;
 
 /**
@@ -34,6 +36,8 @@ import org.duckcatmine.apocalypse.survival.RadioMission;
  */
 public final class ProgressService implements Listener {
     public enum Skill {
+        VITALITY("vitality", "Vitalité", "PV max"),
+        STRENGTH("strength", "Force", "dégâts contre les infectés"),
         ENDURANCE("endurance", "Endurance", "vitesse de déplacement"),
         MELEE("melee", "Mêlée", "dégâts au corps à corps"),
         BREATH("breath", "Souffle", "respiration sous l'eau");
@@ -49,6 +53,8 @@ public final class ProgressService implements Listener {
         }
 
         static Skill byId(String id) {
+            if ("vitalite".equalsIgnoreCase(id) || "vitalité".equalsIgnoreCase(id)) return VITALITY;
+            if ("force".equalsIgnoreCase(id)) return STRENGTH;
             for (Skill skill : values()) if (skill.id.equalsIgnoreCase(id)) return skill;
             return null;
         }
@@ -73,12 +79,14 @@ public final class ProgressService implements Listener {
     private final DuckCatApocalypse plugin;
     private final Map<UUID, Life> lives = new HashMap<>();
     private final Map<UUID, Map<UUID, Hit>> contributions = new HashMap<>();
+    private final NamespacedKey vitalityKey;
     private final NamespacedKey enduranceKey;
     private final NamespacedKey meleeKey;
     private final NamespacedKey breathKey;
 
     public ProgressService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        vitalityKey = new NamespacedKey(plugin, "skill_vitality");
         enduranceKey = new NamespacedKey(plugin, "skill_endurance");
         meleeKey = new NamespacedKey(plugin, "skill_melee");
         breathKey = new NamespacedKey(plugin, "skill_breath");
@@ -177,6 +185,27 @@ public final class ProgressService implements Listener {
         return result;
     }
 
+    static double bonusHealth(int tier, int rank, double perRank) {
+        return 2 * tier + rank * perRank;
+    }
+
+    static double strength(int tier, int rank, double perRank) {
+        return 1 + .10 * tier + rank * perRank;
+    }
+
+    /** Apply once, before resistances and the final contribution calculation. Never increase PvP or animal damage. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onStrength(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof LivingEntity mob) || !plugin.mobs().isScenarioMob(mob)
+                || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())) return;
+        Player attacker = event.getDamageSource().getCausingEntity() instanceof Player p ? p : ProtectionListener.attacker(event.getDamager());
+        if (attacker == null || attacker.isDead() || !plugin.sessions().isSurvivor(attacker)) return;
+        Life life = life(attacker);
+        if (life == null) return;
+        double factor = strength(plugin.threat().tier(), life.ranks.getOrDefault(Skill.STRENGTH, 0), rules().strengthPerRank());
+        if (factor > 1) event.setDamage(event.getDamage() * factor);
+    }
+
     // ------------------------------------------------------------------ points
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -215,7 +244,7 @@ public final class ProgressService implements Listener {
         }
         if (total <= 0) return;
         for (Map.Entry<Player, Double> entry : valid.entrySet()) {
-            int share = (int) Math.round(archetype.points() * entry.getValue() / total);
+            int share = (int) Math.round(archetype.points() * plugin.threat().rewardMultiplier() * entry.getValue() / total);
             if (share > 0) award(entry.getKey(), share, archetype.name());
         }
     }
@@ -263,7 +292,7 @@ public final class ProgressService implements Listener {
     // ------------------------------------------------------------------ skills
 
     public void skills(Player player, String[] args) {
-        if (!plugin.sessions().isSurvivor(player)) {
+        if (!plugin.sessions().isSurvivor(player) || player.isDead() || plugin.sessions().isTransitioning(player)) {
             Text.info(player, "Les compétences n'existent que dans Ground Zero.");
             return;
         }
@@ -272,17 +301,28 @@ public final class ProgressService implements Listener {
         if (args.length >= 3 && args[1].equalsIgnoreCase("up")) {
             Skill skill = Skill.byId(args[2]);
             if (skill == null) {
-                Text.error(player, "Compétences : endurance, melee, breath.");
+                Text.error(player, "Utilise vitalite, force, endurance, melee ou breath.");
                 return;
             }
             upgrade(player, life, skill);
             return;
         }
         int available = life.points - spent(life.ranks, rules().skillCosts());
-        Text.info(player, "Points de cette vie : " + life.points + " (disponibles : " + available + "). Tout est perdu à la mort.");
+        Text.info(player, "Cette vie · " + available + " points disponibles sur " + life.points + " · Rangs perdus à la mort.");
+        Text.info(player, waveBonus());
+        Text.info(player, "Bottes de rapidité " + SpeedBoots.forRank(plugin.threat().rank()).name()
+                + " · Fouille les commerces ou traque un Sprinteur.");
         for (Skill skill : Skill.values()) {
             int rank = life.ranks.getOrDefault(skill, 0);
-            Component line = Component.text("• " + skill.label + " " + rank + "/" + rules().maxRank() + " — " + skill.effect + " ", NamedTextColor.GRAY);
+            String bonus = switch (skill) {
+                case VITALITY -> number(rules().vitalityPerRank());
+                case STRENGTH -> number(100 * rules().strengthPerRank()) + " %";
+                case ENDURANCE -> number(100 * rules().endurancePerRank()) + " %";
+                case MELEE -> number(100 * rules().meleePerRank()) + " %";
+                case BREATH -> number(rules().breathPerRank());
+            };
+            Component line = Component.text("• " + skill.label + " " + rank + "/" + rules().maxRank() + " · +" + bonus
+                    + " " + skill.effect + " par rang ", NamedTextColor.GRAY);
             if (rank < rules().maxRank()) {
                 int cost = cost(life, skill);
                 line = line.append(Component.text("[+1 : " + cost + " pts]", available >= cost ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY)
@@ -319,18 +359,51 @@ public final class ProgressService implements Listener {
             return;
         }
         life.ranks.put(skill, rank + 1);
-        apply(player);
+        applyProfile(player, player.getHealth() + (skill == Skill.VITALITY ? rules().vitalityPerRank() : 0));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f);
         Text.good(player, skill.label + " passe au rang " + (rank + 1) + ".");
     }
 
-    /** Re-applies the life's bounded modifiers (or removes them outside Ground Zero). Transient: never saved with the player. */
+    private static String number(double value) {
+        return java.text.NumberFormat.getNumberInstance(java.util.Locale.FRANCE).format(value);
+    }
+
+    public String waveBonus() {
+        int tier = plugin.threat().tier();
+        return "Renfort collectif · +" + (2 * tier) + " PV max · +" + (10 * tier) + " % contre les infectés"
+                + (tier < 10 ? " · Prochain palier à la vague " + (20 * (tier + 1)) : " · Maximum atteint");
+    }
+
+    public void refreshTier() {
+        var world = plugin.scenario().world();
+        if (world == null) return;
+        for (Player player : world.getPlayers()) {
+            if (plugin.sessions().isSurvivor(player) && !plugin.sessions().isTransitioning(player)) apply(player);
+        }
+    }
+
+    /** Reapplication never heals a wound or stacks a second bonus. */
     public void apply(Player player) {
+        applyProfile(player, player.getHealth());
+    }
+
+    /** A fresh life gets its whole collective health pool, even when joining a late wave. */
+    public void startLife(Player player) {
+        apply(player);
+        if (plugin.sessions().isSurvivor(player) && !player.isDead()) player.setHealth(ProfileCodec.maxHealth(player));
+    }
+
+    /** Inventory restoration can clamp HP to 20 before the survivor's transient modifiers have been installed. */
+    public void applyProfile(Player player, double health) {
         clear(player);
         if (!plugin.sessions().isSurvivor(player) || player.isDead()) return;
         Life life = life(player);
         if (life == null) return;
         ApocalypseConfig.Progression rules = rules();
+        double extra = bonusHealth(plugin.threat().tier(), life.ranks.getOrDefault(Skill.VITALITY, 0), rules.vitalityPerRank());
+        modifier(player, Attribute.MAX_HEALTH, vitalityKey, extra, AttributeModifier.Operation.ADD_NUMBER);
+        double restored = Math.min(ProfileCodec.maxHealth(player), health);
+        if (restored > 0 && player.getHealth() != restored) player.setHealth(restored);
         modifier(player, Attribute.MOVEMENT_SPEED, enduranceKey, life.ranks.getOrDefault(Skill.ENDURANCE, 0) * rules.endurancePerRank(),
                 AttributeModifier.Operation.MULTIPLY_SCALAR_1);
         modifier(player, Attribute.ATTACK_DAMAGE, meleeKey, life.ranks.getOrDefault(Skill.MELEE, 0) * rules.meleePerRank(),
@@ -340,13 +413,15 @@ public final class ProgressService implements Listener {
     }
 
     public void clear(Player player) {
-        for (Attribute attribute : new Attribute[] {Attribute.MOVEMENT_SPEED, Attribute.ATTACK_DAMAGE, Attribute.OXYGEN_BONUS}) {
-            AttributeInstance instance = player.getAttribute(attribute);
-            if (instance == null) continue;
-            instance.removeModifier(enduranceKey);
-            instance.removeModifier(meleeKey);
-            instance.removeModifier(breathKey);
-        }
+        remove(player, Attribute.MAX_HEALTH, vitalityKey);
+        remove(player, Attribute.MOVEMENT_SPEED, enduranceKey);
+        remove(player, Attribute.ATTACK_DAMAGE, meleeKey);
+        remove(player, Attribute.OXYGEN_BONUS, breathKey);
+    }
+
+    private static void remove(Player player, Attribute attribute, NamespacedKey key) {
+        AttributeInstance instance = player.getAttribute(attribute);
+        if (instance != null) instance.removeModifier(key);
     }
 
     /** The life ended: progression is gone. */

@@ -2,6 +2,7 @@
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
   import {
+    bagLabel,
     dropLabel,
     noiseLabel,
     radarProjection,
@@ -84,9 +85,12 @@
     if (showVehicles)
       for (const car of status.vehiclePositions || [])
         add(car, vehicleLabel(car), 'car', '#76eedb');
-    if (showRescue)
+    if (showRescue) {
       for (const drop of status.supplyDrops || [])
         add(drop, dropLabel(drop), 'box', '#aff79a');
+      for (const bag of status.bags || [])
+        add(bag, bagLabel(bag), bag.guarded ? 'skull' : 'bag', bag.guarded ? '#ff978b' : '#f9cdff');
+    }
     if (showSieges)
       for (const siege of status.activeSieges || [])
         add(siege, siegeLabel(siege), 'siege', '#ff907b');
@@ -271,6 +275,7 @@
     align-items: center;
     padding: 7px 0;
     font-size: 11px;
+    overflow-wrap: anywhere;
     border-top: 1px solid #285059;
   }
   li strong {

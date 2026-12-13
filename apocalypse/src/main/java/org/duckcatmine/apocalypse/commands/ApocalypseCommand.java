@@ -10,6 +10,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
@@ -139,7 +140,9 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "— Guide de survie de Ground Zero —");
         Text.info(player, "/apoc meteo · Vise avec une torche sous l’éclipse, purifie l’eau suspecte au feu de camp et reste silencieux sans lampe au passage de la horde.");
         Text.warn(player, "Infection · " + plugin.settings().infection().durationMs() / 1000 + " s pour finir un antidote (barre rouge en haut)."
-                + " Après ta mort, ton sac reste sur place pendant " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
+                + " À 25 % la soif double, à 50 % la toux te trahit, à 80 % les hallucinations commencent et tu cours 15 % plus vite.");
+        Text.warn(player, "À 100 % un Revenant porte ton sac. Toi ou un coéquipier devez l’éliminer avant de récupérer le matériel."
+                + " Délai total depuis la mort · " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + " · /apoc bag");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire NEXUS. Ou au poste médical : sérum + inhibiteur + seringue (hôpital, laboratoire).");
         var world = plugin.scenario().world();
         if (plugin.sessions().isSurvivor(player) && world != null && world.getGenerator() instanceof org.duckcatmine.apocalypse.scenario.GroundZeroGenerator) {
@@ -187,13 +190,17 @@ public final class ApocalypseCommand implements TabExecutor {
     private void infection(Player player) {
         Long remaining = plugin.infections().remaining(player.getUniqueId());
         if (remaining == null) Text.good(player, "Aucune infection.");
-        else Text.error(player, "MORSURE — antidote à terminer dans " + Durations.clock(remaining) + ".");
+        else {
+            int percent = plugin.infections().percent(player.getUniqueId());
+            Text.error(player, "Infection · " + percent + " % · " + InfectionRules.stageLabel(percent)
+                    + " · Termine ton antidote dans " + Durations.clock(remaining) + ".");
+        }
     }
 
     private void bags(Player player) {
         List<String> lines = plugin.bags().describe(player.getUniqueId());
         if (lines.isEmpty()) Text.info(player, "Aucun sac en attente.");
-        for (String line : lines) Text.warn(player, "Sac : " + line + " (aucune téléportation ; /apocalypse bag open à portée).");
+        for (String line : lines) Text.warn(player, line + " · /apoc bag open à portée du sac au sol");
     }
 
     private void admin(CommandSender sender, String[] args) {

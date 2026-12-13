@@ -282,9 +282,10 @@ function demoCold() {
   };
 }
 const gzEvents = [
-  {at:Date.now()-4000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
+  {at:Date.now()-4000, kind:'carrier', text:'Le Revenant de Lea porte son sac à l’est du Refuge.'},
   {at:Date.now()-24000, kind:'drop', text:'Une caisse a été larguée au nord du refuge.'},
   {at:Date.now()-32000, kind:'survivor', text:'Alma appelle à l’aide dans le secteur ouest.'},
+  {at:Date.now()-38000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
   {at:Date.now()-56000, kind:'death', text:'Noah a laissé son sac dans le quartier est.'},
   { at: Date.now() - 80000, kind: 'join', text: 'Sam a rejoint Ground Zero' },
   {
@@ -367,7 +368,10 @@ function demoApocalypse() {
     time: { day: 4, night: false, ticks: 11400 },
     grid: { vending:12, pumps:4, generators:3, outages:gzOutages.size },
     ...demoLayers(), survivorNpcs:gzHelp, nemesis:gzBoss, nextSupplyDropSeconds:400,
-    bags:[{owner:'Noah',x:207,z:110,secondsLeft:97,items:14}],
+    bags: [
+      { id:'noah-1', owner:'Noah', x:207, z:110, secondsLeft:97, items:14, guarded:false },
+      { id:'lea-2', owner:'Lea', x:207, z:-10, secondsLeft:296, items:9, guarded:true },
+    ],
     sites:[], landmarks:[
       {label:'Hôpital',kind:'hospital',x:142,z:-142},
       {label:'Supermarché',kind:'supermarket',x:192,z:192},
@@ -399,7 +403,7 @@ function demoApocalypse() {
     })),
     incubatingAnimals: 1,
     activeInfections: 1,
-    activeBags: 1,
+    activeBags: 2,
     damagedBlocks: 3,
     survivors: [
       {
@@ -429,7 +433,9 @@ function demoApocalypse() {
         inRefuge: false,
         health: 6.5,
         water:24,
-        infectionSeconds: 38,
+        infectionSeconds: 22,
+        infectionPercent: 63,
+        infectionStage: 'Toux',
         team: 'Corbeaux',
         points: 95,
         lifeSeconds: 980,

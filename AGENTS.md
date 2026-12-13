@@ -61,6 +61,12 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `ServiceNetwork` dessine les sous-sols dans `CityLayout.generate`. Conserver les clés historiques de surface et distinguer les étages dans `IndoorSpawns`. Vérifier les trajets aller-retour et les coffres avec `AccessAudit.verifyNetwork`, puis contrôler les chunks produits sur Paper. Un plan en mémoire peut être correct alors que le générateur ne le dessine pas.
 - Pour tout dégât de façade, vérifier la parcelle, les protections et la limite commune de `SiegeManager`. `SiegeLedger` indexe `siege_damage` par chunk. Conserver les dégâts à la rénovation comme au redémarrage, jusqu’à réparation. Maintenir le contrôle de correspondance dans `admin/terrain.py` pour les retours du terrain seul. Tester `CityLayoutTest`, `IndoorSitesTest`, `StoreTest` et les réparations sur Paper.
 
+### Infection et sacs
+
+- Calculer les stades dans `InfectionRules` à partir du début et de l’échéance enregistrés pour la vie courante. Garder la toux dans `NoiseService`, les hallucinations côté client et l’adrénaline transitoire. Nettoyer ces effets lors d’une guérison, d’une mort, d’une suspension et d’un changement de profil. Le panneau lit le pourcentage du serveur.
+- Dans `Store`, un `bags.carrier` non nul verrouille le sac, même avec une apparence vide. Seule la défaite du Revenant actif libère ce sac une fois. Le déchargement du chunk, la suppression d’une entité ou un redémarrage ne valent jamais une victoire. Conserver le délai initial et le journal des retraits. Le porteur reste sans inventaire réel.
+- Une déconnexion peut laisser une copie temporaire dans `infections.departure`. Vérifier la vie et toute transition en attente avant de matérialiser le sac. Rejouer le décès uniquement sur le profil survivant correspondant. Couvrir ces cas par `StoreTest`, `InfectionRulesTest`, `CarrierAppearanceTest` et les contrôles Paper de la toux, de la tenue et du sac.
+
 ### Événements atmosphériques
 
 - `threat/ThreatDirector` pilote `Atmosphere` sur l’horloge du scénario. Préserver le préavis, l’exclusion avec `ColdService` et la vérification de génération. Libérer les effets personnels, les barres et les tickets à la fermeture du scénario.

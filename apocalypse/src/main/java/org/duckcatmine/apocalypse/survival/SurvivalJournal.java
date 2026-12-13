@@ -13,6 +13,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
+import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
@@ -78,6 +79,11 @@ public final class SurvivalJournal {
         body.add(line(stats, NamedTextColor.AQUA));
         body.add(line(objective(infection, antidote, water, bottle, player.getFoodLevel(), rescue != null),
                 infection == null ? NamedTextColor.YELLOW : NamedTextColor.RED));
+        if (infection != null) {
+            int percent = plugin.infections().percent(player.getUniqueId());
+            body.add(line("Infection · " + percent + " % · " + InfectionRules.stageLabel(percent)
+                    + " · À 100 %, élimine ton Revenant avec ton équipe pour récupérer ton sac.", NamedTextColor.RED));
+        }
         if (plugin.threat().busy()) {
             body.add(line(plugin.threat().summary(), NamedTextColor.GOLD));
             body.add(line(plugin.threat().forecast().hint(), NamedTextColor.WHITE));

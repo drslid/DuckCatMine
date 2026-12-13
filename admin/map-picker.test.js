@@ -184,6 +184,23 @@ test('live overlays ignore unrelated maps, untrusted messages, malformed data an
   assert.equal(overlay(b).children.size, 3, 'HTML fallback still shows the source');
 });
 
+test('a carrier can move and release a bag without exposing HTML or leaving a second marker', () => {
+  const b = bridge();
+  const bag = {owner:'<Sam>', x:10, z:42, secondsLeft:94, guarded:true};
+  b.send({...snapshot, bags:[bag]});
+  const pin = marker(b, 'dc-bag-0');
+  assert.match(pin.data.html, /dc-npc carrier/);
+  assert.match(pin.data.html, /Revenant · Sac de &lt;Sam&gt;/);
+  assert.ok(!pin.data.html.includes('<Sam>'));
+  b.send({...snapshot, bags:[{...bag, x:18}]});
+  assert.equal(pin.position.x, 18.5);
+  b.send({...snapshot, bags:[{...bag, guarded:false}]});
+  assert.equal(overlay(b).children.size, 1);
+  assert.doesNotMatch(pin.data.html, /Revenant|carrier/);
+  b.send(snapshot);
+  assert.equal(overlay(b).children.size, 0);
+});
+
 test('rescue countdown runs only for visible drops, alongside sites and new layers', () => {
   const b = bridge();
   const drop = {...infected(), secondsLeft:125, landed:true};

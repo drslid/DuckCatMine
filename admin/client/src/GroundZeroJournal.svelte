@@ -23,6 +23,7 @@
     departure: ['Départ groupé', 'arrow'],
     bite: ['Morsure', 'heart'],
     infection: ['Eau contaminée', 'heart'],
+    carrier: ['Revenant', 'skull'],
     cure: ['Guérison', 'heart'],
     death: ['Décès', 'skull'],
     boss: ['Némésis', 'skull'],
@@ -54,7 +55,7 @@
     hour: '2-digit',
     minute: '2-digit',
   });
-  const alerts = new Set(['bite', 'infection', 'atmosphere', 'cold', 'death', 'explosion', 'horde', 'boss']);
+  const alerts = new Set(['bite', 'infection', 'carrier', 'atmosphere', 'cold', 'death', 'explosion', 'horde', 'boss']);
   const finds = new Set(['drop', 'treasure', 'site', 'economy', 'survivor']);
   const pageSize = 8;
   let query = $state('');

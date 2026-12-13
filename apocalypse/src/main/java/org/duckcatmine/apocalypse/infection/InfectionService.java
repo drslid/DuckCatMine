@@ -9,6 +9,8 @@ import java.util.logging.Level;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -16,6 +18,8 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
@@ -31,11 +35,13 @@ public final class InfectionService implements Listener {
         final UUID player;
         final String run;
         final long startedAt;
-        long deadline;
+        final long deadline;
+        final InfectionSymptoms.State symptoms = new InfectionSymptoms.State();
         long lastRemaining = Long.MAX_VALUE;
         long shownSecond = -1;
-        boolean dying;
-        final BossBar bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
+        int shownPercent = -1;
+        long retryAt;
+        final BossBar bar = BossBar.bossBar(Component.empty(), 0f, BossBar.Color.RED, BossBar.Overlay.PROGRESS);
 
         Active(UUID player, String run, long startedAt, long deadline) {
             this.player = player;
@@ -48,9 +54,11 @@ public final class InfectionService implements Listener {
     private final DuckCatApocalypse plugin;
     private final Map<UUID, Active> active = new HashMap<>();
     private final Random random = new Random();
+    private final InfectionSymptoms symptoms;
 
     public InfectionService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        symptoms = new InfectionSymptoms(plugin, random);
     }
 
     public void load() {
@@ -72,12 +80,25 @@ public final class InfectionService implements Listener {
         return infection == null ? null : Math.max(0, infection.deadline - plugin.clock().now());
     }
 
+    public int percent(UUID id) {
+        Active infection = active.get(id);
+        return infection == null ? 0 : InfectionRules.percent(infection.startedAt, infection.deadline, plugin.clock().now());
+    }
+
+    /** A lethal hit can land between the deadline and the next quarter-second pulse. */
+    public boolean terminal(UUID id, String run, long now) {
+        Active infection = active.get(id);
+        return infection != null && infection.run.equals(run) && now >= infection.deadline;
+    }
+
+    public String symptomsTest(Location base) { return symptoms.test(base); }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     @SuppressWarnings("deprecation")
     public void onDamage(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Player player) || event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK) return;
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(plugin.mobs().archetypeOf(event.getDamager()));
-        if (archetype == null || plugin.mobs().slamming() || player.isDead() || !plugin.sessions().isSurvivor(player)) return;
+        if (archetype == null || plugin.mobs().slamming() || !plugin.threat().exposed(player)) return;
         double absorbed = event.isApplicable(EntityDamageEvent.DamageModifier.ABSORPTION)
                 ? -event.getDamage(EntityDamageEvent.DamageModifier.ABSORPTION) : 0;
         if (!InfectionRules.reachedPlayer(event.getFinalDamage(), absorbed)) return;
@@ -99,55 +120,62 @@ public final class InfectionService implements Listener {
         long now = plugin.clock().now();
         long duration = plugin.settings().infection().durationMs();
         Active current = active.get(id);
-        if (current != null && current.run.equals(run)) {
-            if (plugin.settings().infection().repeatedBitesResetTimer()) {
-                current.deadline = now + duration;
-                long deadline = current.deadline;
-                plugin.database().submit(c -> {
-                    Store.updateDeadline(c, run, deadline);
-                    return null;
-                });
-            }
-            return;
-        }
-        if (current != null) player.hideBossBar(current.bar);
+        boolean restart = current != null && current.run.equals(run);
+        if (restart && (!plugin.settings().infection().repeatedBitesResetTimer()
+                || !InfectionRules.curable(now, current.deadline))) return;
+        if (current != null) hide(player);
         Active infection = new Active(id, run, now, now + duration);
         active.put(id, infection);
         long deadline = infection.deadline;
         plugin.database().submit(c -> {
-            Store.insertInfection(c, run, id, now, deadline);
+            if (restart) Store.restartInfection(c, run, now, deadline);
+            else Store.insertInfection(c, run, id, now, deadline);
             return null;
         });
-        display(player, infection, deadline - now);
-        player.showBossBar(infection.bar);
+        display(player, infection, now);
+        if (restart) {
+            Text.warn(player, "Nouvelle morsure · L’infection repart à 0 %. Tu dois toujours prendre un antidote.");
+            return;
+        }
         plugin.events().add(water ? "infection" : "bite", player.getName() + (water ? " a bu de l’eau contaminée" : " a été mordu"));
         player.sendActionBar(Component.text("Infection · Trouve un antidote avant la fin du compte à rebours.", NamedTextColor.RED));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_HURT_SWEET_BERRY_BUSH, 0.7f, 0.8f);
         Text.warn(player, (water ? "L’eau t’a infecté. " : "Tu as été mordu. ")
-                + "Termine un antidote NEXUS avant la fin du compte à rebours, sinon cette vie s’achève.");
+                + "Termine un antidote NEXUS avant 100 % pour éviter la zombification.");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire, ou poste médical (sérum + inhibiteur + seringue)."
                 + " /apocalypse guide indique la pharmacie la plus proche.");
     }
 
     public void tick() {
-        if (!plugin.clock().running()) return;
+        if (!plugin.clock().running()) {
+            for (Active infection : active.values()) {
+                if (infection.shownPercent < 0) continue;
+                Player player = plugin.getServer().getPlayer(infection.player);
+                if (player != null) hide(player);
+            }
+            return;
+        }
         long now = plugin.clock().now();
         for (Active infection : List.copyOf(active.values())) {
             long remaining = infection.deadline - now;
             Player player = plugin.getServer().getPlayer(infection.player);
             boolean held = player != null && plugin.sessions().isSurvivor(player);
             if (held && !infection.run.equals(plugin.sessions().runOf(player))) {
-                active.remove(infection.player);
-                player.hideBossBar(infection.bar);
+                end(infection.player);
                 continue;
             }
             if (remaining <= 0) {
                 expire(infection, player, held);
                 continue;
             }
-            if (held) display(player, infection, remaining);
-            infection.lastRemaining = remaining;
+            if (held && playing(player)) display(player, infection, now);
+            else if (player != null && infection.shownPercent >= 0) hide(player);
         }
+    }
+
+    private boolean playing(Player player) {
+        return !player.isDead() && player.getGameMode() == GameMode.SURVIVAL
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player);
     }
 
     private void expire(Active infection, Player player, boolean held) {
@@ -155,30 +183,36 @@ public final class InfectionService implements Listener {
             if (!player.isDead()) plugin.deaths().killByInfection(player);
             return;
         }
-        if (infection.dying) return;
-        infection.dying = true;
+        long now = plugin.clock().now();
+        if (now < infection.retryAt) return;
+        infection.retryAt = now + 5_000;
         try {
-            plugin.deaths().offlineInfectionDeath(infection.player, infection.run, infection.deadline);
-            active.remove(infection.player);
-            if (player != null) player.hideBossBar(infection.bar);
+            if (plugin.deaths().offlineInfectionDeath(infection.player, infection.run, infection.deadline))
+                end(infection.player);
         } catch (PersistenceException | IllegalStateException e) {
-            infection.dying = false;
             plugin.getLogger().log(Level.WARNING, "Échéance hors jeu reportée", e);
         }
     }
 
-    private void display(Player player, Active infection, long remaining) {
+    private void display(Player player, Active infection, long now) {
+        long remaining = infection.deadline - now;
+        int percent = InfectionRules.percent(infection.startedAt, infection.deadline, now);
         long second = Math.ceilDiv(remaining, 1000L);
-        if (second != infection.shownSecond) {
+        boolean first = infection.shownPercent < 0;
+        if (second != infection.shownSecond || percent != infection.shownPercent) {
             infection.shownSecond = second;
-            infection.bar.name(Component.text("INFECTION · ANTIDOTE " + Durations.clock(remaining), NamedTextColor.RED));
-            float total = Math.max(1, infection.deadline - infection.startedAt);
-            infection.bar.progress(Math.max(0f, Math.min(1f, remaining / total)));
+            infection.shownPercent = percent;
+            infection.bar.name(Component.text("Infection " + percent + " % · " + InfectionRules.stageLabel(percent)
+                    + " · Antidote " + Durations.clock(remaining), NamedTextColor.RED));
+            infection.bar.progress(percent / 100f);
+            if (first) player.showBossBar(infection.bar);
         }
+        symptoms.update(player, infection.symptoms, InfectionRules.stage(percent), now);
         int warning = InfectionRules.crossedWarning(infection.lastRemaining, remaining);
+        infection.lastRemaining = remaining;
         if (warning == 0) return;
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.45f, warning == 30 ? 0.8f : 1.4f);
-        player.sendActionBar(Component.text("Infection · Plus que " + warning + " secondes pour l’antidote", NamedTextColor.RED));
+        player.sendActionBar(Component.text("Infection · Antidote dans " + Durations.clock(remaining) + " au plus tard", NamedTextColor.RED));
     }
 
     /** One dose, consumed only when the cure is validated before the deadline. */
@@ -209,8 +243,7 @@ public final class InfectionService implements Listener {
         if (infection == null || !infection.run.equals(plugin.sessions().runOf(player))) return false;
         long now = plugin.clock().now();
         if (!InfectionRules.curable(now, infection.deadline)) return false;
-        active.remove(player.getUniqueId());
-        player.hideBossBar(infection.bar);
+        end(player.getUniqueId());
         String run = infection.run;
         plugin.database().submit(c -> {
             Store.resolveInfection(c, run, "CURED", now);
@@ -223,16 +256,27 @@ public final class InfectionService implements Listener {
 
     public void show(Player player) {
         Active infection = active.get(player.getUniqueId());
-        if (infection == null || !plugin.sessions().isSurvivor(player)) return;
-        infection.shownSecond = -1;
-        display(player, infection, Math.max(0, infection.deadline - plugin.clock().now()));
-        player.showBossBar(infection.bar);
+        if (infection == null || !plugin.sessions().isSurvivor(player) || !infection.run.equals(plugin.sessions().runOf(player))
+                || !plugin.clock().running() || !playing(player)) return;
+        long now = plugin.clock().now();
+        if (now < infection.deadline) display(player, infection, now);
     }
 
     public void hide(Player player) {
         Active infection = active.get(player.getUniqueId());
-        if (infection != null) player.hideBossBar(infection.bar);
+        if (infection == null) return;
+        symptoms.clear(player, infection.symptoms);
+        player.hideBossBar(infection.bar);
+        infection.shownPercent = -1;
     }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onChangeWorld(PlayerChangedWorldEvent event) {
+        if (!plugin.scenario().isScenarioWorld(event.getPlayer().getWorld())) hide(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDeath(PlayerDeathEvent event) { hide(event.getPlayer()); }
 
     public void hideAll() {
         for (Player player : plugin.getServer().getOnlinePlayers()) hide(player);
@@ -240,9 +284,9 @@ public final class InfectionService implements Listener {
 
     /** The life ended: the infection ends with it and the next life starts healthy. */
     public void end(UUID id) {
-        Active infection = active.remove(id);
         Player player = plugin.getServer().getPlayer(id);
-        if (infection != null && player != null) player.hideBossBar(infection.bar);
+        if (player != null) hide(player);
+        active.remove(id);
     }
 
     /** New game: the lives ended in the database, the timers stop here. */
@@ -254,7 +298,7 @@ public final class InfectionService implements Listener {
     public Map<UUID, Long> remainingAll() {
         Map<UUID, Long> result = new HashMap<>();
         long now = plugin.clock().now();
-        active.forEach((id, infection) -> result.put(id, Math.max(0, infection.deadline - now) / 1000));
+        active.forEach((id, infection) -> result.put(id, Math.ceilDiv(Math.max(0, infection.deadline - now), 1000)));
         return result;
     }
 }

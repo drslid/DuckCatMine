@@ -466,9 +466,14 @@ public final class SessionService {
         long applied = appliedSeq(player);
         List<PlayerOp> pending;
         try {
-            pending = plugin.database().call(c -> Store.pendingOps(c, id));
+            boolean infected = plugin.infections().isInfected(id);
+            pending = plugin.database().call(c -> {
+                if (infected) Store.clearDeparture(c, id);
+                return Store.pendingOps(c, id);
+            });
         } catch (PersistenceException e) {
             plugin.getLogger().log(Level.SEVERE, "Vérification de " + player.getName() + " impossible", e);
+            blockUnverifiedSurvivor(player);
             return;
         }
         for (PlayerOp op : pending) {
@@ -490,9 +495,17 @@ public final class SessionService {
                         + (confirmed ? " : confirmée." : " : rejouée ou annulée."));
             } catch (PersistenceException e) {
                 plugin.getLogger().log(Level.SEVERE, "Reprise de l'opération " + op.seq() + " de " + player.getName() + " impossible", e);
+                blockUnverifiedSurvivor(player);
+                return;
             }
         }
         enforce(player);
+    }
+
+    /** An offline death may already have handed this inventory to a team. Never expose a second copy. */
+    private void blockUnverifiedSurvivor(Player player) {
+        if (profile(player) == Profile.APOCALYPSE)
+            player.kick(net.kyori.adventure.text.Component.text("Vérification du sac impossible. Reconnecte-toi dans un instant."));
     }
 
     private void resolveSwap(PlayerOp op, boolean confirmed, String consumedKind, String writtenKind) {
@@ -546,11 +559,14 @@ public final class SessionService {
     /** Last safe position, used for a bag when a death happens away from the game. */
     public void persistPresence(Player player, boolean blocking) {
         if (!isSurvivor(player)) return;
-        String encoded = plugin.safePositions().encoded(player.getUniqueId());
-        if (encoded == null) return;
         UUID id = player.getUniqueId();
+        String encoded = plugin.safePositions().encoded(id);
+        Store.Departure departed = plugin.deaths().departure(player);
+        if (encoded == null && departed == null) return;
+        String run = runOf(player);
         Database.Work<Void> work = c -> {
-            Store.setLastSafe(c, id, encoded);
+            if (encoded != null) Store.setLastSafe(c, id, encoded);
+            if (departed != null) Store.saveDeparture(c, id, run, departed);
             return null;
         };
         if (blocking) plugin.database().call(work);

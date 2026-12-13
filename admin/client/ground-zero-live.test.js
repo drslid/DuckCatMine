@@ -5,6 +5,8 @@ import {
   radarProjection,
   intensity,
   noiseLabel,
+  infectionLabel,
+  locateBag,
 } from './src/ground-zero-live.ts';
 
 const status = {
@@ -79,6 +81,29 @@ test('driver gauges update with the live sample and disappear on foot or on stal
   assert.deepEqual(mapView(seated, feed, 55_000).survivors, []);
 });
 
+test('infection readings come from the full snapshot, never the timer or position feed', () => {
+  const patient = { ...status.survivors[0], infectionSeconds: 30, infectionPercent: 80, infectionStage: 'Hallucinations' };
+  const view = mapView({ ...status, survivors: [patient] },
+    { ...frame, survivorPositions: [{...frame.survivorPositions[0], infectionPercent: 0}] }, 50_500);
+  assert.equal(infectionLabel(view.survivors[0]), 'Hallucinations 80 %');
+  assert.equal(infectionLabel({ ...patient, infectionSeconds: null }), '');
+  assert.equal(infectionLabel({ infectionSeconds: 30 }), 'Infection');
+  assert.equal(infectionLabel({ ...patient, infectionPercent: 101 }), 'Infection');
+});
+
+test('a bag follows its own carrier until defeat and cannot outlive its city or snapshot', () => {
+  const selected = { world: 'zero', epoch: 3, bagId: 'second' };
+  const bag = { id: 'second', owner: 'Sam', x: 7, z: 9, guarded: true, secondsLeft: 310, items: 4 };
+  const first = { ...bag, id: 'first', guarded: false, x: -12 };
+  const scene = { ...status, bags: [first, bag] };
+  assert.equal(locateBag(scene, selected).label, 'Revenant · Sac de Sam');
+  assert.equal(locateBag({ ...scene, bags: [{ ...bag, x: 41 }] }, selected).x, 41);
+  assert.equal(locateBag({ ...scene, bags: [{ ...bag, guarded: false }] }, selected).label, 'Sac de Sam');
+  for (const change of [{ stale: true }, { enabled: false }, { epoch: 4 }, { world: 'val' },
+      { bags: [first] }, { bags: [{ ...bag, secondsLeft: 0 }] }])
+    assert.equal(locateBag({ ...scene, ...change }, selected), null);
+});
+
 test('world changes, shutdown or a four-second gap purge all live markers', () => {
   for (const [main, sample, now] of [
     [status, frame, 53_500],
@@ -98,6 +123,7 @@ test('world changes, shutdown or a four-second gap purge all live markers', () =
       'supplyDrops',
       'activeSieges',
       'vehiclePositions',
+      'bags',
     ])
       assert.deepEqual(view[key], []);
   }

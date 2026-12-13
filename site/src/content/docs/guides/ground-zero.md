@@ -82,6 +82,26 @@ Cherchez les auvents rayés des nouveaux campements près des cabanes. Leur foye
 
 Sur un serveur 26.4 natif, des **marcheurs givrés** peuvent aussi apparaître dehors pendant la vague, au-delà du secteur de départ. Le froid ambiant ne retire aucun cœur à lui seul.
 
+## Reconnaître une infection
+
+Après une morsure ou une contamination par l’eau, surveillez la barre rouge ou tapez `/apoc infection`. Vous avez **60 secondes par défaut**. Un antidote demande deux secondes pour agir. Terminez-le avant 100 %. Vous en trouverez notamment à la pharmacie et à l’hôpital. Un coéquipier accroupi peut aussi vous administrer une dose avec un clic droit.
+
+| Seuil | Ce qui change | Votre priorité |
+| --- | --- | --- |
+| 25 % | La fièvre double votre consommation d’eau. | Gardez une bouteille propre. |
+| 50 % | Chaque quinte de toux s’entend à 24 blocs, même accroupi. | Après une quinte, changez de cachette à couvert. |
+| 80 % | Votre champ de vision s’assombrit. Vous entendez des pas de Traqueur que vos alliés ne perçoivent pas. | Profitez des 15 % de vitesse supplémentaires pour rejoindre un coéquipier. |
+
+Les effets se cumulent. L’antidote les arrête immédiatement. Une déconnexion laisse le compte à rebours en marche tant que le scénario tourne.
+
+## Récupérer le sac du Revenant
+
+Si vous mourez avant 100 %, cherchez votre sac au sol. À **100 %**, un Revenant porte votre visage, votre équipement et votre sac à dos. Il rôde près du lieu de votre mort. Tapez `/apoc bag` pour voir sa position et le temps qu’il reste à votre équipe.
+
+1. Vous ou l’un de vos coéquipiers devez éliminer le Revenant. Vous pouvez revenir seul après votre réapparition.
+2. Faites un clic droit sur le sac au sol ou tapez `/apoc bag open` à proximité. Le chef d’équipe peut autoriser le partage avec `/apoc team bags on`.
+3. Récupérez d’abord les objets essentiels. Les **10 minutes** du réglage par défaut commencent à la mort du joueur. Éliminer le Revenant ne relance pas le compteur.
+
 ## Revenir au Val d’Aube
 
 Utilisez `/apoc leave` au refuge. Ailleurs, restez immobile quelques secondes à l’abri des attaques. Une morsure bloque le départ jusqu’à la guérison. Vous retrouvez ensuite votre inventaire classique et votre vie en ville reste disponible pour la prochaine sortie.

@@ -18,11 +18,37 @@ Avec l’alpha.28, la conductrice du dernier bus a laissé une piste radio dans 
 
 Le signal est personnel. Il utilise les commerces déjà présents sans remplacer les constructions. `/apoc radio pause` coupe le guidage et `/apoc radio` affiche les messages retrouvés. Le [guide de la ligne 7](../site/src/content/docs/guides/ground-zero.md) explique aussi comment revenir au Val d’Aube.
 
+## Vagues de froid
+
+Dans **Ground Zero → Gestion**, clique sur **Lancer la vague** et confirme. La carte affiche l’alerte pendant 30 secondes, puis le décompte de la vague. Ouvre **Survivants** pour repérer les joueurs exposés et voir ce qui les protège. Tu peux annuler l’alerte ou arrêter la vague depuis Gestion. En console, utilise `apocalypse admin froid`, `apocalypse admin froid start` ou `apocalypse admin froid stop`.
+
+![Gestion pendant le préavis de froid sur une installation locale Paper 26.4](screens/ground-zero-cold.png)
+
+**Réglages du froid** ouvre le groupe **Survie** dans les règles.
+
+| Réglage | Par défaut | Effet |
+| --- | --- | --- |
+| Vagues automatiques | Activées | L’horloge automatique attend au moins un survivant en jeu après l’introduction. Une vague manuelle continue même dans une ville vide. |
+| Répit | 30 min | De 5 à 240 min de présence avant l’alerte suivante. |
+| Durée | 3 min | De 1 à 10 min, hors préavis. Le changement s’applique à la prochaine vague. |
+
+Un redémarrage remet le cycle à zéro. Le Val d’Aube garde sa météo. Le froid ambiant attire les infectés sans dégâts directs. Après environ 45 secondes à découvert, un bruit porte à 16 blocs toutes les 12 secondes. Le [guide de survie](../site/src/content/docs/guides/ground-zero.md#survivre-à-une-vague-de-froid) détaille les protections.
+
+Les nouveaux campements et les pas amortis par la laine utilisent les ajouts de [Wilderness Bound, Java 26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3). Les cabanes déjà générées restent intactes. Sur un serveur [Deep Freeze, Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4), chaque marcheur ordinaire admissible en extérieur a une chance sur huit d’être un **Frostbite** pendant la vague. Cette variante conserve la place du marcheur dans les plafonds. Le refuge, le secteur de départ, les hordes et les renforts sont exclus. Un client 26.4 connecté à un serveur 26.3 garde les marcheurs ordinaires.
+
+### Chambre froide NEXUS
+
+Au rez-de-chaussée du laboratoire, vers X 960 et Z −963, les quatre vitrines contiennent de l’améthyste sur 26.3 et des cristaux de glace sur 26.4. La salle est intégrée aux nouveaux tronçons. Pour aménager un laboratoire existant ou passer des vitrines 26.3 aux matériaux natifs après migration, effectue une sauvegarde et attends que tous les joueurs soient déconnectés.
+
+1. En console, exécute `apocalypse admin nexus preview`. Le plugin vérifie les 432 blocs de la salle, la présence d’entités, les bases proches et les exclusions de rénovation.
+2. Si le résultat est `NEXUS_READY`, contrôle le nombre de blocs annoncé. Lance `apocalypse admin nexus confirm` pour refaire les contrôles et appliquer la modification.
+3. Vérifie que le nouvel aperçu renvoie `NEXUS_CURRENT`. Un plan incomplet, une salle modifiée ou une zone protégée bloque l’intervention. Conserve la salle telle quelle en cas de refus.
+
 ## Régler la difficulté
 
 Compare les valeurs actuelles avec un profil avant son application dans **Règles**. Les modifications individuelles se sauvegardent ligne par ligne. Tu peux conserver un brouillon en passant au Bestiaire et revenir finir le réglage. Recharge la page uniquement après avoir enregistré les modifications voulues.
 
-Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. Le panneau expose au total 196 réglages pour le scénario et ses 15 types d’infectés.
+Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. Le panneau expose au total 199 réglages pour le scénario et ses 15 types d’infectés.
 
 ## Revenir à une sauvegarde
 

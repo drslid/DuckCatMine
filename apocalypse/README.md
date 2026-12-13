@@ -8,6 +8,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Vagues de froid · alpha.29
+
+La radio prévient 30 secondes avant la neige. Ouvre `/apoc froid` pour savoir si tu as le temps de traverser le quartier. Si la jauge atteint 100 %, tes dents claquent et les infectés peuvent t’entendre. Une pièce de cuir, un toit ou un feu de camp allumé à trois blocs suffisent pour te réchauffer. La laine étouffe tes pas, y compris sur ses marches et ses dalles.
+
+Le panneau permet de [déclencher la vague et régler son rythme](../docs/ground-zero.md#vagues-de-froid). Les nouveaux campements et la chambre froide NEXUS fonctionnent dès 26.3. Les marcheurs givrés et les cristaux de glace nécessitent un serveur 26.4 natif.
+
 ## Les voix de la ligne 7 · alpha.28
 
 Le dernier bus n’est jamais rentré au dépôt. À ton arrivée dans Ground Zero, clique sur **Radio · Ligne 7** ou ouvre **`/apoc radio`** depuis le chat. Le carnet de survie propose aussi cette mission facultative.

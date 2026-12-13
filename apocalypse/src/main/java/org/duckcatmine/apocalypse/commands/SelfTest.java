@@ -469,6 +469,9 @@ final class SelfTest {
         }
         check(lines, "radio", () -> plugin.radio().selfTest(world));
         CityLayout layout = CityLayout.of(world.getSeed());
+        check(lines, "campement et chambre froide", () -> org.duckcatmine.apocalypse.scenario.city.RuralDetails.selfTest(layout));
+        check(lines, "marcheur givré", () -> plugin.mobs().selfTestFrostbite(street(plugin, world)));
+        check(lines, "abri et laine", () -> org.duckcatmine.apocalypse.survival.ColdService.selfTest(street(plugin, world)));
         check(lines, "largage", () -> {
             int city = 0;
             for (int k = 0; k < 40; k++) {

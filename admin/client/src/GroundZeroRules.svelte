@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Icon from './Icon.svelte';
   import { asset, fold } from './api';
   import GroundZeroField from './GroundZeroField.svelte';
@@ -77,6 +78,13 @@
     group = name;
     query = '';
     draftsOnly = false;
+  }
+  export async function showColdSettings() {
+    selectGroup('Survie');
+    await tick();
+    const field = document.getElementById('gz-cold-front');
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
   }
   $effect(() => {
     for (const key of pending)

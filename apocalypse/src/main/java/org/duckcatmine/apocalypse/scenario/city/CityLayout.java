@@ -686,8 +686,11 @@ public final class CityLayout {
             for (int b = rb1; b <= rb2; b++) {
                 for (Placement placement : region(a, b)) {
                     int margin = 8;
-                    if (canvas.touches(placement.minX() - margin, placement.minZ() - margin, placement.maxX() + margin, placement.maxZ() + margin))
+                    if (canvas.touches(placement.minX() - margin, placement.minZ() - margin, placement.maxX() + margin, placement.maxZ() + margin)) {
                         Structures.render(placement, canvas, this);
+                        // Generation only. Loot probes, renovations and existing chunks keep the original plan.
+                        RuralDetails.decorate(placement, canvas);
+                    }
                 }
             }
         }

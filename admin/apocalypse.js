@@ -2,6 +2,7 @@
 
 // Keep command construction separate from HTTP and RCON. Every token is validated here.
 const SETTINGS = {
+  'cold-front': ['boolean'], 'cold-interval': ['integer', 5, 240], 'cold-duration': ['integer', 1, 10],
   economy: ['boolean'], outages: ['boolean'], 'outage-interval': ['integer', 5, 1440],
   'outage-minutes': ['integer', 1, 240], 'generator-litres': ['integer', 1, 50],
   'fuel-price': ['integer', 0, 100], 'ration-price': ['integer', 0, 1000],
@@ -59,10 +60,18 @@ function makeApocalypseCommands(HttpError) {
     const action = input.action, value = input.value;
     // Validate the action before the availability check, so unknown tokens never reach RCON.
     const simple = ['status', 'settings', 'enable', 'disable', 'selftest', 'reload'];
-    const known = [...simple, 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
+    const known = [...simple, 'cold', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
     if (!known.includes(action)) fail('Action inconnue.');
     if (!status?.installed || status.stale) fail('Ground Zero ne répond pas. Attends la fin du démarrage.', 409);
     const result = (suffix, detail = '') => ({ command: `apocalypse admin ${suffix}`, detail });
+    if (action === 'cold') {
+      if (!['start', 'stop'].includes(value)) fail('Commande météo inconnue.');
+      if (!status.capabilities?.includes('cold-front') || !status.cold) fail('Vague de froid indisponible.', 409);
+      if (value === 'start' && (!status.enabled || status.cold.phase !== 'idle'))
+        fail('Ground Zero doit être ouvert et sans alerte en cours.', 409);
+      if (value === 'stop' && !['warning', 'active'].includes(status.cold.phase)) fail('Aucune vague de froid en cours.', 409);
+      return result(`froid ${value}`, value);
+    }
     if (action.startsWith('departure-')) {
       if (!status.capabilities?.includes('departure')) fail('Mets le plugin Ground Zero à jour pour gérer les départs groupés.', 409);
       if (action === 'departure-start' && (!status.departure?.members?.length || status.departure.phase !== 'waiting'))

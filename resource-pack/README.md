@@ -4,7 +4,25 @@ Neuf silhouettes de créatures articulées (cracheur, bondisseur, rampant, traqu
 
 Le pack prêt à servir se trouve dans `admin/public/packs/`, avec son manifeste SHA-1. Chaque créature possède six articulations (torse, tête, bras et jambes), pour la marche, la course et les attaques. Les pivots partagés avec le plugin sont définis dans `apocalypse/src/main/resources/horror-rigs.json`. Les miniatures du panneau sont calculées à partir des mêmes modèles et textures.
 
-Le pack 1.5.1 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
+Le pack 1.5.2 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
+
+La version 1.5.2 garde les cheveux et le couvre-chef de chaque survivant après une morsure. Le teint, les yeux et les traces de sang signalent toujours l’infection.
+
+## Ouvrir le bestiaire dans Blockbench
+
+[Télécharger les neuf projets Blockbench](../docs/modeles/ground-zero-blockbench.zip). Décompresse l’archive, puis ouvre par exemple `smiler.bbmodel` dans [Blockbench 5](https://www.blockbench.net/). Les sept textures sont intégrées à chaque fichier. Dans le panneau **Éléments**, sélectionne le groupe `head` puis l’outil de rotation pour faire pivoter la tête autour du cou. Les deux bras et les deux jambes se manipulent de la même façon.
+
+![Le Souriant dans Blockbench avec ses six groupes et ses textures intégrées](../docs/screens/ground-zero-blockbench.png)
+
+Les projets utilisent le [format générique de Blockbench](https://www.blockbench.net/wiki/docs/bbmodel/). L’export assemble les six pièces du ZIP servi aux joueurs et restaure les pivots de `horror-rigs.json`. Les mouvements et la luminosité en jeu dépendent de Paper et du pack. Enregistrer un projet dans l’éditeur ne met pas à jour le serveur.
+
+### Régénérer les projets
+
+Depuis la racine du dépôt, lance `python3 resource-pack/blockbench.py`. Le script lit le pack désigné par le manifeste, vérifie son empreinte et crée `resource-pack/dist/ground-zero-blockbench.zip`. Pour garder plusieurs versions, utilise `--out chemin/vers/nouveau.zip`. Un fichier existant est préservé.
+
+Les formes originales se trouvent dans `resource-pack/creatures.py`. Après avoir changé la géométrie ou les textures des créatures, reconstruis le pack, exporte les projets dans une nouvelle archive, vérifie le rendu et actualise `docs/modeles/ground-zero-blockbench.zip`. Le test compare les projets publiés au pack puis vérifie la position des cubes, les pivots et les textures de chaque face.
+
+## Construire et installer le pack
 
 Pour reconstruire le pack avec Python 3.13 et FFmpeg avec libvorbis, exécute ces commandes depuis la racine du dépôt.
 
@@ -15,10 +33,10 @@ python3 resource-pack/test_pack.py
 
 L’installation utilise les fichiers fournis et ne nécessite pas FFmpeg. La génération écrit aussi des miniatures dans `admin/public/horror/`. `preview.json` sert à la revue locale de la géométrie et n’est pas exposé par le serveur HTTP.
 
-L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.5.1 fourni.
+L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.5.2 fourni.
 
 ```json
-{"url":"https://votre-domaine.example/packs/duckcatmine-horror-136fbfc063f38b35.zip","sha1":"136fbfc063f38b35ee1e0789688794d04d47c389"}
+{"url":"https://votre-domaine.example/packs/duckcatmine-horror-e09074b3573f2c99.zip","sha1":"e09074b3573f2c99c3c91a78acd77681faa3cefe"}
 ```
 
 Pour une installation existante, sauvegarde le monde et la configuration. Déploie d’abord le panneau avec la nouvelle archive. Dans `resource-pack.json`, garde ton domaine HTTPS et remplace le chemin et le SHA-1 par les valeurs `path` et `sha1` de `admin/public/packs/manifest.json`. Redémarre ensuite le serveur Minecraft. Les anciennes archives vérifiées restent accessibles à leurs URL immuables pendant la transition.

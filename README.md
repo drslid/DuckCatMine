@@ -57,6 +57,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Cold waves** give you 30 seconds to reach shelter. Use `/apoc froid` for the forecast. At full exposure, chattering teeth alert nearby infected. Leather, a roof or a lit campfire can save a stealth run. The [operator guide](docs/ground-zero.md#vagues-de-froid) covers manual events, the NEXUS cold room and which features need a native 26.4 server.
 
+Artists can [open all nine Ground Zero creatures in Blockbench](resource-pack/README.md#ouvrir-le-bestiaire-dans-blockbench). Each project includes the textures and six independently movable parts from the game.
+
 ![Ground Zero map, live survivor alerts and city controls with demo data](docs/screens/ground-zero-desktop.png)
 
 ### Choose what to roll back

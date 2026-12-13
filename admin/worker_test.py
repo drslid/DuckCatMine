@@ -1,3 +1,4 @@
+import gzip
 import io
 import os
 import pathlib
@@ -34,20 +35,22 @@ class GroundZeroBackupTests(unittest.TestCase):
         self.db.parent.mkdir()
         db = sqlite3.connect(self.db)
         try:
-            for table in ('meta', 'players', 'runs', 'profiles'):
+            db.execute('CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)')
+            for table in ('players', 'runs', 'profiles'):
                 db.execute(f'CREATE TABLE {table} (id INTEGER PRIMARY KEY)')
         finally:
             db.close()
         self.compose = self.enterContext(patch.object(
             worker, 'compose', return_value='There are 0 of a max of 10 players online:'))
 
-    def archive(self, *, number=1, database='snapshot', include_jar=True, saved_at=100, cold=False):
+    def archive(self, *, number=1, database='snapshot', include_jar=True, saved_at=100, cold=False, files=None):
         prefix = 'pre-restore' if cold else 'world'
         path = worker.BACKUPS / f'{prefix}-20261201-{number:06}.tar.gz'
         with tarfile.open(path, 'w:gz') as archive:
             if include_jar:
                 archive.add(self.jar, arcname='./plugins/' + self.jar.name)
             entries = {'world/level.dat': b'level', 'server.properties': b'properties'}
+            entries.update(files or {})
             if database:
                 name = 'apocalypse.db' if database == 'live' else 'backup/apocalypse-snapshot.db'
                 entries['plugins/DuckCatApocalypse/' + name] = (
@@ -58,6 +61,35 @@ class GroundZeroBackupTests(unittest.TestCase):
                 archive.addfile(member, io.BytesIO(content))
         os.utime(path, (number + 100, number + 100))
         return path
+
+    def test_bound_dimension_must_match_database_before_restore_or_pruning(self):
+        world_id = '528282a9-61fe-48df-b5c9-1f7b08dfd2db'
+        db = sqlite3.connect(self.db)
+        try:
+            db.executemany('INSERT INTO meta VALUES (?, ?)', [('world', 'ma_ville'), ('world_id', world_id)])
+            db.commit()
+        finally:
+            db.close()
+        root = 'world/dimensions/minecraft/ma_ville/'
+        pdc = root + 'data/paper/persistent_data_container.dat'
+        region = root + 'region/r.-1.2.mca'
+        settings = root + 'data/minecraft/world_gen_settings.dat'
+        marker = b'\x08\x00\x1aduckcatapocalypse:world_id\x00\x24' + world_id.encode()
+        files = {pdc: gzip.compress(marker), region: b'blocks', settings: b'generator'}
+        required = worker.backup_required_files()
+        for i in range(5):
+            path = self.archive(number=i, files=files)
+            worker.backup_manager.verify_archive(path, worker.JOBS, required)
+        for partial in ({}, {**files, pdc: marker.replace(b'5282', b'0000')},
+                        {**files, region: b''}, {**files, settings: b''}):
+            with self.subTest(files=list(partial)):
+                path = self.archive(number=6, files=partial)
+                with self.assertRaisesRegex(ValueError, 'Dimension Ground Zero'):
+                    worker.run_job({'type': 'restore', 'backup': path.name})
+                with self.assertRaisesRegex(ValueError, 'Dimension Ground Zero'):
+                    worker.backup_manager.prune(worker.BACKUPS, worker.JOBS, required)
+                self.assertEqual(len(worker.backup_manager.inventory(worker.BACKUPS)), 6)
+                self.compose.assert_not_called()
 
     def test_incomplete_restore_never_stops_the_server_or_touches_live_data(self):
         existing = self.db.read_bytes()

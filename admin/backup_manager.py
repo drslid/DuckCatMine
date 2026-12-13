@@ -3,6 +3,7 @@
 from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 import gzip
+import io
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -12,6 +13,7 @@ import sqlite3
 import stat
 import tarfile
 import tempfile
+import zlib
 
 BACKUP_LIMIT = 5
 GZ_SNAPSHOT = 'plugins/DuckCatApocalypse/backup/apocalypse-snapshot.db'
@@ -81,8 +83,34 @@ def check_ground_zero_database(source, jobs):
                     raise ValueError('Tables Ground Zero manquantes.')
                 if db.execute('PRAGMA quick_check(1)').fetchone() != ('ok',):
                     raise ValueError('Base Ground Zero endommagée.')
+                meta = dict(db.execute("SELECT key, value FROM meta WHERE key IN ('world','world_id')"))
+                if not meta:  # Installed, no scenario world created yet.
+                    return None
+                if not meta.get('world') or not meta.get('world_id'):
+                    raise ValueError('Identité du monde Ground Zero incomplète.')
+                return meta['world'], meta['world_id']
         except sqlite3.DatabaseError as error:
             raise ValueError('Base Ground Zero illisible.') from error
+
+
+def dimension_marker(source):
+    # Paper stores the UUID in a TAG_String in persistent_data_container.dat.
+    # Bound both compressed and expanded input, including for unrelated worlds.
+    limit = 4 * 1024 * 1024
+    data = source.read(limit + 1)
+    if len(data) > limit:
+        return None
+    if data.startswith(b'\x1f\x8b'):
+        try:
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as stream:
+                data = stream.read(limit + 1)
+        except (OSError, EOFError, zlib.error):
+            return None
+    if len(data) <= limit:
+        match = re.search(rb'\x08\x00\x1aduckcatapocalypse:world_id\x00\x24([0-9a-f-]{36})', data)
+        if match:
+            return match.group(1).decode('ascii')
+    return None
 
 
 def verify_archive(path, jobs, required_files, *, require_plugin=False, snapshot_since=None):
@@ -96,6 +124,8 @@ def verify_archive(path, jobs, required_files, *, require_plugin=False, snapshot
         required.update({database, 'world/level.dat', 'server.properties'})
     found = set()
     has_plugin = False
+    bound_world = None
+    markers, terrain, regions = {}, set(), set()
     # Read each archive once. Drain gzip past tar's end marker to check its CRC.
     with gzip.open(path, 'rb') as stream:
         with tarfile.open(fileobj=stream, mode='r|') as archive:
@@ -114,7 +144,17 @@ def verify_archive(path, jobs, required_files, *, require_plugin=False, snapshot
                     if snapshot_since is not None and member.mtime < snapshot_since:
                         raise ValueError('L’instantané Ground Zero est antérieur à la sauvegarde demandée.')
                     with archive.extractfile(member) as source:
-                        check_ground_zero_database(source, jobs)
+                        bound_world = check_ground_zero_database(source, jobs)
+                # The DB may come after the dimension in the tar stream. Only
+                # accept a matching generation with terrain in that same folder.
+                if database and member.size > 0 and parts.parts[:2] == ('world', 'dimensions'):
+                    if parts.parts[-3:] == ('data', 'paper', 'persistent_data_container.dat'):
+                        with archive.extractfile(member) as source:
+                            markers[parts.parents[2]] = dimension_marker(source)
+                    elif parts.parts[-3:] == ('data', 'minecraft', 'world_gen_settings.dat'):
+                        terrain.add(parts.parents[2])
+                    elif parts.parent.name == 'region' and re.fullmatch(r'r\.-?\d+\.-?\d+\.mca', parts.name):
+                        regions.add(parts.parents[1])
                 if name in required and member.size > 0:
                     found.add(name)
                 if re.fullmatch(r'plugins/[^/]+\.jar', name):
@@ -124,6 +164,10 @@ def verify_archive(path, jobs, required_files, *, require_plugin=False, snapshot
     if database and required - found:
         raise ValueError('Sauvegarde Ground Zero incomplète. Fichiers absents ou vides : '
                          + ', '.join(sorted(required - found)))
+    if bound_world:
+        world, world_id = bound_world
+        if not any(root.name == world and markers.get(root) == world_id for root in terrain & regions):
+            raise ValueError('Dimension Ground Zero absente, incomplète ou différente de celle de la base.')
     if required - found or (require_plugin and not has_plugin):
         raise ValueError('La sauvegarde ne contient pas tous les fichiers nécessaires à la restauration.')
 
@@ -131,7 +175,7 @@ def verify_archive(path, jobs, required_files, *, require_plugin=False, snapshot
 def verify_latest(entry, jobs, required_files, *, snapshot_since=None):
     path, info = entry
     required = sorted({'world/level.dat', 'server.properties', *required_files})
-    identity = [path.name, info.st_size, info.st_mtime_ns, info.st_ino, required]
+    identity = [2, path.name, info.st_size, info.st_mtime_ns, info.st_ino, required]
     cache = Path(jobs) / 'backup-verification.json'
     try:
         verified = json.loads(cache.read_text(encoding='utf-8'))

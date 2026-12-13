@@ -20,8 +20,16 @@ Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau
 
 ## Maintenance
 
-Le diagnostic en lecture seule permet de vérifier l’état du monde et de la base. L’autotest agit sur des blocs et des entités. Réserve-le à une copie de test. Une sauvegarde de Ground Zero créée par le panneau est contrôlée avant une relance. Le worker exige le plugin, les fichiers de monde et un instantané SQLite valide. Une copie de secours effectuée serveur arrêté contient la base elle-même.
+Le diagnostic en lecture seule permet de vérifier l’état du monde et de la base. L’autotest agit sur des blocs et des entités. Réserve-le à une copie de test. Une sauvegarde de Ground Zero créée par le panneau est contrôlée avant une relance. Le service exige le plugin, les fichiers de monde et un instantané SQLite valide. Une copie de secours effectuée serveur arrêté contient la base elle-même.
+
+Quand une ville est associée à la partie, l’archive doit aussi contenir son générateur, au moins une région et l’identifiant du monde enregistré dans la base. Une archive incomplète bloque sa restauration. Si c’est la plus récente, le nettoyage des anciennes copies est suspendu. Ce contrôle ne garantit pas l’intégrité de chaque tronçon. Teste régulièrement une restauration sur une installation isolée.
 
 La sauvegarde automatique du jeu ne remplace pas une copie à froid de l’installation complète. Pour la [migration 26.4](minecraft-26.4.md), protège notamment les inventaires classiques détenus par le scénario. Laisse DuckCatApocalypse installé tant que le compteur d’inventaires conservés est positif.
 
 [Aperçu mobile avec joueurs fictifs](screens/ground-zero-mobile.png)
+
+## Choix de conception de l’alpha.27
+
+- [Project Zomboid 42.20](https://projectzomboid.com/blog/features-overview-build-42-20/) renforce le rôle des zones urbaines dans la répartition des infectés. Dans Ground Zero, compare le calque des infectés à celui des lieux utiles pour estimer le risque entre un appel de secours et la pharmacie la plus proche. La carte montre les entités signalées par le serveur. Une rue sans repère peut encore présenter un danger.
+- Les [dialogues natifs de Paper](https://docs.papermc.io/paper/dev/dialogs/) permettent au carnet de regrouper priorité, réserves et directions sans installation côté joueur. Les données sont relevées à l’ouverture. Le bouton **Actualiser** recalcule les distances après un déplacement.
+- Les [données persistantes de Paper](https://docs.papermc.io/paper/dev/pdc/) identifient chaque génération de la ville. Après une reconstruction, deux mondes peuvent s’appeler `ground_zero`. L’identifiant empêche de valider une sauvegarde qui associerait les profils d’une partie au terrain de l’autre.

@@ -1,7 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SETTINGS } from '../apocalypse.js';
-import { activeArchetypes, formatStat, nemesisLabel } from './src/bestiary.ts';
+import {
+  activeArchetypes,
+  formatStat,
+  monsters,
+  nemesisLabel,
+  nemesisReport,
+  spawnBlock,
+  spawnPlayers,
+  specialStat,
+} from './src/bestiary.ts';
 import { buildDemoBestiary } from './src/bestiary-demo.ts';
 import { readDemoBestiary } from './demo-assets.mjs';
 
@@ -93,6 +102,136 @@ test('demo builds follow changes to YAML values and omit unrelated plugin data',
 
 test('Némésis shows its current resistance only when supplied by the plugin', () => {
   assert.equal(nemesisLabel({ health: 201 }), '201 PV');
+  assert.equal(nemesisLabel({ health: 0.25 }), "0,25 PV");
   assert.equal(nemesisLabel({ health: 380, resistance: '' }), '380 PV');
-  assert.equal(nemesisLabel({ health: 65, resistance: 'Feu −30 %' }), '65 PV · Feu −30 %');
+  assert.equal(
+    nemesisLabel({ health: 65, resistance: 'Feu −30 %' }),
+    '65 PV · Feu −30 %',
+  );
+});
+
+test('every configured archetype has tactics and valid special ability references', () => {
+  const { archetypes, settings } = readDemoBestiary();
+  assert.deepEqual(
+    Object.keys(monsters).sort(),
+    archetypes.map(({ id }) => id).sort(),
+  );
+  for (const { id } of archetypes) {
+    const notes = monsters[id];
+    for (const key of ['note', 'weakness', 'noise', 'light'])
+      assert.ok(notes[key]?.trim(), `${id}.${key}`);
+    if (notes.ability) assert.ok(specialStat(id, settings), id);
+  }
+  assert.match(monsters.smiler.light, /éclipse/);
+  assert.match(monsters.stalker.light, /éclipse/);
+  assert.match(monsters.nemesis.noise, /moteurs/);
+  assert.equal(
+    specialStat('bloated', { 'mob-bloated-gas-radius': 2.5 }),
+    'Rayon du nuage · 2,5 blocs',
+  );
+  assert.equal(specialStat('spitter', {}), undefined);
+  assert.equal(
+    specialStat('bloated', { 'mob-bloated-gas-radius': 1 }),
+    'Rayon du nuage · 1 bloc',
+  );
+  assert.equal(specialStat('visitor', settings), undefined);
+});
+
+const active = {
+  running: true,
+  enabled: true,
+  capabilities: ['bestiary-spawn'],
+  ...readDemoBestiary(),
+};
+
+test('the tactical report never carries resistance across encounters or a stale poll', () => {
+  const nemesis = { alive: true, health: 102, resistance: 'Feu −30 %' };
+  assert.equal(nemesisReport({ ...active, nemesis }), '102 PV · Feu −30 %');
+  assert.equal(
+    nemesisReport({ ...active, nemesis: { ...nemesis, resistance: '' } }),
+    '102 PV · Aucune résistance',
+  );
+  assert.match(
+    nemesisReport({ ...active, nemesis: { alive: true } }),
+    /inconnue/,
+  );
+  for (const change of [
+    { stale: true },
+    { enabled: false },
+    { running: false },
+    { nemesis: { ...nemesis, alive: false } },
+    { nemesis: { ...nemesis, alive: false, incoming: true } },
+  ])
+    assert.doesNotMatch(
+      nemesisReport({ ...active, nemesis, ...change }),
+      /Feu|PV/,
+    );
+});
+
+test('test spawn offers only present, available survivors outside the refuge', () => {
+  assert.deepEqual(spawnPlayers({}), []);
+  assert.deepEqual(
+    spawnPlayers({
+      survivors: [
+        { name: 'Sam', inRefuge: false, canAssist: true },
+        { name: 'Mia', inRefuge: true, canAssist: true },
+        { name: 'Alex', inRefuge: false, canAssist: false },
+        { name: 'Unknown', canAssist: true },
+        { name: 'Old', inRefuge: false },
+      ],
+    }),
+    ['Sam'],
+  );
+});
+
+test('spawn respects snapshot, capabilities, settings and caps independently of the editor', () => {
+  for (const { id } of active.archetypes)
+    assert.equal(spawnBlock(active, id), undefined, id);
+  assert.ok(spawnBlock(active, 'visitor'));
+  assert.ok(
+    spawnBlock({ ...active, archetypes: [{ id: 'visitor' }] }, 'visitor'),
+  );
+  for (const change of [
+    { running: false },
+    { stale: true },
+    { enabled: false },
+    { capabilities: ['infected-tuning'] },
+    { archetypes: [] },
+    { settings: { spawning: false } },
+    { settings: { 'mob-walker-spawn-weight': 0 } },
+    { settings: { 'mob-walker-max-alive': 1 }, infected: { walker: 1 } },
+    { rules: { globalCap: 6 }, infectedTotal: 6 },
+    { rules: { globalCap: 6 }, infectedTotal: 5, nemesis: { incoming: true } },
+    { rules: { globalCap: 6 }, settings: { 'global-cap': 0 } },
+  ])
+    assert.ok(
+      spawnBlock({ ...active, ...change }, 'walker'),
+      JSON.stringify(change),
+    );
+  assert.equal(
+    spawnBlock(
+      {
+        ...active,
+        settings: { 'mob-walker-max-alive': 0 },
+        infected: { walker: 9 },
+      },
+      'walker',
+    ),
+    undefined,
+  );
+  for (const id of ['infected_livestock', 'infected_wolf'])
+    assert.ok(spawnBlock({ ...active, settings: { fauna: false } }, id));
+  for (const change of [
+    { settings: { boss: false } },
+    { nemesis: { alive: true } },
+    { nemesis: { incoming: true } },
+  ])
+    assert.ok(spawnBlock({ ...active, ...change }, 'nemesis'));
+  assert.equal(
+    spawnBlock(
+      { ...active, settings: { 'mob-nemesis-spawn-weight': 0 } },
+      'nemesis',
+    ),
+    undefined,
+  );
 });

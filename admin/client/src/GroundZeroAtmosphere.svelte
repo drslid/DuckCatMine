@@ -92,10 +92,11 @@
           {@render panorama(event.id)}
           <span>
             <strong>{event.label}</strong>
-            <b>{event.id === 'migration' ? '1 200 blocs' : status.settings?.[event.id + '-seconds'] + ' s'}</b>
+            <b>{event.id === 'migration' ? (sky.routeLength || 1200).toLocaleString('fr') + ' blocs' : status.settings?.[event.id + '-seconds'] + ' s'}</b>
           </span>
           <small>{blocked && !occupied && status.enabled
-            ? 'Il faut un survivant près d’une avenue praticable et 32 places d’Errants libres.'
+            ? (status.extractions?.length ? 'Attends la fin de l’extraction pour lancer une migration.'
+              : 'Il faut un survivant près d’une avenue praticable et 32 places d’Errants libres.')
             : event.detail}</small>
         </button>
       {/each}

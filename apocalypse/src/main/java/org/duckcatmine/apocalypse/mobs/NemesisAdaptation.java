@@ -20,6 +20,7 @@ import org.duckcatmine.apocalypse.persistence.Store.NemesisDamage;
 
 /** One resistance per encounter. The next one learns from actual health lost, including the killing hit. */
 public final class NemesisAdaptation implements Listener {
+    public static final double DAMAGE_MULTIPLIER = .70;
     private final DuckCatApocalypse plugin;
     private NemesisDamage resistance;
     private long nextCue;
@@ -45,6 +46,8 @@ public final class NemesisAdaptation implements Listener {
         resistance = null;
         nextCue = 0;
     }
+
+    public NemesisDamage resistance() { return resistance; }
 
     public String label() {
         return switch (resistance) {
@@ -97,7 +100,7 @@ public final class NemesisAdaptation implements Listener {
         Entity entity = event.getEntity();
         NemesisDamage profile = trial != null && trial.equals(entity.getUniqueId()) ? NemesisDamage.EXPLOSION
                 : active(entity) ? resistance : null;
-        if (profile != null && profile == kind(event)) event.setDamage(event.getDamage() * .70);
+        if (profile != null && profile == kind(event)) event.setDamage(event.getDamage() * DAMAGE_MULTIPLIER);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

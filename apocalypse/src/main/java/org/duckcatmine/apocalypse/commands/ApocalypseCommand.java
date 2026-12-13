@@ -140,6 +140,7 @@ public final class ApocalypseCommand implements TabExecutor {
             Text.info(sender, "/apocalypse admin settings | set <réglage> <valeur> | preset relaxed|normal|nightmare | evacuate <joueur> | lives reset confirm");
             Text.info(sender, "/apocalypse admin teleport <joueur> <survivant> — déplacer à côté ; departure start|cancel — départ groupé");
             Text.info(sender, "/apocalypse admin cure <joueur> — soigner l’infection · rally <joueur> <coéquipier> — regrouper");
+            Text.info(sender, "/apocalypse admin spawn <joueur> <espèce> — tester une créature du bestiaire hors du Refuge");
         }
     }
 
@@ -309,6 +310,24 @@ public final class ApocalypseCommand implements TabExecutor {
                 plugin.scenario().setPvp(mode.equals("on"), actor);
                 plugin.getLogger().info("Administration (" + actor + ") : PvP " + mode);
                 Text.good(sender, "PvP " + (mode.equals("on") ? "activé (jamais au refuge ni entre coéquipiers)" : "désactivé") + ", annoncé aux survivants (tracé).");
+            }
+            case "spawn" -> {
+                if (args.length != 4) {
+                    Text.error(sender, "/apocalypse admin spawn <joueur> <espèce>");
+                    return;
+                }
+                Player target = Bukkit.getPlayerExact(args[2]);
+                String message;
+                try {
+                    message = plugin.director().spawnForBestiary(target, args[3]);
+                } catch (IllegalArgumentException ex) {
+                    Text.error(sender, ex.getMessage());
+                    return;
+                }
+                audit(actor, "admin_spawn", target.getName() + " " + args[3]);
+                plugin.events().add("admin", "Bestiaire · " + actor + " · " + message);
+                plugin.status().tick();
+                Text.good(sender, message);
             }
             case "horde" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
@@ -749,7 +768,12 @@ public final class ApocalypseCommand implements TabExecutor {
             options.add("skip");
         } else if (args[0].equalsIgnoreCase("admin") && sender.hasPermission(ADMIN)) {
             if (args.length == 2) options.addAll(List.of("status", "meteo", "froid", "enable", "disable", "reload", "selftest", "world", "give", "map", "threat",
-                    "destruction", "horde", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "cure", "rally", "renovate", "departure", "nemesis", "drop", "survivor", "outage", "site"));
+                    "destruction", "horde", "spawn", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "cure", "rally", "renovate", "departure", "nemesis", "drop", "survivor", "outage", "site"));
+            else if (args.length == 3 && args[1].equalsIgnoreCase("spawn"))
+                Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::canAssist).filter(plugin.threat()::exposed)
+                        .forEach(p -> options.add(p.getName()));
+            else if (args.length == 4 && args[1].equalsIgnoreCase("spawn"))
+                options.addAll(plugin.settings().archetypes().keySet());
             else if (args.length == 3 && args[1].equalsIgnoreCase("departure")) options.addAll(List.of("start", "cancel"));
             else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("teleport"))
                 Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));

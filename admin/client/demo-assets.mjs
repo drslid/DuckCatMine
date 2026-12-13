@@ -1,11 +1,17 @@
 import { cpSync, mkdirSync, readFileSync, readFile } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
-import { buildDemoBestiary } from './src/bestiary-demo.ts';
+import { buildDemoBestiary, buildDemoEnvironment } from './src/bestiary-demo.ts';
 
 export function readDemoBestiary() {
   const file = new URL('../../apocalypse/src/main/resources/config.yml', import.meta.url);
-  return buildDemoBestiary(parse(readFileSync(file, 'utf8')).archetypes);
+  const config = parse(readFileSync(file, 'utf8'));
+  return { ...buildDemoBestiary(config.archetypes), environment: buildDemoEnvironment(config) };
+}
+
+export function readDemoWeaponLab() {
+  const file = new URL('../../apocalypse/src/test/resources/weapon-lab.json', import.meta.url);
+  return JSON.parse(readFileSync(file, 'utf8'));
 }
 
 export function copyDemoAssets(directory) {

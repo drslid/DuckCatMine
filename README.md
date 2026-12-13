@@ -65,6 +65,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Némésis** starts 80–120 blocks away and follows a trail of sounds. An alarm can draw it away from your hiding place. If it sees you slip inside, a wooden door may buy you only a few seconds. The next encounter brings one resistance based on the last fight. Check the [boss bar and the admin panel](docs/ground-zero.md#la-traque-de-némésis) to see what changed.
 
+**Explore the [field guide](docs/ground-zero.md#bestiaire-et-comparateur).** Inspect all 15 creatures, see how each reacts to sound and light, and compare two of the ten Ground Zero weapons against the selected creature. The panel uses the current server rules, recipes and Némésis resistance. Try spawning a creature in the [standalone demo](https://drslid.github.io/DuckCatMine/demo/#apocalypse) first. On Paper this action creates a real encounter.
+
 **Monitor a survivor.** Open **Joueurs → Profil** to check health, water, infection, camouflage, held items and jetpack fuel. Cure an infection, move a survivor beside a teammate or send a private radio message. A fallen player's profile links to the bag or its carrier on the city map. [Operator guide](docs/ground-zero.md#moniteur-de-survie) · [Desktop](docs/screens/ground-zero-monitor-desktop.png) · [Mobile](docs/screens/ground-zero-monitor-mobile.png)
 
 **Move unseen.** Crouch without moving for five seconds in the dark or use a Macabre Veil to reduce Walker and Crawler sight to three blocks for one minute. Sprinting, shooting or walking in rain breaks cover. A private heartbeat pulses faster when a hidden Stalker, Némésis or horde closes in within fifteen blocks. [Stealth guide](apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41)

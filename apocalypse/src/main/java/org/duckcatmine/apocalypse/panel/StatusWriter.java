@@ -20,6 +20,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.infection.InfectionRules;
+import org.duckcatmine.apocalypse.mobs.NemesisAdaptation;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.economy.FixtureService;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
@@ -181,7 +182,7 @@ public final class StatusWriter {
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
@@ -263,8 +264,13 @@ public final class StatusWriter {
         if (boss != null) {
             nemesisJson.addProperty("x", boss.getLocation().getBlockX());
             nemesisJson.addProperty("z", boss.getLocation().getBlockZ());
-            nemesisJson.addProperty("health", Math.round(boss.getHealth()));
+            nemesisJson.addProperty("health", boss.getHealth());
             nemesisJson.addProperty("resistance", plugin.nemesis().adaptation().label());
+            var resistance = plugin.nemesis().adaptation().resistance();
+            if (resistance != null) {
+                nemesisJson.addProperty("resistanceType", resistance.name());
+                nemesisJson.addProperty("damageMultiplier", NemesisAdaptation.DAMAGE_MULTIPLIER);
+            }
         }
         root.add("nemesis", nemesisJson);
         root.add("survivorNpcs", gson.toJsonTree(plugin.survivors().snapshot()));
@@ -445,6 +451,7 @@ public final class StatusWriter {
             items.add(entry);
         }
         root.add("items", items);
+        root.add("weaponLab", gson.toJsonTree(WeaponLab.snapshot(plugin.settings())));
 
         JsonArray landmarks = new JsonArray();
         if (world != null && world.getGenerator() instanceof GroundZeroGenerator) {

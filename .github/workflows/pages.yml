@@ -29,11 +29,7 @@ jobs:
         working-directory: admin
         run: |
           npm ci
-          node --test runtime.test.js
-          node --test plugins.test.js
-          node --test apocalypse.test.js
-          node --test map-picker.test.js
-          node --test resource-pack.test.js
+          node --test *.test.js
           python3 ../resource-pack/test_pack.py
           python3 -m pip install nbtlib==2.0.4
           python3 -m unittest discover -s ../tests -p "test_*.py"
@@ -45,8 +41,7 @@ jobs:
         run: |
           npm ci
           npm run check
-          node --test health.test.js
-          node --experimental-strip-types --test chat-viewport.test.js ground-zero-settings.test.js ground-zero-atlas.test.js ground-zero-live.test.js bestiary.test.js
+          node --experimental-strip-types --test *.test.js
           npm run build
           npm run build:demo
       - name: Build public site and documentation

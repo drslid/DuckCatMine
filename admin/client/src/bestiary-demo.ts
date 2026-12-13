@@ -78,3 +78,38 @@ export function buildDemoBestiary(config: Record<string, ConfiguredMob>) {
   }
   return { archetypes, settings, catalog };
 }
+
+// SettingsService paths used by the demo simulation. Only scalar values from
+// this list cross the build boundary, including the driver's tank capacity.
+const environmentFields: [string, string, Setting['kind'], number, number, string, string][] = [
+  ['spawning', 'spawning.enabled', 'boolean', 0, 1, 'Apparition des infectés', 'Infectés'],
+  ['global-cap', 'spawning.global-cap', 'integer', 0, 400, 'Plafond d’infectés dans tout le monde', 'Infectés'],
+  ['fauna', 'fauna.enabled', 'boolean', 0, 1, 'Animaux contaminés', 'Faune'],
+  ['horses', 'fauna.horses', 'boolean', 0, 1, 'Chevaux sauvages hors de la ville', 'Faune'],
+  ['vehicles', 'vehicles.enabled', 'boolean', 0, 1, 'Voitures conduisibles', 'Monde'],
+  ['boss', 'boss.enabled', 'boolean', 0, 1, 'Némésis toutes les N vagues', 'Survie'],
+  ['boss-every-waves', 'boss.every-waves', 'integer', 1, 100, 'Némésis : nombre de vagues entre deux venues', 'Survie'],
+  ['atmosphere', 'threat.atmosphere.automatic', 'boolean', 0, 1, 'Événements automatiques au début des indices', 'Survie'],
+  ['eclipse-seconds', 'threat.atmosphere.eclipse-seconds', 'integer', 30, 600, 'Durée de la prochaine éclipse (s)', 'Survie'],
+  ['rain-seconds', 'threat.atmosphere.rain-seconds', 'integer', 30, 600, 'Durée de la prochaine pluie contaminée (s)', 'Survie'],
+  ['cold-front', 'cold-front.automatic', 'boolean', 0, 1, 'Vagues de froid automatiques', 'Survie'],
+  ['cold-interval', 'cold-front.interval-minutes', 'integer', 5, 240, 'Répit entre deux vagues de froid (min de jeu)', 'Survie'],
+  ['cold-duration', 'cold-front.duration-minutes', 'integer', 1, 10, 'Durée de la prochaine vague de froid (min)', 'Survie'],
+];
+
+export function buildDemoEnvironment(config: Record<string, unknown>) {
+  const settings: Record<string, number | boolean> = {};
+  const catalog = environmentFields.map(([key, path, kind, min, max, label, group]) => {
+    const value = path.split('.').reduce<unknown>((parent, field) =>
+      (parent as Record<string, unknown>)?.[field], config);
+    if (kind === 'boolean' && typeof value === 'boolean') settings[key] = value;
+    else if (kind === 'integer' && typeof value === 'number' &&
+      Number.isInteger(value) && value >= min && value <= max) settings[key] = value;
+    else throw new Error('Invalid ' + path);
+    return { key, kind, min, max, label, group };
+  });
+  const tankLitres = (config.vehicles as Record<string, unknown>)['tank-litres'];
+  if (typeof tankLitres !== 'number' || !Number.isFinite(tankLitres) || tankLitres < 5 || tankLitres > 200)
+    throw new Error('Invalid vehicles.tank-litres');
+  return { settings, catalog, tankLitres };
+}

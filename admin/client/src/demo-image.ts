@@ -1,5 +1,44 @@
 // Standalone demo artwork. The live catalogue uses locally extracted client icons.
 const equipment: Record<string, string> = {
+  wooden_shovel: `<g shape-rendering="crispEdges">
+    <path fill="#502f32" d="M3 28h3v-4h4v-4h4v-4h-2v-5h4V7h4V3h8v3h3v8h-4v4h-4v4h-5v-2h-2v4h-4v4H8v4H3z"/>
+    <path fill="#b16940" d="M5 28h3v-3h4v-4h4v-4h-2v-4h4V9h4V5h5v3h2v5h-4v3h-4v3h-5v4h-4v4H8v3H5z"/>
+    <path fill="#f3bf70" d="M15 13h3V9h4V6h4v3h-3v3h-4v4h-4zM8 25h4v2H8z"/>
+  </g>`,
+  stone_sword: `<g shape-rendering="crispEdges">
+    <path fill="#405368" d="M3 28h4v-4h4v-5H8v-4h7v-4h4V7h4V3h8v8h-4v4h-4v4h-4v3h3v5h-5v-3h-4v4H9v4H3z"/>
+    <path fill="#9fb4ca" d="M14 18h3v-5h4V9h4V5h4v5h-4v4h-4v4h-4v3h-3z"/>
+    <path fill="#e1fff5" d="M14 17h3v-4h4V9h4V5h4v2h-3v4h-4v4h-3v3h-5z"/>
+    <path fill="#dc8453" d="M8 16h6v4h4v3h3v3h-4v-3h-4v-3H8zM5 28h4v3H5z"/>
+  </g>`,
+  stone_spear: `<g shape-rendering="crispEdges">
+    <path stroke="#794936" stroke-width="4" d="m4 31 21-21"/>
+    <path stroke="#f6af66" stroke-width="2" d="m3 30 21-21"/>
+    <path fill="#465676" d="M15 11h4V8h4V5h5V3h4v6h-3v6h-4v3h-7v-4h-3z"/>
+    <path fill="#b0d7d2" d="M18 11h3V9h4V7h4V5h2v3h-3v3h-3v3h-4v-2h-3z"/>
+    <path fill="#f67d68" d="M13 16h4v3h3v2h-4v-2h-3z"/>
+  </g>`,
+  mace: `<g shape-rendering="crispEdges">
+    <path stroke="#704338" stroke-width="6" d="m5 30 17-17"/>
+    <path stroke="#dea96b" stroke-width="3" d="m5 29 16-16"/>
+    <path fill="#32415f" d="M8 8h4V4h11v4h4v4h4v10h-4v4H17v-4h-4v-4H8z"/>
+    <path fill="#8195ac" d="M10 9h4V6h7v4h4v4h4v6h-4v4h-6v-4h-4v-4h-5z"/>
+    <path fill="#c6e2eb" d="M10 9h4V6h7v3h-5v4h-6zM22 18h4v4h-4z"/>
+    <path fill="#f09761" d="M14 14h5v-4h4v4h-4v4h-5z"/>
+  </g>`,
+  iron_axe: `<g shape-rendering="crispEdges">
+    <path stroke="#823837" stroke-width="5" d="M5 31 26 6"/>
+    <path stroke="#ff9564" stroke-width="2" d="M4 30 25 5"/>
+    <path fill="#36425c" d="M10 7h3V3h9v4h5v4h4v11h-7v-3h-5v-5h-4v-3h-5z"/>
+    <path fill="#8ca7b8" d="M13 7h2V5h5v4h5v4h4v7h-5v-3h-4v-4h-3V9h-4z"/>
+    <path fill="#daf7ef" d="M20 13h3v3h4v-3h2v7h-5v-3h-4z"/>
+  </g>`,
+  bow: `<g shape-rendering="crispEdges">
+    <path stroke="#bce4e5" stroke-width="2" d="M5 6 29 30"/>
+    <path fill="#75443a" d="M3 4h15v3h6v4h5v5h2v15h-5V18h-3v-4h-5v-3h-4V9H3z"/>
+    <path fill="#e7a658" d="M5 4h13v3h6v4h5v5h2v12h-2V17h-3v-4h-5v-3h-5V7H5z"/>
+    <path fill="#70d8c8" d="M18 8h5v3h3v4h-4v-3h-4z"/>
+  </g>`,
   bell: `<g shape-rendering="crispEdges">
     <path fill="#71381e" d="M13 3h8v5h5v5h2v10h3v6H21v4h-8v-4H3v-6h3V13h2V8h5z"/>
     <path fill="#e99d30" d="M15 5h4v5h5v4h2v10h3v3H5v-3h3V14h2v-4h5zM15 29h4v2h-4z"/>

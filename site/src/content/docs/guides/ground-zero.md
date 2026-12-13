@@ -20,6 +20,14 @@ Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille,
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
 
+## Essayer le bestiaire dans la démo
+
+Dans [Ground Zero](/DuckCatMine/demo/#apocalypse), ouvrez **Bestiaire**. Les 15 fiches indiquent les points faibles, les réactions au bruit et à la lumière et les comportements particuliers. Sélectionnez **Némésis**, choisissez Sam et cliquez sur **Spawner près d’un joueur**. La démo affiche ensuite sa résistance aux balles et sa position sur la carte. Sur un serveur de jeu, cette commande déclenche une vraie rencontre. Réservez-la à une installation de test.
+
+Cliquez sur **Comparer les armes** pour conserver cette cible. Choisissez deux objets, réglez le nombre d’attaques et observez les PV restants. La simulation tient compte de la résistance affichée et donne une estimation avant armure et bonus. Les recettes apparaissent sous les statistiques. Vous pouvez également ouvrir le comparateur depuis **Joueurs → Objets**.
+
+Pour tester les événements météo, terminez la vague de froid. Annoncez une éclipse ou une pluie contaminée. La horde migratoire exige aussi la fin de l’extraction et 32 places libres pour les Errants.
+
 ## Revendiquer un bâtiment
 
 1. Fabriquez un **générateur de bâtiment** à l’atelier mécanique. Il vous faut 4 ferrailles, 2 lingots de fer, 2 poudres de redstone et 1 ressort.

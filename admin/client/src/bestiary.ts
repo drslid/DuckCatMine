@@ -9,7 +9,7 @@ export type Archetype = {
 };
 
 export function nemesisLabel(boss: { health: number; resistance?: string }) {
-  const life = `${boss.health} PV`;
+  const life = `${boss.health.toLocaleString('fr', { maximumFractionDigits: 2 })} PV`;
   return boss.resistance ? `${life} · ${boss.resistance}` : life;
 }
 
@@ -56,98 +56,256 @@ export function activeArchetypes(status: {
   });
 }
 
-export const monsters: Record<
-  string,
-  { name: string; role: string; note: string; model?: boolean }
-> = {
+type FieldNotes = {
+  name: string;
+  role: string;
+  note: string;
+  weakness: string;
+  noise: string;
+  light: string;
+  model?: boolean;
+  ability?: [key: string, label: string, unit: string];
+};
+
+// MobService.signal shares one hearing radius per sound. Only a few kinds
+// have a special response to a decoy, a motor or HandLight during an eclipse.
+const search = 'Cherche la source du bruit quand il perd sa cible de vue.';
+const shadow = 'La lampe ne le repousse pas. Dans l’ombre, reste silencieux.';
+
+export const monsters: Record<string, FieldNotes> = {
   walker: {
     name: 'Errant',
     role: 'La horde',
     model: true,
-    note: 'Lent seul, dangereux quand les rues se remplissent. Il cherche l’origine des bruits.',
+    note: 'Quand un Hurleur repère un survivant, la meute converge vers sa dernière position connue.',
+    weakness: 'Le camouflage te cache à plus de 3 blocs.',
+    noise: 'Suit les alarmes et se laisse détourner par le leurre sonore.',
+    light: shadow,
   },
   pursuer: {
     name: 'Poursuivant',
     role: 'La traque',
     model: true,
-    note: 'Tenace et attentif. Brise sa ligne de vue puis reste silencieux pour lui échapper.',
+    note: 'Il accélère en remontant ta piste jusqu’au dernier point de contact.',
+    weakness: 'Brise sa ligne de vue et quitte les lieux en silence.',
+    noise: 'Un nouveau bruit peut le remettre sur ta piste.',
+    light: shadow,
   },
   runner: {
     name: 'Sprinteur',
     role: 'La vitesse',
     model: true,
-    note: 'Une accélération brutale, puis un temps de récupération. Garde une porte de sortie.',
+    note: 'Un cri aigu précède sa charge. Il peut aussi s’agripper aux véhicules.',
+    weakness: 'Profite de son essoufflement après la charge pour t’éloigner.',
+    noise: 'Accourt au bruit du moteur. Un leurre peut le détourner.',
+    light: shadow,
+    ability: ['sprint-seconds', 'Charge', 's'],
   },
   howler: {
     name: 'Hurleur',
     role: 'L’alarme',
     model: true,
-    note: 'Son cri rameute les infectés. Un coup pendant sa préparation peut l’interrompre.',
+    note: 'Il alerte la meute dès qu’il te voit. Son cri appelle des renforts et effraie les chevaux.',
+    weakness:
+      'Il s’immobilise avant de crier. Un coup interrompt sa préparation.',
+    noise: search,
+    light: shadow,
   },
   spitter: {
     name: 'Cracheur d’acide',
     role: 'L’acide',
     model: true,
-    note: 'Gorge déformée et poches corrosives. Esquive le crachat annoncé et évite la flaque verte.',
+    note: 'Son crachat laisse une flaque corrosive. Repère les particules vertes avant de traverser.',
+    weakness: 'Passe derrière un obstacle pendant qu’il prépare son crachat.',
+    noise: search,
+    light: shadow,
+    ability: ['acid-range', 'Portée du crachat', 'blocs'],
   },
   jumper: {
     name: 'Bondisseur',
     role: 'Le bond',
     model: true,
-    note: 'Longs bras griffus, silhouette ramassée. Dès qu’il prend son élan, écarte-toi.',
+    note: 'Il bondit depuis le sol et peut s’accrocher à un véhicule en marche.',
+    weakness:
+      'Cache-toi dès qu’il prend son élan. Sans contact visuel, il renonce au bond.',
+    noise: 'Accélère en direction des moteurs qu’il entend.',
+    light: shadow,
+    ability: ['jump-range', 'Portée du bond', 'blocs'],
   },
   crawler: {
     name: 'Rampant',
     role: 'L’embuscade',
     model: true,
-    note: 'Colonne apparente, langue et membres au ras du sol. Il passe sous les ouvertures d’un bloc.',
+    note: 'Il se faufile sous les ouvertures d’un bloc et se tapit dans les sous-sols.',
+    weakness:
+      'Le camouflage te dissimule tant que tu restes à plus de 3 blocs.',
+    noise: search,
+    light: shadow,
   },
   stalker: {
     name: 'Traqueur décharné',
     role: 'La surprise',
     model: true,
-    note: 'Pâle, maigre et silencieux. Ses longues griffes deviennent redoutables pendant sa charge.',
+    note: 'Il surgit dans les galeries et charge à vue. Ton chien peut te prévenir en grognant.',
+    weakness: 'Après son sprint, il doit reprendre son souffle.',
+    noise: search,
+    light:
+      'Pendant l’éclipse, le faisceau direct interrompt sa charge et le fait fuir.',
+    ability: ['sprint-seconds', 'Charge', 's'],
   },
   bloated: {
     name: 'Boursouflé',
     role: 'Le poison',
     model: true,
-    note: 'Un corps gonflé de poches toxiques. Même mort, son nuage vous oblige à reculer.',
+    note: 'À sa mort, ses poches toxiques libèrent un nuage qui persiste autour du corps.',
+    weakness:
+      'Son nuage reste sur place. Laisse-le se dissiper avant de récupérer le butin.',
+    noise: search,
+    light: shadow,
+    ability: ['gas-radius', 'Rayon du nuage', 'blocs'],
   },
   breaker: {
     name: 'Briseur',
     role: 'La force',
     model: true,
-    note: 'Un bras monstrueux, des excroissances osseuses. Très robuste, il enfonce les murs et les barricades.',
+    note: 'En siège, il frappe les portes et les barricades qui lui barrent la route.',
+    weakness:
+      'Un bruit seul ne suffit pas à lancer un siège. Reste hors de sa vue.',
+    noise: search,
+    light: shadow,
   },
   abomination: {
     name: 'Abomination',
     role: 'Le cauchemar',
     model: true,
-    note: 'Mutation massive et asymétrique. Quand il prépare sa frappe au sol, éloigne-toi avant l’impact.',
+    note: 'Un rugissement annonce sa frappe au sol, qui repousse les survivants autour d’elle.',
+    weakness:
+      'Elle s’immobilise avant l’impact et ralentit juste après. Sors du cercle.',
+    noise: 'Cherche l’origine du bruit sans cible en vue.',
+    light: 'Elle ne recule pas devant la lampe. Évite les zones éclairées.',
+    ability: ['slam-radius', 'Rayon de la frappe', 'blocs'],
   },
   infected_wolf: {
     name: 'Loup infecté',
     role: 'Le prédateur',
     model: true,
-    note: 'Rapide, mobile et capable de mordre. La limite globale de faune reste applicable.',
+    note: 'Impossible à apprivoiser, il traque les survivants et peut se rabattre sur un animal sain.',
+    weakness: 'Un écran de fumée lui fait perdre le contact visuel.',
+    noise: 'Suit une piste sonore avant de chercher du bétail.',
+    light: shadow,
   },
   infected_livestock: {
     name: 'Bête infectée',
     role: 'La contamination',
     model: true,
-    note: 'Une bête autrefois paisible devenue dangereuse. La limite globale de faune reste applicable.',
+    note: 'Elle délaisse le pâturage pour poursuivre les survivants et peut contaminer le troupeau.',
+    weakness: 'Elle ne frappe qu’à 2,2 blocs ou moins. Garde tes distances.',
+    noise: 'Suit une piste sonore avant de chercher un autre animal.',
+    light: 'La lampe ne la repousse pas. Profite de l’ombre.',
   },
   nemesis: {
     name: 'Némésis',
     role: 'Le traqueur',
     model: true,
-    note: 'Il remonte les bruits et charge les portes fragiles. Sa barre de vie indique la résistance acquise au combat précédent.',
+    note: 'Il charge les portes fragiles et peut tuer en un coup. À chaque retour, il résiste au type de dégâts qui lui a coûté le plus de vie.',
+    weakness: 'Un leurre sonore peut le détourner pendant 12 secondes.',
+    noise: 'Remonte les traces des tirs, des moteurs et des alarmes.',
+    light: shadow,
   },
   smiler: {
     name: 'Souriant',
     role: 'La terreur nocturne',
     model: true,
-    note: 'Son sourire luit dans le noir. Repère-le avant qu’il ne s’approche.',
+    note: 'Son rire trahit sa présence dans le noir. Deux coups peuvent suffire, même en armure.',
+    weakness: 'L’éclat du fumigène peut l’étourdir brièvement.',
+    noise: search,
+    light: 'Pendant l’éclipse, dirige le faisceau sur lui pour le repousser.',
   },
 };
+
+export function specialStat(kind: string, settings?: Values) {
+  const ability = monsters[kind]?.ability;
+  if (!ability) return;
+  const [key, label, unit] = ability;
+  const value = settings?.[`mob-${kind}-${key}`];
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    const suffix = unit === 'blocs' && value < 2 ? 'bloc' : unit;
+    return `${label} · ${formatStat(value)} ${suffix}`;
+  }
+}
+
+type FieldStatus = {
+  running?: boolean;
+  enabled?: boolean;
+  stale?: boolean;
+  capabilities?: string[];
+  archetypes?: Archetype[];
+  settings?: Values;
+  rules?: { globalCap?: number };
+  infectedTotal?: number;
+  infected?: Record<string, number>;
+  nemesis?: {
+    alive: boolean;
+    incoming?: boolean;
+    health?: number;
+    resistance?: string;
+  };
+  survivors?: { name: string; canAssist?: boolean; inRefuge?: boolean }[];
+};
+
+export function nemesisReport(status: FieldStatus) {
+  const boss = status.nemesis;
+  if (status.stale || !status.running || !status.enabled || !boss)
+    return 'Relevé indisponible';
+  if (!boss.alive) return boss.incoming ? 'En approche' : 'Absent de la ville';
+  const resistance =
+    boss.resistance === '' ? 'Aucune résistance' : boss.resistance;
+  const label = resistance || 'Résistance inconnue';
+  return typeof boss.health === 'number'
+    ? nemesisLabel({ health: boss.health, resistance: label })
+    : label;
+}
+
+// Only rule out known refusals. Paper rechecks the player, protections, free
+// space and reserved slots against the live world when it receives the action.
+export function spawnBlock(status: FieldStatus, kind: string) {
+  if (status.stale || !status.running)
+    return 'Le relevé du serveur est indisponible.';
+  if (!status.capabilities?.includes('bestiary-spawn'))
+    return 'Cette version du plugin ne permet pas les apparitions de test.';
+  if (!status.enabled) return 'Ouvre Ground Zero pour tester une apparition.';
+  if (
+    !Object.hasOwn(monsters, kind) ||
+    !status.archetypes?.some((row) => row.id === kind)
+  )
+    return 'Créature indisponible pour les tests.';
+  const { settings, nemesis } = status;
+  if (settings?.spawning === false) return 'Les apparitions sont désactivées.';
+  if (kind === 'nemesis') {
+    // The boss never participates in ordinary weighted draws (weight zero).
+    if (settings?.boss === false)
+      return 'Les apparitions de Némésis sont désactivées.';
+    if (nemesis?.alive || nemesis?.incoming)
+      return 'Némésis est déjà en ville ou en approche.';
+  } else if (settings?.[`mob-${kind}-spawn-weight`] === 0)
+    return 'La fréquence de cette créature est réglée sur zéro.';
+  if (kind.startsWith('infected_') && settings?.fauna === false)
+    return 'Les animaux contaminés sont désactivés.';
+  const cap = settings?.['global-cap'] ?? status.rules?.globalCap;
+  const taken = (status.infectedTotal ?? 0) + Number(!!nemesis?.incoming);
+  if (typeof cap === 'number' && taken >= cap)
+    return 'Le plafond global des infectés est atteint ou réservé.';
+  const limit = settings?.[`mob-${kind}-max-alive`];
+  if (
+    typeof limit === 'number' &&
+    limit > 0 &&
+    (status.infected?.[kind] ?? 0) >= limit
+  )
+    return 'Le nombre maximum de cette créature est atteint.';
+}
+
+export function spawnPlayers(status: FieldStatus) {
+  return (status.survivors ?? [])
+    .filter((player) => player.canAssist === true && player.inRefuge === false)
+    .map((player) => player.name);
+}

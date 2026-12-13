@@ -1,6 +1,8 @@
-import type { buildDemoBestiary } from './bestiary-demo';
+import type { buildDemoBestiary, buildDemoEnvironment } from './bestiary-demo';
 
-declare const __DEMO_BESTIARY__: ReturnType<typeof buildDemoBestiary>;
+declare const __DEMO_BESTIARY__: ReturnType<typeof buildDemoBestiary> & {
+  environment: ReturnType<typeof buildDemoEnvironment>;
+};
 // Browser-only mirror of SettingsService and the bundled config.yml.
 const definitions: [
   string,
@@ -57,15 +59,6 @@ const definitions: [
     30,
   ],
   [
-    'spawning',
-    'boolean',
-    0.0,
-    1.0,
-    'Apparition des infectés',
-    'Infectés',
-    true,
-  ],
-  [
     'density',
     'decimal',
     0.25,
@@ -82,15 +75,6 @@ const definitions: [
     'Renforts par passage (vitesse de repeuplement)',
     'Infectés',
     4,
-  ],
-  [
-    'global-cap',
-    'integer',
-    0.0,
-    400.0,
-    "Plafond d'infectés dans tout le monde",
-    'Infectés',
-    200,
   ],
   [
     'night-bonus',
@@ -164,7 +148,6 @@ const definitions: [
     'Discrétion',
     8,
   ],
-  ['fauna', 'boolean', 0.0, 1.0, 'Animaux contaminés', 'Faune', true],
   [
     'fauna-share',
     'decimal',
@@ -183,7 +166,6 @@ const definitions: [
     'Faune',
     0.5,
   ],
-  ['vehicles', 'boolean', 0.0, 1.0, 'Voitures conduisibles', 'Monde', true],
   [
     'city-chance',
     'decimal',
@@ -292,16 +274,6 @@ const definitions: [
     'Survie',
     10,
   ],
-  ['boss', 'boolean', 0.0, 1.0, 'Némésis toutes les N vagues', 'Survie', true],
-  [
-    'boss-every-waves',
-    'integer',
-    1.0,
-    100.0,
-    'Némésis : nombre de vagues entre deux venues',
-    'Survie',
-    10,
-  ],
   ['survivors', 'boolean', 0.0, 1.0, 'Survivants à recruter', 'Survie', true],
   [
     'survivor-minutes',
@@ -311,15 +283,6 @@ const definitions: [
     'Survivants : un appel toutes les N minutes',
     'Survie',
     15,
-  ],
-  [
-    'horses',
-    'boolean',
-    0.0,
-    1.0,
-    'Chevaux sauvages hors de la ville',
-    'Faune',
-    true,
   ],
   [
     'economy',
@@ -469,27 +432,28 @@ export const gzPresets = {
 const demoItems: [string, string, string, number?][] = [
   ['antidote', 'Antidote NEXUS', 'experience_bottle'],
   ['bandage', 'Bandage', 'paper'],
-  ['scrap', 'Ferraille', 'iron_nugget'],
-  ['cloth', 'Tissu récupéré', 'white_carpet'],
-  ['tape', 'Ruban technique', 'gray_dye'],
-  ['spring', 'Ressort', 'tripwire_hook'],
-  ['gun_parts', 'Pièces d’arme', 'netherite_scrap'],
-  ['casings', 'Douilles', 'gold_nugget'],
-  ['propellant', 'Charge propulsive', 'gunpowder'],
+  ['scrap', 'Ferraille', 'iron_nugget', 32],
+  ['cloth', 'Tissu récupéré', 'white_carpet', 32],
+  ['tape', 'Ruban technique', 'gray_dye', 16],
+  ['spring', 'Ressort', 'tripwire_hook', 16],
+  ['gun_parts', "Pièces d'arme", 'netherite_scrap', 16],
+  ['casings', 'Douilles', 'gold_nugget', 32],
+  ['propellant', 'Charge propulsive', 'gunpowder', 16],
   ['alcohol', 'Alcool médical', 'honey_bottle'],
   ['syringe', 'Seringue', 'end_rod'],
   ['serum', 'Sérum NEXUS', 'dragon_breath'],
   ['inhibitor', 'Inhibiteur', 'prismarine_crystals'],
-  ['club', 'Massue improvisée', 'wooden_shovel'],
-  ['blade', 'Lame de récupération', 'stone_sword'],
-  ['spear', 'Lance courte', 'stone_spear'],
-  ['heavy_club', 'Massue renforcée', 'mace'],
-  ['pistol', 'Pistolet de fortune', 'crossbow'],
-  ['shotgun', 'Fusil à pompe', 'crossbow'],
-  ['smg', 'Mitraillette', 'crossbow'],
-  ['rocket_launcher','Lance-roquettes','crossbow'],
+  ['club', 'Massue improvisée', 'wooden_shovel', 1],
+  ['blade', 'Lame de récupération', 'stone_sword', 1],
+  ['spear', 'Lance courte', 'stone_spear', 1],
+  ['heavy_club', 'Massue renforcée', 'mace', 1],
+  ['pistol', 'Pistolet de fortune', 'crossbow', 1],
+  ['shotgun', 'Fusil à pompe', 'crossbow', 1],
+  ['smg', 'Mitraillette', 'crossbow', 1],
+  ['rocket_launcher', 'Lance-roquettes', 'crossbow', 1],
   ['radar', 'Sonar de survie', 'filled_map'],
-  ['ammo', 'Munitions', 'copper_nugget'],
+  ['ammo', 'Balles', 'copper_nugget', 64],
+  ['rocket', 'Roquette', 'firework_rocket', 16],
   ['decoy', 'Leurre de poche', 'note_block', 8],
   ['sonic_decoy', 'Leurre sonore', 'bell', 4],
   ['smoke_flare', 'Fumigène lumineux', 'soul_lantern', 4],
@@ -510,9 +474,9 @@ const demoItems: [string, string, string, number?][] = [
   ['vault_kit', 'Kit de coffre fortifié (III)', 'trial_key', 1],
   ['pipe_bomb', 'Bombe artisanale', 'tnt'],
   ['molotov', 'Cocktail Molotov', 'splash_potion'],
-  ['fire_axe', 'Hache d’incendie', 'iron_axe'],
-  ['bow', 'Arc de fortune', 'bow'],
-  ['arrow', 'Flèche artisanale', 'arrow'],
+  ['fire_axe', "Hache d'incendie", 'iron_axe', 1],
+  ['bow', 'Arc de fortune', 'bow', 1],
+  ['arrow', 'Flèche artisanale', 'arrow', 32],
   ['jerrycan', 'Jerrican', 'bucket'],
   ['repair_kit', 'Kit de réparation', 'red_shulker_box'],
   ['macabre_veil', 'Voile macabre', 'rabbit_hide', 4],
@@ -524,6 +488,110 @@ export const gzItems = demoItems.map(([id, name, icon, maxStack]) => ({
 }));
 
 const bestiary = __DEMO_BESTIARY__;
-Object.assign(gzSettings, bestiary.settings);
-gzCatalog.push(...bestiary.catalog);
+Object.assign(gzSettings, bestiary.environment.settings, bestiary.settings);
+gzCatalog.push(...bestiary.environment.catalog, ...bestiary.catalog);
 export const demoArchetypes = bestiary.archetypes;
+
+// Same model ids and labels as VehicleService.positions, including its non-drivable wreck.
+const fleet = [
+  { model: 'sedan', label: 'voiture', x: -124, z: 172 },
+  { model: 'van', label: 'camionnette', x: 68, z: -16 },
+  { model: 'motorbike', label: 'moto', x: -210, z: 123 },
+  { model: 'jeep', label: '4x4', x: -58, z: -101 },
+  { model: 'wreck', label: 'épave', x: 158, z: -74 },
+];
+export function demoVehicles(driving: boolean) {
+  const capacity = bestiary.environment.tankLitres;
+  const vehiclePositions = gzSettings.vehicles ? fleet.map(p => ({
+    ...p, id: p.model, y: 65, yaw: 90, occupied: driving && p.model === 'sedan',
+  })) : [];
+  const car = vehiclePositions.find(p => p.occupied);
+  const gauges = car && {
+    model: car.label, kmh: 32, fuel: capacity * 0.3, capacity, engine: 62, noise: 54, attached: 1,
+  };
+  return {
+    vehiclePositions, gauges,
+    vehicles: { enabled: gzSettings.vehicles, loaded: vehiclePositions.length, driven: car ? 1 : 0 },
+  };
+}
+
+export const migrationSize = 32;
+export const migrationDuration = 300; // Time to cross the smaller, 640-block demo map.
+export const forecasts = {
+  eclipse: ['Nuit d’éclipse', 'Tiens une torche ou une lanterne et vise les Traqueurs et les Souriants.'],
+  rain: ['Pluie contaminée', 'Mets-toi sous un toit. Purifie l’eau suspecte sur un feu de camp allumé.'],
+  migration: ['Horde migratoire', 'Éteins ta lumière, accroupis-toi et laisse passer la colonne.'],
+};
+
+type Position = { x: number; z: number };
+export const demoRefuge = {
+  area: { x: 0, z: 0, radius: 12 },
+  contains(p: Position) {
+    return Math.max(Math.abs(p.x - this.area.x), Math.abs(p.z - this.area.z)) <= this.area.radius;
+  },
+};
+function marker(index: number, type: string, x: number, z: number) {
+  return {
+    id: '00000000-0000-4000-8000-' + String(index).padStart(12, '0'),
+    type, x, y: 65, z,
+  };
+}
+
+// A single population feeds the census, tactical sheets, atlas and radar.
+const population = demoArchetypes
+  .filter(({ id }) => id !== 'nemesis' &&
+    (id.startsWith('infected_') ? gzSettings.fauna : gzSettings['mob-' + id + '-spawn-weight'] > 0))
+  .slice(0, gzSettings.spawning ? gzSettings['global-cap'] : 0)
+  .map(({ id }, i) => marker(i, id, 103 + (i % 5) * 13, -80 + Math.floor(i / 5) * 15));
+const residents = population.length;
+let boss: (Position & { arrives: number; health: number }) | undefined;
+
+export function demoEncounters(marchSeconds?: number) {
+  const now = Date.now();
+  const waves = 3;
+  const every = gzSettings['boss-every-waves'];
+  const incoming = !!boss && now < boss.arrives;
+  const nemesis = boss && !incoming ? {
+    waves, nextIn: 0, alive: true, incoming, x: boss.x, z: boss.z, health: boss.health,
+    resistance: 'Balles −30 %', resistanceType: 'BULLET', damageMultiplier: 0.7,
+  } : { waves, nextIn: incoming ? 0 : every - waves % every, alive: false, incoming };
+  const infectedPositions = population.map((p, i) => i >= residents ? p : {
+    ...p, x: p.x + Math.round(Math.sin(now / 5000 + i) * 3),
+  });
+  if (nemesis.alive) infectedPositions.push(marker(500, 'nemesis', nemesis.x, nemesis.z));
+  if (marchSeconds !== undefined) {
+    // Migration's eight ranks, four lanes and two-block spacing on the X 120 avenue.
+    const centre = Math.floor(600 * marchSeconds / migrationDuration) - 300;
+    for (let i = 0; i < migrationSize; i++) {
+      const x = 120 + [-2, -1, 1, 2][i % 4];
+      infectedPositions.push(marker(600 + i, 'walker', x, centre + 7 - 2 * Math.floor(i / 4)));
+    }
+  }
+  const infected: Record<string, number> = {};
+  for (const { type } of infectedPositions) infected[type] = (infected[type] ?? 0) + 1;
+  return { infected, infectedPositions, infectedTotal: infectedPositions.length, nemesis };
+}
+
+export function demoCanMarch({ infectedTotal, infected, nemesis }: ReturnType<typeof demoEncounters>) {
+  const limit = gzSettings['mob-walker-max-alive'];
+  return gzSettings.spawning && gzSettings['mob-walker-spawn-weight'] > 0 &&
+    infectedTotal + Number(nemesis.incoming) + migrationSize <= gzSettings['global-cap'] &&
+    (!limit || (infected.walker ?? 0) + migrationSize <= limit);
+}
+
+// spawnBlock has checked this snapshot. Also reserve the pending boss's slot.
+export function demoSpawn(kind: string, target: Position, current: ReturnType<typeof demoEncounters>) {
+  if (current.infectedTotal + Number(current.nemesis.incoming) >= gzSettings['global-cap'])
+    throw new Error('Le plafond des infectés est atteint ou réservé.');
+  const angle = population.length * 2.4;
+  const radius = kind === 'nemesis' ? 100 : 18;
+  const dx = Math.round(radius * Math.cos(angle));
+  const dz = Math.round(radius * Math.sin(angle));
+  const sign = demoRefuge.contains({ x: target.x + dx, z: target.z + dz }) ? -1 : 1;
+  const x = target.x + sign * dx, z = target.z + sign * dz;
+  if (kind === 'nemesis') {
+    boss = { x, z, arrives: Date.now() + 3000, health: gzSettings['mob-nemesis-health'] };
+  } else {
+    population.push(marker(population.length, kind, x, z));
+  }
+}

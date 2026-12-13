@@ -158,7 +158,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(old, defaults()));
         var saved = new YamlConfiguration();
         saved.loadFromString(old.saveToString());
-        assertEquals(13, saved.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), saved.getInt("survival-content-version"));
         var play = ApocalypseConfig.parse(saved).play();
         for (String id : java.util.List.of("sonic_decoy", "smoke_flare", "snare"))
             assertEquals("apocalypse:" + id, play.recipes().get(id).result().item());
@@ -173,5 +173,32 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(custom, defaults()));
         var ingredients = ApocalypseConfig.parse(custom).play().recipes().get("snare").ingredients();
         assertEquals(java.util.Map.of("minecraft:redstone", 5), ingredients);
+    }
+
+    @Test void buildingRecipesMigrateOnceWithoutReplacingExistingEntries() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 13);
+        for (String id : java.util.List.of("generator", "fortify_kit", "power_kit", "vault_kit"))
+            old.set("recipes." + id, null);
+        old.set("recipes.jerrycan.usage", "Mon carburant");
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(14, saved.getInt("survival-content-version"));
+        var recipes = ApocalypseConfig.parse(saved).play().recipes();
+        var current = ApocalypseConfig.parse(defaults()).play().recipes();
+        for (String id : java.util.List.of("generator", "fortify_kit", "power_kit", "vault_kit"))
+            assertEquals(current.get(id), recipes.get(id));
+        assertEquals("Mon carburant", recipes.get("jerrycan").usage());
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+
+        var custom = defaults();
+        custom.set("survival-content-version", 13);
+        custom.createSection("recipes.generator.ingredients", java.util.Map.of("apocalypse:scrap", 7));
+        custom.set("recipes.vault_kit.usage", "Mon coffre");
+        assertTrue(SurvivalUpgrade.migrate(custom, defaults()));
+        var result = ApocalypseConfig.parse(custom).play().recipes();
+        assertEquals(java.util.Map.of("apocalypse:scrap", 7), result.get("generator").ingredients());
+        assertEquals("Mon coffre", result.get("vault_kit").usage());
     }
 }

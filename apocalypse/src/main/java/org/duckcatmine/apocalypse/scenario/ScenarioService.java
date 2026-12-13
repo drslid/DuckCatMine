@@ -152,6 +152,7 @@ public final class ScenarioService {
         world = created;
         epoch = next;
         enabled = false;
+        plugin.generators().bind(world);
         plugin.siege().load();
         spawn = null;
         problem = null;
@@ -200,6 +201,7 @@ public final class ScenarioService {
         });
         world = target;
         enabled = false;
+        plugin.generators().bind(world);
         plugin.siege().load();
         spawn = null;
         problem = null;
@@ -219,6 +221,7 @@ public final class ScenarioService {
             plugin.clock().resume();
         } else {
             plugin.threat().clear();
+            plugin.generators().pause();
             plugin.throwables().clearTactical();
             plugin.sessions().evacuateAll();
             plugin.nemesis().close();

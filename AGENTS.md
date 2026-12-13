@@ -73,6 +73,12 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
 - `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
 
+### Bâtiments revendiqués
+
+- Dans `scenario/city/`, `GeneratorGrid` garde l’index des propriétaires dans le PDC du monde (`building_generator_x_y_z`). Le marqueur de chunk `PlacedBlocks.Placed` du tonneau conserve le propriétaire et l’entier de `GeneratorState` (temps restant en millisecondes, interrupteur, niveau). Toujours réconcilier l’index au chargement du chunk. Préserver les coffres illisibles fermés.
+- Distinguer propriété et électricité. `TeamService` vérifie les membres actuels. `BuildingGenerators` pilote les effets uniquement pour les secteurs chargés et le scénario actif. Le coffre du niveau III utilise l’inventaire natif du tonneau. Revérifier les droits au transfert et interdire les entonnoirs. Conserver la protection des bases hors ligne et la distinction entre balise et bâtiment dans `IndoorSpawns`.
+- Une amélioration doit respecter les exclusions, les accès, les dégâts et les blocs posés. Les fenêtres renforcées portent la valeur -1 pour éviter un objet gratuit à la casse. Garder les lampes temporaires côté client. Contrôler le plein, les droits, les trois niveaux, la coupure, les visites, la reprise après redémarrage et le démontage sur une copie isolée.
+
 ### Objets de diversion
 
 - Pour les objets tactiques de `combat/ThrowableService`, vérifier le profil, la vie en cours, le Refuge et les droits de base au lancer et à l’impact. Isoler les identifiants des objets sans dégâts. Une valeur inconnue ne doit déclencher aucun effet.

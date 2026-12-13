@@ -20,6 +20,26 @@ Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille,
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
 
+## Revendiquer un bâtiment
+
+1. Fabriquez un **générateur de bâtiment** à l’atelier mécanique. Il vous faut 4 ferrailles, 2 lingots de fer, 2 poudres de redstone et 1 ressort.
+2. Placez-le sur un sol solide, sous un toit, dans une maison, une boutique ou un autre bâtiment libre de Ground Zero. Le propriétaire et son équipe contrôlent le bâtiment. Les conteneurs de fouille de la ville restent publics.
+3. Faites un **clic droit avec un jerrican** pour démarrer. Les pompes des stations-service alimentent aussi les véhicules. Le réservoir contient 20 litres et chaque litre dure 2 minutes. **Maj + clic droit avec le jerrican** coupe ou rétablit le courant sans transvaser d’essence.
+
+Le démarrage met fin à votre protection de départ. Le bâtiment s’éclaire, les équipements de votre équipe reçoivent du courant et les nouvelles embuscades intérieures sont suspendues. Les infectés déjà présents restent sur place. Le moteur attire les Errants. Si un membre de l’équipe se trouve à proximité, un groupe peut revenir aux fenêtres toutes les 75 secondes. Inspectez les barricades entre deux visites.
+
+### Améliorer la base
+
+Appliquez les kits dans l’ordre avec un **clic droit sur le générateur**. L’entrée indique le niveau et le témoin de marche. Le temps restant s’affiche à l’intérieur.
+
+| Niveau | Amélioration | Utilisation |
+| --- | --- | --- |
+| I | Fenêtres barricadées | Seules les vitres intactes sont renforcées. Les brèches restent à réparer. |
+| II | Éclairage renforcé et atelier mécanique | Sous tension, faites Maj + clic droit à main vide. |
+| III | Coffre fortifié de 27 cases | Faites un clic droit à main vide. Le coffre reste accessible à l’équipe en cas de panne. |
+
+Consultez les recettes avec `/apocalypse recipes`. Pour déplacer la base, le propriétaire doit arrêter le générateur, vider et fermer le coffre, puis casser le générateur en restant accroupi. **Le carburant et les kits sont perdus au démontage.** Les barricades restent sur les fenêtres.
+
 ## Faire diversion
 
 Hors du Refuge, sélectionnez un objet et **faites un clic droit pour le lancer**. L’effet commence à l’impact. Chaque objet sert une fois.

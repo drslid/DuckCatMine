@@ -64,6 +64,7 @@ public final class CraftingService implements Listener {
 
     private static final class Menu implements InventoryHolder {
         final Station station;
+        Block generator;
         final List<ApocalypseConfig.Recipe> recipes = new ArrayList<>();
         Inventory inventory;
 
@@ -100,7 +101,16 @@ public final class CraftingService implements Listener {
 
     /** Opens a station menu, or the catalogue (all recipes, optionally filtered by result). */
     public void open(Player player, Station station, String filter) {
+        open(player, station, filter, null);
+    }
+
+    public void openWorkshop(Player player, Block core) {
+        if (plugin.generators().mayCraft(player, core)) open(player, Station.WORKSHOP, null, core);
+    }
+
+    private void open(Player player, Station station, String filter, Block core) {
         Menu menu = new Menu(station);
+        menu.generator = core;
         for (ApocalypseConfig.Recipe recipe : plugin.settings().play().recipes().values()) {
             if (station != Station.CATALOG && !recipe.station().equals(station.id)) continue;
             if (filter != null && !recipe.id().contains(filter.toLowerCase(Locale.ROOT)) && !recipe.result().item().contains(filter.toLowerCase(Locale.ROOT)))
@@ -191,7 +201,7 @@ public final class CraftingService implements Listener {
             return;
         }
         if (menu.station == Station.CATALOG) return;
-        if (!plugin.sessions().isSurvivor(player)) {
+        if (!plugin.sessions().isSurvivor(player) || menu.generator != null && !plugin.generators().mayCraft(player, menu.generator)) {
             plugin.getServer().getScheduler().runTask(plugin, () -> player.closeInventory());
             return;
         }

@@ -74,6 +74,17 @@ public final class NoiseService implements Listener {
         emit(at, audibleRadius, null, Sound.ALARM);
     }
 
+    /** A fixed hum is visible on the noise map. Only idle neighbours investigate it. */
+    public void generator(Location at) {
+        if (!plugin.clock().running() || !plugin.scenario().isEnabled() || !at.isWorldLoaded()
+                || !plugin.scenario().isScenarioWorld(at.getWorld()) || !at.isChunkLoaded() || plugin.scenario().inRefuge(at)) return;
+        double radius = 24;
+        emitted++;
+        zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), plugin.clock().now(),
+                at.getBlockX(), at.getBlockY(), at.getBlockZ(), radius, false);
+        plugin.mobs().hear(at, radius, false);
+    }
+
     /** One pulse at the impact point. No player exposure, wave trigger or replayable trail. */
     public void decoy(Location at, long expiresAt) {
         long now = plugin.clock().now();

@@ -123,7 +123,8 @@ public final class TurretService implements Listener {
             String kind = turret.placed.kind();
             if (block.getType() != base(kind) || !isTurret(block)) { plugin.placed().remove(block); continue; }
             if (turret.model == null || !turret.model.isValid()) turret.model = model(pos.muzzle(), kind);
-            if (turret.placed.data() != 0 || now < turret.nextShot || plugin.scenario().inRefuge(pos.muzzle())) continue;
+            if (turret.placed.data() != 0 || now < turret.nextShot || plugin.scenario().inRefuge(pos.muzzle())
+                    || !plugin.generators().supplied(block, turret.placed.owner())) continue;
             LivingEntity target = target(pos.muzzle(), range(kind));
             if (target == null) continue;
             if (laser(kind)) { turret.nextShot = now + (ItemRegistry.LASER_TURRET_GOLD.equals(kind) ? 700 : 900); beam(turret, target); continue; }
@@ -253,6 +254,10 @@ public final class TurretService implements Listener {
         if (!canManage(event.getPlayer(), placed.owner())) { Text.info(event.getPlayer(), label + " · portée " + (int) range(placed.kind()) + " blocs · propriété d'une autre équipe."); return; }
         int paused = placed.data() == 0 ? 1 : 0;
         plugin.placed().put(event.getClickedBlock(), new PlacedBlocks.Placed(placed.kind(), placed.owner(), paused));
+        if (paused == 0 && !plugin.generators().supplied(event.getClickedBlock(), placed.owner())) {
+            Text.info(event.getPlayer(), label + " · En attente du courant de l’équipe.");
+            return;
+        }
         Text.good(event.getPlayer(), paused == 0 ? label + " activée : infectés à " + (int) range(placed.kind()) + " blocs." : label + " en pause. Clic droit main vide pour reprendre.");
     }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -142,8 +142,8 @@ public final class CityRenovator {
         try { excluded=RenovationAreas.read(plugin.getDataFolder().toPath().resolve("renovation-exclusions.json"));protectionProblem=null; }
         catch(java.io.IOException e) { protectionProblem=e.getMessage(); }
     }
-    private boolean protectedBuilding(World world,CityLayout.Placement p) {
-        return excluded.stream().anyMatch(a->a.intersects(world.getName(),p.minX()-AccessKit.MARGIN,p.minZ()-AccessKit.MARGIN,p.maxX()+AccessKit.MARGIN,p.maxZ()+AccessKit.MARGIN));
+    boolean protectedBuilding(World world,CityLayout.Placement p) {
+        return protectionProblem != null || excluded.stream().anyMatch(a->a.intersects(world.getName(),p.minX()-AccessKit.MARGIN,p.minZ()-AccessKit.MARGIN,p.maxX()+AccessKit.MARGIN,p.maxZ()+AccessKit.MARGIN));
     }
     public Progress snapshot() { return progress; }
     public boolean running() { return task != null; }

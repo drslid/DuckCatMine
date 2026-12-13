@@ -443,7 +443,7 @@ public final class TeamService implements Listener {
     }
 
     private void refuse(Player player, PlacedBlocks.Claim claim) {
-        player.sendActionBar(Component.text("Base protégée : balise de " + name(claim.owner()) + ".", NamedTextColor.RED));
+        player.sendActionBar(Component.text("Base protégée · " + name(claim.owner()), NamedTextColor.RED));
     }
 
     /** A delayed effect without a current survivor must not modify a claimed base. */

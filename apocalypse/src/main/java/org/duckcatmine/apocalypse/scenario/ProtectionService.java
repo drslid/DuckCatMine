@@ -33,6 +33,11 @@ public final class ProtectionService {
         if (until.remove(player.getUniqueId()) != null) Text.warn(player, "Protection de départ terminée : tu as attaqué.");
     }
 
+    public void endByPower(Player player) {
+        if (until.remove(player.getUniqueId()) != null)
+            Text.warn(player, "Générateur en marche. Ta protection de départ prend fin.");
+    }
+
     public void clear(UUID id) {
         until.remove(id);
     }

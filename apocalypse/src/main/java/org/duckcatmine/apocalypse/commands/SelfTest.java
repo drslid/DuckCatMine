@@ -409,6 +409,8 @@ final class SelfTest {
         check(lines, "leurre sonore", () -> plugin.mobs().verifyDecoy(street(plugin, world).add(0, 100, 0)));
         check(lines, "fumigène lumineux", () -> plugin.throwables().verifySmoke(street(plugin, world).add(0, 200, 0)));
         check(lines, "fil-piège", () -> plugin.throwables().verifySnare(street(plugin, world).add(0, 200, 0)));
+        check(lines, "fortifications et courant", () -> plugin.generators().lightTest(street(plugin, world).add(0, 200, 0)));
+        check(lines, "ronronnement du générateur", () -> plugin.generators().noiseTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "stades de l’infection", () -> plugin.infections().symptomsTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "tenue du Revenant", () -> org.duckcatmine.apocalypse.death.CarrierAppearance.selfTest(
                 plugin, street(plugin, world).getBlock().getLocation().add(0, 200, 0)));

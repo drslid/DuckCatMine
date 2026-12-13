@@ -86,7 +86,7 @@ public final class IndoorSpawns {
             var at = p.getLocation();
             int x = at.getBlockX(), y = at.getBlockY(), z = at.getBlockZ();
             var site = layout.interiorAt(x, y, z);
-            if (site == null) continue;
+            if (site == null || plugin.generators().shelters(world, site)) continue;
             if (site.underground() ? sublevelShell(world, x, site.floorY(), z)
                     : world.getHighestBlockYAt(x, z) >= y + 2) mark(world, site, p.getChunk());
         }
@@ -98,14 +98,16 @@ public final class IndoorSpawns {
     public boolean allowed(World world,CityLayout.InteriorSite site){
         if(site==null||!protectionValid||!site.infested(world.getSeed())||System.currentTimeMillis()<retry.getOrDefault(site.key(),0L))return false;
         if(protectedAreas.stream().anyMatch(a->a.intersects(world.getName(),site.minX(),site.minZ(),site.maxX(),site.maxZ())))return false;
-        if(plugin.placed().claims().stream().anyMatch(c->c.world().equals(world.getName())&&c.x()>=site.minX()-12&&c.x()<=site.maxX()+12&&c.z()>=site.minZ()-12&&c.z()<=site.maxZ()+12))return false;
+        if(plugin.generators().shelters(world, site))return false;
+        if(plugin.placed().beacons().stream().anyMatch(c->c.world().equals(world.getName())&&c.x()>=site.minX()-12&&c.x()<=site.maxX()+12&&c.z()>=site.minZ()-12&&c.z()<=site.maxZ()+12))return false;
         for(int cx=site.minX()>>4;cx<=site.maxX()>>4;cx++)for(int cz=site.minZ()>>4;cz<=site.maxZ()>>4;cz++){
             if(!world.isChunkLoaded(cx,cz)||world.getChunkAt(cx,cz).getPersistentDataContainer().has(key(site),PersistentDataType.BYTE))return false;
         }
         return true;
     }
     public Location spot(World world,int x,int z,CityLayout.InteriorSite site){
-        if(site==null||!site.contains(x,z)||!world.isChunkLoaded(x>>4,z>>4)||plugin.scenario().refugeArea().near(x,z,16))return null;
+        if(site==null||!site.contains(x,z)||!world.isChunkLoaded(x>>4,z>>4)||plugin.scenario().refugeArea().near(x,z,16)
+                || plugin.generators().shelters(world,site))return null;
         int y=site.floorY()+1;
         if (site.underground()) {
             // A matching blueprint alone would also accept solid terrain or a player mine in an old chunk.

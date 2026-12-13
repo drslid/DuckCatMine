@@ -15,6 +15,30 @@ const equipment: Record<string, string> = {
     <path d="M2 3l30 30M2 33 32 3M17 1v34M1 18h32"/>
     <path d="m6 7 11 2 11-2-2 11 2 11-11-2-11 2 2-11zM12 13h10v10H12z"/>
   </g>`,
+  blast_furnace: `<g shape-rendering="crispEdges">
+    <path fill="#405565" d="M3 5h28v27H3z"/>
+    <path fill="#90aaaf" d="M3 5h28v3H3zM6 11h22v6H6zM6 29h22v2H6z"/>
+    <path fill="#16263c" d="M9 10h3v7H9zM15 10h3v7h-3zM21 10h3v7h-3zM6 20h22v7H6z"/>
+    <path fill="#f8853d" d="M8 22h18v4H8z"/>
+    <path fill="#fff492" d="M12 23h10v3H12z"/>
+  </g>`,
+  oak_trapdoor: `<g shape-rendering="crispEdges">
+    <path fill="#6a412f" d="M3 4h28v28H3z"/>
+    <path fill="#cb8851" d="M5 6h24v5H5zM5 13h24v5H5zM5 20h24v5H5zM5 27h24v3H5z"/>
+    <path fill="#f4c678" d="M7 6h3v24H7zM24 6h3v24h-3z"/>
+    <path fill="#61667b" d="M7 7h3v3H7zM24 7h3v3h-3zM7 26h3v3H7zM24 26h3v3h-3z"/>
+  </g>`,
+  copper_bulb: `<g shape-rendering="crispEdges">
+    <path fill="#ad6246" d="M3 4h28v28H3z"/>
+    <path fill="#5bb4a7" d="M3 4h28v4H3zM3 28h28v4H3zM5 12h24v12H5z"/>
+    <path fill="#eed279" d="M11 8h12v4h4v12h-4v4H11v-4H7V12h4z"/>
+    <path fill="#fffad5" d="M14 12h6v3h3v6h-3v3h-6v-3h-3v-6h3z"/>
+  </g>`,
+  trial_key: `<g shape-rendering="crispEdges">
+    <path fill="#bc8d53" fill-rule="evenodd" d="M12 3h10v3h4v10h-4v3h-2v5h5v3h-5v2h5v4H14V19h-2v-3H8V6h4zM13 8v6h8V8z"/>
+    <path fill="#ffdb7c" d="M12 3h10v3H12zM8 6h3v10H8zM14 19h3v14h-3z"/>
+    <path fill="#97f4f3" d="M15 9h4v4h-4z"/>
+  </g>`,
 };
 
 export function image(id: string) {

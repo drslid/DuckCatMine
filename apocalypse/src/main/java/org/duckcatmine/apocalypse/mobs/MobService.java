@@ -62,6 +62,7 @@ public final class MobService {
         UUID seenPlayer;
         long nextCall;
         boolean navigatingSearch;
+        Location generatorGoal;
         long nextPath;
         long fleeUntil;
         long vehicleHeardUntil;
@@ -436,6 +437,41 @@ public final class MobService {
         state.nextPath = 0;
     }
 
+    boolean availableWalker(Mob mob, long now) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        return state != null && ApocalypseConfig.WALKER.equals(state.archetype) && mob.isValid() && !mob.isDead()
+                && mob.getTarget() == null && !state.hunt.confirmed(now) && !distracted(mob)
+                && (state.generatorGoal == null || state.generatorGoal != state.hunt.goal(now))
+                && !plugin.bags().isCarrier(mob) && !plugin.director().approaching(mob) && !plugin.threat().marching(mob)
+                && !plugin.scenario().inRefuge(mob.getLocation());
+    }
+
+    /** The actual doorstep is a sound lead, never visual evidence of a hidden player. */
+    void approachGenerator(Mob mob, Location doorstep, long now, long duration) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        state.generatorGoal = doorstep;
+        state.hunt.investigate(doorstep, now, duration, true);
+        state.nextPath = 0;
+    }
+
+    boolean followingGenerator(Mob mob, Location doorstep, long now) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        // Identity deliberately distinguishes a new sighting or sound at the same coordinates.
+        return state != null && state.generatorGoal == doorstep && state.hunt.goal(now) == doorstep
+                && mob.getTarget() == null && !distracted(mob);
+    }
+
+    void leaveGenerator(Mob mob, Location doorstep) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        if (state == null || state.generatorGoal != doorstep) return;
+        state.generatorGoal = null;
+        if (state.hunt.goal(plugin.clock().now()) == doorstep) {
+            state.hunt.clear();
+            state.navigatingSearch = false;
+            if (mob.getTarget() == null) mob.getPathfinder().stopPathfinding();
+        }
+    }
+
     private long searchMs() { return (long) (plugin.settings().play().perception().investigateSeconds() * 1000); }
 
     /** A sound supplies its position, never the hidden survivor's current position. */
@@ -657,7 +693,7 @@ public final class MobService {
         }
         state.navigatingSearch = true;
         if (mob.getTarget() != null) mob.setTarget(null);
-        if (here.distanceSquared(goal) < 4) {
+        if (here.distanceSquared(goal) < (goal == state.generatorGoal ? .25 : 4)) {
             if (mob.getPathfinder().hasPath()) mob.getPathfinder().stopPathfinding();
             return;
         }

@@ -268,6 +268,33 @@ class ApocalypseConfigTest {
     }
 
     @Test
+    void poweredBasesAreCraftableFromCityLootAndVanillaWoodworking() throws Exception {
+        var config = ApocalypseConfig.parse(bundled());
+        var recipes = config.play().recipes();
+        var available = new java.util.HashSet<String>();
+        for (String place : java.util.List.of("garage", "warehouse", "house"))
+            config.place(place).loot().entries().forEach(entry -> available.add(entry.item()));
+        assertTrue(available.contains("minecraft:oak_planks"));
+        available.addAll(java.util.List.of("#planks", "minecraft:crafting_table", "minecraft:chest"));
+        for (String id : java.util.List.of(ItemRegistry.WORKSHOP, ItemRegistry.JERRYCAN, ItemRegistry.BARRICADE,
+                ItemRegistry.GENERATOR, ItemRegistry.FORTIFY_KIT, ItemRegistry.POWER_KIT, ItemRegistry.VAULT_KIT)) {
+            var recipe = recipes.get(id);
+            assertEquals("apocalypse:" + id, recipe.result().item());
+            assertTrue(available.containsAll(recipe.ingredients().keySet()), id);
+            assertEquals(switch (id) {
+                case ItemRegistry.WORKSHOP, ItemRegistry.BARRICADE, ItemRegistry.FORTIFY_KIT, ItemRegistry.POWER_KIT -> "workbench";
+                default -> "workshop";
+            }, recipe.station(), id);
+            available.add(recipe.result().item());
+        }
+        assertEquals(1, recipes.get(ItemRegistry.POWER_KIT).ingredients().get("apocalypse:workshop"));
+        assertTrue(recipes.size() <= 45, "All recipes must fit the catalogue");
+        assertTrue(ItemRegistry.PLACEABLE.contains(ItemRegistry.GENERATOR));
+        for (String kit : java.util.List.of(ItemRegistry.FORTIFY_KIT, ItemRegistry.POWER_KIT, ItemRegistry.VAULT_KIT))
+            assertFalse(ItemRegistry.PLACEABLE.contains(kit), kit);
+    }
+
+    @Test
     void rareItemsAreRefusedInTheStartKit() {
         ConfigException error = assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(yaml("""
                 archetypes:

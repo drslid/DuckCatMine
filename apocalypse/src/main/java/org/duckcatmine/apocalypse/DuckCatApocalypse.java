@@ -53,6 +53,8 @@ import org.duckcatmine.apocalypse.survival.RadioService;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 import org.duckcatmine.apocalypse.scenario.ProtectionService;
 import org.duckcatmine.apocalypse.scenario.ScenarioService;
+import org.duckcatmine.apocalypse.scenario.city.BuildingGenerators;
+import org.duckcatmine.apocalypse.scenario.city.GeneratorVault;
 import org.duckcatmine.apocalypse.session.BoundaryListener;
 import org.duckcatmine.apocalypse.session.SessionService;
 import org.duckcatmine.apocalypse.siege.SiegeManager;
@@ -69,6 +71,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private volatile ApocalypseConfig settings;
     private Keys keys;
     private Database database;
+    private BuildingGenerators generators;
     private SystemClock clock;
     private ItemRegistry items;
     private ScenarioService scenario;
@@ -172,6 +175,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             director = new SpawnDirector(this);
             noise = new NoiseService(this);
             placed = new PlacedBlocks(this);
+            generators = new BuildingGenerators(this);
             crafting = new CraftingService(this);
             firearms = new FirearmService(this);
             rockets=new org.duckcatmine.apocalypse.combat.RocketService(this);
@@ -214,6 +218,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             var jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
             scenario.load();
+            generators.bind(scenario.world());
             director.restore();
             if (scenario.isEnabled()) clock.resume();
             infections.load();
@@ -248,6 +253,8 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(search, this);
         events.registerEvents(noise, this);
         events.registerEvents(placed, this);
+        events.registerEvents(generators, this);
+        events.registerEvents(new GeneratorVault(generators), this);
         events.registerEvents(crafting, this);
         events.registerEvents(firearms, this);
         events.registerEvents(turrets, this);
@@ -370,6 +377,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             if (ticks % TICKS_PER_SECOND == 0) {
                 cold.tick();
                 noise.tick();
+                generators.tick();
                 director.approachTick();
                 if(scenario.world()!=null)director.indoor().observe(scenario.world());
                 siege.tick();
@@ -456,6 +464,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             }
         }
         if (bags != null) bags.hideAll();
+        if (generators != null) generators.pause();
         if (throwables != null) throwables.stop();
         if (departures != null) departures.stop();
         if (vehicles != null) vehicles.stop();
@@ -563,6 +572,8 @@ public final class DuckCatApocalypse extends JavaPlugin {
     public PlacedBlocks placed() {
         return placed;
     }
+
+    public BuildingGenerators generators() { return generators; }
 
     public CraftingService crafting() {
         return crafting;

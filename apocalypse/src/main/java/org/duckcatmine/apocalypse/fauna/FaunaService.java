@@ -313,7 +313,7 @@ public final class FaunaService implements Listener {
 
     private boolean valid(Mob mob, LivingEntity target, ApocalypseConfig.Archetype archetype) {
         if (!target.isValid() || target.isDead() || !target.getWorld().equals(mob.getWorld())) return false;
-        if (!mob.hasLineOfSight(target)) return false;
+        if (!plugin.mobs().canSee(mob, target)) return false;
         double range = archetype.followRange();
         if (target.getLocation().distanceSquared(mob.getLocation()) > range * range) return false;
         if (target instanceof Player player) return survivorTarget(player);
@@ -329,7 +329,7 @@ public final class FaunaService implements Listener {
         double bestDistance = range * range;
         for (Player player : world.getPlayers()) {
             double distance = player.getLocation().distanceSquared(at);
-            if (distance < bestDistance && survivorTarget(player) && mob.hasLineOfSight(player) && !plugin.noise().concealed(player, mob)) {
+            if (distance < bestDistance && survivorTarget(player) && plugin.mobs().canSee(mob, player) && !plugin.noise().concealed(player, mob)) {
                 best = player;
                 bestDistance = distance;
             }
@@ -337,7 +337,7 @@ public final class FaunaService implements Listener {
         if (best != null || random.nextInt(3) != 0) return best;
         bestDistance = SPREAD_RADIUS * SPREAD_RADIUS;
         for (Entity entity : mob.getNearbyEntities(SPREAD_RADIUS, 4, SPREAD_RADIUS)) {
-            if (!(entity instanceof Animals animal) || !healthy(animal) || !mob.hasLineOfSight(animal)) continue;
+            if (!(entity instanceof Animals animal) || !healthy(animal) || !plugin.mobs().canSee(mob, animal)) continue;
             double distance = animal.getLocation().distanceSquared(at);
             if (distance < bestDistance) {
                 best = animal;
@@ -405,7 +405,7 @@ public final class FaunaService implements Listener {
         if (!rules().enabled() || random.nextInt(4) != 0) return null;
         for (Entity entity : infected.getNearbyEntities(PREY_RADIUS, 4, PREY_RADIUS)) {
             if (entity instanceof Animals animal && (healthy(animal) || plugin.horses().healthy(animal)) && animal.getPassengers().isEmpty()
-                    && infected.hasLineOfSight(animal)) return animal;
+                    && plugin.mobs().canSee(infected, animal)) return animal;
         }
         return null;
     }

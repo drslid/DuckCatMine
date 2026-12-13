@@ -368,7 +368,7 @@ public final class SurvivorService implements Listener {
         if (roleOf(m) == Role.GUARD && !"infected".equals(current)) guard(m, now);
         // Infected nearby go for the survivor when no player holds their attention.
         if (seconds % 2 == 0) for (Entity e : m.getNearbyEntities(10, 4, 10))
-            if (e instanceof Mob mob && plugin.mobs().isScenarioMob(mob) && mob.getTarget() == null && mob.hasLineOfSight(m)) mob.setTarget(m);
+            if (e instanceof Mob mob && plugin.mobs().isScenarioMob(mob) && mob.getTarget() == null && plugin.mobs().canSee(mob, m)) mob.setTarget(m);
         remember(m);
         if (boss != null && Boolean.TRUE.equals(data.get(follow, PersistentDataType.BOOLEAN)) && walker == null)
             walker = plugin.getServer().getScheduler().runTaskTimer(plugin, this::walk, 1L, 1L);

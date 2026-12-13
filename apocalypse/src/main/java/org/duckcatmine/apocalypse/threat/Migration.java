@@ -290,7 +290,7 @@ public final class Migration {
         for (Player player : players) {
             if (!plugin.threat().exposed(player)) continue;
             int light = HandLight.level(player);
-            if (light == 0 || !within(mob.getLocation(), player.getLocation(), light * 32.0 / 14) || !mob.hasLineOfSight(player)) continue;
+            if (light == 0 || !within(mob.getLocation(), player.getLocation(), light * 32.0 / 14) || !plugin.mobs().canSee(mob, player)) continue;
             leave(mob.getUniqueId());
             mob.getPathfinder().stopPathfinding();
             mob.setTarget(player);

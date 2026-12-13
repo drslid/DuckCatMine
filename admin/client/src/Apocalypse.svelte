@@ -172,6 +172,9 @@
     pistol: 'crossbow',
     ammo: 'copper_nugget',
     decoy: 'note_block',
+    sonic_decoy: 'bell',
+    smoke_flare: 'soul_lantern',
+    snare: 'cobweb',
     workshop: 'smithing_table',
     medical_station: 'brewing_stand',
     barricade: 'dark_oak_fence',
@@ -210,6 +213,7 @@
   let chosenItem = $derived(
     (status?.items || []).find((item: any) => item.id === itemId),
   );
+  let maxGift = $derived(chosenItem?.maxStack ?? 64);
   let open = $derived(!!status?.enabled && !status?.stale);
 
   async function loadFrame() {
@@ -936,7 +940,10 @@
                   class:chosen={itemId === item.id}
                   aria-pressed={itemId === item.id}
                   title={item.name}
-                  onclick={() => (itemId = item.id)}
+                  onclick={() => {
+                    itemId = item.id;
+                    count = Math.min(count || 1, item.maxStack ?? 64);
+                  }}
                 >
                   <img
                     src={itemIcon(item)}
@@ -963,10 +970,10 @@
               }}
             >
               <label
-                >Quantité<input
+                >Quantité (max. {maxGift})<input
                   type="number"
                   min="1"
-                  max="64"
+                  max={maxGift}
                   bind:value={count}
                   required
                 /></label
@@ -1427,7 +1434,7 @@
     font-size: 12px;
     margin: 17px 0 6px;
   }
-  .item-search {
+  .equipment .item-search {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -1477,7 +1484,7 @@
   }
   .give-form {
     display: grid;
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: min(120px, 48%) minmax(0, 1fr);
     gap: 8px;
     align-items: end;
   }
@@ -1487,6 +1494,7 @@
   }
   .give-form button {
     justify-content: center;
+    margin-bottom: 8px;
   }
   .survivor-actions {
     display: grid;

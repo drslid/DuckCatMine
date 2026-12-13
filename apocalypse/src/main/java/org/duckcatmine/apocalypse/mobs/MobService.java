@@ -29,6 +29,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Snowball;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.CreatureSpawnEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.EntityTransformEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
 import org.bukkit.inventory.EntityEquipment;
@@ -310,6 +311,19 @@ public final class MobService {
             Tracked state = entry.getValue();
             ApocalypseConfig.Archetype archetype = plugin.settings().archetype(state.archetype);
             if (archetype == null) continue;
+            if (plugin.throwables().stunned(mob)) {
+                state.hunt.clear();
+                state.navigatingSearch = false;
+                state.fleeUntil = 0;
+                if (mob.getTarget() != null) mob.setTarget(null);
+                if (mob.getPathfinder().hasPath()) mob.getPathfinder().stopPathfinding();
+                continue;
+            }
+            LivingEntity target = mob.getTarget();
+            if (target != null && plugin.throwables().obscured(mob, target)) {
+                mob.setTarget(null);
+                mob.getPathfinder().stopPathfinding();
+            }
             if (plugin.director().approaching(mob) || plugin.threat().marching(mob)
                     || NemesisService.NEMESIS.equals(state.archetype) || now < state.fleeUntil) continue;
             if (state.fleeUntil != 0) stopFleeing(mob, state);
@@ -341,6 +355,16 @@ public final class MobService {
         return tracked.containsKey(entity.getUniqueId());
     }
 
+    /** Apply the same optical obstruction to native targets and scripted attacks, including their wind-up. */
+    public boolean canSee(Mob observer, LivingEntity target) {
+        return !distracted(observer) && !plugin.throwables().obscured(observer, target) && observer.hasLineOfSight(target);
+    }
+
+    boolean distracted(Entity entity) {
+        Tracked state = tracked.get(entity.getUniqueId());
+        return state != null && (state.hunt.diverted(plugin.clock().now()) || plugin.throwables().stunned(entity));
+    }
+
     public boolean repelled(Entity entity) {
         Tracked state = tracked.get(entity.getUniqueId());
         return state != null && plugin.clock().now() < state.fleeUntil;
@@ -350,6 +374,7 @@ public final class MobService {
     public void repel(Mob mob, Location source) {
         Tracked state = tracked.get(mob.getUniqueId());
         if (state == null || !("stalker".equals(state.archetype) || NemesisService.SMILER.equals(state.archetype))
+                || plugin.throwables().stunned(mob)
                 || !mob.getWorld().equals(source.getWorld()) || !plugin.scenario().isScenarioWorld(mob.getWorld())
                 || plugin.scenario().inRefuge(mob.getLocation()) || plugin.director().approaching(mob)) return;
         long now = plugin.clock().now();
@@ -406,7 +431,7 @@ public final class MobService {
     /** Sends an infected towards a place (a horde walking to where a survivor was), without tracking them afterwards. */
     public void send(Entity entity, Location goal, long durationMs) {
         Tracked state = tracked.get(entity.getUniqueId());
-        if (state == null) return;
+        if (state == null || distracted(entity)) return;
         state.hunt.investigate(goal.clone(), plugin.clock().now(), Math.min(durationMs, searchMs()), false);
         state.nextPath = 0;
     }
@@ -439,6 +464,36 @@ public final class MobService {
         signal(at, audibleRadius, Signal.PACK, at);
     }
 
+    /** Redirect only existing infected. A bag guardian must stay near its bag. */
+    public void decoy(Location at, double radius, long now, long expiresAt) {
+        for (var entry : tracked.entrySet()) {
+            Tracked state = entry.getValue();
+            if (!ApocalypseConfig.WALKER.equals(state.archetype) && !"runner".equals(state.archetype)
+                    && !NemesisService.NEMESIS.equals(state.archetype)) continue;
+            if (!(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()
+                    || !at.getWorld().equals(mob.getWorld()) || plugin.bags().isCarrier(mob)
+                    || plugin.threat().marching(mob)) continue;
+            Location here = mob.getLocation();
+            if (here.distanceSquared(at) > radius * radius || plugin.scenario().inRefuge(here)
+                    || !state.hunt.divert(at.clone(), now, expiresAt)) continue;
+            state.vehicleHeardUntil = 0;
+            state.seenPlayer = null;
+            if (mob.getTarget() != null) mob.setTarget(null);
+            mob.getPathfinder().stopPathfinding();
+            mob.lookAt(at);
+        }
+    }
+
+    public void clearDecoys() {
+        long now = plugin.clock().now();
+        tracked.forEach((id, state) -> {
+            if (!state.hunt.diverted(now)) return;
+            state.hunt.cancelDiversion(now);
+            state.navigatingSearch = false;
+            if (Bukkit.getEntity(id) instanceof Mob mob) mob.getPathfinder().stopPathfinding();
+        });
+    }
+
     private enum Signal { NOISE, INFECTED, VEHICLE, PACK }
 
     /** One pass over loaded infected. The hearing radius and the rally point need not coincide. */
@@ -457,11 +512,12 @@ public final class MobService {
                     || !mob.getWorld().equals(at.getWorld())) continue;
             Location here = mob.getLocation();
             if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.threat().marching(mob)
-                    || now < state.fleeUntil || plugin.scenario().inRefuge(here)) continue;
+                    || now < state.fleeUntil || state.hunt.diverted(now) || plugin.throwables().stunned(mob)
+                    || plugin.scenario().inRefuge(here)) continue;
             if (signal == Signal.VEHICLE && ("runner".equals(state.archetype) || "jumper".equals(state.archetype)))
                 state.vehicleHeardUntil = now + 2000;
             Player target = target(mob);
-            if (target != null && mob.hasLineOfSight(target)) continue;
+            if (target != null && canSee(mob, target)) continue;
             if (signal == Signal.PACK || signal == Signal.VEHICLE) {
                 state.hunt.investigate((rally != null ? rally : at).clone(), now, duration, true);
             } else if (!state.hunt.hear(at.clone(), now, duration, signal != Signal.INFECTED)) {
@@ -513,6 +569,52 @@ public final class MobService {
         return goal == null ? null : goal.clone();
     }
 
+    /** Paper fixture. The trial boss is detached from the persistent encounter and adaptation history. */
+    public String verifyDecoy(Location origin) {
+        World world = origin.getWorld();
+        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty() || plugin.scenario().inRefuge(origin))
+            throw new IllegalStateException("Test du leurre réservé à une ville vide, hors Refuge");
+        List<Mob> fixtures = new ArrayList<>();
+        try {
+            fixtures.add(spawnWalker(origin));
+            fixtures.add(spawn("runner", Appearance.CITIZEN, origin));
+            fixtures.add(plugin.nemesis().trial(origin));
+            Mob prey = world.spawn(origin.clone().add(1, 0, 0), org.bukkit.entity.Pig.class);
+            fixtures.add(prey);
+            List<Mob> hunters = fixtures.subList(0, 3);
+            long now = plugin.clock().now(), end = now + 12_000;
+            for (Mob mob : hunters) {
+                mob.setTarget(prey);
+                tracked.get(mob.getUniqueId()).hunt.see(prey.getLocation(), now, 30_000);
+            }
+            Location impact = origin.clone().add(0, 0, 96);
+            plugin.noise().decoy(impact.clone().add(0, 0, 1), end);
+            for (Mob mob : hunters)
+                if (distracted(mob) || mob.getTarget() == null) throw new IllegalStateException("Leurre entendu au-delà de 96 blocs");
+            int before = count();
+            Location signal = impact.clone();
+            plugin.noise().decoy(signal, end);
+            signal.add(3, 0, 0);
+            if (count() != before) throw new IllegalStateException("Le leurre a créé un infecté");
+            alarm(origin, 16);
+            hearVehicle(origin, 16);
+            for (Mob mob : hunters) {
+                HuntMemory<Location> hunt = tracked.get(mob.getUniqueId()).hunt;
+                if (mob.getTarget() != null || !impact.equals(searchGoal(mob)) || hunt.confirmed(now) || !distracted(mob)
+                        || new EntityTargetLivingEntityEvent(mob, prey, EntityTargetLivingEntityEvent.TargetReason.CLOSEST_ENTITY).callEvent())
+                    throw new IllegalStateException("Diversion incorrecte pour " + archetypeOf(mob));
+                if (hunt.goal(end) != null || hunt.diverted(end))
+                    throw new IllegalStateException("Diversion prolongée pour " + archetypeOf(mob));
+            }
+            return "Errant, sprinteur et Némésis détournés à 96 blocs, cible relâchée et siège interrompu pendant 12 s.";
+        } finally {
+            for (Mob fixture : fixtures) if (fixture != null) {
+                forget(fixture.getUniqueId());
+                fixture.remove();
+            }
+        }
+    }
+
     /** The search is over: the infected gives up and walks off elsewhere instead of standing where it lost you. */
     private static void wanderOff(Mob mob) {
         Location here = mob.getLocation();
@@ -535,8 +637,9 @@ public final class MobService {
             state.lastMovedAt = now;
         }
         Player target = target(mob);
-        if (target != null && plugin.sessions().isSurvivor(target) && !plugin.scenario().inRefuge(target.getLocation())
-                && !plugin.protection().isProtected(target) && mob.hasLineOfSight(target)) {
+        if (target != null && plugin.sessions().isSurvivor(target)
+                && !plugin.scenario().inRefuge(target.getLocation()) && !plugin.protection().isProtected(target)
+                && canSee(mob, target)) {
             sighting(mob, state, target.getUniqueId(), target.getLocation(), now);
             return;
         }
@@ -558,6 +661,8 @@ public final class MobService {
             if (mob.getPathfinder().hasPath()) mob.getPathfinder().stopPathfinding();
             return;
         }
+        // A stationary decoy does not need a fresh route every second while the current leg advances.
+        if (state.hunt.diverted(now) && now - state.lastMovedAt < 2_000 && mob.getPathfinder().hasPath()) return;
         if (now < state.nextPath || !goal.getWorld().isChunkLoaded(goal.getBlockX() >> 4, goal.getBlockZ() >> 4)) return;
         state.nextPath = now + 1000;
         // The native pathfinder has a bounded search range. Advance towards the remembered point in short steps.
@@ -631,7 +736,17 @@ public final class MobService {
             if (!origin.equals(searchGoal(walker))) throw new IllegalStateException("Meute encore active");
             plugin.alarms().verifyBell(origin);
             if (!origin.equals(searchGoal(distant))) throw new IllegalStateException("Audition ordinaire désactivée");
-            return "Meute : piste fixe, trajets de l’errant et du sprinteur, alarme, portée et désactivation vérifiées.";
+            long end = now + 12_000;
+            plugin.noise().decoy(seen, end);
+            for (Mob member : List.of(walker, runner)) {
+                var state = tracked.get(member.getUniqueId());
+                perceive(member, state, plugin.settings().archetype(state.archetype), now + 1_000);
+            }
+            plugin.noise().decoy(seen, end);
+            for (Mob member : List.of(walker, runner))
+                if (!member.getPathfinder().hasPath() || !seen.equals(searchGoal(member)))
+                    throw new IllegalStateException("Trajet perdu au deuxième bip du leurre pour " + archetypeOf(member));
+            return "Meute : piste fixe, trajets de l’errant et du sprinteur maintenus entre deux bips, alarme, portée et désactivation vérifiées.";
         } finally {
             for (Mob mob : fixtures) {
                 if (mob == null) continue;
@@ -669,7 +784,7 @@ public final class MobService {
                 if (target == null || now < state.cooldownUntil) return;
                 double range = archetype.ability("sprint-range", 14);
                 double distance = mob.getLocation().distanceSquared(target.getLocation());
-                if (distance > range * range || distance < 9 || !mob.hasLineOfSight(target)) return;
+                if (distance > range * range || distance < 9 || !canSee(mob, target)) return;
                 mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_FOX_SCREECH, 1.4f, 0.55f);
                 state.phase = Phase.WIND_UP;
                 state.phaseUntil = now + 500;
@@ -706,7 +821,7 @@ public final class MobService {
         switch (state.phase) {
             case IDLE -> {
                 Player target = target(mob);
-                if (target == null || now < state.cooldownUntil || !mob.hasLineOfSight(target)) return;
+                if (target == null || now < state.cooldownUntil || !canSee(mob, target)) return;
                 if (mob.getLocation().distanceSquared(target.getLocation()) > radius * radius * 0.5) return;
                 state.phase = Phase.WIND_UP;
                 state.interrupted = false;

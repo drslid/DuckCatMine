@@ -12,7 +12,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 12) return false;
+        if (version >= 13) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -158,7 +158,13 @@ public final class SurvivalUpgrade {
                 config.set(path, loot);
             }
         }
-        config.set("survival-content-version", 12);
+        if (version < 13) {
+            for (String id : List.of("sonic_decoy", "smoke_flare", "snare")) {
+                String path = "recipes." + id;
+                if (!config.isSet(path)) copy(config, defaults, path);
+            }
+        }
+        config.set("survival-content-version", 13);
         return true;
     }
     private static void copy(YamlConfiguration target,YamlConfiguration defaults,String path){

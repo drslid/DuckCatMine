@@ -227,6 +227,24 @@ public final class NemesisService implements Listener, AutoCloseable {
             throw new IllegalStateException("Piste de Némésis, état d’alerte ou navigation incorrects");
     }
 
+    /** Give the detached trial boss the real decoy signal, then let Paper run the resulting path. */
+    public void verifyDecoy(Mob mob, Location impact) {
+        if (plugin.nemesis().isBoss(mob) || !mob.getWorld().getPlayers().isEmpty() || !NEMESIS.equals(plugin.mobs().archetypeOf(mob)))
+            throw new IllegalStateException("Test de traque réservé à une arène vide");
+        plugin.mobs().adopt(mob, NEMESIS);
+        try {
+            long now = plugin.clock().now();
+            HuntMemory<Location> memory = plugin.mobs().nemesisMemory(mob);
+            plugin.noise().decoy(impact, now + 12_000);
+            track(mob, memory, null, now);
+            if (!impact.equals(memory.goal(now)) || memory.confirmed(now) || !mob.getPathfinder().hasPath())
+                throw new IllegalStateException("Némésis sans trajet vers le leurre");
+        } finally {
+            // The empty-world director would otherwise remove this fixture before the next physics step.
+            plugin.mobs().forget(mob.getUniqueId());
+        }
+    }
+
     private void configure(Mob mob) {
         set(mob, Attribute.JUMP_STRENGTH, 0);
         set(mob, Attribute.STEP_HEIGHT, 1.1);
@@ -293,8 +311,9 @@ public final class NemesisService implements Listener, AutoCloseable {
         for (Player player : mob.getWorld().getPlayers()) {
             if (!eligible(player)) continue;
             present = true;
+            if (hunt.diverted(now)) break;
             double distance = player.getLocation().distanceSquared(here);
-            if (distance > best || plugin.noise().concealed(player, mob) || !mob.hasLineOfSight(player)) continue;
+            if (distance > best || plugin.noise().concealed(player, mob) || !plugin.mobs().canSee(mob, player)) continue;
             visible = player;
             best = distance;
         }
@@ -312,6 +331,8 @@ public final class NemesisService implements Listener, AutoCloseable {
 
     private void track(Mob mob, HuntMemory<Location> hunt, Player visible, long now) {
         Location here = mob.getLocation();
+        boolean diverted = hunt.diverted(now);
+        if (diverted) visible = null;
         if (lastPosition == null || lastPosition.distanceSquared(here) > .25) {
             lastPosition = here;
             lastMovedAt = now;
@@ -325,12 +346,15 @@ public final class NemesisService implements Listener, AutoCloseable {
                 mob.getPathfinder().stopPathfinding();
                 nextPath = 0;
             }
-            plugin.noise().followNemesisTrail(here, hunt);
+            if (!diverted) plugin.noise().followNemesisTrail(here, hunt);
         }
         Location goal = hunt.goal(now);
-        if (goal != null && (plugin.scenario().inRefuge(goal) || !mob.getWorld().equals(goal.getWorld())
-                || visible == null && here.distanceSquared(goal) < .75)) {
+        if (goal != null && (plugin.scenario().inRefuge(goal) || !mob.getWorld().equals(goal.getWorld()))) {
             hunt.clear();
+            goal = null;
+        } else if (goal != null && visible == null && here.distanceSquared(goal) < (diverted ? 4 : .75)) {
+            // Stay distracted at the device while it is still ringing, without requesting an idle path.
+            if (!diverted) hunt.clear();
             goal = null;
         }
         if (breach.tick(mob, hunt.confirmed(now) ? goal : null, lastMovedAt, now)) {
@@ -349,9 +373,10 @@ public final class NemesisService implements Listener, AutoCloseable {
             nextPath = 0;
             return;
         }
-        if (now < nextPath) return;
+        boolean stuck = now - lastMovedAt > 2000;
+        if (now < nextPath || diverted && !stuck && mob.getPathfinder().hasPath()) return;
         nextPath = now + 1000;
-        navigate(mob, goal, now - lastMovedAt > 2000);
+        navigate(mob, goal, stuck);
     }
 
     /** At most three local probes per second. A blocked street permits a detour, never a teleport. */

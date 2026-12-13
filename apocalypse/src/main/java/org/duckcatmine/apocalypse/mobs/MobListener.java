@@ -3,6 +3,8 @@ package org.duckcatmine.apocalypse.mobs;
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import org.bukkit.entity.Enemy;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -74,24 +76,36 @@ public final class MobListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent event) {
-        if (event.getTarget() != null && plugin.threat().marching(event.getEntity())) {
+        LivingEntity target = event.getTarget();
+        if (target == null) return;
+        if (plugin.threat().marching(event.getEntity())) {
             event.setCancelled(true);
             return;
         }
-        if (!plugin.mobs().isScenarioMob(event.getEntity()) || !(event.getTarget() instanceof Player player)) return;
+        if (!(event.getEntity() instanceof Mob mob) || !plugin.mobs().isScenarioMob(mob)) return;
+        if (plugin.mobs().distracted(mob) || plugin.throwables().obscured(mob, target)) {
+            event.setCancelled(true);
+            return;
+        }
+        if (!(target instanceof Player player)) return;
         if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())
-                || plugin.protection().isProtected(player)) {
-            event.setCancelled(true);
-            return;
-        }
-        if (event.getEntity() instanceof org.bukkit.entity.Mob mob && !mob.hasLineOfSight(player)) {
+                || plugin.protection().isProtected(player) || !mob.hasLineOfSight(player)) {
             event.setCancelled(true);
             return;
         }
         if (event.getReason() == org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER
-                && event.getEntity() instanceof org.bukkit.entity.Mob mob && plugin.noise().concealed(player, mob)) {
+                && plugin.noise().concealed(player, mob)) {
             event.setCancelled(true);
         }
+    }
+
+    /** A native swing can land before the next perception tick. Already launched projectiles remain physical. */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onMelee(EntityDamageByEntityEvent event) {
+        if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || plugin.mobs().slamming()
+                || !(event.getDamager() instanceof Mob mob) || !(event.getEntity() instanceof LivingEntity target)
+                || !plugin.mobs().isScenarioMob(mob)) return;
+        if (plugin.mobs().distracted(mob) || plugin.throwables().obscured(mob, target)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

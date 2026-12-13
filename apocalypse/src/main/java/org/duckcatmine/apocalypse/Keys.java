@@ -54,7 +54,7 @@ public final class Keys {
     public final NamespacedKey fuel;
     /** Ground Zero water drawn from an exposed source during contaminated rain. */
     public final NamespacedKey contaminatedWater;
-    /** Kind of a thrown explosive in flight. */
+    /** Registered projectile kind in flight, also used by resting pipe bombs. */
     public final NamespacedKey thrown;
 
     public Keys(Plugin plugin) {

@@ -4,6 +4,51 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HuntMemoryTest {
+    @Test void decoyOverridesSightAndOrdinarySoundsWithoutAuthorizingASiege() {
+        var hunt = new HuntMemory<String>();
+        hunt.see("survivor", 800, 30_000);
+        assertTrue(hunt.divert("impact", 1_000, 13_000));
+        assertEquals(HuntMemory.State.ALERT, hunt.state(1_000));
+        assertFalse(hunt.confirmed(1_000));
+        hunt.see("survivor again", 1_500, 30_000);
+        hunt.investigate("howler", 2_000, 30_000, true);
+        assertFalse(hunt.hear("footsteps", 2_100, 30_000, true));
+        assertFalse(hunt.followTrace("engine", 2_200, 30_000, 2_300));
+        assertFalse(hunt.divert("impact", 3_000, 13_000));
+        assertEquals(HuntMemory.State.PURSUIT, hunt.state(3_000));
+        assertTrue(hunt.diverted(12_999));
+        assertEquals("impact", hunt.goal(12_999));
+        assertFalse(hunt.confirmed(12_999));
+        assertFalse(hunt.diverted(13_000));
+        assertNull(hunt.goal(13_000));
+        assertFalse(hunt.followTrace("old engine", 12_999, 30_000, 13_000));
+        assertTrue(hunt.followTrace("new alarm", 13_000, 30_000, 13_000));
+        hunt.see("survivor", 13_001, 30_000);
+        assertTrue(hunt.confirmed(13_001));
+    }
+
+    @Test void overlappingPulsesCannotPullTheHuntBackToTheFirstDevice() {
+        var hunt = new HuntMemory<String>();
+        assertTrue(hunt.divert("west", 1_000, 13_000));
+        assertTrue(hunt.divert("east", 1_200, 13_200));
+        assertFalse(hunt.divert("west", 2_000, 13_000));
+        assertEquals("east", hunt.goal(13_000));
+        assertFalse(hunt.divert("east", 13_200, 13_200));
+        assertTrue(hunt.hear("timer", 13_200, 30_000, true));
+        assertEquals("timer", hunt.goal(13_200));
+    }
+
+    @Test void cancellationReleasesTheHuntWithoutHidingFreshSignalsUntilTheOldDeadline() {
+        var hunt = new HuntMemory<String>();
+        hunt.divert("impact", 1_000, 13_000);
+        hunt.cancelDiversion(1_500);
+        assertNull(hunt.goal(1_500));
+        assertFalse(hunt.followTrace("old engine", 1_499, 30_000, 1_500));
+        assertTrue(hunt.followTrace("new engine", 1_500, 30_000, 1_500));
+        hunt.cancelDiversion(1_600);
+        assertEquals("new engine", hunt.goal(1_600));
+    }
+
     @Test void anEchoCanReplaceTheArrivalWaypointButCannotOutliveItsOriginalDeadline() {
         var hunt = new HuntMemory<String>();
         hunt.investigate("arrival", 30_000, 60_000, false);

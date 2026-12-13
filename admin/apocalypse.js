@@ -167,9 +167,11 @@ function makeApocalypseCommands(HttpError) {
     }
     if (action === 'give') {
       const player = target(value?.player, status);
-      if (typeof value.item !== 'string' || !/^[a-z][a-z0-9_]{0,47}$/.test(value.item)
-          || !status.items?.some(item => item.id === value.item)) fail('Choisis un objet du catalogue Ground Zero.');
-      const count = number(value.count, 1, 64, true);
+      const item = status.items?.find(entry => entry.id === value.item);
+      if (typeof value.item !== 'string' || !/^[a-z][a-z0-9_]{0,47}$/.test(value.item) || !item)
+        fail('Choisis un objet du catalogue Ground Zero.');
+      const max = item.maxStack == null ? 64 : number(item.maxStack, 1, 64, true);
+      const count = number(value.count, 1, max, true);
       return result(`give ${player} ${value.item} ${count}`, `${player} ${value.item} x${count}`);
     }
     if (action === 'upgrade') {

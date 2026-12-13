@@ -37,7 +37,7 @@ class SurvivalUpgradeTest {
         c.set("recipes.pistol.usage","Ma recette conservée");
         String loot=c.getMapList("places.police.loot").toString();
         assertTrue(SurvivalUpgrade.migrate(c,defaults()));
-        assertEquals(12,c.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), c.getInt("survival-content-version"));
         assertEquals(2,c.getInt("places.house.rolls-min"));
         assertTrue(c.getMapList("places.police.loot").toString().startsWith(loot.substring(0,loot.length()-1)));
         assertEquals("Ma recette conservée",c.getString("recipes.pistol.usage"));
@@ -107,7 +107,7 @@ class SurvivalUpgradeTest {
         assertTrue(c.getMapList("places.house.loot").stream().anyMatch(e->"apocalypse:arsenal_fragment".equals(e.get("item"))));
         assertTrue(c.getMapList("places.police.loot").stream().anyMatch(e->"apocalypse:outfit_patrol".equals(e.get("item"))));
         assertTrue(c.getMapList("places.cache.loot").stream().noneMatch(e->"minecraft:golden_apple".equals(e.get("item"))));
-        assertEquals(12,c.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), c.getInt("survival-content-version"));
         String first=c.saveToString();assertFalse(SurvivalUpgrade.migrate(c,defaults()));assertEquals(first,c.saveToString());
         var custom=defaults();custom.set("survival-content-version",10);custom.set("search.refill-minutes",90);
         assertTrue(SurvivalUpgrade.migrate(custom,defaults()));assertEquals(90,custom.getInt("search.refill-minutes"));
@@ -124,7 +124,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(old, defaults()));
         var saved = new YamlConfiguration();
         saved.loadFromString(old.saveToString());
-        assertEquals(12, saved.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), saved.getInt("survival-content-version"));
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
         var config = ApocalypseConfig.parse(saved);
         var recipe = config.play().recipes().get("repair_kit");
@@ -145,5 +145,33 @@ class SurvivalUpgradeTest {
         config.set("recipes.repair_kit.ingredients.apocalypse:scrap", 7);
         assertTrue(SurvivalUpgrade.migrate(config, defaults()));
         assertEquals(7, ApocalypseConfig.parse(config).play().recipes().get("repair_kit").ingredients().get("apocalypse:scrap"));
+    }
+
+    @Test void tacticalRecipesMigrateOnceWithoutOverwritingCustomRecipesOrNoise() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 12);
+        old.set("recipes.sonic_decoy", null);
+        old.set("recipes.smoke_flare", null);
+        old.set("recipes.snare", null);
+        old.set("recipes.decoy.usage", "Mon leurre");
+        old.set("noise.decoy", 42);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(13, saved.getInt("survival-content-version"));
+        var play = ApocalypseConfig.parse(saved).play();
+        for (String id : java.util.List.of("sonic_decoy", "smoke_flare", "snare"))
+            assertEquals("apocalypse:" + id, play.recipes().get(id).result().item());
+        assertEquals("Mon leurre", play.recipes().get("decoy").usage());
+        assertEquals(42, play.noise().decoy());
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+
+        var custom = defaults();
+        custom.set("survival-content-version", 12);
+        custom.set("recipes.snare.ingredients.minecraft:string", null);
+        custom.set("recipes.snare.ingredients.minecraft:redstone", 5);
+        assertTrue(SurvivalUpgrade.migrate(custom, defaults()));
+        var ingredients = ApocalypseConfig.parse(custom).play().recipes().get("snare").ingredients();
+        assertEquals(java.util.Map.of("minecraft:redstone", 5), ingredients);
     }
 }

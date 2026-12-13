@@ -20,6 +20,18 @@ Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille,
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
 
+## Faire diversion
+
+Hors du Refuge, sélectionnez un objet et **faites un clic droit pour le lancer**. L’effet commence à l’impact. Chaque objet sert une fois.
+
+| Situation | Objet | Fabrication |
+| --- | --- | --- |
+| Némésis vous poursuit | Lancez le **leurre sonore** dans une rue latérale. Pendant 12 secondes, ses bips détournent Némésis, les Errants et les Sprinteurs dans un rayon de 96 blocs, même en pleine poursuite. | À l’atelier mécanique, améliorez un leurre de poche avec 2 poudres de redstone. |
+| Vous perdez le groupe pendant une éclipse | Le **fumigène lumineux** signale votre position. Pendant 12 secondes, les infectés perdent de vue ce qui se trouve dans la brume ou de l’autre côté. Un Souriant exposé à l’éclat est étourdi jusqu’à 3 secondes. | À l’établi, réunissez 1 poudre de redstone, 1 torche et 2 tissus récupérés. |
+| Vous fouillez un sous-sol | Visez le sol de l’entrée ou une marche avec le **fil-piège**. Le premier infecté qui le franchit est ralenti pendant 5 secondes. Votre équipe reçoit sa position. | À l’établi, réunissez 1 poudre de redstone et 2 ficelles. |
+
+La brume a un rayon de 8 blocs. Elle laisse passer les sons. Profitez du répit pour changer de pièce en silence. Le fil reste actif 90 secondes au maximum. Vous pouvez en garder trois à la fois. Un quatrième remplace le plus ancien.
+
 ## Partir avec un compagnon
 
 ### Faire équipe avec un chien

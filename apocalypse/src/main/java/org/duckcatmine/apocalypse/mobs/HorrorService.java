@@ -63,7 +63,7 @@ public final class HorrorService implements Listener,AutoCloseable {
             Ability state=abilities.computeIfAbsent(id,k->new Ability());
             if(state.launch>0){
                 Player target=state.target==null?null:Bukkit.getPlayer(state.target);
-                if(target==null||!eligible(target)||!target.getWorld().equals(mob.getWorld())||!mob.hasLineOfSight(target)){
+                if(target==null||!eligible(target)||!target.getWorld().equals(mob.getWorld())||!plugin.mobs().canSee(mob, target)){
                     state.launch=0;state.ready=now+2000;continue;
                 }
                 if(now<state.launch){telegraph(mob,kind);continue;}
@@ -73,7 +73,7 @@ public final class HorrorService implements Listener,AutoCloseable {
                 state.ready=now+(long)(config.ability("spitter".equals(kind)?"acid-cooldown-seconds":"jump-cooldown-seconds",7)*1000);
                 continue;
             }
-            if(now<state.ready||!(mob.getTarget() instanceof Player target)||!eligible(target)||!mob.hasLineOfSight(target))continue;
+            if(now<state.ready||!(mob.getTarget() instanceof Player target)||!eligible(target)||!plugin.mobs().canSee(mob, target))continue;
             double d=mob.getLocation().distanceSquared(target.getLocation()),range=config.ability("spitter".equals(kind)?"acid-range":"jump-range", "spitter".equals(kind)?20:14);
             if(d>range*range||d<9||("jumper".equals(kind)&&!mob.isOnGround()))continue;
             state.target=target.getUniqueId();state.launch=now+(long)(config.ability("spitter".equals(kind)?"acid-windup-seconds":"jump-windup-seconds","spitter".equals(kind)?.8:.6)*1000);
@@ -95,7 +95,7 @@ public final class HorrorService implements Listener,AutoCloseable {
         mob.getWorld().spawnParticle("spitter".equals(kind)?Particle.SNEEZE:Particle.ANGRY_VILLAGER,mob.getEyeLocation(),2,.12,.1,.12,0);
     }
     public boolean spit(Mob source,LivingEntity target,double damage){
-        if(shots.size()>=MAX_SHOTS||!source.getWorld().equals(target.getWorld())||!source.hasLineOfSight(target))return false;
+        if(shots.size()>=MAX_SHOTS||!source.getWorld().equals(target.getWorld())||!plugin.mobs().canSee(source, target))return false;
         Location origin=source.getEyeLocation();Vector direction=target.getEyeLocation().toVector().subtract(origin.toVector());
         if(direction.lengthSquared()<.01)return false;
         Snowball ball=source.getWorld().spawn(origin.clone().add(direction.clone().normalize().multiply(.8)),Snowball.class,e->{

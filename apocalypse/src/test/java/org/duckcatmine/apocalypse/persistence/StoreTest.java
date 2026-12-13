@@ -43,6 +43,21 @@ class StoreTest {
         db.close();
     }
 
+    @Test void terrainResetForgetsOnlyReferencesToTheArchivedDimension() {
+        String run = life();
+        db.call(c -> {
+            var retired = List.of("site:bunker-0", "bed:" + alex, "treasure:test", "survivors");
+            var kept = List.of("world_origin", "world_epoch", "clock_ms", "pvp", "radio:" + alex);
+            for (var key : retired) Store.putMeta(c, key, "old");
+            for (var key : kept) Store.putMeta(c, key, "keep");
+            Store.clearTerrain(c);
+            for (var key : retired) assertNull(Store.meta(c, key));
+            for (var key : kept) assertEquals("keep", Store.meta(c, key));
+            return null;
+        });
+        assertEquals(run, db.call(c -> Store.player(c, alex)).currentRun());
+    }
+
     private String life() {
         String run = UUID.randomUUID().toString();
         db.call(c -> {

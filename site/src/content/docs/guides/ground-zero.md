@@ -16,6 +16,14 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
 3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
 
+## Prendre le métro ou disparaître à pied
+
+Avec l’alpha.48, sept stations relient **Les Docks** au **Terminus Est**. Tapez `/apoc metro` pour trouver l’entrée la plus proche. Près du refuge, cherchez la marquise turquoise de République à **X −10, Z −116**. Descendez sur le quai. Un clic droit sur le levier bleu vous conduit vers l’ouest. Le levier orange dessert l’est. La rame transporte un joueur jusqu’à la station suivante. Accroupissez-vous pour descendre avant l’arrêt.
+
+Les galeries au nord de la ligne rejoignent les sous-sols à **X 72**. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
+
+Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
+
 ## Tenir 200 vagues
 
 Dans l’alpha.47, chaque vague augmente la vie et les dégâts des infectés. À chaque palier de 20 vagues, toute l’équipe gagne 2 PV maximum et 10 % de dégâts supplémentaires contre les infectés. Même si vous arrivez en cours de partie, vous profitez des paliers déjà franchis.

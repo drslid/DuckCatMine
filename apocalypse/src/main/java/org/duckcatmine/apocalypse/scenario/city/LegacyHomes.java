@@ -15,8 +15,23 @@ final class LegacyHomes {
     private LegacyHomes() {
     }
 
+    // Generation-only roof details must follow the same first draw without advancing the furniture RNG.
+    private static final int FLAT = 5;
+
+    private static int paletteIndex(Random r) {
+        return r.nextInt(7);
+    }
+
+    static boolean flat(long seed) {
+        return paletteIndex(new Random(seed)) == FLAT;
+    }
+
+    static int storeys(Random r) {
+        return 3 + r.nextInt(3);
+    }
+
     private static Palette palette(Random r) {
-        return switch (r.nextInt(7)) {
+        return switch (paletteIndex(r)) {
             case 0 -> new Palette(B.of(Material.OAK_PLANKS), B.log(Material.OAK_LOG, Axis.Y), B.of(Material.SPRUCE_PLANKS),
                     Material.DARK_OAK_STAIRS, B.of(Material.DARK_OAK_PLANKS), Material.OAK_DOOR, Material.OAK_PLANKS, false);
             case 1 -> new Palette(B.of(Material.BRICKS), B.of(Material.STONE_BRICKS), B.of(Material.OAK_PLANKS),
@@ -27,7 +42,7 @@ final class LegacyHomes {
                     Material.DEEPSLATE_TILE_STAIRS, B.of(Material.DEEPSLATE_TILES), Material.DARK_OAK_DOOR, Material.DARK_OAK_PLANKS, false);
             case 4 -> new Palette(B.of(Material.MUD_BRICKS), B.log(Material.STRIPPED_SPRUCE_LOG, Axis.Y), B.of(Material.SPRUCE_PLANKS),
                     Material.MUD_BRICK_STAIRS, B.of(Material.PACKED_MUD), Material.SPRUCE_DOOR, Material.SPRUCE_PLANKS, false);
-            case 5 -> new Palette(B.of(Material.LIGHT_GRAY_CONCRETE), B.of(Material.WHITE_CONCRETE), B.of(Material.POLISHED_ANDESITE),
+            case FLAT -> new Palette(B.of(Material.LIGHT_GRAY_CONCRETE), B.of(Material.WHITE_CONCRETE), B.of(Material.POLISHED_ANDESITE),
                     Material.STONE_STAIRS, B.slab(Material.SMOOTH_STONE_SLAB, false), Material.DARK_OAK_DOOR, Material.DARK_OAK_PLANKS, true);
             default -> new Palette(B.of(Material.YELLOW_TERRACOTTA), B.of(Material.BRICKS), B.of(Material.ACACIA_PLANKS),
                     Material.BRICK_STAIRS, B.of(Material.BRICKS), Material.ACACIA_DOOR, Material.ACACIA_PLANKS, false);
@@ -87,7 +102,7 @@ final class LegacyHomes {
 
     static int apartment(Frame f, Random r, int y0) {
         int w = f.width(), d = f.depth();
-        int floors = 3 + r.nextInt(3);
+        int floors = storeys(r);
         Material[] facades = {Material.BRICKS, Material.WHITE_CONCRETE, Material.LIGHT_GRAY_CONCRETE, Material.CYAN_TERRACOTTA,
                 Material.LIGHT_GRAY_TERRACOTTA, Material.SMOOTH_SANDSTONE};
         BlockData wall = B.of(facades[r.nextInt(facades.length)]);

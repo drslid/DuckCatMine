@@ -296,7 +296,7 @@ public final class NemesisService implements Listener, AutoCloseable {
             present = true;
             if (hunt.diverted(now)) break;
             double distance = player.getLocation().distanceSquared(here);
-            if (distance > best || plugin.noise().concealed(player, mob) || !plugin.mobs().canSee(mob, player)) continue;
+            if (distance > best || !plugin.mobs().canSee(mob, player)) continue;
             visible = player;
             best = distance;
         }
@@ -355,7 +355,10 @@ public final class NemesisService implements Listener, AutoCloseable {
             return;
         }
         if (goal == null) {
-            if (nextPath > 0) mob.getPathfinder().stopPathfinding();
+            if (nextPath > 0) {
+                if (diverted) mob.getPathfinder().stopPathfinding();
+                else plugin.mobs().wanderOff(mob, this::allowedStep);
+            }
             nextPath = 0;
             return;
         }

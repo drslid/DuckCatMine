@@ -87,14 +87,9 @@ public final class MobListener implements Listener {
             if (plugin.mobs().distracted(mob) || plugin.mobs().obscured(mob, target)) event.setCancelled(true);
             return;
         }
-        // Retaliation and scripted targeting must obey camouflage too, even after a loud noise.
+        // Retaliation and scripted targeting obey the same line of sight as ordinary acquisition.
         if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())
                 || plugin.protection().isProtected(player) || !plugin.mobs().canSee(mob, player)) {
-            event.setCancelled(true);
-            return;
-        }
-        if (event.getReason() == org.bukkit.event.entity.EntityTargetEvent.TargetReason.CLOSEST_PLAYER
-                && plugin.noise().concealed(player, mob)) {
             event.setCancelled(true);
         }
     }
@@ -105,7 +100,7 @@ public final class MobListener implements Listener {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || plugin.mobs().slamming()
                 || !(event.getDamager() instanceof Mob mob) || !(event.getEntity() instanceof LivingEntity target)
                 || !plugin.mobs().isScenarioMob(mob)) return;
-        if (plugin.mobs().distracted(mob) || plugin.mobs().obscured(mob, target)) event.setCancelled(true);
+        if (!plugin.mobs().canSee(mob, target)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

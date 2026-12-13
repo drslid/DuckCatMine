@@ -4,6 +4,31 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class HuntMemoryTest {
+    @Test void inspectingAnEmptySpotOnlyShortensTheRemainingSearch() {
+        var hunt = new HuntMemory<String>();
+        hunt.see("corner", 0, 6_000);
+        for (long now = 1_000; now < 3_000; now += 250) hunt.searched(now);
+        assertEquals("corner", hunt.goal(2_999));
+        assertEquals(HuntMemory.State.PATROL, hunt.state(3_000));
+        assertFalse(hunt.confirmed(3_000));
+        hunt.hear("footstep", 3_000, 6_000, true);
+        hunt.searched(8_500);
+        assertNull(hunt.goal(9_000));
+    }
+
+    @Test void freshEvidenceRestartsTheSearchAndDecoysKeepTheirDeadline() {
+        var hunt = new HuntMemory<String>();
+        hunt.see("corner", 0, 6_000);
+        hunt.searched(1_000);
+        hunt.hear("window", 2_000, 30_000, true);
+        assertEquals("window", hunt.goal(3_000));
+        hunt.divert("device", 4_000, 16_000);
+        hunt.searched(5_000);
+        assertTrue(hunt.diverted(15_999));
+        assertEquals("device", hunt.goal(15_999));
+        assertNull(hunt.goal(16_000));
+    }
+
     @Test void decoyOverridesSightAndOrdinarySoundsWithoutAuthorizingASiege() {
         var hunt = new HuntMemory<String>();
         hunt.see("survivor", 800, 30_000);

@@ -182,6 +182,7 @@ class TerrainBackupTests(unittest.TestCase):
                  "CREATE TABLE bags(state); INSERT INTO meta VALUES ('world', 'ground_zero'),"
                  f"('world_id', '{world_id}');")
         self.online = 0
+        self.recreate_reply = 'DCAPO_REBUILT:2'
         self.commands = []
         self.enterContext(patch.object(worker, 'compose', side_effect=self.compose))
 
@@ -202,6 +203,8 @@ class TerrainBackupTests(unittest.TestCase):
             self.snapshot.write_bytes(self.db.read_bytes())
             os.utime(self.snapshot, (worker.time.time() + 1,) * 2)
             return 'Saving the game (this may take a moment!)Saved the game'
+        if command == 'apocalypse admin world recreate confirm':
+            return self.recreate_reply
         return {'save-off': 'Automatic saving is now disabled', 'save-on': 'Automatic saving is now enabled',
                 'list': f'There are {self.online} of a max of 10 players online:', 'stop': '', 'start': ''}[command]
 
@@ -213,6 +216,95 @@ class TerrainBackupTests(unittest.TestCase):
         stat = path.stat()
         return dict(type=kind, scope=worker.backup_manager.scope_of(path.name), backup=path.name,
                     expected=dict(size=stat.st_size, mtimeMs=stat.st_mtime_ns / 1e6))
+
+    def prepare_rebuild(self, **overrides):
+        self.sql("INSERT INTO meta VALUES ('enabled', 'false'), ('world_origin', 'generated');"
+                 "INSERT INTO profiles VALUES('id', 'CLASSIC', 'life', x'4567', 321, 45)")
+        status = dict(world='ground_zero', epoch=1, enabled=False, activeBags=0, survivors=[],
+                      mapRendering=False, database=True, running=True, generatedCity=True,
+                      generatedAt=int(worker.time.time()*1000), capabilities=['terrain-rebuild'])
+        self.db.with_name('status.json').write_text(json.dumps({**status, **overrides}))
+        def backup():
+            self.compose('exec', 'save-all flush')
+            return 'complete.tar.gz'
+        self.enterContext(patch.object(worker, 'backup_now', side_effect=backup))
+        return dict(type='terrain-rebuild', world='ground_zero', epoch=1)
+
+    def test_rebuild_keeps_world_and_database_and_never_touches_val(self):
+        job = self.prepare_rebuild()
+        db = self.db.read_bytes()
+        result = worker.run_job(job)
+        self.assertIn('génération 2', result)
+        self.assertIn('complete.tar.gz', result)
+        self.assertEqual(self.commands, ['list', 'save-all flush', 'list', 'stop', 'start', 'list',
+                                        'apocalypse admin world recreate confirm'])
+        original, = worker.BACKUPS.glob('ground-zero-1-*')
+        self.assertFalse((self.root / 'ground_zero').exists())
+        self.assertEqual((original / 'ground_zero/region/r.-1.2.mca').read_bytes(), b'ground_zero')
+        self.assertEqual((original / 'apocalypse.db').read_bytes(), db)
+        self.assertEqual(self.db.read_bytes(), db)
+        self.assertEqual(self.inventory.read_bytes(), b'inventory')
+        for key in worker.terrain.VAL:
+            self.assertEqual(self.regions[key].read_bytes(), key.encode())
+
+    def test_rebuild_rechecks_generation_and_status(self):
+        job = self.prepare_rebuild()
+        path = self.db.with_name('status.json')
+        status = json.loads(path.read_text())
+        for changes in (dict(epoch=2), dict(world='overworld'), dict(world='../unsafe')):
+            with self.assertRaises(ValueError):
+                worker.run_job({**job, **changes})
+        for changes in (dict(generatedCity=False), dict(capabilities=[]), dict(mapRendering=True),
+                        dict(enabled=True), dict(renovation=dict(state='paused')), dict(activeBags=1),
+                        dict(generatedAt=1), dict(survivors=[{}]), dict(running=False), dict(database=False),
+                        dict(configProblem='configuration invalide'), dict(problem='monde absent')):
+            path.write_text(json.dumps({**status, **changes}))
+            with self.assertRaises(ValueError):
+                worker.run_job(job)
+        self.assertEqual(self.commands, [])
+
+    def test_rebuild_requires_backup_origin_and_no_players(self):
+        job = self.prepare_rebuild()
+        with patch.object(worker, 'backup_now', return_value=None), self.assertRaises(ValueError):
+            worker.run_job(job)
+        with patch.object(worker, 'no_players', side_effect=[None, RuntimeError()]), self.assertRaises(RuntimeError):
+            worker.run_job(job)
+        self.sql("UPDATE meta SET value='bound' WHERE key='world_origin'")
+        with self.assertRaisesRegex(ValueError, 'générateur'):
+            worker.run_job(job)
+        self.assertNotIn('stop', self.commands)
+        self.assertTrue(self.regions['ground_zero'].exists())
+
+    def test_rebuild_requires_exact_paper_confirmation_without_replay(self):
+        job = self.prepare_rebuild()
+        self.recreate_reply = 'DCAPO_REBUILT:21'
+        with self.assertRaisesRegex(RuntimeError, r'backups/ground-zero-1-.*complete.tar.gz'):
+            worker.run_job(job)
+        self.assertEqual(self.commands.count('apocalypse admin world recreate confirm'), 1)
+
+    def test_rebuild_verifies_offline_profiles_before_moving_the_dimension(self):
+        job = self.prepare_rebuild()
+        def mutate(*args, **kwargs):
+            if args[0] == 'stop':
+                self.sql("UPDATE profiles SET data=x'1234' WHERE kind='CLASSIC'")
+            return self.compose(*args, **kwargs)
+        with patch.object(worker, 'compose', side_effect=mutate), self.assertRaisesRegex(ValueError, 'pendant l’arrêt'):
+            worker.run_job(job)
+        self.assertEqual(self.commands[-2:], ['stop', 'start'])
+        self.assertTrue(self.regions['ground_zero'].exists())
+        self.assertFalse(list(worker.BACKUPS.glob('ground-zero-*')))
+
+    def test_rebuild_rejects_duplicate_storage_and_nonmatching_epoch_before_stopping(self):
+        job = self.prepare_rebuild()
+        other = worker.DATA / 'other/dimensions/custom/ground_zero'
+        other.mkdir(parents=True)
+        with self.assertRaisesRegex(ValueError, 'ambigu'):
+            worker.run_job(job)
+        other.rmdir()
+        self.sql("INSERT INTO meta VALUES ('world_epoch','4')")
+        with self.assertRaisesRegex(ValueError, 'génération confirmée'):
+            worker.run_job(job)
+        self.assertNotIn('stop', self.commands)
 
     def test_isolated_round_trip_and_cold_pre_restore_copy(self):
         extra = self.root / 'overworld/entities/c.-1.2.mcc'

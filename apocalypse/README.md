@@ -8,6 +8,16 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Carte et rues · alpha.48
+
+Les nouveaux îlots gagnent des balcons, des auvents, des verrières, des cheminées et des réservoirs en toiture. Les bordures, les grilles d’évacuation, les feux et les lignes d’arrêt permettent de lire les intersections. La [ligne M1](../docs/ground-zero.md#la-ligne-m1) relie sept stations sur deux voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.
+
+Utilise `/apoc metro` pour repérer une entrée. Sur le quai, clique sur un levier pour partir jusqu’à la station suivante. Chaque rame transporte un joueur. Accroupis-toi pour descendre en chemin. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
+
+À pied, passe derrière un obstacle opaque et change de cachette accroupi. Une patrouille cherche autour de la dernière position observée puis repart si elle ne retrouve aucune piste. Une lampe allumée, la toux ou un moteur peuvent te trahir.
+
+Les constructions existantes restent en place lors de la mise à jour. Pour repartir avec un réseau complet, consulte [Redessiner le terrain](../docs/ground-zero.md#redessiner-le-terrain).
+
 ## 200 vagues · alpha.47
 
 Consulte le [guide des vagues et des bottes](../docs/ground-zero.md#les-200-vagues). `/apoc status` et le carnet indiquent la vague et les bonus collectifs. Les compétences `/apoc skills up vitalite` et `/apoc skills up force` s’ajoutent aux trois compétences existantes. Configure leur gain avec `progress.vitality-per-rank` et `progress.strength-per-rank`. Les valeurs par défaut s’appliquent aux anciens fichiers de configuration.
@@ -573,19 +583,14 @@ Revenir en arrière :
 - **Désinstaller** : garder le plugin installé, même suspendu, tant que `/apocalypse admin status` indique des inventaires classiques gardés par le scénario. Chaque survivant hors ligne récupère le sien à sa prochaine connexion ; quand le compteur vaut 0, le JAR peut être retiré.
 - **Tout annuler** : restaurer depuis le panneau la sauvegarde créée avant l'installation (ce qui s'est passé depuis est perdu).
 
-Reconstruire Ground Zero (nouvelle génération de la ville, par exemple après une mise à jour du générateur) sans toucher aux joueurs :
-
-1. `/apocalypse admin disable`, puis arrêter Minecraft.
-2. Mettre de côté `world/dimensions/minecraft/ground_zero` (le déplacer hors du dossier `data`, ne pas le supprimer tout de suite). Ne jamais toucher à `apocalypse.db` : elle garde les inventaires habituels des survivants déconnectés.
-3. Relancer Minecraft, puis `/apocalypse admin world recreate confirm` et `/apocalypse admin enable`.
-
-Les constructions et coffres de l'ancien monde disparaissent avec lui. Chaque survivant garde sa vie et ce qu'il porte, et reprend au refuge à sa prochaine connexion ou entrée.
+Pour remplacer la ville, suis la [procédure du panneau](../docs/ground-zero.md#redessiner-le-terrain). La commande de récupération `/apocalypse admin world recreate confirm` exige une dimension absente et un serveur vide. Réserve-la à une reprise après vérification de la sauvegarde, de la base et de la génération. Une ville externe associée par `world bind` ne peut pas être remplacée depuis le panneau.
 
 ## Commandes
 
 | Commande | Permission |
 |---|---|
 | `/apocalypse join [ground_zero]`, `leave`, `status`, `infection`, `bag [open]` | `duckcat.apocalypse.play` (tous) |
+| `/apoc carnet`, `/apoc metro` | `duckcat.apocalypse.play` |
 | `/apocalypse recipes [objet]`, `stats`, `skills [up <endurance|melee|breath>]`, `intro [skip]` | `duckcat.apocalypse.play` |
 | `/apocalypse team create <nom>`, `invite <joueur>`, `accept`, `decline`, `leave`, `kick <joueur>`, `bags on|off`, `disband`, `info` | `duckcat.apocalypse.play` |
 | `/apocalypse admin status`, `enable`, `disable`, `reload`, `selftest` | `duckcat.apocalypse.admin` (OP) |

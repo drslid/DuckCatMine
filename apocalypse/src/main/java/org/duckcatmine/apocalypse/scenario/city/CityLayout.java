@@ -117,6 +117,7 @@ public final class CityLayout {
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
+        if (y == Metro.FLOOR + 1 && Metro.cache(x, z)) return PlaceType.SUBLEVEL;
         if (y == SUBLEVEL_Y + 1 && network.hasChest(x, z)) return PlaceType.SUBLEVEL;
         for (Placement placement : placementsAt(x, z)) {
             ProbeCanvas probe = new ProbeCanvas(x, y, z);
@@ -156,6 +157,10 @@ public final class CityLayout {
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
         if (revision >= 3) {
+            for (var station : Metro.STATIONS) {
+                int x = station.x() + 10, z = station.z() - 6;
+                if (cellOf(x) == i && cellOf(z) == j) spots.add(new ContainerSpot(x, Metro.FLOOR + 1, z, PlaceType.SUBLEVEL));
+            }
             for (var chest : network.chests()) {
                 if (cellOf(chest.x()) == i && cellOf(chest.z()) == j) spots.add(chest);
             }
@@ -255,9 +260,9 @@ public final class CityLayout {
     }
 
     public record InteriorSite(String kind,int minX,int minZ,int maxX,int maxZ,int floorY) {
-        public boolean underground() { return kind.equals("basement") || kind.equals("gallery"); }
+        public boolean underground() { return kind.equals("basement") || kind.equals("gallery") || kind.equals("metro"); }
         public boolean atLevel(int feetY) { return feetY > floorY && (!underground() || feetY <= floorY + 2); }
-        public String key() { return (underground() ? "sub_" : "") + minX + "_" + minZ; }
+        public String key() { return (kind.equals("metro") ? "metro_" : underground() ? "sub_" : "") + minX + "_" + minZ; }
         public boolean contains(int x, int z) {
             int margin = underground() ? 0 : 2; // The service network already excludes the surrounding walls.
             return x >= minX + margin && x <= maxX - margin && z >= minZ + margin && z <= maxZ - margin;
@@ -275,6 +280,7 @@ public final class CityLayout {
 
     /** The Y coordinate is the occupant's feet. Surface queries never discover a room below the street. */
     public InteriorSite interiorAt(int x, int y, int z) {
+        if (y > Metro.FLOOR && y <= Metro.FLOOR + 2) return Metro.recess(x, z);
         if (y > SUBLEVEL_Y && y <= SUBLEVEL_Y + 2 && urban(x, z)) {
             for (InteriorSite site : network.sites()) if (site.contains(x, z)) return site;
         }
@@ -289,7 +295,33 @@ public final class CityLayout {
             verifyGenerated(world, entry.x(), Terrain.CITY_Y, entry.z(), Material.DEEPSLATE_TILE_STAIRS);
         for (var chest : network.chests())
             verifyGenerated(world, chest.x(), chest.y(), chest.z(), Material.CHEST);
-        return report + ", escaliers et coffres générés dans les chunks";
+        BlueprintCanvas plan = new BlueprintCanvas();
+        network.render(plan);
+        Metro.render(plan);
+        AccessAudit.verifyMetro(plan, network.sites());
+
+        // Compare the joined plan against real, disposable Paper chunk buffers, including every chunk seam.
+        record Section(int x, int z) {}
+        var sections = new java.util.HashMap<Section, List<BlueprintCanvas.Pos>>();
+        for (var at : plan.blocks.keySet()) {
+            if (at.z() < Metro.LINK_Z - 1 || at.z() > Metro.Z + 8) continue;
+            var section = new Section(at.x() >> 4, at.z() >> 4);
+            sections.computeIfAbsent(section, ignored -> new ArrayList<>()).add(at);
+        }
+        for (var section : sections.entrySet()) {
+            var chunk = org.bukkit.Bukkit.createChunkData(world);
+            generate(chunk, section.getKey().x(), section.getKey().z());
+            for (var at : section.getValue()) {
+                BlockData expected = plan.blocks.get(at);
+                int x = at.x() & 15, z = at.z() & 15;
+                if (chunk.getType(x, at.y(), z) != expected.getMaterial()
+                        || ((expected instanceof org.bukkit.block.data.Rail || expected instanceof org.bukkit.block.data.type.Stairs)
+                        && !chunk.getBlockData(x, at.y(), z).equals(expected)))
+                    throw new IllegalStateException("Plan M1 différent du chunk généré " + at + " attendu " + expected);
+            }
+        }
+        return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
+                + Metro.RECESSES.size() + " renfoncements, deux voies continues et correspondance";
     }
 
     private void verifyGenerated(org.bukkit.World world, int x, int y, int z, Material expected) {
@@ -731,9 +763,10 @@ public final class CityLayout {
             for (int j = cj1; j <= cj2; j++) {
                 if (Math.max(Math.abs(i), Math.abs(j)) > CITY_CELLS) continue;
                 for (Placement placement : cell(i, j).placements()) {
-                    if (canvas.touches(placement.minX() - 1, placement.minZ() - 1, placement.maxX() + 1, placement.maxZ() + 1))
+                    if (canvas.touches(placement.minX() - 1, placement.minZ() - 1, placement.maxX() + 1, placement.maxZ() + 1)) {
                         Structures.render(placement, canvas, this);
-                    else if(canvas.touches(placement.minX()-AccessKit.MARGIN,placement.minZ()-AccessKit.MARGIN,placement.maxX()+AccessKit.MARGIN,placement.maxZ()+AccessKit.MARGIN))
+                        UrbanDetails.decorate(placement, canvas);
+                    } else if(canvas.touches(placement.minX()-AccessKit.MARGIN,placement.minZ()-AccessKit.MARGIN,placement.maxX()+AccessKit.MARGIN,placement.maxZ()+AccessKit.MARGIN))
                         AccessKit.approach(placement,canvas,this);
                     if (placement.kind() == Kind.POLICE) Civic.markForecourt(placement, canvas);
                 }
@@ -742,6 +775,7 @@ public final class CityLayout {
         if (Math.max(Math.abs(x0), Math.abs(z0)) <= CITY_EDGE + CELL) Streets.furnish(canvas, this, x0, z0);
         // Generation only. Replaying a plan for vehicles, pumps or renovations must not open old streets.
         network.render(canvas);
+        Metro.render(canvas);
         int ra1 = Math.floorDiv(x0 - LAB_SIZE, REGION), ra2 = Math.floorDiv(x0 + 15 + LAB_SIZE, REGION);
         int rb1 = Math.floorDiv(z0 - LAB_SIZE, REGION), rb2 = Math.floorDiv(z0 + 15 + LAB_SIZE, REGION);
         for (int a = ra1; a <= ra2; a++) {

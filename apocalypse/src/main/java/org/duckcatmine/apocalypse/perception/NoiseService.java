@@ -22,9 +22,11 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
+import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.mobs.NemesisService;
+import org.duckcatmine.apocalypse.survival.HandLight;
 
 /**
  * Server-side noise events (spec §9): a noise draws nearby infected to where it happened, never to the player's current
@@ -33,7 +35,7 @@ import org.duckcatmine.apocalypse.mobs.NemesisService;
 public final class NoiseService implements Listener {
     private static final double DECOY_RADIUS = 96;
     public record NoiseZone(String id, int x, int y, int z, double radius, String kind, int count, long remainingMs) {}
-    private enum Sound { NOISE, SHOT, VEHICLE, ALARM }
+    private enum Sound { STEP, NOISE, SHOT, VEHICLE, ALARM }
 
     private final DuckCatApocalypse plugin;
     private final NoiseZones zones = new NoiseZones();
@@ -138,7 +140,7 @@ public final class NoiseService implements Listener {
         boolean survivor = source != null && plugin.sessions().isSurvivor(source);
         boolean loud = radius >= plugin.settings().play().noise().gunshot() * 0.9;
         if (source != null) {
-            noisyUntil.put(source.getUniqueId(), now + 3000);
+            if (sound != Sound.STEP) noisyUntil.put(source.getUniqueId(), now + 3000);
             if (survivor)
                 zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, at.getBlockX(), at.getBlockY(),
                         at.getBlockZ(), radius, sound == Sound.SHOT);
@@ -146,6 +148,7 @@ public final class NoiseService implements Listener {
         boolean leavesTrace = switch (sound) {
             case SHOT, VEHICLE, ALARM -> source == null || survivor;
             case NOISE -> survivor && loud;
+            case STEP -> false;
         };
         if (leavesTrace && !plugin.scenario().inRefuge(at)) {
             var boss = plugin.settings().archetype(NemesisService.NEMESIS);
@@ -158,8 +161,9 @@ public final class NoiseService implements Listener {
             plugin.threat().hear(at, radius);
         if (sound == Sound.ALARM) plugin.mobs().alarm(at, radius);
         else if (sound == Sound.VEHICLE) plugin.mobs().hearVehicle(at, radius);
+        else if (sound == Sound.STEP) plugin.mobs().hearStep(at, radius);
         else plugin.mobs().hear(at, radius, true);
-        if (loud) plugin.threat().loudNoise();
+        if (loud && sound != Sound.STEP) plugin.threat().loudNoise();
     }
 
     /** Infected sounds attract idle neighbours without extending their existing search forever. */
@@ -169,22 +173,29 @@ public final class NoiseService implements Listener {
         plugin.mobs().hear(at, radius, false);
     }
 
-    /** Whether a quiet player escapes the notice of an infected that has not engaged yet. */
+    /** Apply to initial detection and active pursuit alike. A noise can turn the mob, never see behind it. */
     public boolean concealed(Player player, Mob mob) {
-        if (plugin.camouflage().hides(player, mob)) return true;
-        Long noisy = noisyUntil.get(player.getUniqueId());
-        if (noisy != null && noisy > plugin.clock().now()) return false;
-        boolean riding = player.getVehicle() instanceof Horse horse && horse.isTamed();
-        if (!riding && player.isSprinting()) return false;
+        if (!inView(mob, player) || plugin.camouflage().hides(player, mob)) return true;
+        if (HandLight.level(player) > 0) return false;
         ApocalypseConfig.Perception perception = plugin.settings().play().perception();
         double distance = player.getLocation().distance(mob.getLocation());
-        if (distance > 3 && !inView(mob, player)) return true;
-        if (!riding && player.isSneaking() && distance > perception.sneakDetection()) return true;
-        return distance > perception.darkDetection() && inShadow(player);
+        boolean riding = player.getVehicle() instanceof Horse horse && horse.isTamed();
+        if (!riding && sneaking(player) && distance > perception.sneakDetection()) return true;
+        if (!riding && player.isSprinting()) return false;
+        Long noisy = noisyUntil.get(player.getUniqueId());
+        if (noisy != null && noisy > plugin.clock().now()) return false;
+        return distance > perception.darkDetection() && ambientDarkness(player);
+    }
+
+    private static boolean sneaking(Player player) {
+        return player.isSneaking() || player.getCurrentInput().isSneak();
     }
 
     public boolean inShadow(Player player) {
-        if (org.duckcatmine.apocalypse.survival.HandLight.level(player) > 0) return false;
+        return HandLight.level(player) == 0 && ambientDarkness(player);
+    }
+
+    private boolean ambientDarkness(Player player) {
         // An eclipse hides the ambient light on this client while Paper keeps its original light levels.
         return plugin.threat().eclipse() && plugin.threat().exposed(player)
                 || light(player.getLocation().getBlock()) <= plugin.settings().play().perception().darkLightLevel();
@@ -193,9 +204,13 @@ public final class NoiseService implements Listener {
     /** Infected see in a 130° cone ahead of them; behind them a silent survivor goes unnoticed. */
     public static boolean inView(Mob mob, Player player) {
         Location eye = mob.getEyeLocation();
-        org.bukkit.util.Vector look = eye.getDirection().setY(0), to = player.getLocation().toVector().subtract(eye.toVector()).setY(0);
+        eye.setPitch(0);
+        return inView(eye.getDirection(), player.getLocation().toVector().subtract(eye.toVector()).setY(0));
+    }
+
+    static boolean inView(Vector look, Vector to) {
         if (look.lengthSquared() < 1e-6 || to.lengthSquared() < 1e-6) return true;
-        return look.normalize().dot(to.normalize()) > Math.cos(Math.toRadians(65));
+        return look.dot(to) > Math.cos(Math.toRadians(65)) * Math.sqrt(look.lengthSquared() * to.lengthSquared());
     }
 
     /** Visible light: block light, or sky light dimmed at night (raw sky light does not change with the time of day). */
@@ -229,12 +244,12 @@ public final class NoiseService implements Listener {
                 if (horse.isTamed() && plugin.threat().exposed(player)) hooves(at, dx*dx + dz*dz, horse.isOnGround());
                 continue;
             }
-            Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), player.isSneaking(), player.isSprinting(), player.isInsideVehicle());
+            Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
             if (sound == Footsteps.Sound.NONE) continue;
             // Sample just below the feet so half slabs, stairs and carpets work too.
             Material floor = at.clone().subtract(0, .01, 0).getBlock().getType();
             if (Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor)) continue;
-            emit(at, sound == Footsteps.Sound.SPRINT ? rules.sprint() : rules.walk(), player);
+            emit(at, sound == Footsteps.Sound.SPRINT ? rules.sprint() : rules.walk(), player, Sound.STEP);
         }
         footsteps.keySet().retainAll(present);
         noisyUntil.values().removeIf(until -> until < plugin.clock().now());

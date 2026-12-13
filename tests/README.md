@@ -54,6 +54,15 @@ For a client playtest, use two teammates and a third player outside their team. 
 4. Hold the circle for two minutes with the remaining player. Check the six wave times against the [player guide](../apocalypse/README.md#extraction--alpha40). Population caps can limit the number of arrivals. A bite still active when the flight leaves must prevent that survivor from leaving and receiving a reward.
 5. On success, check the classic inventory immediately and the Ground Zero inventory after a solo return. Repeat with a loot container open during departure. It must not reopen in the classic world. Verify the same life, the Refuge location, 150 extra points and the turbine recipe. A second successful flight unlocks the jetpack. Reconnecting and ordinary exits must grant nothing extra.
 
+## Ground Zero streets and M1
+
+Use an isolated, generated city with DuckCatApocalypse alpha.48. Run `tests/ground-zero.sh`, `scripts/apocalypse-test.sh selftest` and the matching `horror-selftest` job in [AGENTS.md](../AGENTS.md). Check the log for all four façade rotations, the utility junction, seven stations and 33 reachable bays.
+
+1. With the default refuge, request `apocalypse admin map 640 46` from the test console. Wait for the PNG and JSON timestamp to change. In a pristine city the 1,280 × 1,280 image should contain 1,982 orange rail pixels, 12 turquoise levers and seven magenta barrels.
+2. Enter as a survivor, run `/apoc metro` and walk to X −10, Z −116. Check the lit name above the stairs. Ride République → Hôpital and return via the blue lever. Dismount halfway on a third ride. Check for leftover carts and displays. Repeat with a blocked rail and two riders requesting the same section. Verify that a command in the other world cannot start a ride.
+3. Use a dark service bay. Break line of sight, crouch past an opaque wall and leave the last seen position. Check that the infected inspects the empty spot and leaves, then responds to a fresh sound or a new sighting. Repeat in daylight and from behind at close range. Test the train noise and ensure a surveyed bay stays clear after reloading the chunk.
+4. Only on the disposable stack, verify refusal while the city is open, a player is connected or a bag remains. Close Ground Zero, disconnect everyone, then rebuild from **Gestion → Carte et rues**. Check the full backup, retained dimension and SQLite copy, changed world ID, incremented epoch, unchanged profiles and paused status. Confirm an old terrain-only restore cannot cross epochs. Refresh the map before reopening.
+
 ## Ground Zero stealth
 
 After the empty-world checks, use a test survivor outside the Refuge with no spawn protection. Try both with and without the resource pack.

@@ -72,6 +72,30 @@ class IndoorSitesTest {
         assertEquals(mix, IndoorSpawns.mix(layout.interiorAt(-96, -144), mix));
     }
 
+    @Test void metroAmbushesPreferBlindBaysAheadAndLeaveTheBoardingAreaClear() {
+        var layout = CityLayout.of(482131);
+        Random random = new Random(76);
+        var keys = new HashSet<String>();
+        for (var site : layout.undergroundSites()) keys.add(site.key());
+        for (var site : Metro.RECESSES) {
+            assertTrue(keys.add(site.key()));
+            assertTrue(site.underground());
+            assertFalse(site.atLevel(CityLayout.SUBLEVEL_Y + 1));
+            assertEquals(Map.of("crawler", 1d), IndoorSpawns.mix(site, Map.of("crawler", 1d, "walker", 1d)));
+        }
+        for (int d : new int[]{-1, 1}) for (int i = 0; i < 50; i++) {
+            var a = IndoorSpawns.metroAmbush(.5, Metro.Z + .5, 110, 190, d, random);
+            assertNotNull(a);
+            double distance = Math.hypot(a.x(), a.z() - Metro.Z);
+            assertTrue(distance >= 110 && distance < 190 && a.x() * d > 0);
+            assertEquals(a.site(), layout.interiorAt(a.x(), Metro.FLOOR + 1, a.z()));
+            assertTrue(Math.abs(a.z() - Metro.Z) >= 5);
+            assertTrue(Math.abs(a.x() - Metro.nearest(a.x()).x()) > 16);
+        }
+        assertNotNull(IndoorSpawns.metroAmbush(480, Metro.Z, 110, 190, 1, random));
+        assertNull(IndoorSpawns.metroAmbush(1200, Metro.Z, 110, 190, 0, random));
+    }
+
     @Test void oldGroundAndUnfinishedShaftsCannotHostAmbushes() {
         assertFalse(CityLayout.sublevelShell(Material.STONE, Material.STONE));
         assertFalse(CityLayout.sublevelShell(Material.DEEPSLATE_TILES, Material.AIR));

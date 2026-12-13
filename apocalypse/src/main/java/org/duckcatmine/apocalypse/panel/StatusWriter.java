@@ -30,6 +30,7 @@ import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.BlueMapHook;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
 import org.duckcatmine.apocalypse.session.ProfileCodec;
 import org.duckcatmine.apocalypse.survival.JetpackService;
@@ -182,7 +183,7 @@ public final class StatusWriter {
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio", "metro", "terrain-rebuild")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
@@ -199,6 +200,11 @@ public final class StatusWriter {
         root.addProperty("enabled", scenario.isEnabled());
         root.addProperty("world", world == null ? null : world.getName());
         root.addProperty("epoch", scenario.epoch());
+        root.addProperty("generatedCity", scenario.generatedCity());
+        root.addProperty("mapRendering", plugin.renderer().running());
+        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(Map.of("line", "M1",
+                "y", Metro.FLOOR + 2, "stations", Metro.STATIONS.stream().map(s -> Map.of(
+                        "name", s.name(), "x", s.x(), "z", s.z(), "entryX", s.entryX(), "entryZ", s.entryZ())).toList())));
         root.addProperty("problem", scenario.problem());
         root.addProperty("configProblem", plugin.configProblem());
         root.addProperty("database", plugin.database().healthy());

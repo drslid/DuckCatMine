@@ -55,6 +55,10 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. In Minecraft, use `/apoc join`, then `/apoc radio suivre` after the introduction. Find the three recordings left by the driver of line 7 and return to the shelter. The [player guide](site/src/content/docs/guides/ground-zero.md) explains how to pick up the signal. The [operator guide](docs/ground-zero.md) covers the map, alerts, rescues and difficulty settings.
 
+**Ride the [M1 metro](docs/ground-zero.md#la-ligne-m1).** Find the nearest turquoise canopy with `/apoc metro`. Click the blue lever westbound or the orange one eastbound. Trains draw attention. On foot, break line of sight and move slowly to lose a pursuer. Watch the dark alcoves between stations.
+
+**Redraw or rebuild.** In **Ground Zero → Gestion → Carte et rues**, choose **Carte 2D** to render the surface or the tracks at Y 46. **Ville neuve** backs up the server and replaces the Ground Zero dimension. The old city keeps its buildings, stored loot and vehicles. Players retain their lives and carried items. [Read the recovery steps](docs/ground-zero.md#redessiner-le-terrain) before rebuilding.
+
 **Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.
 
 **Live map and radar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Open a survivor’s radar to see nearby activity from their perspective. The bestiary reads base health, damage and movement speed from the running plugin.

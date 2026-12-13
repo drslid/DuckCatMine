@@ -651,6 +651,32 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal(queuedRestore.scope, 'zero');
     assert.equal(queuedRestore.expected.size, 12);
     assert.equal(queuedRestore.password, undefined);
+    await t.test('rebuild is authenticated, confirmed, generation-specific and private to the worker', async () => {
+      const city = { capabilities: ['terrain-rebuild'], world: 'ground_zero', epoch: 2, generatedCity: true,
+        enabled: false, survivors: [], activeBags: 0, mapRendering: false, database: true };
+      const request = { type: 'terrain-rebuild', password: deletion.password, confirm: 'RECONSTRUIRE',
+        world: city.world, epoch: city.epoch };
+      publish(city);
+      assert.equal((await post('/api/jobs', request, { Cookie: cookie })).status, 403);
+      assert.equal((await post('/api/jobs', { ...request, password: '' }, backupHeaders)).status, 403);
+      assert.equal((await post('/api/jobs', { ...request, confirm: '' }, backupHeaders)).status, 400);
+      online = 1;
+      assert.equal((await post('/api/jobs', request, backupHeaders)).status, 409);
+      online = 0;
+      for (const patch of [{ epoch: 3 }, { world: 'overworld' }, { generatedAt: 0 }, { generatedCity: false },
+          { capabilities: [] }, { enabled: true }, { activeBags: 1 }, { survivors: [{}] }, { mapRendering: true },
+          { renovation: { state: 'paused' } }, { running: false }, { configProblem: 'configuration invalide' }]) {
+        publish({ ...city, ...patch });
+        assert.equal((await post('/api/jobs', request, backupHeaders)).status, 409);
+      }
+      publish({ ...city, classicProfilesHeld: 1 });
+      const task = await submitBackup(request);
+      assert.equal(task.type, 'terrain-rebuild');
+      assert.equal(task.world, city.world);
+      assert.equal(task.epoch, city.epoch);
+      assert.equal(task.password, undefined);
+      assert.equal((await submitBackup(request)).id, task.id);
+    });
     const url = `${origin}/api/backups/${backupNames[4]}`;
     assert.equal((await fetch(url)).status, 401);
     assert.equal(await (await fetch(url, { headers: { Cookie: cookie } })).text(), 'test archive');

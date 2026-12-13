@@ -189,6 +189,7 @@ def backup_now():
         if not entries or entries[0][0].name.startswith('pre-restore-') or entries[0][1].st_mtime < started:
             raise ValueError('Aucune nouvelle sauvegarde Ground Zero à vérifier.')
         backup_manager.verify_latest(entries[0], JOBS, required, snapshot_since=started)
+        return entries[0][0].name
 
 
 def prune_backups():
@@ -276,6 +277,73 @@ def restore_terrain(job, scope):
     return f'Terrain {name} restauré. Copie précédente dans {snapshot.name}.'
 
 
+def check_rebuild(world, epoch):
+    status = json.loads(terrain._regular((DATA / backup_manager.GZ_DATABASE).with_name('status.json')).read_bytes())
+    if (not terrain._zero_world(world) or world == 'world' or type(epoch) is not int or epoch < 1
+            or status.get('world') != world or status.get('epoch') != epoch
+            or status.get('generatedCity') is not True or 'terrain-rebuild' not in status.get('capabilities', [])
+            or status.get('running') is not True or status.get('database') is not True
+            or status.get('problem') or status.get('configProblem')
+            or not 0 <= time.time() * 1000 - status.get('generatedAt', 0) <= 30000):
+        raise ValueError('Impossible de confirmer la ville générée et sa version. Vérifie le diagnostic.')
+    if (status.get('enabled') is not False or status.get('survivors') != [] or status.get('activeBags') != 0
+            or status.get('mapRendering') is not False or status.get('renovation', {}).get('state') in ('running', 'paused')):
+        raise ValueError('Récupère les sacs, termine les travaux et ferme Ground Zero avant de reconstruire.')
+    # Match ScenarioService.storageExists. Do not remove the dimension if a
+    # second directory could then be mistaken for it on startup.
+    if (DATA / world).exists() or list(DATA.glob(f'*/dimensions/*/{world}')) != [DATA / terrain.ROOT / world]:
+        raise ValueError('Emplacement de la dimension Ground Zero absent ou ambigu.')
+    no_players()
+
+
+def rebuild_terrain(job):
+    """Keep the original dimension and its matching DB, and let Paper create the next generation."""
+    import fcntl
+    world, epoch = job.get('world'), job.get('epoch')
+    check_rebuild(world, epoch)
+    started = int(time.time())
+    archive = backup_now()
+    if not archive:
+        raise ValueError('Sauvegarde complète de Ground Zero non confirmée.')
+    info = terrain.identity(DATA, 'zero', since=started, rebuild_epoch=epoch)
+    if info['world'] != world:
+        raise ValueError('La dimension a changé depuis la confirmation.')
+    restart = False
+    stash = None
+    try:
+        try:
+            with backup_manager.archive_lock(BACKUPS):
+                check_rebuild(world, epoch)
+                restart = True
+                compose('stop', 'backups', 'minecraft', timeout=180)
+                with terrain._regular(DATA / 'world/session.lock').open('r+b') as handle:
+                    fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    if info != terrain.identity(DATA, 'zero', rebuild_epoch=epoch):
+                        raise ValueError('État du monde modifié pendant l’arrêt. Terrain conservé.')
+                    path = pathlib.Path(tempfile.mkdtemp(prefix=f'ground-zero-{epoch}-', dir=BACKUPS))
+                    shutil.copy2(DATA / backup_manager.GZ_DATABASE, path / 'apocalypse.db')
+                    # Atomic rename only. Never copy and delete a live world across filesystems.
+                    (DATA / terrain.ROOT / world).rename(path / world)
+                    stash = path
+        finally:
+            if restart:
+                # The backups service depends on a healthy Minecraft server.
+                compose('start', 'minecraft', 'backups', timeout=300)
+        no_players()
+        reply = compose('exec', '-T', 'minecraft', 'rcon-cli', 'apocalypse admin world recreate confirm', timeout=240)
+        if 'DCAPO_ERROR' in reply or not re.search(rf'DCAPO_REBUILT:{epoch + 1}\b', reply):
+            raise RuntimeError(f'Reconstruction non confirmée. {reply[-220:]}')
+    except Exception as error:
+        # A lost RCON response may mean Paper already committed the new epoch.
+        # Never roll a dimension back alone or replay the command automatically.
+        if stash:
+            raise RuntimeError(f'Ancienne ville et base dans backups/{stash.name}. Sauvegarde {archive}. '
+                               f'Vérifie la génération avant toute reprise. {error}') from error
+        raise
+    return (f'Ground Zero reconstruit, génération {epoch + 1}. Ville fermée. '
+            f'Sauvegarde complète {archive}. Ancienne ville et base dans backups/{stash.name}.')
+
+
 def clear_data():
     # These directories are bind-mounted into the panel. Keep their inodes so
     # that uploads and custom item writes still reach the restored data tree.
@@ -298,6 +366,8 @@ def run_job(job):
     scope = job.get('scope', 'server')
     if scope not in ('server', 'val', 'zero') or (scope != 'server' and kind not in ('backup', 'restore', 'backup-delete')):
         raise ValueError('Mode de sauvegarde invalide.')
+    if kind == 'terrain-rebuild':
+        return rebuild_terrain(job)
     if scope != 'server' and kind in ('backup', 'restore'):
         try:
             return backup_terrain(scope) if kind == 'backup' else restore_terrain(job, scope)

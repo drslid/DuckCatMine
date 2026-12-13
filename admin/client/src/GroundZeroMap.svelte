@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { entrance, type Metro } from './metro';
   import { onMount, untrack } from 'svelte';
   import Icon from './Icon.svelte';
   let {
@@ -13,6 +14,7 @@
     showNoise = true,
     showSieges = true,
     showVehicles = true,
+    metro = null,
   }: {
     status: any;
     selected?: string;
@@ -25,6 +27,7 @@
     showNoise?: boolean;
     showSieges?: boolean;
     showVehicles?: boolean;
+    metro?: Metro | null;
   } = $props();
   let frame = $state<HTMLIFrameElement>();
   let connected = $state<HTMLIFrameElement>();
@@ -112,15 +115,16 @@
           live && showRescue ? bounded(status.extractions, 1) : [],
         survivors:
           !showRescue || status.stale ? [] : bounded(status.survivorNpcs, 64),
-        sites: showPlaces
-          ? [
+        sites: [
+          ...(metro?.stations.map((s, i) => ({ ...entrance(s, world, metro.line), id: 'metro-' + i })) ?? []),
+          ...(showPlaces ? [
               ...bounded(status.sites, 64),
               ...bounded(status.landmarks, 64).map((p: any, i: number) => ({
                 ...p,
                 id: 'repere-' + i,
               })),
-            ].slice(0, 64)
-          : [],
+          ] : []),
+        ].slice(0, 64),
         bags: !showRescue || status.stale ? [] : bounded(status.bags, 64),
       });
   });

@@ -18,6 +18,7 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.duckcatmine.apocalypse.commands.ApocalypseCommand;
+import org.duckcatmine.apocalypse.scenario.city.MetroService;
 import org.duckcatmine.apocalypse.combat.FirearmService;
 import org.duckcatmine.apocalypse.combat.ThrowableService;
 import org.duckcatmine.apocalypse.crafting.CraftingService;
@@ -101,6 +102,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.spawn.MapTeleportService mapTeleports;
     private DepartureService departures;
     private ExtractionService extraction;
+    private final MetroService metro = new MetroService(this);
     private SiegeManager siege;
     private ThreatDirector threat;
     private FaunaService fauna;
@@ -111,6 +113,8 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private ColdService cold;
     private IntroService intro;
     private StatusWriter status;
+    private final org.duckcatmine.apocalypse.scenario.MapRenderer renderer = new org.duckcatmine.apocalypse.scenario.MapRenderer(this);
+    public org.duckcatmine.apocalypse.scenario.MapRenderer renderer() { return renderer; }
     private org.duckcatmine.apocalypse.survival.ThirstService thirst;
     private org.duckcatmine.apocalypse.survival.BedSpawns beds;
     private org.duckcatmine.apocalypse.combat.AlarmService alarms;
@@ -224,6 +228,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             ambience = new org.duckcatmine.apocalypse.survival.AmbienceService(this);
             jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
+            getServer().getScheduler().runTaskTimer(this, metro::tick, 1L, 1L);
             scenario.load();
             generators.bind(scenario.world());
             director.restore();
@@ -270,6 +275,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         radar.restore();
         events.registerEvents(throwables, this);
         events.registerEvents(vehicles, this);
+        events.registerEvents(metro, this);
         events.registerEvents(siege, this);
         events.registerEvents(fauna, this);
         events.registerEvents(teams, this);
@@ -447,6 +453,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     @Override
     public void onDisable() {
         if (saddlebags != null) saddlebags.closeAll();
+        metro.stop();
         if (dogs != null) dogs.stop();
         if (horses != null) horses.stop();
         if (extraction != null) extraction.stop();
@@ -627,6 +634,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         return dogs;
     }
 
+    public MetroService metro() { return metro; }
     public ExtractionService extraction() { return extraction; }
     public DepartureService departures() { return departures; }
     public StatusWriter status() { return status; }

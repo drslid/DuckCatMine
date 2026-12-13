@@ -21,6 +21,7 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.fauna.FaunaService;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
 import org.duckcatmine.apocalypse.spawn.MapTeleportService;
 
@@ -393,11 +394,18 @@ public final class SpawnDirector {
         int min=Math.max(SpawnDistance.MINIMUM,rules.minDistance()),max=Math.min(199,Math.max(min+1,rules.maxDistance()));
         int[] candidate=null;
         CityLayout.InteriorSite interior=null;
-        boolean preferIndoor=!walkersOnly&&groups.stream().noneMatch(g->g.interior!=null)&&random.nextDouble()<rules.indoorChance();
         CityLayout layout = layout(world);
+        boolean metro = plugin.scenario().generatedCity() && goal.getY() >= Metro.FLOOR + 1 && goal.getY() < Metro.FLOOR + 4
+                && Math.abs(goal.getZ() - Metro.Z) <= 9 && Math.abs(goal.getX()) <= Metro.END + 1;
+        boolean below = metro || goal.getY() > CityLayout.SUBLEVEL_Y && goal.getY() < CityLayout.SUBLEVEL_Y + 4;
+        double chance = below && encounter == Encounter.ORDINARY ? Math.min(1, rules.indoorChance() * 2) : rules.indoorChance();
+        boolean preferIndoor = !walkersOnly && groups.stream().noneMatch(g -> g.interior != null) && random.nextDouble() < chance;
         // Use an ordinary interior slot, not a second spawn budget. A gallery is too narrow for random radial probes.
-        if (preferIndoor && encounter == Encounter.ORDINARY && layout != null && random.nextBoolean()) {
-            var ambush = IndoorSpawns.ambush(layout, goal.getX(), goal.getZ(), min, max, random);
+        if (preferIndoor && encounter == Encounter.ORDINARY && layout != null && (below || random.nextBoolean())) {
+            double heading = player.getVehicle() instanceof org.bukkit.entity.Minecart train
+                    ? train.getVelocity().getX() : goal.getDirection().getX();
+            var ambush = metro ? IndoorSpawns.metroAmbush(goal.getX(), goal.getZ(), min, max, heading, random)
+                    : IndoorSpawns.ambush(layout, goal.getX(), goal.getZ(), min, max, random);
             if (ambush != null) {
                 Location at = new Location(world, ambush.x() + .5, ambush.site().floorY() + 1, ambush.z() + .5);
                 var rule = plugin.settings().sector(sectorAt(at).id());
@@ -412,7 +420,7 @@ public final class SpawnDirector {
             double angle=random.nextDouble()*Math.PI*2,distance=min+random.nextDouble()*(max-min);
             int x=(int)Math.floor(goal.getX()+Math.cos(angle)*distance),z=(int)Math.floor(goal.getZ()+Math.sin(angle)*distance);
             Location at=new Location(world,x+.5,goal.getY(),z+.5);
-            boolean inside=preferIndoor&&attempt<12;
+            boolean inside=preferIndoor&&!below&&attempt<12;
             var site=inside&&layout!=null?layout.interiorAt(x,z):null;
             if(!world.getWorldBorder().isInside(at)||nearAnySurvivor(world,at,min))continue;
             if(inside?(site==null||!site.infested(world.getSeed())):(layout!=null&&!layout.openGround(x,z)))continue;
@@ -426,7 +434,17 @@ public final class SpawnDirector {
             // An announcement or a new boss can have claimed a group during the asynchronous load.
             if(closed||groups.size()>=groupLimit()||!plugin.scenario().isEnabled()||!plugin.settings().spawning().enabled()||current==null||current.isDead()
                     ||!current.getWorld().equals(world)||!plugin.sessions().isSurvivor(current)){lease.close();return;}
-            Group group=new Group(goal,System.currentTimeMillis()+120_000,lease,x>>4,z>>4);
+            // Ambient patrols approach the neighbourhood. Only explicit calls and hordes know the exact rally point.
+            Location rally = goal;
+            if (site == null && encounter == Encounter.ORDINARY) {
+                double dx = x + .5 - goal.getX(), dz = z + .5 - goal.getZ();
+                double scale = (24 + random.nextDouble() * 12) / Math.max(1, Math.hypot(dx, dz));
+                rally = goal.clone().add(dx * scale, 0, dz * scale);
+                if (plugin.scenario().refugeArea().near(rally.getBlockX(), rally.getBlockZ(), 8)
+                        || !world.getWorldBorder().isInside(rally)) rally = new Location(world, x + .5, goal.getY(), z + .5);
+                if (layout != null) rally.setY(layout.groundY(rally.getBlockX(), rally.getBlockZ()) + 1);
+            }
+            Group group=new Group(rally,System.currentTimeMillis()+120_000,lease,x>>4,z>>4);
             group.interior=site;
             if(site!=null&&!indoor.allowed(world,site)){lease.close();return;}
             var sector=sectorAt(new Location(world,x,goal.getY(),z));var rule=plugin.settings().sector(sector.id());
@@ -437,7 +455,7 @@ public final class SpawnDirector {
                     || plugin.scenario().inRefuge(current.getLocation()))) { lease.close(); return; }
             String horde = encounter == Encounter.HORDE ? UUID.randomUUID().toString() : null;
             var occupied = new java.util.HashSet<Integer>();
-            for(int n=0;n<count&&availableSlots()>0;n++){
+            for(int n=0;n<(underground ? Math.min(count, 3) : count)&&availableSlots()>0;n++){
                 int sx, sz;
                 if (underground) {
                     sx = n == 0 ? x : random.nextInt(Math.max(site.minX(), x - 3), Math.min(site.maxX(), x + 3) + 1);

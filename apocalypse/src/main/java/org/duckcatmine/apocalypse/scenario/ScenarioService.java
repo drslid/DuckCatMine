@@ -7,6 +7,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.Difficulty;
 import org.bukkit.GameRules;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.WorldCreator;
@@ -24,6 +25,7 @@ public final class ScenarioService {
     private final DuckCatApocalypse plugin;
     private World world;
     private boolean enabled;
+    private boolean generatedCity;
     private String problem = "Aucun monde associé : /apocalypse admin world create";
     private Location spawn;
     private int epoch = 1;
@@ -61,6 +63,7 @@ public final class ScenarioService {
 
     public void load() {
         String name = plugin.database().call(c -> Store.meta(c, "world"));
+        String origin = plugin.database().call(c -> Store.meta(c, "world_origin"));
         String expectedId = plugin.database().call(c -> Store.meta(c, "world_id"));
         String storedEpoch = plugin.database().call(c -> Store.meta(c, "world_epoch"));
         epoch = storedEpoch == null ? 1 : Integer.parseInt(storedEpoch);
@@ -77,7 +80,7 @@ public final class ScenarioService {
                         + "/apocalypse admin world recreate confirm).";
                 return;
             }
-            loaded = creator(name).createWorld();
+            loaded = ("bound".equals(origin) ? new WorldCreator(name) : creator(name)).createWorld();
         }
         if (loaded == null) {
             problem = "Chargement du monde " + name + " impossible.";
@@ -94,11 +97,35 @@ public final class ScenarioService {
             problem = "Ancien générateur de Ground Zero. Sauvegarde, arrête le serveur et consulte docs/minecraft-26.4.md avant de jouer.";
             return;
         }
+        generatedCity = loaded.getGenerator() instanceof GroundZeroGenerator
+                && ("generated".equals(origin) || origin == null && legacyRefuge(loaded));
+        if (origin == null && generatedCity) plugin.database().call(c -> {
+            Store.putMeta(c, "world_origin", "generated");
+            return null;
+        });
         world = loaded;
         applyRules(world);
         problem = null;
         enabled = wanted;
         BlueMapHook.ensure(plugin, world, false);
+    }
+
+    public boolean generatedCity() { return world != null && generatedCity; }
+
+    /** Earlier builds also supplied the generator when reopening a bound world. Check the original
+     * protected refuge before enabling a rebuild, without generating a missing chunk as evidence. */
+    private boolean legacyRefuge(World candidate) {
+        if (!candidate.getName().equals(plugin.settings().scenario().world())
+                || !plugin.settings().scenario().id().equals(candidate.getPersistentDataContainer().get(Keys.SCENARIO, PersistentDataType.STRING)))
+            return false;
+        int x = refugeArea().centerX(), z = refugeArea().centerZ() + 3;
+        for (int dx : new int[]{-2, 0, 2}) {
+            if (!candidate.isChunkGenerated((x + dx) >> 4, z >> 4)
+                    || candidate.getBlockAt(x + dx, GroundZeroGenerator.SURFACE, z).getType() != Material.STONE_BRICKS
+                    || !(candidate.getBlockAt(x + dx, GroundZeroGenerator.SURFACE + 1, z).getState() instanceof org.bukkit.block.Sign sign)
+                    || !sign.isWaxed() || sign.getType() != Material.SPRUCE_SIGN) return false;
+        }
+        return true;
     }
 
     /** Creates the dedicated world once; refuses if any world or folder already uses the name. */
@@ -115,7 +142,7 @@ public final class ScenarioService {
         ApocalypseConfig.Refuge refuge = plugin.settings().refuge();
         created.setSpawnLocation(refuge.centerX(), GroundZeroGenerator.SURFACE + 1, refuge.centerZ(), 0f);
         created.save();
-        bind(created, id);
+        bind(created, id, true);
         BlueMapHook.ensure(plugin, created, false);
         return null;
     }
@@ -130,6 +157,12 @@ public final class ScenarioService {
         if (name == null) return "Aucun monde associé : utilise /apocalypse admin world create.";
         if (Bukkit.getWorld(name) != null || storageExists(name))
             return "Le monde " + name + " existe encore : arrête le serveur, mets son dossier de côté, puis relance cette commande.";
+        if (!Bukkit.getOnlinePlayers().isEmpty()) return "Reconstruction refusée tant que des joueurs sont connectés.";
+        if ("bound".equals(plugin.database().call(c -> Store.meta(c, "world_origin"))))
+            return "Reconstruction refusée pour un monde externe.";
+        if (plugin.database().call(c -> !Store.activeBags(c).isEmpty())) return "Des sacs restent à récupérer.";
+        String error = plugin.renderer().invalidate();
+        if (error != null) return error;
         World created = creator(name).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = mark(created);
@@ -143,13 +176,16 @@ public final class ScenarioService {
         plugin.database().call(c -> {
             Store.putMeta(c, "world_id", id);
             Store.putMeta(c, "world_epoch", Integer.toString(next));
-            Store.clearSiegeDamage(c);
-            Store.clearNemesisDamage(c);
+            Store.putMeta(c, "world_origin", "generated");
+            Store.clearTerrain(c);
             Store.putMeta(c, "enabled", "false");
             Store.audit(c, now, "console", "world_recreate", name + " " + id + " epoch " + next);
             return null;
         });
+        generatedCity = true;
         world = created;
+        plugin.survivors().resetTerrain();
+        plugin.sites().load();
         epoch = next;
         enabled = false;
         plugin.generators().bind(world);
@@ -176,7 +212,7 @@ public final class ScenarioService {
             return "Ce monde ne peut pas devenir Ground Zero : seuls les mondes dédiés de type normal sont acceptés.";
         String id = mark(target);
         applyRules(target);
-        bind(target, id);
+        bind(target, id, false);
         return null;
     }
 
@@ -188,17 +224,19 @@ public final class ScenarioService {
         return id;
     }
 
-    private void bind(World target, String id) {
+    private void bind(World target, String id, boolean generated) {
         String name = target.getName();
         long now = plugin.clock().now();
         plugin.database().call(c -> {
             if (!id.equals(Store.meta(c, "world_id"))) Store.clearNemesisDamage(c);
             Store.putMeta(c, "world", name);
+            Store.putMeta(c, "world_origin", generated ? "generated" : "bound");
             Store.putMeta(c, "world_id", id);
             Store.putMeta(c, "enabled", "false");
             Store.audit(c, now, "console", "world_bind", name + " " + id);
             return null;
         });
+        generatedCity = generated;
         world = target;
         enabled = false;
         plugin.generators().bind(world);
@@ -223,6 +261,7 @@ public final class ScenarioService {
             plugin.camouflage().clear();
             plugin.hudRadar().stop();
             plugin.extraction().stop();
+            plugin.metro().stop();
             plugin.threat().clear();
             plugin.handLight().clearEffects();
             plugin.generators().pause();

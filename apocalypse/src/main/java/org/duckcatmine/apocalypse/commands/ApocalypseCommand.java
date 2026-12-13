@@ -71,6 +71,8 @@ public final class ApocalypseCommand implements TabExecutor {
                 if (plugin.departures().queued(player)) plugin.departures().leave(player);
                 else plugin.sessions().requestLeave(player);
             }
+            case "extraction" -> plugin.extraction().command(player, args.length == 1 ? ""
+                    : args.length == 2 ? args[1].toLowerCase(Locale.ROOT) : "?");
             case "guide" -> guide(player);
             case "meteo" -> {
                 if (!plugin.sessions().isSurvivor(player)) Text.info(player, "Rejoins Ground Zero avec /apoc join.");
@@ -119,6 +121,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apocalypse join — choisir solo ou départ groupé (inventaire habituel conservé à part)");
         Text.info(sender, "/apocalypse group [survivant] — attendre le groupe ; /apocalypse start — départ commun dans 5 s ; /apocalypse join solo — partir seul");
         Text.info(sender, "/apocalypse leave — quitter : immédiat au refuge, sinon après quelques secondes immobile (jamais pendant une infection)");
+        Text.info(sender, "/apoc extraction [pret|lancer|annuler] — localiser la balise, partir seul ou en équipe");
         Text.info(sender, "/apocalypse guide — règles, antidotes et pharmacie la plus proche, voitures");
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
@@ -170,6 +173,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 + (int) plugin.settings().play().perception().investigateSeconds() + " secondes pour les semer. S'ils te voient encore, ils poursuivent et peuvent enfoncer les obstacles.");
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");
         Text.info(player, "Armes : /apocalypse recipes (massues, hache, arc silencieux, pistolet, fusil à pompe, mitraillette, bombe artisanale, cocktail Molotov).");
+        Text.info(player, "/apoc extraction — défends le cercle 2 min pour sécuriser ton butin au Refuge et obtenir des schémas.");
         Text.info(player, "Partir : /apocalypse leave — au refuge tout de suite, ailleurs après " + plugin.settings().play().leaveSeconds()
                 + " s immobile sans combattre. Ta vie t'attend pour ton retour.");
         if (plugin.sessions().isSurvivor(player)) player.sendMessage(SurvivalJournal.link());
@@ -663,13 +667,15 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "guide", "carnet", "radio", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "radio", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
             options.add("solo");
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("group") || args[0].equalsIgnoreCase("groupe"))) {
             Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("extraction")) {
+            options.addAll(List.of("pret", "lancer", "annuler"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("radio")) {
             options.addAll(List.of("suivre", "pause"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bag")) {

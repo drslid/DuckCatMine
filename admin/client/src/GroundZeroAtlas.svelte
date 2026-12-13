@@ -3,11 +3,12 @@
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
-  import { bagLabel, dropLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
+  import { bagLabel, dropLabel, extractionLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
     contains,
     labels,
     project,
+    reserveExtraction,
     unproject,
     viewport,
     type Bounds,
@@ -53,6 +54,7 @@
   let cursor = $state<Point | null>(null);
   let pointer = $state<Point | null>(null);
   let info = $state('');
+  const flight = $derived(showRescue && !status.stale ? status.extractions?.[0] : null);
   let survivors = $derived<any[]>(status.stale ? [] : status.survivors || []);
   let target = $derived(
     survivors.find((s) => s.name === selected) || pickedPoint,
@@ -148,7 +150,8 @@
     }
     if (showPlaces)
       for (const site of [...(status.landmarks || []), ...(status.sites || [])])
-        add(site, site.label || 'Lieu', 'poi', glyphs[site.kind] || 'pin');
+        if (site.x !== flight?.x || site.z !== flight?.z)
+          add(site, site.label || 'Lieu', 'poi', glyphs[site.kind] || 'pin');
     if (showRescue && !status.stale) {
       for (const npc of status.survivorNpcs || [])
         add(
@@ -183,11 +186,14 @@
         nemesisLabel(status.nemesis),
       );
     if (status.refuge) add(status.refuge, 'Refuge', 'refuge', 'shield');
+    if (flight) add(flight, extractionLabel(flight), 'extraction', 'extraction', 'rayon ' + flight.radius + ' blocs');
     return list;
   });
+  const tooltip = $derived(info === 'extraction' ? points.find(p => p.kind === 'extraction')?.detail : info);
   let pins = $derived([...points.map(({p}) => p), ...noise].map(p => project(view, p, width)));
   let positions = $derived(labels(markers, width, pins, [
     {x: 8, y: 8, w: 44, h: 58},
+    ...reserveExtraction(view, flight, width),
     ...(width < 420 ? [] : [
     {x: 8, y: width - 49, w: 90 + scale * width / view.size, h: 45},
     {x: width - 57, y: width - 133, w: 53, h: 129},
@@ -336,6 +342,10 @@
         style:width={(status.refuge.radius * 2 * width) / view.size + 'px'}
       ></span>
     {/if}
+    {#if flight}
+      <span class="safe flight-zone" style={place(flight)}
+        style:width={(flight.radius * 2 * width) / view.size + 'px'}></span>
+    {/if}
     {#if noise.length}
       <svg class="heat" aria-label="Portée des bruits récents" role="img">
         <GroundZeroHeat zones={noise} center={p => project(view, p, width)} pixelsPerBlock={width/view.size} />
@@ -354,9 +364,9 @@
         onclick={() => point.p.id && (point.kind === 'bag' || point.kind === 'carrier')
           ? onPoint({ bagId: point.p.id, world: status.world })
           : pick(point.p)}
-        onpointerenter={() => (info = point.detail)}
+        onpointerenter={() => (info = point.kind === 'extraction' ? point.kind : point.detail)}
         onpointerleave={() => (info = '')}
-        onfocus={() => (info = point.detail)}
+        onfocus={() => (info = point.kind === 'extraction' ? point.kind : point.detail)}
         onblur={() => (info = '')}
       >
         {#if point.icon.length === 1}{point.icon}
@@ -428,9 +438,9 @@
         /></svg
       ></span
     >
-    {#if info || readout}
+    {#if tooltip || readout}
       <div class="readout">
-        {info ||
+        {tooltip ||
           (hovered
             ? (status.archetypeLabels?.[hovered.type] || hovered.type) + ' · '
             : '') + (audible ? noiseLabel(audible) + ' · ' : '') + coords(readout)}
@@ -486,6 +496,9 @@
     {#if showRescue}<span><Icon name="users" size={14} />Survivant</span><span
         ><Icon name="box" size={14} />Largage</span
       ><span><Icon name="bag" size={16} />Sac</span>
+      {#if flight}
+        <span class="flight-key"><Icon name="extraction" size={16} />{extractionLabel(flight)}</span>
+      {/if}
       {#if points.some(p => p.kind === 'carrier')}
         <span class="carrier-key"><Icon name="skull" size={15} />Revenant avec sac</span>
       {/if}
@@ -597,6 +610,10 @@
     border: 1.5px dashed var(--aqua);
     background: #22e1c32b;
   }
+  .flight-zone {
+    border-color: #ffe294;
+    background: #ffe2942b;
+  }
   .infected {
     width: 7px;
     height: 7px;
@@ -614,6 +631,7 @@
     pointer-events: none;
   }
   .heat-key { color: #ffcb7a; }
+  .flight-key { color: #ffe294; font-variant-numeric: tabular-nums; }
   .car-key { color: #76eedb; }
   .siege-key { color: #ff9a87; }
   .scene .pin {
@@ -639,6 +657,11 @@
     background: #aff79a;
     color: var(--deep);
     border-radius: 5px;
+  }
+  .scene .pin.extraction {
+    background: #ffe294;
+    color: var(--deep);
+    box-shadow: 0 0 0 2px #30220f, 0 0 0 5px #ffe29455;
   }
   .scene .pin.vehicle {
     color: #76eedb;

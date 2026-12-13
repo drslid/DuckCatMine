@@ -30,7 +30,7 @@ import org.duckcatmine.apocalypse.survival.RadioMission;
 /**
  * Points and skills of a life (spec §17). Points are shared by valid damage contributions within a bounded window (no
  * overkill, no cancelled hits); skills are bounded attribute modifiers that exist only in Ground Zero and vanish with the
- * life. Career totals are kept as recognition only.
+ * life. Successful extractions also grant permanent crafting schematics across lives.
  */
 public final class ProgressService implements Listener {
     public enum Skill {
@@ -56,12 +56,14 @@ public final class ProgressService implements Listener {
 
     private static final class Life {
         final String run;
+        final int extractions;
         int points;
         long startedAt;
         final Map<Skill, Integer> ranks = new LinkedHashMap<>();
 
-        Life(String run) {
+        Life(String run, int extractions) {
             this.run = run;
+            this.extractions = extractions;
         }
     }
 
@@ -123,10 +125,13 @@ public final class ProgressService implements Listener {
     private Life life(Player player) {
         String run = plugin.sessions().runOf(player);
         if (run == null) return null;
-        Life life = lives.get(player.getUniqueId());
+        UUID id = player.getUniqueId();
+        Life life = lives.get(id);
         if (life != null && life.run.equals(run)) return life;
-        Store.Progress stored = plugin.database().call(c -> Store.progress(c, run));
-        life = new Life(run);
+        record Snapshot(Store.Progress progress, int extractions) {}
+        Snapshot saved = plugin.database().call(c -> new Snapshot(Store.progress(c, run), Store.extractionCount(c, id)));
+        Store.Progress stored = saved.progress();
+        life = new Life(run, saved.extractions());
         if (stored != null && stored.alive()) {
             life.points = stored.points();
             life.startedAt = stored.startedAt();
@@ -135,8 +140,21 @@ public final class ProgressService implements Listener {
             life.startedAt = plugin.clock().now();
             for (Skill skill : Skill.values()) life.ranks.put(skill, 0);
         }
-        lives.put(player.getUniqueId(), life);
+        lives.put(id, life);
         return life;
+    }
+
+    /** Invalidate both the points and schematics after the extraction transaction commits, including on recovery. */
+    public void extracted(UUID player) {
+        lives.remove(player);
+    }
+
+    /** Personal career count. The read-only recipe catalogue is also available outside Ground Zero. */
+    public int extractions(Player player) {
+        Life life = plugin.sessions().isSurvivor(player) ? life(player) : null;
+        if (life != null) return life.extractions;
+        UUID id = player.getUniqueId();
+        return plugin.database().call(c -> Store.extractionCount(c, id));
     }
 
     /** Points of the current life (for the panel), or 0 outside Ground Zero. */
@@ -363,5 +381,12 @@ public final class ProgressService implements Listener {
         }
         Text.info(player, "Carrière : " + career.lives() + " vie(s) | meilleure survie " + Durations.clock(career.bestSurvivalMs())
                 + " | points cumulés " + career.careerPoints());
+        int completed = extractions(player);
+        String plans = switch (completed) {
+            case 0 -> "Turbine à la première extraction, jetpack à la deuxième.";
+            case 1 -> "Turbine débloquée. Encore une extraction pour le jetpack.";
+            default -> "Turbine et jetpack débloqués.";
+        };
+        Text.info(player, "Extractions réussies " + completed + " | Schémas permanents · " + plans + " /apoc recipes jetpack");
     }
 }

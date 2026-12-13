@@ -18,6 +18,7 @@ import org.duckcatmine.apocalypse.death.SlotState;
 import org.duckcatmine.apocalypse.journal.OpState;
 import org.duckcatmine.apocalypse.journal.OpType;
 import org.duckcatmine.apocalypse.journal.PlayerOp;
+import org.duckcatmine.apocalypse.journal.RecoveryPlanner;
 import org.duckcatmine.apocalypse.survival.RadioMission;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -58,6 +59,93 @@ class StoreTest {
             Store.endRun(c, run, 5_000, deathId);
             return null;
         });
+    }
+
+    private long prepareRescue(String run) {
+        return db.call(c -> {
+            Store.putProfile(c, alex, "CLASSIC", null, new byte[]{8}, 100, Store.nextSeq(c, alex));
+            long seq = Store.nextSeq(c, alex);
+            Store.insertOp(c, alex, seq, OpType.LEAVE, Store.EXTRACTION, 200);
+            Store.putLivingSurvivorProfile(c, alex, run, new byte[]{4}, 200, seq);
+            return seq;
+        });
+    }
+
+    @Test
+    void confirmedRescueIsPaidOnceAcrossRestartsAndPlansSurviveDeath() {
+        String run = life();
+        long first = prepareRescue(run);
+        db.close();
+        open();
+        db.call(c -> {
+            var pending = Store.pendingOps(c, alex).getFirst();
+            assertTrue(Store.pendingExtraction(c));
+            assertEquals(RecoveryPlanner.Action.CONFIRM, RecoveryPlanner.decide(pending, first));
+            assertEquals(1, Store.confirmExtraction(c, alex, first));
+            assertFalse(Store.pendingExtraction(c));
+            assertEquals(0, Store.confirmExtraction(c, alex, first));
+            assertTrue(Store.pendingOps(c, alex).isEmpty());
+            assertEquals(150, Store.progress(c, run).points());
+            assertEquals(150, Store.career(c, alex).careerPoints());
+            assertArrayEquals(new byte[]{4}, Store.profile(c, alex, "APOCALYPSE"));
+            assertNull(Store.profile(c, alex, "CLASSIC"));
+            return null;
+        });
+        long second = prepareRescue(run);
+        assertEquals(2, db.<Integer>call(c -> Store.confirmExtraction(c, alex, second)));
+        assertEquals(300, db.call(c -> Store.progress(c, run)).points());
+        die(run, "after-rescue");
+        String next = life();
+        assertEquals(2, db.<Integer>call(c -> Store.extractionCount(c, alex)));
+        assertEquals(0, db.call(c -> Store.progress(c, next)).points());
+        assertEquals(300, db.call(c -> Store.career(c, alex)).careerPoints());
+    }
+
+    @Test
+    void failedTeleportOrOrdinaryExitCannotAwardPoints() {
+        String run = life();
+        long seq = prepareRescue(run);
+        db.call(c -> {
+            var pending = Store.pendingOps(c, alex).getFirst();
+            assertTrue(Store.pendingExtraction(c));
+            assertEquals(RecoveryPlanner.Action.ROLL_BACK, RecoveryPlanner.decide(pending, seq - 1));
+            Store.deleteProfileWrittenBy(c, alex, "APOCALYPSE", seq);
+            Store.setOpState(c, alex, seq, OpState.ROLLED_BACK);
+            assertEquals(0, Store.confirmExtraction(c, alex, seq));
+            Store.insertOp(c, alex, seq + 1, OpType.LEAVE, null, 300);
+            assertEquals(0, Store.confirmExtraction(c, alex, seq + 1));
+            assertEquals(0, Store.progress(c, run).points());
+            assertEquals(0, Store.extractionCount(c, alex));
+            assertArrayEquals(new byte[]{8}, Store.profile(c, alex, "CLASSIC"));
+            return null;
+        });
+    }
+
+    @Test
+    void staleOpCannotConsumeANewerProfileOrCloseItsJournalEntry() {
+        String run = life();
+        long seq = prepareRescue(run);
+        db.call(c -> {
+            Store.putLivingSurvivorProfile(c, alex, run, new byte[]{9}, 300, seq + 1);
+            return null;
+        });
+        assertThrows(PersistenceException.class, () -> db.call(c -> Store.confirmExtraction(c, alex, seq)));
+        assertEquals(seq, db.call(c -> Store.pendingOps(c, alex)).getFirst().seq());
+        assertEquals(0, db.call(c -> Store.progress(c, run)).points());
+        assertArrayEquals(new byte[]{9}, db.call(c -> Store.profile(c, alex, "APOCALYPSE")));
+    }
+
+    @Test
+    void existingCareersStartWithNoPlans() {
+        String run = life();
+        db.call(c -> {
+            try (var s = c.createStatement()) { s.execute("ALTER TABLE players DROP COLUMN extractions"); }
+            return null;
+        });
+        db.close();
+        open();
+        assertEquals(0, db.<Integer>call(c -> Store.extractionCount(c, alex)));
+        assertEquals(run, db.call(c -> Store.player(c, alex)).currentRun());
     }
 
     @Test

@@ -31,6 +31,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.Keys;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.loot.LootTable;
+import org.duckcatmine.apocalypse.survival.JetpackService;
 
 /**
  * Scenario items are authenticated by a persistent data key, never by their name.
@@ -93,6 +94,7 @@ public final class ItemRegistry {
     public static final String ARROW = "arrow";
     public static final String JERRYCAN = "jerrycan";
     public static final String REPAIR_KIT = "repair_kit";
+    public static final String JETPACK_TURBINE = "jetpack_turbine";
     public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
     /** Worn on the chest: each gives one numbered bonus that exists only while it is worn. */
     public static final String OUTFIT_PATROL = "outfit_patrol", OUTFIT_HANDLER = "outfit_handler", OUTFIT_SCOUT = "outfit_scout", OUTFIT_RESCUER = "outfit_rescuer";
@@ -235,7 +237,9 @@ public final class ItemRegistry {
         definitions.put(TIMER, new Definition("Minuteur de cuisine", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:compass", 4,
                 List.of("À lancer (clic droit) : tic-tac discret, puis sonnerie.", "Accroupi + clic droit : régler le délai.",
                         "Attire les infectés proches ; se ramasse ensuite.")));
-        definitions.put("jetpack", new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, "minecraft:elytra", 1,
+        definitions.put(JETPACK_TURBINE, new Definition("Turbine de jetpack", NamedTextColor.AQUA, "minecraft:nautilus_shell", 4,
+                List.of("Composant du jetpack à assembler à l’atelier mécanique.", "Consulte tes schémas avec /apoc stats.")));
+        definitions.put(JetpackService.ID, new Definition("Jetpack", NamedTextColor.GOLD, Material.LEATHER_CHESTPLATE, "minecraft:elytra", 1,
                 List.of("À porter sur le torse. En l'air, maintiens Saut : décollage.", "Brûle l'essence d'un jerrican de ton inventaire.",
                         "Très bruyant : tout le quartier l'entend.")));
         definitions.put(ARSENAL_FRAGMENT, new Definition("Fragment de plan d'arsenal", NamedTextColor.AQUA, "minecraft:blue_dye", 16,

@@ -117,7 +117,7 @@ public final class SupplyDropService implements Listener {
     public boolean launch(Player near) {
         if (preparing || drops.size() >= MAX_ACTIVE) return false;
         preparing = true;
-        FieldSearch.near(plugin, near, 60, 150, at -> FieldChest.available(plugin, at)).thenAccept(spot -> {
+        FieldSearch.near(plugin, near, 60, 150, at -> !plugin.extraction().reserved(at) && FieldChest.available(plugin, at)).thenAccept(spot -> {
             if (spot == null) {
                 plugin.events().add("drop", "Largage annulé. Aucune zone libre près du survivant.");
                 return;
@@ -201,7 +201,8 @@ public final class SupplyDropService implements Listener {
     private void land(Drop drop) {
         if (!drops.contains(drop)) return;
         Location spot = plugin.director().outdoorSpot(drop.world, drop.x, drop.z);
-        if (!plugin.isEnabled() || spot == null || spot.getBlockY() != drop.y || !FieldChest.available(plugin, spot)) {
+        if (!plugin.isEnabled() || spot == null || spot.getBlockY() != drop.y
+                || plugin.extraction().reserved(spot) || !FieldChest.available(plugin, spot)) {
             drops.remove(drop);
             plugin.events().add("drop", "Largage annulé, terrain occupé en X " + drop.x + ", Z " + drop.z);
             for (Player player : drop.world.getPlayers()) if (plugin.sessions().isSurvivor(player))

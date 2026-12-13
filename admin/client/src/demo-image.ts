@@ -39,6 +39,19 @@ const equipment: Record<string, string> = {
     <path fill="#ffdb7c" d="M12 3h10v3H12zM8 6h3v10H8zM14 19h3v14h-3z"/>
     <path fill="#97f4f3" d="M15 9h4v4h-4z"/>
   </g>`,
+  nautilus_shell: `<g shape-rendering="crispEdges">
+    <path fill="#7891a9" d="M10 3h14v4h4v4h4v14h-4v4h-4v4H10v-4H6v-4H2V11h4V7h4z"/>
+    <path fill="#233849" d="M12 6h10v3h4v4h3v10h-3v4h-4v3H12v-3H8v-4H5V13h3V9h4z"/>
+    <path fill="#a2eee8" d="M12 8h6v7h-3v-4h-3zM27 13v6h-7v-3h4v-3zM22 28h-6v-7h3v4h3zM7 23v-6h7v3h-4v3z"/>
+    <path fill="#eaa95b" d="M14 15h6v6h-6z"/>
+  </g>`,
+  elytra: `<g shape-rendering="crispEdges">
+    <path fill="#344959" d="M6 3h6v3h10V3h6v3h3v19H20v-6h-6v6H3V6h3z"/>
+    <path fill="#90aaaf" d="M6 6h5v15H6zM23 6h5v15h-5zM14 8h6v8h-6z"/>
+    <path fill="#e8b060" d="M3 11h11v4H3zM20 11h11v4H20z"/>
+    <path fill="#42c1d9" d="M5 25h7v5h-2v4H7v-4H5zM22 25h7v5h-2v4h-3v-4h-2z"/>
+    <path fill="#d6fff5" d="M7 25h3v5H7zM24 25h3v5h-3z"/>
+  </g>`,
 };
 
 export function image(id: string) {

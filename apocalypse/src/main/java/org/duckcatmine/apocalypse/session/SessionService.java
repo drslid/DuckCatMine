@@ -163,6 +163,13 @@ public final class SessionService {
             entry = plugin.database().call(c -> {
                 Store.ensurePlayer(c, id, name, applied);
                 long seq = Store.nextSeq(c, id);
+                // Never overwrite the proof of a rescue whose acknowledgement is still pending.
+                for (PlayerOp op : Store.pendingOps(c, id)) {
+                    if (op.type() == OpType.LEAVE && Store.EXTRACTION.equals(op.payload())) {
+                        if (op.seq() > applied) throw new java.sql.SQLException("Extraction non résolue, reconnexion requise");
+                        Store.confirmExtraction(c, id, op.seq());
+                    }
+                }
                 Store.insertOp(c, id, seq, OpType.ENTER, null, now);
                 Store.putProfile(c, id, CLASSIC_KIND, null, classic.encode(), now, seq);
                 byte[] stored = Store.profile(c, id, SURVIVOR_KIND);
@@ -231,6 +238,7 @@ public final class SessionService {
 
     private void announceDrop(Player player) {
         Text.warn(player, "Nouvelle vie dans Ground Zero. Avance accroupi pour fouiller les environs en silence.");
+        Text.info(player, "Pour mettre ton butin à l’abri en fin de sortie, repère la balise avec /apoc extraction.");
         Text.info(player, "En cas d’infection, tu as " + Durations.clock(plugin.settings().infection().durationMs())
                 + " pour finir un antidote. Après ta mort, ton sac reste sur place pendant "
                 + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
@@ -261,6 +269,10 @@ public final class SessionService {
      */
     public void requestLeave(Player player) {
         UUID id = player.getUniqueId();
+        if (plugin.extraction().participating(id)) {
+            Text.warn(player, "Pour renoncer à l’extraction, utilise /apoc extraction annuler.");
+            return;
+        }
         if (profile(player) != Profile.APOCALYPSE) {
             Text.info(player, "Tu n'es pas dans Ground Zero.");
             return;
@@ -331,6 +343,17 @@ public final class SessionService {
     }
 
     private boolean leave(Player player, boolean forced, boolean move, boolean anywhere, String farewell) {
+        return leave(player, forced, move, anywhere, farewell, null);
+    }
+
+    /** A successful extraction saves the same living profile at the Refuge, with no transfer into classic survival. */
+    public boolean extract(Player player, String expectedRun) {
+        if (expectedRun == null || !expectedRun.equals(runOf(player)) || !isSurvivor(player)
+                || isTransitioning(player) || !player.isOnline() || !plugin.scenario().isEnabled()) return false;
+        return leave(player, false, true, true, "Extraction réussie. Ton butin t’attend au Refuge dans Ground Zero.", expectedRun);
+    }
+
+    private boolean leave(Player player, boolean forced, boolean move, boolean anywhere, String farewell, String extractionRun) {
         UUID id = player.getUniqueId();
         leaving.remove(id);
         if (profile(player) != Profile.APOCALYPSE) {
@@ -357,7 +380,9 @@ public final class SessionService {
         }
         player.closeInventory();
         if (player.isInsideVehicle()) player.leaveVehicle();
-        ProfileSnapshot survivor = ProfileCodec.capture(player);
+        boolean extracting = extractionRun != null;
+        if (extracting && !extractionRun.equals(runOf(player))) return false;
+        ProfileSnapshot survivor = extracting ? ProfileCodec.capture(player, plugin.scenario().refugeSpawn()) : ProfileCodec.capture(player);
         long now = plugin.clock().now();
         long applied = appliedSeq(player);
         String run = runOf(player);
@@ -367,7 +392,7 @@ public final class SessionService {
             exit = plugin.database().call(c -> {
                 Store.ensurePlayer(c, id, name, applied);
                 long seq = Store.nextSeq(c, id);
-                Store.insertOp(c, id, seq, OpType.LEAVE, null, now);
+                Store.insertOp(c, id, seq, OpType.LEAVE, extracting ? Store.EXTRACTION : null, now);
                 Store.putLivingSurvivorProfile(c, id, run, survivor.encode(), now, seq);
                 return new Exit(seq, Store.profile(c, id, CLASSIC_KIND));
             });
@@ -381,7 +406,10 @@ public final class SessionService {
             Location target = classic == null ? null : ProfileCodec.location(classic);
             if (target == null || plugin.scenario().isScenarioWorld(target.getWorld())) target = plugin.scenario().fallbackExit();
             if (!teleport(player, target)) {
-                rollbackSwap(id, exit.seq(), SURVIVOR_KIND);
+                if (!rollbackSwap(id, exit.seq(), SURVIVOR_KIND) && extracting) {
+                    blockUnverifiedSurvivor(player);
+                    return false;
+                }
                 if (!forced) Text.error(player, "Téléportation refusée : rien n'a changé.");
                 return false;
             }
@@ -394,7 +422,17 @@ public final class SessionService {
         }
         markApplied(player, Profile.CLASSIC, null, exit.seq());
         long seq = exit.seq();
-        plugin.database().submit(c -> {
+        if (extracting) {
+            plugin.progress().extracted(id);
+            try {
+                int count = plugin.database().call(c -> Store.confirmExtraction(c, id, seq));
+                if (count > 0) Text.good(player, "+" + Store.EXTRACTION_POINTS + " points de progression"
+                        + (count == 1 ? " · Schéma débloqué — turbine de jetpack" : count == 2 ? " · Schéma débloqué — jetpack" : ""));
+            } catch (PersistenceException e) {
+                plugin.getLogger().log(Level.SEVERE, "Confirmation différée de l’extraction " + seq + " de " + name, e);
+                Text.warn(player, "Ton butin est sauvegardé. La récompense sera vérifiée à la reconnexion.");
+            }
+        } else plugin.database().submit(c -> {
             Store.setOpState(c, id, seq, OpState.DONE);
             Store.deleteProfileBefore(c, id, CLASSIC_KIND, seq);
             return null;
@@ -422,6 +460,7 @@ public final class SessionService {
         long now = plugin.clock().now();
         String world = plugin.scenario().world() == null ? "ground_zero" : plugin.scenario().world().getName();
         int ended = plugin.database().call(c -> {
+            if (Store.pendingExtraction(c)) return -1;
             int count = 0;
             for (Store.RunRow run : Store.aliveRuns(c)) {
                 UUID player = run.player();
@@ -440,6 +479,7 @@ public final class SessionService {
             Store.audit(c, now, actor, "lives_reset", count + " vie(s) terminée(s)");
             return count;
         });
+        if (ended < 0) return "Extraction à vérifier. Le survivant concerné doit se reconnecter avant la réinitialisation.";
         plugin.bags().expireAll();
         plugin.infections().clearAll();
         plugin.threat().setLevel(1);
@@ -448,15 +488,17 @@ public final class SessionService {
         return null;
     }
 
-    private void rollbackSwap(UUID id, long seq, String writtenKind) {
+    private boolean rollbackSwap(UUID id, long seq, String writtenKind) {
         try {
             plugin.database().call(c -> {
                 Store.deleteProfileWrittenBy(c, id, writtenKind, seq);
                 Store.setOpState(c, id, seq, OpState.ROLLED_BACK);
                 return null;
             });
+            return true;
         } catch (PersistenceException e) {
             plugin.getLogger().log(Level.SEVERE, "Annulation différée à la prochaine connexion (opération " + seq + ")", e);
+            return false;
         }
     }
 
@@ -509,6 +551,11 @@ public final class SessionService {
     }
 
     private void resolveSwap(PlayerOp op, boolean confirmed, String consumedKind, String writtenKind) {
+        if (confirmed && op.type() == OpType.LEAVE && Store.EXTRACTION.equals(op.payload())) {
+            plugin.database().call(c -> Store.confirmExtraction(c, op.player(), op.seq()));
+            plugin.progress().extracted(op.player());
+            return;
+        }
         plugin.database().call(c -> {
             if (confirmed) Store.deleteProfileBefore(c, op.player(), consumedKind, op.seq());
             else Store.deleteProfileWrittenBy(c, op.player(), writtenKind, op.seq());

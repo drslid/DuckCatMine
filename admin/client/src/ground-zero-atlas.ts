@@ -30,6 +30,13 @@ export function project(view: Bounds, point: Point, width: number) {
   };
 }
 
+// Unlike ordinary pins, the extraction beacon must stay clickable even on crowded, narrow maps.
+export function reserveExtraction(view: Bounds, flight: Point | null, width: number) {
+  if (!flight || !contains(view, flight)) return [];
+  const { x, y } = project(view, flight, width);
+  return [{ x: x - 18, y: y - 18, w: 36, h: 36 }];
+}
+
 export function unproject(
   view: Bounds,
   x: number,

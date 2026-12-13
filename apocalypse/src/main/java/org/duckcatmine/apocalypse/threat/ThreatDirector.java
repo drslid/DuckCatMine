@@ -13,15 +13,19 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.Durations;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.threat.Atmosphere.Event;
@@ -68,6 +72,7 @@ public final class ThreatDirector {
     private int hordes;
     private final Atmosphere sky = new Atmosphere();
     private final Migration migration;
+    private ExtractionPressure extraction;
     private final Set<UUID> viewers = new HashSet<>();
     private final BossBar bar = BossBar.bossBar(Component.empty(), 1, BossBar.Color.PURPLE, BossBar.Overlay.PROGRESS);
 
@@ -132,7 +137,7 @@ public final class ThreatDirector {
 
     private boolean canMarch() {
         World world = plugin.scenario().world();
-        return world != null && migration.eligible(world, world.getPlayers());
+        return extraction == null && world != null && migration.eligible(world, world.getPlayers());
     }
 
     public Forecast forecast() {
@@ -169,6 +174,7 @@ public final class ThreatDirector {
         if (kind == null) return "Utilise /apoc admin meteo eclipse|rain|migration|stop.";
         if (!plugin.scenario().isEnabled() || plugin.scenario().world() == null || !plugin.clock().running()) return "Ouvre Ground Zero pour lancer un événement.";
         if (busy() || plugin.cold().busy()) return "Une alerte est déjà en cours. Termine-la avant de continuer.";
+        if (kind == Event.MIGRATION && extraction != null) return "Attends la fin de l’extraction pour lancer une migration.";
         if (kind == Event.MIGRATION && !canMarch())
             return "La migration exige un survivant exposé près d’une avenue de la ville et 32 places d’Errants disponibles.";
         announce(kind, plugin.clock().now());
@@ -256,6 +262,72 @@ public final class ThreatDirector {
 
     public String migrationTest(Location base) { return migration.test(base); }
 
+    /** Called at activation and once per scenario second, with the remaining participants. */
+    public void extraction(Location center, int elapsedSeconds, List<Player> survivors) {
+        if (elapsedSeconds < 0 || elapsedSeconds >= 120 || migrating() || !plugin.scenario().isScenarioWorld(center.getWorld())
+                || plugin.scenario().inRefuge(center)
+                || survivors.stream().noneMatch(p -> p.getWorld() == center.getWorld() && exposed(p))) {
+            endExtraction();
+            return;
+        }
+        if (extraction == null) extraction = new ExtractionPressure(center);
+        var kinds = extraction.advance(elapsedSeconds);
+        if (kinds.isEmpty()) return;
+        int count = plugin.director().extraction(center, kinds).size();
+        if (count > 0) plugin.events().add("extraction", "Renforts à " + elapsedSeconds + " s · " + count + " infectés");
+    }
+
+    public void endExtraction() { extraction = null; }
+
+    public boolean guideNemesis(World world, HuntMemory<Location> hunt, long now) {
+        return extraction != null && extraction.guide(world, hunt, now);
+    }
+
+    /** Temporary roof above the next district. Never summon or move the real boss during a test. */
+    public String extractionTest(Location base) {
+        World world = base.getWorld();
+        if (extraction != null || migrating() || !plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
+            throw new IllegalStateException("Test réservé à la ville vide, hors extraction et migration");
+        int before = plugin.mobs().count(), tickets = plugin.director().approachChunks();
+        Location center = base.getBlock().getLocation().add(96.5, 0, .5);
+        List<Block> floor = new ArrayList<>();
+        List<Mob> wave = List.of();
+        try {
+            for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+                Block block = center.getBlock().getRelative(x, -1, z);
+                if (!block.getType().isAir()) throw new IllegalStateException("Plateforme occupée");
+                floor.add(block);
+                block.setType(Material.SMOOTH_STONE, false);
+            }
+            extraction = new ExtractionPressure(center);
+            var kinds = extraction.advance(75);
+            wave = plugin.director().extraction(center, kinds);
+            if (wave.size() != 3 || !extraction.advance(75).isEmpty())
+                throw new IllegalStateException("Vague tardive incomplète ou répétée");
+            for (int i = 0; i < wave.size(); i++) {
+                Mob mob = wave.get(i);
+                if (!kinds.get(i).equals(plugin.mobs().archetypeOf(mob)) || mob.getTarget() != null
+                        || !center.equals(plugin.mobs().searchGoal(mob)) || mob.getY() != center.getY()
+                        || mob.getLocation().distanceSquared(center) < 121 || mob.getLocation().distanceSquared(center) > 169)
+                    throw new IllegalStateException("Approche incorrecte du " + kinds.get(i));
+            }
+            var hunt = new HuntMemory<Location>();
+            long now = plugin.clock().now();
+            if (!guideNemesis(world, hunt, now) || !center.equals(hunt.goal(now)) || hunt.confirmed(now))
+                throw new IllegalStateException("Signal de Némésis incorrect");
+        } finally {
+            endExtraction();
+            for (Mob mob : wave) {
+                mob.remove();
+                plugin.mobs().forget(mob.getUniqueId());
+            }
+            for (Block block : floor) block.setType(Material.AIR, false);
+        }
+        if (plugin.mobs().count() != before || plugin.director().approachChunks() != tickets)
+            throw new IllegalStateException("Renforts ou tickets résiduels");
+        return "Trois archétypes sur le toit, approche de la balise, signal de Némésis sans cible confirmée";
+    }
+
     /** Extra local cap from the threat level, scaled by the current phase. */
     public int localCap(int base) {
         ApocalypseConfig.Threat rules = rules();
@@ -294,6 +366,7 @@ public final class ThreatDirector {
         long delta = Math.max(0, Math.min(5_000, now - lastTick));
         lastTick = now;
         if (!plugin.scenario().isEnabled() || world == null || !plugin.clock().running()) {
+            endExtraction();
             if (busy()) clear();
             return;
         }
@@ -342,7 +415,7 @@ public final class ThreatDirector {
                 wave(active, "Une horde approche…");
             }
             case RELIEF -> {
-                if (migrating()) break;
+                if (migrating() || extraction != null) break;
                 for (Player player : active)
                     player.sendActionBar(Component.text("Le calme revient, pour l'instant.", NamedTextColor.GRAY));
             }
@@ -361,7 +434,7 @@ public final class ThreatDirector {
     }
 
     private void wave(List<Player> active, String message) {
-        if (migrating()) return;
+        if (migrating() || extraction != null) return;
         hordes++;
         // Reserve room for the boss before the same wave can enqueue a third distant group.
         plugin.nemesis().wave(active);

@@ -184,7 +184,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(old, defaults()));
         var saved = new YamlConfiguration();
         saved.loadFromString(old.saveToString());
-        assertEquals(14, saved.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), saved.getInt("survival-content-version"));
         var recipes = ApocalypseConfig.parse(saved).play().recipes();
         var current = ApocalypseConfig.parse(defaults()).play().recipes();
         for (String id : java.util.List.of("generator", "fortify_kit", "power_kit", "vault_kit"))
@@ -200,5 +200,27 @@ class SurvivalUpgradeTest {
         var result = ApocalypseConfig.parse(custom).play().recipes();
         assertEquals(java.util.Map.of("apocalypse:scrap", 7), result.get("generator").ingredients());
         assertEquals("Mon coffre", result.get("vault_kit").usage());
+    }
+
+    @Test void extractionSchematicsMigrateOnceAndKeepCustomRecipes() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 14);
+        old.set("recipes.jetpack_turbine", null);
+        old.set("recipes.jetpack", null);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(15, saved.getInt("survival-content-version"));
+        assertEquals(ApocalypseConfig.parse(defaults()).play().recipes(), ApocalypseConfig.parse(saved).play().recipes());
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+
+        var custom = defaults();
+        custom.set("survival-content-version", 14);
+        custom.set("recipes.jetpack_turbine.usage", "Ma turbine");
+        custom.createSection("recipes.jetpack.ingredients", java.util.Map.of("apocalypse:jetpack_turbine", 3));
+        assertTrue(SurvivalUpgrade.migrate(custom, defaults()));
+        var recipes = ApocalypseConfig.parse(custom).play().recipes();
+        assertEquals("Ma turbine", recipes.get("jetpack_turbine").usage());
+        assertEquals(java.util.Map.of("apocalypse:jetpack_turbine", 3), recipes.get("jetpack").ingredients());
     }
 }

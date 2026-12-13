@@ -346,7 +346,10 @@ public final class NemesisService implements Listener, AutoCloseable {
                 mob.getPathfinder().stopPathfinding();
                 nextPath = 0;
             }
-            if (!diverted) plugin.noise().followNemesisTrail(here, hunt);
+            if (!diverted) {
+                boolean siren = isBoss(mob) && plugin.threat().guideNemesis(mob.getWorld(), hunt, now);
+                if (!siren) plugin.noise().followNemesisTrail(here, hunt);
+            }
         }
         Location goal = hunt.goal(now);
         if (goal != null && (plugin.scenario().inRefuge(goal) || !mob.getWorld().equals(goal.getWorld()))) {

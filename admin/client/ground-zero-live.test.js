@@ -6,6 +6,7 @@ import {
   intensity,
   noiseLabel,
   infectionLabel,
+  extractionLabel,
   locateBag,
 } from './src/ground-zero-live.ts';
 
@@ -46,6 +47,7 @@ const frame = {
   infectedPositions: [{ id: 'z' }],
   noiseZones: [zone],
   supplyDrops: [{ id: 'crate' }],
+  extractions: [{ x: -18, y: 80, z: 42, label: 'Toit', radius: 7, remainingSeconds: 2, passengers: 2 }],
   activeSieges: [{ id: 'bridge' }],
   vehiclePositions: [{ id: 'car' }],
   settings: {},
@@ -66,6 +68,20 @@ test('a live frame updates positions without changing admin state, roster or hea
     mapView(status, { ...frame, generatedAt: 999 }, 50_500).supplyDrops,
     status.supplyDrops,
   );
+});
+
+test('the extraction uses the freshest snapshot and clears on cancellation, expiry or missing data', () => {
+  const flight = frame.extractions[0];
+  const scene = { ...status, extractions: [{ ...flight, passengers: 1 }] };
+  const map = (patch, now = 50_000) => mapView(scene, { ...frame, ...patch }, now).extractions;
+  assert.equal(extractionLabel(map({})[0]), 'Extraction · 2 s · 2 passagers · Toit');
+  assert.equal(map({}, 50_500)[0].remainingSeconds, 1);
+  assert.equal(flight.remainingSeconds, 2);
+  assert.deepEqual(map({}, 51_500), []);
+  assert.deepEqual(map({ extractions: [] }), []);
+  assert.deepEqual(map({ extractions: undefined }), []);
+  assert.equal(extractionLabel(map({ generatedAt: 999 })[0]), 'Extraction · 2 s · 1 passager · Toit');
+  assert.deepEqual(mapView(status, { ...frame, generatedAt: 999 }, 50_000).extractions, []);
 });
 
 test('driver gauges update with the live sample and disappear on foot or on stale data', () => {
@@ -121,6 +137,7 @@ test('world changes, shutdown or a four-second gap purge all live markers', () =
       'infectedPositions',
       'noiseZones',
       'supplyDrops',
+      'extractions',
       'activeSieges',
       'vehiclePositions',
       'bags',

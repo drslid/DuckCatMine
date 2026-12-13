@@ -32,6 +32,7 @@
     fauna: ['Faune', 'paw'],
     survivor: ['Rescapé', 'users'],
     drop: ['Ravitaillement', 'box'],
+    extraction: ['Extraction', 'extraction'],
     atmosphere: ['Météo', 'cloud'],
     cold: ['Vague de froid', 'cloud'],
     site: ['Découverte', 'pin'],
@@ -56,7 +57,7 @@
     minute: '2-digit',
   });
   const alerts = new Set(['bite', 'infection', 'carrier', 'atmosphere', 'cold', 'death', 'explosion', 'horde', 'boss']);
-  const finds = new Set(['drop', 'treasure', 'site', 'economy', 'survivor']);
+  const finds = new Set(['drop', 'extraction', 'treasure', 'site', 'economy', 'survivor']);
   const pageSize = 8;
   let query = $state('');
   let kind = $state('');

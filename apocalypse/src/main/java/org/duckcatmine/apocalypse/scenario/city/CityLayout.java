@@ -167,19 +167,30 @@ public final class CityLayout {
     public record Landmark(String kind, String label, int x, int z) {
     }
 
-    private volatile List<Landmark> landmarks;
+    private record LandmarkIndex(List<Landmark> landmarks, List<ExtractionSites.Site> extractionSites) {}
+    private volatile LandmarkIndex landmarkIndex;
+
+    List<ExtractionSites.Site> extractionSites() {
+        return landmarkIndex().extractionSites();
+    }
 
     /** Pharmacies, hospital, police stations, supermarkets, gas stations, checkpoints and the NEXUS lab. */
     public List<Landmark> landmarks() {
-        List<Landmark> known = landmarks;
+        return landmarkIndex().landmarks();
+    }
+
+    private LandmarkIndex landmarkIndex() {
+        LandmarkIndex known = landmarkIndex;
         if (known != null) return known;
         List<Landmark> list = new ArrayList<>();
+        List<ExtractionSites.Site> sites = new ArrayList<>();
         for (int i = -CITY_CELLS; i <= CITY_CELLS; i++) {
             for (int j = -CITY_CELLS; j <= CITY_CELLS; j++) {
                 Kind special = special(i, j);
                 if (special == null || special == Kind.PLAZA || special == Kind.PARK) continue;
                 for (Placement placement : cell(i, j).placements()) {
                     if (placement.kind() != special) continue;
+                    if (special == Kind.HOSPITAL || special == Kind.POLICE) sites.add(Civic.extractionSite(placement));
                     list.add(new Landmark(special.name().toLowerCase(java.util.Locale.ROOT), label(special),
                             (placement.minX() + placement.maxX()) / 2, (placement.minZ() + placement.maxZ()) / 2));
                 }
@@ -195,8 +206,8 @@ public final class CityLayout {
         list.add(new Landmark("gas_station", label(Kind.GAS_STATION), CELL / 2 + 21, far + 15));
         list.add(new Landmark("gas_station", label(Kind.GAS_STATION), -far + 15, CELL / 2 + 21));
         list.add(new Landmark("lab", label(Kind.LAB), LAB_X, LAB_Z));
-        landmarks = List.copyOf(list);
-        return landmarks;
+        landmarkIndex = new LandmarkIndex(List.copyOf(list), List.copyOf(sites));
+        return landmarkIndex;
     }
 
     private static String label(Kind kind) {
@@ -724,6 +735,7 @@ public final class CityLayout {
                         Structures.render(placement, canvas, this);
                     else if(canvas.touches(placement.minX()-AccessKit.MARGIN,placement.minZ()-AccessKit.MARGIN,placement.maxX()+AccessKit.MARGIN,placement.maxZ()+AccessKit.MARGIN))
                         AccessKit.approach(placement,canvas,this);
+                    if (placement.kind() == Kind.POLICE) Civic.markForecourt(placement, canvas);
                 }
             }
         }

@@ -1,4 +1,4 @@
-survival-content-version: 14
+survival-content-version: 15
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -1107,6 +1107,19 @@ recipes:
     ingredients: {"apocalypse:scrap": 2, "apocalypse:tape": 1, "apocalypse:spring": 1}
     noise: low
     usage: Clic droit sur un véhicule à l'arrêt pour restaurer jusqu'à 50 points de moteur.
+  # Schémas personnels permanents après une puis deux extractions réussies.
+  jetpack_turbine:
+    station: workshop
+    result: {item: apocalypse:jetpack_turbine}
+    ingredients: {"apocalypse:scrap": 6, "apocalypse:spring": 2, "minecraft:iron_ingot": 2, "minecraft:redstone": 2}
+    noise: medium
+    usage: Garde cette turbine pour assembler un jetpack.
+  jetpack:
+    station: workshop
+    result: {item: apocalypse:jetpack}
+    ingredients: {"apocalypse:jetpack_turbine": 2, "apocalypse:cloth": 4, "apocalypse:tape": 2, "apocalypse:scrap": 4}
+    noise: high
+    usage: Porte-le sur le torse et garde un jerrican d’essence dans ton inventaire.
 
 # Armes de mêlée : dégâts par coup (cœurs = dégâts / 2), cadence, usure (coups), portée (lance), recul.
 weapons:

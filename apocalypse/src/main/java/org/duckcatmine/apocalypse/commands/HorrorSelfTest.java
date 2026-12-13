@@ -26,6 +26,7 @@ final class HorrorSelfTest {
         final ApproachChunks leases;ApproachChunks.Lease first,second;
         Mob nemesis; Location nemesisStart, decoy; NemesisService tracker;
         Wolf scout;
+        final List<Zombie> reinforcements = new ArrayList<>();
         Location cache;
         final HuntMemory<Location> hunt = new HuntMemory<>();
         Zombie spitter,jumper,crawler,approaching,walker,runner;Location approachStart,packOrigin;Cow target;int y,frames,waits;double peak;boolean ended;Chunk manual;
@@ -81,6 +82,11 @@ final class HorrorSelfTest {
             });
             entities.add(scout);
             Bukkit.getMobGoals().removeAllGoals(scout);
+            for (String kind : List.of("runner", "spitter", "breaker")) {
+                Zombie mob = fixture(kind, new Location(w, 391.5 + 6 * reinforcements.size(), y, 395.5));
+                Bukkit.getMobGoals().removeAllGoals(mob);
+                reinforcements.add(mob);
+            }
             later(this::crawlerAndRigs,3);
         }
         void crawlerAndRigs(){
@@ -95,6 +101,13 @@ final class HorrorSelfTest {
             call.setYaw(0);
             call.setPitch(0);
             if (call.distanceSquared(packOrigin) > .25) throw new IllegalStateException("Sprinteur déplacé avant le test de meute");
+            // The synchronous SelfTest checks the initial memory. Native navigation needs a physics tick.
+            for (Zombie mob : reinforcements) {
+                if (!mob.getPathfinder().moveTo(packOrigin, 1) || !mob.getPathfinder().hasPath())
+                    throw new IllegalStateException("Approche de balise impossible pour " + p.mobs().archetypeOf(mob));
+                mob.remove();
+            }
+            details.add("Extraction · trajets du Sprinteur, du Cracheur et du Briseur vers la balise après mise au sol.");
             details.add(p.mobs().verifyPack(call, walker, runner));
             liveTuning();indoorEncounter();
             cache = new Location(w, 404.5, y + .5, 397.5);

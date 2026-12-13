@@ -4,6 +4,7 @@
   import {
     bagLabel,
     dropLabel,
+    extractionLabel,
     noiseLabel,
     radarProjection,
     siegeLabel,
@@ -86,6 +87,8 @@
       for (const car of status.vehiclePositions || [])
         add(car, vehicleLabel(car), 'car', '#76eedb');
     if (showRescue) {
+      for (const flight of status.extractions || [])
+        add(flight, extractionLabel(flight), 'extraction', '#ffe294');
       for (const drop of status.supplyDrops || [])
         add(drop, dropLabel(drop), 'box', '#aff79a');
       for (const bag of status.bags || [])
@@ -94,7 +97,7 @@
     if (showSieges)
       for (const siege of status.activeSieges || [])
         add(siege, siegeLabel(siege), 'siege', '#ff907b');
-    return list.sort((a, b) => a.distance - b.distance);
+    return list.sort((a, b) => Number(b.icon === 'extraction') - Number(a.icon === 'extraction') || a.distance - b.distance);
   });
 </script>
 
@@ -179,7 +182,7 @@
   {#if signals.length}
     <ul aria-label="Signaux à portée">
       {#each signals as signal}
-        <li>
+        <li class:flight={signal.icon === 'extraction'}>
           <span style:color={signal.color}
             ><Icon name={signal.icon} size={16} /></span
           >
@@ -281,5 +284,9 @@
   li strong {
     margin-left: auto;
     white-space: nowrap;
+  }
+  li.flight {
+    color: #ffe294;
+    font-variant-numeric: tabular-nums;
   }
 </style>

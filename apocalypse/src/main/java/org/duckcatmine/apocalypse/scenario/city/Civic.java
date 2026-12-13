@@ -8,7 +8,38 @@ import org.bukkit.block.data.BlockData;
 
 /** Hospital, police station, parks and the refuge square. */
 final class Civic {
+    private static final int HOSPITAL_FLOORS = 3, FLOOR_HEIGHT = 5;
+    // The full extraction circle stays outside a claimed station, with its paint short of the pavement.
+    private static final int FORECOURT_V = -8;
+
     private Civic() {
+    }
+
+    static ExtractionSites.Site extractionSite(CityLayout.Placement p) {
+        Frame f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        int u = p.width() / 2;
+        return switch (p.kind()) {
+            case HOSPITAL -> new ExtractionSites.Site("Héliport de l’hôpital", f.worldX(u, p.depth() / 2),
+                    p.floorY() + HOSPITAL_FLOORS * FLOOR_HEIGHT + 1, f.worldZ(u, p.depth() / 2));
+            case POLICE -> new ExtractionSites.Site("Parvis du commissariat " + (p.minX() < 0 ? "ouest" : "est"),
+                    f.worldX(u, FORECOURT_V), p.floorY() + 1, f.worldZ(u, FORECOURT_V));
+            default -> throw new IllegalArgumentException("Site non civique");
+        };
+    }
+
+    /** New chunks only. An X and yellow corners flush with the existing forecourt, across chunk edges. */
+    static void markForecourt(CityLayout.Placement station, ChunkCanvas canvas) {
+        var site = extractionSite(station);
+        int x = site.x(), y = site.y() - 1, z = site.z();
+        if (!canvas.touches(x - 2, z - 2, x + 2, z + 2)) return;
+        for (int i = -1; i <= 1; i++) {
+            canvas.set(x + i, y, z + i, B.of(Material.WHITE_CONCRETE));
+            canvas.set(x + i, y, z - i, B.of(Material.WHITE_CONCRETE));
+        }
+        for (int dx : new int[]{-1, 1}) for (int dz : new int[]{-1, 1}) {
+            canvas.fill(x + dx, y, z + 2 * dz, x + 2 * dx, y, z + 2 * dz, B.of(Material.YELLOW_CONCRETE));
+            canvas.set(x + 2 * dx, y, z + dz, B.of(Material.YELLOW_CONCRETE));
+        }
     }
 
     static ServiceNetwork.Flight serviceStairs(CityLayout.Kind kind) {
@@ -43,7 +74,7 @@ final class Civic {
         BlockData wall = B.of(Material.WHITE_CONCRETE);
         BlockData stripe = B.of(Material.LIGHT_BLUE_CONCRETE);
         BlockData floor = B.of(Material.SMOOTH_QUARTZ);
-        int floors = 3, h = 5, top = y0 + floors * h;
+        int floors = HOSPITAL_FLOORS, h = FLOOR_HEIGHT, top = y0 + floors * h;
         int corridor = d / 2;
         int[] starts = {1, 8, 14, 20, 26};
         int[] ends = {6, 12, 18, 24, w - 2};

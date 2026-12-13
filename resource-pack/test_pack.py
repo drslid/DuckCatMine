@@ -106,6 +106,7 @@ class PackTest(unittest.TestCase):
         packs = ROOT / 'admin/public/packs'
         manifest = json.loads((packs / 'manifest.json').read_text())
         self.assertIs(manifest['postEffects'], True)
+        self.assertIs(manifest['dusk'], True)
         self.assertEqual(manifest['version'], build.VERSION)
         with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(packs / manifest['filename']) as archive:
             assets = Path(tmp) / 'assets/duckcatmine'
@@ -125,7 +126,11 @@ class PackTest(unittest.TestCase):
                     self.assertEqual(entry['vertex_shader'], 'duckcatmine:post/lens')
                 self.assertEqual(lens['fragment_shader'], 'duckcatmine:post/lens')
                 self.assertEqual(blit['fragment_shader'], 'minecraft:post/blit')
-                self.assertEqual(lens['inputs'][0]['target'], blit['output'])
+                self.assertEqual(lens['inputs'], [
+                    {'sampler_name': 'In', 'target': 'minecraft:main', 'bilinear': True},
+                    {'sampler_name': 'Depth', 'target': 'minecraft:main', 'use_depth_buffer': True},
+                ])
+                self.assertEqual(len(blit['inputs']), 1)
                 self.assertEqual(blit['output'], 'minecraft:main')
                 self.assertEqual(lens['output'], blit['inputs'][0]['target'])
                 self.assertEqual(lens['output'], 'swap')
@@ -134,7 +139,8 @@ class PackTest(unittest.TestCase):
                 self.assertEqual(len(uniform['value']), 4)
                 self.assertTrue(all(0 <= weight <= 1 for weight in uniform['value']))
                 exposure[Path(file).stem] = uniform['value']
-            self.assertEqual(len(exposure), 11)
+            self.assertEqual(len(exposure), 12)
+            self.assertEqual(exposure['dusk'], [0.] * 4)
             for sky in ('', 'eclipse_', 'eclipse_lit_'):
                 fever, cough, late = (exposure[sky + symptom] for symptom in ('fever', 'cough', 'hallucinations'))
                 self.assertTrue(0 < fever[0] < cough[0] < late[0])
@@ -142,7 +148,7 @@ class PackTest(unittest.TestCase):
                 self.assertTrue(0 < fever[3] < cough[3] < .9 < late[3])
             for stage in ('', '_fever', '_cough', '_hallucinations'):
                 dark, lit = exposure['eclipse' + stage], exposure['eclipse_lit' + stage]
-                normal = exposure[stage[1:]] if stage else [0.] * 4
+                normal = exposure[stage[1:] or 'dusk']
                 self.assertEqual(normal[1], 0.)
                 for i in (0, 2, 3):
                     self.assertEqual(dark[i], normal[i])
@@ -202,7 +208,7 @@ class PackTest(unittest.TestCase):
                 for box in model['elements']:
                     for lo,hi in zip(box['from'],box['to']):self.assertTrue(-16<=lo<hi<=32)
             city = json.loads(z.read("assets/minecraft/sounds.json"))
-            self.assertEqual(set(city), {"duckcatmine.city." + k for k in ("siren", "static", "timber", "fever")})
+            self.assertEqual(set(city), {"duckcatmine.city." + k for k in ("siren", "static", "timber", "fever", "cable")})
             for event in city.values():
                 for lang in ("fr_fr", "en_us"):
                     self.assertIn(event["subtitle"], json.loads(z.read(f"assets/duckcatmine/lang/{lang}.json")))

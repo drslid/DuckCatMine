@@ -155,7 +155,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apoc metro — entrée la plus proche et directions de la M1");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
-        Text.info(sender, "/apoc effets [on|off] — vignette et distorsion de l’infection et de l’éclipse");
+        Text.info(sender, "/apoc effets [on|off] — ciel rouge et effets visuels d’infection et d’éclipse");
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
         Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
@@ -259,11 +259,11 @@ public final class ApocalypseCommand implements TabExecutor {
             return;
         }
         if (!light.effectsEnabled(player))
-            Text.info(player, "Vignette et distorsion désactivées. Tape /apoc effets on pour les rétablir. Le brouillard et les symptômes restent actifs.");
+            Text.info(player, "Filtres d’écran désactivés. Tape /apoc effets on pour les rétablir. Le brouillard et les symptômes restent actifs.");
         else if (!plugin.horrorModels().postEffectsReady(player.getUniqueId()))
-            Text.info(player, "Vignette et distorsion activées dès le chargement du pack compatible dans Ground Zero. /apoc effets off pour les couper.");
+            Text.info(player, "Filtres d’écran activés dès le chargement du pack compatible dans Ground Zero. /apoc effets off pour les couper.");
         else
-            Text.info(player, "Vignette et distorsion activées. /apoc effets off pour les couper.");
+            Text.info(player, "Filtres d’écran activés. /apoc effets off pour les couper.");
     }
 
     private void alerts(Player player, String[] args) {

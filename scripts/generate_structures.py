@@ -85,6 +85,41 @@ class Plan:
         self.fill(x, y + 1, z, x + 1, y + 1, z + 1, 'iron_trapdoor')
         self.fill(x, y, z - 1, x + 1, y, z - 1, 'iron_trapdoor[open=true,facing=north]')
 
+    def ivy(self, x, y, z, lengths, *, side=False):
+        """A broken fringe of foliage. Mature tips keep the authored clearance below."""
+        for i, length in enumerate(lengths):
+            u, v = (x, z + i) if side else (x + i, z)
+            self.put(u, y, v, 'moss_block' if length else LEAVES)
+            if length > 2 and (u, y + 1, v) not in self.blocks:
+                self.put(u, y + 1, v, LEAVES)
+            for h in range(1, length + 1):
+                block = 'cave_vines[age=25]' if h == length else 'cave_vines_plant'
+                self.put(u, y - h, v, block)
+
+    def thicket(self, x, floor, z, depths):
+        """Rooted clumps spread back from the crumbling lip of a roof or pavement."""
+        for i, depth in enumerate(depths):
+            for j in range(depth):
+                u, v = x + i, z + j
+                self.put(u, floor, v, 'moss_block')
+                self.put(u, floor + 1, v, LEAVES if j + 1 < depth else 'moss_carpet')
+                if j + 3 < depth:
+                    self.put(u, floor + 2, v, LEAVES)
+
+    def collapse(self, right, floor, front, widths):
+        """Tear away the top storey at a corner, leaving the walkable slab intact."""
+        roof = floor + 5
+        for i, width in enumerate(widths):
+            x, z = right - width, front + i
+            self.fill(x + 1, floor + 1, z, right, roof + 1, z, 'air')
+            self.put(x, roof, z, 'cracked_stone_bricks' if i % 2 else 'andesite')
+            self.fill(x, roof + 1, z, x, roof + 1 + i % 2, z, 'iron_bars')
+            self.put(right, floor, z, 'cracked_stone_bricks')
+        self.fill(right, floor + 1, front, right, floor + 2, front, 'cracked_stone_bricks')
+        self.fill(right, floor + 3, front, right, floor + 4, front, 'iron_bars')
+        self.put(right - 1, floor + 1, front, 'andesite_slab')
+        self.put(right, floor + 1, front + 1, 'stone_brick_slab')
+
     def encode(self, mirrored=False):
         palette, blocks = {}, List[Compound]()
         top = max(y for _, y, _ in self.blocks)
@@ -260,6 +295,21 @@ def house(wall, roof, beam, *, cottage=False, fortified=False):
         p.fill(u, 11, 2, u, 12, 4, beam)
     p.fill(5, 11, 2, 5, 12, 2, PANE)
     gable(p, 3, 13, 1, 7, 5, roof, wall, across=True)
+    if fortified:
+        p.ivy(0, 9, 1, (2, 1, 0))
+        p.put(2, 15, 9, 'cracked_stone_bricks')
+    elif cottage:
+        p.ivy(7, 9, 1, (1, 0, 4, 3))
+        p.ivy(10, 10, 4, (2, 0, 3, 1))
+        p.put(12, 8, 5, 'air')
+        p.fill(1, 11, 3, 1, 11, 5, 'air')
+        p.put(2, 12, 4, 'air')
+    else:
+        p.ivy(0, 9, 1, (4, 2, 0, 1))
+        p.put(4, 8, 2, 'air')
+        p.fill(7, 11, 2, 9, 11, 2, 'air')
+        p.fill(8, 12, 3, 9, 12, 3, 'air')
+        p.put(8, 10, 2, 'mossy_stone_bricks')
     return p
 
 
@@ -324,23 +374,35 @@ def police():
     p.fill(15, 10, 5, 17, 10, 5, BARS)
     p.put(16, 11, 5, 'polished_blackstone')
     p.put(16, 12, 5, 'redstone_torch')
+    # A missing section of parapet above reception. Keep the armory and cells sealed.
+    p.fill(1, 5, 0, 4, 5, 1, 'air')
+    p.fill(2, 4, 0, 3, 4, 0, BARS)
+    p.put(3, 3, 0, 'air')
+    p.put(4, 4, 0, 'cracked_stone_bricks')
+    p.fill(14, 2, 1, 17, 4, 1, 'gray_stained_glass')
+    p.ivy(14, 5, 0, (1, 0, 2, 3))
+    p.thicket(14, 5, 1, (1, 3, 2, 4, 1))
+    p.ivy(0, 5, 8, (1, 3, 0, 1), side=True)
     return p
 
 
 def hospital():
     p = Plan(33, 29)
-    p.walls(0, 1, 0, 32, 14, 28, 'white_concrete')
+    p.walls(0, 1, 0, 32, 14, 28, 'light_gray_concrete')
     for h in range(0, 16, 5):
-        p.fill(0, h, 0, 32, h, 28, 'light_blue_concrete')
+        p.fill(0, h, 0, 32, h, 28, 'gray_concrete')
         p.fill(1, h, 1, 31, h, 27, 'polished_diorite')
         if h == 15:
             continue
+        # CityRenovator and BuildingUpgrade only recognise unstained panes on the shell.
         for u in range(2, 30, 5):
             for v in (0, 28):
                 p.fill(u, h + 2, v, u + 2, h + 3, v, PANE)
         for u in (0, 32):
             for v in range(2, 25, 5):
                 p.fill(u, h + 2, v, u, h + 3, v + 2, SIDE)
+        for u in (6, 12, 20, 26):
+            p.fill(u, h + 1, 0, u, h + 4, 0, 'polished_andesite')
         # Main transverse corridor, two operating suites, four wards upstairs.
         p.fill(1, h + 1, 16, 25, h + 4, 16, CONCRETE)
         p.fill(1, h, 14, 30, h, 14, 'cyan_terracotta')
@@ -397,8 +459,23 @@ def hospital():
     for u, v in ((6, 4), (19, 7), (7, 12)):
         p.bed(u, 1, v)
         p.put(u + 1, 1, v, 'red_carpet')
-    p.fill(14, 9, 0, 18, 9, 0, 'red_concrete')
-    p.fill(16, 7, 0, 16, 11, 0, 'red_concrete')
+    # Recess the glazed lobby behind a colonnade. The two service lanes are at x=9,10.
+    p.fill(8, 1, 0, 20, 3, 2, 'air')
+    for u in (8, 12, 20):
+        p.fill(u, 1, 0, u, 3, 0, 'quartz_pillar')
+        p.put(u, 1, 0, 'polished_andesite')
+    p.fill(11, 1, 3, 14, 3, 3, 'gray_stained_glass')
+    p.fill(18, 1, 3, 20, 3, 3, 'gray_stained_glass')
+    p.fill(8, 4, 0, 20, 4, 0, 'gray_concrete')
+    p.put(14, 4, 1, 'shroomlight')
+    p.put(18, 4, 1, 'iron_trapdoor')
+    p.ivy(8, 5, 0, (0, 2, 3, 1))
+    p.ivy(18, 5, 0, (1, 3, 0))
+    # The light source sits *behind* the red glass. No power source near the pharmacy.
+    p.fill(13, 8, 0, 19, 14, 0, 'polished_blackstone')
+    for z, material in ((0, 'red_stained_glass'), (1, 'shroomlight')):
+        p.fill(14, 11, z, 18, 11, z, material)
+        p.fill(16, 9, z, 16, 13, z, material)
     for h in (0, 5, 10):
         p.stairs(27, h, 19, 'south')
         for u in (26, 29):
@@ -415,9 +492,30 @@ def hospital():
     p.fill(14, 15, 14, 18, 15, 14, 'white_concrete')
     p.condenser(3, 16, 5)
     p.condenser(4, 16, 22)
-    p.fill(29, 16, 4, 29, 19, 4, 'iron_bars')
-    p.put(29, 20, 4, 'polished_blackstone')
-    p.put(29, 21, 4, 'redstone_torch')
+    for u, h in ((13, 20), (23, 18)):
+        p.fill(u, 16, 2, u, h - 1, 2, 'iron_bars')
+        p.put(u, h, 2, 'polished_blackstone')
+        p.put(u, h + 1, 2, 'redstone_torch')
+    p.collapse(32, 10, 0, (6, 5, 4, 4, 2, 1))
+    # Two sunken window bays with creepers. Leave the pad and eastern return aisle free.
+    p.fill(1, 9, 1, 6, 14, 1, CONCRETE)
+    p.fill(2, 12, 1, 4, 13, 1, PANE)
+    p.ivy(1, 15, 0, (2, 4, 1, 0, 6, 2))
+    p.thicket(1, 15, 1, (3, 4, 2, 3, 2, 1))
+    p.fill(31, 10, 11, 31, 14, 16, CONCRETE)
+    p.fill(31, 12, 12, 31, 13, 14, SIDE)
+    p.ivy(32, 15, 11, (1, 3, 0, 2, 5, 2), side=True)
+    p.thicket(28, 15, 12, (2, 4, 2, 5))
+    p.thicket(27, 10, 0, (1, 2, 3, 1))
+    p.fill(32, 6, 2, 32, 10, 2, 'cracked_stone_bricks')
+    p.fill(32, 4, 15, 32, 9, 15, 'mossy_stone_bricks')
+    p.fill(5, 5, 0, 5, 8, 0, 'mossy_stone_bricks')
+    p.put(5, 4, 0, 'cracked_stone_bricks')
+    p.fill(32, 7, 20, 32, 8, 23, 'air')
+    p.put(32, 9, 21, 'cracked_stone_bricks')
+    p.put(32, 7, 23, 'iron_bars')
+    p.put(3, 7, 0, 'air')
+    p.put(4, 8, 0, 'air')
     return p
 
 
@@ -466,6 +564,23 @@ def supermarket():
         p.put(u, 2, 22, 'hay_block')
     p.condenser(6, 7, 11)
     p.condenser(24, 7, 11)
+    # Part of the shopfront has caved in over the tills. The central aisle stays open.
+    p.fill(5, 1, 6, 7, 3, 6, 'air')
+    p.fill(5, 6, 6, 8, 6, 7, 'air')
+    p.fill(6, 5, 5, 7, 5, 6, 'air')
+    p.put(7, 4, 6, 'air')
+    p.put(6, 4, 6, BARS)
+    p.put(5, 1, 5, 'stone_brick_slab')
+    p.put(6, 1, 6, 'mossy_stone_bricks')
+    p.put(6, 2, 6, 'iron_bars')
+    p.ivy(0, 5, 5, (2, 4, 0, 3, 1))
+    p.ivy(22, 5, 5, (1, 0, 2, 4, 2, 1))
+    p.thicket(0, 6, 6, (3, 4, 3, 1))
+    p.thicket(22, 6, 6, (1, 4, 2, 3, 4, 2))
+    p.thicket(22, 0, 2, (1, 3, 2, 3))
+    p.fill(30, 2, 11, 30, 4, 14, RAIL)
+    p.fill(30, 1, 15, 30, 4, 15, 'cracked_stone_bricks')
+    p.ivy(30, 6, 16, (1, 3, 0, 2), side=True)
     return p
 
 
@@ -531,6 +646,20 @@ def station():
     p.loot(13, 1, 33, 'gas_station', 'chest')
     p.put(19, 1, 19, 'cauldron')
     p.put(20, 1, 19, 'moss_block')
+    # Split the canopy over an empty patch of tarmac, away from the three pumps.
+    p.fill(16, 5, 11, 18, 5, 12, 'air')
+    p.fill(17, 5, 13, 18, 5, 14, 'air')
+    p.put(17, 5, 13, 'iron_bars')
+    p.put(16, 5, 13, 'cracked_stone_bricks')
+    p.ivy(3, 5, 3, (3, 2, 0, 1))
+    p.ivy(0, 5, 20, (4, 2, 0, 1))
+    p.ivy(31, 5, 20, (1, 2, 3, 1))
+    p.thicket(3, 5, 4, (4, 2, 3, 1))
+    p.thicket(30, 6, 21, (2, 1, 3, 4, 2))
+    p.put(24, 3, 21, 'air')
+    p.fill(19, 0, 18, 21, 0, 19, 'moss_block')
+    p.put(20, 1, 18, LEAVES)
+    p.put(20, 2, 19, LEAVES)
     return p
 
 
@@ -589,6 +718,19 @@ def firehouse():
     p.fill(3, 8, 14, 3, 12, 14, 'iron_bars')
     p.put(3, 13, 14, 'polished_blackstone')
     p.put(3, 14, 14, 'redstone_torch')
+    p.collapse(28, 7, 5, (4, 4, 2, 1))
+    p.ivy(1, 6, 3, (1, 3, 2, 0))
+    p.ivy(18, 6, 3, (0, 2, 4, 1, 2))
+    p.ivy(12, 12, 4, (1, 3, 0, 4, 2))
+    p.thicket(0, 7, 4, (4, 2, 3, 1))
+    p.thicket(12, 12, 5, (1, 3, 1, 4, 2, 1))
+    p.ivy(28, 12, 18, (2, 4, 0, 3, 1), side=True)
+    p.fill(28, 2, 17, 28, 6, 17, 'cracked_stone_bricks')
+    for z in (10, 18):
+        p.fill(28, 3, z, 28, 4, z + 3, RAIL)
+    p.put(19, 10, 5, 'air')
+    p.put(20, 10, 5, 'air')
+    p.put(18, 11, 5, 'cracked_stone_bricks')
     return p
 
 
@@ -624,6 +766,12 @@ def quarantine():
     p.loot(4, 1, 3, 'military')
     p.fill(5, 1, 3, 5, 2, 3, 'hay_block')
     p.fill(6, 1, 3, 6, 1, 4, 'moss_block')
+    p.fill(2, 4, 8, 2, 4, 10, 'air')
+    p.put(3, 5, 9, 'air')
+    p.fill(17, 0, 2, 20, 0, 3, 'moss_block')
+    p.fill(18, 1, 2, 20, 1, 2, LEAVES)
+    p.put(19, 2, 2, LEAVES)
+    p.put(18, 1, 3, 'moss_carpet')
     return p
 
 
@@ -654,10 +802,17 @@ def wreck(body):
         p.fill(1, 2, v, 2, 2, v, 'stone_slab')
     p.fill(0, 0, 1, 3, 0, 1, body)
     p.put(0, 1, 1, 'polished_blackstone')
-    p.put(3, 1, 1, 'moss_block')
     p.put(1, 1, 1, 'dark_oak_stairs[facing=west]')
     p.fill(1, 2, 1, 2, 2, 1, 'stone_slab')
     p.put(1, 1, 0, 'air')
+    if body == 'mossy_stone_bricks':
+        p.put(3, 1, 1, 'moss_block')
+        p.put(3, 2, 1, 'moss_carpet')
+        p.put(2, 2, 1, LEAVES)
+        p.put(2, 1, 0, LEAVES)
+        p.put(1, 1, 0, 'moss_carpet')
+    else:
+        p.put(3, 1, 1, 'waxed_weathered_cut_copper')
     return p
 
 

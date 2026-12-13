@@ -11,7 +11,7 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
 
 /**
  * New chunks only. The façade projects at most one block, above pedestrian head height.
- * Keep windows, ladders, doors and all historical furniture in the original rendering pass.
+ * Keep weathering out of historical plans, indoor furniture and street access.
  */
 public final class UrbanDetails {
     private UrbanDetails() {}
@@ -119,6 +119,7 @@ public final class UrbanDetails {
         if ((seed & 6) == 0) waterTower(f, roof);
         else if ((seed & 2) == 0) antenna(f, 4, roof + 1, 5);
         else condenser(f, 4, roof + 1, 5);
+        if (f.width() == 15 && f.depth() == 15) TowerRuins.plan(seed).draw(f, roof);
     }
 
     private static void waterTower(Frame f, int roof) {
@@ -212,6 +213,6 @@ public final class UrbanDetails {
                 throw new IllegalStateException("Carrefour encombré " + at);
         }
         RoofRoutes.verify(layout);
-        return samples.size() + " façades × 4 orientations, caves et passerelles accessibles, voies dégagées";
+        return samples.size() + " façades × 4 orientations, tours éventrées, caves et passerelles accessibles, voies dégagées";
     }
 }

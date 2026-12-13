@@ -67,6 +67,18 @@ final class StreetDetails {
         }
     }
 
+    /** A rusted hood with an amber lens. The only light is the original lamp managed by FixtureService. */
+    static void shade(Canvas out, int x, int z, boolean alongX) {
+        int radius = Math.max(Math.abs(x), Math.abs(z));
+        if (radius <= 40 || radius >= CityLayout.CITY_EDGE - 6) return;
+        int sx = alongX ? x : x - Integer.signum(offset(x));
+        int sz = alongX ? z - Integer.signum(offset(z)) : z;
+        if (Metro.entrance(sx, sz)) return;
+        int y = Terrain.CITY_Y + 4;
+        out.fill(x, y + 1, z, sx, y + 1, sz, B.slab(Material.WAXED_EXPOSED_CUT_COPPER_SLAB, false));
+        out.set(sx, y, sz, B.pane(Material.ORANGE_STAINED_GLASS_PANE, alongX));
+    }
+
     private static void signal(Canvas canvas, int x, int y, int z, int dx, int dz, long h) {
         boolean alongX = dx * dz < 0;
         int sx = alongX ? x : x - Integer.signum(dx) * 2;

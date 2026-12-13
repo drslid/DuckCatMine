@@ -50,7 +50,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private final Map<UUID,Rig> rigs=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>(),requested=new HashSet<>();
     private String url,sha1,problem;
-    private boolean postEffects;
+    private boolean postEffects, dusk;
     private long frames;
     private org.bukkit.scheduler.BukkitTask animator;
     public HorrorModels(DuckCatApocalypse plugin){
@@ -65,6 +65,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
                     ||!hash.matches("[a-f0-9]{40}")||!uri.getPath().matches("/packs/duckcatmine-horror-[a-f0-9]{16}\\.zip"))
                 throw new IllegalArgumentException("URL HTTPS et SHA-1 du pack attendus");
             postEffects = supportsPostEffects(value);
+            dusk = supportsDusk(value);
             url=candidate;sha1=hash;
         }catch(Exception e){problem=e.getMessage();plugin.getLogger().warning("Pack visuel indisponible : "+problem);}
     }
@@ -72,16 +73,18 @@ public final class HorrorModels implements Listener,AutoCloseable {
     public int modelCount(){return rigs.size();}
     public int readyCount(){return ready.size();}
     public boolean ready(UUID id){return ready.contains(id);}
-    static boolean supportsPostEffects(JsonObject manifest) {
-        return manifest.get("postEffects") instanceof JsonPrimitive flag
-                && flag.isBoolean() && flag.getAsBoolean();
+    private static boolean advertised(JsonObject manifest, String key) {
+        return manifest.get(key) instanceof JsonPrimitive flag && flag.isBoolean() && flag.getAsBoolean();
     }
+    static boolean supportsPostEffects(JsonObject manifest) { return advertised(manifest, "postEffects"); }
+    static boolean supportsDusk(JsonObject manifest) { return supportsPostEffects(manifest) && advertised(manifest, "dusk"); }
+    public boolean hasDusk() { return dusk; }
     public boolean postEffectsReady(UUID id) { return postEffects && ready(id); }
     public String problem(){return problem;}
     public String hash(){return sha1;}
     public void offer(Player player){
         if(!available()||!plugin.scenario().isScenarioWorld(player.getWorld())||!requested.add(player.getUniqueId()))return;
-        player.addResourcePack(PACK_ID,url,HexFormat.of().parseHex(sha1),"Ground Zero · monstres articulés, armes et sons originaux. Pack léger, facultatif, aucun mod requis.",false);
+        player.addResourcePack(PACK_ID,url,HexFormat.of().parseHex(sha1),"Ground Zero · ciel rouge, monstres articulés et sons originaux. Pack léger, facultatif, aucun mod requis.",false);
     }
     @EventHandler(priority=EventPriority.LOWEST)public void onJoin(PlayerJoinEvent event){
         fallbackAll();ready.remove(event.getPlayer().getUniqueId());requested.remove(event.getPlayer().getUniqueId());

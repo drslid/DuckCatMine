@@ -18,15 +18,16 @@ enum GroundZeroLens {
             .flatMap(mode -> mode.chains.values().stream()).collect(Collectors.toUnmodifiableSet());
 
     GroundZeroLens(String sky) {
-        if (!sky.isEmpty()) chains.put(Stage.INCUBATION, Key.key("duckcatmine", sky));
+        chains.put(Stage.INCUBATION, Key.key("duckcatmine", sky.isEmpty() ? "dusk" : sky));
         String prefix = sky.isEmpty() ? "" : sky + "_";
         chains.put(Stage.FEVER, Key.key("duckcatmine", prefix + "fever"));
         chains.put(Stage.COUGH, Key.key("duckcatmine", prefix + "cough"));
         chains.put(Stage.HALLUCINATIONS, Key.key("duckcatmine", prefix + "hallucinations"));
     }
 
-    /** INCUBATION has no visible infection. TERMINAL always clears the lens for the death screen. */
-    static Key select(Stage stage, boolean exposed, boolean holding) {
+    /** Legacy packs lack only the healthy, clear-weather chain. TERMINAL clears the lens on death. */
+    static Key select(Stage stage, boolean exposed, boolean holding, boolean dusk) {
+        if (stage == Stage.INCUBATION && !exposed && !dusk) return null;
         return (!exposed ? NORMAL : holding ? LIT : ECLIPSE).chains.get(stage);
     }
 

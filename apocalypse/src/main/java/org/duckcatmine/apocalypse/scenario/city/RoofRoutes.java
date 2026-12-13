@@ -62,24 +62,41 @@ final class RoofRoutes {
     /** Paper probe from each lobby to the opposite lip, including the final façade and roof props. */
     static void verify(CityLayout layout) {
         for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
-            int dx = -face.getModX(), dz = -face.getModZ();
-            var a = new Placement(Kind.APARTMENT, -17, -17, 15, 15, face, 81, Terrain.CITY_Y);
-            var b = new Placement(Kind.APARTMENT, a.minX() + dx * 19, a.minZ() + dz * 19,
-                    15, 15, face.getOppositeFace(), a.seed(), Terrain.CITY_Y);
-            var plan = new BlueprintCanvas();
-            Structures.render(a, plan, layout);
-            UrbanDetails.decorate(a, plan);
-            render(new Cell(CityLayout.Ground.PAVED, Sector.DOWNTOWN, List.of(a, b)), plan);
-            var reachable = AccessAudit.verify(a, plan);
-            for (int lane = 0; lane < 2; lane++) {
-                int x = a.minX() + 7 + dx * 12 + dz * lane, z = a.minZ() + 7 + dz * 12 + dx * lane;
-                if (!reachable.contains(new Pos(x, roof(a) + 1, z)))
-                    throw new IllegalStateException("Passerelle inaccessible " + face);
-            }
-            for (var place : List.of(PlaceType.CELLAR, PlaceType.KITCHEN, PlaceType.BATHROOM,
-                    PlaceType.BEDROOM, PlaceType.SURVIVOR)) {
-                if (!plan.containers.containsValue(place)) throw new IllegalStateException("Pièce absente " + place);
-            }
+            // Both sides of the largest collapse, with camp, water tower and bridge together.
+            for (long seed : new long[]{81, 113, -159}) verifyTower(layout, face, seed);
+        }
+    }
+
+    private static void verifyTower(CityLayout layout, BlockFace face, long seed) {
+        int dx = -face.getModX(), dz = -face.getModZ();
+        var a = new Placement(Kind.APARTMENT, -17, -17, 15, 15, face, seed, Terrain.CITY_Y);
+        var b = new Placement(Kind.APARTMENT, a.minX() + dx * 19, a.minZ() + dz * 19,
+                15, 15, face.getOppositeFace(), a.seed(), Terrain.CITY_Y);
+        var plan = new BlueprintCanvas();
+        Structures.render(a, plan, layout);
+        var loot = java.util.Map.copyOf(plan.containers);
+        UrbanDetails.decorate(a, plan);
+        if (!loot.equals(plan.containers)) throw new IllegalStateException("Butin modifié en toiture");
+        if (seed != 81) {
+            var f = new Frame(plan, a.minX(), a.minZ(), 15, 15, face);
+            int edge = seed == 113 ? 0 : 14;
+            var light = new Pos(f.worldX(edge, 14), roof(a) + 16, f.worldZ(edge, 14));
+            var gap = new Pos(f.worldX(edge, 2), roof(a) - 1, f.worldZ(edge, 2));
+            if (plan.blocks.get(light).getMaterial() != Material.REDSTONE_TORCH
+                    || !plan.blocks.get(gap).getMaterial().isAir()
+                    || plan.blocks.values().stream().noneMatch(d -> d.getMaterial() == Material.PALE_HANGING_MOSS))
+                throw new IllegalStateException("Ruine d’immeuble incomplète " + face);
+        }
+        render(new Cell(CityLayout.Ground.PAVED, Sector.DOWNTOWN, List.of(a, b)), plan);
+        var reachable = AccessAudit.verify(a, plan);
+        for (int lane = 0; lane < 2; lane++) {
+            int x = a.minX() + 7 + dx * 12 + dz * lane, z = a.minZ() + 7 + dz * 12 + dx * lane;
+            if (!reachable.contains(new Pos(x, roof(a) + 1, z)))
+                throw new IllegalStateException("Passerelle inaccessible " + face);
+        }
+        for (var place : List.of(PlaceType.CELLAR, PlaceType.KITCHEN, PlaceType.BATHROOM,
+                PlaceType.BEDROOM, PlaceType.SURVIVOR)) {
+            if (!plan.containers.containsValue(place)) throw new IllegalStateException("Pièce absente " + place);
         }
     }
 }

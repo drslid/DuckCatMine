@@ -4,12 +4,40 @@
 #include <minecraft:globals.glsl>
 
 uniform sampler2D InSampler;
+uniform sampler2D DepthSampler;
 layout(std140) uniform GroundZero {
     // Red rim, eclipse density, sickly green, peripheral distortion.
     vec4 Exposure;
 };
 layout(location = 0) in vec2 texCoord;
 layout(location = 0) out vec4 fragColor;
+
+// Both supported clients use reversed depth, a 0.05 near plane and zero for
+// clear sky. Use soft bands rather than assuming any particular render distance.
+vec3 dusk(vec3 source, float depth, float drift) {
+    float distanceZ = 0.05 / max(depth, 0.0001);
+    float street = smoothstep(4.0, 30.0, distanceZ);
+    float haze = smoothstep(16.0, 124.0, distanceZ);
+    float sky = 1.0 - smoothstep(0.0, 0.00020, depth);
+    float light = dot(source, vec3(0.2126, 0.7152, 0.0722));
+
+    // Warm weathered stone, plum shadows. Hold back the tint on foliage.
+    float leaves = smoothstep(0.02, 0.15, source.g - max(source.r, source.b));
+    vec3 grade = mix(vec3(0.86, 0.72, 0.95), vec3(1.09, 0.76, 0.71), light);
+    vec3 streetColor = mix(source, source * grade, street * (1.0 - 0.70 * leaves));
+    vec3 smoke = vec3(0.90, 0.18, 0.34) * (0.94 + 0.06 * drift);
+    streetColor = mix(streetColor, smoke, 0.44 * haze * smoothstep(0.0, 0.34, light));
+
+    // The original sky supplies the clouds, sun and changing daylight. Keep
+    // black black, retaining the silhouettes of roofs, trees and unlit tunnels.
+    float chroma = smoothstep(0.04, 0.35, abs(source.b - source.r));
+    vec3 horizon = mix(vec3(0.42, 0.15, 0.33), vec3(1.25, 0.16, 0.23), chroma);
+    horizon = mix(horizon, vec3(1.0, 0.52, 0.31), smoothstep(0.77, 1.0, light));
+    horizon *= light * (1.35 - 0.35 * light);
+    vec3 sunset = mix(streetColor, horizon, sky * 0.94);
+    // Cold eclipse takes precedence, including when a flashlight is on.
+    return mix(sunset, source, smoothstep(0.0, 0.34, Exposure.y));
+}
 
 void main() {
     vec2 p = texCoord * 2.0 - 1.0;
@@ -36,6 +64,8 @@ void main() {
         scene.r = texture(InSampler, uv - shift).r;
         scene.b = texture(InSampler, uv - 2.0 * shift).b;
     }
+
+    scene.rgb = dusk(scene.rgb, texture(DepthSampler, uv).r, drift);
 
     // The fever starts green. Blood takes over the outer edge at the next
     // stages, leaving a moving green halo just inside the late tunnel.

@@ -87,6 +87,67 @@ class GeneratedStructuresTests(unittest.TestCase):
             self.assertEqual({pos for pos, block in blocks.items() if block == 'iron_door'},
                              {(x, 1, 10), (x, 2, 10)})
 
+    def test_exterior_windows_are_recognized_by_siege_and_barricade_rules(self):
+        # Local facade bounds from CityRenovator. Frame rotates them together with the NBT.
+        for folder, left, right, front, back, entry, levels in (
+                ('hospital', 0, 32, 0, 28, 16, (2, 7, 12)), ('police', 0, 20, 0, 13, 10, (2,)),
+                ('houses', 1, 13, 2, 12, 7, (2, 7)), ('firestation', 0, 28, 4, 24, 14, (2, 9)),
+                ('shops', 0, 30, 6, 24, 16, (2,)), ('gasstation', 0, 34, 21, 34, 27, (2,))):
+            for path in (STRUCTURES / folder).glob('*.nbt'):
+                blocks, _ = read(path)
+                for y in levels:
+                    with self.subTest(model=path.stem, level=y):
+                        facade = [(x, y, z) for x in range(left + 1, right) for z in (front, back)
+                                  if z != front or abs(x - entry) > 1]
+                        facade.extend((x, y, z) for x in (left, right) for z in range(front + 1, back))
+                        self.assertIn('glass_pane', {blocks.get(p) for p in facade})
+
+    def test_hospital_cross_is_backlit_without_blocking_the_lobby_or_pad(self):
+        blocks, _ = read(STRUCTURES / 'hospital/emergency.nbt')
+        cross = {(16 + i, 11, 0) for i in range(-2, 3)} | {(16, 11 + i, 0) for i in range(-2, 3)}
+        self.assertEqual({p for p, block in blocks.items() if block == 'red_stained_glass'}, cross)
+        for x, y, z in cross:
+            self.assertEqual(blocks[x, y, z + 1], 'shroomlight')
+        for y in (1, 2, 3):
+            for x in range(9, 18):
+                self.assertEqual(blocks[x, y, 2], 'air', 'Access to service stairs')
+            for x in (15, 16, 17):
+                for z in range(4):
+                    self.assertEqual(blocks[x, y, z], 'air', 'Main entrance')
+        for x in range(8, 25):
+            for z in range(6, 23):
+                self.assertNotEqual(blocks.get((x, 15, z), 'air'), 'air')
+                for y in (16, 17):
+                    self.assertEqual(blocks.get((x, y, z), 'air'), 'air', 'Landing pad')
+
+    def test_ruined_corners_open_to_the_sky_and_keep_the_floor_below(self):
+        for name, right, floor, front in (('hospital/emergency', 32, 10, 0),
+                                          ('firestation/ladder', 28, 7, 5)):
+            with self.subTest(model=name):
+                blocks, _ = read(STRUCTURES / (name + '.nbt'))
+                self.assertEqual(blocks[right, floor + 4, front], 'iron_bars')
+                self.assertNotEqual(blocks.get((right - 1, floor, front + 1), 'air'), 'air')
+                for y in range(floor + 1, floor + 7):
+                    self.assertEqual(blocks[right - 1, y, front + 1], 'air')
+
+    def test_foliage_survives_without_logs_and_vines_have_support_and_mature_tips(self):
+        overgrown = set()
+        for path in STRUCTURES.glob('*/*.nbt'):
+            doc = nbtlib.load(path)
+            for state in doc['palette']:
+                if state['Name'] == 'minecraft:azalea_leaves':
+                    self.assertEqual(state['Properties']['persistent'], 'true', path)
+                if state['Name'] == 'minecraft:cave_vines':
+                    self.assertEqual(state['Properties']['age'], '25', path)
+                    overgrown.add(path.parent.name)
+            blocks, _ = read(path)
+            for (x, y, z), block in blocks.items():
+                if block in ('cave_vines', 'cave_vines_plant'):
+                    self.assertIn(blocks.get((x, y + 1, z)), ('moss_block', 'cave_vines_plant'), path)
+                if block == 'cave_vines_plant':
+                    self.assertIn(blocks.get((x, y - 1, z)), ('cave_vines', 'cave_vines_plant'), path)
+        self.assertTrue({'houses', 'shops', 'firestation', 'hospital', 'gasstation', 'police'} <= overgrown)
+
     def test_cells_match_the_two_custody_spawn_points(self):
         blocks, _ = read(STRUCTURES / 'police/watch.nbt')
         for x in (2, 6):

@@ -1,13 +1,27 @@
 package org.duckcatmine.apocalypse.survival;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
 import java.util.Random;
 import java.util.Set;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.junit.jupiter.api.Test;
 
 class AmbienceTest {
+    @Test
+    void ashAndCableSoundsStayInOpenCityStreets() {
+        var city = CityLayout.of(17);
+        assertTrue(AmbienceService.streetLevel(city, 24, 66, -150, 15));
+        assertTrue(AmbienceService.streetLevel(city, -149, 66, -24, 15));
+        assertFalse(AmbienceService.streetLevel(city, 24, 66, -150, 14)); // roof
+        assertFalse(AmbienceService.streetLevel(city, 24, 55, -150, 15)); // galleries
+        assertFalse(AmbienceService.streetLevel(city, 24, 98, -150, 15)); // high above the road
+        assertFalse(AmbienceService.streetLevel(city, 0, 66, -144, 15)); // lot
+        assertFalse(AmbienceService.streetLevel(city, 24, 66, -701, 15)); // countryside
+    }
+
     @Test
     void cryDelaysAreIrregularAndNeverUnderTwentyFiveSeconds() {
         Random random = new Random(7);

@@ -26,6 +26,10 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 [Vue sur téléphone](screens/ground-zero-radio-mobile.png) · [Alertes joueur](screens/ground-zero-radio-player.png) · [Préférences admin](screens/ground-zero-radio-settings.png) · [Abonnements et révocation](../site/src/content/docs/guides/notifications.md)
 
+## Jauge du jetpack
+
+Porte le jetpack sur le torse. La barre en haut de l’écran indique les litres disponibles dans tes jerricans et ton autonomie, même sans décoller. Avec 20 L, tu disposes de **2 min 30 s** de poussée à 20 ticks par seconde. La barre devient jaune pour les 30 dernières secondes puis rouge pour les 10 dernières. Elle reste visible à sec et disparaît quand tu retires le jetpack. Les jauges de soif et d’infection restent indépendantes.
+
 ## Carte et sonar en direct
 
 Dans **Carte**, sélectionne un joueur et ouvre **Sonar et position**. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.

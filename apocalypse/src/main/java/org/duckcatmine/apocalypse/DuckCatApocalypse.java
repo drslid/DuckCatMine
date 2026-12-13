@@ -122,6 +122,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.scenario.city.SiteService sites;
     private org.duckcatmine.apocalypse.radar.HudRadarService hudRadar;
     private org.duckcatmine.apocalypse.survival.HandLight handLight;
+    private org.duckcatmine.apocalypse.survival.JetpackService jetpacks;
     private org.duckcatmine.apocalypse.fauna.DogService dogs;
     private org.duckcatmine.apocalypse.economy.FixtureService fixtures;
     private org.duckcatmine.apocalypse.survival.AmbienceService ambience;
@@ -221,7 +222,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             saddlebags = new Saddlebags(this);
             fixtures = new org.duckcatmine.apocalypse.economy.FixtureService(this);
             ambience = new org.duckcatmine.apocalypse.survival.AmbienceService(this);
-            var jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
+            jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
             scenario.load();
             generators.bind(scenario.world());
@@ -281,6 +282,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(extraction, this);
         events.registerEvents(thirst, this);
         events.registerEvents(handLight, this);
+        events.registerEvents(jetpacks, this);
         events.registerEvents(dogs, this);
         events.registerEvents(saddlebags, this);
         events.registerEvents(fixtures, this);
@@ -462,6 +464,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if (camouflage != null) camouflage.clear();
         if(hudRadar!=null)hudRadar.stop();
         if(handLight!=null)handLight.stop();
+        if (jetpacks != null) jetpacks.stop();
         if (renovator != null) renovator.close();
         if (turrets != null) turrets.close();
         if (ticker != null) ticker.cancel();

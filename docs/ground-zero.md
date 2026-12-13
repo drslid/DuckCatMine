@@ -29,6 +29,29 @@ La carte 2D et BlueMap gardent le cadrage pendant les mises à jour. Si le relev
 
 [Carte sur ordinateur](screens/ground-zero-live-desktop.png) · [Carte sur téléphone](screens/ground-zero-live-mobile.png) · [Sonar](screens/ground-zero-sonar.png)
 
+## Moniteur de survie
+
+Dans **Joueurs**, choisis un survivant et ouvre **Profil**. Depuis la carte, sélectionne son nom puis **Fiche du joueur**. Le moniteur de Ground Zero remplace les commandes du Val d’Aube pendant la partie. Le panneau lit un relevé de Paper toutes les cinq secondes. Si la connexion échoue ou si le relevé atteint 30 secondes, les mesures et les interventions deviennent indisponibles.
+
+- **Vie** affiche les PV actuels et le maximum réel du personnage.
+- **Soif** indique la réserve d’eau restante. À 24 %, il ne reste qu’un peu moins du quart de la réserve. La jauge précise si la règle est désactivée.
+- **Infection** marque les seuils de fièvre à 25 %, de toux à 50 % et d’hallucinations à 80 %. Le bandeau indique le stade et les secondes restantes pour agir. Le serveur décide si le soin arrive à temps.
+- **Camouflage** affiche le temps restant sur les 60 secondes du voile. Le compteur peut aussi s’activer après une immobilisation dans l’ombre.
+
+Clique sur le personnage pour voir son dos. À côté du skin figurent les deux objets en main et le jetpack. Les litres indiqués correspondent au carburant utilisable dans les jerricans du joueur. L’onglet **Inventaire** permet de consulter son sac à dos. Pour lui donner du matériel du scénario, ouvre **Objets**.
+
+### Intervenir sur la partie
+
+**Soigner l’infection** guérit immédiatement la vie en cours, sans consommer d’antidote ni restaurer de PV. **Téléporter vers…** déplace le joueur affiché près du coéquipier choisi. Le nom est proposé directement si un seul coéquipier est disponible. La destination doit être sûre. Les deux joueurs doivent toujours appartenir à la même équipe à l’exécution.
+
+Dans **Radio privée**, saisis un message de 160 caractères maximum sur une seule ligne, puis clique sur **Envoyer**. Seul le destinataire reçoit le message et le signal sonore. Le journal d’audit indique le destinataire sans conserver le texte. La progression de la mission radio reste intacte.
+
+### Retrouver un sac
+
+Sous le profil, **Localiser le cadavre/sac** ouvre la carte sur le sac choisi, même si le propriétaire est déconnecté. Chaque sac a son propre bouton, ses coordonnées et son délai. Le crâne signale un Revenant. Tant que son secteur est déchargé, le panneau indique le point de retour. Après sa défaite, la carte suit le sac au sol. Localiser le sac ne déplace personne.
+
+[Moniteur sur ordinateur](screens/ground-zero-monitor-desktop.png) · [Moniteur sur téléphone](screens/ground-zero-monitor-mobile.png) · [Localisation du Revenant](screens/ground-zero-monitor-bag.png)
+
 ## Camouflage et alerte cardiaque
 
 Dans la fiche du survivant, ouvre **Donner un objet** et cherche **Voile macabre**. Une pile comprend au maximum quatre voiles. En jeu, un clic droit en applique un pendant 60 secondes. Les joueurs peuvent aussi se camoufler en restant accroupis 5 secondes dans l’ombre. Le [guide d’infiltration](../apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41) détaille les limites de l’effet.

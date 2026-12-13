@@ -1,6 +1,8 @@
 <script lang="ts">
   import { modal } from './modal';
-  import { onMount } from 'svelte';
+  import { untrack } from 'svelte';
+  import { remaining, sampleAge, type BagFocus, type Monitor } from './biometrics';
+  import SurvivalMonitor from './SurvivalMonitor.svelte';
   import { api, command, iconUrl } from './api';
   import Icon from './Icon.svelte';
   import SkinFigure from './SkinFigure.svelte';
@@ -8,8 +10,14 @@
     name,
     online,
     op = false,
+    apocalypseInstalled,
+    openGround,
     toast,
-  }: { name: string; online: boolean; op?: boolean; toast: any } = $props();
+  }: {
+    name: string; online: boolean; op?: boolean; toast: any;
+    apocalypseInstalled: boolean;
+    openGround: (focus: BagFocus | { player: string }) => void;
+  } = $props();
   let tab = $state('profile'),
     details = $state<any>(null),
     error = $state(''),
@@ -103,32 +111,106 @@
       amount = item.amount || 1;
     }
   }
-  onMount(load);
+  let header = $state<HTMLElement>();
+  let revealed = false;
+  let sample = $state.raw<Monitor | null>(null);
+  let received = $state(0), now = $state(Date.now()), unavailable = $state(false);
+  let request: AbortController | undefined;
+  const age = $derived(sampleAge(sample, received, now));
+  const fresh = $derived(age < 30 && !unavailable);
+  const record = $derived(sample?.survivors?.find(p => p.name.toLowerCase() === name.toLowerCase()));
+  const survivor = $derived(online && fresh ? record : null);
+  const scenario = $derived(online && (!!record || !!details?.status?.scenario));
+  const bags = $derived(fresh ? (sample?.bags ?? []).filter(b => remaining(b.secondsLeft, age) > 0) : []);
+
+  // Mobile puts the roster above the profile. Wait for measurements before scrolling, once per selection.
+  $effect(() => {
+    if (revealed || !header || (apocalypseInstalled && !sample && !unavailable)) return;
+    revealed = true;
+    if (window.innerWidth <= 760) header.scrollIntoView({ block: 'start' });
+  });
+
+  async function poll() {
+    if (!apocalypseInstalled || document.hidden) return;
+    request?.abort();
+    const current = request = new AbortController();
+    const started = Date.now();
+    try {
+      const reading = await api('/api/apocalypse?monitor=' + encodeURIComponent(name), 'GET', undefined,
+        AbortSignal.any([current.signal, AbortSignal.timeout(6000)]));
+      if (current.signal.aborted) return;
+      const previous = record;
+      sample = reading;
+      received = started;
+      now = Date.now();
+      unavailable = false;
+      // Refresh the vanilla bridge only on a profile transition, never on every monitor tick.
+      if (online && !reading.stale && previous && !record && !loading) void load();
+    } catch {
+      if (!current.signal.aborted) unavailable = true;
+    } finally {
+      if (request === current) request = undefined;
+    }
+  }
+
+  $effect(() => {
+    if (online) untrack(() => void load());
+    else {
+      ++sequence;
+      details = null;
+      slot = moving = null;
+      choosingItem = loading = false;
+      error = '';
+      tab = 'profile';
+    }
+  });
+  $effect(() => {
+    if (!apocalypseInstalled) return;
+    const resume = () => {
+      now = Date.now();
+      if (!document.hidden) void poll();
+    };
+    untrack(resume);
+    const refresh = setInterval(() => { if (!request) void poll(); }, 5000);
+    const clock = setInterval(() => { if (!document.hidden) now = Date.now(); }, 1000);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      request?.abort();
+      document.removeEventListener('visibilitychange', resume);
+      clearInterval(refresh);
+      clearInterval(clock);
+    };
+  });
 </script>
 
-<div class="player-header">
-  <div class="player-portrait">
+<div class="player-header" bind:this={header} class:monitoring={survivor && tab === 'profile'}>
+  {#if !survivor || tab !== 'profile'}<div class="player-portrait">
     <SkinFigure src={`/api/skins/player-image/${name}`} />
-  </div>
-  <div>
+  </div>{/if}
+  <div class="identity">
     <p class="eyebrow">{online ? 'EN LIGNE' : 'HORS LIGNE'}</p>
     <h2>{name}</h2>
     <span class="pill"
       >{details?.status.op || op ? 'Administrateur Minecraft' : 'Joueur'}</span
     >
   </div>
+  {#if survivor}
+    <span class="location"><Icon name="pin" size={16} />
+      <span>{survivor.sector}<small>X {survivor.x} · Y {survivor.y} · Z {survivor.z}</small></span>
+    </span>
+  {/if}
   <button
     class="icon-button push-right"
     title="Actualiser le joueur"
-    onclick={load}
-    disabled={loading}><Icon name="refresh" /></button
+    onclick={() => { void load(); void poll(); }}
+    disabled={loading || (!online && !apocalypseInstalled)}><Icon name="refresh" /></button
   >
 </div>
 <div class="segments player-tabs">
   {#each [['profile', 'Profil'], ['inventory', 'Inventaire'], ['objects', 'Objets'], ['skins', 'Skins']] as [id, label]}<button
       class:active={tab === id}
-      disabled={!online && id !== 'profile'}
-      onclick={() => chooseTab(id)}>{label}</button
+      disabled={!online && id !== 'profile' || id === 'objects' && scenario && !survivor}
+      onclick={() => id === 'objects' && survivor ? openGround({player: survivor.name}) : chooseTab(id)}>{label}</button
     >{/each}
 </div>
 {#if error}<div class="error" role="alert">
@@ -136,7 +218,11 @@
   </div>{/if}
 {#if loading}<p class="muted" role="status">Lecture du joueur…</p>{/if}
 {#if tab === 'profile'}
-  {#if details?.status}<div class="player-vitals">
+  {#if survivor}
+    <SurvivalMonitor player={survivor} status={sample} {age} {toast} refresh={poll} />
+  {:else if scenario}
+    <p class="notice" role="status">Relevé de survie indisponible. Les interventions sont suspendues.</p>
+  {:else if details?.status}<div class="player-vitals">
       <div>
         <Icon name="heart" /><strong
           >{Math.ceil(details.status.health / 2)}<small>
@@ -218,6 +304,21 @@
       Ce joueur est déconnecté. Il peut rejoindre la partie pour modifier son
       inventaire ou son apparence.
     </p>{/if}
+  {#if !online && (unavailable || sample?.stale)}
+    <p class="notice" role="status">Localisation des sacs indisponible. Ground Zero ne répond pas.</p>
+  {/if}
+  {#each bags as bag (bag.id)}
+    <div class="recovery" class:guarded={bag.guarded}>
+      <Icon name={bag.guarded ? 'skull' : 'bag'} size={24}/>
+      <div>
+        <strong>{bag.guarded ? 'Sac porté par un Revenant' : 'Sac au sol'} · {bag.items} objet{bag.items > 1 ? 's' : ''}</strong>
+        <small>X {bag.x}{bag.y == null ? '' : ' · Y ' + bag.y} · Z {bag.z} · {remaining(bag.secondsLeft, age)} s restantes</small>
+      </div>
+      <button class="secondary" onclick={() => openGround({world: sample.world, epoch: sample.epoch, bagId: bag.id})}>
+        <Icon name="map" size={16}/>Localiser le cadavre/sac
+      </button>
+    </div>
+  {/each}
   <details class="disclosure">
     <summary>Permissions et accès</summary>
     <p>Les droits administrateur donnent accès aux commandes Minecraft.</p>
@@ -287,7 +388,7 @@
       >{/each}
   </div>
   <p class="muted">
-    {moving
+    {scenario ? 'Inventaire Ground Zero en lecture seule.' : moving
       ? 'Choisis la case de destination pour déplacer ou échanger l’objet.'
       : 'Choisis une case pour modifier son contenu.'}
   </p>
@@ -295,7 +396,7 @@
     {#each inv === 'main' ? [...entries.slice(9), ...entries.slice(0, 9)] : entries as item}<button
         class="inventory-slot"
         class:selected={slot?.slot === item.slot}
-        disabled={busy}
+        disabled={busy || scenario}
         aria-label={`${item.slot} : ${item.name || item.id || 'Vide'}`}
         title={`${item.slot} : ${item.name || item.id || 'Vide'}`}
         onclick={() => chooseSlot(item)}
@@ -307,7 +408,7 @@
           >{/if}</button
       >{/each}
   </div>
-  {#if slot}<div class="slot-editor">
+  {#if slot && !scenario}<div class="slot-editor">
       <strong>{slot.name || slot.id || 'Case vide'}</strong>
       <div class="inline wrap">
         <label
@@ -346,10 +447,12 @@
         >
       </div>
     </div>{/if}
+{:else if tab === 'objects' && scenario}
+  <button class="secondary" disabled={!survivor} onclick={() => openGround({player: name})}>Ouvrir le catalogue Ground Zero</button>
 {:else if tab === 'objects' && Items}<Items player={name} {toast} />
 {:else if tab === 'skins' && Skins}<Skins player={name} {toast} />
 {/if}
-{#if choosingItem && Items}<div class="modal-backdrop" role="presentation">
+{#if choosingItem && Items && !scenario}<div class="modal-backdrop" role="presentation">
     <div
       class="modal wide"
       use:modal={{ close: () => (choosingItem = false) }}
@@ -380,3 +483,30 @@
       />
     </div>
   </div>{/if}
+
+<style>
+  .player-header.monitoring { margin-bottom: 14px; flex-wrap: wrap; row-gap: 6px; }
+  .monitoring .identity { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: center; min-width: 0; }
+  .monitoring .eyebrow { color: var(--positive); margin: 0; }
+  .monitoring h2 { order: -1; margin: 0; font: 36px/.95 var(--pixel); }
+  .location, .recovery { display: flex; align-items: center; gap: 10px; }
+  .location { color: var(--soft); font-size: 13px; margin-left: auto; }
+  .location + button { margin-left: 0; }
+  .location small, .recovery small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .recovery { margin-block: 14px; background: var(--input); padding: 14px; border-left: 3px solid var(--accent); flex-wrap: wrap; }
+  .guarded { border-color: #ff887f; color: #ffaaa1; }
+  .recovery button { margin-left: auto; }
+  .inventory-slot:disabled { opacity: 1; }
+  @media(max-width: 760px) {
+    .player-header { scroll-margin-top: 124px; }
+    .monitoring h2 { font-size: clamp(24px, 7.5vw, 34px); }
+    .location { order: 2; width: 100%; }
+    .location small { display: inline; margin-left: 10px; }
+    .location + button { margin-left: auto; }
+    .monitoring .identity { max-width: calc(100% - 50px); }
+    .monitoring .pill { display: none; }
+    .recovery button { width: 100%; }
+    .recovery { font-size: 12px; }
+    .player-header.monitoring + .player-tabs { margin-bottom: 12px; }
+  }
+</style>

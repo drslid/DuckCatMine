@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BagFocus } from './biometrics';
   import { modal } from './modal';
   import { onMount, tick } from 'svelte';
   import { api, setCsrf, demo, fold, asset } from './api';
@@ -95,6 +96,7 @@
         fold(a[0]).includes(fold(query)),
     ),
   );
+  let groundFocus = $state<BagFocus | { player: string }>();
   let worldTab = $state('explore');
   function openPlayer(name: string) {
     selectedPlayer = name;
@@ -206,6 +208,7 @@
     };
   }
   async function navigate(value, sub = 'game') {
+    if (value !== 'apocalypse') groundFocus = undefined;
     section = value;
     palette = false;
     query = '';
@@ -608,6 +611,11 @@
             <article class="card player-card">
               {#if selectedPlayer && Player}{#key selectedPlayer}<Player
                     name={selectedPlayer}
+                    {apocalypseInstalled}
+                    openGround={(focus) => {
+                      groundFocus = focus;
+                      navigate('apocalypse');
+                    }}
                     online={online.includes(selectedPlayer)}
                     op={(status.ops || []).some(
                       (p) => p.name === selectedPlayer,
@@ -638,21 +646,16 @@
               openBackups={() => navigate('backups', 'val')}
               start={status.mapStart}
               policy={status.mapPolicy}
-              openPlayer={(name) => {
-                selectedPlayer = name;
-                navigate('players');
-              }}
+              {openPlayer}
               {toast}
             />{/key}
         {:else if section === 'apocalypse' && Apocalypse}<Apocalypse
             username={user}
+            focus={groundFocus}
             {toast}
             policy={status.mapPolicy}
             openMaintenance={() => navigate('backups', 'zero')}
-            openPlayer={(name) => {
-              selectedPlayer = name;
-              navigate('players');
-            }}
+            {openPlayer}
           />
         {:else if section === 'chat'}<div class="section-heading">
             <div>

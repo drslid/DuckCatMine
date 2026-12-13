@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { copyDemoAssets, readDemoBestiary } from './demo-assets.mjs';
+import { copyDemoAssets, demoArtwork, readDemoBestiary } from './demo-assets.mjs';
 export default defineConfig(({ mode }) => ({
   base: './',
   // The standalone panel image has no plugin sources. Only the demo reads config.yml.
@@ -9,6 +9,9 @@ export default defineConfig(({ mode }) => ({
     : {},
   plugins: [svelte(), {
     name: 'demo-head',
+    configureServer(server) {
+      if (mode === 'demo') server.middlewares.use(demoArtwork);
+    },
     writeBundle(options) {
       if (mode !== 'demo' || !options.dir) return;
       copyDemoAssets(options.dir);
@@ -24,6 +27,8 @@ export default defineConfig(({ mode }) => ({
     proxy: {
       '/api': 'http://127.0.0.1:3000',
       '/icons': 'http://127.0.0.1:3000',
+      '/weapons': 'http://127.0.0.1:3000',
+      '/horror': 'http://127.0.0.1:3000',
     },
   },
 }));

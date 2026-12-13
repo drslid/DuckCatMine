@@ -65,6 +65,7 @@ test('activation, login, session, CSRF and logout', async () => {
           rconCommands.push(value);
           const reply = value === 'list' ? `There are ${online} of a max of 10 players online:`
             : value.startsWith('apocalypse admin teleport-point ') ? '☣ DCAPO_PENDING:00000000-0000-4000-8000-000000000001'
+            : value.startsWith('apocalypse admin radio Sam ') ? `☣ DCAPO_ERROR: ${value}`
             : value === 'apocalypse admin reload' ? '☣ DCAPO_ERROR: Configuration refusée pour ce test.'
             : value === 'dctower' ? 'Usage : dctower inspect <id> | check/place <id> <monde> <x> <z>'
             : value.startsWith('dctower inspect ') ? `DCTOWER:${JSON.stringify({ width: 3, height: 3, length: 3,
@@ -336,6 +337,48 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(gzRefused.status, 409, 'a plugin refusal must not become a success toast');
     assert.match((await gzRefused.json()).error, /Configuration refusée/);
     const currentGroundZero = JSON.parse(fs.readFileSync(path.join(apocalypseDir,'status.json')));
+    currentGroundZero.capabilities.push('biometrics');
+    for (const p of currentGroundZero.survivors) Object.assign(p, { team: 'Aube', canAssist: true, infectionSeconds: 30 });
+    fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
+    const monitorUrl = origin + '/api/apocalypse?monitor=';
+    const getMonitor = async name => (await fetch(monitorUrl + name, { headers: { Cookie: cookie } })).json();
+    assert.equal((await fetch(monitorUrl + 'Mia')).status, 401);
+    assert.equal((await fetch(monitorUrl + 'Mia%20Sam', { headers: { Cookie: cookie } })).status, 400);
+    const bag = { id: 'guard', owner: 'Mia', ownerUuid: 'one', x: 8, y: 58, z: -4, guarded: true, secondsLeft: 26 };
+    currentGroundZero.bags = [bag, { ...bag, id: 'reused-name', ownerUuid: 'two' },
+      { ...bag, id: 'expired', secondsLeft: 0 }, { ...bag, id: 'offline', owner: 'Lea', ownerUuid: 'three' }];
+    Object.assign(currentGroundZero.survivors[0], { uuid: 'one', camouflageSeconds: 54, mainHand: { id: 'minecraft:iron_sword' } });
+    fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
+    const monitored = await getMonitor('mia');
+    assert.deepEqual(monitored.bags, [bag]);
+    assert.equal(monitored.survivors[0].camouflageSeconds, 54);
+    assert.equal(monitored.survivors[0].mainHand.name, 'Épée en fer');
+    assert.deepEqual(monitored.survivors[1], { name: 'Sam', team: 'Aube', canAssist: true });
+    assert.equal(monitored.items, undefined);
+    assert.equal(monitored.infectedPositions, undefined);
+    assert.deepEqual((await getMonitor('Lea')).bags.map(b => b.id), ['offline']);
+    const privateText = 'À l’abri près du café !';
+    const encoded = Buffer.from(privateText).toString('base64url');
+    const assistance = (action, data, headers = gzHeaders) =>
+      post('/api/apocalypse/action', { action, player: 'Mia', ...data }, headers);
+    const beforeAssistance = rconCommands.length;
+    assert.equal((await assistance('cure', {}, { Cookie: cookie })).status, 403);
+    assert.equal((await assistance('rally', { beside: 'Mia' })).status, 400);
+    assert.equal((await assistance('radio', { message: 'x\nstop' })).status, 400);
+    assert.equal(rconCommands.length, beforeAssistance);
+    assert.equal((await assistance('cure')).status, 200);
+    assert.equal((await assistance('rally', { beside: 'Sam' })).status, 200);
+    assert.equal((await assistance('radio', { message: privateText })).status, 200);
+    const refusedRadio = await assistance('radio', { player: 'Sam', message: privateText });
+    assert.equal(refusedRadio.status, 409);
+    assert(!(await refusedRadio.text()).includes(encoded));
+    assert.deepEqual(rconCommands.slice(beforeAssistance), [
+      'apocalypse admin cure Mia', 'apocalypse admin rally Mia Sam',
+      `apocalypse admin radio Mia ${encoded}`, `apocalypse admin radio Sam ${encoded}`,
+    ]);
+    const auditText = fs.readFileSync(path.join(state, 'audit.jsonl'), 'utf8');
+    assert.match(auditText, /apocalypse_radio_refused/);
+    assert(!auditText.includes(privateText) && !auditText.includes(encoded));
     currentGroundZero.survivors.push({name:'Alex',x:0,y:65,z:0});
     fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
     const mapTp = await post('/api/apocalypse/action',{action:'teleport-point',value:{player:'Mia',world:'ground_zero',x:10,y:64,z:15}},gzHeaders);
@@ -349,11 +392,12 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal((await post('/api/apocalypse/action',{action:'renovate',value:{x:0,z:0,radius:128},confirmation:'RENOVER'},gzHeaders)).status,200);
     assert(rconCommands.includes('apocalypse admin renovate 0 0 128 confirm'));
     fs.writeFileSync(path.join(apocalypseDir, 'status.json'), JSON.stringify({ version: 1, generatedAt: Date.now() - 120000, running: true,
-      survivors: [{ name: 'Mia' }], infectedPositions:[{id:'old',type:'walker',x:1,y:65,z:1}] }));
+      enabled: true, bags: [bag], survivors: [{ name: 'Mia' }], infectedPositions:[{id:'old',type:'walker',x:1,y:65,z:1}] }));
     const stale = await (await fetch(`${origin}/api/apocalypse`, { headers: { Cookie: cookie } })).json();
     assert.equal(stale.stale, true);
     assert.deepEqual(stale.survivors, [], 'an old status never lists survivors as present');
     assert.deepEqual(stale.infectedPositions, [], 'an old status never leaves ghost infected on the map');
+    assert.deepEqual((await getMonitor('Mia')).bags, []);
     const beforeStaleAction = rconCommands.length;
     assert.equal((await post('/api/apocalypse/action', {action:'enable'}, gzHeaders)).status, 409);
     assert.equal(rconCommands.length, beforeStaleAction);

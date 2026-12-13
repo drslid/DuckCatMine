@@ -101,7 +101,7 @@ public final class ProfileCodec {
         for (PotionEffect effect : player.getActivePotionEffects()) player.removePotionEffect(effect.getType());
     }
 
-    private static double maxHealth(Player player) {
+    public static double maxHealth(Player player) {
         AttributeInstance attribute = player.getAttribute(Attribute.MAX_HEALTH);
         return attribute == null ? 20 : attribute.getValue();
     }

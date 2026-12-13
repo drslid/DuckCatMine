@@ -18,18 +18,20 @@ import java.util.logging.Level;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.economy.FixtureService;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.config.SettingsService;
-import org.duckcatmine.apocalypse.death.BagService;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.BlueMapHook;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
+import org.duckcatmine.apocalypse.session.ProfileCodec;
+import org.duckcatmine.apocalypse.survival.JetpackService;
 
 /**
  * Writes {@code status.json} in the plugin folder every few seconds for the DuckCatMine web panel, which only reads it
@@ -162,10 +164,24 @@ public final class StatusWriter {
         if (gauges != null) point.add("gauges", gson.toJsonTree(gauges));
     }
 
+    /** Publish only the recognised catalogue entry or vanilla material. Never export player-written names or NBT. */
+    private void heldItem(JsonObject survivor, String hand, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        var items = plugin.items();
+        String id = items.idOf(stack);
+        boolean known = id != null && items.ids().contains(id);
+        var material = stack.getType().getKey();
+        survivor.add(hand, gson.toJsonTree(Map.of(
+                "id", known ? id : material.toString(),
+                "name", known ? items.label(id) : material.getKey().replace('_', ' '),
+                "icon", known ? items.icon(id) : material.toString(),
+                "amount", stack.getAmount())));
+    }
+
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
@@ -280,6 +296,12 @@ public final class StatusWriter {
                 if (plugin.settings().play().survival().thirst())
                     survivor.addProperty("water", Math.round(plugin.thirst().level(player) * 100));
                 survivor.addProperty("health", Math.round(player.getHealth() * 10) / 10.0);
+                survivor.addProperty("maxHealth", Math.round(ProfileCodec.maxHealth(player) * 10) / 10.0);
+                survivor.addProperty("canAssist", plugin.sessions().canAssist(player));
+                survivor.addProperty("camouflageSeconds", Math.ceilDiv(plugin.camouflage().remaining(player), 1000));
+                heldItem(survivor, "mainHand", player.getInventory().getItemInMainHand());
+                heldItem(survivor, "offHand", player.getInventory().getItemInOffHand());
+                survivor.add("jetpack", gson.toJsonTree(JetpackService.gauge(player, plugin.items())));
                 Long remaining = plugin.infections().remaining(player.getUniqueId());
                 survivor.addProperty("infectionSeconds", remaining == null ? null : Math.ceilDiv(remaining, 1000));
                 if (remaining != null) {
@@ -408,19 +430,7 @@ public final class StatusWriter {
         }
         root.add("leaderboard", leaderboard);
 
-        JsonArray bags = new JsonArray();
-        for (BagService.Info bag : plugin.bags().list()) {
-            JsonObject entry = new JsonObject();
-            entry.addProperty("id", bag.id());
-            entry.addProperty("guarded", bag.guarded());
-            entry.addProperty("owner", bag.owner());
-            entry.addProperty("x", bag.x());
-            entry.addProperty("z", bag.z());
-            entry.addProperty("secondsLeft", bag.secondsLeft());
-            entry.addProperty("items", bag.items());
-            bags.add(entry);
-        }
-        root.add("bags", bags);
+        root.add("bags", gson.toJsonTree(plugin.bags().list()));
 
         JsonArray items = new JsonArray();
         for (String id : plugin.items().ids()) {

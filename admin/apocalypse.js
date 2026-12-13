@@ -50,22 +50,54 @@ function makeApocalypseCommands(HttpError) {
   const confirmation = (input, expected) => {
     if (input.confirmation !== expected) fail(`Confirmation requise : ${expected}.`);
   };
-  const target = (name, status, outside = false) => {
+  const participant = (name, status) => {
     if (typeof name !== 'string' || !/^[A-Za-z0-9_]{3,16}$/.test(name)) fail('Pseudo invalide.');
     const survivor = status.survivors?.find(p => p.name === name);
     if (!survivor) fail('Ce survivant n’est plus présent dans Ground Zero.', 409);
+    return survivor;
+  };
+  const target = (name, status, outside = false) => {
+    const survivor = participant(name, status);
     if (outside && survivor.inRefuge) fail('Ce survivant est à l’abri dans le refuge.', 409);
-    return name;
+    return survivor.name;
+  };
+  const available = (name, status) => {
+    const survivor = participant(name, status);
+    if (survivor.canAssist !== true) fail(`${name} ne peut pas recevoir d’assistance pour le moment.`, 409);
+    return survivor;
   };
   function command(input, status, username) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) fail('Action invalide.');
     const action = input.action, value = input.value;
     // Validate the action before the availability check, so unknown tokens never reach RCON.
     const simple = ['status', 'settings', 'enable', 'disable', 'selftest', 'reload'];
-    const known = [...simple, 'cold', 'atmosphere', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
+    const assistance = ['cure', 'rally', 'radio'];
+    const known = [...simple, ...assistance, 'cold', 'atmosphere', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
     if (!known.includes(action)) fail('Action inconnue.');
     if (!status?.installed || status.stale) fail('Ground Zero ne répond pas. Attends la fin du démarrage.', 409);
     const result = (suffix, detail = '') => ({ command: `apocalypse admin ${suffix}`, detail });
+    if (assistance.includes(action)) {
+      if (!status.running || !status.enabled || !status.capabilities?.includes('biometrics'))
+        fail('Assistance indisponible dans Ground Zero.', 409);
+      const player = available(input.player, status);
+      if (action === 'cure') {
+        if (!Number.isInteger(player.infectionSeconds) || player.infectionSeconds <= 0)
+          fail('Aucune infection à soigner.', 409);
+        return result(`cure ${player.name}`, player.name);
+      }
+      if (action === 'rally') {
+        const beside = available(input.beside, status);
+        if (beside === player) fail('Choisis un autre survivant.');
+        if (!player.team || player.team !== beside.team) fail('Ces joueurs ne sont pas coéquipiers.', 409);
+        return result(`rally ${player.name} ${beside.name}`, `${player.name} -> ${beside.name}`);
+      }
+      const message = input.message;
+      if (typeof message !== 'string' || message.length > 160 || !message.trim() ||
+          /[§\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(message))
+        fail('Écris un message de 1 à 160 caractères sur une ligne, sans code de mise en forme.');
+      // One opaque argument for RCON. The web and in-game audit records contain only the recipient.
+      return result(`radio ${player.name} ${Buffer.from(message.trim()).toString('base64url')}`, player.name);
+    }
     if (action === 'atmosphere') {
       if (!['eclipse', 'rain', 'migration', 'stop'].includes(value)) fail('Événement inconnu.');
       const sky = status.atmosphere;

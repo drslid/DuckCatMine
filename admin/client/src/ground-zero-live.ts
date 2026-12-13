@@ -54,6 +54,7 @@ export function infectionLabel(player: {
 }
 
 type Bag = Point & {
+  y?: number;
   id?: string;
   owner: string;
   guarded?: boolean;
@@ -71,7 +72,7 @@ export function locateBag(status: any, selection: { bagId: string; world: string
       status.epoch !== selection.epoch || !selection.bagId) return null;
   const bag: Bag | undefined = status.bags?.find((p: Bag) => p.id === selection.bagId);
   if (!bag || bag.secondsLeft <= 0) return null;
-  return { ...selection, x: bag.x, z: bag.z, label: bagLabel(bag), bag };
+  return { ...selection, x: bag.x, y: bag.y, z: bag.z, label: bagLabel(bag), bag };
 }
 
 export function dropLabel(p: { landed: boolean; secondsLeft: number }) {

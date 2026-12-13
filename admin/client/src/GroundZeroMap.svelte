@@ -4,6 +4,7 @@
   let {
     status,
     selected = '',
+    pickedPoint,
     onSelect,
     onPoint = () => {},
     showInfected = true,
@@ -15,6 +16,7 @@
   }: {
     status: any;
     selected?: string;
+    pickedPoint?: { bagId?: string; x: number; y?: number; z: number };
     onSelect: (name: string) => void;
     onPoint?: (point: any) => void;
     showInfected?: boolean;
@@ -60,6 +62,15 @@
       location.origin,
     );
   }
+  let focusedBag = '';
+  $effect(() => {
+    if (!ready || !pickedPoint?.bagId) {
+      focusedBag = '';
+    } else if (focusedBag !== pickedPoint.bagId) {
+      focusedBag = pickedPoint.bagId;
+      send('focus', { x: pickedPoint.x, y: pickedPoint.y ?? 80, z: pickedPoint.z, distance: 180 });
+    }
+  });
   function center() {
     const player = status.survivors?.find((p: any) => p.name === selected);
     send(

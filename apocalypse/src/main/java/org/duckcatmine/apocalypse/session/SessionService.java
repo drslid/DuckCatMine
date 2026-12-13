@@ -82,6 +82,14 @@ public final class SessionService {
         return profile(player) == Profile.APOCALYPSE && plugin.scenario().isScenarioWorld(player.getWorld());
     }
 
+    /** Shared by the panel snapshot and its admin actions. Recheck on the main thread at dispatch. */
+    public boolean canAssist(Player player) {
+        return player != null && player.isOnline() && !player.isDead() && plugin.scenario().isEnabled()
+                && plugin.clock().running() && plugin.database().healthy() && isSurvivor(player)
+                && !isTransitioning(player) && !isJoining(player) && !plugin.intro().playing(player)
+                && runOf(player) != null;
+    }
+
     public boolean isTransitioning(Player player) {
         return transitioning.contains(player.getUniqueId());
     }

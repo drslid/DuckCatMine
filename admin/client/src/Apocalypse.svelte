@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BagFocus } from './biometrics';
   import { nemesisLabel } from './bestiary';
   import { onMount, tick } from 'svelte';
   import { api, demo, fold, iconUrl, asset } from './api';
@@ -21,12 +22,14 @@
     toast,
     username = '',
     openPlayer,
+    focus,
     openMaintenance = () => {},
     policy = 'idle',
   }: {
     toast: (message: string, error?: boolean) => void;
     username?: string;
     openPlayer: (name: string) => void;
+    focus?: BagFocus | { player: string };
     openMaintenance?: () => void;
     policy?: string;
   } = $props();
@@ -42,6 +45,8 @@
     confirmText = $state(''),
     report = $state<string[]>([]);
   let context = $state<HTMLElement>();
+  let mapPanel = $state<HTMLElement>();
+  let catalogue = $state<HTMLDetailsElement>();
   let destination = $state('');
   let selection = $state<any>(null),
     teleportJob = $state(''),
@@ -244,7 +249,8 @@
       if (!next.stale && next.generatedAt && next.generatedAt <= refreshAfter)
         return;
       weatherPending = false;
-      if (!status) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
+      const initial = !status;
+      if (initial) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
       // Paper may have written a new snapshot between the last poll and
       // the command. Keep live positions but never undo an acknowledged edit.
       status =
@@ -258,6 +264,22 @@
       if (!next.mapRenderedAt && next.blueMap?.available) lightMap = false;
       if (!next.stale && !next.survivors?.some((s: any) => s.name === selected))
         selected = '';
+      if (initial && focus) {
+        if ('bagId' in focus) {
+          if (locateBag(next, focus)) {
+            selection = focus;
+            await tick();
+            mapPanel?.scrollIntoView({ block: 'start' });
+          } else toast('Ce sac n’est plus localisable dans cette ville.', true);
+        } else if (open && next.survivors.some((p: any) => p.name === focus.player)) {
+          choose(focus.player);
+          await tick();
+          if (catalogue) {
+            catalogue.open = true;
+            catalogue.scrollIntoView({ block: 'center' });
+          }
+        } else toast('Ce joueur n’est plus dans Ground Zero.', true);
+      }
       if (teleportJob) {
         const receipt = next.teleports?.find((r: any) => r.id === teleportJob);
         if (receipt && receipt.state !== 'pending') {
@@ -597,7 +619,7 @@
         {/if}
       </div>
     {/if}
-    <div class="gz-workspace">
+    <div class="gz-workspace" bind:this={mapPanel}>
       <div class="map-stack">
         <article class="card map-card">
           <div class="map-line">
@@ -655,6 +677,7 @@
           </div>
           {#if status.blueMap?.available && !lightMap && !demo}
             <GroundZeroMap
+              {pickedPoint}
               status={mapStatus}
               {showNoise}
               {showSieges}
@@ -668,6 +691,7 @@
             />
           {:else if map && status.mapRenderedAt}
             <GroundZeroAtlas
+              initialZoom={focus && 'bagId' in focus && selection?.bagId === focus.bagId ? 2 : 1}
               status={mapStatus}
               {showNoise}
               {showSieges}
@@ -927,7 +951,7 @@
           {#if survivor.team}<p class="muted small">
               Équipe · {survivor.team}
             </p>{/if}
-          <details class="equipment">
+          <details class="equipment" bind:this={catalogue}>
             <summary>Donner un objet</summary>
             <p class="muted small">
               Don administrateur identifié dans le journal.
@@ -1663,6 +1687,7 @@
     font-size: 12px;
   }
   .gz-workspace {
+    scroll-margin-top: 110px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(312px, 32%);
     gap: 18px;

@@ -81,7 +81,7 @@ const state: any = {
   players: 'There are 4 of a max of 10 players online: Alex, Sam, Mia, Robin',
   tps: 'TPS from last 1m: 20.0',
   mspt: 'Average: 4.2',
-  whitelist: [{ name: 'Alex' }, { name: 'Sam' }, { name: 'Robin' }],
+  whitelist: [{ name: 'Alex' }, { name: 'Sam' }, { name: 'Robin' }, { name: 'Lea' }],
   ops: [{ name: 'Alex' }, { name: 'Sam' }],
   properties: {
     motd: 'Notre petit monde',
@@ -333,6 +333,8 @@ function demoLayers() {
 }
 const gzHelp = [{x:-180,y:65,z:-58,name:'Alma',role:'cook',state:'waiting'}];
 let gzBoss:any = {alive:false,waves:3,nextIn:2};
+let cured = false;
+const coverStart = Date.now();
 function demoApocalypse() {
   if (gzDepartureEnd && Date.now() >= gzDepartureEnd) {
     gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
@@ -346,7 +348,7 @@ function demoApocalypse() {
     ageSeconds: 0,
     version: 3,
     capabilities: [
-      'live-map', 'extractions',
+      'live-map', 'extractions', 'biometrics',
       'cold-front', 'atmosphere',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
@@ -375,8 +377,8 @@ function demoApocalypse() {
     grid: { vending:12, pumps:4, generators:3, outages:gzOutages.size },
     ...demoLayers(), survivorNpcs:gzHelp, nemesis:gzBoss, nextSupplyDropSeconds:400,
     bags: [
-      { id:'noah-1', owner:'Noah', x:207, z:110, secondsLeft:97, items:14, guarded:false },
-      { id:'lea-2', owner:'Lea', x:207, z:-10, secondsLeft:296, items:9, guarded:true },
+      { id:'noah-1', owner:'Noah', x:207, y:65, z:110, secondsLeft:97, items:14, guarded:false },
+      { id:'lea-2', owner:'Lea', x:207, y:58, z:-10, secondsLeft:296, items:9, guarded:true },
     ],
     sites:[], landmarks:[
       {label:'Hôpital',kind:'hospital',x:142,z:-142},
@@ -408,7 +410,7 @@ function demoApocalypse() {
       z: -60 + Math.floor(i / 5) * 14,
     })),
     incubatingAnimals: 1,
-    activeInfections: 1,
+    activeInfections: cured ? 0 : 1,
     activeBags: 2,
     damagedBlocks: 3,
     survivors: [
@@ -424,6 +426,7 @@ function demoApocalypse() {
         sector: 'Centre-ville',
         inRefuge: false,
         health: 14,
+        mainHand: { ...gzItems.find(i => i.id === 'smg'), amount: 1 },
         infectionSeconds: null,
         team: 'Corbeaux',
         points: 340,
@@ -439,9 +442,11 @@ function demoApocalypse() {
         inRefuge: false,
         health: 6.5,
         water:24,
-        infectionSeconds: 22,
-        infectionPercent: 63,
-        infectionStage: 'Toux',
+        mainHand: { ...gzItems.find(i => i.id === 'pistol'), amount: 1 },
+        offHand: { ...gzItems.find(i => i.id === 'smoke_flare'), amount: 2 },
+        infectionSeconds: cured ? null : 22,
+        infectionPercent: cured ? undefined : 63,
+        infectionStage: cured ? undefined : 'Toux',
         team: 'Corbeaux',
         points: 95,
         lifeSeconds: 980,
@@ -463,6 +468,9 @@ function demoApocalypse() {
       },
     ]
       .map((s) => ({
+        maxHealth: 20, canAssist: true,
+        camouflageSeconds: s.name === 'Sam' ? Math.max(0, 60 - Math.floor((Date.now() - coverStart) / 1000)) : 0,
+        jetpack: { equipped: s.name !== 'Mia', active: false, fuelLitres: s.name === 'Sam' ? 8.5 : 0 },
         ...s, powerOff: gzOutages.has(s.name), ...gzRelocated.get(s.name),
         rainExposure: atmosphere.kind === 'rain' && atmosphere.phase === 'active'
           ? (s.name === 'Sam' ? 100 : 0) : undefined,
@@ -548,14 +556,34 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     demoPending = demoPending.filter((p) => p.id !== data.artifact);
     return { id: 'demo-job' };
   }
-  if (u.pathname === '/api/apocalypse')
-    return structuredClone(demoApocalypse());
+  if (u.pathname === '/api/apocalypse') {
+    const status = demoApocalypse();
+    const name = u.searchParams.get('monitor');
+    if (name) status.bags = status.bags.filter(bag => bag.owner === name);
+    return structuredClone(status);
+  }
   if (u.pathname === '/api/apocalypse/live') {
     const { generatedAt, world, epoch, infectedPositions, survivors } = demoApocalypse();
     return structuredClone({ ...demoLayers(), generatedAt, world, epoch, ageMs: 0,
       stale: !apocalypseEnabled, infectedPositions, survivorPositions: survivors });
   }
   if (u.pathname === '/api/apocalypse/action') {
+    if (['cure', 'rally', 'radio'].includes(data.action)) {
+      const crew = demoApocalypse().survivors;
+      const player = crew.find(s => s.name === data.player);
+      if (!player) throw new Error('Ce joueur a quitté Ground Zero.');
+      if (data.action === 'cure') {
+        if (!player.infectionSeconds) throw new Error('Aucune infection à soigner.');
+        cured = true;
+      }
+      if (data.action === 'rally') {
+        const mate = crew.find(s => s.name === data.beside);
+        if (!mate?.team || mate === player || mate.team !== player.team)
+          throw new Error('Sélectionne un coéquipier en ligne.');
+        gzRelocated.set(player.name, { x: mate.x + 2, z: mate.z });
+      }
+      return { result: 'Démonstration · Action simulée pour ' + player.name + '.' };
+    }
     if (data.action === 'atmosphere') {
       const current = demoAtmosphere();
       const kind = data.value as keyof typeof forecasts | 'stop';
@@ -747,7 +775,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       ender: make('ender', 27),
     };
     return structuredClone({
-      status: statusByPlayer[name],
+      status: { ...statusByPlayer[name], scenario: demoApocalypse().survivors.some(s => s.name === name) ? 'ground_zero' : null },
       inventory: inventories[name],
     });
   }

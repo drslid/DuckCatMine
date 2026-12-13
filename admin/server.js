@@ -380,6 +380,35 @@ function apocalypseStatus() {
     ...mapLayers(status, fresh, Math.max(0, age)) };
 }
 
+// Poll a single profile at Paper's cadence without transferring the map, journal or item catalogue.
+function monitorStatus(status, name) {
+  if (!/^[A-Za-z0-9_]{3,16}$/.test(name)) throw new HttpError(400, 'Pseudo invalide.');
+  const { installed, stale, enabled, world, epoch, ageSeconds, generatedAt, capabilities } = status;
+  const view = { installed, stale, enabled, world, epoch, ageSeconds, generatedAt, capabilities,
+    settings: { thirst: status.settings?.thirst }, survivors: [], bags: [] };
+  if (!installed || stale || !enabled) return view;
+  const matches = p => p?.name?.toLowerCase() === name.toLowerCase();
+  const player = status.survivors.find(matches);
+  if (player) {
+    view.survivors.push(player);
+    for (const hand of [player.mainHand, player.offHand]) {
+      const vanilla = ITEM_CATALOG.meta[hand?.id];
+      if (vanilla?.name) hand.name = vanilla.name;
+    }
+    if (player.team) for (const other of status.survivors) {
+      if (other.team === player.team && !matches(other) && other.canAssist === true)
+        view.survivors.push({ name: other.name, team: other.team, canAssist: true });
+    }
+  }
+  if (Array.isArray(status.bags) && status.bags.length) {
+    const uuid = player?.uuid || readJsonFile('whitelist.json', []).find(matches)?.uuid ||
+      readJsonFile('ops.json', []).find(matches)?.uuid;
+    view.bags = status.bags.filter(bag => bag?.id && bag.secondsLeft > 0 &&
+      (uuid && bag.ownerUuid ? uuid === bag.ownerUuid : bag.owner?.toLowerCase() === name.toLowerCase()));
+  }
+  return view;
+}
+
 function scenarioSurvivor(player) {
   const status = apocalypseStatus();
   return status.installed && status.survivors.some((survivor) => String(survivor?.name || '').toLowerCase() === player.toLowerCase());
@@ -1364,7 +1393,9 @@ async function serve(req, res) {
   }
   if (req.method === 'GET' && url.pathname === '/api/apocalypse') {
     requireSession(req);
-    return json(res, 200, apocalypseStatus());
+    const status = apocalypseStatus();
+    const monitor = url.searchParams.get('monitor');
+    return json(res, 200, monitor === null ? status : monitorStatus(status, monitor));
   }
   if (req.method === 'GET' && url.pathname === '/api/apocalypse/live') {
     requireSession(req);
@@ -1388,8 +1419,9 @@ async function serve(req, res) {
     const result = await rcon(command, 60000);
     const refused = apocalypseFailure(result);
     if (refused) {
-      audit(`apocalypse_${input.action}_refused`, session.username, `${detail} ${refused}`.slice(0, 500));
-      throw new HttpError(409, refused.slice(0, 1000));
+      // Some RCON errors echo the entire command, including a private transmission.
+      audit(`apocalypse_${input.action}_refused`, session.username, input.action === 'radio' ? detail : `${detail} ${refused}`.slice(0, 500));
+      throw new HttpError(409, input.action === 'radio' ? 'Message radio non transmis. Vérifie la présence du survivant.' : refused.slice(0, 1000));
     }
     audit(`apocalypse_${input.action}`, session.username, detail);
     return json(res, 200, {

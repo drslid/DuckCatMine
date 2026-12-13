@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.0"
+VERSION = "1.9.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -207,6 +207,7 @@ TEXTURE_KEYS = ["skin","face","wound","bone","eye","cloth","blood"]
 # Original mono recordings synthesized deterministically. The first two labels are FR and EN.
 CITY_SOUNDS = {
     "siren": ("Une sirène au loin", "A distant siren wails", 5.1, 80),
+    "cable": ("Un câble grince au vent", "A cable groans in the wind", 3.6, 26),
     "timber": ("Des poutres craquent", "Timbers creak", 1.65, 16),
     "static": ("Une radio grésille", "A radio crackles", 2.0, 20),
     "fever": ("Une respiration courte", "Laboured breathing", 2.4, 8),
@@ -221,6 +222,13 @@ def city_sample(name, t, noise, filtered):
             phase = tau * 432 * t - 305 * math.cos(tau * .34 * t)
             return .48 * math.sin(phase) + .11 * math.sin(2 * phase)
         return (horn(t) + .31 * horn(t - .21)) * min(1, t / .7)
+    if name == 'cable':
+        # A gust puts the wire under tension, then the loose fixing knocks twice.
+        phase = tau * (124*t + 23*t*t - 4.8*t*t*t + .13*math.sin(21*t))
+        gust = min(1., t / .5) * math.exp(-((t - 1.1) / .95)**2)
+        wire = .20*math.sin(phase) + .09*math.sin(2.07*phase) + .05*math.sin(3.96*phase)
+        knock = sum(math.exp(-abs(t-beat)*24) for beat in (1.72, 2.08))
+        return gust * (wire + .8*filtered) + knock * (.27*math.sin(7.1*phase) + .18*noise)
     if name == 'timber':
         bend = math.sin(tau * (109*t - 18*t*t + .15*math.sin(27*t)))
         return (bend * .31 + filtered) * sum(math.exp(-abs(t-beat)*21) for beat in (.12,.28,.37,.45,.75,.9,1.3))
@@ -277,9 +285,13 @@ def build_effects(assets: Path):
     main = 'minecraft:main'
 
     def render(source, dest, fragment, block, param, value):
+        inputs = [{'sampler_name': 'In', 'target': source, 'bilinear': source == main}]
+        if source == main:
+            # Keep silhouette boundaries sharp. Only the colour input is filtered.
+            inputs.append({'sampler_name': 'Depth', 'target': main, 'use_depth_buffer': True})
         return {
             'vertex_shader': 'duckcatmine:post/lens', 'fragment_shader': fragment,
-            'inputs': [{'sampler_name': 'In', 'target': source, 'bilinear': source == main}],
+            'inputs': inputs,
             'output': dest,
             'uniforms': {block: [{'name': param, 'type': f'vec{len(value)}', 'value': value}]},
         }
@@ -295,9 +307,7 @@ def build_effects(assets: Path):
     }
     for stage, (red, green, warp) in symptoms.items():
         for sky, night in [('', 0.), ('eclipse', .86), ('eclipse_lit', .34)]:
-            if not stage and not sky:
-                continue
-            name = '_'.join(filter(None, (sky, stage)))
+            name = '_'.join(filter(None, (sky, stage))) or 'dusk'
             write_json(assets / 'post_effect' / (name + '.json'), {
                 'targets': {'swap': {}},
                 'passes': [
@@ -484,7 +494,7 @@ def build(output: Path, ffmpeg: str):
         data=temporary_zip.read_bytes();sha1=hashlib.sha1(data).hexdigest();name="duckcatmine-horror-"+sha1[:16]+".zip"
         if len(data) >= 1024*1024: raise ValueError("Resource pack exceeds its lightweight budget")
         (output/name).write_bytes(data)
-        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
+        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
         print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)+len(city)},ensure_ascii=False))
 

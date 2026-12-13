@@ -102,8 +102,10 @@ public final class Streets {
                 boolean sidewalkZ = rx == CityLayout.ROAD_HALF + 2 && rz > CityLayout.ROAD_HALF + 6;
                 if ((sidewalkX && Math.floorMod(x, 24) == 11) || (sidewalkZ && Math.floorMod(z, 24) == 11)) {
                     canvas.fill(x, y, z, x, y + 2, z, POST);
-                    if ((h & 7) > 2) canvas.set(x, y + 3, z, LAMP);
-                    else if ((h & 7) == 1) {
+                    if ((h & 7) > 2) {
+                        canvas.set(x, y + 3, z, LAMP);
+                        if (canvas instanceof ChunkCanvas) StreetDetails.shade(canvas, x, z, sidewalkX);
+                    } else if ((h & 7) == 1) {
                         // Folded arm above pedestrian head height, within its owning chunk.
                         int tx = sidewalkX ? x + ((x & 15) > 8 ? -1 : 1) : x;
                         int tz = sidewalkZ ? z + ((z & 15) > 8 ? -1 : 1) : z;
@@ -173,6 +175,10 @@ public final class Streets {
         int distance = Math.abs(alongX ? dx : dz);
         if (lane == CityLayout.ROAD_HALF + 1 && distance >= 12 && distance <= 23) {
             out.set(x, y + 1, z, B.slab(Material.SMOOTH_STONE_SLAB, false));
+        }
+        if (lane == CityLayout.ROAD_HALF || lane == CityLayout.ROAD_HALF + 1) {
+            StreetVerge verge = StreetVerge.at(layout.seed(), x, z);
+            if (verge != null) verge.draw(out, layout.seed(), x, z);
         }
         if (lane != 0 || distance < 10 || distance > 21 || Math.floorMod(line - 24, 144) != 0) return;
         long seed = CityLayout.mix(layout.seed(), x, z);

@@ -5,12 +5,14 @@ import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import org.bukkit.Location;
+import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
 /**
  * Ambient cries, human and infected, close and muffled or far away, at irregular moments with long silences between. They
@@ -37,6 +39,21 @@ public final class AmbienceService {
         return 25_000 + (long) (random.nextDouble() * random.nextDouble() * 150_000);
     }
 
+    static boolean streetLevel(CityLayout layout, int x, int y, int z, int skyLight) {
+        return skyLight == 15 && y >= Terrain.CITY_Y && y <= Terrain.CITY_Y + 5
+                && Math.max(Math.abs(x), Math.abs(z)) <= CityLayout.CITY_EDGE && layout.isStreet(x, z);
+    }
+
+    /** One local particle packet at most, in dry air on the avenues. */
+    private boolean openStreet(Player player) {
+        if (!plugin.scenario().generatedCity() || plugin.threat().raining() || plugin.threat().eclipse()
+                || plugin.threat().migrating() || plugin.cold().busy() || player.getWorld().hasStorm()
+                || !plugin.threat().exposed(player)) return false;
+        Location eye = player.getEyeLocation();
+        return streetLevel(CityLayout.of(player.getWorld().getSeed()), eye.getBlockX(), eye.getBlockY(),
+                eye.getBlockZ(), eye.getBlock().getLightFromSky());
+    }
+
     /** Once a second. */
     public void tick() {
         World world = plugin.scenario().world();
@@ -44,18 +61,23 @@ public final class AmbienceService {
         long now = plugin.clock().now();
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())) continue;
+            boolean avenue = openStreet(player);
+            if (avenue && plugin.handLight().effectsEnabled(player) && random.nextInt(3) == 0) {
+                Particle fleck = random.nextInt(4) == 0 ? Particle.CRIMSON_SPORE : Particle.ASH;
+                player.spawnParticle(fleck, player.getEyeLocation().add(0, 1, 0), 5, 3.5, 1.5, 3.5, 0);
+            }
             long at = due.computeIfAbsent(player.getUniqueId(), id -> now + 20_000 + random.nextInt(40_000));
             if (now < at) continue;
             due.put(player.getUniqueId(), now + interval(random));
             // A distant cry in another direction would mask the column's approach.
             if (plugin.threat().migrating() || player.isDead() || plugin.sessions().isTransitioning(player)) continue;
-            if (plugin.horrorModels().ready(player.getUniqueId()) && random.nextInt(3) != 0) scene(player);
+            if (plugin.horrorModels().ready(player.getUniqueId()) && random.nextInt(3) != 0) scene(player, avenue);
             else cry(player);
         }
         due.keySet().removeIf(id -> plugin.getServer().getPlayer(id) == null);
     }
 
-    private void scene(Player player) {
+    private void scene(Player player, boolean avenue) {
         Location at = player.getLocation();
         String id;
         if (plugin.infections().percent(player.getUniqueId()) >= 25 && random.nextBoolean()) {
@@ -63,6 +85,9 @@ public final class AmbienceService {
         } else if (CityLayout.of(at.getWorld().getSeed()).interiorAt(at.getBlockX(), at.getBlockY(), at.getBlockZ()) != null) {
             id = "timber";
             at.add(random.nextInt(-3, 4), 2, random.nextInt(-3, 4));
+        } else if (avenue && plugin.horrorModels().hasDusk() && random.nextInt(3) == 0) {
+            id = "cable";
+            at.add(random.nextBoolean() ? 5 : -5, 6, random.nextBoolean() ? 5 : -5);
         } else if (random.nextBoolean()) {
             id = "siren";
             double angle = random.nextDouble() * 2 * Math.PI;

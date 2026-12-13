@@ -73,7 +73,8 @@ public final class HandLight implements Listener {
         boolean active = eligible && plugin.clock().running() && player.isOnline() && player.getGameMode() == GameMode.SURVIVAL
                 && plugin.horrorModels().postEffectsReady(player.getUniqueId()) && effectsEnabled(player);
         GroundZeroLens.apply(player.postEffects(), active
-                ? GroundZeroLens.select(plugin.infections().visibleStage(player), exposed, holding) : null);
+                ? GroundZeroLens.select(plugin.infections().visibleStage(player), exposed, holding,
+                        plugin.horrorModels().hasDusk()) : null);
     }
 
     public void clearEffects() {

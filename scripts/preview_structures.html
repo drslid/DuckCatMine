@@ -113,15 +113,17 @@ const pigments={
   spruce:'#8f674b',stripped_spruce:'#aa8052',stripped_oak:'#bf9868',brick:'#af6350',
   deepslate_tile:'#404656',deepslate_brick:'#505965',polished_deepslate:'#666779',
   andesite:'#898d8b',polished_andesite:'#a1a7a5',polished_diorite:'#ddd7ca',iron:'#bac6c6',
-  grass:'#678749',moss:'#698640',azalea:'#60894d',mossy_stone:'#768258',
+  grass:'#678749',moss:'#698640',azalea:'#537741',mossy_stone:'#768258',cave_vines:'#71983c',
   coarse_dirt:'#866348',waxed_exposed:'#ac785e',waxed_oxidized:'#509b81',waxed_weathered:'#71ae93',
   cracked_stone:'#696e6d',stone:'#879091',smooth_stone:'#a4a8a6',stone_brick:'#92948e',
   quartz:'#eee9da',smooth_quartz:'#ede9d7',calcite:'#d9d4ce',polished_blackstone:'#383742',
   hay:'#cd9638',sandstone:'#e0bf85',water:'#598ba2',lantern:'#ffb13e',sea_lantern:'#deffed',
+  shroomlight:'#ff9950',red_stained_glass:'#ff1126',gray_stained_glass:'#354750',
   packed_ice:'#91c3cd',barrel:'#a77843',chest:'#df9436',bookshelf:'#9a6849',chiseled_bookshelf:'#916443',
   crafting_table:'#956341',rail:'#70695d',redstone_torch:'#e25032',cobweb:'#bbc9cc',vine:'#669543'
 };
 function color(name){
+  if(Object.hasOwn(pigments,name))return pigments[name];
   if(name.includes('glass'))return name==='tinted_glass'?'#435367':'#8fc9d3';
   for(let parts=name.split('_');parts.length;parts.pop()){
     const key=parts.join('_');
@@ -147,9 +149,15 @@ function shape(name,props){
     return ['east','west'].includes(facing)?box(i,a,0,j,b,1):box(0,a,i,1,b,j);
   };
   if(name.endsWith('_stairs'))return [box(0,0,0,1,.5,1),half(props.facing,.5,.5,1)];
+  if(name==='vine')return [half(['north','east','south','west'].find(f=>props[f]==='true'),.05,0,1)];
   if(name.endsWith('_slab'))return [props.type==='top'?box(0,.5,0,1,1,1):box(0,0,0,1,.5,1)];
   if(name.endsWith('_door'))return [half(props.facing,.13,0,1)];
   if(name.endsWith('_trapdoor')&&props.open==='true')return [half(props.facing,.13,0,1)];
+  if(name.startsWith('cave_vines')){
+    const tip=name==='cave_vines';
+    return [box(.4,tip?.24:0,.4,.6,1,.6),box(.15,.55,.28,.55,.93,.62),
+            box(.48,tip?.15:.19,.33,.79,.59,.78)];
+  }
   if(/carpet|plate|trapdoor|rail/.test(name))return [box(0,0,0,1,.12,1)];
   if(name.endsWith('_bed')||name.includes('campfire'))return [box(0,0,0,1,.55,1)];
   if(/lantern|torch/.test(name)&&name!=='sea_lantern')return [box(.28,.2,.28,.72,1,.72)];
@@ -222,6 +230,7 @@ function draw(canvas,m,rotation,cut,reserves,mini=false){
     function stripe(t,col,width){
       line(along(a,d,t),along(b,c,t),col,width);
     }
+    if(name==='red_stained_glass')return;
     if(name.includes('glass')){
       line(along(a,b,.55),along(a,d,.7),'#fff9',1);
       return;
@@ -246,13 +255,14 @@ function draw(canvas,m,rotation,cut,reserves,mini=false){
     const {name,base,parts,glass}=material;
     if(!parts&&filled.has(id(x+dx,y,z))&&filled.has(id(x,y,z+dz))&&filled.has(id(x,y+1,z)))continue;
     const k=1+(((x*907+y*721+z*3611)&7)-4)*.016;
-    if(glass)ctx.globalAlpha=.52;
+    const redGlass=name==='red_stained_glass';
+    if(glass)ctx.globalAlpha=redGlass?.9:.52;
     for(const [a,b,c,A,B,C] of parts||full){
       const x0=x+(dx===1?a:A),x1=x+(dx===1?A:a),z0=z+(dz===1?c:C),z1=z+(dz===1?C:c);
       const q=project(x0,y+B,z0),r=project(x1,y+B,z0),t=project(x1,y+B,z1),l=project(x0,y+B,z1);
       const down=p=>[p[0],p[1]+s*(B-b)];
       const side=(a,b,d,facing)=>{
-        const col=shade(base,k*facing);
+        const col=shade(base,redGlass?1.12:k*facing);
         face([a,b,down(b),down(a)],col);
         if(!mini&&!d&&s>7)texture(name,a,b,down(b),down(a));
       };

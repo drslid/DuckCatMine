@@ -58,9 +58,17 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 ## Éclairage et effets visuels
 
-Avec le [pack Ground Zero 1.8.0](../resource-pack/README.md), observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Le rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Pendant une éclipse, une lumière en main réduit le voile bleu. Le centre du viseur reste net.
+Avec le [pack Ground Zero 1.9.0](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
 
-Si le mouvement te gêne, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
+| Sans filtre | Avec le filtre du pack |
+| --- | --- |
+| [![Avenue de l’hôpital, lumière de référence](screens/ground-zero-dusk-base.webp)](screens/ground-zero-dusk-base.webp) | [![Avenue de l’hôpital sous le ciel rouge](screens/ground-zero-dusk.webp)](screens/ground-zero-dusk.webp) |
+
+*Aperçu technique hors écran. Les blocs proviennent du générateur sur Paper 26.4. Le ciel de départ, les textures et l’éclairage sont simulés. Le filtre de droite est celui du pack. Le rendu en jeu varie avec l’heure et les réglages graphiques.*
+
+Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Pendant une éclipse, une lumière en main réduit le voile bleu. Le centre du viseur reste net.
+
+Pour couper les filtres et les cendres, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
 
 ## Jauge du jetpack
 
@@ -73,6 +81,7 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 - Cherche de l’eau en cuisine, des bandages dans la salle de bains, des vêtements dans les chambres et des outils à la cave. Dans certaines maisons barricadées, le premier à ouvrir ou casser une réserve déclenche une alarme.
 - Prends un **pied-de-biche** au garage, à la quincaillerie ou à la caserne. Fais un clic droit sur la porte blindée de la pharmacie de l’hôpital ou de l’armurerie du commissariat. Le bruit attire les infectés dans un rayon de 28 blocs. Surveille les cellules.
 - Une **radio de patrouille** ouvre les enregistrements au clic droit. L’**adrénaline** de l’hôpital augmente la vitesse pendant 20 secondes. Seul l’antidote guérit une morsure.
+- Dans les nouveaux quartiers, repère la croix rouge éclairée de l’hôpital. La mousse descend des façades et des poteaux. Des plantes poussent au bord du bitume. Au-dessus des tours éventrées, des balises rouges ponctuent les carcasses des étages effondrés.
 - Certains immeubles montent jusqu’à huit étages. Suis les escaliers jusqu’aux campements sur les toits. Les passages en planches relient des terrasses de même hauteur.
 - À la Bourse, rejoins la cave de l’immeuble près de **X −142, Z −10**. L’escalier débouche sur les caillebotis des égouts. Garde une lampe à portée de main. L’eau du canal reste contaminée même par temps sec.
 

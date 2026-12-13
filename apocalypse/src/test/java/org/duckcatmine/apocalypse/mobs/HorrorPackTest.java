@@ -9,6 +9,15 @@ import org.junit.jupiter.api.Test;
 
 class HorrorPackTest {
     @Test
+    void duskRequiresBothCapabilitiesInTheLoadedPack() {
+        for (String legacy : List.of("{}", "{\"postEffects\":true}", "{\"dusk\":true}",
+                "{\"postEffects\":true,\"dusk\":\"true\"}", "{\"postEffects\":true,\"dusk\":false}"))
+            assertFalse(HorrorModels.supportsDusk(JsonParser.parseString(legacy).getAsJsonObject()));
+        assertTrue(HorrorModels.supportsDusk(JsonParser.parseString(
+                "{\"postEffects\":true,\"dusk\":true}").getAsJsonObject()));
+    }
+
+    @Test
     void onlyAnExplicitBooleanAdvertisesTheNewPostEffects() {
         for (String legacy : List.of("{}", "{\"postEffects\":false}", "{\"postEffects\":null}",
                 "{\"postEffects\":\"true\"}", "{\"postEffects\":1}", "{\"postEffects\":[true]}"))

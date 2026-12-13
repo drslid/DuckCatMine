@@ -11,3 +11,4 @@ admin/jobs
 admin/public/icons
 admin/public/v2
 site
+.cache

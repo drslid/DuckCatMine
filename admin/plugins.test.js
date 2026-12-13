@@ -21,7 +21,7 @@ test('plugin routes require auth and CSRF, filter compatible projects and stream
     fetcher: async location => {
       const url = String(location); calls.push(url);
       if (url.includes('/search?')) return Response.json({ hits: [{ project_id: 'example', slug: 'example', title: 'Example', description: 'description', downloads: 12, author: 'Author' }] });
-      if (url.includes('/version/')) return Response.json({ project_id: 'example', game_versions: ['26.3'], loaders: ['paper'], version_number: '1.0', files: [{ primary: true, filename: 'Example.jar', size: payload.length, url: 'https://cdn.modrinth.com/data/example/Example.jar', hashes: { sha512: hash } }] });
+      if (url.includes('/version/')) return Response.json({ project_id: 'example', game_versions: ['26.4'], loaders: ['paper'], version_number: '1.0', files: [{ primary: true, filename: 'Example.jar', size: payload.length, url: 'https://cdn.modrinth.com/data/example/Example.jar', hashes: { sha512: hash } }] });
       if (url.startsWith('https://cdn.modrinth.com/')) return new Response(payload);
       throw new Error('Unexpected fetch: ' + url);
     },
@@ -31,14 +31,14 @@ test('plugin routes require auth and CSRF, filter compatible projects and stream
     const res = {}; await handle(req, res, new URL(endpoint, 'https://local.invalid')); return res;
   }
   try {
-    fs.writeFileSync(path.join(jobs, 'plugins-inventory.json'), JSON.stringify({ installed: [], gameVersion: '26.3' }));
+    fs.writeFileSync(path.join(jobs, 'plugins-inventory.json'), JSON.stringify({ installed: [], gameVersion: '26.4' }));
     await assert.rejects(request('/api/plugins', { auth: false }), e => e.status === 401);
     await assert.rejects(request('/api/plugins/upload?filename=Example.jar', { method: 'POST', csrf: false }), e => e.status === 403);
     await assert.rejects(request('/api/plugins/upload?filename=../bad.jar', { method: 'POST' }), e => e.status === 400);
     await assert.rejects(request('/api/plugins/upload?filename=Example.jar', { method: 'POST', bytes: Buffer.from('not zip') }), e => e.status === 400);
     assert.equal(fs.readdirSync(jobs).filter(n => n.endsWith('.upload')).length, 0);
     const search = await request('/api/plugins/search?query=permissions'); assert.equal(search.value.hits[0].name, 'Example');
-    const params = new URL(calls[0]).searchParams; assert.ok(params.get('facets').includes('versions:26.3'));
+    const params = new URL(calls[0]).searchParams; assert.ok(params.get('facets').includes('versions:26.4'));
     await request('/api/plugins/search?query=permissions'); assert.equal(calls.length, 1, 'identical searches use the shared cache');
     const install = await request('/api/plugins/install', { method: 'POST', input: { projectId: 'example', versionId: 'version' } });
     assert.equal(install.status, 202); assert.equal(requests[0].type, 'plugin-stage'); assert.equal(requests[0].sha512, hash);

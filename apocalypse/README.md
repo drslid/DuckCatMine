@@ -1,5 +1,7 @@
 # DuckCatApocalypse — Ground Zero
 
+> Cette branche cible Minecraft Java 26.4 et Paper 65 alpha. Pour un monde existant, lis le [guide de migration](../docs/minecraft-26.4.md) avant de le lancer. Les résultats historiques ci-dessous indiquent leur version de test.
+
 Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un monde dédié, où une morsure laisse 60 secondes pour finir un antidote et où la mort fait perdre tout ce que l'on porte et toute la progression de la vie, pendant que les constructions restent dans le monde.
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
@@ -417,11 +419,11 @@ Les tests Node `admin/apocalypse.test.js` et `admin/smoke-test.js` vérifient le
 `scripts/apocalypse-test.sh` installe une copie de la branche dans `~/duckcatmine-apocalypse-test` (jamais le dossier de production, qu'il refuse), avec ses propres ports en boucle locale et son propre monde. Il crée et ouvre Ground Zero, puis lance l'autotest. Avec ton utilisateur habituel : le script ajoute `sudo` à Docker si nécessaire.
 
 ```sh
-curl -fsSLo ~/apocalypse-test.sh https://raw.githubusercontent.com/drslid/DuckCatMine/feat/apocalypse/scripts/apocalypse-test.sh
+curl -fsSLo ~/apocalypse-test.sh https://raw.githubusercontent.com/drslid/DuckCatMine/main/scripts/apocalypse-test.sh
 bash ~/apocalypse-test.sh install TonPseudo --accept-eula
 ```
 
-`--accept-eula` vaut acceptation de l'EULA Minecraft : lis-la avant. Le script affiche ensuite le tunnel SSH à ouvrir depuis le PC qui a Minecraft Java 26.3, puis l'adresse `localhost:25585`. Le tunnel donne aussi le panneau de test sur `http://localhost:18080` ; pour y créer un compte : `docker compose exec -T panel node server.js invite TonPseudo` dans le dossier de test.
+`--accept-eula` vaut acceptation de l'EULA Minecraft : lis-la avant. Le script affiche ensuite le tunnel SSH à ouvrir depuis le PC qui a Minecraft Java 26.4, puis l'adresse `localhost:25585`. Le tunnel donne aussi le panneau de test sur `http://localhost:18080` ; pour y créer un compte : `docker compose exec -T panel node server.js invite TonPseudo` dans le dossier de test.
 
 Ensuite, depuis `~/duckcatmine-apocalypse-test` :
 
@@ -435,7 +437,7 @@ scripts/apocalypse-test.sh down       # arrête l'instance de test, données con
 
 Pour raccourcir un test, modifie `data/plugins/DuckCatApocalypse/config.yml` (par exemple `bag-lifetime-seconds: 60`) puis `/apocalypse admin reload`.
 
-Procédure manuelle J1 sur une instance isolée, avec un client Minecraft Java 26.3 :
+Procédure manuelle J1 sur une instance isolée, avec un client Minecraft Java 26.4 :
 
 1. Entrer : refuge, inventaire vide ; ressortir depuis le refuge : inventaire habituel intact.
 2. Laisser approcher un errant : protection de départ, puis fin à la première attaque.

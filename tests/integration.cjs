@@ -52,7 +52,7 @@ async function waitJob(id) {
     const mapSettings = await json('/map/settings.json'); assert(mapSettings.maps.length);
     assert.equal((await request('/map-picker.js')).status, 200);
     assert.equal((await request('/icons/diamond.png')).status, 200);
-    assert.equal((await json('/api/items/catalog')).items.length, 1657);
+    assert.equal((await json('/api/items/catalog')).items.length, 1685);
     assert((await json('/api/towers/catalog')).active);
     const stream = await request('/api/events'); assert.match(stream.headers.get('content-type'), /text\/event-stream/);
     const reader = stream.body.getReader(); assert.match(new TextDecoder().decode((await reader.read()).value), /event: chat/); await reader.cancel();

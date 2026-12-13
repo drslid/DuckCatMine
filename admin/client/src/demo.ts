@@ -60,7 +60,7 @@ const messages = [
   },
 ];
 const state: any = {
-  gameVersion: '26.3',
+  gameVersion: '26.4',
   mapPolicy: 'idle',
   online: true,
   address: 'votre-monde.duckdns.org',
@@ -381,14 +381,14 @@ export async function request(url: string, method = 'GET', data: any = {}) {
   state.metrics.at = new Date().toISOString();
   if (u.pathname === '/api/plugins')
     return {
-      gameVersion: '26.3',
+      gameVersion: '26.4',
       observedAt: Date.now(),
       installed: demoPlugins,
       pending: demoPending,
     };
   if (u.pathname === '/api/plugins/search')
     return {
-      gameVersion: '26.3',
+      gameVersion: '26.4',
       hits: demoCatalog.filter((p) =>
         (p.name + ' ' + p.description)
           .toLowerCase()
@@ -401,7 +401,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       demoCatalog[0];
     return {
       ...p,
-      gameVersion: '26.3',
+      gameVersion: '26.4',
       url: 'https://modrinth.com/plugins',
       versions: [
         {

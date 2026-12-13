@@ -10,6 +10,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.WorldBorder;
 import org.bukkit.WorldCreator;
+import org.bukkit.WorldType;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Keys;
@@ -85,6 +86,12 @@ public final class ScenarioService {
         String actualId = loaded.getPersistentDataContainer().get(plugin.keys().worldId, PersistentDataType.STRING);
         if (expectedId == null || !expectedId.equals(actualId)) {
             problem = "Le monde " + name + " ne correspond pas à la base du scénario (restauration partielle ?) : scénario suspendu.";
+            return;
+        }
+        // Paper reuses the saved delegate on upgrades, ignoring WorldCreator.type().
+        // Suspend only worlds using our generator. Never rewrite a world bound by an admin.
+        if (loaded.getGenerator() instanceof GroundZeroGenerator && loaded.getWorldType() != WorldType.FLAT) {
+            problem = "Ancien générateur de Ground Zero. Sauvegarde, arrête le serveur et consulte docs/minecraft-26.4.md avant de jouer.";
             return;
         }
         world = loaded;
@@ -240,6 +247,9 @@ public final class ScenarioService {
     private static WorldCreator creator(String name) {
         return new WorldCreator(name)
                 .environment(World.Environment.NORMAL)
+                // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so
+                // our own surface pass exclusively owns the terrain, even in newly explored chunks.
+                .type(WorldType.FLAT)
                 .generator(new GroundZeroGenerator())
                 .generateStructures(false);
     }

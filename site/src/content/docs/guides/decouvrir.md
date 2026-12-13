@@ -6,7 +6,7 @@ sidebar: { order: 1 }
 
 Un village à bâtir, une base à défendre, une prochaine expédition à préparer. **DuckCatMine** vous aide à faire vivre votre serveur entre amis : carte du monde, skins, objets, chat et sauvegardes, depuis votre PC ou votre téléphone.
 
-**Pour jouer : Minecraft Java Edition 26.3 sur PC.** C’est la version précise configurée et testée avec Paper build 202. Lancez ce profil dans votre launcher avant de rejoindre le serveur. Les autres versions demandent de vérifier la compatibilité du serveur et des plugins.
+**Pour jouer : Minecraft Java Edition 26.3 sur PC.** La version publiée installe Paper build 202. La branche de développement propose aussi Java 26.4 avec Paper 65 alpha. Lancez ce profil dans votre launcher avant de rejoindre le serveur. Les autres versions demandent de vérifier la compatibilité du serveur et des plugins.
 
 Le code est ouvert ; vos mondes et vos comptes restent sur votre machine.
 

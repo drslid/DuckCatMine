@@ -5,8 +5,9 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.5.0"
-FORMAT = [97, 1]  # Minecraft Java 26.3, verified against its version.json and Mojang release notes.
+VERSION = "1.5.1"
+MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
+MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
     "spitter": ("Cracheur d’acide", (83, 106, 62), (215, 244, 82)),
     "jumper": ("Bondisseur", (109, 84, 73), (248, 186, 92)),
@@ -229,7 +230,7 @@ def build(output: Path, ffmpeg: str):
     output = output.resolve(); output.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="pack-build-",dir=output) as temporary:
         work=Path(temporary);pack=work/"pack";assets=pack/"assets"/"duckcatmine";preview=[]
-        write_json(pack/"pack.mcmeta",{"pack":{"min_format":FORMAT,"max_format":FORMAT,"description":"DuckCatMine · Ground Zero — bestiaire, armes et sons"}})
+        write_json(pack/"pack.mcmeta",{"pack":{"min_format":MIN_FORMAT,"max_format":MAX_FORMAT,"description":"DuckCatMine · Ground Zero — bestiaire, armes et sons"}})
         shutil.copyfile(ROOT.parent/"LICENSE",pack/"LICENSE.txt")
         rig=json.loads((ROOT.parent/"apocalypse/src/main/resources/horror-rigs.json").read_text(encoding="utf-8"))
         for index,(kind,(label,base,eye)) in enumerate(ROSTER.items()):
@@ -380,7 +381,7 @@ def build(output: Path, ffmpeg: str):
                 z.writestr(info,path.read_bytes())
         data=temporary_zip.read_bytes();sha1=hashlib.sha1(data).hexdigest();name="duckcatmine-horror-"+sha1[:16]+".zip"
         (output/name).write_bytes(data)
-        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.3","format":FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
+        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
         assert len(data)<1024*1024,"Resource pack exceeds its lightweight budget"
         print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)},ensure_ascii=False))

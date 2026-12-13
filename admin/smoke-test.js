@@ -20,7 +20,7 @@ test('activation, login, session, CSRF and logout', async () => {
     fs.utimesSync(filename, 100 + i, 100 + i);
   }
   fs.mkdirSync(path.join(mcdata, 'logs'), { recursive: true });
-  fs.writeFileSync(path.join(mcdata, '.papermc-manifest.json'), JSON.stringify({ minecraftVersion: '26.3' }));
+  fs.writeFileSync(path.join(mcdata, '.papermc-manifest.json'), JSON.stringify({ minecraftVersion: '26.4' }));
   fs.writeFileSync(path.join(mcdata, 'logs', 'latest.log'), [
     '[18:01:02] [Async Chat Thread - #2/INFO]: <Alex> Salut la team',
     '[18:01:03] [Server thread/INFO]: [Not Secure] [Rcon] Bienvenue',
@@ -105,7 +105,7 @@ test('activation, login, session, CSRF and logout', async () => {
     const warm = await fetch(`${origin}/api/status`, { headers: { Cookie: cookie } });
     assert.equal(warm.status, 200);
     const warmStatus = await warm.json();
-    assert.equal(warmStatus.gameVersion, '26.3');
+    assert.equal(warmStatus.gameVersion, '26.4');
     assert.equal(warmStatus.backupLimit, 5);
     assert.equal(warmStatus.backups[0].canDelete, false);
     assert.equal(warmStatus.backups[1].canDelete, true);

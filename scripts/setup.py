@@ -68,7 +68,7 @@ def configure(origin):
     write_file('data/plugins/BlueMap/plugin.conf', 'live-player-markers: true\nplayer-render-limit: 1\nskin-download: true\n')
     write_file('data/plugins/BlueMap/webserver.conf', 'enabled: true\nport: 8100\nsse-enabled: true\n')
     write_file('data/plugins/BlueMap/webapp.conf', 'enabled: true\nscripts: ["/map-picker.js"]\n')
-    # Minecraft 26.3 stores dimension regions below world/dimensions/minecraft.
+    # Minecraft 26.4 stores dimension regions below world/dimensions/minecraft.
     for map_id, dimension in [('world', 'overworld'), ('world_the_nether', 'the_nether'), ('world_the_end', 'the_end')]:
         write_file(f'data/plugins/BlueMap/maps/{map_id}.conf',
                    f'world: "world/dimensions/minecraft/{dimension}"\n'

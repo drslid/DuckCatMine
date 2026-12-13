@@ -1,7 +1,7 @@
 name: DuckCatTowers
 version: '1.0.7'
 main: org.duckcatmine.towers.DuckCatTowers
-api-version: '26.3'
+api-version: '26.4'
 depend: [WorldEdit]
 description: Tours actives et schematics du panneau DuckCatMine.
 commands:

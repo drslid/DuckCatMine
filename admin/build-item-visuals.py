@@ -1,6 +1,6 @@
-"""Build local item thumbnails and French labels from the official 26.3 client assets.
+"""Build the item catalog, thumbnails and French labels from the official client assets.
 
-Run from the repository root. The official 26.3 client is downloaded on the
+Run from the repository root. The official client is downloaded on the
 first run. The French language file comes from the same release's asset index.
 """
 import hashlib
@@ -11,10 +11,11 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CLIENT = ROOT.parent / '_client-26.3.jar'
-CLIENT_URL = 'https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar'
+VERSION = '26.4'
+CLIENT = ROOT.parent / f'_client-{VERSION}.jar'
+CLIENT_URL = 'https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar'
 OUT = ROOT / 'public' / 'icons'
-FR_HASH = '342131fd71813e80c7f29ac8d23304599b3c5fe6'
+FR_HASH = 'c5907265126a41dbef6f843cddddcfefc2d3b022'
 CAT = {
     'featured': 'À découvrir', 'blocks': 'Blocs', 'tools': 'Outils & armes',
     'food': 'Nourriture', 'transport': 'Transport', 'nature': 'Nature',
@@ -41,9 +42,13 @@ def category(key, block):
 def candidates(key):
     yield ('item', key)
     yield ('block', key)
+    if key == 'brittle_ice':
+        yield ('block', 'brittle_ice_0')
     for suffix in ('_stairs', '_slab', '_wall', '_fence_gate', '_fence', '_button', '_pressure_plate', '_carpet', '_pane'):
         if key.endswith(suffix):
             stem = key[:-len(suffix)]
+            if stem.endswith('_brick'):
+                yield ('block', stem + 's')
             for name in (stem, stem + '_planks', stem + '_wool', stem + '_concrete', stem + '_bricks', stem + '_brick', stem + '_side', stem + '_top'):
                 yield ('block', name)
     for suffix in ('_bed', '_banner', '_candle', '_boat', '_chest_boat', '_spawn_egg'):
@@ -72,15 +77,24 @@ def main():
             raise RuntimeError('Official client checksum mismatch')
         CLIENT.write_bytes(payload)
     items_path = ROOT / 'items.json'
-    catalog = json.loads(items_path.read_text(encoding='utf-8'))
-    fr = json.load(urllib.request.urlopen(
-        f'https://resources.download.minecraft.net/{FR_HASH[:2]}/{FR_HASH}', timeout=30))
+    with urllib.request.urlopen(f'https://resources.download.minecraft.net/{FR_HASH[:2]}/{FR_HASH}', timeout=30) as response:
+        language = response.read()
+    if hashlib.sha1(language).hexdigest() != FR_HASH:
+        raise RuntimeError('French translations checksum mismatch')
+    fr = json.loads(language)
     OUT.mkdir(exist_ok=True)
     metadata = {}
     exact = 0
     fallback = 0
     with zipfile.ZipFile(CLIENT) as client:
+        if json.loads(client.read('version.json'))['id'] != VERSION:
+            raise RuntimeError('Official client version mismatch')
         files = set(client.namelist())
+        # Vanilla ships one item definition per ID. Air cannot be given to a player.
+        items = sorted('minecraft:' + Path(name).stem for name in files
+                       if re.fullmatch(r'assets/minecraft/items/[a-z0-9_]+\.json', name)
+                       and name != 'assets/minecraft/items/air.json')
+        catalog = {'version': VERSION, 'items': items}
         en = json.loads(client.read('assets/minecraft/lang/en_us.json'))
         for item in catalog['items']:
             key = item.removeprefix('minecraft:')

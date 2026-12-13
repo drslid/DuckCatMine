@@ -97,6 +97,7 @@
   }
   let loading = false,
     disposed = false,
+    settingsAcknowledgedAt = 0,
     refreshAfter = 0;
   const phases: Record<string, string> = {
     calm: 'Calme',
@@ -175,7 +176,12 @@
       if (!next.stale && next.generatedAt && next.generatedAt <= refreshAfter)
         return;
       if (!status) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
-      status = next;
+      // Paper may have written a new snapshot between the last poll and
+      // the command. Keep live positions but never undo an acknowledged edit.
+      status =
+        settingsAcknowledgedAt && next.generatedAt <= settingsAcknowledgedAt
+          ? { ...next, settings: status.settings }
+          : next;
       now = Date.now();
       received = now - Math.max(0, Number(next.ageSeconds || 0)) * 1000;
       if (!next.mapRenderedAt && next.blueMap?.available) lightMap = false;
@@ -266,6 +272,8 @@
             'Commande transmise. Le panneau va s’actualiser.',
         );
       refreshAfter = Number(status?.generatedAt || 0);
+      if (action === 'set' || action === 'preset')
+        settingsAcknowledgedAt = result.acknowledgedAt ?? 0;
       if (action === 'set')
         status = {
           ...status,

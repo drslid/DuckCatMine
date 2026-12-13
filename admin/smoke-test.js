@@ -270,7 +270,11 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(rconCommands.length,beforeBadRendezvous);
     assert.equal((await post('/api/apocalypse/action', {action:'preset',value:'relaxed'}, gzHeaders)).status, 200);
     assert(rconCommands.includes('apocalypse admin preset relaxed'));
-    assert.equal((await post('/api/apocalypse/action', {action:'set',value:{key:'infection-seconds',value:90}}, gzHeaders)).status, 200);
+    const sentAt = Date.now();
+    const savedSetting = await post('/api/apocalypse/action', {action:'set',value:{key:'infection-seconds',value:90}}, gzHeaders);
+    assert.equal(savedSetting.status, 200);
+    const { acknowledgedAt } = await savedSetting.json();
+    assert(acknowledgedAt >= sentAt && acknowledgedAt <= Date.now());
     assert(rconCommands.includes('apocalypse admin set infection-seconds 90'));
     assert.equal((await post('/api/apocalypse/action', {action:'give',value:{player:'Mia',item:'antidote',count:2}}, gzHeaders)).status, 200);
     assert(rconCommands.includes('apocalypse admin give Mia antidote 2'));

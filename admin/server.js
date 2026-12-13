@@ -1342,7 +1342,11 @@ async function serve(req, res) {
       throw new HttpError(409, refused.slice(0, 1000));
     }
     audit(`apocalypse_${input.action}`, session.username, detail);
-    return json(res, 200, { pending: result.match(/DCAPO_PENDING:([a-f0-9-]{36})/)?.[1], result: result.replace(/☣\s*/g, '').trim().slice(0, 8000) });
+    return json(res, 200, {
+      acknowledgedAt: Date.now(),
+      pending: result.match(/DCAPO_PENDING:([a-f0-9-]{36})/)?.[1],
+      result: result.replace(/☣\s*/g, '').trim().slice(0, 8000),
+    });
   }
   if (req.method === 'POST' && url.pathname === '/api/events') {
     const session = requireSession(req);

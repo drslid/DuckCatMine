@@ -1,7 +1,7 @@
 name: DuckCatWelcome
 version: '1.0.1'
 main: org.duckcatmine.welcome.DuckCatWelcome
-api-version: '26.3'
+api-version: '26.4'
 description: Accueil et commandes pratiques de DuckCatMine.
 commands:
   guide:

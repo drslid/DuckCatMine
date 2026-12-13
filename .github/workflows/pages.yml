@@ -35,6 +35,8 @@ jobs:
           node --test map-picker.test.js
           node --test resource-pack.test.js
           python3 ../resource-pack/test_pack.py
+          python3 -m pip install nbtlib==2.0.4
+          python3 -m unittest discover -s ../tests -p "test_*.py"
           node smoke-test.js
           python3 -m pip install PyYAML==6.0.2
           python3 -m unittest worker_test plugin_manager_test backup_manager_test

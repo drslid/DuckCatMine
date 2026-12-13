@@ -6,7 +6,7 @@ sidebar: { order: 2 }
 
 ## Avant de commencer
 
-**Pour rejoindre la partie : Minecraft Java Edition 26.3 sur PC.** La stack installe Paper build 202 pour cette version. Créez ou sélectionnez un profil **26.3** dans le launcher ; changer de version demande de revérifier les plugins.
+**Pour rejoindre la partie : Minecraft Java Edition 26.3 sur PC.** La commande ci-dessous installe la version publiée avec Paper build 202. Créez ou sélectionnez un profil **26.3** dans le launcher ; changer de version demande de revérifier les plugins.
 
 - Un **VPS neuf Ubuntu LTS ou Debian**, architecture x86-64. L’installation Docker a été testée sur un hôte Ubuntu ; la matrice complète des distributions reste à compléter.
 - **4 Go de RAM au minimum**, 8 Go conseillés pour dix places ; 15 Go de disque libre pour l’installation, davantage pour le monde et les sauvegardes.
@@ -16,6 +16,8 @@ sidebar: { order: 2 }
 - Les ports **80/tcp, 443/tcp, 25565/tcp** libres et autorisés dans le pare-feu de l’hébergeur. Gardez votre accès SSH.
 
 L’assistant ne modifie pas le pare-feu et ne met pas à niveau votre système. S’il manque Docker, il propose son installation depuis le script officiel Docker. Il refuse de remplacer une installation existante.
+
+La [version de développement pour Java 26.4](https://github.com/drslid/DuckCatMine/blob/main/docs/minecraft-26.4.md) utilise Paper 65 alpha. Testez-la dans un dossier séparé. Conservez une copie à froid de vos mondes et de vos inventaires avant toute migration.
 
 ## 1. Lancer l’assistant
 

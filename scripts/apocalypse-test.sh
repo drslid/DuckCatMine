@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Disposable Ground Zero test instance next to a DuckCatMine install: its own copy of the
-# feat/apocalypse branch, its own world and state, loopback-only ports 18080/18443/25585.
+# main branch, its own world and state, loopback-only ports 18080/18443/25585.
 # It refuses to touch any directory that is not such a test instance.
 set -euo pipefail
 
-BRANCH="feat/apocalypse"
+BRANCH="main"
 ARCHIVE="https://github.com/drslid/DuckCatMine/archive/refs/heads/$BRANCH.tar.gz"
 ISOLATED='PUBLIC_ORIGIN=http://127.0.0.1:18080'
 
@@ -88,7 +88,7 @@ connect() {
   fi
   cat <<EOF
 
-Sur ton PC avec Minecraft Java 26.3, garde ce tunnel ouvert pendant la partie :
+Sur ton PC avec Minecraft Java 26.4, garde ce tunnel ouvert pendant la partie :
   ssh -N ${port}-L 25585:127.0.0.1:25585 -L 18080:127.0.0.1:18080 $user@$host
 Puis Minecraft : Multijoueur > Ajouter un serveur > localhost:25585
 En jeu : /apocalypse join ground_zero

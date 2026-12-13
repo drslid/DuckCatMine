@@ -20,6 +20,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Material;
+import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.EquipmentSlotGroup;
@@ -245,7 +246,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()
                     .consumeSeconds(1.6f)
                     .animation(ItemUseAnimation.BRUSH)
-                    .sound(Key.key("minecraft:item.armor.equip_leather"))
+                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER)
                     .hasConsumeParticles(false)
                     .addEffect(ConsumeEffect.applyStatusEffects(List.of(new PotionEffect(PotionEffectType.INSTANT_HEALTH, 1, 0)), 1.0f))
                     .build());
@@ -255,7 +256,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable()
                     .consumeSeconds(infection.antidoteUseSeconds())
                     .animation(ItemUseAnimation.DRINK)
-                    .sound(Key.key("minecraft:entity.generic.drink"))
+                    .sound(Sound.ENTITY_GENERIC_DRINK)
                     .hasConsumeParticles(false)
                     .build());
             stack.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects()
@@ -276,7 +277,7 @@ public final class ItemRegistry {
         }
         if (SMG.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(3600f)
-                    .animation(ItemUseAnimation.NONE).sound(Key.key("minecraft:intentionally_empty")).hasConsumeParticles(false).build());
+                    .animation(ItemUseAnimation.NONE).sound(Sound.create(Key.key("minecraft:intentionally_empty"), null)).hasConsumeParticles(false).build());
             stack.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().canSprint(true).speedMultiplier(1f).build());
         }
         if (SPIKE_TRAP.equals(id))
@@ -288,7 +289,7 @@ public final class ItemRegistry {
         if (JERRYCAN.equals(id)) setFuel(stack, 0);
         if (WATER.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
-                    .sound(Key.key("minecraft:entity.generic.drink")).hasConsumeParticles(false).build());
+                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
             stack.setData(DataComponentTypes.USE_REMAINDER, io.papermc.paper.datacomponent.item.UseRemainder.useRemainder(ItemStack.of(Material.GLASS_BOTTLE)));
         }
         if (RADAR.equals(id)) radarConfigurer.accept(stack);

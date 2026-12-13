@@ -4,6 +4,18 @@ import hashlib,json,unittest,zipfile
 
 ROOT=Path(__file__).resolve().parent.parent
 class PackTest(unittest.TestCase):
+    def test_published_pack_supports_both_client_formats(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(manifest['minecraft'], '26.4')
+        self.assertEqual(manifest['format'], [104, 0])
+        self.assertEqual(manifest['filename'], f"duckcatmine-horror-{manifest['sha1'][:16]}.zip")
+        self.assertEqual(manifest['path'], '/packs/' + manifest['filename'])
+        with zipfile.ZipFile(root / manifest['filename']) as archive:
+            pack = json.loads(archive.read('pack.mcmeta'))['pack']
+            self.assertEqual(pack['min_format'], [97, 1])
+            self.assertEqual(pack['max_format'], manifest['format'])
+
     def test_bundled_pack_is_self_contained_and_matches_manifest(self):
         root=ROOT/'admin/public/packs'
         manifest=json.loads((root/'manifest.json').read_text(encoding='utf-8'))
@@ -24,7 +36,6 @@ class PackTest(unittest.TestCase):
             self.assertEqual(dispatcher['property'],'minecraft:custom_model_data');self.assertEqual(dispatcher['index'],0)
             self.assertEqual(dispatcher['fallback'],{'type':'minecraft:model','model':'minecraft:item/paper'})
             self.assertEqual({c['when'] for c in dispatcher['cases']},{'duckcatmine:'+k for k in ['pistol','shotgun','smg','rocket_launcher','rocket_projectile']})
-            meta=json.loads(z.read('pack.mcmeta'));self.assertEqual(meta['pack']['min_format'],[97,1])
             rig=json.loads((ROOT/'apocalypse/src/main/resources/horror-rigs.json').read_text(encoding='utf-8'))
             self.assertEqual(rig['version'],2)
             self.assertEqual(len(rig['parts']),6)

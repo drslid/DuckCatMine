@@ -7,7 +7,9 @@
 
 > **Alpha — v0.2.0-alpha.5.** Built for a private Minecraft Java server and a small trusted group. Back up before migrating an existing world. The installer creates a fresh stack and refuses to overwrite an existing installation. Automated upgrades and fine-grained web roles are not included yet.
 
-> **Play with Minecraft Java Edition 26.3 on PC.** This release installs Paper build 202 for that specific game version. Select a 26.3 profile in your launcher before joining. Other game versions require a compatibility review of the server and plugins.
+**Minecraft Java 26.4 is available for testing from this source tree.** It uses Paper 65 (alpha), Java 25 and WorldEdit 7.4.7 Beta 1. Read the [Ground Zero upgrade and rollback guide](docs/minecraft-26.4.md) before opening an existing world. Paper [advises against unstable builds for production](https://docs.papermc.io/misc/downloads-service/).
+
+The tagged installer below still installs **26.3** (Paper 202). Choose the launcher profile matching your server.
 
 ## Quick install
 
@@ -69,7 +71,7 @@ The public demo combines fictional players and simulated actions with a screensh
 
 ## Join your server
 
-1. Open **Minecraft Java 26.3** on PC.
+1. Open **Minecraft Java** on PC. Select 26.3 for the tagged installer or 26.4 for a server built from this tree.
 2. Choose **Multiplayer → Add Server**.
 3. Enter your domain as the server address.
 4. Join and open `/guide`.
@@ -153,7 +155,7 @@ flowchart LR
 
 Only HTTP/HTTPS and the game port are published. The API has no Docker socket. The worker has no HTTP listener and holds the privileged maintenance access. No database, Redis or Kubernetes is required.
 
-Runtime versions are pinned in [compose.yaml](compose.yaml), plugin URLs and SHA-512 hashes in [plugins.lock.json](plugins.lock.json). Minecraft 26.3 / Paper build 202 / Java 25 is the tested combination.
+Runtime versions are pinned in [compose.yaml](compose.yaml), plugin URLs and SHA-512 hashes in [plugins.lock.json](plugins.lock.json). For a 26.4 test installation, run the setup script from this checkout in a fresh directory.
 
 ## Documentation
 

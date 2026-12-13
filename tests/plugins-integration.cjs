@@ -30,7 +30,7 @@ async function gameReady() {
     saveUsers({ ...readUsers(), [username]: { salt: salt.toString('hex'), hash: hash.toString('hex') } });
     const login = await request('/api/login', 'POST', { username, password }); assert(login.ok); cookie = login.headers.get('set-cookie').split(';')[0]; csrf = (await login.json()).csrf;
     const status = await json('/api/status'); assert(status.online); assert.match(status.players, /0 of a max/);
-    const inventory = await json('/api/plugins'); assert.equal(inventory.gameVersion, '26.3'); assert(inventory.installed.length >= 5);
+    const inventory = await json('/api/plugins'); assert.equal(inventory.gameVersion, '26.4'); assert(inventory.installed.length >= 5);
     const catalog = await json('/api/plugins/search?query='); assert(catalog.hits.length);
     const candidate = catalog.hits.find(p => !inventory.installed.some(i => i.core && i.name.toLowerCase() === p.name.toLowerCase()));
     assert(candidate);

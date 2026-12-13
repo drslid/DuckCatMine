@@ -1,7 +1,7 @@
 name: DuckCatApocalypse
 version: '0.1.0-alpha.20'
 main: org.duckcatmine.apocalypse.DuckCatApocalypse
-api-version: '26.3'
+api-version: '26.4'
 description: Scénario de survie Ground Zero (NEXUS-13) pour DuckCatMine.
 commands:
   apocalypse:

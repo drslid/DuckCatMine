@@ -1,10 +1,14 @@
 package org.duckcatmine.apocalypse.loot;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
@@ -27,6 +31,7 @@ import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.loot.Lootable;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
@@ -41,6 +46,7 @@ import org.duckcatmine.apocalypse.scenario.city.PlaceType;
  * storage is never cleared by a refill. Containers placed by players never become searchable.
  */
 public final class SearchService implements Listener {
+    public static final int SCENT_RADIUS = 32;
     private final DuckCatApocalypse plugin;
     private final Random random = new Random();
 
@@ -57,7 +63,8 @@ public final class SearchService implements Listener {
         if (!candidate(block) || !plugin.scenario().isScenarioWorld(block.getWorld())) return null;
         if (!(block.getState(false) instanceof TileState tile)) return null;
         PersistentDataContainer data = tile.getPersistentDataContainer();
-        if (data.has(plugin.keys().playerPlaced)) return null;
+        if (data.has(plugin.keys().playerPlaced) || plugin.supplyDrops().isDelivery(tile)
+                || tile instanceof Chest chest && plugin.treasures().isCache(chest)) return null;
         String stored = data.get(plugin.keys().searchPlace, PersistentDataType.STRING);
         if (stored != null) return PlaceType.byId(stored);
         if (!(block.getWorld().getGenerator() instanceof GroundZeroGenerator)) return null;
@@ -66,6 +73,105 @@ public final class SearchService implements Listener {
         if (planned == PlaceType.SUBLEVEL && !CityLayout.sublevelShell(
                 block.getRelative(0, -1, 0).getType(), block.getRelative(0, 3, 0).getType())) return null;
         return planned;
+    }
+
+    private boolean mayTrack(Player owner, Location at) {
+        return plugin.scenario().isEnabled() && plugin.clock().running() && owner != null && owner.isOnline()
+                && !owner.isDead() && plugin.sessions().isSurvivor(owner) && !plugin.sessions().isTransitioning(owner)
+                && at != null && owner.getWorld().equals(at.getWorld());
+    }
+
+    /** One scan on command, in at most 5 × 5 already loaded chunks. No rolls, restocks or chunk tickets. */
+    public Location nearestUnsearched(Player owner, Location origin) {
+        return mayTrack(owner, origin) ? scan(owner, origin) : null;
+    }
+
+    private Location scan(Player owner, Location origin) {
+        World world = origin.getWorld();
+        int x = origin.getBlockX(), z = origin.getBlockZ();
+        List<Location> spots = new ArrayList<>();
+        for (int cx = (x - SCENT_RADIUS) >> 4; cx <= (x + SCENT_RADIUS) >> 4; cx++) {
+            for (int cz = (z - SCENT_RADIUS) >> 4; cz <= (z + SCENT_RADIUS) >> 4; cz++) {
+                if (!world.isChunkLoaded(cx, cz)) continue;
+                for (BlockState tile : world.getChunkAt(cx, cz).getTileEntities(SearchService::candidate, false))
+                    spots.add(tile.getLocation().add(.5, .5, .5));
+            }
+        }
+        return closest(origin, spots, target -> available(owner, target));
+    }
+
+    /** Try nearer candidates first. Identifying an unmarked container may replay a whole building plan. */
+    static Location closest(Location origin, List<Location> spots, Predicate<Location> eligible) {
+        var from = origin.toVector();
+        return spots.stream()
+                .filter(p -> p.toVector().distanceSquared(from) <= SCENT_RADIUS * SCENT_RADIUS)
+                .sorted(Comparator.comparingDouble((Location p) -> p.toVector().distanceSquared(from))
+                        .thenComparingDouble(Location::getX).thenComparingDouble(Location::getY).thenComparingDouble(Location::getZ))
+                .filter(eligible).findFirst().orElse(null);
+    }
+
+    /** Recheck this block alone while following a trail. Another survivor may already have searched it. */
+    public boolean stillUnsearched(Player owner, Location target) {
+        return mayTrack(owner, target) && available(owner, target);
+    }
+
+    private boolean available(Player owner, Location target) {
+        World world = target.getWorld();
+        if (!world.isChunkLoaded(target.getBlockX() >> 4, target.getBlockZ() >> 4)
+                || plugin.scenario().inRefuge(target) || !world.getWorldBorder().isInside(target)) return false;
+        Block block = target.getBlock();
+        if (!candidate(block) || !(block.getState(false) instanceof Container tile) || tile.isLocked()) return false;
+        var data = tile.getPersistentDataContainer();
+        if (data.has(plugin.keys().playerPlaced) || data.has(plugin.keys().searchRolled) || plugin.supplyDrops().isDelivery(tile)
+                || plugin.placed().get(block) != null || !plugin.teams().mayAlterClaim(owner, block)) return false;
+        // A vanilla loot table can populate on inventory access. Never inspect such inventories.
+        if (tile instanceof Lootable loot && loot.getLootTable() != null) return false;
+        if (tile instanceof Chest chest) {
+            if (chest.isBlocked()) return false;
+            if (plugin.treasures().isCache(chest))
+                return plugin.treasures().canTrack(owner, chest) && !chest.getBlockInventory().isEmpty();
+        }
+        return localInventory(tile).isEmpty() && identify(block) != null;
+    }
+
+    /** Paper fixture. No owner means no claim or quest permissions. */
+    public String scentTest(Location base) {
+        World world = base.getWorld();
+        if (!plugin.scenario().isScenarioWorld(world) || !plugin.getServer().getOnlinePlayers().isEmpty())
+            throw new IllegalStateException("Test de pistage réservé à une ville vide");
+        Location origin = base.getBlock().getLocation().add(.5, .5, .5);
+        List<Block> blocks = new ArrayList<>();
+        try {
+            for (int i = 1; i <= 4; i++) {
+                Block block = origin.getBlock().getRelative(i, 0, 0);
+                if (!block.getType().isAir()) throw new IllegalStateException("Site de pistage occupé");
+                blocks.add(block);
+                block.setType(i == 3 ? Material.CHEST : Material.BARREL, false);
+                mark(block, PlaceType.HOUSE, null);
+            }
+            Container personal = (Container) blocks.getFirst().getState();
+            personal.getPersistentDataContainer().set(plugin.keys().playerPlaced, PersistentDataType.BOOLEAN, true);
+            personal.update(false, false);
+            Container storage = (Container) blocks.get(1).getState(false);
+            localInventory(storage).setItem(0, ItemStack.of(Material.DIAMOND));
+            Block near = blocks.get(2), far = blocks.get(3);
+            Location nearest = scan(null, origin);
+            if (nearest == null || !near.equals(nearest.getBlock()) || !available(null, nearest)
+                    || !localInventory((Container) near.getState(false)).isEmpty())
+                throw new IllegalStateException("Piste incorrecte ou butin tiré pendant la recherche");
+            if (!roll(near) || available(null, nearest)) throw new IllegalStateException("Piste maintenue après fouille");
+            Location second = scan(null, origin);
+            if (second == null || !far.equals(second.getBlock())) throw new IllegalStateException("Deuxième piste incorrecte");
+            far.setType(Material.AIR, false);
+            if (available(null, second) || scan(null, origin) != null)
+                throw new IllegalStateException("Piste maintenue après destruction");
+            return "Coffre puis tonneau, aucun tirage anticipé, stockage privé ignoré, fouille et casse détectées";
+        } finally {
+            for (Block block : blocks) {
+                if (block.getState(false) instanceof Container tile) localInventory(tile).clear();
+                block.setType(Material.AIR, false);
+            }
+        }
     }
 
     /** Work on physical halves: a player-placed extension must never inherit its neighbour's loot. */

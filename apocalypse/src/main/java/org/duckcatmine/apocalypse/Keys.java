@@ -38,6 +38,8 @@ public final class Keys {
     public final NamespacedKey decoy;
     /** Scenario clock deadline of an animal's contamination. */
     public final NamespacedKey incubation;
+    /** Nine physical slots saved on the companion, independent of a horse's saddle and armor. */
+    public final NamespacedKey saddlebags;
     /** Infected animal created by the spawn director (despawns like the infected). */
     public final NamespacedKey spawned;
     /** Car id on every entity of a vehicle; part role; saved state on the body. */
@@ -81,6 +83,7 @@ public final class Keys {
         weaponKnockback = new NamespacedKey(plugin, "weapon_knockback");
         decoy = new NamespacedKey(plugin, "decoy");
         incubation = new NamespacedKey(plugin, "incubation");
+        saddlebags = new NamespacedKey(plugin, "saddlebags");
         spawned = new NamespacedKey(plugin, "director_spawned");
         vehicle = new NamespacedKey(plugin, "vehicle");
         vehiclePart = new NamespacedKey(plugin, "vehicle_part");

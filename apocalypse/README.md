@@ -8,6 +8,23 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Compagnons de reconnaissance · alpha.37
+
+| Action | Commande en jeu | Résultat |
+| --- | --- | --- |
+| Donner une piste | Clic droit avec un os sur ton chien apprivoisé hors du refuge | L’os reste en main. Ton chien cherche à 32 blocs pendant 45 secondes au plus. Il attend à 7 blocs d’avance et repart quand tu reviens à 4 blocs. |
+| Arrêter la recherche | Clic droit à main vide, debout | Ton chien s’assoit. Il reste à l’écoute. |
+| Ouvrir les sacoches | À pied, accroupi, clic droit à main vide sur ton animal sans cavalier | 9 cases par animal, réservées au maître. Le premier cavalier d’un cheval sans maître le devient. |
+| Franchir les gravats | Monte sur un cheval apprivoisé | Pas de 1,5 bloc. Les sabots portent à 3 blocs au plus. Ils n’alertent pas la horde migratoire et ne laissent aucune piste à Némésis. |
+
+**Alerte privée.** Hors du refuge, reste à 16 blocs au plus de ton chien. Il grogne pour toi quand un Traqueur ou un Souriant camouflé se trouve à moins de 20 blocs de lui. La meute émet au plus un avertissement par maître toutes les dix secondes. Le grognement ne crée aucune zone de bruit. La défense contre les infectés à 12 blocs reste prioritaire sur le pistage. Le chien ignore les Revenants.
+
+**Fouille.** Le chien suit le conteneur admissible le plus proche parmi les secteurs chargés. Seule l’ouverture déclenche la fouille. Les dépôts, les bases étrangères, les largages et les coffres verrouillés sont exclus. Une cache spéciale déjà apparue exige sa carte dans ton inventaire. Garde la carte en main à l’ouverture pour terminer la quête. Si la piste se perd, dégage le passage ou redonne l’ordre avec l’os après trois secondes.
+
+**Monture.** Un cri de Hurleur à 20 blocs au plus ou une explosion à 12 blocs au plus fait cabrer le cheval environ une seconde sans éjecter son cavalier. Le cheval dispose ensuite de six secondes entre deux frayeurs. Le refuge et la protection de départ sont respectés. La lumière, la toux du cavalier et la ligne de vue comptent toujours.
+
+**Transport.** Les sacoches suivent l’animal au déchargement du secteur et au redémarrage. La selle et l’armure restent indépendantes. Les autres joueurs peuvent monter ton cheval sans accéder aux neuf cases. Le contenu tombe au sol à la mort de l’animal. Pense à vider les sacoches d’un cheval mordu pendant son agonie.
+
 ## Infection et Revenant · alpha.36
 
 La barre rouge, `/apoc infection`, le carnet et la [fiche du panneau](../docs/ground-zero.md#infection-et-revenant) suivent l’avancement de NEXUS-13. Les seuils restent proportionnels à la durée de l’infection. Avec le réglage de 60 secondes, les symptômes se cumulent ainsi.

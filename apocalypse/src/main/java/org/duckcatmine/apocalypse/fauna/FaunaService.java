@@ -20,9 +20,11 @@ import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Animals;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.Horse;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Tameable;
 import org.bukkit.entity.Wolf;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -38,6 +40,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 
 /**
  * Contamination of animals (spec §15): an infected that hurts a healthy animal may contaminate it; after a visible
@@ -128,11 +131,35 @@ public final class FaunaService implements Listener {
     }
 
     private boolean healthy(Entity entity) {
-        return entity instanceof Animals && entity.isValid() && species(entity) != null && rules().species().contains(species(entity))
+        return entity instanceof Animals && entity.isValid() && !plugin.dogs().isDog(entity)
+                && species(entity) != null && rules().species().contains(species(entity))
                 && !plugin.mobs().isScenarioMob(entity) && !entity.getPersistentDataContainer().has(plugin.keys().incubation);
     }
 
     // ------------------------------------------------------------------ contamination
+
+    /** A companion's inventory must not be lootable by attacking its carrier in a PvP-free game. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onCompanionHit(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Tameable animal) || !animal.isTamed()
+                || !plugin.scenario().isScenarioWorld(animal.getWorld())
+                || !(animal instanceof Horse || plugin.dogs().isDog(animal))) return;
+        UUID id = animal.getOwnerUniqueId();
+        if (id == null) return;
+        Entity source = event.getDamageSource().getCausingEntity();
+        Player attacker = ProtectionListener.attacker(source);
+        if (source instanceof Wolf wolf && plugin.dogs().isDog(wolf) && wolf.isTamed()) {
+            UUID handler = wolf.getOwnerUniqueId();
+            attacker = handler == null ? null : Bukkit.getPlayer(handler);
+            if (attacker == null) event.setCancelled(true);
+        }
+        if (attacker == null || id.equals(attacker.getUniqueId())) return;
+        Player owner = Bukkit.getPlayer(id);
+        if (!plugin.scenario().isEnabled() || owner == null || !plugin.sessions().isSurvivor(owner)
+                || !plugin.sessions().isSurvivor(attacker) || plugin.scenario().inRefuge(animal.getLocation())
+                || plugin.protection().isProtected(owner) || !plugin.teams().canHarm(attacker, owner))
+            event.setCancelled(true);
+    }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {

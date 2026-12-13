@@ -742,20 +742,20 @@ public final class MobService {
             case 0 -> {
                 howler.getWorld().playSound(origin, Sound.ENTITY_GHAST_SCREAM, 4f, 0.5f);
                 howler.getWorld().spawnParticle(Particle.SONIC_BOOM, howler.getEyeLocation(), 1);
-                plugin.noise().emitInfected(origin, radius);
+                plugin.noise().howl(origin, radius);
                 if (reinforcements > 0 && target != null) plugin.director().reinforce(target, reinforcements);
             }
             case 1 -> {
                 howler.getWorld().playSound(origin, Sound.ENTITY_ENDER_DRAGON_GROWL, 5f, 1.5f);
                 howler.getWorld().playSound(origin, Sound.ENTITY_WARDEN_ROAR, 3f, 1.3f);
                 howler.getWorld().spawnParticle(Particle.SONIC_BOOM, howler.getEyeLocation().add(0, 0.6, 0), 3, 0.6, 0.3, 0.6, 0);
-                plugin.noise().emitInfected(origin, radius * 2);
+                plugin.noise().howl(origin, radius * 2);
                 plugin.threat().loudNoise();
             }
             default -> {
                 howler.getWorld().playSound(origin, Sound.ENTITY_GHAST_HURT, 4f, 1.8f);
                 howler.getWorld().playSound(origin, Sound.ENTITY_VEX_CHARGE, 3f, 0.6f);
-                plugin.noise().emitInfected(origin, radius * 0.75);
+                plugin.noise().howl(origin, radius * 0.75);
                 for (Player player : howler.getWorld().getPlayers()) {
                     if (!plugin.sessions().isSurvivor(player) || player.getLocation().distanceSquared(origin) > 144 || plugin.protection().isProtected(player)) continue;
                     player.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, 80, 0, false, false, true));

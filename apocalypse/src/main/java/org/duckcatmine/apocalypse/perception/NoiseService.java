@@ -9,6 +9,7 @@ import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.entity.Horse;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -37,7 +38,8 @@ public final class NoiseService implements Listener {
     private final NoiseZones zones = new NoiseZones();
     private final NemesisTrail trail = new NemesisTrail();
     private final Map<UUID, Long> noisyUntil = new HashMap<>();
-    private final Map<UUID, Location> footsteps = new HashMap<>();
+    private record Step(Location at, UUID mount) {}
+    private final Map<UUID, Step> footsteps = new HashMap<>();
     private long emitted;
 
     public NoiseService(DuckCatApocalypse plugin) {
@@ -69,6 +71,26 @@ public final class NoiseService implements Listener {
 
     public void alarm(Location at, double audibleRadius) {
         emit(at, audibleRadius, null, Sound.ALARM);
+    }
+
+    /** Only the completed scream scares a horse, never the initial sighting or interrupted warm-up. */
+    public void howl(Location at, double radius) {
+        emitInfected(at, radius);
+        plugin.horses().frighten(at, Math.min(20, radius));
+    }
+
+    public void explosion(Location at, Player source) {
+        emit(at, plugin.settings().play().noise().explosion(), source);
+        plugin.horses().frighten(at, 12);
+    }
+
+    /** Nearby individuals can investigate hooves. No motor signal, stealth penalty or migration alert. */
+    public void hooves(Location at, double horizontalSquared, boolean grounded) {
+        double radius = Footsteps.hooves(horizontalSquared, grounded, plugin.settings().play().noise().walk());
+        if (radius <= 0 || !plugin.clock().running() || !plugin.scenario().isEnabled()
+                || !plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at)) return;
+        emitted++;
+        plugin.mobs().hear(at, radius, true);
     }
 
     /** Called only when the hunter has lost sight. A trace is a snapshot, never a tracked player. */
@@ -124,11 +146,12 @@ public final class NoiseService implements Listener {
     public boolean concealed(Player player, Mob mob) {
         Long noisy = noisyUntil.get(player.getUniqueId());
         if (noisy != null && noisy > plugin.clock().now()) return false;
-        if (player.isSprinting()) return false;
+        boolean riding = player.getVehicle() instanceof Horse horse && horse.isTamed();
+        if (!riding && player.isSprinting()) return false;
         ApocalypseConfig.Perception perception = plugin.settings().play().perception();
         double distance = player.getLocation().distance(mob.getLocation());
         if (distance > 3 && !inView(mob, player)) return true;
-        if (player.isSneaking() && distance > perception.sneakDetection()) return true;
+        if (!riding && player.isSneaking() && distance > perception.sneakDetection()) return true;
         if (org.duckcatmine.apocalypse.survival.HandLight.level(player) > 0) return false;
         // The eclipse hides daylight and street lamps on this client while Paper keeps their original light levels.
         boolean dark = plugin.threat().eclipse() && plugin.threat().exposed(player)
@@ -160,9 +183,21 @@ public final class NoiseService implements Listener {
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())) continue;
             present.add(player.getUniqueId());
-            Location at = player.getLocation(), previous = footsteps.put(player.getUniqueId(), at);
-            if (previous == null || !previous.getWorld().equals(at.getWorld())) continue;
-            double dx = at.getX()-previous.getX(), dz = at.getZ()-previous.getZ();
+            var vehicle = player.getVehicle();
+            if (vehicle != null && !(vehicle instanceof Horse)) {
+                footsteps.remove(player.getUniqueId());
+                continue;
+            }
+            Location at = vehicle == null ? player.getLocation() : vehicle.getLocation();
+            UUID mount = vehicle == null ? null : vehicle.getUniqueId();
+            Step previous = footsteps.put(player.getUniqueId(), new Step(at, mount));
+            if (previous == null || !previous.at().getWorld().equals(at.getWorld())
+                    || !java.util.Objects.equals(previous.mount(), mount)) continue;
+            double dx = at.getX() - previous.at().getX(), dz = at.getZ() - previous.at().getZ();
+            if (vehicle instanceof Horse horse) {
+                if (horse.isTamed() && plugin.threat().exposed(player)) hooves(at, dx*dx + dz*dz, horse.isOnGround());
+                continue;
+            }
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), player.isSneaking(), player.isSprinting(), player.isInsideVehicle());
             if (sound == Footsteps.Sound.NONE) continue;
             // Sample just below the feet so half slabs, stairs and carpets work too.
@@ -188,12 +223,12 @@ public final class NoiseService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
-        emit(event.getLocation(), plugin.settings().play().noise().explosion(), null);
+        explosion(event.getLocation(), null);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onBlockExplode(BlockExplodeEvent event) {
-        emit(event.getBlock().getLocation(), plugin.settings().play().noise().explosion(), null);
+        explosion(event.getBlock().getLocation(), null);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

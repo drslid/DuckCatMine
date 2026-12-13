@@ -8,4 +8,10 @@ public final class Footsteps {
         if (!onGround || sneaking || riding || horizontalSquared < .04 || horizontalSquared > 100) return Sound.NONE;
         return sprinting ? Sound.SPRINT : Sound.WALK;
     }
+
+    /** A fast horse can travel over ten blocks per sample. Ignore jumps, idle drift and teleports. */
+    public static double hooves(double horizontalSquared, boolean onGround, double walkRadius) {
+        return onGround && horizontalSquared >= .04 && horizontalSquared <= 400 && walkRadius > 0
+                ? Math.min(3, walkRadius) : 0;
+    }
 }

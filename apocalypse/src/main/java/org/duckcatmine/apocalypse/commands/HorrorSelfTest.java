@@ -7,6 +7,7 @@ import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.block.Block;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.fauna.DogTrail;
 import org.duckcatmine.apocalypse.mobs.*;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 
@@ -24,6 +25,8 @@ final class HorrorSelfTest {
         final List<Chunk> forced=new ArrayList<>(),tickets=new ArrayList<>();final List<String> details=new ArrayList<>();
         final ApproachChunks leases;ApproachChunks.Lease first,second;
         Mob nemesis; Location nemesisStart; NemesisService tracker;
+        Wolf scout;
+        Location cache;
         final HuntMemory<Location> hunt = new HuntMemory<>();
         Zombie spitter,jumper,crawler,approaching,walker,runner;Location approachStart,packOrigin;Cow target;int y,frames,waits;double peak;boolean ended;Chunk manual;
         Trial(DuckCatApocalypse p,World w){this.p=p;this.w=w;leases=p.director().approachLeases();}
@@ -72,6 +75,12 @@ final class HorrorSelfTest {
             runner = fixture("runner", packOrigin.clone().add(6,0,0));
             Bukkit.getMobGoals().removeAllGoals(walker);
             Bukkit.getMobGoals().removeAllGoals(runner);
+            scout = w.spawn(new Location(w, 410.5, y, 397.5), Wolf.class, dog -> {
+                dog.setAdult();
+                dog.setPersistent(false);
+            });
+            entities.add(scout);
+            Bukkit.getMobGoals().removeAllGoals(scout);
             later(this::crawlerAndRigs,3);
         }
         void crawlerAndRigs(){
@@ -88,6 +97,10 @@ final class HorrorSelfTest {
             if (call.distanceSquared(packOrigin) > .25) throw new IllegalStateException("Sprinteur déplacé avant le test de meute");
             details.add(p.mobs().verifyPack(call, walker, runner));
             liveTuning();indoorEncounter();
+            cache = new Location(w, 404.5, y + .5, 397.5);
+            put(cache.getBlock(), Material.BARREL);
+            if (!DogTrail.advance(p, scout, cache) || !scout.getPathfinder().hasPath())
+                throw new IllegalStateException("Trajet du chien vers le tonneau absent");
             nemesisStart = new Location(w, 391.5, y, 412.5);
             tracker = new NemesisService(p);
             nemesis = tracker.trial(nemesisStart);
@@ -102,6 +115,10 @@ final class HorrorSelfTest {
             later(this::redirect, 25);
         }
         void redirect(){
+            if (!scout.isValid() || scout.getLocation().distanceSquared(cache) >= 5 * 5)
+                throw new IllegalStateException("Le chien ne progresse pas vers le tonneau");
+            scout.remove();
+            details.add("Chien éclaireur en mouvement vers le tonneau par navigation native.");
             if (nemesis.getZ() >= nemesisStart.getZ() - 1) throw new IllegalStateException("Némésis ne suit pas le moteur");
             tracker.verifyTrail(nemesis, hunt, nemesis.getLocation().add(10,0,0), true);
             later(this::arrived, 25);

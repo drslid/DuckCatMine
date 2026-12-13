@@ -30,6 +30,7 @@ import org.duckcatmine.apocalypse.death.BagService;
 import org.duckcatmine.apocalypse.death.DeathService;
 import org.duckcatmine.apocalypse.death.SafePositions;
 import org.duckcatmine.apocalypse.fauna.FaunaService;
+import org.duckcatmine.apocalypse.fauna.Saddlebags;
 import org.duckcatmine.apocalypse.infection.InfectionService;
 import org.duckcatmine.apocalypse.intro.IntroService;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
@@ -96,6 +97,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private SiegeManager siege;
     private ThreatDirector threat;
     private FaunaService fauna;
+    private Saddlebags saddlebags;
     private TeamService teams;
     private ProgressService progress;
     private RadioService radio;
@@ -206,6 +208,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             hudRadar = new org.duckcatmine.apocalypse.radar.HudRadarService(this);
             handLight = new org.duckcatmine.apocalypse.survival.HandLight(this);
             dogs = new org.duckcatmine.apocalypse.fauna.DogService(this);
+            saddlebags = new Saddlebags(this);
             fixtures = new org.duckcatmine.apocalypse.economy.FixtureService(this);
             ambience = new org.duckcatmine.apocalypse.survival.AmbienceService(this);
             var jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
@@ -264,6 +267,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(thirst, this);
         events.registerEvents(handLight, this);
         events.registerEvents(dogs, this);
+        events.registerEvents(saddlebags, this);
         events.registerEvents(fixtures, this);
         events.registerEvents(beds, this);
         events.registerEvents(alarms, this);
@@ -357,6 +361,9 @@ public final class DuckCatApocalypse extends JavaPlugin {
             hudRadar.tick();
             handLight.tick();
             bags.animate();
+            dogs.guideTick();
+            horses.tickFright();
+            saddlebags.tick();
             radio.tick();
             fixtures.tick();
             sessions.tickLeaves();
@@ -419,6 +426,9 @@ public final class DuckCatApocalypse extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (saddlebags != null) saddlebags.closeAll();
+        if (dogs != null) dogs.stop();
+        if (horses != null) horses.stop();
         if (threat != null) threat.clear();
         if (cold != null) cold.clear();
         if (radio != null) radio.stop();
@@ -524,6 +534,10 @@ public final class DuckCatApocalypse extends JavaPlugin {
     public org.duckcatmine.apocalypse.survival.BedSpawns beds(){return beds;}
     public org.duckcatmine.apocalypse.combat.AlarmService alarms(){return alarms;}
     public org.duckcatmine.apocalypse.fauna.HorseService horses(){return horses;}
+
+    public Saddlebags saddlebags() { return saddlebags; }
+
+    public org.duckcatmine.apocalypse.survival.TreasureService treasures() { return treasures; }
     public org.duckcatmine.apocalypse.mobs.NemesisService nemesis(){return nemesis;}
     public org.duckcatmine.apocalypse.survival.SupplyDropService supplyDrops(){return supplyDrops;}
     public org.duckcatmine.apocalypse.survivors.SurvivorService survivors(){return survivors;}

@@ -53,7 +53,7 @@ public final class TreasureService implements Listener {
     private static final List<String> RARE_GEAR = List.of("apocalypse:jetpack", "minecraft:diamond_chestplate", "minecraft:diamond_helmet");
     private final DuckCatApocalypse plugin;
     private final Random random = new Random();
-    private final NamespacedKey mapId, mapX, mapZ, cacheId;
+    private final NamespacedKey mapId, mapX, mapZ, cacheId, cacheOpened;
     private final java.util.Map<String, Site> placed = new java.util.HashMap<>();
 
     record Site(int x, int y, int z) {
@@ -78,6 +78,7 @@ public final class TreasureService implements Listener {
         mapX = new NamespacedKey(plugin, "treasure_x");
         mapZ = new NamespacedKey(plugin, "treasure_z");
         cacheId = new NamespacedKey(plugin, "cache_id");
+        cacheOpened = new NamespacedKey(plugin, "cache_opened");
     }
 
     private Family familyOfFragment(ItemStack item) {
@@ -88,6 +89,35 @@ public final class TreasureService implements Listener {
     private Family familyOfMap(ItemStack item) {
         for (Family family : FAMILIES) if (plugin.items().is(item, family.map())) return family;
         return null;
+    }
+
+    public boolean isCache(Chest chest) {
+        if (chest.getPersistentDataContainer().has(cacheId)) return true;
+        Component title = chest.customName();
+        return title != null && FAMILIES.stream().anyMatch(f -> Component.text(f.name(), f.color()).equals(title));
+    }
+
+    /** Shared identity check for the hand-held map and the dog's trail. No cache creation or database lookup. */
+    private String matchingMap(ItemStack map, Chest chest) {
+        Family family = familyOfMap(map);
+        if (family == null) return null;
+        var data = map.getPersistentDataContainer();
+        Integer x = data.get(mapX, PersistentDataType.INTEGER), z = data.get(mapZ, PersistentDataType.INTEGER);
+        if (x == null || z == null || chest.getX() != x || chest.getZ() != z) return null;
+        String wanted = data.get(mapId, PersistentDataType.STRING);
+        String marked = chest.getPersistentDataContainer().get(cacheId, PersistentDataType.STRING);
+        Site actual = new Site(chest.getX(), chest.getY(), chest.getZ());
+        return actual.matches(wanted, marked, placed.get(wanted), Component.text(family.name(), family.color()).equals(chest.customName()))
+                ? wanted : null;
+    }
+
+    /** The owner may hold a bone while the matching map remains in their pack. */
+    public boolean canTrack(Player owner, Chest chest) {
+        if (owner == null || chest.getPersistentDataContainer().has(cacheOpened)) return false;
+        for (ItemStack map : owner.getInventory().getContents()) {
+            if (map != null && !map.isEmpty() && matchingMap(map, chest) != null) return true;
+        }
+        return false;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -286,22 +316,17 @@ public final class TreasureService implements Listener {
     public void onOpen(InventoryOpenEvent event) {
         if (!(event.getPlayer() instanceof Player player) || !plugin.sessions().isSurvivor(player)) return;
         ItemStack map = player.getInventory().getItemInMainHand();
-        Family family = familyOfMap(map);
-        if (family == null) return;
-        Integer x = map.getPersistentDataContainer().get(mapX, PersistentDataType.INTEGER), z = map.getPersistentDataContainer().get(mapZ, PersistentDataType.INTEGER);
-        String wanted = map.getPersistentDataContainer().get(mapId, PersistentDataType.STRING);
-        if (x == null || z == null || wanted == null || wanted.isBlank()) return;
-        boolean found = false;
+        String wanted = null;
         for (Chest chest : FieldChest.halves(event.getInventory().getHolder(false))) {
-            if (!plugin.scenario().isScenarioWorld(chest.getWorld()) || chest.getX() != x || chest.getZ() != z) continue;
-            String marked = chest.getPersistentDataContainer().get(cacheId, PersistentDataType.STRING);
-            Site actual = new Site(chest.getX(), chest.getY(), chest.getZ());
-            if (actual.matches(wanted, marked, placed.get(wanted), Component.text(family.name(), family.color()).equals(chest.customName()))) {
-                found = true;
-                break;
+            if (!plugin.scenario().isScenarioWorld(chest.getWorld()) || !isCache(chest)) continue;
+            // Opening without a map still ends the trail. Only opening with the right map completes it.
+            if (!chest.getPersistentDataContainer().has(cacheOpened) && chest.getBlock().getState(false) instanceof Chest live) {
+                live.getPersistentDataContainer().set(cacheOpened, PersistentDataType.BOOLEAN, true);
+                live.update(false, false);
             }
+            if (wanted == null) wanted = matchingMap(map, chest);
         }
-        if (!found) return;
+        if (wanted == null) return;
         placed.remove(wanted);
         player.getInventory().setItemInMainHand(null);
         player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.7f, 1.2f);

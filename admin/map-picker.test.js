@@ -5,16 +5,19 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 
 function bridge(scenario = true) {
-  const listeners = {}, events = {}, messages = [], dom = {}, sets = [];
+  const listeners = {}, events = {}, messages = [], dom = {}, sets = [], intervals = new Set();
+  let redraws = 0;
   const parent = {postMessage(message,origin) {messages.push({message,origin});}};
   class MarkerSet {constructor(id) {this.id=id;this.data={};this.children=new Set();sets.push(this);} add(marker) {this.children.add(marker);} remove(marker) {this.children.delete(marker);}}
   class HtmlMarker {constructor(id){this.id=id;this.position={x:0,y:0,z:0,set(x,y,z){Object.assign(this,{x,y,z});}};} updateFromData(data) {this.data=data;this.position.set(data.position.x,data.position.y,data.position.z);}}
+  class ShapeMarker extends HtmlMarker {fill={};border={};}
   const window = {parent,location:{origin:'https://panel.example',search:scenario ? '?scenario=ground_zero' : '',hash:'#ground_zero:0:80:0:900:0:0.5:0:0:perspective'},
-    BlueMap:{MarkerSet,HtmlMarker},addEventListener(type,listener){listeners[type]=listener;},document:{head:{appendChild(style){this.style=style;}},createElement(){return {};},addEventListener(type,listener){dom[type]=listener;}},
-    bluemap:{events:{addEventListener(type,listener){events[type]=listener;}},mapViewer:{map:{data:{id:scenario ? 'ground_zero' : 'world'}},markers:{add(){}}},
+    BlueMap:{MarkerSet,HtmlMarker,ShapeMarker},addEventListener(type,listener){listeners[type]=listener;},document:{head:{appendChild(style){this.style=style;}},createElement(){return {};},addEventListener(type,listener){dom[type]=listener;}},
+    setInterval(fn){intervals.add(fn);return fn;},clearInterval(fn){intervals.delete(fn);},
+    bluemap:{events:{addEventListener(type,listener){events[type]=listener;}},mapViewer:{map:{data:{id:scenario ? 'ground_zero' : 'world'}},markers:{add(){},remove(layer){sets.splice(sets.indexOf(layer),1);}},redraw(){redraws++;}},
       switchMap(id){this.mapViewer.map.data.id=id;events.bluemapMapChanged();return Promise.resolve();}}};
   vm.runInNewContext(fs.readFileSync(require.resolve('./public/map-picker.js'),'utf8'),{window,URLSearchParams});
-  return {window,events,messages,dom,sets,send(data,extra={}){listeners.message({source:parent,origin:window.location.origin,data:{source:'duckcatmine-map-picker',...data},...extra});}};
+  return {window,events,messages,dom,sets,intervals,listeners,get redraws(){return redraws;},send(data,extra={}){listeners.message({source:parent,origin:window.location.origin,data:{source:'duckcatmine-map-picker',...data},...extra});}};
 }
 
 test('camera focus keeps orientation and bounds distance without reloading the map',()=>{
@@ -96,4 +99,105 @@ test('infected snapshots are bounded, escape labels and reject foreign or invali
   b.send({...data,points:[{...infected(1),x:Infinity},{...infected(2),id:'<script>'}]});
   assert.equal(layer(b).children.size,0);
   const ordinary=bridge(false);ordinary.send(data);assert.equal(layer(ordinary),undefined);
+});
+
+const overlay = b => b.sets.find(s => s.id === 'duckcatmine-overlay');
+const marker = (b, id) => [...overlay(b).children].find(m => m.id === id);
+const snapshot = {type:'overlay', world:'ground_zero'};
+const shot = {id:'a', x:-5, y:64, z:8, kind:'shot', radius:72, count:2, remainingMs:12000};
+const siege = {id:'-2:65:9', x:-2, y:65, z:9, attackers:2};
+const car = {id:'c', x:30, y:64, z:7, model:'van', label:'Camionnette', occupied:false, yaw:-90};
+
+test('real noise radii stay in world space, fade and leave terrain selection and camera intact', () => {
+  const b = bridge(), hash = b.window.location.hash;
+  const sound = p => b.send({...snapshot, noiseZones:[p]});
+  sound(shot);
+  const area = marker(b, 'dc-radius-a'), opacity = area.fill.opacity;
+  assert.equal(area.data.shapeY, 64.5);
+  assert.equal(area.data.listed, false);
+  assert.equal(area.onClick(), false);
+  assert.ok(area.data.shape.length >= 16);
+  for (const point of area.data.shape)
+    assert.ok(Math.abs(Math.hypot(point.x + 4.5, point.z - 8.5) - 72) < 1e-6);
+  assert.match(marker(b, 'dc-source-a').data.html, /Tir × 2/);
+  b.events.bluemapMapInteraction({detail:{hiresHit:{point:{x:-4.3,y:63,z:8.1}}}});
+  const pin = b.sets[0].children.values().next().value;
+  sound({...shot,remainingMs:800});
+  assert.equal(marker(b, 'dc-radius-a'), area);
+  assert.ok(area.fill.opacity < opacity);
+  sound({...shot,kind:'noise',radius:8});
+  assert.equal(overlay(b).children.size, 2);
+  assert.match(marker(b, 'dc-source-a').data.html, /Bruit/);
+  assert.equal(marker(b, 'dc-radius-a').data.shape[0].x, 3.5);
+  sound({...shot,remainingMs:0});
+  assert.equal(overlay(b).children.size, 0);
+  assert.equal(overlay(b).visible, false);
+  assert.equal(b.window.location.hash, hash);
+  assert.ok(b.sets[0].children.has(pin));
+  assert.equal(b.intervals.size, 0);
+});
+
+test('live siege and fleet updates reuse unchanged HTML and move only the relevant marker', () => {
+  const b = bridge();
+  const frame = {...snapshot, activeSieges:[siege], vehiclePositions:[car], noiseZones:[shot]};
+  b.send(frame);
+  const vehicle = marker(b, 'dc-vehicle-c'), html = vehicle.data, redraws = b.redraws;
+  assert.match(html.html, /cap est/);
+  assert.match(marker(b, 'dc-siege--2:65:9').data.html, /2 assaillants/);
+  b.send(frame);
+  assert.equal(b.redraws, redraws);
+  b.send({...snapshot, vehiclePositions:[{...car, x:75}]});
+  assert.equal(overlay(b).children.size, 1);
+  assert.equal(vehicle.position.x, 75.5);
+  assert.equal(vehicle.data, html);
+  b.send({...snapshot, vehiclePositions:[{...car, occupied:true, label:'<img onerror="bad">'}]});
+  assert.equal(marker(b, 'dc-vehicle-c'), vehicle);
+  assert.match(vehicle.data.html, /occupied/);
+  assert.match(vehicle.data.html, /&lt;img/);
+  assert.ok(!vehicle.data.html.includes('<img'));
+  let removed = 0;
+  vehicle.elementObject = {element:{remove(){removed++;}}};
+  b.send(snapshot);
+  assert.equal(overlay(b).children.size, 0);
+  assert.equal(removed, 1, 'release the CSS2D wrapper as well as the marker');
+});
+
+test('live overlays ignore unrelated maps, untrusted messages, malformed data and excessive counts', () => {
+  const b = bridge(), ordinary = bridge(false);
+  const frame = {...snapshot, noiseZones:[shot], activeSieges:[siege], vehiclePositions:[car]};
+  ordinary.send(frame);
+  b.send(frame, {origin:'https://foreign.example'});
+  b.send(frame, {source:{}});
+  b.send({...frame,world:'world'});
+  assert.equal(overlay(b), undefined);
+  assert.equal(overlay(ordinary), undefined);
+  b.send({...snapshot,
+    noiseZones:[{...shot, id:'<script>'}, {...shot, remainingMs:12001}, {...shot, radius:1025}, {...shot, x:NaN}, {...shot, count:0}],
+    activeSieges:[{...siege, attackers:0}, {...siege, attackers:1.5}],
+    vehiclePositions:[{...car, yaw:Infinity}, {...car, occupied:'false'}, {...car, id:'x'.repeat(129)}]});
+  assert.equal(overlay(b).children.size, 0);
+  const many = p => Array.from({length:300}, (_,i) => ({...p, id:String(i)}));
+  b.send({...snapshot, noiseZones:many(shot), activeSieges:many(siege), vehiclePositions:many(car)});
+  assert.equal(overlay(b).children.size, 2 * 64 + 128 + 256);
+  delete b.window.BlueMap.ShapeMarker;
+  b.send(frame);
+  assert.equal(overlay(b).children.size, 3, 'HTML fallback still shows the source');
+});
+
+test('rescue countdown runs only for visible drops, alongside sites and new layers', () => {
+  const b = bridge();
+  const drop = {...infected(), secondsLeft:125, landed:true};
+  const frame = {...snapshot, drops:[drop], survivors:[infected()], bags:[drop], sites:[{...siege,id:'west'}], noiseZones:[shot]};
+  b.send(frame);
+  b.send(frame);
+  assert.equal(overlay(b).children.size, 6);
+  assert.equal(b.intervals.size, 1);
+  assert.match(marker(b, 'dc-drop-' + drop.id).data.html, /2:05/);
+  b.send({...frame, drops:[]});
+  assert.equal(b.intervals.size, 0);
+  assert.equal(overlay(b).children.size, 5);
+  b.send(frame);
+  b.listeners.pagehide({persisted:false});
+  assert.equal(b.intervals.size, 0);
+  assert.equal(b.sets.length, 0);
 });

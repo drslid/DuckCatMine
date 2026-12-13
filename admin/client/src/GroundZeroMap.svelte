@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import Icon from './Icon.svelte';
   let {
     status,
@@ -9,6 +9,9 @@
     showInfected = true,
     showPlaces = true,
     showRescue = true,
+    showNoise = true,
+    showSieges = true,
+    showVehicles = true,
   }: {
     status: any;
     selected?: string;
@@ -17,18 +20,34 @@
     showInfected?: boolean;
     showPlaces?: boolean;
     showRescue?: boolean;
+    showNoise?: boolean;
+    showSieges?: boolean;
+    showVehicles?: boolean;
   } = $props();
   let frame = $state<HTMLIFrameElement>();
-  let ready = $state(false),
-    error = $state(''),
+  let connected = $state<HTMLIFrameElement>();
+  let ready = $derived(!!frame && frame === connected);
+  let error = $state(''),
     retry = $state(0),
     point = $state<any>(null);
   let world = $derived(String(status.blueMap?.map || status.world || ''));
+  let live = $derived(
+    !status.stale && !!status.capabilities?.includes('live-map'),
+  );
   let waitTimer: ReturnType<typeof setTimeout>;
   let valid = $derived(/^[a-z0-9_-]{1,48}$/i.test(world));
-  let src = $derived(
-    `/map-picker-view/?scenario=${encodeURIComponent(world)}&v=2#${world}:${status.refuge?.x || 0}:80:${status.refuge?.z || 0}:900:0:0.5:0:0:perspective`,
-  );
+  // An updated snapshot, even one temporarily missing the refuge, must not move the camera.
+  let src = $derived.by(() => {
+    const [x, z] = untrack(() => [
+      status.refuge?.x || 0,
+      status.refuge?.z || 0,
+    ]);
+    return `/map-picker-view/?scenario=${encodeURIComponent(world)}&v=3#${world}:${x}:80:${z}:900:0:0.5:0:0:perspective`;
+  });
+
+  function bounded(points: unknown, limit: number) {
+    return Array.isArray(points) ? points.slice(0, limit) : [];
+  }
 
   function send(type: string, detail: any = {}) {
     frame?.contentWindow?.postMessage(
@@ -63,7 +82,7 @@
         !!status.capabilities?.includes('infected-map');
       send('infected', {
         visible,
-        points: visible ? status.infectedPositions || [] : [],
+        points: visible ? bounded(status.infectedPositions, 512) : [],
         labels: visible ? status.archetypeLabels || {} : {},
       });
     }
@@ -71,18 +90,25 @@
   $effect(() => {
     if (ready)
       send('overlay', {
-        drops: !showRescue || status.stale ? [] : status.supplyDrops || [],
-        survivors: !showRescue || status.stale ? [] : status.survivorNpcs || [],
+        noiseZones: live && showNoise ? bounded(status.noiseZones, 64) : [],
+        activeSieges:
+          live && showSieges ? bounded(status.activeSieges, 128) : [],
+        vehiclePositions:
+          live && showVehicles ? bounded(status.vehiclePositions, 256) : [],
+        drops:
+          !showRescue || status.stale ? [] : bounded(status.supplyDrops, 3),
+        survivors:
+          !showRescue || status.stale ? [] : bounded(status.survivorNpcs, 64),
         sites: showPlaces
           ? [
-              ...(status.sites || []),
-              ...(status.landmarks || []).map((p: any, i: number) => ({
+              ...bounded(status.sites, 64),
+              ...bounded(status.landmarks, 64).map((p: any, i: number) => ({
                 ...p,
                 id: 'repere-' + i,
               })),
-            ]
+            ].slice(0, 64)
           : [],
-        bags: !showRescue || status.stale ? [] : status.bags || [],
+        bags: !showRescue || status.stale ? [] : bounded(status.bags, 64),
       });
   });
   // Status updates only change markers/details. They must never replace the iframe or reset its camera.
@@ -94,10 +120,18 @@
           'La carte met du temps à répondre. Tu peux réessayer ou utiliser la vue légère.';
     }, 20000);
   }
+  $effect(() => {
+    if (frame) {
+      error = '';
+      point = null;
+      waitForMap();
+    }
+    return () => clearTimeout(waitTimer);
+  });
   onMount(() => {
-    waitForMap();
     const receive = (event: MessageEvent) => {
       if (
+        !frame?.contentWindow ||
         event.origin !== location.origin ||
         event.source !== frame?.contentWindow ||
         event.data?.source !== 'duckcatmine-map-picker'
@@ -105,7 +139,7 @@
         return;
       const data = event.data;
       if (data.type === 'ready' && data.world === world) {
-        ready = true;
+        connected = frame;
         error = '';
         clearTimeout(waitTimer);
       }
@@ -130,10 +164,7 @@
       }
     };
     window.addEventListener('message', receive);
-    return () => {
-      clearTimeout(waitTimer);
-      window.removeEventListener('message', receive);
-    };
+    return () => window.removeEventListener('message', receive);
   });
 </script>
 
@@ -147,7 +178,7 @@
   >
 </div>
 <div class="map-frame">
-  {#if valid}{#key world + retry}<iframe
+  {#if valid}{#key world + ':' + retry}<iframe
         bind:this={frame}
         {src}
         title="Carte 3D de Ground Zero et des joueurs en direct"
@@ -157,17 +188,27 @@
   {#if !ready || error}<div class="map-status" role="status">
       <Icon name="map" size={30} />
       <p>{error || 'Ouverture de Ground Zero…'}</p>
-      {#if error}<button
-          class="secondary"
-          onclick={() => {
-            ready = false;
-            error = '';
-            retry++;
-            waitForMap();
-          }}>Réessayer</button
+      {#if error}<button class="secondary" onclick={() => retry++}
+          >Réessayer</button
         >{/if}
     </div>{/if}
 </div>
+{#if live && (showNoise || showSieges || showVehicles)}
+  <div class="readings" aria-label="Lecture des marqueurs">
+    {#if showNoise}
+      <span><i class="ring"></i>Portée des bruits sur 12 s</span>
+      <span><i class="shot"></i>Tir</span>
+    {/if}
+    {#if showSieges}
+      <span><i class="siege" aria-hidden="true">2</i>Nombre d’assaillants</span>
+    {/if}
+    {#if showVehicles}
+      <span
+        ><i class="occupied"><Icon name="car" size={14} /></i>Véhicule occupé</span
+      >
+    {/if}
+  </div>
+{/if}
 <div class="map-caption">
   <span
     >{point
@@ -235,6 +276,50 @@
   .map-status p {
     max-width: 320px;
     line-height: 1.6;
+  }
+  .readings,
+  .readings span {
+    display: flex;
+    align-items: center;
+  }
+  .readings {
+    margin-top: 12px;
+    gap: 8px 18px;
+    flex-wrap: wrap;
+    font-size: 11px;
+  }
+  .readings span {
+    gap: 7px;
+  }
+  .readings i {
+    display: grid;
+    place-items: center;
+    width: 12px;
+    height: 12px;
+    color: #141d23;
+    box-shadow: 0 0 0 1px #141d23;
+  }
+  .ring {
+    border-radius: 50%;
+    background: #ffbf5033;
+    border: 2px solid #ffbf50;
+  }
+  .shot {
+    transform: rotate(45deg) scale(0.8);
+    background: #ff812e;
+  }
+  .readings .siege {
+    width: 16px;
+    height: 16px;
+    background: #ff7868;
+    border-radius: 4px;
+    font: 900 11px/1 system-ui;
+  }
+  .readings .occupied {
+    width: 18px;
+    height: 16px;
+    border-radius: 3px;
+    background: #55f2d0;
   }
   .map-caption {
     display: flex;

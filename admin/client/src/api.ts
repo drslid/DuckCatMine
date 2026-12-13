@@ -4,9 +4,10 @@ let csrf = '';
 export function setCsrf(value = '') {
   csrf = value;
 }
-export async function api(url: string, method = 'GET', data?: any) {
+export async function api(url: string, method = 'GET', data?: any, signal?: AbortSignal) {
   if (demo) return (await import('./demo')).request(url, method, data);
   const response = await fetch(url, {
+    signal,
     method,
     credentials: 'same-origin',
     headers: {

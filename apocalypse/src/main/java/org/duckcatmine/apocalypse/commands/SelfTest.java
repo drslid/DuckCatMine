@@ -256,11 +256,15 @@ final class SelfTest {
                 if (remembered == null || remembered.distanceSquared(noise) > .001) throw new IllegalStateException("bruit non mémorisé");
                 remembered.add(100,0,0);
                 if (plugin.mobs().searchGoal(mob).distanceSquared(noise) > .001) throw new IllegalStateException("position interne modifiable");
-                plugin.noise().emitInfected(here.clone().add(-4,0,0),8);
+                Location pounding = here.clone().add(-4, 0, 0);
+                plugin.noise().emitInfected(pounding, 8);
                 if (plugin.mobs().searchGoal(mob).distanceSquared(noise) > .001) throw new IllegalStateException("les coups d'un infecté remplacent sa piste");
+                if (plugin.noise().zones(world).stream().anyMatch(zone -> zone.x() == pounding.getBlockX()
+                        && zone.y() == pounding.getBlockY() && zone.z() == pounding.getBlockZ()))
+                    throw new IllegalStateException("un bruit d’infecté est publié comme activité de joueur");
                 plugin.mobs().hear(here.clone().add(100,0,0),2,true);
                 if (plugin.mobs().searchGoal(mob).distanceSquared(noise) > .001) throw new IllegalStateException("bruit hors portée entendu");
-                return "point sonore exact, copie isolée, bruit lointain ignoré, pas de recherche perpétuée par les infectés";
+                return "point sonore exact, copie isolée, bruit lointain ignoré, coups d’infectés exclus de la carte et de la relance de recherche";
             } finally { mob.remove(); plugin.mobs().forget(mob.getUniqueId()); }
         });
         check(lines, "siège en situation", () -> {

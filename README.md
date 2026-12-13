@@ -57,6 +57,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.
 
+**Live map and radar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Open a survivor’s radar to see nearby activity from their perspective. The bestiary reads base health, damage and movement speed from the running plugin.
+
 **Watch the infected.** When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
 
 **Cold waves** give you 30 seconds to reach shelter. Use `/apoc froid` for the forecast. At full exposure, chattering teeth alert nearby infected. Leather, a roof or a lit campfire can save a stealth run. The [operator guide](docs/ground-zero.md#vagues-de-froid) covers manual events, the NEXUS cold room and which features need a native 26.4 server.

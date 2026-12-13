@@ -42,6 +42,8 @@ public final class StatusWriter {
     private final DuckCatApocalypse plugin;
     private final Gson gson = new GsonBuilder().disableHtmlEscaping().create();
     private final AtomicBoolean writing = new AtomicBoolean();
+    private final AtomicBoolean publishingMap = new AtomicBoolean();
+    private boolean stopped;
     private int classicProfiles = -1;
     private long profilesCountedAt;
     private JsonArray leaderboard = new JsonArray();
@@ -58,42 +60,57 @@ public final class StatusWriter {
     }
 
     public void tick() {
-        JsonObject status;
+        tick(true);
+    }
+
+    /** The map is sampled every second. SQLite, catalogues and profiles keep their five-second cadence. */
+    public void tick(boolean full) {
         try {
-            status = snapshot();
+            JsonObject live = mapSnapshot();
+            publish(file().resolveSibling("live-map.json"), live, publishingMap);
+            if (full) publish(file(), snapshot(live), writing);
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "État pour le panneau non calculé", e);
-            return;
         }
-        String text = gson.toJson(status);
-        if (!writing.compareAndSet(false, true)) return;
+    }
+
+    /** No Bukkit objects or mutable collections cross the thread boundary. Drop a frame on a slow disk. */
+    private void publish(Path path, JsonObject snapshot, AtomicBoolean pending) {
+        if (!pending.compareAndSet(false, true)) return;
         plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
-                write(text);
+                String text = gson.toJson(snapshot);
+                synchronized (this) {
+                    if (!stopped) write(path, text);
+                }
             } catch (IOException e) {
-                plugin.getLogger().warning("status.json non écrit : " + e.getMessage());
+                plugin.getLogger().warning(path.getFileName() + " non écrit : " + e.getMessage());
             } finally {
-                writing.set(false);
+                pending.set(false);
             }
         });
     }
 
-    /** Last state written when the plugin stops, so the panel does not show stale survivors as present. */
-    public void writeStopped() {
+    /** An in-flight async write must never replace a final "stopped" snapshot. */
+    public synchronized void writeStopped() {
+        stopped = true;
         try {
-            JsonObject status = snapshot();
+            JsonObject live = mapSnapshot();
+            live.addProperty("running", false);
+            for (String layer : LAYERS) live.add(layer, new JsonArray());
+            live.add("survivorPositions", new JsonArray());
+            write(file().resolveSibling("live-map.json"), gson.toJson(live));
+            JsonObject status = snapshot(live);
             status.addProperty("running", false);
             status.add("survivors", new JsonArray());
-            status.add("infectedPositions", new JsonArray());
-            write(gson.toJson(status));
+            write(file(), gson.toJson(status));
         } catch (IOException | RuntimeException e) {
-            plugin.getLogger().warning("status.json final non écrit : " + e.getMessage());
+            plugin.getLogger().warning("État final non écrit : " + e.getMessage());
         }
     }
 
-    private void write(String text) throws IOException {
-        Path target = file();
-        Path temp = target.resolveSibling("status.json.tmp");
+    private static void write(Path target, String text) throws IOException {
+        Path temp = target.resolveSibling(target.getFileName() + ".tmp");
         Files.createDirectories(target.getParent());
         Files.writeString(temp, text, StandardCharsets.UTF_8);
         try {
@@ -103,10 +120,42 @@ public final class StatusWriter {
         }
     }
 
-    JsonObject snapshot() {
+    private static final List<String> LAYERS = List.of(
+            "infectedPositions", "noiseZones", "activeSieges", "vehiclePositions", "supplyDrops");
+
+    private JsonObject mapSnapshot() {
+        var scenario = plugin.scenario();
+        World world = scenario.world();
+        JsonObject live = new JsonObject();
+        live.addProperty("generatedAt", System.currentTimeMillis());
+        live.addProperty("running", true);
+        live.addProperty("enabled", scenario.isEnabled());
+        live.addProperty("world", world == null ? null : world.getName());
+        live.addProperty("epoch", scenario.epoch());
+        JsonArray players = new JsonArray();
+        live.add("survivorPositions", players);
+        if (!scenario.isEnabled() || world == null) {
+            for (String layer : LAYERS) live.add(layer, new JsonArray());
+            return live;
+        }
+        for (Player player : world.getPlayers()) {
+            if (!plugin.sessions().isSurvivor(player)) continue;
+            Location at = player.getLocation();
+            players.add(gson.toJsonTree(Map.of("name", player.getName(), "x", at.getBlockX(),
+                    "y", at.getBlockY(), "z", at.getBlockZ(), "yaw", at.getYaw())));
+        }
+        live.add("infectedPositions", gson.toJsonTree(plugin.mobs().mapPositions(world, org.duckcatmine.apocalypse.mobs.MobService.MAP_LIMIT)));
+        live.add("noiseZones", gson.toJsonTree(plugin.noise().zones(world)));
+        live.add("activeSieges", gson.toJsonTree(plugin.siege().positions(world)));
+        live.add("vehiclePositions", gson.toJsonTree(plugin.vehicles().positions(world)));
+        live.add("supplyDrops", gson.toJsonTree(plugin.supplyDrops().snapshot()));
+        return live;
+    }
+
+    private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "live-map")));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
         root.addProperty("weaponModels",true);
@@ -115,7 +164,7 @@ public final class StatusWriter {
         root.add("renovationExclusions",gson.toJsonTree(plugin.renovator().exclusions()));
         root.add("teleports", gson.toJsonTree(plugin.mapTeleports().snapshot()));
         root.add("departure", gson.toJsonTree(plugin.departures().snapshot()));
-        root.addProperty("generatedAt", System.currentTimeMillis());
+        root.add("generatedAt", live.get("generatedAt"));
         root.addProperty("running", true);
         var scenario = plugin.scenario();
         World world = scenario.world();
@@ -166,8 +215,10 @@ public final class StatusWriter {
         rules.addProperty("minSpawnDistance",plugin.settings().spawning().minDistance());
         rules.addProperty("maxSpawnDistance",plugin.settings().spawning().maxDistance());
         rules.addProperty("despawnDistance",200);
-        root.add("archetypes",gson.toJsonTree(plugin.settings().archetypes().values().stream().map(a->Map.of("id",a.id(),"name",a.name())).toList()));
-        root.add("infectedPositions", gson.toJsonTree(plugin.mobs().mapPositions(world, org.duckcatmine.apocalypse.mobs.MobService.MAP_LIMIT)));
+        root.add("archetypes", gson.toJsonTree(plugin.settings().archetypes().values().stream()
+                .map(a -> Map.of("id", a.id(), "name", a.name(), "health", a.health(),
+                        "damage", a.damage(), "speed", a.speed())).toList()));
+        for (String layer : LAYERS) root.add(layer, live.get(layer));
         root.addProperty("incubatingAnimals", plugin.fauna().incubatingCount());
         var fixtures = plugin.fixtures();
         root.add("grid", gson.toJsonTree(Map.of(
@@ -175,7 +226,6 @@ public final class StatusWriter {
                 "pumps", fixtures.loadedCount(FixtureService.Kind.PUMP),
                 "generators", fixtures.loadedCount(FixtureService.Kind.GENERATOR),
                 "outages", fixtures.outages())));
-        root.add("supplyDrops", gson.toJsonTree(plugin.supplyDrops().snapshot()));
         root.addProperty("nextSupplyDropSeconds", plugin.supplyDrops().secondsToNext());
         JsonObject nemesisJson = new JsonObject();
         nemesisJson.addProperty("waves", plugin.nemesis().waves());

@@ -1,6 +1,6 @@
 # Piloter une partie de Ground Zero
 
-Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voisine ouvre **Val d’Aube**, le monde de survie classique. Le bandeau de Ground Zero suit le jour et la nuit du jeu. Les positions et les indicateurs sont actualisés toutes les cinq secondes. Quand le scénario ne répond plus, les commandes deviennent indisponibles.
+Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voisine ouvre **Val d’Aube**, le monde de survie classique. Le bandeau de Ground Zero suit le jour et la nuit du jeu. La carte actualise les positions chaque seconde à partir de l’alpha.32. Le bilan de la partie reste actualisé toutes les cinq secondes. Quand le scénario ne répond plus, les commandes deviennent indisponibles.
 
 ![Carte et alertes de Ground Zero avec données fictives](screens/ground-zero-desktop.png)
 
@@ -11,6 +11,23 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 - **Survivants** affiche la santé, l’eau et le secteur. La fiche donne accès au sonar, aux objets, aux téléportations et aux événements. Les commandes de quartier concernent la position du joueur au moment de la confirmation. Le refuge est protégé.
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
 - Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
+
+## Carte et sonar en direct
+
+Dans **Carte**, sélectionne un joueur et ouvre **Sonar et position**. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.
+
+Les boutons au-dessus de la carte commandent aussi le sonar. Leur compteur couvre la ville chargée, y compris les points hors du cadre actuel.
+
+| Calque | Ce que tu vois |
+| --- | --- |
+| **Bruit** | Un point jaune pour les bruits des survivants et un symbole orange pour les tirs. Le cercle montre la portée sonore en blocs. Les sons du même type émis à quatre blocs ou moins du premier se regroupent. La couleur s’intensifie avec les répétitions et disparaît 12 secondes après le dernier bruit. |
+| **Sièges** | Une fortification rouge sur chaque bloc attaqué au cours des trois dernières secondes. Le détail indique le nombre d’assaillants encore présents. Les brèches anciennes restent sur le terrain. |
+| **Véhicules** | Des repères turquoise pour les véhicules chargés. Un fond plein indique un véhicule occupé. |
+| **Secours** | Les caisses vertes indiquent si le largage est en vol ou au sol, avec le temps restant. La carte montre aussi les survivants à secourir et les sacs. |
+
+La carte 2D et BlueMap gardent le cadrage pendant les mises à jour. Si le relevé en direct atteint quatre secondes, le panneau masque les positions jusqu’au prochain relevé valide. Une zone sans repères peut correspondre à un quartier déchargé.
+
+[Carte sur ordinateur](screens/ground-zero-live-desktop.png) · [Carte sur téléphone](screens/ground-zero-live-mobile.png) · [Sonar](screens/ground-zero-sonar.png)
 
 ## Coordination de la meute
 
@@ -65,7 +82,7 @@ Au rez-de-chaussée du laboratoire, vers X 960 et Z −963, les quatre vitrines 
 
 Compare les valeurs actuelles avec un profil avant son application dans **Règles**. Les modifications individuelles se sauvegardent ligne par ligne. Tu peux conserver un brouillon en passant au Bestiaire et revenir finir le réglage. Recharge la page uniquement après avoir enregistré les modifications voulues.
 
-Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. Le panneau expose au total 199 réglages pour le scénario et ses 15 types d’infectés.
+Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La [démo](screens/ground-zero-bestiary.png) reprend les 15 types du fichier livré lors de sa compilation.
 
 ## Revenir à une sauvegarde
 

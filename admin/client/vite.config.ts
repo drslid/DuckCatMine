@@ -1,8 +1,12 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { copyDemoAssets } from './demo-assets.mjs';
+import { copyDemoAssets, readDemoBestiary } from './demo-assets.mjs';
 export default defineConfig(({ mode }) => ({
   base: './',
+  // The standalone panel image has no plugin sources. Only the demo reads config.yml.
+  define: mode === 'demo'
+    ? { __DEMO_BESTIARY__: JSON.stringify(readDemoBestiary()) }
+    : {},
   plugins: [svelte(), {
     name: 'demo-head',
     writeBundle(options) {

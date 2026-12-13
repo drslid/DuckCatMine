@@ -142,7 +142,7 @@ public final class FirearmService implements Listener {
             setLoaded(weapon, rounds - 1);
             player.getInventory().setItemInMainHand(weapon);
         }
-        plugin.noise().emit(player.getLocation(), plugin.settings().play().noise().gunshot(), player);
+        plugin.noise().shot(player.getLocation(), plugin.settings().play().noise().gunshot(), player);
         plugin.protection().endByAction(player);
     }
 
@@ -242,7 +242,7 @@ public final class FirearmService implements Listener {
         recoil(player,ItemRegistry.ROCKET_LAUNCHER);
         if(wear+1>=max){player.getInventory().setItemInMainHand(null);player.playSound(player.getLocation(),Sound.ENTITY_ITEM_BREAK,1,1);Text.warn(player,"Lance-roquettes hors d'usage.");}
         else{weapon.setData(DataComponentTypes.DAMAGE,wear+1);setLoaded(weapon,rounds-1);player.getInventory().setItemInMainHand(weapon);}
-        plugin.noise().emit(player.getLocation(),plugin.settings().play().noise().explosion(),player);plugin.protection().endByAction(player);
+        plugin.noise().shot(player.getLocation(),plugin.settings().play().noise().explosion(),player);plugin.protection().endByAction(player);
     }
     public static void recoil(Player player,String weapon){
         var kick=Recoil.shot(weapon,player.getPitch(),player.isSneaking(),java.util.concurrent.ThreadLocalRandom.current().nextDouble(-1,1));

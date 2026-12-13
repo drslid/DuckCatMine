@@ -1,3 +1,56 @@
+import type { Values } from './ground-zero-settings';
+
+export type Archetype = {
+  id: string;
+  name: string;
+  health?: number;
+  damage?: number;
+  speed?: number;
+};
+
+export const coreStats = [
+  { key: 'health', label: 'PV max.' },
+  { key: 'damage', label: 'Dégâts' },
+  { key: 'speed', label: 'Vitesse' },
+] as const;
+
+// Keep custom server precision, including values finer than the editor's step.
+const formatter = new Intl.NumberFormat('fr', { maximumSignificantDigits: 15 });
+export function formatStat(value?: number) {
+  return Number.isFinite(value) ? formatter.format(value) : '—';
+}
+
+export function activeArchetypes(status: {
+  archetypes?: Archetype[];
+  archetypeLabels?: Record<string, string>;
+  settings?: Values;
+}): Archetype[] {
+  const rows: Archetype[] =
+    status.archetypes ??
+    Object.entries(status.archetypeLabels ?? {}).map(([id, name]) => ({
+      id,
+      name,
+    }));
+  return rows.map((row) => {
+    const { id } = row;
+    const name =
+      row.name || status.archetypeLabels?.[id] || monsters[id]?.name || id;
+    const current: Archetype = { id, name };
+    for (const { key } of coreStats) {
+      // Apocalypse.svelte keeps acknowledged settings during a stale poll.
+      const saved = status.settings?.[`mob-${id}-${key}`];
+      const value = [saved, row[key]].find(
+        (v): v is number =>
+          typeof v === 'number' &&
+          Number.isFinite(v) &&
+          (key === 'damage' ? v >= 0 : v > 0),
+      );
+      if (value !== undefined) current[key] = value;
+    }
+    return current;
+  });
+}
+
 export const monsters: Record<
   string,
   { name: string; role: string; note: string; model?: boolean }
@@ -30,13 +83,13 @@ export const monsters: Record<
     name: 'Cracheur d’acide',
     role: 'L’acide',
     model: true,
-    note: 'Gorge déformée et poches corrosives. Esquive le crachat annoncé ; évite la flaque verte.',
+    note: 'Gorge déformée et poches corrosives. Esquive le crachat annoncé et évite la flaque verte.',
   },
   jumper: {
     name: 'Bondisseur',
     role: 'Le bond',
     model: true,
-    note: 'Longs bras griffus, silhouette ramassée. Son élan annonce un saut de plus de trois blocs.',
+    note: 'Longs bras griffus, silhouette ramassée. Dès qu’il prend son élan, écarte-toi.',
   },
   crawler: {
     name: 'Rampant',
@@ -66,7 +119,7 @@ export const monsters: Record<
     name: 'Abomination',
     role: 'Le cauchemar',
     model: true,
-    note: 'Mutation massive et asymétrique. Sa frappe au sol est annoncée : éloigne-toi avant l’impact.',
+    note: 'Mutation massive et asymétrique. Quand il prépare sa frappe au sol, éloigne-toi avant l’impact.',
   },
   infected_wolf: {
     name: 'Loup infecté',
@@ -84,12 +137,12 @@ export const monsters: Record<
     name: 'Némésis',
     role: 'Le boss',
     model: true,
-    note: 'Géant blindé qui traque tout survivant et enfonce les murs. Il faut des roquettes ; en sprintant, on le distance.',
+    note: 'Ce géant traque les survivants et enfonce les murs. Prévois un itinéraire de repli.',
   },
   smiler: {
     name: 'Souriant',
     role: 'La terreur nocturne',
     model: true,
-    note: 'Lent, mais son sourire luit dans le noir et il tue en deux coups. Garde tes distances.',
+    note: 'Son sourire luit dans le noir. Repère-le avant qu’il ne s’approche.',
   },
 };

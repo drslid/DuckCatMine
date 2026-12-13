@@ -321,6 +321,41 @@ function panelReply(raw) {
 const SCENARIO_REFUSAL = 'Ce joueur est dans Ground Zero : action bloquée pour respecter les règles du scénario.';
 const APOCALYPSE_DIR = path.join('plugins', 'DuckCatApocalypse');
 
+// Both snapshots use the same upper bounds as Paper. Never reuse positions from a stopped scenario.
+function mapLayers(data, fresh, ageMs) {
+  const active = fresh && data?.enabled !== false;
+  const points = (field, limit, valid) => !active || !Array.isArray(data[field]) ? [] :
+    data[field].slice(0, limit).filter(p => p && [p.x, p.y, p.z].every(Number.isFinite) &&
+      typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 128 && valid(p));
+  return {
+    infectedPositions: points('infectedPositions', 512, p => typeof p.type === 'string'),
+    noiseZones: points('noiseZones', 64, p => (p.kind === 'noise' || p.kind === 'shot') &&
+      Number.isFinite(p.radius) && p.radius > 0 && p.radius <= 1024 &&
+      Number.isInteger(p.count) && p.count > 0 && Number.isFinite(p.remainingMs) &&
+      p.remainingMs > ageMs && p.remainingMs <= 12000)
+      .map(p => ({ ...p, remainingMs: p.remainingMs - ageMs })),
+    activeSieges: points('activeSieges', 128, p => Number.isInteger(p.attackers) && p.attackers > 0),
+    vehiclePositions: points('vehiclePositions', 256, p => typeof p.label === 'string' &&
+      typeof p.model === 'string' && typeof p.occupied === 'boolean' && Number.isFinite(p.yaw)),
+    supplyDrops: points('supplyDrops', 3, p => typeof p.landed === 'boolean' &&
+      Number.isFinite(p.secondsLeft) && p.secondsLeft >= 0),
+  };
+}
+
+// The small live feed is independent of the catalogue, journal and profile queries in status.json.
+function apocalypseMap() {
+  const data = readJsonFile(path.join(APOCALYPSE_DIR, 'live-map.json'), null);
+  const age = Date.now() - data?.generatedAt;
+  const fresh = age >= -1000 && age < 4000 && data.running === true && data.enabled === true &&
+    typeof data.world === 'string' && Number.isInteger(data.epoch);
+  if (!fresh) return { stale: true, survivorPositions: [], ...mapLayers(null, false, 0) };
+  const ageMs = Math.max(0, age);
+  return { stale: false, world: data.world, epoch: data.epoch, generatedAt: data.generatedAt,
+    ageMs, ...mapLayers(data, true, ageMs),
+    survivorPositions: Array.isArray(data.survivorPositions) ? data.survivorPositions.slice(0, 512)
+      .filter(p => p && typeof p.name === 'string' && [p.x, p.y, p.z, p.yaw].every(Number.isFinite)) : [] };
+}
+
 // DuckCatApocalypse writes status.json every 5 s; older than 30 s means the server or the plugin is stopped.
 function apocalypseStatus() {
   const status = readJsonFile(path.join(APOCALYPSE_DIR, 'status.json'), null);
@@ -331,7 +366,7 @@ function apocalypseStatus() {
   try { mapRenderedAt = fs.statSync(path.join(MC_DATA_DIR, APOCALYPSE_DIR, 'map.png')).mtimeMs; } catch {}
   return { ...status, installed: true, stale: !fresh, ageSeconds: Math.round(age / 1000), mapRenderedAt,
     survivors: fresh && Array.isArray(status.survivors) ? status.survivors : [],
-    infectedPositions: fresh && Array.isArray(status.infectedPositions) ? status.infectedPositions.slice(0,512) : [] };
+    ...mapLayers(status, fresh, Math.max(0, age)) };
 }
 
 function scenarioSurvivor(player) {
@@ -1319,6 +1354,10 @@ async function serve(req, res) {
   if (req.method === 'GET' && url.pathname === '/api/apocalypse') {
     requireSession(req);
     return json(res, 200, apocalypseStatus());
+  }
+  if (req.method === 'GET' && url.pathname === '/api/apocalypse/live') {
+    requireSession(req);
+    return json(res, 200, apocalypseMap());
   }
   if (req.method === 'GET' && url.pathname === '/api/apocalypse/map.png') {
     requireSession(req);

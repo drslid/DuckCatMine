@@ -11,7 +11,7 @@
     choose: (s: string) => void;
     point: (p: any) => void;
     journal: () => void;
-    remaining: (seconds: number) => string;
+    remaining: (seconds: number, paused?: boolean) => string;
   } = $props();
   let crew = $derived(
     [...(status.survivors || [])].sort(
@@ -114,7 +114,7 @@
           ></span
         >
         {#if signal.secondsLeft != null}<time
-            >{remaining(signal.secondsLeft)}</time
+            >{remaining(signal.secondsLeft, status.liveMapFresh && signal.icon === "box")}</time
           >{/if}
         <Icon name="pin" size={16} />
       </button>

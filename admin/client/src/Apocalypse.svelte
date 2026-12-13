@@ -13,6 +13,7 @@
   import GroundZeroMaintenance from './GroundZeroMaintenance.svelte';
   import GroundZeroMap from './GroundZeroMap.svelte';
   import GroundZeroRadar from './GroundZeroRadar.svelte';
+  import { mapView } from './ground-zero-live';
   let {
     toast,
     username = '',
@@ -45,6 +46,9 @@
   let lightMap = $state(true);
   let showPlaces = $state(true);
   let showRescue = $state(true);
+  let showNoise = $state(true);
+  let showSieges = $state(true);
+  let showVehicles = $state(true);
   let outageMinutes = $state(10);
   let showRules = $state(false),
     showBestiary = $state(false);
@@ -103,8 +107,13 @@
     { id: 'maintenance', label: 'Gestion', icon: 'shield' },
   ];
   let showInfected = $state(true);
+  let frame = $state.raw<any>(null);
+  let fetchingFrame = false;
+  const liveMap = $derived(!!status?.capabilities?.includes('live-map'));
+  const mapStatus = $derived(mapView(status, frame, now));
+  const radarPlayer = $derived(mapStatus.survivors?.find((p: any) => p.name === selected));
   let infectedPositions = $derived<any[]>(
-    status?.stale ? [] : status?.infectedPositions || [],
+    mapStatus.infectedPositions || [],
   );
   function toggleInfected() {
     showInfected = !showInfected;
@@ -186,6 +195,20 @@
   );
   let open = $derived(!!status?.enabled && !status?.stale);
 
+  async function loadFrame() {
+    if (disposed || document.hidden || tab !== 'map' || !open || !liveMap || fetchingFrame) return;
+    fetchingFrame = true;
+    const started = Date.now();
+    try {
+      const sample = await api('/api/apocalypse/live', 'GET', undefined, AbortSignal.timeout(3000));
+      if (!disposed) frame = { ...sample, receivedAt: started };
+    } catch {
+      // mapView drops the last good sample after four seconds, independently of the slower journal.
+    } finally {
+      fetchingFrame = false;
+    }
+  }
+
   async function load() {
     if (loading || disposed) return;
     loading = true;
@@ -205,6 +228,8 @@
           : next;
       now = Date.now();
       received = now - Math.max(0, Number(next.ageSeconds || 0)) * 1000;
+      if (!open || !liveMap) frame = null;
+      else if (!frame || frame.epoch !== next.epoch || frame.world !== next.world) void loadFrame();
       if (!next.mapRenderedAt && next.blueMap?.available) lightMap = false;
       if (!next.stale && !next.survivors?.some((s: any) => s.name === selected))
         selected = '';
@@ -247,6 +272,7 @@
     }, 5000);
     const tick = setInterval(() => {
       now = Date.now();
+      void loadFrame();
       if (status && !status.stale && now - received > 30000)
         status = {
           ...status,
@@ -257,7 +283,11 @@
         };
     }, 1000);
     const visible = () => {
-      if (!document.hidden) load();
+      if (!document.hidden) {
+        now = Date.now();
+        void loadFrame();
+        void load();
+      }
     };
     document.addEventListener('visibilitychange', visible);
     return () => {
@@ -537,6 +567,11 @@
           <div class="map-line">
             <h2>Carte de la ville</h2>
             <div class="inline">
+              {#if liveMap && open}
+                <span class="cadence" class:offline={mapStatus.stale}>
+                  {mapStatus.stale ? 'En attente' : 'Direct · 1 s'}
+                </span>
+              {/if}
               {#if status.blueMap?.available && !demo}
                 <button
                   class="secondary"
@@ -555,7 +590,7 @@
               >
             </div>
           </div>
-          <div class="layers" aria-label="Calques de la carte">
+          <div class="layers" class:live={liveMap} role="group" aria-label="Calques de la carte et du sonar">
             <button
               aria-pressed={showInfected}
               disabled={!status.capabilities?.includes('infected-map')}
@@ -573,10 +608,21 @@
               onclick={() => (showPlaces = !showPlaces)}
               ><Icon name="pin" size={15} /> Lieux</button
             >
+            {#if liveMap}
+              <button class="sound" aria-pressed={showNoise} onclick={() => (showNoise = !showNoise)}
+                title="Bruits et tirs des 12 dernières secondes"><Icon name="sound" size={16} /> Bruit · {mapStatus.noiseZones.length}</button>
+              <button class="sieges" aria-pressed={showSieges} onclick={() => (showSieges = !showSieges)}
+                title="Blocs actuellement attaqués"><Icon name="siege" size={16} /> Sièges · {mapStatus.activeSieges.length}</button>
+              <button aria-pressed={showVehicles} onclick={() => (showVehicles = !showVehicles)}
+                title="Véhicules chargés"><Icon name="car" size={16} /> Véhicules · {mapStatus.vehiclePositions.length}</button>
+            {/if}
           </div>
           {#if status.blueMap?.available && !lightMap && !demo}
             <GroundZeroMap
-              {status}
+              status={mapStatus}
+              {showNoise}
+              {showSieges}
+              {showVehicles}
               {selected}
               {showInfected}
               {showPlaces}
@@ -586,7 +632,10 @@
             />
           {:else if map && status.mapRenderedAt}
             <GroundZeroAtlas
-              {status}
+              status={mapStatus}
+              {showNoise}
+              {showSieges}
+              {showVehicles}
               {selected}
               {pickedPoint}
               {showInfected}
@@ -596,7 +645,9 @@
               onPoint={choosePoint}
             />
             <div class="caption">
-              <span>Positions toutes les 5 s</span>
+              <span>{mapStatus.stale ? 'Positions indisponibles' : liveMap
+                ? (showNoise ? 'Bruits sur 12 s · cercle = portée' : 'Positions toutes les secondes')
+                : 'Positions toutes les 5 s'}</span>
               <span
                 >Terrain du {new Date(status.mapRenderedAt).toLocaleDateString(
                   'fr-FR',
@@ -789,8 +840,12 @@
             {/if}
           {/if}
           <details class="equipment">
-            <summary>Sonar et position · X {survivor.x} Z {survivor.z}</summary>
-            <GroundZeroRadar {status} player={survivor} />
+            <summary>Sonar et position{radarPlayer ? ' · X ' + radarPlayer.x + ' Z ' + radarPlayer.z : ''}</summary>
+            {#if radarPlayer}
+              <GroundZeroRadar status={mapStatus} player={radarPlayer} {showNoise} {showSieges} {showVehicles} {showRescue} {showInfected} />
+            {:else}
+              <p>En attente de la position de {survivor.name}.</p>
+            {/if}
           </details>
           {#if survivor.team}<p class="muted small">
               Équipe · {survivor.team}
@@ -1016,7 +1071,7 @@
           </div>
         {:else}
           <GroundZeroWatch
-            {status}
+            status={mapStatus}
             {choose}
             point={pickSignal}
             journal={() => changeTab('journal')}
@@ -1545,6 +1600,22 @@
     margin: 6px 0 14px;
     flex-wrap: wrap;
   }
+  .cadence {
+    font-size: 11px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .cadence.offline { color: var(--muted); }
+  .layers.live {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .layers.live button {
+    justify-content: center;
+    min-height: 36px;
+    font-variant-numeric: tabular-nums;
+    padding-inline: 3px;
+  }
   .layers button {
     font-size: 12px;
     color: var(--muted);
@@ -1554,10 +1625,21 @@
     border-radius: 9px;
   }
   .layers button[aria-pressed='true'] {
-    color: var(--accent);
+    color: #83ead8;
     border-color: #59e0c250;
     background: #59e0c20d;
   }
+  .layers button:nth-child(2)[aria-pressed='true'] {
+    color: #aff79a;
+    border-color: #93df8055;
+    background: #91da5c0b;
+  }
+  .layers button.sound[aria-pressed='true'] {
+    color: #ffcd7a;
+    border-color: #efb45170;
+    background: #efb45110;
+  }
+  .layers button.sieges[aria-pressed='true'],
   .layers button:first-child[aria-pressed='true'] {
     color: #ffaca6;
     border-color: #ff807855;

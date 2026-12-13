@@ -87,9 +87,15 @@ public final class HorrorModels implements Listener,AutoCloseable {
         Rig rig = rigs.get(mob.getUniqueId());
         if (rig == null) return;
         long now = plugin.clock().now();
-        if (rig.playing(now) && (gesture == Action.STRIKE || gesture == Action.ROAR && rig.gesture == Action.SMASH)) return;
+        if (rig.playing(now) && (rig.gesture == Action.BREACH || gesture == Action.STRIKE
+                || gesture == Action.ROAR && rig.gesture == Action.SMASH)) return;
         rig.gesture = gesture;
         rig.started = now;
+    }
+
+    void cancelBreach(UUID mob) {
+        Rig rig = rigs.get(mob);
+        if (rig != null && rig.gesture == Action.BREACH) rig.gesture = null;
     }
 
     private Action action(Rig rig, long now) {
@@ -103,7 +109,6 @@ public final class HorrorModels implements Listener,AutoCloseable {
         }
         if (rig.gesture != Action.CHARGE && rig.playing(now)) return rig.gesture;
         rig.gesture = null;
-        if (plugin.nemesis().hunting(mob)) return Action.PURSUIT;
         return switch (plugin.mobs().huntState(mob, now)) {
             case PATROL -> mob.getTarget() == null ? Action.PATROL : Action.PURSUIT;
             case ALERT -> Action.ALERT;

@@ -61,6 +61,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Watch the infected.** When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
 
+**Némésis** starts 80–120 blocks away and follows a trail of sounds. An alarm can draw it away from your hiding place. If it sees you slip inside, a wooden door may buy you only a few seconds. The next encounter brings one resistance based on the last fight. Check the [boss bar and the admin panel](docs/ground-zero.md#la-traque-de-némésis) to see what changed.
+
 **Cold waves** give you 30 seconds to reach shelter. Use `/apoc froid` for the forecast. At full exposure, chattering teeth alert nearby infected. Leather, a roof or a lit campfire can save a stealth run. The [operator guide](docs/ground-zero.md#vagues-de-froid) covers manual events, the NEXUS cold room and which features need a native 26.4 server.
 
 Artists can [open all nine Ground Zero creatures in Blockbench](resource-pack/README.md#ouvrir-le-bestiaire-dans-blockbench). Each project includes the textures and six independently movable parts from the game.

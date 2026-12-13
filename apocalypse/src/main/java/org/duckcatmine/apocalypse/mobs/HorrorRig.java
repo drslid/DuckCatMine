@@ -51,6 +51,7 @@ public final class HorrorRig {
                     new Stance(.38f, -.15f, .18f, -.30f, -1.12f, .12f)),
         SMASH(900,  new Stance(-.17f, 0, -.27f, -2.56f, -2.56f, .34f),
                     new Stance(.49f, 0, .33f, -.86f, -.86f, .16f)),
+        BREACH(1500, SMASH.ready, SMASH.impact),
         ROAR(1200,  new Stance(.32f, 0, .32f, -.40f, -.40f, .16f),
                     new Stance(-.18f, 0, -.65f, .12f, .12f, .95f));
 
@@ -67,6 +68,9 @@ public final class HorrorRig {
         /** Zero for continuous states. CHARGE holds its last frame until the ability actually fires. */
         public long durationMs() { return durationMs; }
     }
+
+    /** The siege clock and the rig strike the door at the same instant, even without the pack. */
+    public static final long BREACH_IMPACT_MS = 1000;
 
     /** Phase advances with distance. Seconds come from the scenario clock, relative to the start for gestures. */
     public record Motion(Action action, double phase, boolean moving, boolean running, double seconds) {}
@@ -127,6 +131,13 @@ public final class HorrorRig {
 
         Pose ready = (low ? CRAWLER_READY : action.ready).joint(part, stride);
         if (charging) return stride.blend(ready, t);
+        if (action == Action.BREACH) {
+            double ms = motion.seconds * 1000;
+            if (ms < BREACH_IMPACT_MS - 250) return stride.blend(ready, ms / Action.CHARGE.durationMs);
+            Pose hit = action.impact.joint(part, stride);
+            if (ms < BREACH_IMPACT_MS) return ready.blend(hit, 1 + (ms - BREACH_IMPACT_MS) / 250);
+            return hit.blend(stride, (ms - BREACH_IMPACT_MS - 100) / 400);
+        }
         // Spit and leap have already wound up in the AI. Other events include their own anticipation.
         double windup = action == Action.SPIT || action == Action.LEAP ? 0 : .28;
         if (t < windup) return stride.blend(ready, t / windup);

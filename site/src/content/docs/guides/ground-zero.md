@@ -20,6 +20,12 @@ Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille,
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
 
+## Échapper à Némésis
+
+Quand la barre rouge apparaît, regardez la résistance affichée près de son nom. À chaque nouvelle rencontre, Némésis résiste davantage à la catégorie qui lui a fait perdre le plus de vie au combat précédent. Les étincelles indiquent les balles, la fumée les explosions et les flammes bleues le feu.
+
+Némésis peut suivre un moteur d’un quartier à l’autre. Coupez le contact et changez de rue à couvert. Un réveil peut l’attirer ailleurs. S’il vous a vu entrer, une porte en bois ou une barricade légère risque de céder après le bruit de charge. Les barricades renforcées résistent.
+
 ## Passer sous la ville
 
 Sur une ville générée avec l’alpha.30, cherchez une bande **bleue** dans les commissariats et l’hôpital, ou **orange** dans les réserves des supermarchés. Les lampes et le garde-corps jaune signalent l’escalier. Les cinq sous-sols sont reliés. Suivez la ligne du sol pour retrouver une sortie. Dans les anciens quartiers, certaines galeries peuvent manquer.

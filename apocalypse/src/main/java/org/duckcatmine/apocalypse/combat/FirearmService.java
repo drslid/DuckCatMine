@@ -47,10 +47,16 @@ public final class FirearmService implements Listener {
     private final Map<UUID, Long> nextShot = new HashMap<>();
     private final Map<UUID, Reload> reloads = new HashMap<>();
     private final Set<UUID> automatic = new HashSet<>();
+    private final ScopedValue<UUID> bulletTarget = ScopedValue.newInstance();
     private BukkitTask firing;
     private int visualTicks;
 
     public FirearmService(DuckCatApocalypse plugin) { this.plugin = plugin; }
+
+    /** Paper reports PLAYER_ATTACK for both hitscan and melee. Only tag the synchronous hit itself. */
+    public boolean isBulletHit(UUID target) {
+        return bulletTarget.isBound() && target.equals(bulletTarget.get());
+    }
 
     private Gun held(Player player) {
         return Gun.of(plugin.items().idOf(player.getInventory().getItemInMainHand()), plugin.settings());
@@ -124,7 +130,8 @@ public final class FirearmService implements Listener {
         }
         for (var hit : hits.entrySet()) {
             double before = hit.getKey().getHealth();
-            hit.getKey().damage(hit.getValue(), DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(player).withDirectEntity(player).build());
+            DamageSource source = DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(player).withDirectEntity(player).build();
+            ScopedValue.where(bulletTarget, hit.getKey().getUniqueId()).run(() -> hit.getKey().damage(hit.getValue(), source));
             // A successful automatic shot does not suppress the next shot for vanilla's half-second hurt window.
             if (stats.automatic() && hit.getKey().getHealth() < before) hit.getKey().setNoDamageTicks(0);
         }

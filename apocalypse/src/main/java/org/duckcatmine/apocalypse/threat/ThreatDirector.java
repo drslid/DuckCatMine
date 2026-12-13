@@ -166,9 +166,7 @@ public final class ThreatDirector {
                 for (Player player : active) sign(player);
             }
             case PEAK -> {
-                hordes++;
-                for (Player player : active) horde(player, "Une horde approche…");
-                plugin.nemesis().wave(active);
+                wave(active, "Une horde approche…");
             }
             case RELIEF -> {
                 for (Player player : active)
@@ -185,11 +183,14 @@ public final class ThreatDirector {
                     Title.Times.times(java.time.Duration.ofMillis(500), java.time.Duration.ofSeconds(3), java.time.Duration.ofSeconds(1))));
             player.playSound(player.getLocation(), Sound.AMBIENT_CAVE, SoundCategory.AMBIENT, 1f, 0.6f);
         }
-        if (rules().nightHorde()) {
-            hordes++;
-            for (Player player : active) horde(player, null);
-            plugin.nemesis().wave(active);
-        }
+        if (rules().nightHorde()) wave(active, null);
+    }
+
+    private void wave(List<Player> active, String message) {
+        hordes++;
+        // Reserve room for the boss before the same wave can enqueue a third distant group.
+        plugin.nemesis().wave(active);
+        for (Player player : active) horde(player, message);
     }
 
     /** Distant groans from the direction the next wave will come from. */

@@ -147,6 +147,22 @@ class HorrorRigTest {
         assertTrue(HorrorRig.pose("stalker", "arm_right", still(Action.STRIKE, .25)).pitch() < -1);
     }
 
+    @Test void nemesisSignalsTheBreachBeforeTheContactAndRecoversAfterIt() {
+        double impact = HorrorRig.BREACH_IMPACT_MS / 1000.0;
+        assertEquals(1, impact);
+        for (String part : HorrorRig.PARTS) {
+            var ready = HorrorRig.pose("nemesis", part, still(Action.CHARGE, .4));
+            var contact = HorrorRig.pose("nemesis", part, still(Action.SMASH, .45));
+            assertEquals(ready, HorrorRig.pose("nemesis", part, still(Action.BREACH, .4)));
+            assertEquals(ready, HorrorRig.pose("nemesis", part, still(Action.BREACH, .75)));
+            assertEquals(contact, HorrorRig.pose("nemesis", part, still(Action.BREACH, impact)));
+            assertEquals(contact, HorrorRig.pose("nemesis", part, still(Action.BREACH, impact + .1)));
+        }
+        float falling = HorrorRig.pose("nemesis", "arm_right", still(Action.BREACH, impact - .125)).pitch();
+        assertTrue(falling > -2.56 && falling < -.86);
+        assertTrue(HorrorRig.pose("nemesis", "body", still(Action.BREACH, impact + .3)).pitch() < .49);
+    }
+
     @Test void everyGestureReturnsToTheCurrentStrideAndKeepsAnglesBounded() {
         for (Action action : Action.values()) {
             if (action == Action.PATROL || action == Action.ALERT || action == Action.PURSUIT) {

@@ -56,6 +56,8 @@ public final class SpawnDirector {
     public int approachChunks(){return chunks.count();}
     public IndoorSpawns indoor(){return indoor;}
     public ApproachChunks approachLeases(){return chunks;}
+    // At most four 3 × 3 leases. One is needed for handing off movement to a new chunk.
+    boolean roomForNemesis() { return groups.size() < 3 && !chunks.busy(); }
     /** Offline-only integration fixture, using the same leases, navigation and cleanup as real distant spawns. */
     public boolean trialApproach(Mob mob,Location goal){
         if(!mob.getWorld().getPlayers().isEmpty())throw new IllegalStateException("Test réservé au monde vide");
@@ -149,7 +151,8 @@ public final class SpawnDirector {
     private int enqueue(Player player,int requested,Encounter encounter){
         boolean walkersOnly = encounter == Encounter.REINFORCEMENT;
         var rules=plugin.settings().spawning();World world=player.getWorld();
-        if(closed||chunks.busy()||groups.size()>=3||!plugin.scenario().isEnabled()||!rules.enabled()
+        // Leave room for an overlapping 3 × 3 lease when the boss crosses a chunk boundary.
+        if(closed||chunks.busy()||groups.size()>=(plugin.nemesis().presentOrIncoming() ? 2 : 3)||!plugin.scenario().isEnabled()||!rules.enabled()
                 ||!plugin.sessions().isSurvivor(player)||!plugin.scenario().isScenarioWorld(world))return 0;
         int count=Math.min(20,Math.min(requested,rules.globalCap()-plugin.mobs().count()-reserved));if(count<=0)return 0;
         Location goal=player.getLocation().clone();
@@ -321,6 +324,7 @@ public final class SpawnDirector {
     }
 
     private boolean allowed(String archetypeId, Map<String, Integer> alive) {
+        if (NemesisService.NEMESIS.equals(archetypeId)) return false; // only the wave director can start a hunt
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
         return archetype != null && archetype.ability("spawn-weight",1)>0 && archetype.minThreat() <= plugin.threat().level()
                 && (archetype.maxAlive() == 0 || alive.getOrDefault(archetypeId, 0) < archetype.maxAlive());

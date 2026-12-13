@@ -1354,13 +1354,13 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn && vehicle.ticks % 20 == 0) {
             float pace = (float) Math.abs(vehicle.speed);
             vehicle.world.playSound(hood, Sound.ENTITY_MINECART_RIDING, 0.6f + pace * 0.5f, 0.5f + pace * 0.9f);
-            plugin.noise().emit(hood, rules.engineNoise() + Math.abs(vehicle.speed) * 30, driver);
+            plugin.noise().vehicle(hood, rules.engineNoise() + Math.abs(vehicle.speed) * 30, driver);
         }
         if (horn && driver != null && vehicle.ticks - vehicle.lastHorn > 20 && vehicle.model.drivable() && vehicle.health > 0) {
             vehicle.lastHorn = vehicle.ticks;
             vehicle.world.playSound(hood, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 3f, 1.25f);
             vehicle.world.playSound(hood, Sound.BLOCK_NOTE_BLOCK_BASS, 3f, 0.9f);
-            plugin.noise().emit(hood, rules.hornNoise(), driver);
+            plugin.noise().vehicle(hood, rules.hornNoise(), driver);
         }
         if (vehicle.model.drivable() && vehicle.health < 30 && vehicle.ticks % 10 == 0)
             vehicle.world.spawnParticle(vehicle.health <= 0 ? Particle.CAMPFIRE_COSY_SMOKE : Particle.LARGE_SMOKE, hood, 2, 0.2, 0.1, 0.2, 0.01);
@@ -1378,7 +1378,7 @@ public final class VehicleService implements Listener {
         Location hood = local(vehicle, 0, 0.8, 1.4);
         vehicle.world.playSound(hood, Sound.BLOCK_PISTON_EXTEND, 1f, 0.5f);
         vehicle.world.playSound(hood, Sound.ENTITY_MINECART_RIDING, 1f, 0.6f);
-        plugin.noise().emit(hood, plugin.settings().play().vehicles().engineNoise(), rider(vehicle, 0));
+        plugin.noise().vehicle(hood, plugin.settings().play().vehicles().engineNoise(), rider(vehicle, 0));
         lights(vehicle, true);
     }
 

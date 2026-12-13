@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { nemesisLabel } from './bestiary';
   import Icon from './Icon.svelte';
   let {
     status,
@@ -97,7 +98,7 @@
       >
         <Icon name="skull" /><span
           ><strong>Némésis en chasse</strong><small
-            >{status.nemesis.health} PV</small
+            >{nemesisLabel(status.nemesis)}</small
           ></span
         ><Icon name="pin" size={16} />
       </button>

@@ -8,12 +8,27 @@ public final class HuntMemory<P> {
     private long until;
     private long alertUntil;
     private boolean confirmed;
+    // Kept after reaching a point so the same echo cannot restart a search.
+    private long evidenceAt = Long.MIN_VALUE;
 
     public void see(P point, long now, long durationMs) {
         this.point = point;
+        evidenceAt = now;
         until = now + durationMs;
         alertUntil = 0;
         confirmed = true;
+    }
+
+    /** A historical sound expires relative to its emission. Only fresh evidence can redirect this hunt. */
+    public boolean followTrace(P point, long emittedAt, long expiresAt, long now) {
+        if (emittedAt <= evidenceAt || emittedAt > now || expiresAt <= now) return false;
+        // A running engine updates the destination without replaying the startle every second.
+        if (now >= until || alertUntil == 0) alertUntil = now + STARTLE_MS;
+        this.point = point;
+        evidenceAt = emittedAt;
+        until = expiresAt;
+        confirmed = false;
+        return true;
     }
 
     /** Infected pounding and screaming may attract idle neighbours, but cannot perpetuate an existing hunt. */

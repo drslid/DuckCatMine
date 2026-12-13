@@ -46,6 +46,7 @@ import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.mobs.HorrorRig;
+import org.duckcatmine.apocalypse.mobs.NemesisBreach;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 
@@ -249,12 +250,17 @@ public final class SiegeManager implements Listener {
         if (resistance == null) return "résistance inconnue " + category;
         Block key = obstacle.getBlockData() instanceof Door door && door.getHalf() == Bisected.Half.TOP ? obstacle.getRelative(0, -1, 0) : obstacle;
         Damage state = target(key, category, resistance);
+        String refused = strike(mob, state, archetype.siegePower(), now, rules);
+        if (refused == null && "breaker".equals(archetype.id())) plugin.horrorModels().play(mob, HorrorRig.Action.BREAK);
+        return refused;
+    }
+
+    private String strike(Mob mob, Damage state, double power, long now, ApocalypseConfig.Siege rules) {
         state.attackers.values().removeIf(at -> now - at > ATTACKER_MS);
         if (!state.attackers.containsKey(mob.getUniqueId()) && state.attackers.size() >= rules.maxAttackersPerBlock()) return "trop d'assaillants";
         state.attackers.put(mob.getUniqueId(), now);
         nextHit.put(mob.getUniqueId(), now + (long) (rules.hitSeconds() * 1000));
-        hit(mob, state, archetype.siegePower(), now, rules);
-        if ("breaker".equals(archetype.id())) plugin.horrorModels().play(mob, HorrorRig.Action.BREAK);
+        hit(mob, state, power, now, rules);
         return null;
     }
 
@@ -264,10 +270,17 @@ public final class SiegeManager implements Listener {
         Vector direction = target.toVector().subtract(from.toVector()).setY(0);
         if (direction.lengthSquared() < 0.04) return null;
         direction.normalize();
+        // A door mounted on the far edge can block the path while the mob already occupies its cell.
+        Block feet = from.getBlock();
+        if (feet.getBlockData() instanceof Door door && !door.isOpen()
+                && feet.rayTrace(from.clone().add(0, .5, 0), direction, 1, org.bukkit.FluidCollisionMode.NEVER) != null)
+            return feet;
         for (double ahead : new double[] {0.7, 1.2}) {
+            Location step = from.clone().add(direction.clone().multiply(ahead));
+            if (!from.getWorld().isChunkLoaded(step.getBlockX() >> 4, step.getBlockZ() >> 4)) return null;
             for (double height : new double[] {0.2, 1.2}) {
-                Block block = from.clone().add(direction.clone().multiply(ahead)).add(0, height, 0).getBlock();
-                if (!block.isPassable() && !block.isLiquid() && !block.equals(from.getBlock())) return block;
+                Block block = step.clone().add(0, height, 0).getBlock();
+                if (!block.isPassable() && !block.isLiquid() && !block.equals(feet)) return block;
             }
         }
         return null;
@@ -355,18 +368,41 @@ public final class SiegeManager implements Listener {
         }
     }
 
-    /** A boss blow: an attackable block breaks at once. Protected blocks, containers and natural ground still resist. */
-    public boolean smash(Block block) {
-        if (!enabled() || block.isPassable() || block.isLiquid()) return false;
-        String category = category(block);
-        if (category == null || protectedBlock(block)) return false;
-        Block key = block.getBlockData() instanceof Door door && door.getHalf() == Bisected.Half.TOP ? block.getRelative(0, -1, 0) : block;
+    /** Frozen identity for a single charge. A replacement, an opened door or a different owner cancels it. */
+    public record Breach(Block block, String data, String upper, PlacedBlocks.Placed placed) {}
+
+    public Breach breachAt(Mob mob, Location goal, long now) {
+        if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())
+                || goal == null || goal.getWorld() != mob.getWorld() || plugin.scenario().inRefuge(goal)
+                || plugin.scenario().inRefuge(mob.getLocation()) || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now)
+            return null;
+        var boss = plugin.settings().archetype("nemesis");
+        if (boss == null || boss.siegePower() <= 0) return null;
+        double distance = mob.getLocation().distanceSquared(goal);
+        if (distance > MAX_TARGET_DISTANCE * MAX_TARGET_DISTANCE || distance < 1.2 * 1.2) return null;
+        Block contact = obstacle(mob, goal);
+        if (contact == null || protectedBlock(contact)) return null;
+        String kind = category(contact);
+        if (kind == null || !plugin.settings().play().siege().resistance().containsKey(kind)) return null;
+        if ("barricade".equals(kind))
+            return new Breach(contact, contact.getBlockData().getAsString(), null, plugin.placed().get(contact));
+        if (!"wood".equals(kind) || !(contact.getBlockData() instanceof Door door) || door.isOpen()) return null;
+        Block base = door.getHalf() == Bisected.Half.BOTTOM ? contact : contact.getRelative(BlockFace.DOWN);
+        Block top = base.getRelative(BlockFace.UP);
+        if (base.getType() != top.getType() || protectedBlock(base) || protectedBlock(top)
+                || plugin.placed().get(base) != null || plugin.placed().get(top) != null
+                || !(base.getBlockData() instanceof Door lower) || !(top.getBlockData() instanceof Door upper)
+                || lower.getHalf() != Bisected.Half.BOTTOM || upper.getHalf() != Bisected.Half.TOP
+                || lower.isOpen() || upper.isOpen()) return null;
+        return new Breach(base, lower.getAsString(), upper.getAsString(), null);
+    }
+
+    public boolean smash(Mob mob, Location goal, Breach expected, long now) {
+        if (expected == null || !expected.equals(breachAt(mob, goal, now))) return false;
         var rules = plugin.settings().play().siege();
-        Double resistance = rules.resistance().get(category);
-        if (resistance == null) return false;
-        Damage state = target(key, category, resistance);
-        impact(List.of(state), state.resistance, plugin.clock().now(), rules);
-        return state.points >= state.resistance;
+        String kind = expected.placed() == null ? "wood" : "barricade";
+        Damage state = target(expected.block(), kind, rules.resistance().get(kind));
+        return strike(mob, state, state.resistance, now, rules) == null && state.points >= state.resistance;
     }
 
     private void destroy(Damage state) {
@@ -604,6 +640,64 @@ public final class SiegeManager implements Listener {
             case "stone" -> "Endommagé : clic droit avec de la pierre ou des briques pour consolider.";
             default -> "Endommagé.";
         };
+    }
+
+    /** Paper trial with the test boss centred on a sky platform. Advance only the local charge timer. */
+    public String trial(Mob mob) {
+        Block gate = mob.getLocation().getBlock().getRelative(BlockFace.SOUTH);
+        Block top = gate.getRelative(BlockFace.UP);
+        Block lintel = top.getRelative(BlockFace.UP);
+        List<Block> blocks = List.of(gate, top, lintel);
+        for (Block b : blocks) {
+            if (!b.isEmpty() || hasDamage(b) || plugin.placed().get(b) != null || protectedBlock(b))
+                throw new IllegalStateException("passage de test occupé ou protégé");
+        }
+        NemesisBreach charge = new NemesisBreach(plugin);
+        UUID owner = UUID.randomUUID();
+        Location goal = mob.getLocation().add(0, 0, 3);
+        long start = plugin.clock().now() + 60_000;
+        try {
+            gate.setType(Material.DARK_OAK_FENCE, false);
+            if (charge.tick(mob, goal, 0, start)) throw new IllegalStateException("clôture ordinaire attaquée");
+            plugin.placed().put(gate, new PlacedBlocks.Placed(ItemRegistry.BARRICADE, owner, 0));
+            if (charge.tick(mob, goal, start, start) || !charge.tick(mob, goal, 0, start) || gate.isEmpty())
+                throw new IllegalStateException("charge sans blocage ou sans préparation");
+            if (charge.tick(mob, null, 0, start + 500)) throw new IllegalStateException("charge sans souvenir confirmé");
+            if (!charge.tick(mob, goal, 0, start + 1000)) throw new IllegalStateException("seconde charge absente");
+            gate.setType(Material.WAXED_WEATHERED_COPPER_GRATE, false);
+            plugin.placed().put(gate, new PlacedBlocks.Placed(ItemRegistry.BARRICADE_REINFORCED, owner, 0));
+            if (charge.tick(mob, goal, 0, start + 2000) || gate.isEmpty())
+                throw new IllegalStateException("barricade renforcée détruite");
+            gate.setType(Material.DARK_OAK_FENCE, false);
+            plugin.placed().put(gate, new PlacedBlocks.Placed(ItemRegistry.BARRICADE, owner, 0));
+            if (!charge.tick(mob, goal, 0, start + 3000) || !charge.tick(mob, goal, 0, start + 3750) || gate.isEmpty()
+                    || !charge.tick(mob, goal, 0, start + 4000) || !gate.isEmpty() || plugin.placed().get(gate) != null || !hasDamage(gate))
+                throw new IllegalStateException("impact, PDC ou persistance de la barricade");
+            Door door = (Door) Material.OAK_DOOR.createBlockData();
+            door.setHalf(Bisected.Half.BOTTOM);
+            gate.setBlockData(door, false);
+            door.setHalf(Bisected.Half.TOP);
+            top.setBlockData(door, false);
+            lintel.setType(Material.STONE, false);
+            rebuilt(gate);
+            var scale = mob.getAttribute(org.bukkit.attribute.Attribute.SCALE);
+            double standing = scale.getValue();
+            if (!charge.tick(mob, goal, 0, start + 15_000) || !charge.tick(mob, goal, 0, start + 16_000)
+                    || !gate.isEmpty() || !top.isEmpty() || lintel.isEmpty() || scale.getValue() >= standing)
+                throw new IllegalStateException("porte basse ou passage de Némésis");
+            charge.tick(mob, null, 0, start + 19_000);
+            if (scale.getValue() != standing) throw new IllegalStateException("taille non rétablie après passage");
+            return "charge interrompue, barricade légère, porte basse et taille rétablie";
+        } finally {
+            charge.clear();
+            nextHit.remove(mob.getUniqueId());
+            for (Block b : blocks) {
+                damage.remove(b);
+                plugin.placed().remove(b);
+                b.setType(Material.AIR, false);
+                ledger.repaired(b);
+            }
+        }
     }
 
     /** Paper self-test in the empty sky. Two barricades exercise real PDC, SQLite and block changes. */

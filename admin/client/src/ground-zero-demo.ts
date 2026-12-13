@@ -1,8 +1,6 @@
-import {
-  demoArchetypes as baseArchetypes,
-  demoMobSettings,
-  demoMobCatalog,
-} from './bestiary-demo';
+import type { buildDemoBestiary } from './bestiary-demo';
+
+declare const __DEMO_BESTIARY__: ReturnType<typeof buildDemoBestiary>;
 // Browser-only mirror of SettingsService and the bundled config.yml.
 const definitions: [
   string,
@@ -511,46 +509,7 @@ export const gzItems = [
   ['jerrycan', 'Jerrican', 'bucket'],
 ].map(([id, name, icon]) => ({ id, name, icon: 'minecraft:' + icon }));
 
-Object.assign(gzSettings, demoMobSettings);
-gzCatalog.push(...demoMobCatalog);
-
-// Both creatures use the standard attributes of an infected walker.
-export const demoArchetypes = [
-  ...baseArchetypes,
-  { id: 'nemesis', name: 'Némésis' },
-  { id: 'smiler', name: 'Souriant' },
-];
-const extraMobs = {
-  nemesis: {
-    health: 380,
-    damage: 100,
-    speed: 0.25,
-    armor: 0,
-    scale: 1.5,
-    'siege-power': 500,
-    'bite-chance': 0,
-    'max-alive': 1,
-    'spawn-weight': 0,
-  },
-  smiler: {
-    health: 40,
-    damage: 11,
-    speed: 0.13,
-    armor: 2,
-    scale: 1.1,
-    'siege-power': 4,
-    'bite-chance': 0.3,
-    'max-alive': 2,
-    'spawn-weight': 1,
-  },
-};
-for (const [id, values] of Object.entries(extraMobs)) {
-  for (const setting of demoMobCatalog.filter((s) =>
-    s.key.startsWith('mob-walker-'),
-  )) {
-    const field = setting.key.slice('mob-walker-'.length);
-    const key = `mob-${id}-${field}`;
-    gzCatalog.push({ ...setting, key });
-    gzSettings[key] = values[field];
-  }
-}
+const bestiary = __DEMO_BESTIARY__;
+Object.assign(gzSettings, bestiary.settings);
+gzCatalog.push(...bestiary.catalog);
+export const demoArchetypes = bestiary.archetypes;

@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { asset, fold } from './api';
+  import { asset, demo, fold } from './api';
   import Icon from './Icon.svelte';
-  import { monsters } from './bestiary';
+  import { activeArchetypes, coreStats, formatStat, monsters } from './bestiary';
   import GroundZeroField from './GroundZeroField.svelte';
   import type { Setting, Values } from './ground-zero-settings';
 
@@ -18,18 +18,17 @@
   );
   const disabled = $derived(!!busy || status.stale || !available);
   const search = $derived(fold(query.trim()));
-  const types = $derived(
-    (status.archetypes ?? []) as { id: string; name: string }[],
-  );
+  const types = $derived(activeArchetypes(status));
   const catalog = $derived((status.settingsCatalog ?? []) as Setting[]);
   const kinds = $derived(
-    types.map(({ id, name }) => {
+    types.map((type) => {
+      const { id, name: label } = type;
       const model = monsters[id];
-      const label = status.archetypeLabels?.[id] || name || model?.name || id;
       const role = model?.role || 'Infecté';
       return {
         id,
         label,
+        type,
         role,
         count: Number(status.infected?.[id] || 0),
         pending: pending.filter((key) => key.startsWith('mob-' + id + '-'))
@@ -51,13 +50,18 @@
     visible.find((kind) => kind.id === selected) || visible[0],
   );
   const info = $derived(monsters[chosen?.id]);
+  const stats = $derived(
+    coreStats.map(({ key, label }) => ({
+      field: `mob-${chosen?.id}-${key}`,
+      label,
+      value: chosen?.type[key],
+    })),
+  );
   const fields = $derived(
     catalog.filter((field) => field.key.startsWith('mob-' + chosen?.id + '-')),
   );
   const basics = [
-    'health',
-    'damage',
-    'speed',
+    ...coreStats.map((stat) => stat.key),
     'spawn-weight',
     'bite-chance',
     'max-alive',
@@ -74,7 +78,7 @@
 
   $effect(() => {
     for (const key of pending)
-      if (draft[key] === status.settings?.[key]) delete draft[key];
+      if (draft[key] !== undefined && draft[key] === status.settings?.[key]) delete draft[key];
     if (filter === 'drafts' && !pending.length) filter = 'all';
     if (chosen && chosen.id !== selected) selected = chosen.id;
   });
@@ -238,6 +242,29 @@
             </div>
           </div>
         </div>
+        {#if stats.some((stat) => stat.value !== undefined)}
+          <div class="stat-heading">
+            <h3>Attributs de base</h3>
+            <span class:warning={status.stale}>{status.stale
+                ? 'Dernier relevé'
+                : demo
+                  ? 'Démonstration'
+                  : 'Configuration active'}</span>
+          </div>
+          <dl class="stats">
+            {#each stats as stat (stat.field)}
+              <div>
+                <dt>{stat.label}</dt>
+                <dd>{formatStat(stat.value)}</dd>
+              </div>
+            {/each}
+          </dl>
+          {#if stats.some((stat) => stat.value === undefined)}
+            <p class="muted">Un tiret indique une valeur absente du relevé.</p>
+          {/if}
+        {:else}
+          <p class="muted">Aucun attribut transmis pour cette créature.</p>
+        {/if}
         {#if !available}
           <p class="warning">
             Cette version du plugin ne permet pas de modifier les infectés.
@@ -247,16 +274,17 @@
             Le serveur n’a pas encore envoyé les réglages de cette créature.
           </p>
         {:else}
-          <h3>Caractéristiques</h3>
+          <h3>Modifier la créature</h3>
           <p class="muted">
             Les changements prennent effet dès l’enregistrement. La fréquence et
             la limite s’appliquent aux prochaines apparitions.
           </p>
           <div class="fields">
             {#each basic as field (field.key)}
+              {@const stat = stats.find((s) => s.field === field.key)}
               <GroundZeroField
                 {field}
-                current={status.settings?.[field.key]}
+                current={stat ? stat.value : status.settings?.[field.key]}
                 bind:draft
                 {disabled}
                 {act}
@@ -462,6 +490,43 @@
   }
   .population strong {
     color: var(--text);
+  }
+  .stat-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .stat-heading h3 {
+    color: var(--text);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 10px 0 22px;
+    padding: 14px 0;
+    border-radius: 12px;
+    background: var(--input);
+    text-align: center;
+  }
+  .stats div + div {
+    border-left: 1px solid var(--border);
+  }
+  .stats dt {
+    color: var(--soft);
+    font-size: 12px;
+  }
+  .stats dd {
+    margin: 3px 4px 0;
+    font-size: clamp(18px, 4cqi, 25px);
+    line-height: 1.2;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    overflow-wrap: anywhere;
   }
   .fields {
     display: grid;

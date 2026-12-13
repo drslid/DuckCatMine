@@ -8,6 +8,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Carte en direct · alpha.32
+
+Les [calques de la carte et du sonar](../docs/ground-zero.md#carte-et-sonar-en-direct) affichent les zones de bruit des survivants, les tirs, les sièges en cours, les véhicules chargés et les caisses de ravitaillement. Le panneau lit un relevé léger chaque seconde pendant la consultation de la carte. La vue 2D et BlueMap partagent ces données.
+
+Dans **Bestiaire**, les PV, les dégâts et la vitesse de base proviennent de la configuration active. Pour modifier ces valeurs sur une installation existante, utilise le panneau ou modifie `plugins/DuckCatApocalypse/config.yml` puis lance `/apocalypse admin reload`. Le YAML de `src/main/resources/` fournit les valeurs initiales et la démo. Le panneau conserve les dernières valeurs valides si le plugin refuse un rechargement.
+
 ## La chasse · alpha.31
 
 [Voir les quatre créatures en mouvement](../docs/screens/ground-zero-hunt.webp) · Démonstration 3D de six secondes réalisée avec les poses Java et les modèles du pack. Le cadrage, l’éclairage et la trajectoire du saut sont propres à cet aperçu.
@@ -395,7 +401,7 @@ Chaque action passe par une liste fermée de commandes `/apocalypse admin …`, 
 
 Sur téléphone, le chat reste accessible dans la barre de navigation avec sa pastille. La bulle flottante est masquée dans Ground Zero pour laisser les actions entièrement visibles. Les champs mobiles utilisent une police de 16 px.
 
-**Infectés sur la carte** : le bouton « Infectés » affiche ou masque les créatures actives, en 3D et dans la vue légère. Leur type apparaît au survol ; les abominations ont un repère violet. Le choix est conservé sur l'appareil. Le plugin publie au plus 512 positions toutes les 5 s, uniquement à partir des créatures déjà suivies et chargées : aucun tronçon n'est chargé pour le suivi. Le panneau réutilise sa lecture d'état existante, sans requête RCON supplémentaire. Les repères 3D sont déplacés en place, retirés quand la créature disparaît et vidés si l'état devient périmé ou si l'affichage est désactivé. Les zones déchargées ne sont donc pas représentées comme une carte complète des monstres du monde.
+**Infectés sur la carte** — Le panneau mémorise le choix du calque sur l’appareil. La version alpha.32 publie `live-map.json` chaque seconde avec le monde et sa génération. Le relevé comprend au maximum 512 infectés suivis, 64 zones sonores, 128 blocs assiégés, 256 véhicules et 3 largages. Les véhicules occupés sont prioritaires. Le suivi travaille dans les chunks déjà chargés. Le panneau utilise la route authentifiée `GET /api/apocalypse/live` sans commande RCON. Les plugins plus anciens conservent le rythme du bilan général.
 
 ## Configuration
 

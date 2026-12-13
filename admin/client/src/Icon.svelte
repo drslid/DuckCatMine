@@ -1,6 +1,9 @@
 <script lang="ts">
   let { name, size = 20 }: { name: string; size?: number } = $props();
   const paths = {
+    sound: 'M2 10v4m4-8v12m4-16v20m4-15v10m4-13v16m4-10v4',
+    siege: 'M3 4h4v4h3V4h4v4h3V4h4v16H3zM14 8l-4 5h4l-4 7',
+    car: 'M3 16v-5l2-1 2-5h10l2 5 2 1v5H3zM5 10h14M6 13h2m8 0h2M5 16v3h2v-3m10 0v3h2v-3',
     cpu: 'M7 7h10v10H7zM9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4M10 10h4v4h-4z',
     memory:
       'M3 6h18v12H3zM7 10h3v4H7zM14 10h3v4h-3zM6 18v3M10 18v3M14 18v3M18 18v3',

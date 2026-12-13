@@ -243,6 +243,41 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(apocalypse.stale, false);
     assert.equal(apocalypse.infectedPositions[0].type,'walker');
     assert.equal(apocalypse.survivors[0].name, 'Mia');
+    const liveUrl = origin + '/api/apocalypse/live';
+    const getLive = async () => (await fetch(liveUrl, { headers: { Cookie: cookie } })).json();
+    assert.equal((await fetch(liveUrl)).status, 401);
+    assert.equal((await getLive()).stale, true);
+    const spot = { id: 'a', x: -24, y: 65, z: 15 };
+    const frame = {
+      world: 'ground_zero', epoch: 5, generatedAt: Date.now() - 1500, enabled: true, running: true,
+      survivorPositions: [{ name: 'Sam', x: 2, y: 65, z: 1, yaw: 90 }],
+      infectedPositions: apocalypse.infectedPositions, journal: ['not a map field'],
+      noiseZones: [{ ...spot, radius: 64, kind: 'shot', count: 4, remainingMs: 12000 },
+        { ...spot, radius: 8, kind: 'noise', count: 1, remainingMs: 100 }, null, { ...spot, radius: -1 }],
+      activeSieges: [{ ...spot, attackers: 2 }, { ...spot, attackers: 0 }],
+      vehiclePositions: Array.from({ length: 270 }, (_, i) =>
+        ({ ...spot, id: String(i), model:'sedan', label:'Berline', occupied: false, yaw: 45 })),
+      supplyDrops: [{ ...spot, secondsLeft: 21, landed: false }],
+    };
+    const writeFrame = patch => fs.writeFileSync(path.join(apocalypseDir, 'live-map.json'), JSON.stringify({ ...frame, ...patch }));
+    writeFrame({});
+    const live = await getLive();
+    assert.equal(live.stale, false);
+    assert.equal(live.epoch, 5);
+    assert.equal(live.journal, undefined);
+    assert.equal(live.noiseZones.length, 1);
+    assert.equal(live.noiseZones[0].remainingMs, 12000 - live.ageMs);
+    assert.equal(live.activeSieges.length, 1);
+    assert.equal(live.survivorPositions[0].yaw, 90);
+    assert.equal(live.vehiclePositions.length, 256);
+    assert.equal(live.supplyDrops[0].landed, false);
+    for (const patch of [{ running:false }, { enabled:false }, { generatedAt:Date.now()-4001 }]) {
+      writeFrame(patch);
+      const expired = await getLive();
+      assert.equal(expired.stale, true);
+      for (const key of ['survivorPositions','infectedPositions','noiseZones','activeSieges','vehiclePositions','supplyDrops'])
+        assert.deepEqual(expired[key], []);
+    }
     assert.equal((await fetch(`${origin}/api/apocalypse/map.png`, { headers: { Cookie: cookie } })).status, 404);
     const beforeSurvivorGive = rconCommands.length;
     assert.equal((await post('/api/items/give', { player: 'Mia', item: 'diamond', count: 1 }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 409,

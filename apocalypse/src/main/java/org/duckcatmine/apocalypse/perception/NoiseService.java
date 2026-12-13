@@ -1,11 +1,13 @@
 package org.duckcatmine.apocalypse.perception;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -27,7 +29,11 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
  * position. Sneaking and darkness make a quiet survivor hard to spot from afar.
  */
 public final class NoiseService implements Listener {
+    public record NoiseZone(String id, int x, int y, int z, double radius, String kind, int count, long remainingMs) {}
+    private enum Sound { NOISE, SHOT, ALARM }
+
     private final DuckCatApocalypse plugin;
+    private final NoiseZones zones = new NoiseZones();
     private final Map<UUID, Long> noisyUntil = new HashMap<>();
     private final Map<UUID, Location> footsteps = new HashMap<>();
     private long emitted;
@@ -40,20 +46,36 @@ public final class NoiseService implements Listener {
         return emitted;
     }
 
+    /** A detached snapshot of player activity, without identities or references to live worlds. */
+    public List<NoiseZone> zones(World world) {
+        if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world)) return List.of();
+        return zones.snapshot(world.getUID(), plugin.scenario().epoch(), plugin.clock().now());
+    }
+
     /** A noise of the given reach at a place; {@code source} (optional) stays easy to spot for a few seconds. */
     public void emit(Location at, double radius, Player source) {
-        emit(at, radius, source, false);
+        emit(at, radius, source, Sound.NOISE);
+    }
+
+    public void shot(Location at, double radius, Player source) {
+        emit(at, radius, source, Sound.SHOT);
     }
 
     public void alarm(Location at, double audibleRadius) {
-        emit(at, audibleRadius, null, true);
+        emit(at, audibleRadius, null, Sound.ALARM);
     }
 
-    private void emit(Location at, double radius, Player source, boolean alarm) {
+    private void emit(Location at, double radius, Player source, Sound sound) {
         if (radius <= 0 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
-        if (source != null) noisyUntil.put(source.getUniqueId(), plugin.clock().now() + 3000);
-        if (alarm) plugin.mobs().alarm(at, radius);
+        if (source != null) {
+            long now = plugin.clock().now();
+            noisyUntil.put(source.getUniqueId(), now + 3000);
+            if (plugin.sessions().isSurvivor(source))
+                zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, at.getBlockX(), at.getBlockY(),
+                        at.getBlockZ(), radius, sound == Sound.SHOT);
+        }
+        if (sound == Sound.ALARM) plugin.mobs().alarm(at, radius);
         else plugin.mobs().hear(at, radius, true);
         if (radius >= plugin.settings().play().noise().gunshot() * 0.9) plugin.threat().loudNoise();
     }

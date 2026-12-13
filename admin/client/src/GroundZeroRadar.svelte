@@ -1,58 +1,136 @@
 <script lang="ts">
-  let { status, player }: { status: any; player: any } = $props();
+  import Icon from './Icon.svelte';
+  import GroundZeroHeat from './GroundZeroHeat.svelte';
+  import {
+    dropLabel,
+    noiseLabel,
+    radarProjection,
+    siegeLabel,
+    vehicleLabel,
+    type NoiseZone,
+  } from './ground-zero-live';
+  let {
+    status,
+    player,
+    showInfected = true,
+    showNoise = true,
+    showVehicles = true,
+    showSieges = true,
+    showRescue = true,
+  }: {
+    status: any;
+    player: any;
+    showInfected?: boolean;
+    showNoise?: boolean;
+    showVehicles?: boolean;
+    showSieges?: boolean;
+    showRescue?: boolean;
+  } = $props();
+  const uid = $props.id();
   let zoom = $state(100);
   let maximum = $derived(status.capabilities?.includes('radar-100') ? 100 : 10);
   let range = $derived(Math.min(zoom, maximum));
+  let project = $derived(radarProjection(player, range));
+
   let dots = $derived.by(() => {
     if (!player || status.stale) return [];
-    const yaw = ((player.yaw || 0) * Math.PI) / 180;
-    const project = (p: any, enemy: boolean, label: string) => {
-      const dx = p.x - player.x,
-        dz = p.z - player.z,
-        d = Math.hypot(dx, dz);
-      const far = d > range,
-        scale = far ? 89 / (d || 1) : 70 / range;
-      return {
-        x: 100 + (-dx * Math.cos(yaw) - dz * Math.sin(yaw)) * scale,
-        y: 100 - (-dx * Math.sin(yaw) + dz * Math.cos(yaw)) * scale,
-        enemy: enemy && !far,
-        far,
-        label: `${label} · ${Math.round(d)} blocs`,
-      };
-    };
-    return [
-      ...(status.infectedPositions || [])
-        .filter(
-          (p: any) =>
-            Math.hypot(
-              p.x - player.x,
-              p.z - player.z,
-            ) <= range,
+    const marks: {
+      x: number;
+      y: number;
+      far: boolean;
+      label: string;
+      enemy: boolean;
+    }[] = [];
+    function add(p: any, enemy: boolean, name: string, edge = false) {
+      const pt = project(p, edge);
+      if (edge || !pt.far)
+        marks.push({
+          ...pt,
+          enemy: enemy && !pt.far,
+          label: name + ' · ' + Math.round(pt.distance) + ' blocs',
+        });
+    }
+    if (showInfected)
+      for (const p of status.infectedPositions || [])
+        add(p, true, status.archetypeLabels?.[p.type] || 'Infecté');
+    for (const p of status.survivors || [])
+      if (p.name !== player.name)
+        add(p, p.infectionSeconds != null, p.name, true);
+    return marks;
+  });
+
+  // Preserve the actual centre even when a sound just outside the radar reaches into it.
+  let noise = $derived<NoiseZone[]>(
+    showNoise && !status.stale
+      ? (status.noiseZones || []).filter(
+          (zone: NoiseZone) => project(zone).distance <= range + zone.radius,
         )
-        .map((p: any) =>
-          project(p, true, status.archetypeLabels?.[p.type] || 'Infecté'),
-        ),
-      ...(status.survivors || [])
-        .filter((p: any) => p.name !== player.name)
-        .map((p: any) => project(p, p.infectionSeconds != null, p.name)),
-    ];
+      : [],
+  );
+  let signals = $derived.by(() => {
+    const list: {
+      x: number;
+      y: number;
+      label: string;
+      distance: number;
+      icon: string;
+      color: string;
+    }[] = [];
+    if (!player || status.stale) return list;
+    function add(p: any, label: string, icon: string, color: string) {
+      const pt = project(p);
+      if (!pt.far) list.push({ ...pt, label, icon, color });
+    }
+    if (showVehicles)
+      for (const car of status.vehiclePositions || [])
+        add(car, vehicleLabel(car), 'car', '#76eedb');
+    if (showRescue)
+      for (const drop of status.supplyDrops || [])
+        add(drop, dropLabel(drop), 'box', '#aff79a');
+    if (showSieges)
+      for (const siege of status.activeSieges || [])
+        add(siege, siegeLabel(siege), 'siege', '#ff907b');
+    return list.sort((a, b) => a.distance - b.distance);
   });
 </script>
 
 <div class="sonar" aria-label={`Sonar autour de ${player.name}`}>
   <div class="heading">
-    <strong>Sonar · {range} blocs</strong><small>Devant ↑ · positions 5 s</small>
+    <strong>Sonar · {range} blocs</strong><small
+      >Devant ↑ · {status.capabilities?.includes('live-map')
+        ? '1 s'
+        : '5 s'}</small
+    >
   </div>
-  {#if maximum === 100}<div class="zoom" aria-label="Portée du sonar">{#each [50,100] as value}<button type="button" aria-pressed={zoom===value} onclick={()=>zoom=value}>{value} blocs</button>{/each}</div>{/if}
+  {#if maximum === 100}<div class="zoom" aria-label="Portée du sonar">
+      {#each [50, 100] as value}<button
+          type="button"
+          aria-pressed={zoom === value}
+          onclick={() => (zoom = value)}>{value} blocs</button
+        >{/each}
+    </div>{/if}
   <svg
     viewBox="0 0 200 200"
     role="img"
-    aria-label="Survivants bleus, infectés rouges, joueurs éloignés hors du cercle"
+    aria-label="Sonar orienté vers le regard du joueur. Les joueurs éloignés sont hors du cercle."
   >
     <circle cx="100" cy="100" r="73" fill="#102b30" stroke="#438e83" />
     <circle cx="100" cy="100" r="36" fill="none" stroke="#29515b" />
     <circle cx="100" cy="100" r="18" fill="none" stroke="#29515b" />
     <path d="M27 100H173M100 27V173" stroke="#29515b" />
+    <defs>
+      <clipPath id={uid + '-range'}
+        ><circle cx="100" cy="100" r="70" /></clipPath
+      >
+    </defs>
+    <g clip-path={'url(#' + uid + '-range)'}>
+      <GroundZeroHeat
+        zones={noise}
+        center={project}
+        pixelsPerBlock={70 / range}
+        compact
+      />
+    </g>
     {#each dots as dot}<circle
         cx={dot.x}
         cy={dot.y}
@@ -61,11 +139,51 @@
         stroke="#0d2028"
         stroke-width="1.5"><title>{dot.label}</title></circle
       >{/each}
-    <path d="M100 93l5 11-5-2-5 2z" fill="#f1f5ed" />
+    {#each signals as signal}
+      <g
+        transform={'translate(' + signal.x + ' ' + signal.y + ')'}
+        color={signal.color}
+      >
+        <title>{signal.label} · {Math.round(signal.distance)} blocs</title>
+        <rect
+          x="-7"
+          y="-7"
+          width="14"
+          height="14"
+          rx="3"
+          fill="#092129"
+          stroke="currentColor"
+        />
+        <g transform="translate(-6 -6)"><Icon name={signal.icon} size={12} /></g
+        >
+      </g>
+    {/each}
+    <path
+      d="M100 92l6 13-6-2-6 2z"
+      fill="#f1f5ed"
+      stroke="#092129"
+      stroke-width="1.5"
+    />
     <text x="100" y="20" text-anchor="middle">DEVANT</text>
   </svg>
-  <p><span class="blue"></span>Survivants <span class="red"></span>Infectés</p>
-  <small>Hors cercle : direction des joueurs éloignés.</small>
+  <p>
+    <span class="blue"></span>Survivants
+    {#if showInfected}<span class="red"></span>Infectés{/if}
+    {#if noise.length}<b>● Bruit · ✦ Tir</b>{/if}
+  </p>
+  <small>Hors cercle, direction des joueurs éloignés.</small>
+  {#if signals.length}
+    <ul aria-label="Signaux à portée">
+      {#each signals as signal}
+        <li>
+          <span style:color={signal.color}
+            ><Icon name={signal.icon} size={16} /></span
+          >
+          {signal.label} <strong>{Math.round(signal.distance)} bl.</strong>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 
 <style>
@@ -84,15 +202,32 @@
     flex-wrap: wrap;
     font-size: 12px;
   }
-  .zoom { display:flex; gap:4px; margin-top:8px; }
-  .zoom button { font:inherit; font-size:11px; padding:4px 8px; min-height:32px; color:var(--muted); background:transparent; border:1px solid var(--border); border-radius:6px; }
-  .zoom button[aria-pressed='true'] { color:#b8efdd; border-color:#438e83; background:#183a39; }
+  .zoom {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .zoom button {
+    font: inherit;
+    font-size: 11px;
+    padding: 4px 8px;
+    min-height: 32px;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .zoom button[aria-pressed='true'] {
+    color: #b8efdd;
+    border-color: #438e83;
+    background: #183a39;
+  }
   small {
     color: var(--muted);
     font-size: 10px;
   }
-  svg {
-    width: min(100%, 220px);
+  .sonar > svg {
+    width: min(100%, 280px);
     display: block;
     margin: 4px auto;
   }
@@ -104,6 +239,7 @@
   p {
     display: flex;
     gap: 7px;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
     font-size: 10px;
@@ -119,5 +255,26 @@
   }
   .red {
     background: #ff625f;
+  }
+  p b {
+    color: #ffcb7a;
+  }
+  ul {
+    padding: 0;
+    margin: 10px 0 0;
+    max-height: 140px;
+    overflow: auto;
+  }
+  li {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    padding: 7px 0;
+    font-size: 11px;
+    border-top: 1px solid #285059;
+  }
+  li strong {
+    margin-left: auto;
+    white-space: nowrap;
   }
 </style>

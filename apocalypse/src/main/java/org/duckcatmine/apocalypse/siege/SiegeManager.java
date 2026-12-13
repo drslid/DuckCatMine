@@ -7,6 +7,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -54,6 +55,9 @@ import org.duckcatmine.apocalypse.persistence.Store;
  * attacked. Damage is shown as cracks, budgets bound the destruction, and survivors can patch a damaged block.
  */
 public final class SiegeManager implements Listener {
+    public static final int MAP_LIMIT = 128;
+    public record Position(String id, int x, int y, int z, int attackers) {}
+
     private static final double MAX_TARGET_DISTANCE = 16;
     private static final long FORGET_MS = 60_000;
     private static final long ATTACKER_MS = 3_000;
@@ -133,6 +137,37 @@ public final class SiegeManager implements Listener {
 
     public int damagedBlocks() {
         return ledger.size() + (int) damage.values().stream().filter(state -> !state.persistent).count();
+    }
+
+    /** A scar, an explosion or an old save alone is never an ongoing siege. */
+    public List<Position> positions(World world) {
+        return positions(world, plugin.clock().now());
+    }
+
+    private List<Position> positions(World world, long now) {
+        if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world)) return List.of();
+        List<Position> result = new ArrayList<>();
+        for (Damage state : damage.values()) {
+            if (state.attackers.isEmpty() || now - state.lastHit > ATTACKER_MS) continue;
+            Block block = state.block;
+            int x = block.getX(), y = block.getY(), z = block.getZ();
+            if (!world.equals(block.getWorld()) || !world.isChunkLoaded(x >> 4, z >> 4)) continue;
+            int attackers = activeAttackers(state.attackers, now, id ->
+                    world.getEntity(id) instanceof Mob mob && mob.isValid() && !mob.isDead() && plugin.mobs().tracks(mob));
+            if (attackers == 0) continue;
+            result.add(new Position(x + ":" + y + ":" + z, x, y, z, attackers));
+            if (result.size() == MAP_LIMIT) break;
+        }
+        return List.copyOf(result);
+    }
+
+    static int activeAttackers(Map<UUID, Long> hits, long now, Predicate<UUID> present) {
+        int count = 0;
+        for (var hit : hits.entrySet()) {
+            long age = now - hit.getValue();
+            if (age >= 0 && age <= ATTACKER_MS && present.test(hit.getKey())) count++;
+        }
+        return count;
     }
 
     /** Also includes breaches. Renovation must never fill a hole on behalf of a player. */
@@ -591,13 +626,21 @@ public final class SiegeManager implements Listener {
                     || !hasDamage(light) || damage.containsKey(light)) throw new IllegalStateException("reprise du siège");
             var breaker = plugin.settings().archetype("breaker");
             Mob mob = plugin.mobs().spawn("breaker", Appearance.HEAVY_WORKER, block.getLocation().add(.5, 0, -.5));
+            long hitAt = plugin.clock().now() + 60_000;
+            var world = block.getWorld();
+            Predicate<Position> here = p -> p.x == block.getX() && p.y == block.getY() && p.z == block.getZ();
             try {
-                String refused = attemptAt(mob, breaker, block.getLocation().add(.5, 0, 3.5), 0, plugin.clock().now() + 60_000);
+                if (positions(world).stream().anyMatch(here)) throw new IllegalStateException("Fissure publiée comme siège actif");
+                String refused = attemptAt(mob, breaker, block.getLocation().add(.5, 0, 3.5), 0, hitAt);
                 if (refused != null) throw new IllegalStateException("Briseur bloqué : " + refused);
+                if (positions(world, hitAt).stream().filter(here).noneMatch(p -> p.attackers == 1)
+                        || positions(world, hitAt + ATTACKER_MS + 1).stream().anyMatch(here))
+                    throw new IllegalStateException("Présence ou expiration du siège sur la carte");
             } finally {
                 mob.remove();
                 plugin.mobs().forget(mob.getUniqueId());
             }
+            if (positions(world, hitAt).stream().anyMatch(here)) throw new IllegalStateException("Assaillant retiré encore publié");
             load();
             state = damage.get(block);
             double total = BLAST_POINTS + breaker.siegePower();
@@ -612,7 +655,7 @@ public final class SiegeManager implements Listener {
             rebuilt(light);
             load();
             if (hasDamage(block) || hasDamage(light)) throw new IllegalStateException("réparation non enregistrée");
-            return "Briseur, fissures, brèche, relecture SQLite et réparations vérifiés";
+            return "Briseur, siège actif sur la carte, fissures, brèche, relecture SQLite et réparations vérifiés";
         } finally {
             for (Block b : List.of(block, light)) {
                 damage.remove(b);

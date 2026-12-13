@@ -9,6 +9,24 @@ import {
 } from './src/ground-zero-atlas.ts';
 
 const map = { minX: -320, minZ: -320, size: 640 };
+test('a siege icon near the top label moves the label, never the player', () => {
+  const player = { name: 'Sam', x: 150, y: 150 };
+  const [label] = labels([player], 320, [{ x: 150, y: 124 }]);
+  assert.ok(label.y > player.y);
+  assert.equal(player.y, 150);
+});
+test('a vehicle passenger label stays above the mobile scale', () => {
+  const [label] = labels(
+    [{ name: 'Alex', x: 103, y: 259, extra: 16 }],
+    338,
+    [
+      { x: 103, y: 259 },
+      { x: 93, y: 226 },
+    ],
+    [{ x: 8, y: 289, w: 153, h: 45 }],
+  );
+  assert.ok(label.y + 26 <= 289);
+});
 test('edges of the rendered terrain stay inside the world even after panning', () => {
   assert.deepEqual(viewport(map, 1, { x: 4000, z: -900 }), map);
   const view = viewport(map, 4, { x: 319, z: -320 });

@@ -10,10 +10,19 @@
     // BlueMap's HTML renderer is a pointer-transparent overlay by default.
     style.textContent = '.bm-marker-player{pointer-events:auto!important;cursor:pointer;touch-action:manipulation}'
       + '.dc-infected-dot{display:block;width:8px;height:8px;background:#f57f73;border:1.5px solid #17241c;border-radius:50%;box-shadow:0 0 0 1px #f57f7355;pointer-events:auto}'
+      // BlueMap 5.31 interprets anchor as pixels. Centre symbols of differing widths in CSS.
+      + '.dc-centered{transform:translate(-50%,-50%)}.dc-captioned{transform:translate(-50%,-8px)}'
       + '.dc-infected-elite{background:#f4b65f;width:10px;height:10px}.dc-infected-boss{background:#c49af8;width:12px;height:12px;border-radius:3px}'
       + '.dc-infected-nemesis{background:#ff2a2a;width:16px;height:16px;border-radius:3px;box-shadow:0 0 0 3px #ff2a2a66}'
       + '.dc-drop{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}'
-      + '.dc-drop i{display:block;width:14px;height:14px;background:#fff;border:2px solid #17241c;box-shadow:0 0 0 2px #ffffff66}'
+      + '.dc-drop i{display:block;width:14px;height:14px;background:#91ed77;border:2px solid #17241c;box-shadow:0 0 0 2px #91ed7766}'
+      + '.dc-live{display:grid;place-items:center;box-sizing:border-box;width:14px;height:14px;pointer-events:auto;color:#141d23;border:2px solid #141d23;box-shadow:0 1px 3px #0009}'
+      + '.dc-noise{border-radius:50%;background:#ffbf50;box-shadow:0 0 0 2px #ffbf5077}'
+      + '.dc-shot{background:#ff812e;transform:rotate(45deg) scale(.85);box-shadow:0 0 0 2px #ff812e77}'
+      + '.dc-siege{background:#ff7868;min-width:18px;width:auto;height:18px;padding:0 3px;border-radius:4px;font:900 11px/1 system-ui}'
+      + '.dc-vehicle{width:18px;height:16px;background:#102832;color:#55f2d0;border:1px solid #55f2d0;border-radius:4px}'
+      + '.dc-vehicle.occupied{background:#55f2d0;color:#141d23;border-color:#141d23;box-shadow:0 0 0 2px #55f2d077}'
+      + '.dc-vehicle.wreck{opacity:.7;border-style:dashed}'
       + '.dc-drop b,.dc-site b,.dc-npc b{font:800 11px system-ui;color:#fff;background:#17241ccc;border-radius:6px;padding:2px 6px;white-space:nowrap}'
       + '.dc-npc{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}.dc-npc i{display:block;width:10px;height:10px;border-radius:50%;background:#ffd54a;border:2px solid #17241c}'
       + '.dc-npc.sick i{background:#9ccc3c}.dc-site{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}'
@@ -33,9 +42,14 @@
   const markers = new window.BlueMap.MarkerSet('duckcatmine-spawn-point');
   markers.data.toggleable = false;
   window.bluemap.mapViewer.markers.add(markers);
+  const discard = (layer, marker) => {
+    // MarkerSet.remove disposes the mesh or HTML, but 5.31 leaves its CSS2D wrapper in the DOM.
+    layer.remove(marker);
+    marker.elementObject?.element?.remove();
+  };
   let pin = null;
   const clear = () => {
-    if (pin) markers.remove(pin);
+    if (pin) discard(markers, pin);
     pin = null;
     report('clear');
   };
@@ -50,7 +64,7 @@
     if (!scenarioMap || data.world !== scenarioMap) return;
     if (data.visible !== true) {
       const changed = infectedMarkers.size > 0;
-      for (const {marker} of infectedMarkers.values()) infectedLayer.remove(marker);
+      for (const {marker} of infectedMarkers.values()) discard(infectedLayer, marker);
       infectedMarkers.clear(); infectedVisibility();
       if (changed) redraw();
       return;
@@ -72,7 +86,7 @@
         }
         const marker = entry?.marker || new window.BlueMap.HtmlMarker('dc-infected-' + p.id);
         const kind = p.type === 'nemesis' ? 'dc-infected-nemesis' : ['abomination','smiler'].includes(p.type) ? 'dc-infected-boss' : ['howler','breaker','runner','pursuer'].includes(p.type) ? 'dc-infected-elite' : '';
-        marker.updateFromData({position:{x:p.x,y:p.y+1.5,z:p.z},label,listed:false,sorting:-20,anchor:{x:.5,y:.5},classes:[],
+        marker.updateFromData({position:{x:p.x,y:p.y+1.5,z:p.z},label,listed:false,sorting:-20,anchor:{x:0,y:0},classes:['dc-centered'],
           html:`<span class="dc-infected-dot ${kind}" role="img" aria-label="${escapeLabel(label)}" title="${escapeLabel(label)}"></span>`});
         if (!entry) infectedLayer.add(marker);
         infectedMarkers.set(p.id,{marker,label,type:p.type});
@@ -83,17 +97,31 @@
       }
     }
     for (const [id,entry] of infectedMarkers) if (!active.has(id)) {
-      infectedLayer.remove(entry.marker); infectedMarkers.delete(id); changed = true;
+      discard(infectedLayer, entry.marker); infectedMarkers.delete(id); changed = true;
     }
     infectedVisibility();
     if (changed) redraw();
   };
-  // Supply drops (white squares with their countdown), survivors waiting for help, known places.
+  // Reconcile by stable id. A position-only update must not rebuild hundreds of HTML elements.
   let overlayLayer = null;
   const overlayMarkers = new Map();
   let dropClock = null;
   const finite = n => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 30000000;
+  const isPoint = p => typeof p?.id === 'string' && /^[a-z0-9_:.-]{1,128}$/i.test(p.id) && [p.x,p.y,p.z].every(finite);
+  const carIcon = '<svg aria-hidden="true" width="14" height="12" viewBox="0 0 14 12" fill="currentColor"><path fill-rule="evenodd" d="M3 1h8l2 4h1v5h-1v1h-2v-1H3v1H1v-1H0V5h1zm1 2L3 5h8l-1-2zM2 7v1h2V7zm8 0v1h2V7z"/></svg>';
+  // Minecraft yaw is relative to +Z. Use compass points rather than screen angles as the camera rotates.
+  const directions = ['sud', 'sud-ouest', 'ouest', 'nord-ouest', 'nord', 'nord-est', 'est', 'sud-est'];
   const clockText = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  const overlayVisibility = () => {
+    if (overlayLayer) overlayLayer.visible = overlayMarkers.size > 0 && window.bluemap.mapViewer.map?.data?.id === scenarioMap;
+  };
+  const tickDrops = () => {
+    for (const el of window.document.querySelectorAll('.dc-drop[data-ends]')) {
+      const left = Math.max(0, Math.round((Number(el.dataset.ends) - Date.now()) / 1000));
+      const text = el.querySelector('time');
+      if (text) text.textContent = clockText(left);
+    }
+  };
   const updateOverlay = data => {
     if (!scenarioMap || data.world !== scenarioMap) return;
     if (!overlayLayer) {
@@ -102,18 +130,96 @@
       window.bluemap.mapViewer.markers.add(overlayLayer);
     }
     const active = new Set();
-    const put = (id, x, y, z, html, label) => {
+    let changed = false, hasDrops = false;
+    const put = (id, x, y, z, html, label, placement = 'dc-captioned') => {
       active.add(id);
-      let marker = overlayMarkers.get(id);
-      if (!marker) { marker = new window.BlueMap.HtmlMarker(id); overlayLayer.add(marker); overlayMarkers.set(id, marker); }
-      marker.updateFromData({position:{x,y,z},label,listed:false,sorting:-10,anchor:{x:.5,y:.5},classes:[],html});
+      const entry = overlayMarkers.get(id);
+      if (entry?.html === html) {
+        const pos = entry.marker.position;
+        if (pos.x === x && pos.y === y && pos.z === z) return;
+        pos.set(x, y, z);
+      } else {
+        const marker = entry?.marker || new window.BlueMap.HtmlMarker(id);
+        marker.updateFromData({position:{x,y,z},label,listed:false,sorting:-10,anchor:{x:0,y:0},classes:[placement],html});
+        if (!entry) overlayLayer.add(marker);
+        overlayMarkers.set(id, {marker, html});
+      }
+      changed = true;
     };
+    const icon = (id, p, lift, kind, label, content = '') => {
+      const text = escapeLabel(label);
+      put(id, p.x + .5, p.y + lift, p.z + .5,
+        `<span class="dc-live dc-${kind}" role="img" aria-label="${text}" title="${text}">${content}</span>`, text, 'dc-centered');
+    };
+    for (const p of (Array.isArray(data.noiseZones) ? data.noiseZones.slice(0, 64) : [])) {
+      if (!isPoint(p) || !['noise', 'shot'].includes(p.kind) || !finite(p.radius) || p.radius <= 0 || p.radius > 1024
+          || !Number.isSafeInteger(p.count) || p.count < 1 || !finite(p.remainingMs) || p.remainingMs <= 0 || p.remainingMs > 12000) continue;
+      const shot = p.kind === 'shot';
+      const label = `${shot ? 'Tir' : 'Bruit'}${p.count > 1 ? ' × ' + p.count : ''} · rayon ${Math.round(p.radius)} blocs`;
+      const x = p.x + .5, y = p.y + .5, z = p.z + .5;
+      icon('dc-source-' + p.id, p, .5, p.kind, label);
+      if (!window.BlueMap.ShapeMarker) continue;
+
+      // The audio footprint belongs in world space. BlueMap handles perspective, rotation and zoom.
+      const id = 'dc-radius-' + p.id;
+      active.add(id);
+      let entry = overlayMarkers.get(id);
+      if (!entry || entry.radius !== p.radius || entry.kind !== p.kind) {
+        if (entry) overlayLayer.remove(entry.marker);
+        const marker = new window.BlueMap.ShapeMarker(id);
+        const shape = Array.from({length: 32}, (_, i) => {
+          const angle = i * Math.PI / 16;
+          return {x:x + p.radius * Math.cos(angle), z:z + p.radius * Math.sin(angle)};
+        });
+        const rgb = shot ? {r:255,g:129,b:46} : {r:255,g:191,b:80};
+        marker.updateFromData({position:{x,y,z}, shapeY:y, shape, holes:[], listed:false, depthTest:false,
+          lineWidth:shot ? 2 : 1, lineColor:{...rgb,a:.8}, fillColor:{...rgb,a:.15}});
+        // A click anywhere inside a noise zone must still reach a player or the terrain below it.
+        marker.onClick = () => false;
+        overlayLayer.add(marker);
+        entry = {marker, radius:p.radius, kind:p.kind};
+        overlayMarkers.set(id, entry);
+        changed = true;
+      }
+      const {marker} = entry;
+      if (marker.position.x !== x || marker.position.y !== y || marker.position.z !== z) {
+        marker.position.set(x, y, z);
+        changed = true;
+      }
+      // Fade in four steps. Repeated nearby sounds deepen the fill without growing the actual radius.
+      const heat = Math.ceil(p.remainingMs / 3000) * (1 + Math.min(p.count - 1, 4) * .22);
+      if (heat !== entry.heat) {
+        marker.fill.opacity = .025 + .035 * heat;
+        marker.border.opacity = Math.min(.95, .25 + .13 * heat);
+        entry.heat = heat;
+        changed = true;
+      }
+    }
+    for (const p of (Array.isArray(data.activeSieges) ? data.activeSieges.slice(0, 128) : [])) {
+      if (!isPoint(p) || !Number.isSafeInteger(p.attackers) || p.attackers <= 0) continue;
+      const label = `Siège · ${p.attackers} assaillant${p.attackers > 1 ? 's' : ''}`;
+      icon('dc-siege-' + p.id, p, 1, 'siege', label, p.attackers > 99 ? '99+' : p.attackers);
+    }
+    for (const p of (Array.isArray(data.vehiclePositions) ? data.vehiclePositions.slice(0, 256) : [])) {
+      if (!isPoint(p) || typeof p.model !== 'string' || !/^[a-z0-9_-]{1,48}$/.test(p.model)
+          || typeof p.label !== 'string' || typeof p.occupied !== 'boolean' || !finite(p.yaw)) continue;
+      const wreck = p.model === 'wreck';
+      const direction = directions[(Math.round(p.yaw / 45) % 8 + 8) % 8];
+      const label = wreck ? 'Épave' : `${p.label.slice(0, 48)} · ${p.occupied ? 'à bord' : 'sans passager'} · cap ${direction}`;
+      const kind = wreck ? 'vehicle wreck' : p.occupied ? 'vehicle occupied' : 'vehicle';
+      icon('dc-vehicle-' + p.id, p, 1.5, kind, label, carIcon);
+    }
     const now = Date.now();
-    for (const d of (Array.isArray(data.drops) ? data.drops.slice(0, 16) : [])) {
-      if (!d || typeof d.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(d.id) || ![d.x,d.y,d.z,d.secondsLeft].every(finite)) continue;
-      const ends = now + d.secondsLeft * 1000;
-      put('dc-drop-' + d.id, d.x + .5, d.y + 1.5, d.z + .5,
-        `<span class="dc-drop" data-ends="${ends}"><i role="img" aria-label="Largage"></i><b>Largage · ${clockText(d.secondsLeft)}</b></span>`, 'Largage');
+    for (const d of (Array.isArray(data.drops) ? data.drops.slice(0, 3) : [])) {
+      if (!isPoint(d) || !/^[a-f0-9-]{36}$/i.test(d.id) || !finite(d.secondsLeft) || d.secondsLeft < 0) continue;
+      hasDrops = true;
+      const id = 'dc-drop-' + d.id;
+      const previous = overlayMarkers.get(id);
+      const state = d.landed ? 'au sol' : 'en vol';
+      const html = previous?.secondsLeft === d.secondsLeft && previous.landed === d.landed ? previous.html :
+        `<span class="dc-drop" data-ends="${now + d.secondsLeft * 1000}"><i role="img" aria-label="Largage ${state}"></i><b>Largage ${state} · <time>${clockText(d.secondsLeft)}</time></b></span>`;
+      put(id, d.x + .5, d.y + 1.5, d.z + .5, html, 'Largage');
+      Object.assign(overlayMarkers.get(id), {secondsLeft:d.secondsLeft, landed:d.landed});
     }
     for (const n of (Array.isArray(data.survivors) ? data.survivors.slice(0, 64) : [])) {
       if (!n || typeof n.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(n.id) || ![n.x,n.y,n.z].every(finite)) continue;
@@ -129,17 +235,23 @@
       const label = 'Sac de ' + escapeLabel(String(bag.owner || 'survivant').slice(0, 24));
       put('dc-bag-' + index, bag.x + .5, 70, bag.z + .5, `<span class="dc-npc"><i></i><b>${label} · ${clockText(bag.secondsLeft)}</b></span>`, label);
     }
-    for (const [id, marker] of overlayMarkers) if (!active.has(id)) { overlayLayer.remove(marker); overlayMarkers.delete(id); }
-    overlayLayer.visible = overlayMarkers.size > 0 && window.bluemap.mapViewer.map?.data?.id === scenarioMap;
-    if (!dropClock) dropClock = setInterval(() => {
-      for (const el of window.document.querySelectorAll('.dc-drop[data-ends]')) {
-        const left = Math.max(0, Math.round((Number(el.dataset.ends) - Date.now()) / 1000));
-        const text = el.querySelector('b');
-        if (text) text.textContent = `Largage · ${clockText(left)}`;
-      }
-    }, 1000);
-    redraw();
+    for (const [id, entry] of overlayMarkers) if (!active.has(id)) {
+      discard(overlayLayer, entry.marker);
+      overlayMarkers.delete(id);
+      changed = true;
+    }
+    overlayVisibility();
+    if (hasDrops && dropClock === null) dropClock = window.setInterval(tickDrops, 1000);
+    if (!hasDrops && dropClock !== null) { window.clearInterval(dropClock); dropClock = null; }
+    if (changed) redraw();
   };
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    if (dropClock !== null) window.clearInterval(dropClock);
+    for (const layer of [markers, infectedLayer, overlayLayer]) if (layer) window.bluemap.mapViewer.markers.remove(layer);
+    overlayMarkers.clear();
+    infectedMarkers.clear();
+  });
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== parentOrigin || event.data?.source !== 'duckcatmine-map-picker') return;
     const data = event.data;
@@ -158,6 +270,7 @@
   });
   const ready = () => {
     infectedVisibility();
+    overlayVisibility();
     const world = window.bluemap.mapViewer.map?.data?.id;
     if (scenarioMap && world !== scenarioMap) {
       window.bluemap.switchMap(scenarioMap).catch(() => report('error'));

@@ -1,6 +1,8 @@
 <script lang="ts">
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
+  import GroundZeroHeat from './GroundZeroHeat.svelte';
+  import { dropLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
     contains,
     labels,
@@ -18,6 +20,9 @@
     showInfected,
     showPlaces,
     showRescue,
+    showNoise = true,
+    showSieges = true,
+    showVehicles = true,
     onSelect,
     onPoint,
   }: {
@@ -27,6 +32,9 @@
     showInfected: boolean;
     showPlaces: boolean;
     showRescue: boolean;
+    showNoise?: boolean;
+    showSieges?: boolean;
+    showVehicles?: boolean;
     onSelect: (name: string) => void;
     onPoint: (point: any) => void;
   } = $props();
@@ -61,16 +69,17 @@
       .map((s) => ({
         ...project(view, s, width),
         name: s.name,
+        extra: showVehicles && s.inVehicle ? 16 : 0,
         data: s,
         hurt: s.infectionSeconds != null || s.health <= 8,
       })),
   );
-  let positions = $derived(labels(markers, width));
   let infected = $derived<any[]>(
     showInfected && !status.stale
       ? (status.infectedPositions || []).filter((p: any) => contains(view, p))
       : [],
   );
+  let noise = $derived<NoiseZone[]>(showNoise && !status.stale ? status.noiseZones || [] : []);
   let scale = $derived(
     [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000]
       .filter((n) => (n * width) / view.size <= 82)
@@ -153,10 +162,16 @@
               : 'À secourir',
         );
       for (const drop of status.supplyDrops || [])
-        add(drop, 'Ravitaillement', 'drop', 'box', time(drop.secondsLeft));
+        add(drop, dropLabel(drop), 'drop', 'box');
       for (const bag of status.bags || [])
         add(bag, 'Sac de ' + bag.owner, 'bag', 'bag', time(bag.secondsLeft));
     }
+    if (!status.stale && showVehicles)
+      for (const car of status.vehiclePositions || [])
+        add(car, vehicleLabel(car), car.occupied ? 'vehicle occupied' : 'vehicle', 'car');
+    if (!status.stale && showSieges)
+      for (const siege of status.activeSieges || [])
+        add(siege, siegeLabel(siege), 'siege', 'siege');
     if (showInfected && !status.stale && status.nemesis?.alive)
       add(
         status.nemesis,
@@ -167,6 +182,20 @@
       );
     if (status.refuge) add(status.refuge, 'Refuge', 'refuge', 'shield');
     return list;
+  });
+  let pins = $derived([...points.map(({p}) => p), ...noise].map(p => project(view, p, width)));
+  let positions = $derived(labels(markers, width, pins, [
+    {x: 8, y: 8, w: 44, h: 58},
+    ...(width < 420 ? [] : [
+    {x: 8, y: width - 49, w: 90 + scale * width / view.size, h: 45},
+    {x: width - 57, y: width - 133, w: 53, h: 129},
+    ]),
+  ]));
+  let showRefugeLabel = $derived.by(() => {
+    if (!contains(view, status.refuge)) return false;
+    const home = project(view, status.refuge, width);
+    return home.x + 84 < width && !pins.some(pin => pin.x > home.x + 8 &&
+      pin.x < home.x + 96 && Math.abs(pin.y - home.y) < 28);
   });
 
   function pick(p: Point) {
@@ -264,6 +293,8 @@
       ),
   );
   let readout = $derived(cursor || pointer);
+  let audible = $derived(readout && noise.find(p =>
+    Math.hypot(p.x - readout.x, p.z - readout.z) <= p.radius));
 </script>
 
 {#snippet bagIcon()}
@@ -318,6 +349,11 @@
         style:width={(status.refuge.radius * 2 * width) / view.size + 'px'}
       ></span>
     {/if}
+    {#if noise.length}
+      <svg class="heat" aria-label="Portée des bruits récents" role="img">
+        <GroundZeroHeat zones={noise} center={p => project(view, p, width)} pixelsPerBlock={width/view.size} />
+      </svg>
+    {/if}
     {#each infected as mob}
       <span class="infected" style={place(mob)}></span>
     {/each}
@@ -338,7 +374,7 @@
           {@render bagIcon()}
         {:else if point.icon.length === 1}{point.icon}
         {:else}<Icon name={point.icon} size={16} />{/if}
-        {#if point.kind === 'refuge'}<span class="home-label">Refuge</span>{/if}
+        {#if point.kind === 'refuge' && showRefugeLabel}<span class="home-label">Refuge</span>{/if}
       </button>
     {/each}
     <svg class="links" aria-hidden="true">
@@ -359,6 +395,7 @@
       {@const tip = [
         m.name,
         m.data.health + ' PV',
+        showVehicles && m.data.inVehicle ? 'En véhicule' : '',
         m.data.infectionSeconds != null
           ? 'Morsure · ' + time(m.data.infectionSeconds)
           : '',
@@ -390,6 +427,7 @@
           style:top={m.y - pos.y - 1 + 'px'}
         ></span>
         {#if m.hurt}<b>!</b>{/if}{m.name}
+        {#if showVehicles && m.data.inVehicle}<Icon name="car" size={12}/>{/if}
       </button>
     {/each}
     {#if contains(view, cursor || pickedPoint)}
@@ -403,6 +441,17 @@
         /></svg
       ></span
     >
+    {#if info || readout}
+      <div class="readout">
+        {info ||
+          (hovered
+            ? (status.archetypeLabels?.[hovered.type] || hovered.type) + ' · '
+            : '') + (audible ? noiseLabel(audible) + ' · ' : '') + coords(readout)}
+      </div>
+    {/if}
+    <span class="sr" aria-live="polite">{cursor ? coords(cursor) : ''}</span>
+  </div>
+  <div class="controls" class:below={width < 420}>
     <div class="tools">
       <button
         type="button"
@@ -443,15 +492,6 @@
     <span class="scale"
       ><i style:width={(scale * width) / view.size + 'px'}></i>{scale} blocs</span
     >
-    {#if info || readout}
-      <div class="readout">
-        {info ||
-          (hovered
-            ? (status.archetypeLabels?.[hovered.type] || hovered.type) + ' · '
-            : '') + coords(readout)}
-      </div>
-    {/if}
-    <span class="sr" aria-live="polite">{cursor ? coords(cursor) : ''}</span>
   </div>
   <div class="key">
     <span><i></i>Joueur</span><span><strong>!</strong>En danger</span>
@@ -460,11 +500,15 @@
         ><Icon name="box" size={14} />Largage</span
       ><span>{@render bagIcon()}Sac</span>{/if}
     {#if showPlaces}<span><Icon name="pin" size={14} />Lieu</span>{/if}
+    {#if noise.length}<span class="heat-key">● Bruit · ✦ Tir</span>{/if}
+    {#if showSieges && status.activeSieges?.length}<span class="siege-key"><Icon name="siege" size={14} />Siège</span>{/if}
+    {#if showVehicles && status.vehiclePositions?.length}<span class="car-key"><Icon name="car" size={14} />Véhicule</span>{/if}
   </div>
 </div>
 
 <style>
   .atlas {
+    position: relative;
     --aqua: #55f2d0;
     --coral: #ff8974;
     --gold: #ffcb72;
@@ -483,6 +527,7 @@
     color: #eafdf9;
     user-select: none;
   }
+  .tools button,
   .scene button {
     border: 0;
     min-height: 0;
@@ -569,12 +614,17 @@
     box-shadow: 0 0 6px #f53521;
     outline: 1px solid #ff9a803d;
   }
+  .heat,
   .links {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    pointer-events: none;
   }
+  .heat-key { color: #ffcb7a; }
+  .car-key { color: #76eedb; }
+  .siege-key { color: #ff9a87; }
   .scene .pin {
     width: 26px;
     height: 26px;
@@ -595,9 +645,24 @@
     color: #8ed2ff;
   }
   .scene .pin.drop {
-    background: var(--gold);
+    background: #aff79a;
     color: var(--deep);
     border-radius: 5px;
+  }
+  .scene .pin.vehicle {
+    color: #76eedb;
+    border-radius: 6px;
+    width: 22px;
+    height: 22px;
+  }
+  .scene .pin.occupied {
+    background: #76eedb;
+    color: var(--deep);
+  }
+  .scene .pin.siege {
+    color: #fff3e8;
+    background: #9e332d;
+    box-shadow: 0 0 0 2px #ff8e72, 0 0 0 5px #ff665638;
   }
   .scene .pin.boss {
     color: var(--coral);
@@ -716,7 +781,28 @@
     padding: 7px 10px;
     flex-direction: column;
   }
+  .controls {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  .controls.below {
+    position: static;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 8px;
+    aspect-ratio: auto;
+  }
+  .below .scale, .below .tools { position: static; }
+  .below .tools { flex-direction: row; }
+  .below .tools button + button { border-top: 0; border-left: 1px solid #ffffff29; }
+  .below .scale { font-size: 10px; padding: 8px 4px; white-space: nowrap; }
   .tools {
+    pointer-events: auto;
     right: 12px;
     bottom: 12px;
     flex-direction: column;
@@ -724,7 +810,7 @@
     overflow: hidden;
     border: 1px solid #fff3;
   }
-  .scene .tools button {
+  .tools button {
     background: transparent;
     color: inherit;
     width: 38px;
@@ -732,13 +818,13 @@
     font-size: 23px;
     border-radius: 0;
   }
-  .scene .tools button + button {
+  .tools button + button {
     border-top: 1px solid #ffffff29;
   }
-  .scene .tools button:focus-visible {
+  .tools button:focus-visible {
     outline-offset: -3px;
   }
-  .scene .tools button:hover {
+  .tools button:hover {
     background: #21545f;
   }
   .readout,

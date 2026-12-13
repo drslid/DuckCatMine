@@ -8,9 +8,11 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -69,6 +71,9 @@ import org.duckcatmine.apocalypse.scenario.city.Streets;
  * Chunks generated before cars were entities get their block cars swapped (and street trees added) once, when loaded.
  */
 public final class VehicleService implements Listener {
+    public static final int MAP_LIMIT = 256;
+    public record Position(String id, int x, int y, int z, String model, String label, boolean occupied, float yaw) {}
+
     public static final int REVISION = 7;
     /** Distance from a parked car's centre to the motorbike behind it (clear of a van's rear). */
     private static final double BIKE_GAP = 4.3;
@@ -160,6 +165,28 @@ public final class VehicleService implements Listener {
 
     public int loaded() {
         return vehicles.size();
+    }
+
+    /** Look up only the registered body. Looking for nearby parts could load neighbouring chunks. */
+    public List<Position> positions(World world) {
+        if (!plugin.scenario().isEnabled() || !scenarioWorld(world)) return List.of();
+        return positions(vehicles.values(), car -> world.equals(car.world) && car.body != null
+                && world.isChunkLoaded((int) Math.floor(car.x) >> 4, (int) Math.floor(car.z) >> 4)
+                && world.getEntity(car.body) instanceof BlockDisplay body && body.isValid() && !body.isDead());
+    }
+
+    static List<Position> positions(Collection<Vehicle> fleet, Predicate<Vehicle> loaded) {
+        List<Position> result = new ArrayList<>();
+        for (boolean occupied : List.of(true, false)) {
+            for (Vehicle car : fleet) {
+                if (car.occupied() != occupied || !loaded.test(car)) continue;
+                result.add(new Position(car.id.toString(), (int) Math.floor(car.x), (int) Math.floor(car.y),
+                        (int) Math.floor(car.z), car.model.name().toLowerCase(Locale.ROOT),
+                        car.model == VehicleModel.WRECK ? "épave" : car.model.label(), occupied, car.yaw));
+                if (result.size() == MAP_LIMIT) return List.copyOf(result);
+            }
+        }
+        return List.copyOf(result);
     }
 
     public int driven() {
@@ -1140,7 +1167,17 @@ public final class VehicleService implements Listener {
             if (vehicle.fuel >= 10) throw new IllegalStateException("aucune essence consommée");
             if (!testSeat.getPassengers().contains(passenger) || Math.abs(passenger.getLocation().getYaw()-63f) > .01
                     || Math.abs(passenger.getLocation().getPitch()-17f) > .01) throw new IllegalStateException("Direction du passager écrasée pendant le déplacement");
-            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), regard du passager conservé",
+            String id = vehicle.id.toString();
+            vehicle.riders[0] = passenger.getUniqueId();
+            Position point = positions(world).stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
+            vehicle.riders[0] = null;
+            if (!point.occupied() || !point.model().equals(model.name().toLowerCase(Locale.ROOT))
+                    || point.x() != Math.floor(vehicle.x) || point.z() != Math.floor(vehicle.z) || point.yaw() != vehicle.yaw)
+                throw new IllegalStateException("Position du véhicule incorrecte sur la carte");
+            world.getEntity(vehicle.body).remove();
+            if (positions(world).stream().anyMatch(p -> p.id().equals(id)))
+                throw new IllegalStateException("Véhicule retiré encore publié");
+            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), regard du passager et position sur la carte vérifiés",
                     parts, barriers, travelled, VehiclePhysics.kmh(top), vehicle.health, 10 - vehicle.fuel);
         } finally {
             if (passenger != null) passenger.remove();

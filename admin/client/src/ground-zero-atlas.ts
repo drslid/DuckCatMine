@@ -45,28 +45,60 @@ export function unproject(
 
 // Keep co-located players separately clickable, without moving their exact position dots.
 export function labels(
-  players: { name: string; x: number; y: number }[],
+  players: { name: string; x: number; y: number; extra?: number }[],
   width: number,
+  pins: { x: number; y: number }[] = [],
+  controls: { x: number; y: number; w: number; h: number }[] = [],
 ) {
   const placed: { x: number; y: number; w: number }[] = [];
-  return players.map(({ name, x, y }) => {
-    const w = Math.min(width - 8, 24 + name.length * 8);
-    const left = Math.max(4, Math.min(width - 4 - w, x - w / 2));
-    let top = 0;
-    for (let i = 0; i < 20; i++) {
-      top = y + (i % 2 ? 13 : -39) + (i % 2 ? 1 : -1) * Math.floor(i / 2) * 29;
+  return players.map(({ name, x, y, extra = 0 }) => {
+    const w = Math.min(width - 8, 24 + name.length * 8 + extra);
+    const clamp = (offset: number) =>
+      Math.max(4, Math.min(width - 4 - w, x - w / 2 + offset));
+    let label: (typeof placed)[number] | undefined;
+    // Search near the player first. Prefer a readable name over avoiding a pin on crowded streets.
+    search: for (let i = 0; i < 20; i++) {
+      const top =
+        y + (i % 2 ? 13 : -39) + (i % 2 ? 1 : -1) * Math.floor(i / 2) * 29;
       if (top < 3 || top + 26 > width - 3) continue;
-      if (
-        !placed.some(
-          (p) =>
-            left < p.x + p.w + 3 &&
-            left + w + 3 > p.x &&
-            Math.abs(top - p.y) < 29,
+      if (label && i >= 6) break;
+      for (const shift of [0, -w * 0.65, w * 0.65]) {
+        const left = clamp(shift);
+        if (
+          controls.some(
+            (p) =>
+              left < p.x + p.w &&
+              left + w > p.x &&
+              top < p.y + p.h &&
+              top + 26 > p.y,
+          )
         )
-      )
-        break;
+          continue;
+        if (
+          placed.some(
+            (p) =>
+              left < p.x + p.w + 3 &&
+              left + w + 3 > p.x &&
+              Math.abs(top - p.y) < 29,
+          )
+        )
+          continue;
+        label ??= { x: left, y: top, w };
+        if (
+          pins.some(
+            (pin) =>
+              pin.x > left - 16 &&
+              pin.x < left + w + 16 &&
+              pin.y > top - 16 &&
+              pin.y < top + 42,
+          )
+        )
+          continue;
+        label = { x: left, y: top, w };
+        break search;
+      }
     }
-    const label = { x: left, y: Math.min(width - 29, Math.max(3, top)), w };
+    label ??= { x: clamp(0), y: Math.min(width - 29, Math.max(3, y - 39)), w };
     placed.push(label);
     return label;
   });

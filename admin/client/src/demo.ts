@@ -1,4 +1,5 @@
-import {demoArchetypes} from './ground-zero-demo';
+import { activeArchetypes } from './bestiary';
+import { demoArchetypes } from './ground-zero-demo';
 // This adapter runs entirely in the browser. It never contacts a game server.
 import { gzSettings, gzCatalog, gzPresets, gzItems } from './ground-zero-demo';
 const meta = {
@@ -277,7 +278,29 @@ let gzDeparture = {
 let gzDepartureEnd = 0;
 const gzRelocated = new Map<string, { x: number; z: number }>();
 const gzOutages = new Set<string>();
-const gzCrates = [{x:-65,y:65,z:-207,landed:true,secondsLeft:226}];
+const gzCrates = [
+  {id:'north',x:-65,y:65,z:-207,landed:true,secondsLeft:226},
+  {id:'east',x:195,y:65,z:-98,landed:false,secondsLeft:416},
+];
+function demoLayers() {
+  const second = Date.now() / 1000;
+  const vehiclePositions = [
+    {id:'van',label:'Fourgon',model:'van', x:68,z:-16},
+    {id:'bike',label:'Moto',model:'motorbike', x:-210,z:123},
+    {id:'jeep',label:'Tout-terrain',model:'jeep',x:-58,z:-101},
+    {id:'car',label:'Berline',model:'sedan',x:-124,z:172},
+  ].map(p => ({ ...p, y:65, yaw:90, occupied:p.id === 'car' }));
+  return {
+    supplyDrops: gzCrates,
+    vehiclePositions,
+    activeSieges: [{id:'shop',x:89,y:66,z:-110,attackers:3},{id:'office',x:-183,y:66,z:211,attackers:1}],
+    noiseZones: [
+      {id:'signal',x:162,y:65,z:-6,radius:78,count:4,kind:'shot',remainingMs:12000-(second%10)*1000},
+      {id:'steps',x:102,y:65,z:-68,radius:32,count:2,kind:'noise',remainingMs:12000-(second%7)*1000},
+      {id:'south',x:-95,y:65,z:112,radius:42,count:3,kind:'noise',remainingMs:12000-(second%9)*1000},
+    ],
+  };
+}
 const gzHelp = [{x:-180,y:65,z:-58,name:'Alma',role:'cook',state:'waiting'}];
 let gzBoss:any = {alive:false,waves:3,nextIn:2};
 function demoApocalypse() {
@@ -292,6 +315,7 @@ function demoApocalypse() {
     ageSeconds: 0,
     version: 3,
     capabilities: [
+      'live-map',
       'cold-front',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
@@ -318,7 +342,7 @@ function demoApocalypse() {
     database: true,
     time: { day: 4, night: false, ticks: 11400 },
     grid: { vending:12, pumps:4, generators:3, outages:gzOutages.size },
-    supplyDrops:gzCrates, survivorNpcs:gzHelp, nemesis:gzBoss, nextSupplyDropSeconds:400,
+    ...demoLayers(), survivorNpcs:gzHelp, nemesis:gzBoss, nextSupplyDropSeconds:400,
     bags:[{owner:'Noah',x:207,z:110,secondsLeft:97,items:14}],
     sites:[], landmarks:[
       {label:'Hôpital',kind:'hospital',x:142,z:-142},
@@ -327,7 +351,7 @@ function demoApocalypse() {
       {label:'Commissariat',kind:'police',x:-144,z:96},
       {label:'Supermarché',kind:'supermarket',x:-96,z:-144},
     ],
-    vehicles:{loaded:8,driven:1}, resourcePack:{available:true,readyPlayers:3},
+    vehicles:{loaded:4,driven:1}, resourcePack:{available:true,readyPlayers:3},
     threat: {
       level: apocalypseThreat,
       phase: 'pressure',
@@ -339,15 +363,8 @@ function demoApocalypse() {
     radarRange: 100,
     weaponModels: true,
     infected: { walker: 9, pursuer: 4, runner: 2, howler: 1, infected_wolf: 1 },
-    archetypes: demoArchetypes,
-    archetypeLabels: {
-      ...Object.fromEntries(demoArchetypes.map(a=>[a.id,a.name])),
-      walker: 'Errant',
-      pursuer: 'Poursuivant',
-      runner: 'Sprinteur',
-      howler: 'Hurleur',
-      infected_wolf: 'Loup infecté',
-    },
+    archetypes: activeArchetypes({ archetypes: demoArchetypes, settings: gzSettings }),
+    archetypeLabels: Object.fromEntries(demoArchetypes.map(a => [a.id, a.name])),
     infectedTotal: 17,
     infectedPositions: Array.from({ length: 17 }, (_, i) => ({
       id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
@@ -494,6 +511,11 @@ export async function request(url: string, method = 'GET', data: any = {}) {
   }
   if (u.pathname === '/api/apocalypse')
     return structuredClone(demoApocalypse());
+  if (u.pathname === '/api/apocalypse/live') {
+    const { generatedAt, world, epoch, infectedPositions, survivors } = demoApocalypse();
+    return structuredClone({ ...demoLayers(), generatedAt, world, epoch, ageMs: 0,
+      stale: !apocalypseEnabled, infectedPositions, survivorPositions: survivors });
+  }
   if (u.pathname === '/api/apocalypse/action') {
     if (data.action === 'cold') {
       const start = data.value === 'start';
@@ -514,7 +536,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       const target = demoApocalypse().survivors.find(s=>s.name===data.value);
       if(!target || target.inRefuge) throw new Error('Choisis un joueur hors refuge.');
       const point={x:target.x+52,y:65,z:target.z+54};
-      if(data.action==='drop') gzCrates.push({...point,landed:false,secondsLeft:420});
+      if(data.action==='drop') gzCrates.push({...point,id:'drop-'+gzCrates.length,landed:false,secondsLeft:420});
       if(data.action==='survivor') gzHelp.push({...point,name:'Indra',role:'scientist',state:'waiting'});
       if(data.action==='nemesis') gzBoss={...point,alive:true,health:400,waves:4};
       return {result:'Signal ajouté à la carte de démonstration.'};

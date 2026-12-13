@@ -26,6 +26,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.panel.EventLog;
 
 /**
  * Sound lures with a delay: the alarm clock rings loud and long at the set time, the kitchen timer ticks softly then
@@ -142,7 +143,7 @@ public final class AlarmService implements Listener {
                 at.getWorld().dropItemNaturally(at, back);
                 continue;
             }
-            ring(alarm, at, now);
+            ring(alarm, at, now, plugin.events());
         }
     }
 
@@ -153,7 +154,7 @@ public final class AlarmService implements Listener {
         if (pulse) plugin.noise().alarm(at, 56);
     }
 
-    private void ring(Alarm alarm, Location at, long now) {
+    private void ring(Alarm alarm, Location at, long now, EventLog log) {
         boolean clock = alarm.clock;
         if (now >= alarm.nextBell) {
             alarm.nextBell = now + 500;
@@ -161,6 +162,8 @@ public final class AlarmService implements Listener {
             at.getWorld().spawnParticle(Particle.NOTE, at.clone().add(0, 0.5, 0), 2, 0.3, 0.2, 0.3, 1);
         }
         if (now >= alarm.nextPulse) {
+            if (alarm.nextPulse == alarm.ringsAt) log.radio("alarm", "alarm",
+                    (clock ? "Réveil" : "Minuteur") + " déclenché · X " + at.getBlockX() + " Z " + at.getBlockZ());
             alarm.nextPulse = now + 1_000;
             plugin.noise().alarm(at, clock ? 48 : 28);
         }
@@ -172,10 +175,14 @@ public final class AlarmService implements Listener {
         var display = at.getWorld().spawn(at, ItemDisplay.class, item -> item.setPersistent(false));
         try {
             Alarm timer = new Alarm(display, false, now);
-            ring(timer, display.getLocation(), now);
-            ring(timer, display.getLocation(), now + 250);
+            EventLog log = new EventLog();
+            ring(timer, display.getLocation(), now, log);
+            ring(timer, display.getLocation(), now + 250, log);
             if (plugin.noise().emitted() != before + 1)
                 throw new IllegalStateException("Impulsion du minuteur absente ou répétée");
+            ring(timer, display.getLocation(), now + 1_000, log);
+            if (log.entries().size() != 1 || !"alarm".equals(log.entries().getFirst().signal()))
+                throw new IllegalStateException("Alerte radio absente ou répétée pendant la sonnerie");
         } finally {
             display.remove();
         }

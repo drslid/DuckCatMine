@@ -374,18 +374,23 @@ public final class TeamService implements Listener {
         }
     }
 
-    private String name(UUID id) {
+    /** Cached identity only. A UUID prefix displayed as a fallback is never an alert destination. */
+    public String knownName(UUID id) {
         Player online = Bukkit.getPlayer(id);
         if (online != null) {
             names.put(id, online.getName());
             return online.getName();
         }
-        String cached = names.get(id);
-        if (cached != null) return cached;
-        String stored = plugin.database().call(c -> Store.playerName(c, id));
-        String result = stored == null ? id.toString().substring(0, 8) : stored;
-        names.put(id, result);
-        return result;
+        return names.get(id);
+    }
+
+    private String name(UUID id) {
+        String known = knownName(id);
+        if (known == null && !names.containsKey(id)) {
+            known = plugin.database().call(c -> Store.playerName(c, id));
+            names.put(id, known);
+        }
+        return known == null ? id.toString().substring(0, 8) : known;
     }
 
     /** Teams with their leader and members' names (for the panel). */

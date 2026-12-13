@@ -1,4 +1,5 @@
 import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
+import { validateBroadcast, type RadioEvent } from './emergency-radio';
 import type { WeaponLab } from './weapon-lab';
 // This adapter runs entirely in the browser. It never contacts a game server.
 import {
@@ -222,7 +223,7 @@ const apocalypseRules = { pvp: false, destruction: true, globalCap: gzSettings['
 let apocalypseThreat = 3.4;
 let apocalypseEnabled = true;
 const evacuated = new Set<string>();
-let weather: { kind: keyof typeof forecasts, start: number, duration: number, marching?: boolean } | null = null;
+let weather: { kind: keyof typeof forecasts, start: number, duration: number, marching?: boolean, announced?: boolean } | null = null;
 const crewAt = { Alex: { x: -124, z: 172 }, Sam: { x: 126, z: -58 }, Mia: { x: 2, z: 4 } };
 function canMarch(encounters: ReturnType<typeof demoEncounters>) {
   return apocalypseEnabled && Date.now() >= gzFlightEnd && demoCanMarch(encounters) &&
@@ -239,6 +240,10 @@ function demoAtmosphere() {
       weather = null;
       gzEvents.unshift({ at: Date.now(), kind: 'atmosphere', text: 'Traversée annulée, aucun axe ou groupe disponible.' });
     }
+  }
+  if (weather?.kind === 'eclipse' && age >= 0 && !weather.announced) {
+    weather.announced = true;
+    gzEvents.unshift(signal('eclipse', 'atmosphere', 'Éclipse en cours. Les lampadaires viennent de s’éteindre.'));
   }
   const phase = !weather ? 'idle' : age < 0 ? 'warning' : 'active';
   const [label, hint] = weather ? forecasts[weather.kind] : ['', ''];
@@ -291,10 +296,17 @@ function demoCold() {
     durationMinutes: gzSettings['cold-duration'],
   };
 }
-const gzEvents = [
-  {at:Date.now()-4000, kind:'carrier', text:'Le Revenant de Lea porte son sac à l’est du Refuge.'},
-  {at:Date.now()-12000, kind:'extraction', text:'Balise activée sur le parvis du commissariat ouest.'},
-  {at:Date.now()-24000, kind:'drop', text:'Une caisse a été larguée au nord du refuge.'},
+let signalId = 0;
+function signal(type: RadioEvent['signal'], kind: string, text: string, age = 0) {
+  return { id: 'radio-demo-' + ++signalId, signal: type, kind, text, at: Date.now() - age * 1000 };
+}
+const gzEvents: { at: number; kind: string; text: string; id?: string; signal?: RadioEvent['signal'] }[] = [
+  signal('siege', 'siege', 'L’avant-poste des Corbeaux est attaqué. Boutique est, X 89 · Z −66.', 3),
+  signal('zombie', 'carrier', 'Le Revenant de Lea porte son sac à l’est du Refuge.', 7),
+  signal('extraction', 'extraction', 'Balise activée sur le parvis du commissariat ouest. Deux survivants à évacuer.', 12),
+  signal('alarm', 'alarm', 'Une alarme retentit près de l’hôpital. X 162 · Z −6.', 18),
+  signal('drop', 'drop', 'La caisse de ravitaillement a touché le sol. X −65 · Z −207.', 24),
+  signal('generator', 'generator', 'Panne sèche à l’atelier sud. L’éclairage et les défenses sont coupés.', 29),
   {at:Date.now()-32000, kind:'survivor', text:'Alma appelle à l’aide dans le secteur ouest.'},
   {at:Date.now()-38000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
   {at:Date.now()-56000, kind:'death', text:'Noah a laissé son sac dans le quartier est.'},
@@ -304,6 +316,7 @@ const gzEvents = [
     kind: 'horde',
     text: 'Une horde approche du centre-ville',
   },
+  signal('eclipse', 'atmosphere', 'Une éclipse recouvre la ville. Les lampadaires s’éteignent.', 680),
 ];
 let gzDeparture = {
   members: ['Noah', 'Lea'],
@@ -358,7 +371,7 @@ function demoApocalypse() {
     ageSeconds: 0,
     version: 3,
     capabilities: [
-      'live-map', 'extractions', 'biometrics', 'bestiary-spawn', 'weapon-lab',
+      'live-map', 'extractions', 'biometrics', 'bestiary-spawn', 'weapon-lab', 'emergency-radio',
       'cold-front', 'atmosphere',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
@@ -487,7 +500,7 @@ function demoApocalypse() {
     settingsCatalog: gzCatalog,
     presets: gzPresets,
     items: gzItems,
-    events: gzEvents,
+    events: gzEvents.slice(0, 60),
     leaderboard: [
       { name: 'Alex', points: 340, alive:true, kills:12, lifeSeconds:2710, careerPoints:890, bestSurvivalSeconds:4310 },
       { name: 'Sam', points: 95, alive:true, kills:4, lifeSeconds:980, careerPoints:290, bestSurvivalSeconds:1500 },
@@ -718,8 +731,21 @@ export async function request(url: string, method = 'GET', data: any = {}) {
   }
   if (u.pathname === '/api/status')
     return structuredClone({ ...state, observedAt: new Date().toISOString() });
-  if (u.pathname === '/api/chat') return { messages: [...messages] };
+  if (u.pathname === '/api/chat') {
+    demoAtmosphere();
+    const events = gzEvents.slice(0, 60).filter(row => row.signal).map(({ id, at, text, signal }) => ({ id, at, text, signal }));
+    return { messages: [...messages], radio: { available: true, stale: false, enabled: apocalypseEnabled, events } };
+  }
   if (u.pathname === '/api/chat/send') {
+    if (data.mode === 'broadcast') {
+      const draft = validateBroadcast(data.message);
+      if (draft.error || !draft.length) throw new Error(draft.error || 'Écris une annonce.');
+      const count = demoApocalypse().survivors.length;
+      if (!apocalypseEnabled || !count) throw new Error('Aucun survivant disponible.');
+      gzEvents.unshift(signal('broadcast', 'broadcast', 'Alex · ' + data.message.trim()));
+      gzEvents.length = Math.min(60, gzEvents.length);
+      return { ok: true, result: 'Annonce simulée pour ' + count + ' survivant' + (count > 1 ? 's.' : '.') };
+    }
     messages.push({
       id: `demo:${++messageId}`,
       at: new Date().toLocaleTimeString('fr', {

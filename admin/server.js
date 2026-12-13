@@ -7,6 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { promisify } = require('node:util');
 const { LogReader, SharedSnapshot } = require('./runtime');
+const { parseTopics, parseGrant, validGrant, announcement, radioSnapshot, radioMonitor } = require('./radio');
 const { pluginRoutes } = require('./plugins');
 const scrypt = promisify(crypto.scrypt);
 
@@ -159,7 +160,7 @@ if (process.argv[2] === 'set-password') {
 
 function securityHeaders(res) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; worker-src 'self'; manifest-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -371,6 +372,8 @@ function apocalypseMap() {
 function apocalypseStatus() {
   const status = readJsonFile(path.join(APOCALYPSE_DIR, 'status.json'), null);
   if (!status || typeof status !== 'object' || Array.isArray(status)) return { installed: false };
+  if (Array.isArray(status.events))
+    status.events = status.events.map(({ at, kind, text, id, signal }) => ({ at, kind, text, id, signal }));
   const age = Date.now() - Number(status.generatedAt || 0);
   const fresh = age > -60000 && age < 30000 && status.running !== false;
   let mapRenderedAt = null;
@@ -573,7 +576,7 @@ async function pushClient() {
 }
 
 function validPushSubscription(value) {
-  if (!value || typeof value.endpoint !== 'string' || value.endpoint.length > 2048
+  if (!value || typeof value.keys?.p256dh !== 'string' || typeof value.keys?.auth !== 'string' || typeof value.endpoint !== 'string' || value.endpoint.length > 2048
       || !value.keys || typeof value.keys !== 'object') return false;
   let endpoint;
   try { endpoint = new URL(value.endpoint); } catch { return false; }
@@ -596,6 +599,72 @@ async function sendPush(entry, payload) {
   return true;
 }
 
+// The marker is created on Paper when a one-time invitation is redeemed. Removing it
+// revokes every paired device, even if a player later pairs again with the same UUID.
+function grantActive(grant) {
+  if (!validGrant(grant)) return false;
+  try {
+    return fs.readFileSync(path.join(MC_DATA_DIR, APOCALYPSE_DIR, 'radio-grants', grant.player), 'utf8') === grant.generation;
+  } catch { return false; }
+}
+
+function activeSubscriptions(radio = false) {
+  const users = readUsers();
+  const entries = readPushSubscriptions().filter(entry => entry.player
+    ? radio && grantActive(entry) : Object.hasOwn(users, entry.username) && !!users[entry.username].hash);
+  if (radio && entries.some(entry => entry.username && entry.topics?.siege === 'team')) {
+    // Offline owners may be missing from the plugin's name cache after a restart.
+    const ids = new Map();
+    for (const file of ['ops.json', 'whitelist.json']) {
+      const profiles = readJsonFile(file, []);
+      if (Array.isArray(profiles)) for (const profile of profiles) {
+        if (typeof profile?.name === 'string' && profile.uuid) ids.set(profile.name.toLowerCase(), profile.uuid);
+      }
+    }
+    for (const entry of entries) if (entry.username) entry.minecraftUuid = ids.get(entry.username.toLowerCase());
+  }
+  return entries;
+}
+
+function storeSubscription(subscription, identity, topics) {
+  const entries = readPushSubscriptions();
+  const same = entry => identity.player ? entry.player === identity.player : entry.username === identity.username;
+  const prior = entries.find(entry => entry.endpoint === subscription.endpoint);
+  if (prior && !same(prior) && (!prior.player || grantActive(prior)))
+    throw new HttpError(409, 'Cet appareil est déjà associé à un autre compte. Retire d’abord son abonnement.');
+  const next = entries.filter(entry => entry.endpoint !== subscription.endpoint);
+  next.push({ ...identity, topics, endpoint: subscription.endpoint,
+    keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth }, at: new Date().toISOString() });
+  const own = next.filter(same);
+  if (own.length > 8) next.splice(next.indexOf(own[0]), 1);
+  writePushSubscriptions(next);
+}
+
+let radioFile;
+function readRadio() {
+  const filename = path.join(APOCALYPSE_DIR, 'status.json');
+  let info;
+  try { info = fs.statSync(path.join(MC_DATA_DIR, filename), { throwIfNoEntry: false }); }
+  catch { return radioSnapshot(null, Date.now()); }
+  if (!info) radioFile = null;
+  else if (radioFile?.inode !== info.ino || radioFile.mtime !== info.mtimeMs) {
+    const data = readJsonFile(filename, null);
+    radioFile = { inode: info.ino, mtime: info.mtimeMs, data };
+  }
+  return radioSnapshot(radioFile?.data, Date.now());
+}
+
+const pushRadio = radioMonitor({ readEntries: () => activeSubscriptions(true), deliver: sendPush });
+let previousRadio;
+function refreshRadio() {
+  const snapshot = readRadio();
+  const version = JSON.stringify(snapshot.view);
+  if (version === previousRadio) return;
+  previousRadio = version;
+  if (eventClients.size) broadcast('radio', snapshot.view);
+  void pushRadio(snapshot, Date.now()).catch(() => console.error('Échec du traitement des alertes radio.'));
+}
+
 let lastPushChatId = '';
 let pushMonitorBusy = false;
 async function monitorPushChat() {
@@ -612,7 +681,7 @@ async function monitorPushChat() {
       return !previous || cursor[1] !== previous[1] || Number(cursor[2]) > Number(previous[2]);
     }).slice(-20);
     lastPushChatId = latest.id;
-    const subscriptions = readPushSubscriptions();
+    const subscriptions = activeSubscriptions().filter(entry => parseTopics(entry.topics)?.chat);
     for (const message of unseen.filter((entry) => entry.author !== 'Serveur')) {
       await Promise.allSettled(subscriptions.filter((entry) => entry.username !== message.author)
         .map((entry) => sendPush(entry, {
@@ -896,18 +965,34 @@ async function serve(req, res) {
     const client = { res, session };
     eventClients.add(client);
     res.on('close', () => eventClients.delete(client));
+    sendEvent(client, 'radio', readRadio().view);
     sendEvent(client, 'chat', { messages: await recentChat() });
     sendEvent(client, 'status', await statusSnapshot.get());
     return;
   }
   if (req.method === 'GET' && url.pathname === '/api/chat') {
     requireSession(req);
-    return json(res, 200, { messages: await recentChat() });
+    return json(res, 200, { messages: await recentChat(), radio: readRadio().view });
   }
   if (req.method === 'POST' && url.pathname === '/api/chat/send') {
     const session = requireSession(req);
     requireCsrf(req, session);
-    const { message: raw } = await body(req);
+    const { message: raw, mode } = await body(req);
+    if (mode === 'broadcast') {
+      const command = announcement(session.username, raw);
+      if (!command) throw new HttpError(400, 'Annonce invalide (180 caractères maximum).');
+      const radio = readRadio().view;
+      if (!radio.available || radio.stale || !radio.enabled) throw new HttpError(409, 'La fréquence de Ground Zero est indisponible.');
+      const reply = await rcon(command);
+      const count = /(?:^|\s)DCAPO_BROADCAST:([1-9]\d*)$/.exec(reply)?.[1];
+      if (!count || apocalypseFailure(reply)) {
+        audit('broadcast_refused', session.username);
+        throw new HttpError(409, 'Annonce non transmise. Vérifie la présence de survivants dans Ground Zero.');
+      }
+      audit('broadcast', session.username, count + ' destinataire(s)');
+      return json(res, 200, { ok: true, result: `Annonce transmise à ${count} survivant${count === '1' ? '' : 's'}.` });
+    }
+    if (mode !== undefined && mode !== 'chat') throw new HttpError(400, 'Canal inconnu.');
     const message = String(raw || '').trim();
     if (!message || message.length > 180 || /[\r\n\0]/.test(message)) throw new HttpError(400, 'Message invalide (180 caractères maximum).');
     const result = await rcon(`say [Web:${session.username}] ${message}`);
@@ -921,19 +1006,41 @@ async function serve(req, res) {
     audit('push_config', session.username);
     return json(res, 200, { publicKey });
   }
-  if (req.method === 'POST' && url.pathname === '/api/push/subscribe') {
+  if (req.method === 'GET' && url.pathname === '/api/push/player-config') {
+    const { publicKey } = await pushClient();
+    return json(res, 200, { publicKey });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/push/preferences') {
     const session = requireSession(req);
     requireCsrf(req, session);
-    const { subscription } = await body(req);
-    if (!validPushSubscription(subscription)) throw new HttpError(400, 'Abonnement aux notifications invalide.');
+    const { endpoint } = await body(req);
+    const entry = readPushSubscriptions().find(item => item.username === session.username && item.endpoint === endpoint);
+    return json(res, 200, { topics: entry ? parseTopics(entry.topics) : null });
+  }
+  if (req.method === 'POST' && ['/api/push/subscribe', '/api/push/player-subscribe'].includes(url.pathname)) {
+    const player = url.pathname.endsWith('/player-subscribe');
+    const session = player ? null : requireSession(req);
+    if (player) requireOrigin(req);
+    else requireCsrf(req, session);
+    const input = await body(req);
+    const subscription = input?.subscription;
+    const topics = parseTopics(input?.topics, player);
+    if (!validPushSubscription(subscription) || !topics) throw new HttpError(400, 'Abonnement aux notifications invalide.');
     await pushClient();
-    const entries = readPushSubscriptions().filter((entry) => entry.endpoint !== subscription.endpoint);
-    entries.push({ username: session.username, endpoint: subscription.endpoint,
-      keys: { p256dh: subscription.keys.p256dh, auth: subscription.keys.auth }, at: new Date().toISOString() });
-    const own = entries.filter((entry) => entry.username === session.username);
-    if (own.length > 8) entries.splice(entries.findIndex((entry) => entry.endpoint === own[0].endpoint), 1);
-    writePushSubscriptions(entries);
-    audit('push_subscribed', session.username);
+    if (player) {
+      const key = 'radio-pair:' + clientIp(req);
+      throttle(key, true);
+      if (typeof input.code !== 'string' || !/^[a-f0-9]{16}$/.test(input.code)) throw new HttpError(400, 'Code invalide.');
+      const digest = crypto.createHash('sha256').update(input.code).digest('hex');
+      const grant = parseGrant(await rcon('apocalypse admin radio-pair ' + digest));
+      if (!grant || !grantActive(grant)) throw new HttpError(409, 'Code invalide ou expiré. Demande un nouveau code avec /apoc alertes.');
+      failures.delete(key);
+      storeSubscription(subscription, grant, topics);
+      audit('push_player_subscribed', grant.player);
+    } else {
+      storeSubscription(subscription, { username: session.username }, topics);
+      audit('push_subscribed', session.username);
+    }
     return json(res, 200, { ok: true });
   }
   if (req.method === 'POST' && url.pathname === '/api/push/unsubscribe') {
@@ -955,8 +1062,8 @@ async function serve(req, res) {
     pushTestCooldowns.set(session.username, Date.now());
     let delivered;
     try {
-      delivered = await sendPush(entry, { title: 'DuckCatMine', body: 'Les notifications du chat fonctionnent sur ce téléphone.',
-        id: `test:${Date.now()}`, url: '/#chat' });
+      delivered = await sendPush(entry, { title: 'DuckCatMine', body: 'Les notifications fonctionnent sur cet appareil.',
+        id: `test:${Date.now()}`, url: parseTopics(entry.topics)?.chat ? '/#chat' : '/#radio' });
     } catch (error) {
       console.error('Test notification refusé :', error.statusCode || error.code || 'erreur inconnue');
       throw new HttpError(502, `Le service de notifications a refusé l’envoi (code ${error.statusCode || 'réseau'}).`);
@@ -1500,10 +1607,11 @@ setInterval(async () => {
     for (const client of eventClients) {
       if (!sessions.has(client.session.id) || client.session.expires <= Date.now()) { client.res.end(); eventClients.delete(client); }
     }
+    refreshRadio();
     const messages = await recentChat();
     const id = messages.at(-1)?.id || '';
     if (id !== lastChatEventId) { lastChatEventId = id; broadcast('chat', { messages }); }
-    await monitorPushChat();
+    void monitorPushChat();
   } catch (error) { console.error('Event stream:', error.message); }
   finally { eventTickBusy = false; }
 }, 1000).unref();

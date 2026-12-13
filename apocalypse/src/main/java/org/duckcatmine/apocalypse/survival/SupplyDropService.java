@@ -33,6 +33,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.loot.LootTable;
+import org.duckcatmine.apocalypse.panel.EventLog;
 
 /**
  * Supply drops: a military radio message, then a crate under a parachute lands somewhere near the survivors, every
@@ -199,9 +200,14 @@ public final class SupplyDropService implements Listener {
     }
 
     private void land(Drop drop) {
-        if (!drops.contains(drop)) return;
+        if (drop.landed || !drops.contains(drop)) return;
+        if (!plugin.isEnabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(drop.world)
+                || plugin.clock().now() >= drop.expiresAt || !drop.world.isChunkLoaded(drop.x >> 4, drop.z >> 4)) {
+            drops.remove(drop);
+            return;
+        }
         Location spot = plugin.director().outdoorSpot(drop.world, drop.x, drop.z);
-        if (!plugin.isEnabled() || spot == null || spot.getBlockY() != drop.y
+        if (spot == null || spot.getBlockY() != drop.y
                 || plugin.extraction().reserved(spot) || !FieldChest.available(plugin, spot)) {
             drops.remove(drop);
             plugin.events().add("drop", "Largage annulé, terrain occupé en X " + drop.x + ", Z " + drop.z);
@@ -210,22 +216,28 @@ public final class SupplyDropService implements Listener {
             return;
         }
         Block block = drop.block();
-        placeCrate(block, drop.id);
-        drop.landed = true;
+        if (!placeCrate(drop, plugin.events())) {
+            drops.remove(drop);
+            return;
+        }
         drop.world.playSound(block.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
         drop.world.spawnParticle(Particle.CLOUD, block.getLocation().add(0.5, 0.5, 0.5), 20, 0.8, 0.3, 0.8, 0.02);
         plugin.noise().emit(block.getLocation(), 40, null);
     }
 
-    private void placeCrate(Block block, String id) {
-        if (!block.getType().isAir()) throw new IllegalStateException("Emplacement occupé");
+    private boolean placeCrate(Drop drop, EventLog log) {
+        if (drop.landed) return false;
+        Block block = drop.block();
+        if (!block.getType().isAir()) return false;
         block.setType(Material.CHEST);
-        if (block.getState() instanceof Chest chest) {
-            chest.customName(Component.text("Caisse de ravitaillement", NamedTextColor.GOLD));
-            chest.getPersistentDataContainer().set(dropId, PersistentDataType.STRING, id);
-            chest.update(false, false);
-            fill(((Chest) block.getState()).getBlockInventory());
-        }
+        if (!(block.getState() instanceof Chest chest)) return false;
+        chest.customName(Component.text("Caisse de ravitaillement", NamedTextColor.GOLD));
+        chest.getPersistentDataContainer().set(dropId, PersistentDataType.STRING, drop.id);
+        if (!chest.update(false, false)) return false;
+        fill(((Chest) block.getState()).getBlockInventory());
+        drop.landed = true;
+        log.radio("drop", "drop", "Ravitaillement au sol · X " + drop.x + " Z " + drop.z);
+        return true;
     }
 
     private boolean removeCrate(Block block, String id) {
@@ -238,8 +250,12 @@ public final class SupplyDropService implements Listener {
 
     /** Self-test only: a landed crate filled from the airdrop table; returns the number of stacks. */
     public int trialFill(Block block) {
-        String id = UUID.randomUUID().toString();
-        placeCrate(block, id);
+        var drop = new Drop(block.getWorld(), block.getX(), block.getY(), block.getZ(), Long.MAX_VALUE);
+        String id = drop.id;
+        EventLog log = new EventLog();
+        if (!placeCrate(drop, log) || placeCrate(drop, log) || log.entries().size() != 1
+                || !"drop".equals(log.entries().getFirst().signal()))
+            throw new IllegalStateException("Signal de ravitaillement absent ou répété");
         if (!(block.getState() instanceof Chest chest)) return 0;
         int stacks = 0;
         for (ItemStack item : chest.getBlockInventory().getContents()) if (item != null && !item.isEmpty()) stacks++;

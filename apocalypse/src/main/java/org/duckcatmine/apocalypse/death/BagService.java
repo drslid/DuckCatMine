@@ -290,7 +290,8 @@ public final class BagService implements Listener {
     private void announce(Bag bag, String message) {
         if (bag.id.startsWith("selftest-")) return;
         String text = message + " " + Text.position(bag.x, bag.y, bag.z);
-        plugin.events().add("carrier", text);
+        if (bag.guard != null) plugin.events().radio("zombie", "carrier", text);
+        else plugin.events().add("carrier", text);
         for (Player player : plugin.getServer().getOnlinePlayers())
             if (eligible(player, bag)) Text.warn(player, text);
     }

@@ -8,6 +8,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Fréquence radio d’urgence · alpha.44
+
+Installe le panneau et le plugin de la même révision. La ville et la base SQLite restent compatibles. Dans **Chat → Fréquence radio d’urgence**, les administrateurs peuvent filtrer les signaux et diffuser une annonce sonore aux survivants de Ground Zero. La radio privée et la mission de la ligne 7 conservent leurs propres commandes.
+
+Pour recevoir les sièges de ton équipe et les largages sur ton appareil, tape `/apoc alertes` puis ouvre **Alertes joueur** sur la page de connexion. Garde le code pour toi. Il est valable une seule fois pendant dix minutes. `/apoc alertes stop` révoque tous tes appareils. [Guide des alertes](../site/src/content/docs/guides/notifications.md)
+
 ## Bestiaire et comparateur · alpha.43
 
 Installe le plugin et le panneau de la même révision. Aucune rénovation de la ville ni migration SQLite nécessaire. Les loups infectés récupèrent le maximum de PV configuré au chargement, en conservant la proportion de vie restante.

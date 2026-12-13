@@ -6,6 +6,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
@@ -90,6 +92,7 @@ public final class SiegeManager implements Listener {
 
     private final DuckCatApocalypse plugin;
     private final SiegeLedger ledger;
+    private final SiegeAlerts alerts = new SiegeAlerts();
     private long nextRefresh;
     private final Map<Block, Damage> damage = new HashMap<>();
     private final Map<UUID, Long> nextHit = new HashMap<>();
@@ -127,6 +130,7 @@ public final class SiegeManager implements Listener {
         });
         override = value;
         if (!value) {
+            alerts.clear();
             nextHit.clear();
             damage.values().removeIf(state -> {
                 if (state.persistent) return false;
@@ -327,6 +331,17 @@ public final class SiegeManager implements Listener {
         world.spawnParticle(Particle.BLOCK, center, 6, 0.3, 0.3, 0.3, block.getBlockData());
         plugin.noise().emitInfected(center, plugin.settings().play().noise().siege());
         impact(List.of(state), power, now, rules);
+
+        // Only a committed strike from an infected counts. Blasts and old scars do not open a siege.
+        var claims = plugin.placed().claimsAt(center);
+        if (claims.isEmpty()) return;
+        var recipients = alerts.contact(claims, now, owner -> {
+            var team = plugin.teams().teamOf(owner);
+            return team == null ? Set.of() : team.members();
+        });
+        if (recipients.isEmpty()) return;
+        var names = recipients.stream().map(plugin.teams()::knownName).filter(Objects::nonNull).toList();
+        plugin.events().siege("Avant-poste assiégé · X " + block.getX() + " Z " + block.getZ(), recipients, names);
     }
 
     /** Only nearby, loaded façade blocks and registered barricades receive environmental damage. */
@@ -561,6 +576,7 @@ public final class SiegeManager implements Listener {
         }
         nextHit.values().removeIf(at -> at < now - 10_000);
         nextRepair.values().removeIf(at -> at < now);
+        alerts.expire(now);
         if (now >= nextReport) {
             if (brokenSinceReport > 0)
                 plugin.getLogger().info("Siège : " + brokenSinceReport + " bloc(s) détruit(s) depuis le dernier relevé.");
@@ -572,6 +588,7 @@ public final class SiegeManager implements Listener {
     public void clear() {
         for (Damage state : List.copyOf(damage.values())) hide(state);
         damage.clear();
+        alerts.clear();
         nextHit.clear();
         nextRepair.clear();
         nextRefresh = 0;

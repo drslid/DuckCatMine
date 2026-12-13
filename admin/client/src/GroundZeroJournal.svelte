@@ -38,6 +38,10 @@
     site: ['Découverte', 'pin'],
     treasure: ['Trésor', 'map'],
     economy: ['Électricité', 'cpu'],
+    generator: ['Générateur', 'cpu'],
+    alarm: ['Alarme', 'bell'],
+    siege: ['Siège', 'siege'],
+    broadcast: ['Annonce radio', 'sound'],
     maintenance: ['Maintenance', 'build'],
     admin: ['Administration', 'shield'],
   };
@@ -56,7 +60,7 @@
     hour: '2-digit',
     minute: '2-digit',
   });
-  const alerts = new Set(['bite', 'infection', 'carrier', 'atmosphere', 'cold', 'death', 'explosion', 'horde', 'boss']);
+  const alerts = new Set(['alarm', 'siege', 'generator', 'bite', 'infection', 'carrier', 'atmosphere', 'cold', 'death', 'explosion', 'horde', 'boss']);
   const finds = new Set(['drop', 'extraction', 'treasure', 'site', 'economy', 'survivor']);
   const pageSize = 8;
   let query = $state('');

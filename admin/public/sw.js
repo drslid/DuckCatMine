@@ -1,5 +1,8 @@
 'use strict';
 
+// Never use a push payload as a navigation target. Legacy messages open chat.
+const destination = (url) => url === '/#radio' ? '/#radio' : '/#chat';
+
 // Only navigations are handled. Credentials, chat and game data are never cached.
 self.addEventListener('fetch', (event) => {
   if (event.request.mode !== 'navigate') return;
@@ -16,7 +19,7 @@ self.addEventListener('push', (event) => {
     await self.registration.showNotification(String(message.title || 'DuckCatMine').slice(0, 80), {
       body: String(message.body || 'Nouveau message dans le chat.').slice(0, 180),
       icon: '/app-icon-192.png', badge: '/favicon-32.png',
-      tag: String(message.id || Date.now()), data: { url: '/#chat' },
+      tag: String(message.id || Date.now()), data: { url: destination(message.url) },
     });
     if (self.navigator.setAppBadge) await self.navigator.setAppBadge(1).catch(() => {});
   })());
@@ -25,12 +28,16 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil((async () => {
+    const url = destination(event.notification.data?.url);
     const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    const existing = windows.find((client) => {
+      const location = new URL(client.url);
+      return location.origin === self.location.origin && location.pathname === '/';
+    });
     if (existing) {
-      existing.postMessage({ type: 'open-chat' });
+      existing.postMessage({ type: url === '/#radio' ? 'open-radio' : 'open-chat' });
       return existing.focus();
     }
-    return self.clients.openWindow('/#chat');
+    return self.clients.openWindow(url);
   })());
 });

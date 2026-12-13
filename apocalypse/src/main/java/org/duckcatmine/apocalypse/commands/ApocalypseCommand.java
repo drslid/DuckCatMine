@@ -1,6 +1,12 @@
 package org.duckcatmine.apocalypse.commands;
 
+import java.io.IOException;
 import java.nio.ByteBuffer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.command.ConsoleCommandSender;
+import org.bukkit.command.RemoteConsoleCommandSender;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -28,10 +34,12 @@ public final class ApocalypseCommand implements TabExecutor {
 
     private final DuckCatApocalypse plugin;
     private final MapRenderer renderer;
+    private final RadioLinks links;
 
     public ApocalypseCommand(DuckCatApocalypse plugin) {
         this.plugin = plugin;
         this.renderer = new MapRenderer(plugin);
+        this.links = new RadioLinks(plugin.getDataFolder().toPath().resolve("radio-grants"));
     }
 
     @Override
@@ -93,6 +101,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 }
             }
             case "carnet" -> SurvivalJournal.open(plugin, player);
+            case "alertes" -> alerts(player, args);
             case "radio" -> plugin.radio().command(player, args.length > 1 ? args[1] : "");
             case "status" -> status(player);
             case "infection" -> infection(player);
@@ -130,6 +139,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
+        Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
         Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
@@ -220,6 +230,23 @@ public final class ApocalypseCommand implements TabExecutor {
         List<String> lines = plugin.bags().describe(player.getUniqueId());
         if (lines.isEmpty()) Text.info(player, "Aucun sac en attente.");
         for (String line : lines) Text.warn(player, line + " · /apoc bag open à portée du sac au sol");
+    }
+
+    private void alerts(Player player, String[] args) {
+        if (args.length == 1) {
+            String code = links.issue(player.getUniqueId(), System.currentTimeMillis());
+            Text.info(player, "Sur le site du serveur, ouvre Alertes joueur. Code privé à usage unique, valable 10 minutes.");
+            player.sendMessage(Component.text(code + "  ·  Cliquer pour copier", NamedTextColor.AQUA)
+                    .clickEvent(ClickEvent.copyToClipboard(code)));
+            Text.info(player, "/apoc alertes stop désactive les alertes sur tous tes appareils.");
+        } else if (args.length == 2 && args[1].equalsIgnoreCase("stop")) {
+            try {
+                links.revoke(player.getUniqueId());
+                Text.good(player, "Alertes joueur désactivées sur tous tes appareils.");
+            } catch (IOException e) {
+                Text.error(player, "Révocation impossible. Désactive les notifications dans ton navigateur.");
+            }
+        } else Text.error(player, "/apoc alertes [stop]");
     }
 
     private void admin(CommandSender sender, String[] args) {
@@ -490,6 +517,36 @@ public final class ApocalypseCommand implements TabExecutor {
                     Text.good(sender, "DCAPO_PENDING:" + job);
                 } catch (IllegalArgumentException | IndexOutOfBoundsException e) { Text.error(sender, e.getMessage() == null ? "Coordonnées invalides." : e.getMessage()); }
             }
+            case "radio-pair", "broadcast" -> {
+                // Both commands carry panel-supplied identity. Never trust a player or command block here.
+                if (!(sender instanceof RemoteConsoleCommandSender || sender instanceof ConsoleCommandSender)) {
+                    Text.error(sender, "Commande réservée au panneau.");
+                    return;
+                }
+                if (action.equals("radio-pair")) {
+                    try {
+                        var grant = args.length == 3 ? links.redeem(args[2], System.currentTimeMillis()) : null;
+                        if (grant == null) Text.error(sender, "Code expiré ou invalide.");
+                        else Text.good(sender, "DCAPO_PAIR:" + grant.player() + ":" + grant.generation());
+                    } catch (IOException e) {
+                        Text.error(sender, "Appairage indisponible.");
+                    }
+                    return;
+                }
+                String message = args.length == 4 ? decodeRadio(args[3], true) : null;
+                if (message == null || !args[2].matches("[A-Za-z0-9_]{3,16}") || !plugin.scenario().isEnabled()) {
+                    Text.error(sender, "Annonce invalide ou scénario fermé.");
+                    return;
+                }
+                int recipients = plugin.radio().broadcast(args[2], message);
+                if (recipients == 0) {
+                    Text.error(sender, "Aucun survivant disponible.");
+                    return;
+                }
+                audit(args[2], "admin_broadcast", recipients + " destinataire(s)");
+                plugin.status().tick();
+                Text.good(sender, "DCAPO_BROADCAST:" + recipients);
+            }
             case "cure", "radio" -> {
                 boolean cure = action.equals("cure");
                 Player target = args.length == (cure ? 3 : 4) ? Bukkit.getPlayerExact(args[2]) : null;
@@ -660,11 +717,15 @@ public final class ApocalypseCommand implements TabExecutor {
 
     /** One base64url argument from the panel. Match the 160 UTF-16 unit limit even for multibyte text. */
     static String radioMessage(String token) {
-        if (!token.matches("[A-Za-z0-9_-]{1,640}")) return null;
+        return decodeRadio(token, false);
+    }
+
+    static String decodeRadio(String token, boolean broadcast) {
+        if (token.length() > (broadcast ? 960 : 640) || !token.matches("[A-Za-z0-9_-]+")) return null;
         try {
             byte[] bytes = Base64.getUrlDecoder().decode(token);
             String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
-            if (text.length() > 160 || text.matches("(?s).*[§\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}].*")) return null;
+            if ((broadcast ? text.codePointCount(0, text.length()) > 180 : text.length() > 160) || text.matches("(?s).*[§\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}].*")) return null;
             text = text.replaceAll("^\\p{Zs}+|\\p{Zs}+$", "");
             return text.isEmpty() ? null : text;
         } catch (IllegalArgumentException | CharacterCodingException invalid) {
@@ -739,7 +800,7 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "radio", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "radio", "alertes", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
@@ -748,6 +809,8 @@ public final class ApocalypseCommand implements TabExecutor {
             Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("extraction")) {
             options.addAll(List.of("pret", "lancer", "annuler"));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("alertes")) {
+            options.add("stop");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("radio")) {
             options.addAll(List.of("suivre", "pause"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bag")) {

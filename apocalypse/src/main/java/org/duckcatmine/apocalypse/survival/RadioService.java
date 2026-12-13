@@ -75,6 +75,23 @@ public final class RadioService implements Listener {
                 .append(Component.text(message, NamedTextColor.WHITE)));
     }
 
+    /** The alert is heard only by connected Ground Zero survivors. It is not a NoiseService stimulus. */
+    public int broadcast(String author, String message) {
+        World world = plugin.scenario().world();
+        if (world == null || !plugin.scenario().isEnabled()) return 0;
+        var announcement = Component.text("📻 Urgence · " + author + "  ", NamedTextColor.GOLD)
+                .append(Component.text(message, NamedTextColor.WHITE));
+        int sent = 0;
+        for (Player listener : world.getPlayers()) {
+            if (!plugin.sessions().isSurvivor(listener) || !listener.isOnline() || plugin.sessions().isTransitioning(listener)) continue;
+            listener.playSound(listener.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.75f, 1.25f);
+            listener.sendMessage(announcement);
+            sent++;
+        }
+        if (sent > 0) plugin.events().radio("broadcast", "broadcast", author + " · " + message);
+        return sent;
+    }
+
     public void command(Player player, String action) {
         if (action.equalsIgnoreCase("pause")) {
             if (detach(player)) Text.info(player, "Radio coupée. Reprends tes enregistrements avec /apoc radio.");

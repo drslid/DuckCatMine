@@ -200,7 +200,9 @@ public final class ThreatDirector {
                 finish("Traversée annulée, aucun axe ou groupe disponible.");
                 return;
             }
-            plugin.events().add("atmosphere", summary());
+            if (sky.active(Event.ECLIPSE))
+                plugin.events().radio("eclipse", "atmosphere", "Début de l’éclipse · " + sky.event().hint);
+            else plugin.events().add("atmosphere", summary());
         }
         if (sky.active(Event.MIGRATION)) {
             migration.tick(active);

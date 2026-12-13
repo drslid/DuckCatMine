@@ -174,7 +174,7 @@ public final class ExtractionService implements Listener {
         }
         ready.clear();
         hideBeacons();
-        plugin.events().add("extraction", "Balise activée · " + site.label() + " · " + passengers.size() + " à évacuer");
+        plugin.events().radio("extraction", "extraction", "Extraction lancée · " + site.label() + " · " + passengers.size() + " à évacuer");
         tick();
     }
 

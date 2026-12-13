@@ -33,6 +33,8 @@ Les trois petits modèles défensifs font **3 × 3 × 6 blocs**, ciblent les mon
 
 Le chat du panneau reçoit les messages du jeu par un flux partagé. Les messages envoyés depuis le web sont identifiés **[Web:Pseudo]**, pour que chacun sache qui parle et d’où.
 
+Dans **Chat → Fréquence radio d’urgence**, cherchez un pseudo ou choisissez un événement. **Broadcast Radio** envoie votre annonce et un son de cloche aux survivants connectés dans Ground Zero. Le panneau confirme combien de joueurs l’ont reçue. [Essayer la démo](/DuckCatMine/demo/#radio) · [Régler les notifications](/DuckCatMine/guides/notifications/)
+
 ## Ce qui s’applique immédiatement
 
 La météo, l’heure, certaines règles de jeu, les skins, les objets et les actions sur un joueur sont envoyés sans relancer Minecraft. Les réglages nécessitant un démarrage sont affichés comme **en attente**.

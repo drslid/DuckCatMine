@@ -12,6 +12,20 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
 - Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
 
+## Fréquence radio d’urgence
+
+Ouvre **Chat → Fréquence radio d’urgence** ou le raccourci `/#radio`. Dans le journal, choisis un type de signal et saisis un pseudo, un lieu ou des coordonnées. Les filtres se combinent. Chaque ligne porte une heure, une icône et un libellé coloré.
+
+![La fréquence radio dans la démo avec les filtres et les événements de la ville](screens/ground-zero-radio-desktop.png)
+
+Le journal signale le lancement d’une extraction, la zombification d’un joueur dont le sac est porté par un revenant, la panne sèche d’un générateur, le début effectif d’une éclipse, la première sonnerie d’une alarme, l’attaque d’un avant-poste, l’arrivée d’une caisse au sol et les annonces des administrateurs. Paper conserve les 60 derniers événements du journal général en mémoire. Le panneau relaie les nouveaux signaux à chaque relevé, environ toutes les cinq secondes.
+
+**Broadcast Radio** envoie jusqu’à 180 caractères sur une ligne à tous les survivants connectés dans Ground Zero. Une cloche retentit pour eux sans alerter les infectés. Le panneau indique combien de joueurs ont reçu l’annonce. Si Ground Zero est fermé ou si le relevé est périmé, l’envoi est bloqué. Pour écrire à une seule personne, passe par **Joueurs → Profil → Radio privée**.
+
+Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges de ton équipe ou de toute la ville. Un joueur sans compte web peut associer son appareil avec `/apoc alertes`. Les coups successifs sur le même avant-poste ne génèrent une nouvelle alerte qu’après une minute de répit.
+
+[Vue sur téléphone](screens/ground-zero-radio-mobile.png) · [Alertes joueur](screens/ground-zero-radio-player.png) · [Préférences admin](screens/ground-zero-radio-settings.png) · [Abonnements et révocation](../site/src/content/docs/guides/notifications.md)
+
 ## Carte et sonar en direct
 
 Dans **Carte**, sélectionne un joueur et ouvre **Sonar et position**. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.

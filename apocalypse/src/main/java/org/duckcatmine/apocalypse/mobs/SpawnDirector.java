@@ -157,11 +157,24 @@ public final class SpawnDirector {
         int[] candidate=null;
         CityLayout.InteriorSite interior=null;
         boolean preferIndoor=!walkersOnly&&groups.stream().noneMatch(g->g.interior!=null)&&random.nextDouble()<rules.indoorChance();
-        for(int attempt=0;attempt<16;attempt++){
+        CityLayout layout = layout(world);
+        // Use an ordinary interior slot, not a second spawn budget. A gallery is too narrow for random radial probes.
+        if (preferIndoor && encounter == Encounter.ORDINARY && layout != null && random.nextBoolean()) {
+            var ambush = IndoorSpawns.ambush(layout, goal.getX(), goal.getZ(), min, max, random);
+            if (ambush != null) {
+                Location at = new Location(world, ambush.x() + .5, ambush.site().floorY() + 1, ambush.z() + .5);
+                var rule = plugin.settings().sector(sectorAt(at).id());
+                if (rule != null && rule.localCap() > 0 && !IndoorSpawns.mix(ambush.site(), rule.mix()).isEmpty()
+                        && world.getWorldBorder().isInside(at) && !nearAnySurvivor(world, at, min)) {
+                    candidate = new int[]{ambush.x(), ambush.z()};
+                    interior = ambush.site();
+                }
+            }
+        }
+        for(int attempt=0;candidate==null&&attempt<16;attempt++){
             double angle=random.nextDouble()*Math.PI*2,distance=min+random.nextDouble()*(max-min);
             int x=(int)Math.floor(goal.getX()+Math.cos(angle)*distance),z=(int)Math.floor(goal.getZ()+Math.sin(angle)*distance);
             Location at=new Location(world,x+.5,goal.getY(),z+.5);
-            CityLayout layout=layout(world);
             boolean inside=preferIndoor&&attempt<12;
             var site=inside&&layout!=null?layout.interiorAt(x,z):null;
             if(!world.getWorldBorder().isInside(at)||nearAnySurvivor(world,at,min))continue;
@@ -173,18 +186,32 @@ public final class SpawnDirector {
         boolean accepted=chunks.acquire(world,x>>4,z>>4,lease->{
             reserved-=count;if(lease==null)return;
             Player current=plugin.getServer().getPlayer(requester);
-            if(closed||!plugin.scenario().isEnabled()||!plugin.settings().spawning().enabled()||current==null
+            if(closed||!plugin.scenario().isEnabled()||!plugin.settings().spawning().enabled()||current==null||current.isDead()
                     ||!current.getWorld().equals(world)||!plugin.sessions().isSurvivor(current)){lease.close();return;}
             Group group=new Group(goal,System.currentTimeMillis()+120_000,lease,x>>4,z>>4);
             group.interior=site;
             if(site!=null&&!indoor.allowed(world,site)){lease.close();return;}
             var sector=sectorAt(new Location(world,x,goal.getY(),z));var rule=plugin.settings().sector(sector.id());
             Map<String,Double> mix=rule==null?Map.of(ApocalypseConfig.WALKER,1.0):rule.mix();
-            if(site!=null){var small=new java.util.LinkedHashMap<>(mix);small.keySet().removeIf(id->!java.util.Set.of("walker","runner","crawler","stalker","spitter").contains(id));mix=small;}
+            if (site != null) mix = IndoorSpawns.mix(site, mix);
+            boolean underground = site != null && site.underground();
+            if (underground && (rule == null || rule.localCap() == 0 || mix.isEmpty()
+                    || plugin.scenario().inRefuge(current.getLocation()))) { lease.close(); return; }
+            var occupied = new java.util.HashSet<Integer>();
             for(int n=0;n<count&&plugin.mobs().count()<plugin.settings().spawning().globalCap();n++){
-                int sx=x+random.nextInt(7)-3,sz=z+random.nextInt(7)-3;
+                int sx, sz;
+                if (underground) {
+                    sx = n == 0 ? x : random.nextInt(Math.max(site.minX(), x - 3), Math.min(site.maxX(), x + 3) + 1);
+                    sz = n == 0 ? z : random.nextInt(Math.max(site.minZ(), z - 3), Math.min(site.maxZ(), z + 3) + 1);
+                    if (!occupied.add((sx - x) * 7 + sz - z)) continue;
+                } else {
+                    sx = x + random.nextInt(7) - 3;
+                    sz = z + random.nextInt(7) - 3;
+                }
                 Location spot=site==null?outdoorSpot(world,sx,sz):indoor.spot(world,sx,sz,site);
                 if(spot==null||nearAnySurvivor(world,spot,Math.max(SpawnDistance.MINIMUM,plugin.settings().spawning().minDistance())))continue;
+                if (underground && SpawnDistance.outside(spot.getX(), spot.getZ(), current.getX(), current.getZ(),
+                        plugin.settings().spawning().maxDistance())) continue;
                 if(world.getPlayers().stream().noneMatch(p->!SpawnDistance.outside(spot.getX(),spot.getZ(),p.getX(),p.getZ(),SpawnDistance.MAXIMUM)))continue;
                 String id=walkersOnly?ApocalypseConfig.WALKER:pickArchetype(mix);if(id==null)continue;
                 if(walkersOnly&&!allowed(id,plugin.mobs().countByArchetype()))continue;
@@ -213,6 +240,7 @@ public final class SpawnDirector {
                 if(!(e instanceof Mob mob)||!mob.isValid()||mob.isDead())return true;
                 if(expired){mob.remove();plugin.mobs().forget(id);return true;}
                 for(Player p:mob.getWorld().getPlayers())if(!p.isDead()&&plugin.sessions().isSurvivor(p)
+                        && (g.interior == null || !g.interior.underground() || g.interior.atLevel(p.getLocation().getBlockY()))
                         &&!SpawnDistance.outside(mob.getX(),mob.getZ(),p.getX(),p.getZ(),80)){
                     if(g.interior==null)plugin.mobs().send(mob,g.goal,30_000);
                     else indoor.mark(mob.getWorld(),g.interior,mob.getChunk());

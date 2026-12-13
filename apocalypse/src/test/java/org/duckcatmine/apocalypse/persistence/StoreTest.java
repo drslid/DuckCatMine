@@ -67,6 +67,63 @@ class StoreTest {
     }
 
     @Test
+    void siegeDamageMigratesAnOlderCityAndPersistsTheLatestStage() {
+        String run = life();
+        db.call(c -> {
+            try (var s = c.createStatement()) {
+                s.execute("DROP TABLE siege_damage");
+            }
+            return null;
+        });
+        db.close();
+        open();
+        assertTrue(db.call(c -> Store.siegeDamage(c, "city", 1)).isEmpty());
+        String original = "minecraft:quartz_pillar[axis=x]";
+        var crack = new Store.SiegeDamage("city", 1, -57, 64, 13, original, "minecraft:cracked_stone_bricks", 5.25, 16.5);
+        var breach = new Store.SiegeDamage("city", 1, -57, 64, 13, original, "minecraft:air", 16.5, 16.5);
+        db.call(c -> {
+            Store.putSiegeDamage(c, crack);
+            return null;
+        });
+        assertEquals(List.of(crack), db.call(c -> Store.siegeDamage(c, "city", 1)));
+        db.call(c -> {
+            Store.putSiegeDamage(c, breach);
+            return null;
+        });
+        db.close();
+        open();
+        assertEquals(List.of(breach), db.call(c -> Store.siegeDamage(c, "city", 1)));
+        assertEquals(run, db.call(c -> Store.player(c, alex)).currentRun());
+    }
+
+    @Test
+    void siegeRepairsAreScopedToOneBlockInOneWorldGeneration() {
+        var target = new Store.SiegeDamage("city", 2, 15, 70, -16, "minecraft:glass", "minecraft:air", 4, 4);
+        var above = new Store.SiegeDamage("city", 2, 15, 71, -16, "minecraft:glass", "minecraft:air", 4, 4);
+        var older = new Store.SiegeDamage("city", 1, 15, 70, -16, "minecraft:bricks", "minecraft:air", 8, 8);
+        var other = new Store.SiegeDamage("other", 2, 15, 70, -16, "minecraft:bricks", "minecraft:air", 8, 8);
+        db.call(c -> {
+            for (var row : List.of(above, target, older, other)) Store.putSiegeDamage(c, row);
+            return null;
+        });
+        assertEquals(List.of(target, above), db.call(c -> Store.siegeDamage(c, "city", 2)));
+        db.call(c -> {
+            Store.removeSiegeDamage(c, target);
+            return null;
+        });
+        assertEquals(List.of(above), db.call(c -> Store.siegeDamage(c, "city", 2)));
+        assertEquals(List.of(older), db.call(c -> Store.siegeDamage(c, "city", 1)));
+        assertEquals(List.of(other), db.call(c -> Store.siegeDamage(c, "other", 2)));
+        db.call(c -> {
+            Store.clearSiegeDamage(c);
+            return null;
+        });
+        assertTrue(db.call(c -> Store.siegeDamage(c, "city", 2)).isEmpty());
+        assertTrue(db.call(c -> Store.siegeDamage(c, "city", 1)).isEmpty());
+        assertTrue(db.call(c -> Store.siegeDamage(c, "other", 2)).isEmpty());
+    }
+
+    @Test
     void additiveColumnsMarkExistingPlayersAsIntroducedOnce() throws Exception {
         String run = life();
         db.close();

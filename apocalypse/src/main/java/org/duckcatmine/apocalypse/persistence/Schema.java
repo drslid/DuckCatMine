@@ -73,6 +73,10 @@ final class Schema {
             statement.execute("CREATE TABLE IF NOT EXISTS team_members (uuid TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES teams(team_id),"
                     + " joined_sys_ms INTEGER NOT NULL)");
             statement.execute("CREATE INDEX IF NOT EXISTS team_members_team ON team_members(team_id)");
+            statement.execute("CREATE TABLE IF NOT EXISTS siege_damage (world_id TEXT NOT NULL, epoch INTEGER NOT NULL,"
+                    + " x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, original TEXT NOT NULL, damaged TEXT NOT NULL,"
+                    + " points REAL NOT NULL CHECK (points >= 0), resistance REAL NOT NULL CHECK (resistance > 0),"
+                    + " PRIMARY KEY (world_id, epoch, x, y, z)) WITHOUT ROWID");
         }
         addColumn(connection, "runs", "points", "INTEGER NOT NULL DEFAULT 0");
         addColumn(connection, "runs", "skills", "TEXT NOT NULL DEFAULT ''");

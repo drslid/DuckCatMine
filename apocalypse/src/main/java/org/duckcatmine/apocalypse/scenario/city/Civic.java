@@ -11,6 +11,33 @@ final class Civic {
     private Civic() {
     }
 
+    static ServiceNetwork.Flight serviceStairs(CityLayout.Kind kind) {
+        return kind == CityLayout.Kind.HOSPITAL
+                ? new ServiceNetwork.Flight(9, 3, true)  // left of reception
+                : new ServiceNetwork.Flight(9, 5, false); // between the police desks
+    }
+
+    /** Mark the route from the shared lobby to the service stairs and the utility vault downstairs. */
+    static void serviceRoom(Frame f, CityLayout.Kind kind, int y) {
+        boolean hospital = kind == CityLayout.Kind.HOSPITAL;
+        BlockData stripe = B.of(hospital ? Material.LIGHT_BLUE_CONCRETE : Material.BLUE_CONCRETE);
+        int mid = f.width() / 2;
+        if (hospital) {
+            f.fill(9, Terrain.CITY_Y, 2, mid, Terrain.CITY_Y, 2, stripe);
+            f.fill(mid, Terrain.CITY_Y, 0, mid, Terrain.CITY_Y, 2, stripe);
+        } else {
+            f.fill(mid, Terrain.CITY_Y, 0, mid, Terrain.CITY_Y, 5, stripe);
+        }
+        // Paired pump stacks with colour-coded pipes, leaving all four centre approaches clear.
+        for (int v : new int[]{3, f.depth() - 4}) {
+            int u = f.width() - 6;
+            f.fill(u, y + 1, v, u + 1, y + 1, v, B.of(Material.CHISELED_COPPER));
+            f.fill(u, y + 2, v, u + 1, y + 2, v, stripe);
+            f.fill(u, y + 3, v, u + 1, y + 3, v, B.of(Material.COPPER_GRATE));
+            f.set(u - 1, y + 4, v, B.of(Material.SEA_LANTERN));
+        }
+    }
+
     static void hospital(Frame f, Random r, int y0) {
         int w = f.width(), d = f.depth();
         BlockData wall = B.of(Material.WHITE_CONCRETE);

@@ -41,7 +41,6 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
-import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.session.SessionService;
 
 /**
@@ -445,7 +444,15 @@ public final class TeamService implements Listener {
         player.sendActionBar(Component.text("Base protégée : balise de " + name(claim.owner()) + ".", NamedTextColor.RED));
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    /** A delayed effect without a current survivor must not modify a claimed base. */
+    public boolean mayAlterClaim(Player player, Block block) {
+        if (player == null || !player.isOnline() || !player.getWorld().equals(block.getWorld()) || !plugin.sessions().isSurvivor(player))
+            return plugin.placed().claimsAt(block.getLocation()).isEmpty();
+        return foreign(player, block) == null;
+    }
+
+    // Refuse the action before PlacedBlocks updates the chunk marker or returns an item.
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         PlacedBlocks.Claim claim = foreign(event.getPlayer(), event.getBlock());
         if (claim == null) return;
@@ -453,7 +460,7 @@ public final class TeamService implements Listener {
         refuse(event.getPlayer(), claim);
     }
 
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         PlacedBlocks.Claim claim = foreign(event.getPlayer(), event.getBlock());
         if (claim == null) return;
@@ -476,8 +483,7 @@ public final class TeamService implements Listener {
     /** Searchable containers of the generated city stay open to everyone, even inside a claim. */
     private boolean generated(Block block) {
         World world = block.getWorld();
-        return world.getGenerator() instanceof GroundZeroGenerator
-                && CityLayout.of(world.getSeed()).placeAt(block.getX(), block.getY(), block.getZ()) != null;
+        return world.getGenerator() instanceof GroundZeroGenerator && plugin.search().identify(block) != null;
     }
 
     // ------------------------------------------------------------------ antidote given by another survivor

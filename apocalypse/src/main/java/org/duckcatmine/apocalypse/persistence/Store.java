@@ -299,6 +299,44 @@ public final class Store {
                 sysNow, System.currentTimeMillis(), actor, action, detail);
     }
 
+    // ------------------------------------------------------------------ city façades
+
+    /** Full block states from the original façade and the last damage stage, including air for a breach. */
+    public record SiegeDamage(String worldId, int epoch, int x, int y, int z, String original, String damaged,
+                              double points, double resistance) {
+    }
+
+    public static List<SiegeDamage> siegeDamage(Connection c, String worldId, int epoch) throws SQLException {
+        List<SiegeDamage> rows = new ArrayList<>();
+        try (PreparedStatement s = c.prepareStatement("SELECT x, y, z, original, damaged, points, resistance"
+                + " FROM siege_damage WHERE world_id = ? AND epoch = ? ORDER BY x, y, z")) {
+            s.setString(1, worldId);
+            s.setInt(2, epoch);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) rows.add(new SiegeDamage(worldId, epoch, r.getInt(1), r.getInt(2), r.getInt(3),
+                        r.getString(4), r.getString(5), r.getDouble(6), r.getDouble(7)));
+            }
+        }
+        return rows;
+    }
+
+    public static void putSiegeDamage(Connection c, SiegeDamage row) throws SQLException {
+        update(c, "INSERT INTO siege_damage(world_id, epoch, x, y, z, original, damaged, points, resistance)"
+                        + " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(world_id, epoch, x, y, z) DO UPDATE SET"
+                        + " original = excluded.original, damaged = excluded.damaged, points = excluded.points, resistance = excluded.resistance",
+                row.worldId(), row.epoch(), row.x(), row.y(), row.z(), row.original(), row.damaged(), row.points(), row.resistance());
+    }
+
+    public static void removeSiegeDamage(Connection c, SiegeDamage row) throws SQLException {
+        update(c, "DELETE FROM siege_damage WHERE world_id = ? AND epoch = ? AND x = ? AND y = ? AND z = ?",
+                row.worldId(), row.epoch(), row.x(), row.y(), row.z());
+    }
+
+    /** Only when replacing the whole scenario world, in the same transaction as the new world identity. */
+    public static void clearSiegeDamage(Connection c) throws SQLException {
+        update(c, "DELETE FROM siege_damage");
+    }
+
     // ------------------------------------------------------------------ teams
 
     public record TeamRow(String id, String name, UUID leader, long createdAt, boolean bagAccess) {

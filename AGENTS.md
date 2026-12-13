@@ -1,0 +1,193 @@
+# AGENTS.md — DuckCatMine
+
+Lire [CONTRIBUTING.md](CONTRIBUTING.md) et inspecter `git status --short`. Préserver les changements de l’utilisateur. Les chemins et commandes partent de la racine du dépôt. Les tests Paper exigent une copie jetable.
+
+**Avant toute validation, exécuter Maven, JUnit, `SelfTest` et `HorrorSelfTest`** selon la procédure ci-dessous. La CI seule ne lance pas les deux tests Paper. En cas de blocage, indiquer le contrôle manquant et la cause. Ne jamais annoncer une validation complète sur des résultats partiels.
+
+## Repères du dépôt
+
+`compose.yaml` relie Paper, le panneau Node, le worker Python, les sauvegardes et Caddy. `scripts/setup.py` installe les dépendances épinglées dans `plugins.lock.json`. Cette branche cible Java 25 et Paper 26.4 build 65 alpha. Aligner les trois POM, les `plugin.yml` et Compose avant tout changement de version. Pour une ville 26.3 existante, suivre [la procédure de migration](docs/minecraft-26.4.md).
+
+Chaque plugin a son propre `pom.xml`, ses sources sous `src/main/java/org/duckcatmine/` et ses ressources sous `src/main/resources/`. Maintenir les commandes, permissions, alias et versions de `plugin.yml` en accord avec le code et le POM.
+
+| Module | Entrée et responsabilités | Contrat à préserver |
+| --- | --- | --- |
+| `apocalypse/` | `apocalypse.DuckCatApocalypse`, scénario optionnel Ground Zero | `/apocalypse` ou `/apoc`, permissions `duckcat.apocalypse.play`, `duckcat.apocalypse.admin` et `duckcat.apocalypse.bypass`. `Dockerfile.plugins` ne copie le JAR vers le serveur que si `DUCKCAT_APOCALYPSE=1`. |
+| `towers/` | `towers.DuckCatTowers`, WorldEdit obligatoire, fichiers `schematics/` et `towers.yml` du plugin | Passerelle `dctower`, permission `duckcat.towers.manage`, réponses `DCTOWER:`. Garder les contrôles d’emplacement et la distinction entre vérification et application. |
+| `welcome/` | `welcome.DuckCatWelcome`, accueil, maisons, points de voyage et `data.yml` | `PanelBridge` réserve `dcpanel` à la console et à RCON. Conserver le protocole `DCPLAYER:`, les révisions d’inventaire et le refus des mutations dans un monde marqué scénario. |
+
+Ne pas versionner de secrets, de comptes, d’états d’exécution, de mondes, de sauvegardes, de JAR téléchargés ni de textures du client officiel. Ne jamais tester une mutation sur une installation réelle.
+
+## Ground Zero — `org.duckcatmine.apocalypse.*`
+
+Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckcatmine/apocalypse/`. Les tests suivent la même arborescence sous `apocalypse/src/test/java/`.
+
+### Cycle de vie et responsabilité des packages
+
+- `DuckCatApocalypse.java` assemble le plugin. Garder les règles de Ground Zero isolées du Val d’Aube. Dans `onEnable`, respecter l’ordre configuration → clés et validation des objets → base et horloge → services → écouteurs et `commands/ApocalypseCommand`. Conserver le mode de sécurité en cas de panne. Dans `onDisable`, libérer tâches, entités temporaires et tickets de chunks, puis terminer les écritures avant de fermer la base.
+- `tick()` passe tous les cinq ticks serveur. Respecter les cadences propres aux services. Utiliser `core/SystemClock` (`clock_ms`) pour les échéances suspendues avec le scénario.
+- Garder joueurs, inventaires et mutations du monde vivant sur le thread principal. Après une tâche asynchrone, revenir sur ce thread, retrouver le joueur par UUID puis revérifier sa session, son monde et sa vie.
+- `config/ApocalypseConfig` analyse `config.yml`. `SurvivalUpgrade` gère les migrations de contenu. `SettingsService` borne les réglages, vérifie la configuration complète et remplace le fichier atomiquement. `reloadSettings()` doit garder les dernières règles valides en cas d’erreur. Préserver les échéances déjà engagées.
+
+| Packages | Où intervenir |
+| --- | --- |
+| `session`, `journal`, `persistence` | Frontière des mondes, profils, reprise après incident, transactions |
+| `scenario`, `scenario.city`, `spawn`, `intro` | Monde, ville, refuge, départs, arrivées, introduction |
+| `items`, `crafting`, `loot`, `economy` | Identité des objets, recettes, blocs posés, fouille et services de la ville |
+| `mobs`, `perception`, `threat`, `siege`, `combat`, `fauna` | Apparitions, comportement des entités, bruit, pression et interactions |
+| `survival`, `survivors`, `infection`, `death` | Règles de survie, radio, froid, PNJ, infections, décès et sacs |
+| `teams`, `progress`, `vehicles`, `radar` | Coopération, progression, déplacements et affichage |
+| `commands`, `panel` | Commandes, autotests Paper, journal d’événements et état du panneau |
+
+### Clés persistantes, SQLite et profils
+
+- `Keys.java` centralise les clés partagées du `PersistentDataContainer` (PDC). `Keys.SCENARIO` est le marqueur `STRING` du monde `duckcatmine:scenario`, lu aussi par `org.duckcatmine.welcome.PanelBridge`. Les clés créées via `new NamespacedKey(plugin, …)` dépendent du nom du plugin. Préserver les supports, noms et types ou fournir une migration. Sur le joueur, `profile` et `run` sont des chaînes, `applied_seq` un `LONG` et `world_epoch` un `INTEGER`.
+- `persistence/Database.java` sérialise les transactions sur une connexion dédiée à `data/plugins/DuckCatApocalypse/apocalypse.db`, avec WAL, `synchronous=FULL` et clés étrangères. `call` attend la fin de la transaction, `submit` est asynchrone. Ne jamais imbriquer un `call` dans l’exécuteur SQL ni y manipuler des objets Bukkit.
+- `persistence/Store.java` regroupe les requêtes paramétrées pour joueurs, vies, profils, opérations, infections, sacs, équipes et audit. Grouper les écritures liées dans une transaction. Laisser `Database` la valider ou l’annuler.
+- `persistence/Schema.java` crée les tables et contrôle `meta.schema_version`. Refuser les versions futures. Utiliser `additive` et `addColumn` pour les extensions rétrocompatibles et idempotentes avec valeurs par défaut. Toute rupture demande une migration versionnée et un plan de retour. Tester base neuve, ancienne base et réouverture dans `StoreTest`.
+- `session/SessionService`, `ProfileCodec`, `ProfileSnapshot` et `BoundaryListener` isolent les profils `CLASSIC` et `APOCALYPSE`. Enregistrer l’opération en `PENDING` dans `ops`, appliquer en jeu, persister `applied_seq` avec `player.saveData()`, puis confirmer. Ne jamais supprimer le plugin tant qu’il détient des profils classiques.
+- `journal/RecoveryPlanner` confirme une opération appliquée, annule une entrée, sortie ou prise de sac non appliquée et rejoue un décès non appliqué. Couvrir les interruptions avec `RecoveryPlannerTest` et `ProfileSnapshotTest`.
+- Sur `save-all`, `BackupListener` appelle `Database.snapshotTo`. `VACUUM INTO` et un renommage atomique publient `backup/apocalypse-snapshot.db` dans le dossier du plugin. Exclure la base active et les fichiers WAL/SHM des archives à chaud. Contrôler la fraîcheur de l’instantané et ne le promouvoir que si la base manque.
+
+### Objets et scénario
+
+- Déclarer les objets dans `items/ItemRegistry.java`. `create` écrit l’identifiant stable dans `keys.item` en `STRING`. Utiliser `is` ou `idOf` pour l’identité, jamais le nom affiché ou le matériau seul. `resolve` accepte `apocalypse:<id>` et `minecraft:<id>`. `loot` prépare les variantes.
+- `validate` contrôle les tables, kits et recettes avec le registre Paper. Vérifier aussi `VanillaUseGuard`, `crafting/PlacedBlocks`, les libellés, les icônes et les données déjà sérialisées.
+- `scenario/ScenarioService.java` charge le monde nommé dans SQLite et compare son PDC `world_id` à la valeur de la base. Respecter `world_epoch` lors d’une reconstruction. Contrôler `isEnabled()`, `isScenarioWorld(...)` et `sessions().isSurvivor(...)` selon l’action. Garder les protections du refuge et les transitions. Suspendre en cas de monde absent ou incompatible. Ne jamais le recréer implicitement. Le générateur Ground Zero sous 26.4 exige le délégué `FLAT`.
+- Dans `scenario/`, `GroundZeroGenerator.generateSurface` délègue à `CityLayout.of(seed).generate` dans `scenario/city/`. Tester avec `CityLayoutTest` et `RuralDetailsTest`. Préserver le déterminisme par graine et coordonnées, y compris négatives, ainsi que le découpage en cellules de 48 blocs.
+- `Terrain`, `Streets` et `Structures` produisent le relief, les voies et les bâtiments. Utiliser `Frame` pour les rotations, `Canvas` et `ChunkCanvas` pour borner les écritures. `CityPopulator` travaille via `LimitedRegion`. Ne pas charger de chunks voisins depuis la génération.
+- `CityLayout.placeAt` retrouve les conteneurs via `ProbeCanvas` en rejouant les plans courants, V2 et historiques. Conserver les anciens plans, l’ordre des tirages et les marqueurs de fouille. `RuralDetails` ajoute uniquement du décor aux nouveaux chunks.
+- Pour l’existant, passer par les vérifications de `CityRenovator`, `BuildingUpgrade` ou `NexusUpgrade`. Respecter les exclusions, les bases et les blocs posés. Tester les limites de chunks, les accès, les rotations et la préservation du butin.
+- `ServiceNetwork` dessine les sous-sols dans `CityLayout.generate`. Conserver les clés historiques de surface et distinguer les étages dans `IndoorSpawns`. Vérifier les trajets aller-retour et les coffres avec `AccessAudit.verifyNetwork`, puis contrôler les chunks produits sur Paper. Un plan en mémoire peut être correct alors que le générateur ne le dessine pas.
+- Pour tout dégât de façade, vérifier la parcelle, les protections et la limite commune de `SiegeManager`. `SiegeLedger` indexe `siege_damage` par chunk. Conserver les dégâts à la rénovation comme au redémarrage, jusqu’à réparation. Maintenir le contrôle de correspondance dans `admin/terrain.py` pour les retours du terrain seul. Tester `CityLayoutTest`, `IndoorSitesTest`, `StoreTest` et les réparations sur Paper.
+
+## Panneau et contrats entre services
+
+- `panel/StatusWriter.java` prend un instantané sur le thread principal toutes les cinq secondes, puis écrit `status.json` hors de ce thread par remplacement atomique. `scenario/MapRenderer.java` produit `map.png`. `admin/server.js` lit ces fichiers via `/mc-data` en lecture seule et expose `GET /api/apocalypse` et `GET /api/apocalypse/map.png`. Conserver les contrôles de fraîcheur (30 s), `running`, `capabilities` et le comportement en l’absence du plugin.
+- `admin/client/src/App.svelte` charge `Apocalypse.svelte` et les composants `GroundZero*.svelte`. Passer par `api.ts` pour `POST /api/apocalypse/action`. Le serveur Node vérifie session, origine et CSRF. `admin/apocalypse.js` valide les actions et paramètres autorisés avant RCON. `commands/ApocalypseCommand.java` doit revérifier l’état et les permissions. Conserver l’audit des décisions, les marqueurs `DCAPO_ERROR` et `DCAPO_PENDING` et la protection des réglages confirmés contre les instantanés plus anciens.
+- Pour un réglage, suivre le trajet `config.yml` → `ApocalypseConfig` → `SettingsService` → `StatusWriter` (`settings` et `settingsCatalog`) → validation Node → interface et `demo.ts`. Garder les mêmes unités, bornes et valeurs par défaut. Tester l’action refusée, l’action acceptée et le retour d’état. La démo doit fonctionner sans serveur.
+- Réserver le socket Docker au worker. `admin/server.js` dépose des requêtes dans `admin/jobs/`. `admin/worker.py` les traite avec `backup_manager.py`, `terrain.py` et `plugin_manager.py`. Préserver la validation des archives, les verrous, le contrôle des joueurs et les copies de secours. Les restaurations `val` et `zero` portent sur le terrain. Le retour des profils et inventaires exige une sauvegarde `server` cohérente.
+
+## Génération des ressources
+
+### Pack original Ground Zero
+
+1. `resource-pack/build.py` orchestre les modèles, textures, sons, skins et miniatures. `resource-pack/creatures.py` décrit les volumes orientés vers +Z. `rebase` recentre chaque partie en `(8, 8, 8)` avec les pivots de `apocalypse/src/main/resources/horror-rigs.json`.
+2. Aligner `ROSTER`, les identifiants du bestiaire, le JSON version 2 et `mobs/HorrorRig.java`. L’ordre des six parties est `body`, `head`, `arm_left`, `arm_right`, `left`, `right`. Le rendu utilise 16 pixels par bloc. `HorrorModels.java` anime les `ItemDisplay` via les modèles `duckcatmine:<espèce>_<partie>`. Préserver le rendu natif en l’absence du pack.
+3. `resource-pack/weapons.py` fournit à `build.py` via `build_weapons` les modèles d’objets et leurs miniatures. Préserver le contrat graphique avec `items/GunModels.java`, la sélection `minecraft:custom_model_data` à l’index 0 dans `assets/minecraft/items/paper.json` et le repli sur le papier vanilla.
+4. Construire d’abord dans une copie jetable avec Python 3.13 et FFmpeg doté de libvorbis. Incrémenter `VERSION` pour une nouvelle version du pack. Même avec un autre `--out`, le générateur réécrit les SVG suivis de `admin/public/horror/` et `admin/public/weapons/`. Vérifier leurs identifiants dans `admin/server.js`.
+
+```bash
+python3 resource-pack/build.py --out admin/public/packs
+```
+
+Si le SHA-1 change sans modification attendue, comparer les fichiers décompressés et vérifier les versions de Python, FFmpeg et libvorbis, en particulier pour les sons OGG. Ne pas remplacer le manifeste pour un simple essai.
+
+Conserver dans `admin/public/packs/` le fichier `manifest.json` et les ZIP immuables de moins de 1 Mio, nommés d’après les 16 premiers caractères du SHA-1. Garder les anciennes URL et exclure `preview.json` du dépôt et des routes publiques. `admin/resource-pack.js` valide les archives au démarrage. `scripts/setup.py` écrit `data/plugins/DuckCatApocalypse/resource-pack.json` uniquement pour une origine HTTPS. Pour un déploiement, rendre d’abord disponible l’URL vérifiée, puis aligner URL et SHA-1 du plugin selon le [guide du pack](resource-pack/README.md).
+
+Pour un changement de créature, exporter le ZIP reconstruit avec `python3 resource-pack/blockbench.py --out chemin-neuf.zip`, inspecter les projets, puis actualiser `docs/modeles/ground-zero-blockbench.zip`. Cet export est à sens unique. La suite du pack compare l’archive documentaire au pack distribué.
+
+### Catalogue vanilla du panneau
+
+`python3 admin/build-item-visuals.py` est exécuté par `scripts/setup.py`. Il vérifie le client officiel et les traductions françaises par SHA-1, puis régénère `admin/items.json` (suivi par Git, consommé par Node) et `admin/public/icons/` (local, monté en lecture seule). Garder `_client-*.jar` et les PNG extraits hors de Git. Les objets du scénario restent déclarés dans `ItemRegistry`.
+
+## Procédure de validation obligatoire
+
+### 1. Compiler les trois plugins et exécuter JUnit
+
+JDK 25 et Maven 3.9, comme dans [le build des plugins](.github/workflows/plugins.yml) et `Dockerfile.plugins`. Les trois POM sont indépendants. Arrêter au premier échec.
+
+```bash
+set -euo pipefail
+mvn -B -f towers/pom.xml clean package
+mvn -B -f welcome/pom.xml clean package
+mvn -B -f apocalypse/pom.xml clean verify
+```
+
+Exiger trois compilations réussies et examiner `apocalypse/target/surefire-reports/`. `verify` exécute JUnit Jupiter via Surefire, avec SQLite JDBC en portée test. Ne jamais utiliser `-DskipTests` ou `-Dmaven.test.skip=true` pour valider. Vérifier que les tests attendus ont tourné, sans erreur ni échec. `towers` et `welcome` n’ont actuellement aucune suite JUnit propre. Couvrir leurs modifications sur Paper. Ajouter un test de comportement pour chaque régression.
+
+### 2. Vérifier sur Paper isolé avec `SelfTest`
+
+**Ces commandes modifient la base, des blocs, des entités et des réglages.** Travailler dans une copie jetable de la révision à valider, modifications locales incluses, sans données réelles ni joueurs. Exécuter le script présent dans cette copie. Son amorçage externe et la commande `update` téléchargent `main` et remplacent `apocalypse/`. Ne jamais les utiliser pour valider la branche locale.
+
+- Pour une première installation, après acceptation de l’EULA, lancer `scripts/apocalypse-test.sh install PseudoJava --accept-eula` en remplaçant `PseudoJava` par un pseudo Java valide. Le script crée et active la ville puis lance un premier autotest.
+- Sur une copie de test déjà installée, vérifier son isolation **avant** toute reconstruction. Utiliser `scripts/apocalypse-test.sh rebuild` pour recompiler les sources présentes et redémarrer. Relancer `install` ne garantit pas la reconstruction du JAR.
+- Contrôler `docker compose --profile tools config` sans publier sa sortie. Vérifier le projet `duckcatmine-stage`, `PUBLIC_ORIGIN=http://127.0.0.1:18080`, le port du jeu `127.0.0.1:25585`, `DUCKCAT_APOCALYPSE=1` et le montage de `./data` de la copie sur `/data`. Conserver les paramètres de référence, la ville ouverte et aucun joueur connecté.
+
+```bash
+set -euo pipefail
+scripts/apocalypse-test.sh status
+tests/ground-zero.sh
+scripts/apocalypse-test.sh selftest
+```
+
+`tests/ground-zero.sh` contrôle l’isolation puis lance le test général. Le sous-ordre `selftest` répète `apocalypse admin selftest` → `SelfTest.run` dans `commands/SelfTest.java`. Exiger `Autotest réussi.`, zéro échec, aucune réponse `DCAPO_ERROR` et aucun contrôle pertinent ignoré. Lire les lignes `Autotest ·` dans les journaux Paper. Un code retour RCON nul ou une ville absente peuvent masquer un test incomplet.
+
+### 3. Exécuter `HorrorSelfTest` séparément
+
+`commands/HorrorSelfTest.java` vérifie notamment les collisions, les déplacements, les articulations et la libération des chunks. **`DCAPO_TEST:<UUID>` confirme le lancement seulement.** Garder la ville vide jusqu’à la fin. Attendre le rapport de cet UUID avec `ok` strictement égal à `true`. Un ancien rapport, une réponse `DCAPO_ERROR` ou un délai dépassé invalident le contrôle.
+
+```bash
+set -euo pipefail
+reply=$(scripts/apocalypse-test.sh cmd 'apocalypse admin horror-selftest')
+python3 - "$reply" <<'PY'
+import json, pathlib, re, sys, time
+reply = sys.argv[1]
+match = re.search(r'DCAPO_TEST:([0-9a-f-]{36})', reply)
+if not match or "DCAPO_ERROR" in reply:
+    raise SystemExit(reply or "Aucun identifiant de test")
+path = pathlib.Path("data/plugins/DuckCatApocalypse/horror-selftest.json")
+limit = time.monotonic() + 120
+while time.monotonic() < limit:
+    if path.exists():
+        result = json.loads(path.read_text(encoding="utf-8"))
+        if result.get("id") == match[1]:
+            print(result["id"], result.get("details"))
+            sys.exit(0 if result.get("ok") is True else 1)
+    time.sleep(1)
+raise SystemExit("Rapport manquant pour " + match[1])
+PY
+```
+
+En cas d’erreur, consulter `scripts/apocalypse-test.sh logs` et `docker compose logs minecraft`. Après les vérifications, exécuter `scripts/apocalypse-test.sh down` dans la copie jetable, même en cas d’échec. La commande laisse les données locales sur disque.
+
+### 4. Compléter selon les fichiers touchés
+
+Reprendre [les vérifications du panneau et du site](.github/workflows/pages.yml) avec Node 24, Python 3.13 et, pour les tests Python de migration et du worker, `nbtlib==2.0.4` et `PyYAML==6.0.2` dans un environnement isolé. Exécuter les groupes concernés dans l’ordre.
+
+```bash
+set -euo pipefail
+# Pack et distribution HTTP
+python3 resource-pack/test_pack.py
+node --test admin/resource-pack.test.js
+
+# API, worker et migrations
+python3 -m unittest discover -s tests -p 'test_*.py'
+(
+  cd admin
+  npm ci
+  node --test *.test.js
+  node smoke-test.js
+  python3 -m unittest worker_test plugin_manager_test backup_manager_test
+)
+
+# Interface Svelte, démo et site
+(
+  cd admin/client
+  npm ci
+  npm run check
+  node --experimental-strip-types --test *.test.js
+  npm run build
+  npm run build:demo
+)
+(
+  cd site
+  npm ci
+  npm run build
+)
+```
+
+- Modifier les sources Svelte 5 et TypeScript de `admin/client/src/`. Vite remplace `admin/public/v2/` et la démo `site/public/demo/`. Vérifier les vues ordinateur et mobile avec des données fictives.
+- Pour les ressources visuelles, contrôler aussi le rendu et le repli dans un client Java. La pile locale HTTP ne propose pas automatiquement le pack HTTPS.
+- Pour les sauvegardes, restaurations, extensions ou modifications entre services, exécuter les scénarios pertinents du [README](README.md) et de [tests/README.md](tests/README.md) avant l’arrêt de la pile isolée. Inclure `TEST_TERRAIN=1` pour les retours par monde.
+- Terminer avec `git diff --check` et `git status --short`. Relire le diff, vérifier les fichiers générés, actualiser la documentation concernée et rendre compte des commandes exécutées, résultats et limites.

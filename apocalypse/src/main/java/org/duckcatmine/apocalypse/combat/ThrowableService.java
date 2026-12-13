@@ -36,7 +36,7 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /**
  * Thrown weapons. A pipe bomb is lit when thrown, lands, rolls and blows up when its fuse ends: damage fades with distance
- * and is reduced behind a wall, the thrower is not spared, survivors follow the PvP and team rules, no block is destroyed
+ * and is reduced behind a wall, the thrower is not spared, survivors follow the PvP and team rules, siege handles façades
  * and the whole district hears it. A Molotov cocktail breaks where it lands and keeps a small area burning for a few
  * seconds; nothing is set on fire in the world itself.
  */
@@ -182,6 +182,7 @@ public final class ThrowableService implements Listener {
             living.setVelocity(push.multiply(0.4 + factor * 1.2).setY(0.25 + factor * 0.5));
         }
         plugin.vehicles().blast(center, radius, damage, thrower);
+        plugin.siege().blast(center, radius, thrower);
         plugin.noise().emit(center, plugin.settings().play().noise().explosion(), thrower);
         plugin.events().add("explosion", (thrower == null ? "Une explosion" : "Explosion déclenchée par " + thrower.getName())
                 + " (" + center.getBlockX() + ", " + center.getBlockZ() + ")");

@@ -11,6 +11,23 @@ final class V2Shops {
     private V2Shops() {
     }
 
+    /** Back-room dimensions are shared by both shop layouts. Only fresh generation installs the stair. */
+    static ServiceNetwork.Flight serviceStairs() {
+        return new ServiceNetwork.Flight(13, 20, false);
+    }
+
+    static void receivingBay(Frame f, int y, int aisle) {
+        var stripe = B.of(Material.ORANGE_CONCRETE);
+        f.fill(aisle, Terrain.CITY_Y, 0, aisle, Terrain.CITY_Y, 20, stripe);
+        f.fill(14, Terrain.CITY_Y, 20, aisle, Terrain.CITY_Y, 20, stripe);
+        // Pallets sit clear of the main aisles and the rare supply chest.
+        for (int u : new int[]{4, 10, 21, 26}) {
+            f.fill(u, y + 1, 4, u + 1, y + 1, 6, B.of(Material.SPRUCE_PLANKS));
+            f.fill(u, y + 2, 4, u + 1, y + 2, 4, B.of(Material.COPPER_GRATE));
+            f.set(u, y + 4, 7, B.of(Material.SEA_LANTERN));
+        }
+    }
+
     private static BlockData facade(Random r) {
         Material[] materials = {Material.WHITE_TERRACOTTA, Material.BRICKS, Material.LIGHT_GRAY_CONCRETE, Material.BLUE_TERRACOTTA,
                 Material.GREEN_TERRACOTTA, Material.SMOOTH_SANDSTONE, Material.STONE_BRICKS};

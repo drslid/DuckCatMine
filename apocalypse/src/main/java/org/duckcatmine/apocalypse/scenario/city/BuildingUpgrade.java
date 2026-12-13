@@ -46,7 +46,8 @@ final class BuildingUpgrade {
             effective.blocks.put(at,actual);
             if(block.getState(false) instanceof Container) effective.containers.put(at,before.containers.getOrDefault(at,PlaceType.HOUSE));
             if(after==null || actual.equals(after)) continue;
-            if(expected==null || !actual.equals(expected) || block.getState(false) instanceof TileState || plugin.placed().get(block)!=null) { preserved++;continue; }
+            if(expected==null || !actual.equals(expected) || block.getState(false) instanceof TileState
+                    || plugin.placed().get(block)!=null || plugin.siege().hasDamage(block)) { preserved++;continue; }
             edits.put(at,new Edit(at,actual,after,next.containers.get(at)));
         }
         // A changed open flag is normal gameplay. Handle both halves as one atomic edit, preserving the user's open state.
@@ -103,7 +104,8 @@ final class BuildingUpgrade {
             var p=edit.pos();
             if(!world.isChunkLoaded(p.x()>>4,p.z()>>4) || excluded.stream().anyMatch(a->a.contains(world.getName(),p.x(),p.z()))) return 0;
             var block=world.getBlockAt(p.x(),p.y(),p.z());
-            if(block.getState(false) instanceof TileState || plugin.placed().get(block)!=null || !block.getBlockData().equals(edit.before())) return 0;
+            if(block.getState(false) instanceof TileState || plugin.placed().get(block)!=null
+                    || plugin.siege().hasDamage(block) || !block.getBlockData().equals(edit.before())) return 0;
         }
         for(var edit:batch.edits()) {
             var p=edit.pos();var block=world.getBlockAt(p.x(),p.y(),p.z());block.setBlockData(edit.after(),false);

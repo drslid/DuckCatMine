@@ -18,7 +18,8 @@ public enum PlaceType {
     MILITARY("Barrage militaire"),
     ARMORY("Armurerie"),
     AIRDROP("Caisse de ravitaillement"),
-    CACHE("Cache au trésor");
+    CACHE("Cache au trésor"),
+    SUBLEVEL("Réserve souterraine");
 
     private final String label;
 

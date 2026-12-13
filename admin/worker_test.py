@@ -1,5 +1,6 @@
 import gzip
 import io
+import json
 import os
 import pathlib
 import sqlite3
@@ -138,6 +139,256 @@ class GroundZeroBackupTests(unittest.TestCase):
             self.assertNotIn('stop', [call.args[0] for call in self.compose.call_args_list])
             self.archive(saved_at=100, number=2)
             self.assertIn('créée', worker.run_job({'type': 'backup'}))
+
+
+class TerrainBackupTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        for field in ('DATA', 'BACKUPS', 'JOBS'):
+            path = pathlib.Path(directory.name) / field.lower()
+            path.mkdir()
+            self.enterContext(patch.object(worker, field, path))
+        self.root = worker.DATA / worker.terrain.ROOT
+        self.version = worker.DATA / '.papermc-manifest.json'
+        self.version.write_text('{"minecraftVersion": "26.4"}')
+        self.regions = {}
+        for idx, name in enumerate((*worker.terrain.VAL, 'ground_zero')):
+            folder = self.root / name
+            region = folder / 'region/r.-1.2.mca'
+            region.parent.mkdir(parents=True)
+            region.write_bytes(name.encode())
+            self.regions[name] = region
+            paper = folder / 'data/paper'
+            paper.mkdir(parents=True)
+            metadata = b'\x0b\x00\x04uuid\x00\x00\x00\x04' + bytes([idx]) * 16
+            (paper / 'metadata.dat').write_bytes(gzip.compress(metadata))
+            settings = folder / 'data/minecraft/world_gen_settings.dat'
+            settings.parent.mkdir()
+            settings.write_bytes(b'\x04\x00\x04seed12345678\x08\x00\x04type\x00\x0fminecraft:noise')
+        world_id = '528282a9-61fe-48df-b5c9-1f7b08dfd2db'
+        marker = self.root / 'ground_zero/data/paper/persistent_data_container.dat'
+        marker.write_bytes(b'\x08\x00\x1aduckcatapocalypse:world_id\x00\x24' + world_id.encode())
+        (worker.DATA / 'world/session.lock').touch()
+        self.inventory = worker.DATA / 'world/players/offline.dat'
+        self.inventory.parent.mkdir()
+        self.inventory.write_bytes(b'inventory')
+        self.db = worker.DATA / worker.backup_manager.GZ_DATABASE
+        self.snapshot = worker.DATA / worker.backup_manager.GZ_SNAPSHOT
+        self.snapshot.parent.mkdir(parents=True)
+        self.sql("CREATE TABLE meta(key, value); CREATE TABLE ops(state);"
+                 "CREATE TABLE profiles(uuid, kind, run_id, data, saved_sys_ms, op_seq);"
+                 "CREATE TABLE players(uuid, current_run); CREATE TABLE runs(run_id, uuid, scenario, state, death_id);"
+                 "CREATE TABLE bags(state); INSERT INTO meta VALUES ('world', 'ground_zero'),"
+                 f"('world_id', '{world_id}');")
+        self.online = 0
+        self.commands = []
+        self.enterContext(patch.object(worker, 'compose', side_effect=self.compose))
+
+    def sql(self, query):
+        db = sqlite3.connect(self.db)
+        try:
+            db.executescript(query)
+        finally:
+            db.close()
+
+    def compose(self, *args, **kwargs):
+        command = args[-1] if args[0] == 'exec' else args[0]
+        self.commands.append(command)
+        if command == 'start':
+            with worker.backup_manager.archive_lock(worker.BACKUPS):
+                self.assertFalse(list(worker.DATA.glob('.terrain-*')))
+        if command == 'save-all flush':
+            self.snapshot.write_bytes(self.db.read_bytes())
+            os.utime(self.snapshot, (worker.time.time() + 1,) * 2)
+            return 'Saving the game (this may take a moment!)Saved the game'
+        return {'save-off': 'Automatic saving is now disabled', 'save-on': 'Automatic saving is now enabled',
+                'list': f'There are {self.online} of a max of 10 players online:', 'stop': '', 'start': ''}[command]
+
+    def backup(self, scope):
+        worker.run_job({'type': 'backup', 'scope': scope})
+        return worker.backup_manager.inventory(worker.BACKUPS, scope)[0][0]
+
+    def request(self, path, kind='restore'):
+        stat = path.stat()
+        return dict(type=kind, scope=worker.backup_manager.scope_of(path.name), backup=path.name,
+                    expected=dict(size=stat.st_size, mtimeMs=stat.st_mtime_ns / 1e6))
+
+    def test_isolated_round_trip_and_cold_pre_restore_copy(self):
+        extra = self.root / 'overworld/entities/c.-1.2.mcc'
+        extra.parent.mkdir()
+        extra.write_bytes(b'large chunk')
+        val = self.backup('val')
+        zero = self.backup('zero')
+        self.assertEqual(self.commands, ['save-off', 'save-all flush', 'save-on'] * 2)
+        with tarfile.open(val) as archive:
+            self.assertEqual(set(archive.getnames()), {
+                *(str(self.regions[key].relative_to(worker.DATA)) for key in worker.terrain.VAL),
+                'terrain.json', str(extra.relative_to(worker.DATA))})
+        extra.unlink()
+        for region in self.regions.values():
+            region.write_bytes(b'new')
+        late = self.root / 'the_end/poi/r.1.1.mca'
+        late.parent.mkdir()
+        late.write_bytes(b'late')
+        self.inventory.write_bytes(b'new inventory')
+        self.sql("INSERT INTO meta VALUES ('clock_ms','5000')")
+        current_db = self.db.read_bytes()
+        worker.run_job(self.request(val))
+        for key in worker.terrain.VAL:
+            self.assertEqual(self.regions[key].read_bytes(), key.encode())
+        self.assertEqual(extra.read_bytes(), b'large chunk')
+        self.assertFalse(late.exists())
+        self.assertEqual(self.regions['ground_zero'].read_bytes(), b'new')
+        rollback = next(worker.BACKUPS.glob('pre-restore-val-*.tar.gz'))
+        worker.run_job(self.request(rollback))
+        self.assertEqual(late.read_bytes(), b'late')
+        worker.run_job(self.request(zero))
+        self.assertEqual(self.regions['ground_zero'].read_bytes(), b'ground_zero')
+        self.assertEqual(self.regions['overworld'].read_bytes(), b'new')
+        self.assertEqual(self.db.read_bytes(), current_db)
+        self.assertEqual(self.inventory.read_bytes(), b'new inventory')
+        self.assertEqual(self.commands[-2:], ['stop', 'start'])
+        self.assertEqual(worker.backup_manager.inventory(worker.BACKUPS), [])
+
+    def test_wrong_version_generation_player_or_file_rejected_before_stopping(self):
+        path = self.backup('zero')
+        job = self.request(path)
+        self.online = 1
+        with self.assertRaisesRegex(RuntimeError, 'joueurs'):
+            worker.run_job(job)
+        self.online = 0
+        for scope in ('server', 'val', None):
+            with self.assertRaises(ValueError):
+                worker.run_job(dict(job, scope=scope))
+        self.version.write_text('{"minecraftVersion": "26.3"}')
+        with self.assertRaisesRegex(ValueError, 'incompatibles'):
+            worker.run_job(job)
+        self.version.write_text('{"minecraftVersion": "26.4"}')
+        self.sql("INSERT INTO meta VALUES ('world_epoch', '2')")
+        with self.assertRaisesRegex(ValueError, 'incompatibles'):
+            worker.run_job(job)
+        path.write_bytes(b'stale')
+        with self.assertRaisesRegex(ValueError, 'changé'):
+            worker.run_job(job)
+        self.assertNotIn('stop', self.commands)
+
+    def test_unsafe_scenario_or_unknown_live_files_abort_and_resume_saving(self):
+        for table, value in (('ops', 'PENDING'), ('bags', 'ACTIVE')):
+            self.sql(f"INSERT INTO {table} VALUES ('{value}')")
+            with self.assertRaises(ValueError):
+                self.backup('zero')
+            self.assertEqual(self.commands[-1], 'save-on')
+            self.sql(f'DELETE FROM {table}')
+        marker = self.root / 'ground_zero/data/paper/persistent_data_container.dat'
+        marker.write_bytes(b'unrelated world')
+        with self.assertRaisesRegex(ValueError, 'dimension'):
+            self.backup('zero')
+        self.regions['overworld'].with_name('unknown.db').write_bytes(b'leave in place')
+        with self.assertRaisesRegex(ValueError, 'non reconnu'):
+            self.backup('val')
+        self.assertEqual(self.commands[-1], 'save-on')
+        self.assertFalse(list(worker.BACKUPS.glob('*.tar.gz*')))
+
+    def test_escrowed_classic_profiles_and_lives_must_match_without_restoring_them(self):
+        self.sql("INSERT INTO profiles VALUES('player-uuid', 'CLASSIC', NULL, x'0123', 200, 1);"
+                 "INSERT INTO players VALUES('player-uuid', 'life-1');"
+                 "INSERT INTO runs VALUES('life-1', 'player-uuid', 'ground_zero', 'ALIVE', NULL)")
+        archive = self.backup('zero')
+        self.assertNotIn(b'player-uuid', gzip.decompress(archive.read_bytes()))
+        original = self.db.read_bytes()
+        worker.run_job(self.request(archive))
+        self.assertEqual(self.db.read_bytes(), original)
+        self.commands.clear()
+        for statement in ("UPDATE runs SET scenario='other'",
+                          "UPDATE runs SET scenario='ground_zero'; UPDATE players SET current_run='life-2'",
+                          "UPDATE players SET current_run='life-1'; UPDATE profiles SET data=x'1234'",
+                          "DELETE FROM profiles"):
+            self.sql(statement)
+            with self.assertRaisesRegex(ValueError, 'incompatibles'):
+                worker.run_job(self.request(archive))
+        self.assertNotIn('stop', self.commands)
+
+    def test_untrusted_or_truncated_archive_never_installed(self):
+        path = self.backup('val')
+        content = path.read_bytes()
+        path.write_bytes(content[:-6])
+        with self.assertRaises(EOFError):
+            worker.run_job(self.request(path))
+        for name in ('world/players/offline.dat', '../outside',
+                     'world/dimensions/minecraft/ground_zero/region/r.-1.2.mca'):
+            with tarfile.open(path, 'w:gz') as archive:
+                archive.add(self.inventory, arcname=name)
+            with self.assertRaisesRegex(ValueError, 'non autorisé'):
+                worker.run_job(self.request(path))
+        self.assertNotIn('stop', self.commands)
+
+    def test_incomplete_terrain_and_insufficient_disk_space_never_replace_live_data(self):
+        source = self.backup('val')
+        with patch.object(worker.terrain.shutil, 'disk_usage') as space:
+            space.return_value.free = 1
+            with self.assertRaisesRegex(ValueError, 'disque'):
+                worker.run_job(self.request(source))
+        self.assertNotIn('stop', self.commands)
+        self.regions['the_end'].unlink()
+        with self.assertRaisesRegex(ValueError, 'incomplètes'):
+            self.backup('val')
+        self.assertEqual(self.commands[-1], 'save-on')
+        self.assertEqual(list(worker.BACKUPS.glob('*.tar.gz*')), [source])
+
+    def test_failed_flush_resumes_automatic_saves_and_retries_lost_response(self):
+        with patch.object(worker, 'compose', side_effect=[
+                'Automatic saving is now disabled', 'Save failed', RuntimeError('lost RCON'),
+                'Saving is already turned on']) as compose:
+            with self.assertRaisesRegex(RuntimeError, 'flush'):
+                self.backup('val')
+            self.assertEqual([call.args[-1] for call in compose.call_args_list],
+                             ['save-off', 'save-all flush', 'save-on', 'save-on'])
+        with patch.object(worker, 'compose', return_value='Saving is already turned off') as compose:
+            with self.assertRaisesRegex(RuntimeError, 'suspendue'):
+                self.backup('val')
+            self.assertEqual(compose.call_count, 1)
+        self.assertFalse(list(worker.BACKUPS.glob('*.tar.gz*')))
+
+    def test_failed_install_returns_original_stores_and_restarts(self):
+        path = self.backup('val')
+        original = pathlib.Path.rename
+        for region in self.regions.values():
+            region.write_bytes(b'untouched')
+
+        def fail_once(source, target):
+            if source.is_relative_to(worker.DATA) and source == self.root / 'the_nether/region':
+                raise OSError('injected')
+            return original(source, target)
+
+        with patch.object(pathlib.Path, 'rename', fail_once), self.assertRaisesRegex(OSError, 'injected'):
+            worker.run_job(self.request(path))
+        self.assertTrue(all(region.read_bytes() == b'untouched' for region in self.regions.values()))
+        self.assertEqual(self.commands[-2:], ['stop', 'start'])
+        self.assertTrue(next(worker.BACKUPS.glob('pre-restore-val-*.tar.gz')).exists())
+
+    def test_retention_and_delete_protection_per_scope(self):
+        full = worker.BACKUPS / 'world-1.tar.gz'
+        full.write_bytes(b'full')
+        for _ in range(6):
+            self.backup('val')
+            self.backup('zero')
+        manager = worker.backup_manager
+        val = manager.inventory(worker.BACKUPS, 'val')
+        protected = val[-1][0]
+        request = worker.JOBS / 'queued.request'
+        request.write_text(json.dumps(self.request(protected)))
+        self.assertFalse(manager.prune(worker.BACKUPS, worker.JOBS, scope='val'))
+        self.assertEqual(len(manager.prune(worker.BACKUPS, worker.JOBS, scope='zero')), 1)
+        request.unlink()
+        self.assertEqual(len(manager.prune(worker.BACKUPS, worker.JOBS, scope='val')), 1)
+        self.assertFalse(protected.exists())
+        self.assertTrue(full.exists())
+        with self.assertRaisesRegex(ValueError, 'protégée'):
+            worker.run_job(self.request(val[0][0], 'backup-delete'))
+        worker.run_job(self.request(val[1][0], 'backup-delete'))
+        self.assertEqual(len(manager.inventory(worker.BACKUPS, 'val')), 4)
+        self.assertEqual(len(manager.inventory(worker.BACKUPS, 'zero')), 5)
 
 
 class WorkerTests(unittest.TestCase):

@@ -21,6 +21,8 @@ export default defineConfig({
     sitemap(),
     starlight({
       title: 'DuckCatMine',
+      logo: { src: './public/logo.svg' },
+      favicon: '/logo.svg',
       description: 'Un serveur Minecraft entre amis, une administration visuelle, une installation Docker guidée.',
       defaultLocale: 'root',
       locales: { root: { label: 'Français', lang: 'fr' } },

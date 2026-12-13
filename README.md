@@ -1,6 +1,6 @@
 <p align="center"><img src="site/public/logo.svg" width="88" alt="DuckCatMine logo"></p>
 <h1 align="center">DuckCatMine</h1>
-<p align="center"><strong>Your friends. Your world. Your next adventure.</strong><br>Build a village, gear up for an expedition, try a new skin. Bring your Minecraft server to life from your PC or phone.<br>Free, open source and self-hosted.</p>
+<p align="center"><strong>Two ways to survive on one Minecraft server.</strong><br>Build your village in Val d’Aube or track a missing bus through the streets of Ground Zero.<br>Manage both worlds from your PC or phone. Free, open source and self-hosted.</p>
 <p align="center"><a href="https://drslid.github.io/DuckCatMine/">Website</a> · <a href="https://drslid.github.io/DuckCatMine/demo/">Interactive demo</a> · <a href="https://drslid.github.io/DuckCatMine/guides/installation/">Installation guide</a> · <a href="https://github.com/drslid/DuckCatMine/issues">Issues</a></p>
 
 ![DuckCatMine dashboard — real interface with fictional demo data](site/public/screens/desktop-home.jpg)
@@ -9,7 +9,7 @@
 
 **Minecraft Java 26.4 is available for testing from this source tree.** It uses Paper 65 (alpha), Java 25 and WorldEdit 7.4.7 Beta 1. Read the [Ground Zero upgrade and rollback guide](docs/minecraft-26.4.md) before opening an existing world. Paper [advises against unstable builds for production](https://docs.papermc.io/misc/downloads-service/).
 
-The tagged installer below still installs **26.3** (Paper 202). Choose the launcher profile matching your server.
+The tagged installer below still installs **26.3** (Paper 202). The two-world dashboard, terrain history and radio mission described here are in this source tree. Choose the launcher profile matching your server.
 
 ## Quick install
 
@@ -47,9 +47,29 @@ Private activation links (48 hours).
 
 The VPS, domain if purchased, and Minecraft accounts remain at your expense. DuckCatMine itself has no subscription.
 
-## Ground Zero
+## Val d’Aube and Ground Zero
 
-Enable the optional survival scenario with `--apocalypse` during a fresh setup. The [Ground Zero guide](docs/ground-zero.md) covers the live map, player alerts, rescue operations, difficulty profiles and maintenance.
+The dashboard shows who is playing in each world, the latest backups, tick rate, CPU and memory. The pixel cat is also the 64 × 64 multiplayer server icon. The installer preserves an existing `data/server-icon.png`.
+
+**Val d’Aube** is the classic survival world. Explore the map, manage players and builds, or open **Climat et règles** to change the time, weather and survival rules on the surface.
+
+**Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. In Minecraft, use `/apoc join`, then `/apoc radio suivre` after the introduction. Find the three recordings left by the driver of line 7 and return to the shelter. The [player guide](site/src/content/docs/guides/ground-zero.md) explains how to pick up the signal. The [operator guide](docs/ground-zero.md) covers the map, alerts, rescues and difficulty settings.
+
+![Ground Zero map, live survivor alerts and city controls with demo data](docs/screens/ground-zero-desktop.png)
+
+### Choose what to roll back
+
+| Backup category | What goes back to the selected date | When it runs |
+| --- | --- | --- |
+| Val d’Aube | Terrain in the Overworld, Nether and End | On demand |
+| Ground Zero | Terrain in the scenario dimension | On demand |
+| Serveur | Minecraft worlds, player data, inventories, plugin data and game configuration | Daily and on demand |
+
+Terrain archives cover `region`, `entities` and `poi`. **Chests rewind but player inventories and positions stay current.** Moving items between a chest and a backpack can duplicate or lose items across a rollback. Use a server backup for a consistent return to an earlier game state. Keep panel accounts, secrets and deployment files separately.
+
+Everyone must disconnect before a restore. Check the world and timestamp, enter your web password and type `RESTAURER`. The worker makes a safety copy first. It rejects incompatible terrain, including a different city generation or conflicting Ground Zero profile state. Each category keeps five archives and protects its newest copy. See the [backup and recovery guide](site/src/content/docs/guides/sauvegardes-et-maintenance.md).
+
+![Choosing a Val d’Aube recovery point](site/public/screens/desktop-backups.jpg)
 
 ## What DuckCatMine is
 
@@ -57,7 +77,7 @@ Turn “let’s start a server” into a place your friends come back to. Find e
 
 Included features:
 
-- **One world tab:** one live map with contextual player, creature and construction actions.
+- **World controls** include a live map with contextual player, creature and construction actions in Val d’Aube and 2D and 3D views of Ground Zero.
 - **Visual player management:** inventory slots, equipment, Ender chest, items, skins, health, game mode, OP and whitelist.
 - **Live chat:** shared SSE connection, unread indicator, messages identified as `[Web:Name]`, optional Web Push.
 - **Builds:** visual presets, personal `.schem` uploads, terrain check and confirmation before placement.
@@ -139,7 +159,7 @@ For a 100-player community, trial a VPS with dedicated CPU allocation or a dedic
 
 <p><img src="site/public/screens/desktop-skins.jpg" width="740" alt="Visual skin preview in a player profile"><img src="site/public/screens/mobile-home.jpg" width="215" alt="Compact DuckCatMine mobile navigation"></p>
 
-Real interface, fictional players, and a real world screenshot in the World tab. [Explore the world demo](https://drslid.github.io/DuckCatMine/demo/#world).
+Real interface, fictional players, and a real world screenshot in Val d’Aube. [Explore the world demo](https://drslid.github.io/DuckCatMine/demo/#world).
 
 ## Architecture
 
@@ -155,6 +175,7 @@ flowchart LR
   Paper --- Map
   Backups[Daily backup service] --> Paper
   Backups --> Archives[Local backup archives]
+  Worker -->|Terrain and recovery points| Archives
 ```
 
 Only HTTP/HTTPS and the game port are published. The API has no Docker socket. The worker has no HTTP listener and holds the privileged maintenance access. No database, Redis or Kubernetes is required.
@@ -166,6 +187,7 @@ Runtime versions are pinned in [compose.yaml](compose.yaml), plugin URLs and SHA
 - [Discover the interface](https://drslid.github.io/DuckCatMine/guides/decouvrir/)
 - [Install with DuckDNS or your own domain](https://drslid.github.io/DuckCatMine/guides/installation/)
 - [Manage players, builds and a live game](https://drslid.github.io/DuckCatMine/guides/utiliser-le-panneau/)
+- [Ground Zero and the line 7 radio mission](site/src/content/docs/guides/ground-zero.md)
 - [Performance and memory](https://drslid.github.io/DuckCatMine/guides/performances/)
 - [Android and iOS notifications](https://drslid.github.io/DuckCatMine/guides/notifications/)
 - [Backups, restore and maintenance](https://drslid.github.io/DuckCatMine/guides/sauvegardes-et-maintenance/)
@@ -178,12 +200,12 @@ Use Node.js **24** for the site and UI, Python 3.12+ for worker tests. Maven bui
 
 ```bash
 # Panel/API checks
-cd admin && npm ci && node --test runtime.test.js plugins.test.js apocalypse.test.js map-picker.test.js && node smoke-test.js
+cd admin && npm ci && node --test *.test.js && node smoke-test.js
 python3 -m pip install PyYAML==6.0.2
-python3 -m unittest worker_test plugin_manager_test
+python3 -m unittest worker_test plugin_manager_test backup_manager_test
 
 # UI and standalone, server-free demo
-cd client && npm ci && npm run check && node --experimental-strip-types --test health.test.js chat-viewport.test.js && npm run build && npm run build:demo
+cd client && npm ci && npm run check && node --experimental-strip-types --test *.test.js && npm run build && npm run build:demo
 
 # Documentation and public website
 cd ../../site && npm ci && npm run build && npm run dev
@@ -191,6 +213,7 @@ cd ../../site && npm ci && npm run build && npm run dev
 
 ```text
 admin/        API, maintenance worker, Svelte panel and checks
+apocalypse/   Ground Zero city, survival systems, story and profile storage
 towers/       Original construction/defense Paper plugin
 welcome/      Arrival guide and console-only player bridge
 scripts/      Fresh-install assistant and DuckDNS updater
@@ -202,12 +225,14 @@ examples/     Cloud-init template
 For an isolated integration installation, clone into a **new Linux directory** and run:
 
 ```bash
-python3 scripts/setup.py --local --admins YourJavaName --profile small --accept-eula --non-interactive --no-invites
+python3 scripts/setup.py --local --apocalypse --admins YourJavaName --profile small --accept-eula --non-interactive --no-invites
+tests/ground-zero.sh
 docker compose exec -T panel node - < tests/integration.cjs
+docker compose exec -T -e TEST_TERRAIN=1 panel node - < tests/integration.cjs
 docker compose down
 ```
 
-Read the EULA before passing the flag. This starts a disposable world on loopback ports 18080, 18443 and 25585. The integration test changes only that test world, places a tower, checks automatic fire, backs up and restores. Never use it against a live world.
+Read the EULA before passing the flag. This starts disposable worlds on loopback ports 18080, 18443 and 25585. These tests edit blocks, exercise the plugins and perform full and per-world restores. The terrain test places different blocks at the same coordinates in both worlds and checks that each rollback leaves the other world intact. Never run these tests against a live installation.
 
 ## Security and scope
 

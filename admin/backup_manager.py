@@ -19,6 +19,16 @@ BACKUP_LIMIT = 5
 GZ_SNAPSHOT = 'plugins/DuckCatApocalypse/backup/apocalypse-snapshot.db'
 GZ_DATABASE = 'plugins/DuckCatApocalypse/apocalypse.db'
 BACKUP_NAME = re.compile(r'^(?:world|manual|pre-restore)-[0-9-]+\.tar\.gz$')
+TERRAIN_NAME = re.compile(r'^(?:terrain|pre-restore)-(val|zero)-[0-9-]+\.tar\.gz$')
+
+
+def scope_of(name):
+    if not isinstance(name, str):
+        return None
+    if BACKUP_NAME.fullmatch(name):
+        return 'server'
+    match = TERRAIN_NAME.fullmatch(name)
+    return match[1] if match else None
 
 
 @contextmanager
@@ -38,10 +48,12 @@ def archive_lock(directory):
         os.close(fd)
 
 
-def inventory(directory):
+def inventory(directory, scope='server'):
+    if scope not in ('server', 'val', 'zero'):
+        raise ValueError('Mode de sauvegarde invalide.')
     result = []
     for path in Path(directory).iterdir():
-        if not BACKUP_NAME.fullmatch(path.name):
+        if scope_of(path.name) != scope:
             continue
         info = path.lstat()
         if stat.S_ISREG(info.st_mode) and info.st_size > 0:
@@ -60,6 +72,21 @@ def restore_sources(jobs):
             except (OSError, ValueError):
                 continue
     return protected
+
+
+@contextmanager
+def restore_queue_lock(jobs):
+    # Shared with server.js. Hold only while checking the queue and removing
+    # files, never during archive verification or a Minecraft command.
+    guard = Path(jobs) / '.restore-queue'
+    try:
+        guard.mkdir(mode=0o700)
+    except FileExistsError as error:
+        raise BlockingIOError('Une restauration est en préparation. Réessaie dans un instant.') from error
+    try:
+        yield
+    finally:
+        guard.rmdir()
 
 
 def write_json(path, value):
@@ -205,26 +232,44 @@ def remove_entry(entry):
     return {'name': path.name, 'size': before.st_size}
 
 
-def prune(directory, jobs, required_files=()):
+def check_latest(entry, jobs, required_files, scope):
+    if scope == 'server':
+        verify_latest(entry, jobs, required_files)
+    else:
+        from terrain import verify
+        verify(entry[0], scope)
+
+
+def prune(directory, jobs, required_files=(), *, scope='server'):
     with archive_lock(directory):
-        entries = inventory(directory)
+        entries = inventory(directory, scope)
         # A queued restore must keep its exact input until it has finished.
-        if len(entries) <= BACKUP_LIMIT or restore_sources(jobs):
+        if len(entries) <= BACKUP_LIMIT or any(scope_of(name) == scope for name in restore_sources(jobs)):
             return []
-        verify_latest(entries[0], jobs, required_files)
-        removed = [remove_entry(entry) for entry in entries[BACKUP_LIMIT:]]
-        write_json(Path(jobs) / 'backup-retention.json', {
+        check_latest(entries[0], jobs, required_files, scope)
+        with restore_queue_lock(jobs):
+            if any(scope_of(name) == scope for name in restore_sources(jobs)):
+                return []
+            removed = [remove_entry(entry) for entry in entries[BACKUP_LIMIT:]]
+        suffix = '' if scope == 'server' else '-' + scope
+        write_json(Path(jobs) / f'backup-retention{suffix}.json', {
             'at': datetime.now(timezone.utc).isoformat(), 'limit': BACKUP_LIMIT,
             'removed': removed, 'freedBytes': sum(item['size'] for item in removed),
         })
         return removed
 
 
-def delete(directory, jobs, name, expected, required_files=()):
-    if not isinstance(name, str) or not BACKUP_NAME.fullmatch(name):
+def check_expected(info, expected):
+    if (not isinstance(expected, dict) or expected.get('size') != info.st_size or
+            abs(expected.get('mtimeMs', -1) - info.st_mtime_ns / 1_000_000) >= 1):
+        raise ValueError('La sauvegarde a changé. Actualise la liste.')
+
+
+def delete(directory, jobs, name, expected, required_files=(), *, scope='server'):
+    if scope_of(name) != scope:
         raise ValueError('Nom de sauvegarde invalide.')
     with archive_lock(directory):
-        entries = inventory(directory)
+        entries = inventory(directory, scope)
         target = next((entry for entry in entries if entry[0].name == name), None)
         if not target:
             raise FileNotFoundError('Sauvegarde introuvable.')
@@ -232,12 +277,12 @@ def delete(directory, jobs, name, expected, required_files=()):
             raise ValueError('La sauvegarde la plus récente est protégée.')
         if name in restore_sources(jobs):
             raise ValueError('Cette sauvegarde est utilisée pour une restauration.')
-        info = target[1]
-        if (not isinstance(expected, dict) or expected.get('size') != info.st_size or
-                abs(expected.get('mtimeMs', -1) - info.st_mtime_ns / 1_000_000) >= 1):
-            raise ValueError('La sauvegarde a changé ; actualise la liste.')
-        verify_latest(entries[0], jobs, required_files)
-        removed = remove_entry(target)
+        check_expected(target[1], expected)
+        check_latest(entries[0], jobs, required_files, scope)
+        with restore_queue_lock(jobs):
+            if name in restore_sources(jobs):
+                raise ValueError('Cette sauvegarde est utilisée pour une restauration.')
+            removed = remove_entry(target)
         write_json(Path(jobs) / 'backup-deletion.json', {
             'at': datetime.now(timezone.utc).isoformat(), **removed,
         })

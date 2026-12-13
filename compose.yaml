@@ -26,7 +26,7 @@ services:
       ENFORCE_WHITELIST: "TRUE"
       ENABLE_WHITELIST: "TRUE"
       USER_API_PROVIDER: mojang
-      MOTD: DuckCatMine · Votre monde entre amis
+      MOTD: DuckCatMine · Val d’Aube
       TZ: "${TZ:-Europe/Paris}"
       RCON_PASSWORD_FILE: /run/secrets/rcon_password
     secrets: [rcon_password]

@@ -4,35 +4,42 @@ description: "Retrouvez votre bande sur Minecraft Java 26.3 : construisez un vil
 sidebar: { order: 1 }
 ---
 
-Un village à bâtir, une base à défendre, une prochaine expédition à préparer. **DuckCatMine** vous aide à faire vivre votre serveur entre amis : carte du monde, skins, objets, chat et sauvegardes, depuis votre PC ou votre téléphone.
+DuckCatMine réunit un serveur Minecraft Java privé et un panneau d’administration accessible sur ordinateur ou téléphone. Le Val d’Aube accueille votre partie classique. Ground Zero ajoute un scénario de survie dans une ville infestée.
 
-**Pour jouer : Minecraft Java Edition 26.3 sur PC.** La version publiée installe Paper build 202. La branche de développement propose aussi Java 26.4 avec Paper 65 alpha. Lancez ce profil dans votre launcher avant de rejoindre le serveur. Les autres versions demandent de vérifier la compatibilité du serveur et des plugins.
+[**Ouvrir la démo →**](/DuckCatMine/demo/#home) · [Installer mon serveur](/DuckCatMine/guides/installation/)
 
-Le code est ouvert ; vos mondes et vos comptes restent sur votre machine.
+## Quelle version choisir ?
 
-[**Essayer la démo →**](/DuckCatMine/demo/) · [Installer mon serveur](/DuckCatMine/guides/installation/)
+| Distribution | Profil Minecraft Java | Serveur |
+| --- | --- | --- |
+| Installateur publié `v0.2.0-alpha.5` | **26.3** | Paper 202 |
+| Branche de développement | **26.4** | Paper 65 alpha |
 
-La démo simule Alex, Sam et Robin. L’onglet **Monde** utilise la capture d’un vrai monde joué ; les joueurs, les coordonnées sélectionnées et les actions sont fictifs. La démo ne se connecte à aucun serveur de jeu.
+Sélectionnez le profil correspondant à votre serveur dans le lanceur. La démo montre la branche de développement, avec les deux mondes, la mission de la ligne 7 et les sauvegardes par monde. Elle fonctionne sans compte. Les joueurs et les actions sont simulés. Vous pouvez explorer l’administration du scénario. Pour jouer la mission, rejoignez un serveur équipé de l’extension Ground Zero alpha.28.
 
-[**Voir le monde dans la démo →**](/DuckCatMine/demo/#world)
+![Accueil du panneau sur ordinateur](/DuckCatMine/screens/desktop-home.jpg)
 
-![Un vrai village Minecraft vu du dessus, avec ses chemins et ses constructions](/DuckCatMine/screens/world-real.jpg)
+## Où aller dans le panneau ?
 
-![Accueil de la démo DuckCatMine](/DuckCatMine/screens/desktop-home.jpg)
-
-## Cinq endroits, un rôle chacun
-
-| Onglet | À quoi il sert |
+| Vous souhaitez… | Ouvrez… |
 | --- | --- |
-| Accueil | Vérifier que la partie va bien, voir les joueurs et accéder aux actions courantes. |
-| Joueurs | Choisir un joueur, modifier son inventaire, son skin, son mode de jeu ou ses droits. |
-| Monde | Une seule carte, les joueurs en direct, les constructions et les créatures. |
-| Chat | Lire, répondre avec son pseudo web et régler les notifications. |
-| Réglages | Gérer la partie, les sauvegardes, les performances et son compte. |
+| Voir qui joue et retrouver les dernières copies | [Accueil](/DuckCatMine/demo/#home) |
+| Vérifier le sac d’un ami, son skin ou ses droits | [Joueurs](/DuckCatMine/demo/#players) |
+| Retrouver une maison sur la carte ou poser une construction | [Val d’Aube](/DuckCatMine/demo/#world) |
+| Repérer les survivants, les infectés ou un sac perdu | [Ground Zero](/DuckCatMine/demo/#apocalypse) |
+| Restaurer un terrain ou toute la partie | [Sauvegardes](/DuckCatMine/demo/#backups) |
+| Lire une discussion et répondre depuis le navigateur | Chat |
+| Ajuster les performances et les options du compte | Réglages |
 
-Le bouton de chat reste accessible dans tous les onglets. Une pastille signale les messages non lus.
+## Deux mondes sur le même serveur
 
-## Ce qui est fourni
+**Val d’Aube** désigne votre monde classique. Le terrain dépend de votre partie. La carte de démonstration montre un village déjà construit sur un vrai serveur. Une nouvelle installation génère son propre monde.
+
+![Village, chemins et rivière dans une partie existante](/DuckCatMine/screens/world-real.jpg)
+
+**Ground Zero** est un scénario facultatif avec son propre inventaire. Découvrez [la première sortie et la mission radio](/DuckCatMine/guides/ground-zero/). Pour revenir au Val d’Aube, utilisez `/apoc leave`.
+
+## Ce que fournit l’installateur publié
 
 - Minecraft Java **26.3**, Paper **build 202**, Java 25.
 - Interface Svelte, API Node.js et worker de maintenance séparé.

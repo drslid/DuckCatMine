@@ -1,7 +1,8 @@
 <script lang="ts">
   import { modal } from './modal';
   import { onMount } from 'svelte';
-  import { api, command, bytes, demo } from './api';
+  import { api, command, bytes } from './api';
+  import Backups from './Backups.svelte';
   import Icon from './Icon.svelte';
   import { serverHealth } from './health.js';
   let Plugins = $state<any>(null);
@@ -9,10 +10,22 @@
     status = {},
     toast,
     initial = 'game',
-  }: { status?: any; toast: any; initial?: string } = $props();
+    standalone = false,
+    initialScope = 'server',
+    selectScope,
+    apocalypseInstalled,
+  }: {
+    status?: any;
+    toast: any;
+    initial?: string;
+    standalone?: boolean;
+    initialScope?: string;
+    selectScope?: (scope: string) => void;
+    apocalypseInstalled: boolean;
+  } = $props();
   let mapPolicy = $state('live');
   $effect(() => {
-    tab = initial;
+    tab = standalone ? 'backups' : initial;
   });
   $effect(() => {
     if (tab === 'plugins' && !Plugins)
@@ -29,8 +42,8 @@
     operation = $state(''),
     job = $state(''),
     jobText = $state(''),
-    archive = $state(''),
-    confirmText = $state(''),
+    jobScope = $state(''),
+    jobError = $state(false),
     consoleCommand = $state(''),
     consoleResult = $state(''),
     filter = $state(''),
@@ -38,7 +51,7 @@
     next = $state(''),
     stop = false;
   onMount(() => {
-    tab = initial;
+    tab = standalone ? 'backups' : initial;
     mapPolicy = status.mapPolicy || 'live';
     const p = status.properties || {};
     motd = p.motd || 'DuckCatMine';
@@ -68,26 +81,31 @@
       busy = false;
     }
   }
-  async function startJob(type) {
+  async function startJob(
+    type: string,
+    data: Record<string, string> = { password },
+  ) {
     busy = true;
     try {
       const r = await api('/api/jobs', 'POST', {
         type,
-        password,
-        backup: archive,
-        confirm: confirmText,
+        ...data,
       });
       operation = '';
       password = '';
       job = r.id;
+      jobScope = data.scope || '';
+      jobError = false;
       jobText =
         type === 'restart'
           ? 'Relance programmée après 5 minutes sans joueur.'
           : 'Opération en attente…';
       toast(jobText);
       watchJob(r.id, type);
+      return '';
     } catch (e) {
-      toast(e.message, true);
+      if (!data.scope) toast(e.message, true);
+      return e.message || 'Impossible de transmettre la demande.';
     } finally {
       busy = false;
     }
@@ -96,7 +114,10 @@
     while (!stop && job === id) {
       try {
         const r = await api(`/api/jobs/${id}`);
+        if (stop || job !== id) return;
+        jobError = false;
         if (r.status === 'done') {
+          jobError = !r.ok;
           jobText = r.message || r.error;
           toast(jobText, !r.ok);
           job = '';
@@ -104,12 +125,17 @@
         }
         jobText =
           r.status === 'running'
-            ? 'Opération en cours…'
+            ? {
+                backup: 'Création de la sauvegarde…',
+                restore: 'Restauration et redémarrage de Minecraft…',
+                'backup-delete': 'Suppression de l’archive…',
+              }[type] || 'Opération en cours…'
             : type === 'restart'
               ? 'Attend 5 minutes sans joueur, puis sauvegarde et relance.'
               : 'Opération en attente…';
       } catch (e) {
-        jobText = e.message;
+        jobError = true;
+        jobText = e.message + ' Nouvelle vérification en cours…';
       }
       await new Promise((r) =>
         setTimeout(r, type === 'restart' ? 10000 : 2000),
@@ -121,6 +147,8 @@
     try {
       const r = await api('/api/map/policy', 'POST', { policy: mapPolicy });
       job = r.id;
+      jobScope = '';
+      jobError = false;
       jobText = 'Changement de la carte en cours...';
       toast(jobText);
       watchJob(r.id, 'map-policy');
@@ -155,19 +183,34 @@
   }
 </script>
 
-<div class="section-heading">
-  <div>
-    <p class="eyebrow">À TON RYTHME</p>
-    <h1>Réglages du serveur</h1>
+{#if !standalone}
+  <div class="section-heading">
+    <div>
+      <h1>Réglages du serveur</h1>
+    </div>
   </div>
-</div>
-<div class="segments wrap settings-tabs">
-  {#each [['game', 'Partie'], ['plugins', 'Extensions'], ['backups', 'Sauvegardes'], ['performance', 'Performances'], ['console', 'Console'], ['account', 'Mon compte']] as [id, label]}<button
-      class:active={tab === id}
-      onclick={() => (tab = id)}>{label}</button
-    >{/each}
-</div>
-{#if tab === 'game'}<div class="settings-layout">
+  <div class="segments wrap settings-tabs">
+    {#each [['game', 'Partie'], ['plugins', 'Extensions'], ['backups', 'Sauvegardes'], ['performance', 'Performances'], ['console', 'Console'], ['account', 'Mon compte']] as [id, label]}<button
+        class:active={tab === id}
+        aria-pressed={tab === id}
+        onclick={() => (tab = id)}>{label}</button
+      >{/each}
+  </div>
+{/if}
+{#if standalone || tab === 'backups'}
+  <Backups
+    {status}
+    {initialScope}
+    {selectScope}
+    {apocalypseInstalled}
+    {standalone}
+    {startJob}
+    {jobScope}
+    {jobText}
+    {jobError}
+    busy={busy || !!job}
+  />
+{:else if tab === 'game'}<div class="settings-layout">
     <form class="card settings-form" onsubmit={save}>
       <h2>La partie</h2>
       <label
@@ -297,51 +340,6 @@
       </details>
     </div>
   </div>
-{:else if tab === 'backups'}<article class="card">
-    <div class="card-heading backup-heading">
-      <div>
-        <h2>Protéger le monde</h2>
-        <p class="muted">Les {status.backupLimit || 5} dernières sauvegardes sont conservées automatiquement.</p>
-        <p class="muted">{status.backups?.length || 0} archives · {bytes((status.backups || []).reduce((sum, b) => sum + b.size, 0))} utilisés</p>
-      </div>
-      <button class="primary" disabled={busy || !!job} onclick={() => startJob('backup')}
-        ><Icon name="save" />Sauvegarder</button
-      >
-    </div>
-    {#if jobText}<p role="status">{jobText}</p>{/if}
-    {#if status.backupWarning}<p role="alert" class="backup-warning">{status.backupWarning}</p>{/if}
-    <div class="backup-list">
-      {#each status.backups || [] as b}<div class="backup-entry">
-          <div>
-            <strong>{new Date(b.at).toLocaleString('fr-FR')}</strong><small
-            >{bytes(b.size)}{b.canDelete === false ? ' · La plus récente, protégée' : ''}</small
-            >
-          </div>
-          <a class="quiet" href={`/api/backups/${encodeURIComponent(b.name)}`}
-            >Télécharger</a
-          ><button
-            class="quiet"
-            disabled={busy || !!job}
-            onclick={() => {
-              archive = b.name;
-              confirmText = '';
-              password = '';
-              operation = 'restore';
-            }}>Restaurer</button
-          >
-          <button class="quiet backup-delete" disabled={busy || !!job || b.canDelete === false}
-            title={b.canDelete === false ? 'La sauvegarde la plus récente est protégée' : 'Supprimer cette archive'}
-            onclick={() => {
-              archive = b.name;
-              confirmText = '';
-              password = '';
-              operation = 'backup-delete';
-            }}><Icon name="trash" size={15} />Supprimer</button>
-        </div>{/each}{#if !status.backups?.length}<p class="empty">
-          Les sauvegardes apparaîtront ici.
-        </p>{/if}
-    </div>
-  </article>
 {:else if tab === 'plugins' && Plugins}<Plugins
     {toast}
     scheduled={!!status.scheduledRestart || !!job}
@@ -475,7 +473,12 @@
 {#if operation}<div class="modal-backdrop" role="presentation">
     <div
       class="modal"
-      use:modal={{ close: () => (operation = '') }}
+      use:modal={{
+        close: () => {
+          operation = '';
+          password = '';
+        },
+      }}
       role="dialog"
       aria-modal="true"
       aria-label="Confirmer l’opération"
@@ -483,13 +486,9 @@
     >
       <div class="modal-heading">
         <h2>
-          {operation === 'restore'
-            ? 'Restaurer le monde'
-            : operation === 'backup-delete'
-              ? 'Supprimer cette sauvegarde'
-            : operation === 'apply'
-              ? 'Appliquer les réglages'
-              : 'Programmer une relance'}
+          {operation === 'apply'
+            ? 'Appliquer les réglages'
+            : 'Programmer une relance'}
         </h2>
         <button
           class="icon-button"
@@ -500,34 +499,44 @@
           }}><Icon name="close" /></button
         >
       </div>
-      <p>
-        {operation === 'restore'
-          ? 'Le monde actuel sera remplacé par l’archive choisie. Une copie de sécurité sera conservée.'
-          : operation === 'backup-delete'
-            ? 'Cette archive sera supprimée définitivement. Le monde en cours reste intact et les joueurs restent connectés.'
-          : 'Une sauvegarde du monde sera créée avant le redémarrage.'}
-      </p>
-      {#if operation === 'backup-delete'}<p class="backup-filename">{archive}<br />{bytes(status.backups?.find((b) => b.name === archive)?.size || 0)} à libérer</p>{/if}
+      <p>Une sauvegarde du monde sera créée avant le redémarrage.</p>
       <form
         onsubmit={(e) => {
           e.preventDefault();
           startJob(operation);
         }}
       >
-        {#if operation === 'restore' || operation === 'backup-delete'}<label
-            >Tape {operation === 'restore' ? 'RESTAURER' : 'SUPPRIMER'}<input
-              bind:value={confirmText}
-              pattern={operation === 'restore' ? 'RESTAURER' : 'SUPPRIMER'}
-              required
-            /></label
-          >{/if}<label
+        <label
           >Confirme avec ton mot de passe<input
             type="password"
             autocomplete="current-password"
             bind:value={password}
             required
           /></label
-        ><button class="primary full" disabled={busy}>{operation === 'backup-delete' ? 'Supprimer définitivement' : 'Confirmer'}</button>
+        ><button class="primary full" disabled={busy}>Confirmer</button>
       </form>
     </div>
   </div>{/if}
+
+<style>
+  @media (max-width: 680px) {
+    .segments.settings-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    .segments.settings-tabs button {
+      font-size: 12px;
+      min-height: 40px;
+      padding: 5px 3px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  @media (max-width: 360px) {
+    .segments.settings-tabs button {
+      font-size: 11px;
+    }
+  }
+</style>

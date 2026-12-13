@@ -8,10 +8,12 @@ import re
 import shutil
 import subprocess
 import tarfile
+import tempfile
 import time
 from datetime import datetime, timezone
 from plugin_manager import PluginManager
 import backup_manager
+import terrain
 
 
 PROJECT = pathlib.Path(os.environ.get('PROJECT_DIR', '/srv/duckcatmine'))
@@ -190,14 +192,88 @@ def backup_now():
 
 
 def prune_backups():
+    for scope in ('server', 'val', 'zero'):
+        try:
+            required = backup_required_files() if scope == 'server' else ()
+            removed = backup_manager.prune(BACKUPS, JOBS, required, scope=scope)
+            if removed:
+                print('Backup retention: ' + json.dumps(removed), flush=True)
+        except BlockingIOError:
+            return  # An automatic backup is currently writing under the same lock.
+        except Exception as error:
+            print(f'Backup retention deferred ({scope}): {error}', flush=True)
+
+
+def terrain_command(command, success):
+    output = compose('exec', '-T', 'minecraft', 'rcon-cli', command, timeout=180)
+    if not re.search(success, output, re.I):
+        raise RuntimeError(f'Minecraft n’a pas confirmé {command}. {output[-250:]}')
+    return output
+
+
+def flushed_identity(scope):
+    started = time.time()
+    terrain_command('save-all flush', r'Saved the (game|world)')
+    return terrain.identity(DATA, scope, since=started)
+
+
+def backup_terrain(scope):
+    with backup_manager.archive_lock(BACKUPS):
+        resume = True
+        try:
+            output = terrain_command('save-off', r'Automatic saving is now disabled|Saving is already turned off')
+            if 'already turned off' in output.lower():
+                resume = False
+                raise RuntimeError('Sauvegarde automatique déjà suspendue. Vérifie le serveur.')
+            info = flushed_identity(scope)
+            path = terrain.capture(DATA, BACKUPS, info)
+        finally:
+            if resume:
+                # Retry a lost RCON response. A second save-on is idempotent.
+                for attempt in range(2):
+                    try:
+                        terrain_command('save-on', r'Automatic saving is now enabled|Saving is already turned on')
+                        break
+                    except (RuntimeError, subprocess.SubprocessError) as error:
+                        if attempt:
+                            raise RuntimeError('Vérifie immédiatement la sauvegarde automatique avec save-on.') from error
+    return f'Terrain sauvegardé dans {path.name}.'
+
+
+def restore_terrain(job, scope):
+    import fcntl
+    name = job.get('backup')
+    if backup_manager.scope_of(name) != scope:
+        raise ValueError('Sauvegarde incompatible avec le mode choisi.')
+    source = BACKUPS / name
+    no_players()
+    restart = False
     try:
-        removed = backup_manager.prune(BACKUPS, JOBS, backup_required_files())
-        if removed:
-            print('Backup retention: ' + json.dumps(removed), flush=True)
-    except BlockingIOError:
-        pass  # An automatic backup is currently writing under the same lock.
-    except Exception as error:
-        print(f'Backup retention deferred: {error}', flush=True)
+        # Keep staging on the same filesystem as the target stores. mc-backup
+        # must not see the temporary tree or contend for its lock on startup.
+        with backup_manager.archive_lock(BACKUPS), tempfile.TemporaryDirectory(dir=DATA, prefix='.terrain-') as temp:
+            backup_manager.check_expected(source.lstat(), job.get('expected'))
+            stage = pathlib.Path(temp) / 'new'
+            info = terrain.verify(source, scope, stage)
+            if info != flushed_identity(scope):
+                raise ValueError('Version, dimension, générateur ou données du scénario incompatibles avec ce terrain.')
+            no_players()
+            restart = True
+            compose('stop', 'backups', 'minecraft', timeout=180)
+            with (DATA / 'world/session.lock').open('r+b') as handle:
+                # Paper uses FileChannel.tryLock, a POSIX record lock.
+                fcntl.lockf(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if info != terrain.identity(DATA, scope):
+                    raise ValueError('État du monde modifié pendant l’arrêt. Terrain conservé.')
+                snapshot = terrain.capture(DATA, BACKUPS, info, before_restore=True)
+                terrain.install(DATA, info, stage, pathlib.Path(temp) / 'old')
+    except terrain.RollbackFailed:
+        restart = False
+        raise
+    finally:
+        if restart:
+            compose('start', 'minecraft', 'backups', timeout=300)
+    return f'Terrain {name} restauré. Copie précédente dans {snapshot.name}.'
 
 
 def clear_data():
@@ -219,10 +295,19 @@ def clear_data():
 
 def run_job(job):
     kind = job.get('type')
+    scope = job.get('scope', 'server')
+    if scope not in ('server', 'val', 'zero') or (scope != 'server' and kind not in ('backup', 'restore', 'backup-delete')):
+        raise ValueError('Mode de sauvegarde invalide.')
+    if scope != 'server' and kind in ('backup', 'restore'):
+        try:
+            return backup_terrain(scope) if kind == 'backup' else restore_terrain(job, scope)
+        except BlockingIOError as error:
+            raise RuntimeError('Le monde ou les sauvegardes sont verrouillés. Réessaie plus tard.') from error
     if kind == 'backup-delete':
         try:
+            required = backup_required_files() if scope == 'server' else ()
             removed = backup_manager.delete(BACKUPS, JOBS, job.get('backup'),
-                                            job.get('expected'), backup_required_files())
+                                            job.get('expected'), required, scope=scope)
         except BlockingIOError as error:
             raise RuntimeError('Une sauvegarde est en cours ; réessaie dans quelques instants.') from error
         return f'Sauvegarde supprimée : {removed["name"]} ({removed["size"]} octets libérés).'
@@ -293,6 +378,8 @@ def run_job(job):
         source = BACKUPS / name
         if source.is_symlink() or not source.is_file():
             raise FileNotFoundError('Sauvegarde introuvable.')
+        if 'expected' in job:
+            backup_manager.check_expected(source.lstat(), job['expected'])
         installed = PluginManager(DATA, JOBS).inventory()
         backup_manager.verify_archive(source, JOBS, backup_required_files(installed),
                                       require_plugin=bool(installed))

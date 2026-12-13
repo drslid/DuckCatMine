@@ -1,4 +1,28 @@
-:root { --sl-color-accent-low:#18382d; --sl-color-accent:#75ba90; --sl-color-accent-high:#d4f4b5; --sl-font:system-ui,sans-serif; }
-:root[data-theme='light'] { --sl-color-accent-low:#e5f5df; --sl-color-accent:#256744; --sl-color-accent-high:#163e2b; }
-.site-title { letter-spacing:-.05em; }
-.sl-markdown-content img { border-radius:14px; border:1px solid #53715f66; }
+@import '@fontsource-variable/dm-sans/wght.css';
+@import '@fontsource/jersey-10/latin-400.css';
+
+:root { --sl-font:'DM Sans Variable',sans-serif; }
+:root:not([data-theme='light']) {
+  --sl-color-accent-low:#153830;
+  --sl-color-accent:#6de6bd;
+  --sl-color-accent-high:#97efd3;
+  --sl-color-black:#0e1520;
+  --sl-color-gray-6:#172231;
+  --sl-color-gray-5:#2d3b50;
+  --sl-color-gray-4:#61738a;
+  --sl-color-gray-3:#abbdd3;
+  --sl-color-gray-2:#cedbed;
+  --sl-color-gray-1:#eff4fa;
+  --title-accent:#ffcd75;
+}
+:root[data-theme='light'] {
+  --sl-color-accent-low:#daf6ed;
+  --sl-color-accent:#116547;
+  --sl-color-accent-high:#124637;
+  --title-accent:#854712;
+}
+.site-title, h1, .sl-markdown-content h2 { font:400 clamp(2.8rem,5vw,4.6rem)/.97 'Jersey 10',monospace; }
+.site-title { font-size:2rem; color:var(--title-accent) }
+.sl-markdown-content h2 { font-size:clamp(2rem,3vw,2.8rem); margin-top:1em }
+.sl-markdown-content img { border-radius:12px; border:1px solid #6584ab55 }
+.sl-markdown-content table { font-size:.96rem }

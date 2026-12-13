@@ -102,6 +102,29 @@ class BackupTests(unittest.TestCase):
         manager.prune(self.backups, self.jobs)
         self.assertFalse(old.exists())
 
+    def test_restore_submitted_during_validation_protects_the_source(self):
+        old = self.archive(0)
+        for n in range(1, 7):
+            self.archive(n)
+        request = self.jobs / ('b' * 32 + '.request')
+
+        def enqueue(*args):
+            request.write_text(json.dumps({'type': 'restore', 'backup': old.name}))
+
+        with patch.object(manager, 'check_latest', side_effect=enqueue):
+            self.assertEqual(manager.prune(self.backups, self.jobs), [])
+            request.unlink()
+            with self.assertRaisesRegex(ValueError, 'restauration'):
+                manager.delete(self.backups, self.jobs, old.name, self.expected(old))
+            request.unlink()
+        with manager.restore_queue_lock(self.jobs):
+            with self.assertRaises(BlockingIOError):
+                manager.prune(self.backups, self.jobs)
+            with self.assertRaises(BlockingIOError):
+                manager.delete(self.backups, self.jobs, old.name, self.expected(old))
+        self.assertTrue(old.exists())
+        self.assertFalse((self.jobs / '.restore-queue').exists())
+
     def test_delete_is_exact_and_latest_or_only_backup_stays_protected(self):
         old = self.archive(0, 'manual')
         latest = self.archive(1)

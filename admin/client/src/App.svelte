@@ -6,6 +6,10 @@
   import Chat from './Chat.svelte';
   import { chatViewport } from './chat-viewport';
   import Health from './Health.svelte';
+  import Dashboard from './Dashboard.svelte';
+  import Sprite from './Sprite.svelte';
+  let eclipse = $state(location.hash === '#apocalypse');
+  let scope = $state('server');
   import { serverHealth } from './health.js';
   let healthClock = $state(Date.now());
   let user = $state(''),
@@ -46,31 +50,27 @@
     noticeTimer,
     demoTimer,
     paletteInput = $state<HTMLInputElement>();
-  const baseNav = [
+  let nav = $derived([
     ['home', 'home', 'Accueil'],
+    ['world', 'map', 'Val d’Aube'],
+    ...(apocalypseInstalled ? [['apocalypse', 'skull', 'Ground Zero']] : []),
     ['players', 'users', 'Joueurs'],
-    ['world', 'map', 'Monde'],
     ['chat', 'chat', 'Chat'],
+    ['backups', 'save', 'Sauvegardes'],
     ['settings', 'settings', 'Réglages'],
-  ];
-  let nav = $derived(
-    apocalypseInstalled
-      ? [
-          ...baseNav.slice(0, 3),
-          ['apocalypse', 'skull', 'Ground Zero'],
-          ...baseNav.slice(3),
-        ]
-      : baseNav,
-  );
+  ]);
   const actions = [
     ['Joueurs et permissions', 'players'],
     ['Inventaire, objets et skins', 'players'],
-    ['Carte et positions des joueurs', 'world'],
-    ['Importer une construction', 'world'],
-    ['Faire apparaître une créature', 'world'],
+    ['Val d’Aube · Carte et positions', 'world'],
+    ['Importer une construction', 'world', 'build'],
+    ['Faire apparaître une créature', 'world', 'mobs'],
+    ['Val d’Aube · Heure et météo', 'world', 'rules'],
     ['Ground Zero : mode survie zombie', 'apocalypse'],
     ['Chat de la partie', 'chat'],
-    ['Sauvegardes', 'settings', 'backups'],
+    ['Sauvegardes du serveur', 'backups'],
+    ['Sauvegardes de Val d’Aube', 'backups', 'val'],
+    ['Sauvegardes de Ground Zero', 'backups', 'zero'],
     ['Extensions, catalogue et import .jar', 'settings', 'plugins'],
     ['Consommation et performances', 'settings', 'performance'],
     ['Console Minecraft', 'settings', 'console'],
@@ -89,9 +89,17 @@
     ]),
   ] as string[]);
   let results = $derived(
-    actions.filter((a) => fold(a[0]).includes(fold(query))),
+    actions.filter(
+      (a) =>
+        (apocalypseInstalled || (a[1] !== 'apocalypse' && a[2] !== 'zero')) &&
+        fold(a[0]).includes(fold(query)),
+    ),
   );
-  let tps = $derived(status.tps?.match(/\d+\.\d+/)?.[0] || '—');
+  let worldTab = $state('explore');
+  function openPlayer(name: string) {
+    selectedPlayer = name;
+    navigate('players');
+  }
   function toast(message, error = false) {
     notice = message;
     noticeError = error;
@@ -139,6 +147,9 @@
   function signOut() {
     clearConnection();
     user = '';
+    status = {};
+    selectedPlayer = '';
+    apocalypseInstalled = false;
     setCsrf();
     chatOpen = false;
     messages = [];
@@ -147,23 +158,17 @@
     document.title = 'DuckCatMine';
   }
   async function begin(account) {
-    user = account.username;
     setCsrf(account.csrf);
     try {
-      readId = localStorage.getItem(`duckcatmine.chat.read.${user}`) || '';
+      readId = localStorage.getItem(`duckcatmine.chat.read.${account.username}`) || '';
     } catch {}
     chatInitialized = false;
     try {
       apocalypseInstalled = !!(await api('/api/apocalypse')).installed;
     } catch {}
-    const requestedSection = location.hash.slice(1);
-    await navigate(
-      ['world', 'players', 'settings', 'chat', 'apocalypse'].includes(
-        requestedSection,
-      )
-        ? requestedSection
-        : 'home',
-    );
+    const [page, sub] = location.hash.slice(1).split('/');
+    await navigate(nav.some(([id]) => id === page) ? page : 'home', sub);
+    user = account.username;
     if (demo) {
       status = await api('/api/status');
       receiveChat(await api('/api/chat'));
@@ -205,21 +210,32 @@
     palette = false;
     query = '';
     chatOpen = false;
+    if (value === 'world')
+      worldTab = ['rules', 'mobs', 'build'].includes(sub) ? sub : 'explore';
     if (value === 'world' && !World)
       World = (await import('./World.svelte')).default;
     if (value === 'players' && !Player)
       Player = (await import('./Player.svelte')).default;
     if (value === 'apocalypse' && !Apocalypse)
       Apocalypse = (await import('./Apocalypse.svelte')).default;
-    if (value === 'settings') {
-      settingsInitial = sub;
+    if (value === 'backups')
+      scope = ['val', 'zero'].includes(sub) ? sub : 'server';
+    if (value === 'settings' || value === 'backups') {
+      settingsInitial =
+        value === 'backups'
+          ? 'backups'
+          : ['performance', 'plugins', 'console', 'backups', 'game'].includes(
+                sub,
+              )
+            ? sub
+            : 'game';
       if (!Settings) Settings = (await import('./Settings.svelte')).default;
     }
     if (value === 'chat') markRead();
     history.replaceState(
       null,
       '',
-      `${location.pathname}${value === 'home' ? '' : '#' + value}`,
+      `${location.pathname}${value === 'home' ? '' : '#' + value + (value === 'backups' && scope !== 'server' ? '/' + scope : '')}`,
     );
     window.scrollTo({ top: 0 });
   }
@@ -353,31 +369,45 @@
     </div>
     <p class="muted">Un instant, on prépare ton espace…</p>
   </div>
-{:else if !user}<main class="auth-screen">
-    <div class="auth-art">
+{:else if !user}
+  <main class="gate" class:eclipse>
+    <div class="vista">
+      <img
+        src={asset(eclipse ? 'zero.webp' : 'val.webp')}
+        alt=""
+        fetchpriority="high"
+      />
       <div class="brand"><img src={asset('logo.svg')} alt="" />DuckCatMine</div>
-      <div>
-        <p class="eyebrow">UN MONDE À PARTAGER</p>
-        <h1>Moins de réglages.<br />Plus d’aventures.</h1>
+      <div class="scene">
+        <h1>{eclipse ? 'Ground Zero' : 'Val d’Aube'}</h1>
         <p>
-          Ton serveur Minecraft, simplement.<br />Depuis ton ordinateur ou ton
-          téléphone.
+          {eclipse
+            ? 'Derrière les fenêtres de l’hôpital, une radio grésille encore.'
+            : 'Au pied des montagnes, le village s’éveille.'}
         </p>
+        <div class="switcher" role="group" aria-label="Choisir le paysage">
+          <button aria-pressed={!eclipse} onclick={() => (eclipse = false)}
+            ><Sprite name="val" size={23} />Val d’Aube</button
+          >
+          <button aria-pressed={eclipse} onclick={() => (eclipse = true)}
+            ><Sprite name="zero" size={21} />Ground Zero</button
+          >
+        </div>
       </div>
-      <small>Auto-hébergé. Open source. À toi de jouer.</small>
     </div>
     <section class="auth-form">
-      <div class="mobile-brand brand">
-        <img src={asset('logo.svg')} alt="" />DuckCatMine
-      </div>
-      <p class="eyebrow">{activation ? 'BIENVENUE' : 'TON ESPACE PRIVÉ'}</p>
-      <h2>
-        {activation ? `Bienvenue, ${username}.` : 'Content de te revoir.'}
-      </h2>
+      <img
+        class="mascot"
+        alt=""
+        src={asset('logo.svg')}
+        width="64"
+        height="64"
+      />
+      <h2>{activation ? 'Bienvenue, ' + username : 'Connexion'}</h2>
       <p class="muted">
         {activation
           ? 'Choisis ton mot de passe pour activer ton compte.'
-          : 'Connecte-toi pour retrouver ton monde.'}
+          : 'Retrouve tes mondes et ton équipe.'}
       </p>
       {#if activated}<p class="success">
           Compte activé. Tu peux te connecter.
@@ -435,22 +465,27 @@
         onclick={(e) => {
           e.preventDefault();
           navigate('home');
-        }}
-        ><img src={asset('logo.svg')} alt="" /><span
-          >DuckCatMine<small>Ton monde, simplement.</small></span
-        ></a
+        }}><img src={asset('logo.svg')} alt="" /><span>DuckCatMine</span></a
       ><button
         class="search-trigger"
         onclick={() => {
           palette = true;
           tick().then(() => paletteInput?.focus());
-        }}><Icon name="search" /><span>Une action…</span><kbd>⌘ K</kbd></button
+        }}
+        ><Icon name="search" /><span>Rechercher</span><kbd>Ctrl K</kbd></button
       >
       <nav aria-label="Navigation principale">
-        {#each nav as [id, icon, label]}<button
+        {#each nav as [id, icon, label]}
+          {#if id === 'world'}<small>Mondes</small
+            >{:else if id === 'players'}<small>Serveur</small>{/if}
+          <button
+            aria-current={section === id ? 'page' : undefined}
             class:active={section === id}
             onclick={() => navigate(id)}
-            ><Icon name={icon} /><span>{label}</span
+            >{#if id === 'world' || id === 'apocalypse'}<Sprite
+                name={id === 'world' ? 'val' : 'zero'}
+                size={21}
+              />{:else}<Icon name={icon} />{/if}<span>{label}</span
             >{#if id === 'chat' && unread}<b class="badge"
                 >{unread > 99 ? '99+' : unread}</b
               >{/if}</button
@@ -461,7 +496,8 @@
           >{connected ? 'Connecté en direct' : 'Reconnexion…'}</small
         >
         <div class="sidebar-account">
-          <span class="account-avatar">{user.slice(0, 2).toUpperCase()}</span
+          <span class="account-avatar"
+            ><Sprite name="player" player={user} size={26} /></span
           ><strong>{user}</strong><button
             class="icon-button"
             aria-label="Se déconnecter"
@@ -480,8 +516,18 @@
             navigate('home');
           }}><img src={asset('logo.svg')} alt="" /><span>DuckCatMine</span></a
         ><span class="desktop-title"
-          >{nav.find((n) => n[0] === section)?.[2]}</span
-        >
+          ><i class="connection" class:live={status.online && connected}></i>
+          {status.online
+            ? connected
+              ? 'Serveur en ligne'
+              : 'Reconnexion…'
+            : status.observedAt
+              ? 'Serveur hors ligne'
+              : 'Connexion…'}
+          {#if status.gameVersion}<small
+              >Minecraft Java {status.gameVersion}</small
+            >{/if}
+        </span>
         <div class="spacer"></div>
         {#if demo}<span class="demo-badge">Démo</span>{/if}
         <Health
@@ -505,146 +551,30 @@
         class:chat-view={section === 'chat'}
         id="main-content"
       >
-        {#if section === 'home'}<section class="welcome">
-            <div>
-              <p class="eyebrow">TON PROCHAIN MOMENT ENSEMBLE</p>
-              <h1>On se retrouve<br />dans le monde ?</h1>
-              <p>
-                Un village à agrandir, une expédition à préparer. À vous de
-                jouer.
-              </p>
-              <button
-                class="join-address"
-                onclick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      status.address || location.hostname,
-                    );
-                    toast('Adresse du serveur copiée.');
-                  } catch {
-                    toast(status.address || location.hostname);
-                  }
-                }}
-                ><span>{status.address || location.hostname}</span><Icon
-                  name="copy"
-                  size={17}
-                /></button
-              >
-              {#if status.gameVersion}<p class="join-version">
-                  Rejoins avec <strong
-                    >Minecraft Java {status.gameVersion}</strong
-                  > sur PC.
-                </p>{/if}
-            </div>
-            <div class="welcome-landscape" aria-hidden="true">
-              <svg viewBox="0 0 420 260"
-                ><path d="m40 150 170-85 170 85-170 85z" fill="#49765a" /><path
-                  d="m40 150 170 85v25L40 175z"
-                  fill="#294b3b"
-                /><path d="m210 235 170-85v25l-170 85z" fill="#355c48" /><path
-                  d="m160 139 56-28 56 28-56 28z"
-                  fill="#ad9a6f"
-                /><path d="m160 139 56 28v48l-56-28z" fill="#68765c" /><path
-                  d="m216 167 56-28v48l-56 28z"
-                  fill="#4c6150"
-                /><path d="m148 138 68-64 68 64-68 34z" fill="#bdad80" /><path
-                  d="m216 74 68 64-68 34z"
-                  fill="#928461"
-                /><path
-                  d="m190 170 16 8v27l-16-8z"
-                  fill="#253e31"
-                />{#each [[100, 140], [310, 155], [145, 100]] as [x, y]}<path
-                    d={`m${x} ${y} 11 5v35l-11-5z`}
-                    fill="#7c684d"
-                  /><path
-                    d={`m${x - 23} ${y + 5} 29-66 29 66-29 16z`}
-                    fill="#6c9b68"
-                  /><path
-                    d={`m${x + 6} ${y - 61} 29 66-29 16z`}
-                    fill="#47764e"
-                  />{/each}</svg
-              >
-            </div>
-          </section>
-          <div class="home-actions">
-            <button class="action-card" onclick={() => navigate('players')}
-              ><span class="action-icon"><Icon name="users" size={24} /></span
-              ><strong
-                >{online.length
-                  ? `${online.length} joueur${online.length > 1 ? 's' : ''} en ligne`
-                  : 'Les joueurs'}</strong
-              ><small>Inventaires, objets et apparences</small><Icon
-                name="arrow"
-              /></button
-            ><button class="action-card" onclick={() => navigate('world')}
-              ><span class="action-icon mint"
-                ><Icon name="map" size={24} /></span
-              ><strong>Explorer et construire</strong><small
-                >Une carte, toutes les possibilités</small
-              ><Icon name="arrow" /></button
-            ><button
-              class="action-card"
-              onclick={() => navigate('settings', 'backups')}
-              ><span class="action-icon sand"
-                ><Icon name="save" size={24} /></span
-              ><strong>Protéger le monde</strong><small
-                >Sauvegardes et restauration</small
-              ><Icon name="arrow" /></button
-            >
-          </div>
-          <div class="home-bottom">
-            <article class="card">
-              <div class="card-heading">
-                <h2>Qui est là ?</h2>
-                <button class="quiet" onclick={() => navigate('players')}
-                  >Voir les joueurs <Icon name="arrow" size={16} /></button
-                >
-              </div>
-              {#if online.length}<div class="people-preview">
-                  {#each online as p}<button
-                      class="person-chip"
-                      onclick={async () => {
-                        selectedPlayer = p;
-                        await navigate('players');
-                      }}
-                      ><span class="account-avatar">{p.slice(0, 2)}</span><span
-                        >{p}</span
-                      ><i class="connection live"></i></button
-                    >{/each}
-                </div>{:else}<p class="muted">
-                  Le monde est calme. La prochaine aventure commence avec vous.
-                </p>{/if}
-            </article>
-            <article class="card server-health" data-health={health.level}>
-              <div>
-                <span class="health-orb"
-                  ><Icon
-                    name={health.level === 'healthy' ? 'check' : 'heart'}
-                  /></span
-                >
-                <div>
-                  <h2>
-                    {health.label}
-                  </h2>
-                  <p class="muted">
-                    {health.detail}
-                  </p>
-                </div>
-              </div>
-              <button
-                class="quiet"
-                onclick={() => navigate('settings', 'performance')}
-                >Voir la santé du serveur <Icon
-                  name="arrow"
-                  size={16}
-                /></button
-              >
-            </article>
-          </div>
+        {#if section === 'home'}
+          <Dashboard
+            {online}
+            {status}
+            {toast}
+            {navigate}
+            {connected}
+            {health}
+            {openPlayer}
+            installed={apocalypseInstalled}
+          />
+        {:else if section === 'backups' && Settings}
+          <Settings
+            {status}
+            {toast}
+            {apocalypseInstalled}
+            initial="backups"
+            standalone
+            initialScope={scope}
+            selectScope={(key: string) => navigate('backups', key)}
+          />
         {:else if section === 'players'}<div class="section-heading">
             <div>
-              <p class="eyebrow">UNE FICHE, TOUT CE QU’IL FAUT</p>
-              <h1>Les joueurs</h1>
+              <h1>Joueurs</h1>
             </div>
             <span class="pill">{online.length} en ligne</span>
           </div>
@@ -700,21 +630,25 @@
                 </div>{/if}
             </article>
           </div>
-        {:else if section === 'world' && World}<World
-            players={online}
-            start={status.mapStart}
-            policy={status.mapPolicy}
-            openPlayer={(name) => {
-              selectedPlayer = name;
-              navigate('players');
-            }}
-            {toast}
-          />
+        {:else if section === 'world' && World}{#key worldTab}<World
+              players={online}
+              initial={worldTab}
+              {status}
+              {refresh}
+              openBackups={() => navigate('backups', 'val')}
+              start={status.mapStart}
+              policy={status.mapPolicy}
+              openPlayer={(name) => {
+                selectedPlayer = name;
+                navigate('players');
+              }}
+              {toast}
+            />{/key}
         {:else if section === 'apocalypse' && Apocalypse}<Apocalypse
             username={user}
             {toast}
             policy={status.mapPolicy}
-            openMaintenance={() => navigate('settings', 'backups')}
+            openMaintenance={() => navigate('backups', 'zero')}
             openPlayer={(name) => {
               selectedPlayer = name;
               navigate('players');
@@ -722,8 +656,7 @@
           />
         {:else if section === 'chat'}<div class="section-heading">
             <div>
-              <p class="eyebrow">ON GARDE LE LIEN</p>
-              <h1>Le chat de la partie</h1>
+              <h1>Chat</h1>
             </div>
             <button class="secondary" onclick={openNotifications}
               ><Icon name="bell" />Notifications</button
@@ -739,6 +672,7 @@
         {:else if section === 'settings' && Settings}{#key settingsInitial}<Settings
               {status}
               {toast}
+              {apocalypseInstalled}
               initial={settingsInitial}
             />{/key}
         {:else}<p class="muted">Ouverture de cet espace…</p>{/if}
@@ -746,9 +680,16 @@
     </div>
     <nav class="mobile-nav" aria-label="Navigation mobile">
       {#each nav as [id, icon, label]}<button
+          aria-current={section === id ? 'page' : undefined}
+          aria-label={label}
           class:active={section === id}
           onclick={() => navigate(id)}
-          ><Icon name={icon} /><span>{label}</span
+          >{#if id === 'world' || id === 'apocalypse'}<Sprite
+              name={id === 'world' ? 'val' : 'zero'}
+              size={21}
+            />{:else}<Icon name={icon} />{/if}<span
+            >{{ world: 'Val', apocalypse: 'Zero', backups: 'Copies' }[id] ||
+              label}</span
           >{#if id === 'chat' && unread}<b class="badge"
               >{unread > 99 ? '99+' : unread}</b
             >{/if}</button

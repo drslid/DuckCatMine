@@ -17,6 +17,7 @@ import org.duckcatmine.apocalypse.death.SlotState;
 import org.duckcatmine.apocalypse.journal.OpState;
 import org.duckcatmine.apocalypse.journal.OpType;
 import org.duckcatmine.apocalypse.journal.PlayerOp;
+import org.duckcatmine.apocalypse.survival.RadioMission;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -111,6 +112,57 @@ class StoreTest {
         assertEquals(65, db.call(c -> Store.career(c, alex)).careerPoints());
         String next = life();
         assertEquals(0, db.call(c -> Store.progress(c, next)).points(), "a new life starts from zero");
+    }
+
+    private boolean capture(String run, UUID player, int step) {
+        return db.call(c -> RadioMission.record(c, player, run, step));
+    }
+
+    @Test
+    void radioResumesAfterRestartAndRewardsTheRightSurvivorOnlyOnce() {
+        String run = life();
+        assertFalse(capture(run, UUID.randomUUID(), 0));
+        assertFalse(capture(run, alex, 2));
+        assertTrue(capture(run, alex, 0));
+        assertFalse(capture(run, alex, 0));
+        db.close();
+        db = Database.open(dir.resolve("apocalypse.db"), LOG);
+        assertEquals(1, db.<Integer>call(c -> RadioMission.read(c, run)));
+        assertTrue(capture(run, alex, 1));
+        assertTrue(capture(run, alex, 2));
+        assertEquals(0, db.call(c -> Store.progress(c, run)).points());
+        assertTrue(capture(run, alex, 3));
+        assertFalse(capture(run, alex, 3));
+        assertFalse(capture(run, alex, 4));
+        assertEquals(RadioMission.REWARD, db.call(c -> Store.progress(c, run)).points());
+        assertEquals(RadioMission.REWARD, db.call(c -> Store.career(c, alex)).careerPoints());
+    }
+
+    @Test
+    void radioCannotCarryAnUnfinishedRecordingIntoANewLife() {
+        String previous = life();
+        assertTrue(capture(previous, alex, 0));
+        die(previous, "radio-death");
+        assertFalse(capture(previous, alex, 1));
+        String next = life();
+        assertFalse(capture(next, alex, 1));
+        assertTrue(capture(next, alex, 0));
+        assertEquals(0, db.call(c -> Store.career(c, alex)).careerPoints());
+    }
+
+    @Test
+    void radioFinaleAndRewardAreCommittedTogether() {
+        String run = life();
+        for (int step = 0; step < 3; step++) assertTrue(capture(run, alex, step));
+        assertThrows(PersistenceException.class, () -> db.call(c -> {
+            assertTrue(RadioMission.record(c, alex, run, 3));
+            throw new SQLException("Simulated interruption");
+        }));
+        assertEquals(3, db.<Integer>call(c -> RadioMission.read(c, run)));
+        assertEquals(0, db.call(c -> Store.progress(c, run)).points());
+        assertEquals(0, db.call(c -> Store.career(c, alex)).careerPoints());
+        assertTrue(capture(run, alex, 3));
+        assertEquals(RadioMission.REWARD, db.call(c -> Store.career(c, alex)).careerPoints());
     }
 
     @Test

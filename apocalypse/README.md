@@ -8,6 +8,16 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Les voix de la ligne 7 · alpha.28
+
+Le dernier bus n’est jamais rentré au dépôt. À ton arrivée dans Ground Zero, clique sur **Radio · Ligne 7** ou ouvre **`/apoc radio`** depuis le chat. Le carnet de survie propose aussi cette mission facultative.
+
+1. Choisis **Suivre la ligne**. La barre bleue indique le prochain arrêt, sa distance et sa direction. Les premières coordonnées apparaissent dans le chat. À moins de 64 blocs, des étincelles indiquent le cap.
+2. Près de chaque poste, la barre passe au vert. À pied, reste **accroupi pendant 3 secondes** dans un rayon de 16 blocs pour capter un message. Si tu relâches la touche ou perds le signal, seul l’enregistrement en cours recommence.
+3. Après les trois messages en ville, capte le dernier au refuge. Tu obtiens **150 points une fois par vie**, à dépenser avec `/apoc skills`. Tu peux relire toute l’histoire dans `/apoc radio`.
+
+Les repères et les sons sont personnels. Coupe la radio avec `/apoc radio pause` et reprends avec `/apoc radio suivre`, y compris après une déconnexion ou un redémarrage. Les messages enregistrés restent liés à ta vie en cours. La mission s’appuie sur les commerces de la ville générée et ne place aucun bloc. Elle fonctionne sans objet, sans place libre dans l’inventaire et sans pack de ressources.
+
 ## Carnet de survie et appels radio
 
 Ouvre **`/apoc carnet`** ou clique sur **Carnet de survie** à l’arrivée. Le carnet propose une priorité selon ton état et tes réserves. Il affiche la direction du refuge et, dans la ville générée, les pharmacies, supermarchés et stations-service les plus proches. Tu y retrouves aussi le dernier signal du survivant à secourir le plus proche et le largage le plus proche. **Le jeu continue pendant la lecture.** Utilise **Actualiser** après un déplacement ou pour revoir les délais. Échap ferme le carnet.

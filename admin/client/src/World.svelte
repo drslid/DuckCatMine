@@ -1,21 +1,30 @@
 <script lang="ts">
   import { onMount } from 'svelte';
 
-  import { api, command, demo, fold, iconUrl, asset } from './api';
+  import { api, demo, fold, iconUrl, asset } from './api';
 
   import { getCatalog } from './catalog';
 
   import Icon from './Icon.svelte';
 
+  import Valley from './Valley.svelte';
   import BuildPreview from './BuildPreview.svelte';
 
   let {
+    initial,
+    status,
+    refresh,
+    openBackups,
     players = [],
     toast,
     start = '',
     policy = 'live',
     openPlayer = (_name: string) => {},
   }: {
+    initial: string;
+    status: any;
+    refresh: () => Promise<void>;
+    openBackups: () => void;
     players?: string[];
     toast: any;
     start?: string;
@@ -55,7 +64,7 @@
   async function switchMode(value) {
     mode = value;
     confirmPlacement = false;
-    toolsOpen = value !== 'explore';
+    toolsOpen = value === 'build' || value === 'mobs';
     sequence++;
     checked = false;
 
@@ -192,6 +201,7 @@
   }
 
   onMount(() => {
+    if (initial !== 'explore') switchMode(initial);
     const receive = (event) => {
       if (
         event.origin !== location.origin ||
@@ -238,270 +248,366 @@
   });
 </script>
 
-<div class="section-heading">
+<header class="val-banner">
+  <img src={asset('val.webp')} alt="" />
   <div>
-    <p class="eyebrow">LE MONDE, EN DIRECT</p>
-    <h1>La prochaine aventure commence ici.</h1>
+    <h1>Val d’Aube</h1>
+    <p>Survie classique</p>
   </div>
-  <div class="segments">
-    {#each [['explore', 'map', 'Explorer'], ['build', 'build', 'Construire'], ['mobs', 'paw', 'Créatures']] as [id, icon, label]}<button
-        class:active={mode === id}
-        onclick={() => switchMode(id)}
-        ><Icon name={icon} /><span>{label}</span></button
-      >{/each}
-  </div>
-</div>
-
-<div class="world-workspace" class:with-tools={mode !== 'explore'}>
-  <div class="world-map-panel">
-    <div class="map-toolbar">
-      <span class="status-dot"></span><strong
-        >{demo
-          ? 'Un aperçu de votre prochain monde'
-          : 'Votre monde en direct'}</strong
-      >
-      <div class="spacer"></div>
-      <select aria-label="Joueur à voir sur la carte" bind:value={chosenPlayer}
-        ><option value="">Voir un joueur…</option>{#each players as p}<option
-            >{p}</option
-          >{/each}</select
-      ><button
-        class="icon-button"
-        title="Centrer sur le joueur"
-        onclick={center}><Icon name="pin" /></button
-      >
-      {#if chosenPlayer}<button
-          class="icon-button"
-          title="Ouvrir la fiche du joueur"
-          aria-label="Ouvrir la fiche du joueur"
-          onclick={() => openPlayer(chosenPlayer)}><Icon name="users" /></button
-        >{/if}
-    </div>
-
-    <div class="world-map">
-      {#if demo}<svg
-          class="demo-map"
-          viewBox="0 0 800 600"
-          preserveAspectRatio="xMidYMid slice"
-          role="img"
-          aria-label="Capture d’un monde Minecraft réel. Cliquer pour tester un emplacement."
-        >
-          <image
-            href={asset('../screens/world-real.jpg')}
-            width="800"
-            height="600"
-            preserveAspectRatio="xMidYMid slice"
-          />
-          {#each [[440, 220, 'Alex'], [250, 380, 'Sam']] as [x, y, name]}<g
-              transform={`translate(${x} ${y})`}
-              ><circle
-                r="12"
-                fill="#c8ee8c"
-                stroke="#162b23"
-                stroke-width="4"
-              /><text y="-24" text-anchor="middle" fill="white" font-size="16"
-                >{name}</text
-              ></g
-            >{/each}{#if point}<g
-              transform={`translate(${point.x + 400} ${point.z + 300})`}
-              ><circle r="12" fill="#efbd83" /><circle
-                r="22"
-                fill="none"
-                stroke="#efbd83"
-                stroke-width="3"
-              /></g
-            >{/if}<rect
-            width="800"
-            height="600"
-            fill="transparent"
-            role="button"
-            tabindex="0"
-            aria-label="Choisir un emplacement sur la carte"
-            onclick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              choosePoint({
-                world: 'world',
-                x: Math.round(((e.clientX - r.left) / r.width) * 800 - 400),
-                z: Math.round(((e.clientY - r.top) / r.height) * 600 - 300),
-              });
-            }}
-            onkeydown={(e) => {
-              if (e.key === 'Enter')
-                choosePoint({ world: 'world', x: 0, z: 0 });
-            }}
-          /></svg
-        >
-      {:else}<iframe
-          bind:this={frame}
-          src={`/map-picker-view/${start}`}
-          title="Carte unique du serveur et des joueurs en temps réel"
-          referrerpolicy="same-origin"
-        ></iframe>{#if !ready}<div class="map-status" role="status">
-            <Icon name="map" size={30} />
-            <p>{mapError || 'Ouverture de la carte…'}</p>
-          </div>{/if}{/if}
-    </div>
-    <div class="mobile-world-actions">
-      {#if mode !== 'explore'}<button
-          class="secondary"
-          onclick={() => {
-            confirmPlacement = false;
-            toolsOpen = true;
-          }}
-          >{mode === 'build'
-            ? model?.name || 'Choisir un modèle'
-            : creature || 'Choisir une créature'}</button
-        ><button
-          class="primary"
-          disabled={!ready ||
-            !point ||
-            busy ||
-            (mode === 'build' ? !checked : !creature)}
-          onclick={() => {
-            confirmPlacement = true;
-            toolsOpen = true;
-          }}>Poser ici</button
-        >{/if}
-    </div>
-    <div class="map-caption">
-      <Icon name="pin" />{point
-        ? `Point choisi · X ${point.x} · Z ${point.z}`
-        : demo
-          ? 'Capture d’un monde joué · joueurs et actions simulés dans la démo.'
-          : mode === 'explore'
-            ? policy === 'idle'
-              ? 'Joueurs en direct. Terrain actualisé hors partie.'
-              : 'Les positions des joueurs sont affichées sur cette carte.'
-            : 'Touche la carte pour choisir un emplacement.'}
-    </div>
-  </div>
-
-  {#if mode !== 'explore'}<button
-      class="tool-backdrop"
-      class:open={toolsOpen}
-      aria-label="Fermer le choix sur la carte"
-      onclick={() => (toolsOpen = false)}
-    ></button>
-    <aside
-      class="world-tools"
-      class:tools-open={toolsOpen}
-      class:confirming={confirmPlacement}
+  <button class="secondary" onclick={openBackups}
+    ><Icon name="save" size={17} />Sauvegardes</button
+  >
+</header>
+<nav class="val-tabs" aria-label="Administration de Val d’Aube">
+  {#each [['explore', 'map', 'Explorer'], ['build', 'build', 'Construire'], ['mobs', 'paw', 'Créatures'], ['rules', 'sun', 'Climat et règles']] as [id, icon, label]}
+    <button
+      class:active={mode === id}
+      aria-pressed={mode === id}
+      onclick={() => switchMode(id)}
+      ><Icon name={icon} size={18} />{label}</button
     >
-      <button
-        class="icon-button world-tools-close"
-        aria-label="Revenir à la carte"
-        onclick={() => (toolsOpen = false)}><Icon name="close" /></button
-      >
-      <h2>
-        {confirmPlacement
-          ? 'Confirmer la pose'
-          : mode === 'build'
-            ? 'Choisir une construction'
-            : 'Choisir une créature'}
-      </h2>
-
-      {#if mode === 'build'}<div class="build-grid">
-          {#each models as tower}<button
-              class="build-tile"
-              class:selected={model?.id === tower.id}
-              onclick={() => {
-                model = tower;
-                toolsOpen = false;
-                check();
-              }}
-              ><BuildPreview {tower} /><strong>{tower.name}</strong><small
-                >{tower.width} × {tower.height} × {tower.length}{tower.defensive
-                  ? ` · portée ${tower.range}`
-                  : ''}</small
-              ></button
-            >{/each}
-        </div>
-        <label class="upload-button secondary"
-          ><Icon name="build" />Importer un .schem<input
-            type="file"
-            accept=".schem"
-            onchange={upload}
-            disabled={busy}
-          /></label
-        ><small class="muted"
-          >1 Mio maximum. L’aperçu du fichier est généré avant la pose.</small
+  {/each}
+</nav>
+{#if mode === 'rules'}<Valley {status} {toast} {refresh} />{/if}
+<div hidden={mode === 'rules'}>
+  <div
+    class="world-workspace"
+    class:with-tools={mode === 'build' || mode === 'mobs'}
+  >
+    <div class="world-map-panel">
+      <div class="map-toolbar">
+        <span class="status-dot"></span><strong
+          >{demo
+            ? 'Un aperçu de votre prochain monde'
+            : 'Votre monde en direct'}</strong
         >
-      {:else}<div class="catalog-search">
-          <Icon name="search" /><input
-            type="search"
-            bind:value={search}
-            placeholder="Cheval, villageois, zombie…"
-            aria-label="Rechercher une créature"
-          />
-        </div>
-        <div class="creature-grid">
-          {#each choices as m}<button
-              class="item-tile"
-              class:selected={creature === m.id}
-              onclick={() => {
-                creature = m.id;
-                toolsOpen = false;
-              }}
-              ><img src={iconUrl(m.icon)} alt="" loading="lazy" /><span
-                >{m.name}</span
-              ></button
-            >{/each}
-        </div>
-        <label
-          >Nombre de créatures<input
-            type="number"
-            min="1"
-            max="8"
-            bind:value={count}
-          /></label
-        >{/if}
+        <div class="spacer"></div>
+        <select
+          aria-label="Joueur à voir sur la carte"
+          bind:value={chosenPlayer}
+          ><option value="">Voir un joueur…</option>{#each players as p}<option
+              >{p}</option
+            >{/each}</select
+        ><button
+          class="icon-button"
+          title="Centrer sur le joueur"
+          onclick={center}><Icon name="pin" /></button
+        >
+        {#if chosenPlayer}<button
+            class="icon-button"
+            title="Ouvrir la fiche du joueur"
+            aria-label="Ouvrir la fiche du joueur"
+            onclick={() => openPlayer(chosenPlayer)}
+            ><Icon name="users" /></button
+          >{/if}
+      </div>
 
-      <div class="placement">
-        <small>EMPLACEMENT</small><strong
-          >{point
-            ? `X ${point.x} · Z ${point.z}`
-            : 'Choisis un point sur la carte'}</strong
-        >{#if terrain}<p class:success={checked}>
-            {terrain.replace(/^DCTOWER:/, '')}
-          </p>{/if}{#if confirmPlacement}<p>
-            Confirmer {mode === 'build'
-              ? `la pose de ${model.name}`
-              : `l’apparition de ${count} × ${creature}`} ici ?
-          </p>
-          <div class="inline">
-            <button class="primary" disabled={busy} onclick={place}
-              >Confirmer</button
-            ><button class="quiet" onclick={() => (confirmPlacement = false)}
-              >Annuler</button
-            >
-          </div>{:else}<button
-            class="primary full"
+      <div class="world-map">
+        {#if demo}<svg
+            class="demo-map"
+            viewBox="0 0 800 600"
+            preserveAspectRatio="xMidYMid slice"
+            role="img"
+            aria-label="Capture d’un monde Minecraft réel. Cliquer pour tester un emplacement."
+          >
+            <image
+              href={asset('../screens/world-real.jpg')}
+              width="800"
+              height="600"
+              preserveAspectRatio="xMidYMid slice"
+            />
+            {#each [[440, 220, 'Alex'], [250, 380, 'Sam']] as [x, y, name]}<g
+                transform={`translate(${x} ${y})`}
+                ><circle
+                  r="12"
+                  fill="#c8ee8c"
+                  stroke="#162b23"
+                  stroke-width="4"
+                /><text y="-24" text-anchor="middle" fill="white" font-size="16"
+                  >{name}</text
+                ></g
+              >{/each}{#if point}<g
+                transform={`translate(${point.x + 400} ${point.z + 300})`}
+                ><circle r="12" fill="#efbd83" /><circle
+                  r="22"
+                  fill="none"
+                  stroke="#efbd83"
+                  stroke-width="3"
+                /></g
+              >{/if}<rect
+              width="800"
+              height="600"
+              fill="transparent"
+              role="button"
+              tabindex="0"
+              aria-label="Choisir un emplacement sur la carte"
+              onclick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                choosePoint({
+                  world: 'world',
+                  x: Math.round(((e.clientX - r.left) / r.width) * 800 - 400),
+                  z: Math.round(((e.clientY - r.top) / r.height) * 600 - 300),
+                });
+              }}
+              onkeydown={(e) => {
+                if (e.key === 'Enter')
+                  choosePoint({ world: 'world', x: 0, z: 0 });
+              }}
+            /></svg
+          >
+        {:else}<iframe
+            bind:this={frame}
+            src={`/map-picker-view/${start}`}
+            title="Carte unique du serveur et des joueurs en temps réel"
+            referrerpolicy="same-origin"
+          ></iframe>{#if !ready}<div class="map-status" role="status">
+              <Icon name="map" size={30} />
+              <p>{mapError || 'Ouverture de la carte…'}</p>
+            </div>{/if}{/if}
+      </div>
+      <div class="mobile-world-actions">
+        {#if mode === 'build' || mode === 'mobs'}<button
+            class="secondary"
+            onclick={() => {
+              confirmPlacement = false;
+              toolsOpen = true;
+            }}
+            >{mode === 'build'
+              ? model?.name || 'Choisir un modèle'
+              : creature || 'Choisir une créature'}</button
+          ><button
+            class="primary"
             disabled={!ready ||
               !point ||
               busy ||
               (mode === 'build' ? !checked : !creature)}
-            onclick={() => (confirmPlacement = true)}
-            >{mode === 'build'
-              ? 'Construire ici'
-              : 'Faire apparaître ici'}</button
+            onclick={() => {
+              confirmPlacement = true;
+              toolsOpen = true;
+            }}>Poser ici</button
           >{/if}
       </div>
-    </aside>{/if}
+      <div class="map-caption">
+        <Icon name="pin" />{point
+          ? `Point choisi · X ${point.x} · Z ${point.z}`
+          : demo
+            ? 'Capture d’un monde joué · joueurs et actions simulés dans la démo.'
+            : mode === 'explore'
+              ? policy === 'idle'
+                ? 'Joueurs en direct. Terrain actualisé hors partie.'
+                : 'Les positions des joueurs sont affichées sur cette carte.'
+              : 'Touche la carte pour choisir un emplacement.'}
+      </div>
+    </div>
+
+    {#if mode === 'build' || mode === 'mobs'}<button
+        class="tool-backdrop"
+        class:open={toolsOpen}
+        aria-label="Fermer le choix sur la carte"
+        onclick={() => (toolsOpen = false)}
+      ></button>
+      <aside
+        class="world-tools"
+        class:tools-open={toolsOpen}
+        class:confirming={confirmPlacement}
+      >
+        <button
+          class="icon-button world-tools-close"
+          aria-label="Revenir à la carte"
+          onclick={() => (toolsOpen = false)}><Icon name="close" /></button
+        >
+        <h2>
+          {confirmPlacement
+            ? 'Confirmer la pose'
+            : mode === 'build'
+              ? 'Choisir une construction'
+              : 'Choisir une créature'}
+        </h2>
+
+        {#if mode === 'build'}<div class="build-grid">
+            {#each models as tower}<button
+                class="build-tile"
+                class:selected={model?.id === tower.id}
+                onclick={() => {
+                  model = tower;
+                  toolsOpen = false;
+                  check();
+                }}
+                ><BuildPreview {tower} /><strong>{tower.name}</strong><small
+                  >{tower.width} × {tower.height} × {tower.length}{tower.defensive
+                    ? ` · portée ${tower.range}`
+                    : ''}</small
+                ></button
+              >{/each}
+          </div>
+          <label class="upload-button secondary"
+            ><Icon name="build" />Importer un .schem<input
+              type="file"
+              accept=".schem"
+              onchange={upload}
+              disabled={busy}
+            /></label
+          ><small class="muted"
+            >1 Mio maximum. L’aperçu du fichier est généré avant la pose.</small
+          >
+        {:else}<div class="catalog-search">
+            <Icon name="search" /><input
+              type="search"
+              bind:value={search}
+              placeholder="Cheval, villageois, zombie…"
+              aria-label="Rechercher une créature"
+            />
+          </div>
+          <div class="creature-grid">
+            {#each choices as m}<button
+                class="item-tile"
+                class:selected={creature === m.id}
+                onclick={() => {
+                  creature = m.id;
+                  toolsOpen = false;
+                }}
+                ><img src={iconUrl(m.icon)} alt="" loading="lazy" /><span
+                  >{m.name}</span
+                ></button
+              >{/each}
+          </div>
+          <label
+            >Nombre de créatures<input
+              type="number"
+              min="1"
+              max="8"
+              bind:value={count}
+            /></label
+          >{/if}
+
+        <div class="placement">
+          <small>EMPLACEMENT</small><strong
+            >{point
+              ? `X ${point.x} · Z ${point.z}`
+              : 'Choisis un point sur la carte'}</strong
+          >{#if terrain}<p class:success={checked}>
+              {terrain.replace(/^DCTOWER:/, '')}
+            </p>{/if}{#if confirmPlacement}<p>
+              Confirmer {mode === 'build'
+                ? `la pose de ${model.name}`
+                : `l’apparition de ${count} × ${creature}`} ici ?
+            </p>
+            <div class="inline">
+              <button class="primary" disabled={busy} onclick={place}
+                >Confirmer</button
+              ><button class="quiet" onclick={() => (confirmPlacement = false)}
+                >Annuler</button
+              >
+            </div>{:else}<button
+              class="primary full"
+              disabled={!ready ||
+                !point ||
+                busy ||
+                (mode === 'build' ? !checked : !creature)}
+              onclick={() => (confirmPlacement = true)}
+              >{mode === 'build'
+                ? 'Construire ici'
+                : 'Faire apparaître ici'}</button
+            >{/if}
+        </div>
+      </aside>{/if}
+  </div>
 </div>
 
-<details class="disclosure">
-  <summary>Temps, météo et règles du monde</summary>
-  <div class="inline wrap">
-    {#each [['time set day', 'sun', 'Jour'], ['time set night', 'moon', 'Nuit'], ['weather clear', 'sun', 'Ciel clair'], ['weather rain', 'cloud', 'Pluie']] as [cmd, icon, label]}<button
-        class="secondary"
-        onclick={async () => {
-          try {
-            await command(cmd);
-            toast(`${label} appliqué.`);
-          } catch (e) {
-            toast(e.message, true);
-          }
-        }}><Icon name={icon} />{label}</button
-      >{/each}
-  </div>
-</details>
+<style>
+  .val-banner {
+    height: 170px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: space-between;
+    padding: 25px 28px;
+    border-radius: 16px;
+    isolation: isolate;
+    overflow: hidden;
+    background: #183847;
+    color: #fff;
+  }
+  .val-banner img,
+  .val-banner::before {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 55% 40%;
+    z-index: -2;
+  }
+  .val-banner::before {
+    content: '';
+    z-index: -1;
+    background:
+      linear-gradient(90deg, #091925de, transparent 71%),
+      linear-gradient(0deg, #0d182d80, transparent 50%);
+  }
+  .val-banner h1 {
+    font: 400 clamp(44px, 5vw, 68px)/1 var(--pixel);
+    letter-spacing: 0;
+    text-shadow: 0 3px #142130;
+  }
+  .val-banner p {
+    margin: 5px 0 0;
+    font-weight: 650;
+    color: #c7fce0;
+  }
+  .val-banner button {
+    background: #0b1c2dd9;
+    border-color: #fff6;
+  }
+  .val-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    margin: 14px 0 18px;
+  }
+  .val-tabs button {
+    border-radius: 0;
+    font-weight: 650;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    padding: 12px 14px;
+  }
+  .val-tabs button.active {
+    border-bottom-color: currentColor;
+    color: var(--positive);
+  }
+  @media (max-width: 680px) {
+    .val-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+    }
+    .val-tabs button {
+      padding: 9px 2px;
+      flex-direction: column;
+      font-size: 11px;
+      gap: 5px;
+      line-height: 1.15;
+      justify-content: start;
+    }
+    .val-banner {
+      height: 140px;
+      padding: 15px;
+      align-items: end;
+      gap: 4px;
+    }
+    .val-banner button {
+      font-size: 11px;
+      padding: 6px;
+      gap: 4px;
+      align-self: start;
+    }
+    .val-banner h1 {
+      font-size: clamp(32px, 9vw, 44px);
+    }
+    .val-banner p {
+      font-size: 12px;
+    }
+  }
+</style>

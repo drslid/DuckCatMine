@@ -44,9 +44,13 @@ public final class SurvivalJournal {
     }
 
     public static Component link() {
-        return Component.text("[Carnet de survie]", NamedTextColor.AQUA)
+        Component journal = Component.text("[Carnet de survie]", NamedTextColor.AQUA)
                 .hoverEvent(Component.text("Objectif, réserves et directions · /apoc carnet"))
                 .clickEvent(ClickEvent.runCommand("/apocalypse carnet"));
+        Component radio = Component.text("[Radio · Ligne 7]", NamedTextColor.GOLD)
+                .hoverEvent(Component.text("Retrouve les voix du dernier bus · /apoc radio"))
+                .clickEvent(ClickEvent.runCommand("/apocalypse radio"));
+        return Component.empty().append(journal).appendSpace().append(radio);
     }
 
     public static void open(DuckCatApocalypse plugin, Player player) {
@@ -99,20 +103,25 @@ public final class SurvivalJournal {
         player.showDialog(dialog(body));
     }
 
-    private static DialogBody line(String text, NamedTextColor color) {
+    static DialogBody line(String text, NamedTextColor color) {
         return DialogBody.plainMessage(Component.text(text, color), 300);
     }
 
-    private static ActionButton button(String text, String command) {
+    static ActionButton button(String text, String command) {
         return ActionButton.builder(Component.text(text)).width(132)
                 .action(DialogAction.staticAction(ClickEvent.runCommand("/apocalypse " + command))).build();
     }
 
     public static Dialog dialog(List<DialogBody> body) {
         var buttons = List.of(button("Actualiser", "carnet"), button("Mes sacs", "bag"),
-                button("Compétences", "skills"), button("Guide", "guide"));
+                button("Compétences", "skills"), button("Guide", "guide"),
+                button("Radio · Ligne 7", "radio"), button("Statistiques", "stats"));
+        return dialog("Ground Zero · Carnet de survie", body, buttons);
+    }
+
+    static Dialog dialog(String title, List<DialogBody> body, List<ActionButton> buttons) {
         return Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("Ground Zero · Carnet de survie"))
+                .base(DialogBase.builder(Component.text(title))
                         .canCloseWithEscape(true).pause(false).body(body).build())
                 .type(DialogType.multiAction(buttons, ActionButton.builder(Component.text("Fermer")).build(), 2)));
     }

@@ -23,3 +23,5 @@ Skin search uses third-party services at runtime; skins and user schematics reta
 The DuckCatMine logo, original schematic presets and illustrative demo icons/characters are original project assets. Demo players and actions are fictional.
 
 `site/public/screens/world-real.jpg` is a gameplay screenshot of an existing played world, published with the server owner's permission. It is also visible in the demo's World tab and related screenshots. The underlying Minecraft visuals and player builds retain their respective rights; they are not relicensed as original GPL graphics. No world save or game texture bundle accompanies the image.
+
+The panel and public website serve DM Sans and Jersey 10 locally using Fontsource packages. Both typefaces are distributed under the SIL Open Font License 1.1. The [full copyright and license texts](admin/client/public/font-licenses.txt) are also included in the web build.

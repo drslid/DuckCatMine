@@ -1,4 +1,16 @@
-# Verification — v0.2.0-alpha.2
+# Verification
+
+## Val d’Aube and Ground Zero · 13 December 2026
+
+The development branch was exercised with Paper 26.4 build 65 on an isolated Docker Compose installation. The existing server still uses Paper 26.3 build 202 with ViaVersion and a compatible build of DuckCatApocalypse alpha.28.
+
+- Java 25 compiled all three plugins. The Ground Zero suite passed 137 tests. The in-server self-test passed 39 checks, including validation of the radio route against the generated city.
+- The integration test downloaded a complete backup, restored it, and checked that Paper, plugins and the map returned. A second run with `TEST_TERRAIN=1` placed different blocks at the same coordinates in both worlds. Restoring each terrain in turn preserved the other marker and created a protected recovery point.
+- Worker tests reproduced a restore request arriving during archive verification. The worker rechecks the queue before deleting an archive. If a process crashes inside that short critical section, stop both the panel and worker before removing an empty, abandoned `admin/jobs/.restore-queue` directory and restarting them.
+- Chromium checked responsive navigation at 320, 390, 768, 1024 and 1440 pixels. An authenticated local session opened the 3D city map and changed and reverted a fuel price.
+- The live deployment received a verified full backup and a verified terrain archive for each mode. Status requests using both supported Java protocols returned the same 64 × 64 cat icon. Restore tests ran only on disposable worlds. These status requests do not exercise player login or a complete radio mission in the Minecraft client.
+
+## Earlier measurements · v0.2.0-alpha.2
 
 Measurements from 20 October 2026. These are engineering checks, not universal performance promises or provider benchmarks.
 

@@ -11,12 +11,14 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Zombie;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.fauna.FaunaService;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
@@ -219,6 +221,51 @@ public final class SpawnDirector {
         return enqueue(player,size,Encounter.HORDE);
     }
 
+    /** A manual test chooses the species regardless of district mix or progression. All population limits still apply. */
+    public String spawnForBestiary(Player player, String kind) {
+        var type = plugin.settings().archetype(kind);
+        if (type == null) throw new IllegalArgumentException("Cette créature ne figure pas dans le bestiaire actif.");
+        if (closed || !plugin.sessions().canAssist(player) || !plugin.threat().exposed(player))
+            throw new IllegalArgumentException("Choisis un survivant actif hors du Refuge, sans protection temporaire.");
+        if (!plugin.settings().spawning().enabled()) throw new IllegalArgumentException("Apparitions désactivées.");
+        if (availableSlots() == 0) throw new IllegalArgumentException("Le plafond des infectés est atteint ou réservé.");
+        if (NemesisService.NEMESIS.equals(kind)) {
+            // Its natural spawn weight is zero. Only the normal, asynchronous hunt may introduce this boss.
+            if (!plugin.settings().play().survival().boss()) throw new IllegalArgumentException("Némésis est désactivé.");
+            if (!plugin.nemesis().summon(player))
+                throw new IllegalArgumentException("Némésis est déjà en chasse ou ce survivant ne peut pas être traqué.");
+            return "Némésis cherche un point d’arrivée entre 80 et 120 blocs de " + player.getName() + ".";
+        }
+        Location center = player.getLocation();
+        if (encounterBudget(center, sectorAt(center)) <= 0)
+            throw new IllegalArgumentException("Le plafond local des infectés est atteint.");
+        if (!allowed(kind, plugin.mobs().countByArchetype(), type.minThreat()))
+            throw new IllegalArgumentException("Apparition de cette espèce désactivée ou plafond atteint.");
+        Location spot = bestiarySpot(center);
+        if (spot == null) throw new IllegalArgumentException("Aucun espace libre à 12–28 blocs. Rejoins une rue dégagée.");
+        boolean animal = FaunaService.WOLF.equals(kind) || FaunaService.LIVESTOCK.equals(kind);
+        LivingEntity mob = animal ? plugin.fauna().spawnInfected(spot, FaunaService.WOLF.equals(kind))
+                : plugin.mobs().spawn(kind, pickAppearance(type, sectorAt(spot)), spot);
+        if (mob == null) throw new IllegalArgumentException("Faune indisponible ou plafond des animaux infectés atteint.");
+        if (!mob.isValid() || !plugin.mobs().tracks(mob) || !kind.equals(plugin.mobs().archetypeOf(mob))) {
+            plugin.mobs().forget(mob.getUniqueId());
+            mob.remove();
+            throw new IllegalArgumentException("Apparition refusée par le serveur.");
+        }
+        return type.name() + " près de " + player.getName() + " · X " + spot.getBlockX() + ", Y " + spot.getBlockY()
+                + ", Z " + spot.getBlockZ() + ".";
+    }
+
+    /** Immediate encounters share a local limit, independently of mobs still approaching from distant streets. */
+    private int encounterBudget(Location center, Sector sector) {
+        var rule = plugin.settings().sector(sector.id());
+        if (rule == null || rule.localCap() == 0) return 0;
+        var rules = plugin.settings().spawning();
+        boolean night = !center.getWorld().isDayTime() || plugin.threat().eclipse();
+        int cap = plugin.threat().localCap(localCap(rule, rules, sector) + (night ? rules.nightBonus() : 0));
+        return Math.min(rules.perTick(), cap - plugin.mobs().countNear(center, 32));
+    }
+
     /**
      * A voluntary, announced encounter on the same roof or square. Like a horde it shares the global
      * reservations. In addition, cap the immediate fight by sector, independently of distant approaches.
@@ -230,11 +277,9 @@ public final class SpawnDirector {
                 || !rules.enabled() || plugin.threat().migrating() || !center.isChunkLoaded() || !unclaimed(center))
             return List.of();
         Sector sector = sectorAt(center);
+        int budget = encounterBudget(center, sector);
+        if (budget <= 0) return List.of();
         var rule = plugin.settings().sector(sector.id());
-        if (rule == null || rule.localCap() == 0) return List.of();
-        boolean night = !center.getWorld().isDayTime() || plugin.threat().eclipse();
-        int cap = plugin.threat().localCap(localCap(rule, rules, sector) + (night ? rules.nightBonus() : 0));
-        int budget = Math.min(rules.perTick(), cap - plugin.mobs().countNear(center, 32));
         List<Mob> result = new ArrayList<>();
         for (String id : kinds) {
             if (result.size() >= budget || availableSlots() <= 0) break;
@@ -264,10 +309,55 @@ public final class SpawnDirector {
                 && !plugin.renovator().protectedArea(at.getWorld(), x, z) && plugin.placed().claimsAt(at).isEmpty();
     }
 
+    /** Three rings stay within 12–28 blocks even after centering on a block. */
+    static Location bestiaryCandidate(Location center, double start, int attempt) {
+        return ring(center, start + attempt * Math.TAU / 16, 13 + 7 * (attempt / 16));
+    }
+
+    private Location bestiarySpot(Location center) {
+        World world = center.getWorld();
+        double start = random.nextDouble() * Math.TAU;
+        for (int i = 0; i < 48; i++) {
+            Location edge = bestiaryCandidate(center, start, i);
+            int x = edge.getBlockX(), z = edge.getBlockZ();
+            // Keep the entire 3 × 4 × 3 volume, including oversized creatures, in one simulated chunk.
+            if ((x & 15) == 0 || (x & 15) == 15 || (z & 15) == 0 || (z & 15) == 15 || !edge.isChunkLoaded()
+                    || edge.getChunk().getLoadLevel() != org.bukkit.Chunk.LoadLevel.ENTITY_TICKING
+                    || nearAnySurvivor(world, edge, 8)) continue;
+            Location spot = outdoorSpot(world, x, z);
+            if (spot == null || spot.distanceSquared(center) > 28 * 28 || !clearEncounter(spot)) continue;
+            var rule = plugin.settings().sector(sectorAt(spot).id());
+            if (rule == null || rule.localCap() == 0) continue;
+            Location safe = MapTeleportService.safeColumn(world, x, spot.getBlockY(), z);
+            if (safe == null || safe.getBlockY() != spot.getBlockY()) continue;
+            if (roomForLargeMob(spot.getBlock())) return spot;
+        }
+        return null;
+    }
+
+    private static boolean roomForLargeMob(Block feet) {
+        if (feet.getY() + 3 >= feet.getWorld().getMaxHeight()) return false;
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 0; y < 4; y++) {
+            if (!feet.getRelative(x, y, z).isEmpty()) return false;
+        }
+        return true;
+    }
+
     /** A twelve-block ring clears the seven-block circle and stays on the narrow side of the helipad. */
     static Location extractionCandidate(Location center, double angle) {
-        return new Location(center.getWorld(), Math.floor(center.getX() + 12 * Math.cos(angle)) + .5,
-                center.getBlockY(), Math.floor(center.getZ() + 12 * Math.sin(angle)) + .5);
+        return ring(center, angle, 12);
+    }
+
+    private static Location ring(Location center, double angle, int radius) {
+        return new Location(center.getWorld(), Math.floor(center.getX() + radius * Math.cos(angle)) + .5,
+                center.getBlockY(), Math.floor(center.getZ() + radius * Math.sin(angle)) + .5);
+    }
+
+    private boolean clearEncounter(Location spot) {
+        Block floor = spot.getBlock().getRelative(BlockFace.DOWN);
+        return unclaimed(spot) && floor.getType().isOccluding() && !plugin.siege().hasDamage(floor)
+                && plugin.placed().get(floor) == null && !plugin.placed().unreadable(floor)
+                && spot.getWorld().getNearbyLivingEntities(spot, 1.5).isEmpty();
     }
 
     private Location extractionSpot(Location center) {
@@ -280,12 +370,7 @@ public final class SpawnDirector {
             int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING);
             if (top < center.getBlockY() - 2 || top > center.getBlockY() - 1) continue;
             Location spot = MapTeleportService.safeColumn(world, x, top + 1, z);
-            if (spot == null || spot.getBlockY() != top + 1 || !unclaimed(spot)) continue;
-            Block floor = spot.getBlock().getRelative(BlockFace.DOWN);
-            if (!floor.getType().isOccluding() || plugin.siege().hasDamage(floor)
-                    || plugin.placed().get(floor) != null || plugin.placed().unreadable(floor)
-                    || !world.getNearbyLivingEntities(spot, 1.5).isEmpty()) continue;
-            return spot;
+            if (spot != null && spot.getBlockY() == top + 1 && clearEncounter(spot)) return spot;
         }
         return null;
     }

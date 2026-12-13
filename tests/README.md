@@ -19,6 +19,13 @@ The check uses the real Modrinth catalogue, verifies a real download, cancels it
 
 Unit tests cover incompatible archives, protected core names, missing dependencies, unexpected changes to an installed JAR, rollback after a failed copy, authentication/CSRF, transfer verification, and health indicator thresholds. Run those without a Minecraft server using the root README commands.
 
+## Ground Zero field guide
+
+1. Run the checks in `AGENTS.md`. `WeaponLabTest` verifies the published demo fixture against Java rules. Check the five-second plugin status for ten weapon records, recipes grouped by output and fifteen archetypes. Verify that changing pistol damage or sound radius and reloading updates the panel.
+2. On disposable Paper, select an exposed survivor on a clear street. Check `/apoc admin spawn <player> <kind>` for ordinary creatures, infected animals and the unique delayed boss. Check the audit, global and per-species caps, refusal for offline, protected and Refuge players, and refusal when no clear spot exists. `SelfTest` covers the health of newly infected and reloaded wolves.
+3. Run the built static demo at 320, 390, 1024 and 1440 pixels. Open the comparison for the Spitter, adjust hits, change both selections and inspect both recipes. Escape should return focus to the trigger. Spawn Némésis for Sam and check that its resistance only affects matching damage. Verify **Joueurs → Objets** for Sam and Robin, including returning to the vanilla catalogue.
+4. Check for zero calls to `/api` in the demo. Stop the cold front, run the eclipse and rain, then wait for extraction to finish before starting a migration. Check the warning, the 32 moving Walkers, the fleet, cancellation and reset. The adapter tests advance the clock without sleeping.
+
 ## Ground Zero player monitor
 
 Run the plugin checks from `AGENTS.md`, the Node HTTP smoke test and the Svelte tests. Use fictional players for browser captures. The demo has Sam and Alex on the same team, Mia alone, Robin in the classic world and Lea offline with a guarded bag.

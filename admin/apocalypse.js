@@ -72,7 +72,7 @@ function makeApocalypseCommands(HttpError) {
     // Validate the action before the availability check, so unknown tokens never reach RCON.
     const simple = ['status', 'settings', 'enable', 'disable', 'selftest', 'reload'];
     const assistance = ['cure', 'rally', 'radio'];
-    const known = [...simple, ...assistance, 'cold', 'atmosphere', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
+    const known = [...simple, ...assistance, 'cold', 'atmosphere', 'outage', 'pvp', 'destruction', 'threat', 'horde', 'spawn', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
     if (!known.includes(action)) fail('Action inconnue.');
     if (!status?.installed || status.stale) fail('Ground Zero ne répond pas. Attends la fin du démarrage.', 409);
     const result = (suffix, detail = '') => ({ command: `apocalypse admin ${suffix}`, detail });
@@ -162,6 +162,26 @@ function makeApocalypseCommands(HttpError) {
     if (action === 'horde' || action === 'evacuate') {
       const player = target(value, status, action === 'horde');
       return result(`${action} ${player}`, player);
+    }
+    if (action === 'spawn') {
+      if (!status.running || !status.enabled || !status.capabilities?.includes('bestiary-spawn'))
+        fail('Les apparitions du bestiaire sont indisponibles dans Ground Zero.', 409);
+      const kind = value?.kind;
+      if (!MOB_KINDS.includes(kind)) fail('Créature inconnue.');
+      if (!status.archetypes?.some(a => a.id === kind)) fail('Cette créature est absente du bestiaire actif.', 409);
+      const player = available(value.player, status);
+      if (player.inRefuge !== false) fail('Choisis un survivant hors du Refuge.', 409);
+      const rules = status.settings;
+      if (rules?.spawning === false || (kind !== 'nemesis' && rules?.[`mob-${kind}-spawn-weight`] === 0)
+          || (kind.startsWith('infected_') && rules?.fauna === false) || (kind === 'nemesis' && rules?.boss === false))
+        fail('Les règles de Ground Zero désactivent cette apparition.', 409);
+      if (kind === 'nemesis' && (status.nemesis?.alive || status.nemesis?.incoming))
+        fail('Némésis est déjà en chasse ou en chemin.', 409);
+      if ((status.infectedTotal ?? 0) + Number(!!status.nemesis?.incoming) >= (rules?.['global-cap'] ?? status.rules?.globalCap))
+        fail('Le plafond global des infectés est atteint.', 409);
+      const limit = rules?.[`mob-${kind}-max-alive`];
+      if (limit > 0 && status.infected?.[kind] >= limit) fail('Le plafond de cette espèce est atteint.', 409);
+      return result(`spawn ${player.name} ${kind}`, `${player.name} ${kind}`);
     }
     if (action === 'nemesis' || action === 'drop' || action === 'survivor') {
       if (!status.capabilities?.includes(action === 'drop' ? 'supply-drops' : action === 'nemesis' ? 'nemesis' : 'survivors'))

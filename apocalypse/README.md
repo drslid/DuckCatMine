@@ -8,6 +8,14 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Bestiaire et comparateur · alpha.43
+
+Installe le plugin et le panneau de la même révision. Aucune rénovation de la ville ni migration SQLite nécessaire. Les loups infectés récupèrent le maximum de PV configuré au chargement, en conservant la proportion de vie restante.
+
+La commande administrateur `/apocalypse admin spawn <joueur> <espèce>` correspond à **Spawner près d’un joueur** dans le [bestiaire](../docs/ground-zero.md#bestiaire-et-comparateur). Sur une copie de test, utilise la complétion pour choisir un survivant hors du Refuge puis une espèce active. La sélection manuelle dispense du tirage par quartier et par niveau de menace. Les places disponibles, les protections et la chasse unique de Némésis restent contrôlées par Paper.
+
+Les capacités `bestiary-spawn` et `weapon-lab` activent les nouvelles commandes du panneau. Le comparateur lit le relevé de cinq secondes, avec les recettes et les statistiques de la configuration chargée. Il ne modifie aucun inventaire.
+
 ## Moniteur de survie · alpha.42
 
 Dans le panneau, **Joueurs → Profil** réunit les jauges de survie, l’équipement, le carburant du jetpack et les sacs à récupérer. L’administration peut soigner une infection, regrouper des coéquipiers et envoyer une transmission privée. Une note brève précède le message en jeu. La ligne 7 et les enregistrements restent indépendants de ces transmissions.

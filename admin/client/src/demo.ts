@@ -1,13 +1,20 @@
-import { activeArchetypes } from './bestiary';
-import { demoArchetypes } from './ground-zero-demo';
+import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
+import type { WeaponLab } from './weapon-lab';
 // This adapter runs entirely in the browser. It never contacts a game server.
-import { gzSettings, gzCatalog, gzPresets, gzItems } from './ground-zero-demo';
+import {
+  gzSettings, gzCatalog, gzPresets, gzItems, demoArchetypes,
+  demoVehicles, demoEncounters, demoCanMarch, demoSpawn, demoRefuge,
+  forecasts, migrationDuration, migrationSize,
+} from './ground-zero-demo';
+declare const __DEMO_WEAPON_LAB__: WeaponLab;
 const meta = {
   diamond: ['Diamant', 'other'],
   elytra: ['Élytres', 'tools'],
   golden_apple: ['Pomme dorée', 'food'],
   netherite_sword: ['Épée en netherite', 'tools'],
   oak_planks: ['Planches de chêne', 'blocks'],
+  stick: ['Bâton', 'other'],
+  string: ['Ficelle', 'other'],
   torch: ['Torche', 'decor'],
   bread: ['Pain', 'food'],
   rail: ['Rails', 'transport'],
@@ -215,39 +222,42 @@ const apocalypseRules = { pvp: false, destruction: true, globalCap: gzSettings['
 let apocalypseThreat = 3.4;
 let apocalypseEnabled = true;
 const evacuated = new Set<string>();
-Object.assign(gzSettings, { atmosphere: true, 'eclipse-seconds': 120, 'rain-seconds': 150, 'cold-front': true, 'cold-interval': 30, 'cold-duration': 3 });
-gzCatalog.push(
-  { key: 'atmosphere', kind: 'boolean', min: 0, max: 1, label: 'Événements automatiques au début des indices', group: 'Survie' },
-  { key: 'eclipse-seconds', kind: 'integer', min: 30, max: 600, label: 'Durée de la prochaine éclipse (s)', group: 'Survie' },
-  { key: 'rain-seconds', kind: 'integer', min: 30, max: 600, label: 'Durée de la prochaine pluie contaminée (s)', group: 'Survie' },
-  { key: 'cold-front', kind: 'boolean', min: 0, max: 1, label: 'Vagues de froid automatiques', group: 'Survie' },
-  { key: 'cold-interval', kind: 'integer', min: 5, max: 240, label: 'Répit entre deux vagues de froid (min de jeu)', group: 'Survie' },
-  { key: 'cold-duration', kind: 'integer', min: 1, max: 10, label: 'Durée de la prochaine vague de froid (min)', group: 'Survie' },
-);
-const forecasts = {
-  eclipse: ['Nuit d’éclipse', 'Tiens une torche ou une lanterne et vise les Traqueurs et les Souriants.'],
-  rain: ['Pluie contaminée', 'Mets-toi sous un toit. Purifie l’eau suspecte sur un feu de camp allumé.'],
-  migration: ['Horde migratoire', 'Éteins ta lumière, accroupis-toi et laisse passer la colonne.'],
-};
-let weather: { kind: keyof typeof forecasts, start: number, duration: number } | null = null;
+let weather: { kind: keyof typeof forecasts, start: number, duration: number, marching?: boolean } | null = null;
+const crewAt = { Alex: { x: -124, z: 172 }, Sam: { x: 126, z: -58 }, Mia: { x: 2, z: 4 } };
+function canMarch(encounters: ReturnType<typeof demoEncounters>) {
+  return apocalypseEnabled && Date.now() >= gzFlightEnd && demoCanMarch(encounters) &&
+    Object.entries(crewAt).some(([name, at]) => !evacuated.has(name) &&
+      !demoRefuge.contains(gzRelocated.get(name) ?? at));
+}
 function demoAtmosphere() {
   const age = weather ? Math.floor((Date.now() - weather.start) / 1000) - 20 : 0;
   if (weather && (!apocalypseEnabled || age >= weather.duration)) weather = null;
+  // A new spawn or evacuation during the warning can leave the column without a route or room.
+  if (weather?.kind === 'migration' && age >= 0 && !weather.marching) {
+    if (canMarch(demoEncounters())) weather.marching = true;
+    else {
+      weather = null;
+      gzEvents.unshift({ at: Date.now(), kind: 'atmosphere', text: 'Traversée annulée, aucun axe ou groupe disponible.' });
+    }
+  }
   const phase = !weather ? 'idle' : age < 0 ? 'warning' : 'active';
   const [label, hint] = weather ? forecasts[weather.kind] : ['', ''];
   const march = phase === 'active' && weather?.kind === 'migration';
-  return {
+  const encounters = demoEncounters(march ? age : undefined);
+  const atmosphere = {
     phase, label, hint, kind: weather?.kind ?? '', automatic: gzSettings.atmosphere,
-    canMarch: !weather && apocalypseEnabled && (!evacuated.has('Sam') || !evacuated.has('Alex')),
+    routeLength: 600,
+    canMarch: !weather && coldPhase === 'idle' && canMarch(encounters),
     secondsLeft: weather ? (age < 0 ? -age : weather.duration - age) : 0,
-    count: march ? 32 : 0, progress: march ? Math.floor(age / 3) : 0,
+    count: march ? migrationSize : 0, progress: march ? Math.floor(age * 100 / migrationDuration) : 0,
     route: march ? 'Nord → Sud · X 120' : '',
   };
+  return { atmosphere, encounters };
 }
 // Match the scenario clock. The demo opens 35 seconds into an automatic front.
-let coldPhase: 'idle' | 'warning' | 'active' = 'active';
-let coldElapsed = 35;
-let coldDuration = 180;
+let coldPhase: 'idle' | 'warning' | 'active' = gzSettings['cold-front'] ? 'active' : 'idle';
+let coldElapsed = coldPhase === 'active' ? 35 : 0;
+let coldDuration = gzSettings['cold-duration'] * 60;
 let coldUpdated = 0;
 let coldManual = false;
 function setColdPhase(phase: typeof coldPhase, manual = false) {
@@ -308,31 +318,23 @@ const gzCrates = [
   {id:'north',x:-65,y:65,z:-207,landed:true,secondsLeft:226},
   {id:'east',x:195,y:65,z:-98,landed:false,secondsLeft:416},
 ];
-function demoLayers() {
+function demoLayers(gauges: ReturnType<typeof demoVehicles>['gauges']) {
   const second = Date.now() / 1000;
   const remainingSeconds = Math.ceil((gzFlightEnd - Date.now()) / 1000);
-  const vehiclePositions = [
-    {id:'van',label:'Fourgon',model:'van', x:68,z:-16},
-    {id:'bike',label:'Moto',model:'motorbike', x:-210,z:123},
-    {id:'jeep',label:'Tout-terrain',model:'jeep',x:-58,z:-101},
-    {id:'car',label:'Berline',model:'sedan',x:-124,z:172},
-  ].map(p => ({ ...p, y:65, yaw:90, occupied:p.id === 'car' }));
   return {
     supplyDrops: gzCrates,
     extractions: apocalypseEnabled && remainingSeconds > 0 ? [{
       x: -144, y: 65, z: 96, label: 'Parvis du commissariat ouest', radius: 7, passengers: 2, remainingSeconds,
     }] : [],
-    vehiclePositions,
     activeSieges: [{id:'shop',x:89,y:66,z:-110,attackers:3},{id:'office',x:-183,y:66,z:211,attackers:1}],
     noiseZones: [
       {id:'signal',x:162,y:65,z:-6,radius:78,count:4,kind:'shot',remainingMs:12000-(second%10)*1000},
       {id:'steps',x:102,y:65,z:-68,radius:32,count:2,kind:'noise',remainingMs:12000-(second%7)*1000},
-      {id:'south',x:-124,y:65,z:172,radius:54,count:3,kind:'noise',remainingMs:12000-(second%1)*1000},
+      ...(gauges ? [{id:'south',x:-124,y:65,z:172,radius:gauges.noise,count:3,kind:'noise',remainingMs:12000-(second%1)*1000}] : []),
     ],
   };
 }
 const gzHelp = [{x:-180,y:65,z:-58,name:'Alma',role:'cook',state:'waiting'}];
-let gzBoss:any = {alive:false,waves:3,nextIn:2};
 let cured = false;
 const coverStart = Date.now();
 function demoApocalypse() {
@@ -340,15 +342,23 @@ function demoApocalypse() {
     gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
     gzDepartureEnd = 0;
   }
-  const atmosphere = demoAtmosphere();
+  const { atmosphere, encounters } = demoAtmosphere();
   const cold = demoCold();
+  const { vehicles, vehiclePositions, gauges } = demoVehicles(
+    apocalypseEnabled && !evacuated.has('Alex') && !gzRelocated.has('Alex'),
+  );
+  const layers = apocalypseEnabled ? {
+    ...demoLayers(gauges), vehiclePositions, infectedPositions: encounters.infectedPositions,
+  } : {
+    infectedPositions: [], vehiclePositions: [], activeSieges: [], noiseZones: [], supplyDrops: [], extractions: [],
+  };
   return {
     installed: true,
     stale: false,
     ageSeconds: 0,
     version: 3,
     capabilities: [
-      'live-map', 'extractions', 'biometrics',
+      'live-map', 'extractions', 'biometrics', 'bestiary-spawn', 'weapon-lab',
       'cold-front', 'atmosphere',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
@@ -375,7 +385,7 @@ function demoApocalypse() {
     database: true,
     time: { day: 4, night: false, ticks: 11400 },
     grid: { vending:12, pumps:4, generators:3, outages:gzOutages.size },
-    ...demoLayers(), survivorNpcs:gzHelp, nemesis:gzBoss, nextSupplyDropSeconds:400,
+    ...encounters, ...layers, survivorNpcs:gzHelp, nextSupplyDropSeconds:400,
     bags: [
       { id:'noah-1', owner:'Noah', x:207, y:65, z:110, secondsLeft:97, items:14, guarded:false },
       { id:'lea-2', owner:'Lea', x:207, y:58, z:-10, secondsLeft:296, items:9, guarded:true },
@@ -387,7 +397,7 @@ function demoApocalypse() {
       {label:'Commissariat',kind:'police',x:-144,z:96},
       {label:'Supermarché',kind:'supermarket',x:-96,z:-144},
     ],
-    vehicles:{loaded:4,driven:1}, resourcePack:{available:true,readyPlayers:3},
+    vehicles, resourcePack:{available:true,readyPlayers:3},
     threat: {
       level: apocalypseThreat,
       phase: 'pressure',
@@ -398,17 +408,9 @@ function demoApocalypse() {
     rules: {...apocalypseRules,minSpawnDistance:110,maxSpawnDistance:190,despawnDistance:200},
     radarRange: 100,
     weaponModels: true,
-    infected: { walker: 9, pursuer: 4, runner: 2, howler: 1, infected_wolf: 1 },
+    weaponLab: __DEMO_WEAPON_LAB__,
     archetypes: activeArchetypes({ archetypes: demoArchetypes, settings: gzSettings }),
     archetypeLabels: Object.fromEntries(demoArchetypes.map(a => [a.id, a.name])),
-    infectedTotal: 17,
-    infectedPositions: Array.from({ length: 17 }, (_, i) => ({
-      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
-      type: i === 0 ? 'abomination' : i < 4 ? 'runner' : 'walker',
-      x: 110 + (i % 5) * 12 + Math.round(Math.sin(Date.now() / 5000 + i) * 3),
-      y: 65,
-      z: -60 + Math.floor(i / 5) * 14,
-    })),
     incubatingAnimals: 1,
     activeInfections: cured ? 0 : 1,
     activeBags: 2,
@@ -418,13 +420,9 @@ function demoApocalypse() {
         name: 'Alex',
         y: 65,
         yaw: 0,
-        x: -124,
-        z: 172,
+        ...crewAt.Alex,
         water:82,
-        inVehicle:true,
-        gauges: {model:'Berline', kmh:32, fuel:13.5, capacity:45, engine:62, noise:54, attached:1},
-        sector: 'Centre-ville',
-        inRefuge: false,
+        inVehicle: !!gauges, gauges,
         health: 14,
         mainHand: { ...gzItems.find(i => i.id === 'smg'), amount: 1 },
         infectionSeconds: null,
@@ -436,10 +434,7 @@ function demoApocalypse() {
         name: 'Sam',
         y: 65,
         yaw: -90,
-        x: 126,
-        z: -58,
-        sector: 'Centre-ville',
-        inRefuge: false,
+        ...crewAt.Sam,
         health: 6.5,
         water:24,
         mainHand: { ...gzItems.find(i => i.id === 'pistol'), amount: 1 },
@@ -456,10 +451,7 @@ function demoApocalypse() {
         water:98,
         y: 65,
         yaw: 0,
-        x: 2,
-        z: 4,
-        sector: 'Refuge',
-        inRefuge: true,
+        ...crewAt.Mia,
         health: 20,
         infectionSeconds: null,
         team: null,
@@ -467,13 +459,18 @@ function demoApocalypse() {
         lifeSeconds: 120,
       },
     ]
+      .map(s => {
+        const at = gzRelocated.get(s.name) ?? s;
+        const inRefuge = demoRefuge.contains(at);
+        return { ...s, x: at.x, z: at.z, inRefuge, sector: inRefuge ? 'Refuge' : 'Centre-ville' };
+      })
       .map((s) => ({
         maxHealth: 20, canAssist: true,
         camouflageSeconds: s.name === 'Sam' ? Math.max(0, 60 - Math.floor((Date.now() - coverStart) / 1000)) : 0,
         jetpack: { equipped: s.name !== 'Mia', active: false, fuelLitres: s.name === 'Sam' ? 8.5 : 0 },
-        ...s, powerOff: gzOutages.has(s.name), ...gzRelocated.get(s.name),
+        ...s, powerOff: gzOutages.has(s.name),
         rainExposure: atmosphere.kind === 'rain' && atmosphere.phase === 'active'
-          ? (s.name === 'Sam' ? 100 : 0) : undefined,
+          ? (s.name === 'Sam' && !s.inRefuge ? 100 : 0) : undefined,
         cold: cold.phase !== 'active' ? undefined
           : s.inRefuge ? { exposure: 0, protection: 'Refuge' }
           : s.name === 'Alex' ? { exposure: 0, protection: 'Cuir' }
@@ -482,7 +479,7 @@ function demoApocalypse() {
       .filter((s) => apocalypseEnabled && !evacuated.has(s.name)),
     teams: [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
     classicProfilesHeld: 0,
-    refuge: { x: 0, z: 0, radius: 12 },
+    refuge: demoRefuge.area,
     borderSize: 3072,
     map: { minX: -320, minZ: -320, size: 640 },
     mapRenderedAt: Date.now() - 3600000,
@@ -563,9 +560,11 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     return structuredClone(status);
   }
   if (u.pathname === '/api/apocalypse/live') {
-    const { generatedAt, world, epoch, infectedPositions, survivors } = demoApocalypse();
-    return structuredClone({ ...demoLayers(), generatedAt, world, epoch, ageMs: 0,
-      stale: !apocalypseEnabled, infectedPositions, survivorPositions: survivors });
+    const { generatedAt, world, epoch, survivors, infectedPositions, vehiclePositions,
+      activeSieges, noiseZones, supplyDrops, extractions } = demoApocalypse();
+    return structuredClone({ generatedAt, world, epoch, ageMs: 0, stale: !apocalypseEnabled,
+      survivorPositions: survivors, infectedPositions, vehiclePositions, activeSieges, noiseZones,
+      supplyDrops, extractions });
   }
   if (u.pathname === '/api/apocalypse/action') {
     if (['cure', 'rally', 'radio'].includes(data.action)) {
@@ -585,13 +584,13 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       return { result: 'Démonstration · Action simulée pour ' + player.name + '.' };
     }
     if (data.action === 'atmosphere') {
-      const current = demoAtmosphere();
+      const { atmosphere: current } = demoAtmosphere();
       const kind = data.value as keyof typeof forecasts | 'stop';
       if (kind === 'stop') weather = null;
       else {
         if (!apocalypseEnabled || weather || demoCold().phase !== 'idle' || !Object.hasOwn(forecasts, kind)
             || (kind === 'migration' && !current.canMarch)) throw new Error('Événement indisponible.');
-        weather = { kind, start: Date.now(), duration: kind === 'migration' ? 300 : gzSettings[kind + '-seconds'] };
+        weather = { kind, start: Date.now(), duration: kind === 'migration' ? migrationDuration : gzSettings[kind + '-seconds'] };
       }
       const text = weather ? forecasts[weather.kind][0] + ' dans 20 secondes.' : 'Fin de l’alerte.';
       gzEvents.unshift({ at: Date.now(), kind: 'atmosphere', text });
@@ -613,16 +612,26 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       else gzOutages.add(data.value.player);
       return { result: 'Réseau du quartier modifié dans la démo.' };
     }
-    if(['drop','survivor','nemesis'].includes(data.action)){
+    if (data.action === 'spawn' || data.action === 'nemesis') {
+      const current = demoApocalypse();
+      const { player, kind } = data.action === 'spawn' ? data.value ?? {} : { player: data.value, kind: 'nemesis' };
+      const blocked = spawnBlock(current, kind);
+      if (blocked) throw new Error(blocked);
+      if (!spawnPlayers(current).includes(player)) throw new Error('Choisis un joueur hors refuge.');
+      const target = current.survivors.find(s => s.name === player);
+      const mob = current.archetypes.find(m => m.id === kind);
+      demoSpawn(kind, target, current);
+      const text = kind === 'nemesis' ? 'Némésis approche de ' + target.name + '.'
+        : mob.name + ' apparu près de ' + target.name + '.';
+      gzEvents.unshift({ at: Date.now(), kind: 'admin', text });
+      return { result: 'Démonstration · ' + text };
+    }
+    if(['drop','survivor'].includes(data.action)){
       const target = demoApocalypse().survivors.find(s=>s.name===data.value);
       if(!target || target.inRefuge) throw new Error('Choisis un joueur hors refuge.');
       const point={x:target.x+52,y:65,z:target.z+54};
       if(data.action==='drop') gzCrates.push({...point,id:'drop-'+gzCrates.length,landed:false,secondsLeft:420});
       if(data.action==='survivor') gzHelp.push({...point,name:'Indra',role:'scientist',state:'waiting'});
-      if (data.action === 'nemesis') {
-        const profile = demoApocalypse().archetypes.find(mob => mob.id === 'nemesis');
-        gzBoss = { x: target.x + 80, z: target.z + 60, alive: true, health: profile?.health, waves: 4, resistance: 'Feu −30 %' };
-      }
       return {result:'Signal ajouté à la carte de démonstration.'};
     }
     if (data.action === 'departure-start') {

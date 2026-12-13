@@ -12,6 +12,7 @@
   import GroundZeroAtlas from './GroundZeroAtlas.svelte';
   import GroundZeroJournal from './GroundZeroJournal.svelte';
   import GroundZeroRules from './GroundZeroRules.svelte';
+  import Items from './Items.svelte';
   import GroundZeroBestiary from './GroundZeroBestiary.svelte';
   import GroundZeroMaintenance from './GroundZeroMaintenance.svelte';
   import GroundZeroMap from './GroundZeroMap.svelte';
@@ -46,6 +47,7 @@
     report = $state<string[]>([]);
   let context = $state<HTMLElement>();
   let mapPanel = $state<HTMLElement>();
+  let comparison = $state<{targetId?: string; weaponId?: string}>();
   let catalogue = $state<HTMLDetailsElement>();
   let destination = $state('');
   let selection = $state<any>(null),
@@ -570,7 +572,7 @@
       <GroundZeroRules bind:this={rulesPanel} {status} {busy} {act} {ask} />
     </div>{/if}
   {#if showBestiary}<div hidden={tab !== 'bestiary'}>
-      <GroundZeroBestiary {status} {busy} {act} />
+      <GroundZeroBestiary {status} {busy} {act} compare={(targetId: string) => comparison = {targetId}} />
     </div>{/if}
   {#if tab === 'maintenance'}
     <GroundZeroMaintenance
@@ -956,6 +958,9 @@
             <p class="muted small">
               Don administrateur identifié dans le journal.
             </p>
+            {#if status.weaponLab}
+              <button class="secondary" onclick={() => comparison = {weaponId: itemId}}>Comparer les armes</button>
+            {/if}
             <label class="item-search"
               ><Icon name="search" size={16} /><input
                 aria-label="Chercher un objet Ground Zero"
@@ -1247,6 +1252,19 @@
   {/if}
 {/if}
 
+{#if comparison}
+  <div class="modal-backdrop" role="presentation">
+    <div class="modal wide" use:modal={{close: () => comparison = undefined}}
+      role="dialog" aria-modal="true" aria-labelledby="compare-title" tabindex="-1">
+      <div class="modal-heading">
+        <h2 id="compare-title">Comparer les armes</h2>
+        <button class="icon-button" aria-label="Fermer le comparateur"
+          onclick={() => comparison = undefined}><Icon name="close" /></button>
+      </div>
+      <Items {toast} {status} {...comparison} />
+    </div>
+  </div>
+{/if}
 {#if intent}<div class="modal-backdrop" role="presentation">
     <div
       class="modal"

@@ -115,6 +115,38 @@ test('stale state, missing targets and the refuge protect a running game', () =>
   refused(() => build('give', { player: 'Offline', item: 'antidote', count: 1 }), 409);
 });
 
+const creatures = ['walker', 'pursuer', 'runner', 'howler', 'breaker', 'abomination', 'spitter', 'jumper',
+  'crawler', 'stalker', 'bloated', 'infected_wolf', 'infected_livestock', 'nemesis', 'smiler'];
+const spawn = (kind, patch = {}, player = 'Alex') => build('spawn', { player, kind }, {}, {
+  ...status(), running: true, enabled: true, capabilities: ['bestiary-spawn'],
+  survivors: status().survivors.map(p => ({ ...p, canAssist: true })),
+  archetypes: creatures.map(id => ({ id })), infectedTotal: 7, rules: { globalCap: 8 },
+  settings: { 'mob-nemesis-spawn-weight': 0 }, ...patch,
+});
+
+test('bestiary only sends a configured kind and an available survivor, with audit details', () => {
+  for (const kind of creatures) assert.deepEqual(spawn(kind), {
+    command: `apocalypse admin spawn Alex ${kind}`, detail: `Alex ${kind}`,
+  });
+  for (const kind of [undefined, 'wolf', 'walker 10', 'runner\nstop', '__proto__', ['smiler']])
+    refused(() => spawn(kind, { archetypes: [{ id: kind }] }));
+  for (const player of ['@a', 'Alex\nstop', 'Alex extra']) refused(() => spawn('runner', {}, player));
+  for (const player of ['Sam', 'Offline']) refused(() => spawn('runner', {}, player), 409);
+});
+
+test('bestiary respects availability, caps and the unique boss even during its approach', () => {
+  for (const patch of [{ stale: true }, { enabled: false }, { running: false }, { capabilities: [] },
+    { survivors: [{ name: 'Alex', canAssist: false, inRefuge: false }] }, { archetypes: [] },
+    { infectedTotal: 8 }, { nemesis: { incoming: true } }, { settings: { 'global-cap': 0 } }, { settings: { spawning: false } },
+    { settings: { 'mob-runner-max-alive': 1 }, infected: { runner: 1 } }, { settings: { 'mob-runner-spawn-weight': 0 } }])
+    refused(() => spawn('runner', patch), 409);
+  assert.doesNotThrow(() => spawn('runner', { settings: { 'mob-runner-max-alive': 0 }, infected: { runner: 7 } }));
+  for (const kind of ['infected_wolf', 'infected_livestock'])
+    refused(() => spawn(kind, { settings: { fauna: false } }), 409);
+  for (const patch of [{ nemesis: { incoming: true } }, { nemesis: { alive: true } }, { settings: { boss: false } }])
+    refused(() => spawn('nemesis', patch), 409);
+});
+
 const monitor = () => ({ ...status(), running: true, enabled: true, capabilities: ['biometrics'],
   survivors: [
     { name: 'Alex', team: 'Aube', canAssist: true, infectionSeconds: 12, infectionPercent: 0 },

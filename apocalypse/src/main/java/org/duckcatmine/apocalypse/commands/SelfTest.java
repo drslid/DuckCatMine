@@ -13,8 +13,10 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.Container;
 import org.bukkit.entity.Cow;
+import org.bukkit.entity.Wolf;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.world.EntitiesLoadEvent;
 import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
@@ -346,6 +348,29 @@ final class SelfTest {
             } finally {
                 cow.remove();
                 plugin.mobs().forget(cow.getUniqueId());
+            }
+        });
+        check(lines, "loup infecté du bestiaire", () -> {
+            Wolf wolf = world.spawn(street(plugin, world), Wolf.class);
+            try {
+                wolf.setTamed(true);
+                plugin.fauna().transform(wolf);
+                double health = plugin.settings().archetype(FaunaService.WOLF).health();
+                var max = wolf.getAttribute(Attribute.MAX_HEALTH);
+                if (wolf.isTamed() || !FaunaService.WOLF.equals(plugin.mobs().archetypeOf(wolf))
+                        || Math.abs(wolf.getHealth() - health) > 1e-4 || max.getBaseValue() != health)
+                    throw new IllegalStateException("loup converti à " + wolf.getHealth() + " PV au lieu de " + health);
+                // Simulate loading an injured wolf saved with the old vanilla maximum.
+                max.setBaseValue(8);
+                wolf.setHealth(4);
+                plugin.mobs().forget(wolf.getUniqueId());
+                plugin.fauna().onLoad(new EntitiesLoadEvent(wolf.getChunk(), List.of(wolf)));
+                if (!plugin.mobs().tracks(wolf) || max.getBaseValue() != health || Math.abs(wolf.getHealth() - health / 2) > 1e-4)
+                    throw new IllegalStateException("vie du loup blessé incorrecte à la reprise");
+                return "maximum configuré après conversion et blessure conservée après reprise";
+            } finally {
+                wolf.remove();
+                plugin.mobs().forget(wolf.getUniqueId());
             }
         });
         check(lines, "arrivée groupée et téléportation sûre", () -> {

@@ -174,11 +174,27 @@ Au rez-de-chaussée du laboratoire, vers X 960 et Z −963, les quatre vitrines 
 2. Si le résultat est `NEXUS_READY`, contrôle le nombre de blocs annoncé. Lance `apocalypse admin nexus confirm` pour refaire les contrôles et appliquer la modification.
 3. Vérifie que le nouvel aperçu renvoie `NEXUS_CURRENT`. Un plan incomplet, une salle modifiée ou une zone protégée bloque l’intervention. Conserve la salle telle quelle en cas de refus.
 
+## Bestiaire et comparateur
+
+Dans **Ground Zero → Bestiaire**, cherche une créature par son nom ou son rôle. Chaque fiche présente son comportement, un point faible et ses réactions au bruit et à la lumière. La fiche de Némésis distingue son absence, son approche et sa présence. Pendant la traque, tu vois ses PV restants et sa résistance actuelle.
+
+**Essayer une rencontre.** Dans la [démo](https://drslid.github.io/DuckCatMine/demo/#apocalypse), sélectionne Némésis et choisis Sam. Clique sur **Spawner près d’un joueur**. Au relevé suivant son arrivée, la fiche indique sa résistance fictive de 30 % aux balles. La carte et le radar reprennent les mêmes positions que le bestiaire. Recharge la page pour réinitialiser la démo.
+
+**Sur un serveur, ce bouton crée une vraie rencontre.** Utilise une copie de test. L’administration doit choisir un survivant disponible hors du Refuge. Paper revérifie les protections et les plafonds. Une créature ordinaire nécessite un emplacement libre à l’extérieur entre 12 et 28 blocs. Némésis reste unique et cherche un point d’arrivée entre 80 et 120 blocs. L’action est journalisée.
+
+**Comparer les armes** ouvre la simulation sur la créature sélectionnée. Tu peux aussi partir de **Joueurs → Objets** ou du catalogue de dons de Ground Zero. Choisis deux armes, une cible et le nombre d’attaques. Pour le tir groupé, ajuste les impacts qui touchent à chaque tir. La barre représente les PV restants. La case de posture change le recul affiché. Les recettes indiquent le poste de fabrication, les quantités et les munitions.
+
+Les dégâts théoriques supposent une attaque à pleine puissance ou une explosion au centre. L’armure, les obstacles, les bonus, les délais d’invulnérabilité et le rythme des ticks peuvent changer le résultat. La cadence exclut la recharge et le bruit indique le rayon de base en blocs. La puissance de l’arc varie avec sa charge. Seule la résistance du Némésis actif s’applique, sur le type de dégâts correspondant. Un relevé périmé rétablit les PV de référence sans résistance.
+
+[Bestiaire sur ordinateur](screens/ground-zero-field-guide.png) · [Comparateur sur ordinateur](screens/ground-zero-comparison.png) · [Comparateur sur mobile](screens/ground-zero-comparison-mobile.png)
+
+**Explorer la météo en démo.** Termine la vague de froid pour annoncer une éclipse ou une pluie contaminée. Pour la migration de 32 Errants, attends aussi la fin de l’extraction et garde assez de places libres. La colonne traverse 600 blocs sur la carte réduite. La démo montre aussi la voiture, la camionnette, la moto, le 4×4 et une épave.
+
 ## Régler la difficulté
 
 Compare les valeurs actuelles avec un profil avant son application dans **Règles**. Les modifications individuelles se sauvegardent ligne par ligne. Tu peux conserver un brouillon en passant au Bestiaire et revenir finir le réglage. Recharge la page uniquement après avoir enregistré les modifications voulues.
 
-Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La [démo](screens/ground-zero-bestiary.png) reprend les 15 types du fichier livré lors de sa compilation.
+Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La démo reprend les 15 types du fichier livré lors de sa compilation.
 
 ## Revenir à une sauvegarde
 

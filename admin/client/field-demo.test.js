@@ -1,0 +1,147 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { parse } from 'yaml';
+import { SETTINGS } from '../apocalypse.js';
+import { readDemoBestiary, readDemoWeaponLab } from './demo-assets.mjs';
+import { buildDemoEnvironment } from './src/bestiary-demo.ts';
+
+test('demo environment follows the public YAML fields with the API bounds', () => {
+  const config = parse(readFileSync(new URL('../../apocalypse/src/main/resources/config.yml', import.meta.url), 'utf8'));
+  config.vehicles['tank-litres'] = 57;
+  config.vehicles.secret = 'private';
+  config.threat.atmosphere['rain-seconds'] = 75;
+  config.threat.atmosphere.secret = 'private';
+  config['cold-front'].automatic = false;
+  const demo = buildDemoEnvironment(config);
+  assert.equal(demo.tankLitres, 57);
+  assert.equal(demo.settings['rain-seconds'], 75);
+  assert.equal(demo.settings['cold-front'], false);
+  assert.doesNotMatch(JSON.stringify(demo), /private/);
+  for (const { key, kind, min, max } of demo.catalog)
+    assert.deepEqual(kind === 'boolean' ? [kind] : [kind, min, max], SETTINGS[key], key);
+  config.threat.atmosphere['rain-seconds'] = 0;
+  assert.throws(() => buildDemoEnvironment(config), /rain-seconds/);
+});
+
+test('static demo shares its population, fleet and atmosphere across both polling routes', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  globalThis.__DEMO_BESTIARY__ = readDemoBestiary();
+  globalThis.__DEMO_WEAPON_LAB__ = readDemoWeaponLab();
+  t.after(() => {
+    delete globalThis.__DEMO_BESTIARY__;
+    delete globalThis.__DEMO_WEAPON_LAB__;
+  });
+  // Resolve the adapter's extensionless Vite imports in Node without starting an HTTP server.
+  const hooks = registerHooks({
+    resolve(specifier, context, next) {
+      return next(context.parentURL.endsWith('/demo.ts') && specifier.startsWith('./')
+        ? specifier + '.ts' : specifier, context);
+    },
+  });
+  const { request } = await import('./src/demo.ts').finally(() => hooks.deregister());
+  const status = () => request('/api/apocalypse');
+  const live = () => request('/api/apocalypse/live');
+  const act = (action, value) => request('/api/apocalypse/action', 'POST', { action, value });
+  const set = (key, value) => act('set', { key, value });
+  const spawn = (kind, player = 'Sam') => act('spawn', { kind, player });
+  const initial = await status();
+  assert.ok(initial.capabilities.includes('bestiary-spawn'));
+  assert.ok(initial.capabilities.includes('weapon-lab'));
+  assert.deepEqual(initial.weaponLab, readDemoWeaponLab());
+  const items = Object.fromEntries(initial.items.map(item => [item.id, item]));
+  for (const [result, recipes] of Object.entries(initial.weaponLab.recipes)) {
+    assert.ok(items[result]?.name && items[result]?.icon, result);
+    for (const recipe of recipes)
+      for (const id of Object.keys(recipe.ingredients))
+        if (id.startsWith('apocalypse:')) assert.ok(items[id.slice(11)]?.name, id);
+  }
+  assert.equal(initial.archetypes.length, 15);
+  assert.equal(initial.settingsCatalog.length, new Set(initial.settingsCatalog.map(f => f.key)).size);
+  assert.equal(initial.infectedTotal, initial.infectedPositions.length);
+  assert.deepEqual(initial.vehiclePositions, (await live()).vehiclePositions);
+  assert.deepEqual(initial.vehiclePositions.map(p => p.model).sort(), ['jeep', 'motorbike', 'sedan', 'van', 'wreck']);
+  assert.deepEqual(initial.vehicles, { loaded: 5, driven: 1, enabled: true });
+  assert.equal(initial.survivors.find(s => s.inVehicle).gauges.capacity, readDemoBestiary().environment.tankLitres);
+  await set('vehicles', false);
+  assert.deepEqual((await live()).vehiclePositions, []);
+  assert.ok(!(await status()).survivors.some(s => s.inVehicle || s.gauges));
+  await set('vehicles', true);
+
+  await assert.rejects(spawn('walker', 'Mia'));
+  await assert.rejects(spawn('unknown'));
+  await assert.rejects(spawn('abomination')); // Already at its per-species cap.
+  await set('fauna', false);
+  await assert.rejects(spawn('infected_wolf'));
+  await set('fauna', true);
+  await set('global-cap', initial.infectedTotal);
+  await assert.rejects(spawn('runner'));
+  await set('global-cap', initial.rules.globalCap);
+  await spawn('runner');
+  const next = await status();
+  assert.equal(next.infected.runner, initial.infected.runner + 1);
+  assert.equal(next.infectedTotal, initial.infectedTotal + 1);
+  const target = next.survivors.find(s => s.name === 'Sam');
+  const distance = p => Math.hypot(p.x - target.x, p.z - target.z);
+  const runner = (await live()).infectedPositions.at(-1);
+  assert.equal(runner.type, 'runner');
+  assert.ok(distance(runner) >= 12 && distance(runner) <= 28);
+
+  await set('mob-nemesis-health', 415);
+  await spawn('nemesis');
+  assert.equal((await status()).nemesis.incoming, true);
+  await assert.rejects(act('nemesis', 'Alex'));
+  t.mock.timers.tick(3100);
+  const hunt = await status();
+  assert.equal(hunt.nemesis.alive, true);
+  assert.equal(hunt.nemesis.health, 415);
+  assert.equal(hunt.nemesis.resistanceType, 'BULLET');
+  assert.equal(hunt.nemesis.resistance, 'Balles −30 %');
+  assert.equal(hunt.nemesis.damageMultiplier, 0.7);
+  assert.ok(distance(hunt.nemesis) >= 80 && distance(hunt.nemesis) <= 120);
+  assert.deepEqual(hunt.infectedPositions, (await live()).infectedPositions);
+  assert.deepEqual(Object.keys(hunt.infected).sort(), hunt.archetypes.map(m => m.id).sort());
+  await assert.rejects(spawn('nemesis'));
+
+  await assert.rejects(act('atmosphere', 'rain')); // The cold front is still active.
+  await act('cold', 'stop');
+  await assert.rejects(act('atmosphere', 'migration')); // Extraction in progress.
+  t.mock.timers.tick(108000);
+  await act('atmosphere', 'migration');
+  await set('global-cap', hunt.infectedTotal + 31);
+  t.mock.timers.tick(20000);
+  assert.equal((await status()).atmosphere.phase, 'idle');
+  assert.equal((await live()).infectedPositions.length, hunt.infectedTotal);
+  await set('global-cap', initial.rules.globalCap);
+  for (const kind of ['eclipse', 'rain', 'migration']) {
+    await act('atmosphere', kind);
+    assert.equal((await status()).atmosphere.phase, 'warning');
+    await assert.rejects(act('cold', 'start'));
+    t.mock.timers.tick(20000);
+    const active = await status();
+    assert.equal(active.atmosphere.phase, 'active');
+    assert.equal(active.atmosphere.kind, kind);
+    if (kind === 'rain') assert.equal(active.survivors.find(s => s.name === 'Sam').rainExposure, 100);
+    if (kind === 'migration') {
+      assert.equal(active.atmosphere.count, 32);
+      assert.equal(active.atmosphere.routeLength, 600);
+      assert.equal(active.infected.walker, hunt.infected.walker + 32);
+      t.mock.timers.tick(10000);
+      assert.ok((await live()).infectedPositions.at(-1).z > active.infectedPositions.at(-1).z);
+    } else assert.equal(active.atmosphere.secondsLeft, initial.settings[kind + '-seconds']);
+    if (kind === 'eclipse') {
+      await set('eclipse-seconds', 45);
+      assert.equal((await status()).atmosphere.secondsLeft, active.atmosphere.secondsLeft);
+      t.mock.timers.tick(active.atmosphere.secondsLeft * 1000);
+      assert.equal((await status()).atmosphere.phase, 'idle');
+    } else await act('atmosphere', 'stop');
+    assert.equal((await live()).infectedPositions.length, hunt.infectedTotal);
+  }
+  await act('teleport', { player: 'Alex', target: 'Mia' });
+  assert.equal((await status()).vehicles.driven, 0);
+  await assert.rejects(spawn('runner', 'Alex'));
+  await act('disable');
+  await assert.rejects(spawn('runner'));
+  assert.deepEqual((await live()).infectedPositions, []);
+});

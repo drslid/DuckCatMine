@@ -1,0 +1,265 @@
+{
+  "weapons": {
+    "blade": {
+      "kind": "MELEE",
+      "damage": 4.5,
+      "rate": 2.0,
+      "pellets": 1,
+      "recoil": 0.0,
+      "crouchRecoil": 0.0,
+      "noise": 6.0,
+      "capacity": 0,
+      "reloadMs": 0
+    },
+    "bow": {
+      "kind": "ARROW",
+      "pellets": 1,
+      "recoil": 0.0,
+      "crouchRecoil": 0.0,
+      "noise": 0.0,
+      "ammo": "arrow",
+      "capacity": 0,
+      "reloadMs": 0
+    },
+    "club": {
+      "kind": "MELEE",
+      "damage": 5.0,
+      "rate": 1.2,
+      "pellets": 1,
+      "recoil": 0.0,
+      "crouchRecoil": 0.0,
+      "noise": 6.0,
+      "capacity": 0,
+      "reloadMs": 0
+    },
+    "fire_axe": {
+      "kind": "MELEE",
+      "damage": 9.0,
+      "rate": 0.8,
+      "pellets": 1,
+      "recoil": 0.0,
+      "crouchRecoil": 0.0,
+      "noise": 6.0,
+      "capacity": 0,
+      "reloadMs": 0
+    },
+    "heavy_club": {
+      "kind": "MELEE",
+      "damage": 7.5,
+      "rate": 0.9,
+      "pellets": 1,
+      "recoil": 0.0,
+      "crouchRecoil": 0.0,
+      "noise": 6.0,
+      "capacity": 0,
+      "reloadMs": 0
+    },
+    "pistol": {
+      "kind": "BULLET",
+      "damage": 8.0,
+      "rate": 2.2222222222222223,
+      "pellets": 1,
+      "recoil": 1.15,
+      "crouchRecoil": 0.74749994,
+      "noise": 48.0,
+      "ammo": "ammo",
+      "capacity": 100,
+      "reloadMs": 2500
+    },
+    "rocket_launcher": {
+      "kind": "EXPLOSION",
+      "damage": 80.0,
+      "rate": 0.5,
+      "pellets": 1,
+      "recoil": 5.2,
+      "crouchRecoil": 3.3799996,
+      "noise": 64.0,
+      "ammo": "rocket",
+      "capacity": 20,
+      "reloadMs": 3500
+    },
+    "shotgun": {
+      "kind": "BULLET",
+      "damage": 2.5,
+      "rate": 0.9090909090909091,
+      "pellets": 8,
+      "recoil": 3.8,
+      "crouchRecoil": 2.4699998,
+      "noise": 48.0,
+      "ammo": "ammo",
+      "capacity": 100,
+      "reloadMs": 3000
+    },
+    "smg": {
+      "kind": "BULLET",
+      "damage": 3.0,
+      "rate": 6.666666666666667,
+      "pellets": 1,
+      "recoil": 0.65,
+      "crouchRecoil": 0.42249995,
+      "noise": 48.0,
+      "ammo": "ammo",
+      "capacity": 100,
+      "reloadMs": 2500
+    },
+    "spear": {
+      "kind": "MELEE",
+      "damage": 5.5,
+      "rate": 1.0,
+      "pellets": 1,
+      "recoil": 0.0,
+      "crouchRecoil": 0.0,
+      "noise": 6.0,
+      "capacity": 0,
+      "reloadMs": 0
+    }
+  },
+  "recipes": {
+    "ammo": [
+      {
+        "station": "workshop",
+        "amount": 12,
+        "ingredients": {
+          "apocalypse:casings": 8,
+          "apocalypse:propellant": 2,
+          "apocalypse:scrap": 2
+        }
+      }
+    ],
+    "arrow": [
+      {
+        "station": "workbench",
+        "amount": 6,
+        "ingredients": {
+          "apocalypse:cloth": 1,
+          "apocalypse:scrap": 1,
+          "minecraft:stick": 3
+        }
+      }
+    ],
+    "blade": [
+      {
+        "station": "workbench",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:scrap": 2,
+          "apocalypse:tape": 1
+        }
+      }
+    ],
+    "bow": [
+      {
+        "station": "workbench",
+        "amount": 1,
+        "ingredients": {
+          "#planks": 2,
+          "apocalypse:tape": 1,
+          "minecraft:string": 2
+        }
+      }
+    ],
+    "club": [
+      {
+        "station": "workbench",
+        "amount": 1,
+        "ingredients": {
+          "#planks": 2,
+          "apocalypse:cloth": 1
+        }
+      }
+    ],
+    "fire_axe": [
+      {
+        "station": "workshop",
+        "amount": 1,
+        "ingredients": {
+          "#planks": 1,
+          "apocalypse:scrap": 4,
+          "apocalypse:tape": 1
+        }
+      }
+    ],
+    "heavy_club": [
+      {
+        "station": "workbench",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:club": 1,
+          "apocalypse:scrap": 3,
+          "apocalypse:tape": 1
+        }
+      }
+    ],
+    "pistol": [
+      {
+        "station": "workshop",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:gun_parts": 2,
+          "apocalypse:scrap": 4,
+          "apocalypse:spring": 1,
+          "apocalypse:tape": 2
+        }
+      }
+    ],
+    "rocket": [
+      {
+        "station": "workshop",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:gun_parts": 1,
+          "apocalypse:propellant": 3,
+          "apocalypse:scrap": 3
+        }
+      }
+    ],
+    "rocket_launcher": [
+      {
+        "station": "workshop",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:gun_parts": 8,
+          "apocalypse:propellant": 6,
+          "apocalypse:scrap": 16,
+          "apocalypse:spring": 4,
+          "apocalypse:tape": 4
+        }
+      }
+    ],
+    "shotgun": [
+      {
+        "station": "workshop",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:gun_parts": 3,
+          "apocalypse:scrap": 6,
+          "apocalypse:spring": 2,
+          "apocalypse:tape": 2
+        }
+      }
+    ],
+    "smg": [
+      {
+        "station": "workshop",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:gun_parts": 4,
+          "apocalypse:scrap": 8,
+          "apocalypse:spring": 3,
+          "apocalypse:tape": 3
+        }
+      }
+    ],
+    "spear": [
+      {
+        "station": "workbench",
+        "amount": 1,
+        "ingredients": {
+          "apocalypse:cloth": 1,
+          "apocalypse:scrap": 1,
+          "minecraft:stick": 2
+        }
+      }
+    ]
+  }
+}

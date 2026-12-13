@@ -2,12 +2,65 @@
   import { onMount } from 'svelte';
   import { api, fold, iconUrl } from './api';
   import { getCatalog } from './catalog';
+  import WeaponComparison from './WeaponComparison.svelte';
   import Icon from './Icon.svelte';
   let {
     player = '',
     select = null,
     toast,
-  }: { player?: string; select?: any; toast: any } = $props();
+    status,
+    scenario = false,
+    apocalypseInstalled = false,
+    targetId = '',
+    weaponId = '',
+  }: {
+    player?: string;
+    select?: any;
+    toast: any;
+    status?: any;
+    scenario?: boolean;
+    apocalypseInstalled?: boolean;
+    targetId?: string;
+    weaponId?: string;
+  } = $props();
+  let comparing = $state(false);
+  let sample = $state<any>();
+  let failed = $state(false);
+  const showingLab = $derived(!select && (scenario || comparing || !!status));
+  const live = $derived(status ?? sample);
+
+  // The bestiary already polls. The player view needs a full sample only while comparing.
+  $effect(() => {
+    if (!showingLab || status) return;
+    const controller = new AbortController();
+    let pending = false;
+    sample = undefined;
+    failed = false;
+    async function refresh() {
+      if (pending || document.hidden) return;
+      pending = true;
+      try {
+        const data = await api('/api/apocalypse', 'GET', undefined,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]));
+        if (!controller.signal.aborted) {
+          sample = data;
+          failed = false;
+        }
+      } catch {
+        if (!controller.signal.aborted) failed = true;
+      } finally {
+        pending = false;
+      }
+    }
+    void refresh();
+    const timer = setInterval(refresh, 5000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  });
   let catalog: any = $state({ items: [], meta: {} }),
     query = $state(''),
     category = $state('featured'),
@@ -122,6 +175,23 @@
   }
 </script>
 
+{#if !select && !scenario && !status && apocalypseInstalled}
+  <div class="segments wrap" aria-label="Catalogue">
+    <button class:active={!comparing} aria-pressed={!comparing} onclick={() => comparing = false}>Objets du Val</button>
+    <button class:active={comparing} aria-pressed={comparing} onclick={() => comparing = true}>Comparer les armes · Ground Zero</button>
+  </div>
+{/if}
+{#if showingLab}
+  {#if failed}
+    <p class="notice error" role="alert">Relevé indisponible. Nouvelle tentative automatique.</p>
+  {:else if !live}
+    <p role="status">Lecture du catalogue…</p>
+  {:else if !live.weaponLab || Object.keys(live.weaponLab.weapons ?? {}).length < 2}
+    <p class="notice">Le comparateur nécessite Ground Zero alpha.43 ou une version ultérieure.</p>
+  {:else}
+    <WeaponComparison status={live} {targetId} {weaponId} meta={catalog.meta} />
+  {/if}
+{:else}
 <div class="catalog-search">
   <Icon name="search" /><input
     aria-label="Rechercher un objet"
@@ -264,3 +334,4 @@
       </form>
     {/if}
   </details>{/if}
+{/if}

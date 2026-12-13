@@ -243,6 +243,7 @@ public final class FaunaService implements Listener {
         animal.setBreed(false);
         animal.setPersistent(true);
         animal.setRemoveWhenFarAway(false);
+        configureAi(animal);
         base(animal, Attribute.MAX_HEALTH, archetype.health());
         animal.setHealth(archetype.health());
         base(animal, Attribute.MOVEMENT_SPEED, archetype.speed());
@@ -253,7 +254,6 @@ public final class FaunaService implements Listener {
         animal.customName(Component.text(archetype.name(), NamedTextColor.DARK_GREEN));
         animal.setCustomNameVisible(false);
         plugin.mobs().adopt(animal, archetypeId);
-        configureAi(animal);
         Location at = animal.getLocation();
         animal.getWorld().playSound(at, Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1f, 0.6f);
         animal.getWorld().spawnParticle(Particle.DUST, at.add(0, 0.6, 0), 20, 0.4, 0.4, 0.4,
@@ -263,8 +263,8 @@ public final class FaunaService implements Listener {
     /** Vanilla goals are not saved: livestock loses its grazing and panicking on every load. */
     private void configureAi(Mob animal) {
         if (animal instanceof Wolf wolf) {
-            wolf.setTamed(false);
-            wolf.setOwner(null);
+            // Paper also resets a wolf's maximum health to 8 when clearing its owner.
+            if (wolf.isTamed() || wolf.getOwnerUniqueId() != null) wolf.setOwner(null);
             wolf.setSitting(false);
             wolf.setAngry(true);
         } else {
@@ -378,6 +378,16 @@ public final class FaunaService implements Listener {
         if ((WOLF.equals(archetype) || LIVESTOCK.equals(archetype)) && !plugin.mobs().tracks(animal)) {
             plugin.mobs().adopt(animal, archetype);
             configureAi(animal);
+            // Older infected wolves were saved with the vanilla cap. Preserve wounds on migration.
+            if (animal instanceof Wolf wolf) {
+                var type = plugin.settings().archetype(archetype);
+                var max = wolf.getAttribute(Attribute.MAX_HEALTH);
+                if (type != null && max != null && max.getBaseValue() != type.health()) {
+                    double fraction = Math.min(1, wolf.getHealth() / max.getValue());
+                    max.setBaseValue(type.health());
+                    wolf.setHealth(fraction * max.getValue());
+                }
+            }
         }
     }
 

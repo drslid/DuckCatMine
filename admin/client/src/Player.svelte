@@ -210,7 +210,7 @@
   {#each [['profile', 'Profil'], ['inventory', 'Inventaire'], ['objects', 'Objets'], ['skins', 'Skins']] as [id, label]}<button
       class:active={tab === id}
       disabled={!online && id !== 'profile' || id === 'objects' && scenario && !survivor}
-      onclick={() => id === 'objects' && survivor ? openGround({player: survivor.name}) : chooseTab(id)}>{label}</button
+      onclick={() => chooseTab(id)}>{label}</button
     >{/each}
 </div>
 {#if error}<div class="error" role="alert">
@@ -447,9 +447,14 @@
         >
       </div>
     </div>{/if}
-{:else if tab === 'objects' && scenario}
-  <button class="secondary" disabled={!survivor} onclick={() => openGround({player: name})}>Ouvrir le catalogue Ground Zero</button>
-{:else if tab === 'objects' && Items}<Items player={name} {toast} />
+{:else if tab === 'objects' && Items}
+  {#if scenario}
+    <div class="inline wrap">
+      <h3>Comparer les armes</h3>
+      <button class="secondary" disabled={!survivor} onclick={() => openGround({player: name})}>Donner un objet Ground Zero</button>
+    </div>
+  {/if}
+  <Items player={name} {toast} {scenario} {apocalypseInstalled} />
 {:else if tab === 'skins' && Skins}<Skins player={name} {toast} />
 {/if}
 {#if choosingItem && Items && !scenario}<div class="modal-backdrop" role="presentation">
@@ -485,7 +490,8 @@
   </div>{/if}
 
 <style>
-  .player-header.monitoring { margin-bottom: 14px; flex-wrap: wrap; row-gap: 6px; }
+  .player-header { flex-wrap: wrap; row-gap: 6px; }
+  .player-header.monitoring { margin-bottom: 14px; }
   .monitoring .identity { display: flex; flex-wrap: wrap; gap: 5px 12px; align-items: center; min-width: 0; }
   .monitoring .eyebrow { color: var(--positive); margin: 0; }
   .monitoring h2 { order: -1; margin: 0; font: 36px/.95 var(--pixel); }

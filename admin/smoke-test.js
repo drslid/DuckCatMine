@@ -66,6 +66,7 @@ test('activation, login, session, CSRF and logout', async () => {
           const reply = value === 'list' ? `There are ${online} of a max of 10 players online:`
             : value.startsWith('apocalypse admin teleport-point ') ? '☣ DCAPO_PENDING:00000000-0000-4000-8000-000000000001'
             : value.startsWith('apocalypse admin radio Sam ') ? `☣ DCAPO_ERROR: ${value}`
+            : value === 'apocalypse admin spawn Mia smiler' ? '☣ DCAPO_ERROR: Aucun espace libre.'
             : value === 'apocalypse admin reload' ? '☣ DCAPO_ERROR: Configuration refusée pour ce test.'
             : value === 'dctower' ? 'Usage : dctower inspect <id> | check/place <id> <monde> <x> <z>'
             : value.startsWith('dctower inspect ') ? `DCTOWER:${JSON.stringify({ width: 3, height: 3, length: 3,
@@ -337,9 +338,22 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(gzRefused.status, 409, 'a plugin refusal must not become a success toast');
     assert.match((await gzRefused.json()).error, /Configuration refusée/);
     const currentGroundZero = JSON.parse(fs.readFileSync(path.join(apocalypseDir,'status.json')));
-    currentGroundZero.capabilities.push('biometrics');
-    for (const p of currentGroundZero.survivors) Object.assign(p, { team: 'Aube', canAssist: true, infectionSeconds: 30 });
+    currentGroundZero.capabilities.push('biometrics', 'bestiary-spawn');
+    currentGroundZero.archetypes = [{ id: 'walker' }, { id: 'smiler' }];
+    for (const p of currentGroundZero.survivors) Object.assign(p, { team: 'Aube', canAssist: true, inRefuge: p.name === 'Sam', infectionSeconds: 30 });
     fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
+    const spawnCreature = (player, kind, headers = gzHeaders) =>
+      post('/api/apocalypse/action', { action: 'spawn', value: { player, kind } }, headers);
+    const beforeSpawns = rconCommands.length;
+    assert.equal((await spawnCreature('Mia', 'walker', {})).status, 401);
+    assert.equal((await spawnCreature('Mia', 'walker', { Cookie: cookie })).status, 403);
+    assert.equal((await spawnCreature('Mia', 'walker\nstop')).status, 400);
+    assert.equal((await spawnCreature('Sam', 'smiler')).status, 409);
+    assert.equal((await spawnCreature('Mia', 'walker')).status, 200);
+    const noSpace = await spawnCreature('Mia', 'smiler');
+    assert.equal(noSpace.status, 409);
+    assert.match((await noSpace.json()).error, /Aucun espace libre/);
+    assert.deepEqual(rconCommands.slice(beforeSpawns), ['apocalypse admin spawn Mia walker', 'apocalypse admin spawn Mia smiler']);
     const monitorUrl = origin + '/api/apocalypse?monitor=';
     const getMonitor = async name => (await fetch(monitorUrl + name, { headers: { Cookie: cookie } })).json();
     assert.equal((await fetch(monitorUrl + 'Mia')).status, 401);
@@ -378,6 +392,8 @@ test('activation, login, session, CSRF and logout', async () => {
     ]);
     const auditText = fs.readFileSync(path.join(state, 'audit.jsonl'), 'utf8');
     assert.match(auditText, /apocalypse_radio_refused/);
+    assert.match(auditText, /"apocalypse_spawn".*"Mia walker"/);
+    assert.match(auditText, /"apocalypse_spawn_refused".*"Mia smiler /);
     assert(!auditText.includes(privateText) && !auditText.includes(encoded));
     currentGroundZero.survivors.push({name:'Alex',x:0,y:65,z:0});
     fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));

@@ -2,11 +2,20 @@
   import { onMount } from 'svelte';
   import { asset, demo, fold } from './api';
   import Icon from './Icon.svelte';
-  import { activeArchetypes, coreStats, formatStat, monsters } from './bestiary';
+  import {
+    activeArchetypes,
+    coreStats,
+    formatStat,
+    monsters,
+    nemesisReport,
+    spawnBlock,
+    spawnPlayers,
+    specialStat,
+  } from './bestiary';
   import GroundZeroField from './GroundZeroField.svelte';
   import type { Setting, Values } from './ground-zero-settings';
 
-  let { status, busy, act }: any = $props();
+  let { status, busy, act, compare }: any = $props();
   let selected = $state('spitter');
   let picker: HTMLElement;
   let draft = $state<Values>({});
@@ -50,6 +59,30 @@
     visible.find((kind) => kind.id === selected) || visible[0],
   );
   const info = $derived(monsters[chosen?.id]);
+  const kindId = $derived(chosen?.id);
+  const special = $derived(specialStat(kindId, status.settings));
+  const globalCap = $derived(
+    status.settings?.['global-cap'] ?? status.rules?.globalCap,
+  );
+  const players = $derived(spawnPlayers(status));
+  let player = $state('');
+  const blocked = $derived(
+    spawnBlock(status, kindId) ||
+      (!players.length && 'Aucun survivant disponible hors du Refuge.'),
+  );
+  const canSpawn = $derived(!busy && !blocked && players.includes(player));
+  $effect(() => {
+    // A changed filter can select another creature. Never carry the previous
+    // target over to a different creature or substitute a new survivor.
+    kindId;
+    player = '';
+  });
+  $effect(() => {
+    if (player && (blocked || !players.includes(player))) player = '';
+  });
+  function spawn() {
+    if (canSpawn) act('spawn', { player, kind: kindId });
+  }
   const stats = $derived(
     coreStats.map(({ key, label }) => ({
       field: `mob-${chosen?.id}-${key}`,
@@ -78,7 +111,8 @@
 
   $effect(() => {
     for (const key of pending)
-      if (draft[key] !== undefined && draft[key] === status.settings?.[key]) delete draft[key];
+      if (draft[key] !== undefined && draft[key] === status.settings?.[key])
+        delete draft[key];
     if (filter === 'drafts' && !pending.length) filter = 'all';
     if (chosen && chosen.id !== selected) selected = chosen.id;
   });
@@ -236,20 +270,50 @@
                     'mob-' + chosen.id + '-max-alive'
                   ]}</span
                 >
-              {:else if status.rules?.globalCap != null}
-                <span>Plafond global de {status.rules.globalCap}</span>
+              {:else if globalCap != null}
+                <span>Plafond global de {globalCap}</span>
               {/if}
+              {#if special}<span>{special}</span>{/if}
             </div>
           </div>
         </div>
+        {#if info}
+          <dl class="tactics">
+            <div>
+              <dt><Icon name="shield" size={16} />Point faible</dt>
+              <dd>{info.weakness}</dd>
+            </div>
+            <div>
+              <dt><Icon name="sound" size={16} />Bruit</dt>
+              <dd>{info.noise}</dd>
+            </div>
+            <div>
+              <dt><Icon name="sun" size={16} />Lumière</dt>
+              <dd>{info.light}</dd>
+            </div>
+          </dl>
+        {/if}
+        {#if kindId === 'nemesis'}
+          <p class="adaptation" role="status">
+            <strong>Résistance actuelle</strong>
+            <span>{nemesisReport(status)}</span>
+          </p>
+        {/if}
         {#if stats.some((stat) => stat.value !== undefined)}
           <div class="stat-heading">
             <h3>Attributs de base</h3>
-            <span class:warning={status.stale}>{status.stale
+            <span class:warning={status.stale}
+              >{status.stale
                 ? 'Dernier relevé'
                 : demo
                   ? 'Démonstration'
-                  : 'Configuration active'}</span>
+                  : 'Configuration active'}</span
+            >
+            {#if status.capabilities?.includes('weapon-lab')}
+              <button class="secondary" onclick={() => compare(kindId)}>
+                Comparer les armes <Icon name="arrow" size={16} />
+              </button>
+            {/if}
           </div>
           <dl class="stats">
             {#each stats as stat (stat.field)}
@@ -265,6 +329,40 @@
         {:else}
           <p class="muted">Aucun attribut transmis pour cette créature.</p>
         {/if}
+        <section class="spawn" aria-label="Apparition de test">
+          <div class="target">
+            <label>
+              Joueur hors du Refuge
+              <select
+                bind:value={player}
+                disabled={!!busy || !!blocked}
+                aria-describedby="spawn-info"
+              >
+                <option value="">Choisir un joueur</option>
+                {#each players as name}
+                  <option value={name}>{name}</option>
+                {/each}
+              </select>
+            </label>
+            <button
+              class="primary"
+              onclick={spawn}
+              disabled={!canSpawn}
+              aria-describedby="spawn-info"
+            >
+              <Icon name="pin" size={17} />Spawner près d’un joueur
+            </button>
+          </div>
+          <p id="spawn-info" role="status" class:warning={!!blocked}>
+            {#if blocked}
+              {blocked}
+            {:else}
+              {demo ? 'Test simulé' : 'Apparition en jeu'} · {chosen.label} à
+              {kindId === 'nemesis' ? '80–120' : '12–28'} blocs du joueur
+              {player || 'choisi'}.
+            {/if}
+          </p>
+        </section>
         {#if !available}
           <p class="warning">
             Cette version du plugin ne permet pas de modifier les infectés.
@@ -321,8 +419,8 @@
     {/if}
     {#if status.rules?.minSpawnDistance != null && status.rules?.maxSpawnDistance != null}
       <p class="hint">
-        Les infectés apparaissent entre {status.rules.minSpawnDistance} et {status
-          .rules.maxSpawnDistance} blocs des survivants.
+        Les apparitions naturelles ont lieu entre {status.rules
+          .minSpawnDistance} et {status.rules.maxSpawnDistance} blocs des survivants.
         {#if status.rules.despawnDistance}Ils disparaissent quand aucun joueur
           ne se trouve à moins de {status.rules.despawnDistance} blocs.{/if}
       </p>
@@ -491,10 +589,44 @@
   .population strong {
     color: var(--text);
   }
+  .tactics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0 0 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .tactics dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 650;
+    font-size: 13px;
+  }
+  .tactics dt :global(svg) {
+    color: var(--accent);
+  }
+  .tactics dd {
+    margin: 5px 0 0;
+    color: var(--soft);
+    font-size: 13px;
+  }
+  .adaptation {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    padding: 8px 12px;
+    color: var(--amber, #ffbe70);
+    background: var(--input);
+    border-left: 3px solid currentColor;
+    font-variant-numeric: tabular-nums;
+  }
   .stat-heading {
     display: flex;
-    align-items: baseline;
-    justify-content: space-between;
+    align-items: center;
     flex-wrap: wrap;
     gap: 4px 12px;
     font-size: 12px;
@@ -502,6 +634,10 @@
   }
   .stat-heading h3 {
     color: var(--text);
+  }
+  .stat-heading button {
+    color: var(--text);
+    margin-left: auto;
   }
   .stats {
     display: grid;
@@ -527,6 +663,26 @@
     font-variant-numeric: tabular-nums;
     color: var(--accent);
     overflow-wrap: anywhere;
+  }
+  .spawn {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 16px;
+    margin-bottom: 18px;
+  }
+  .target {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+  }
+  .target select,
+  .target button {
+    min-height: 44px;
+    font-size: 13px;
+  }
+  .spawn p {
+    font-size: 12px;
+    margin: 7px 0 0;
   }
   .fields {
     display: grid;
@@ -618,8 +774,15 @@
     }
   }
   @container (max-width:605px) {
-    .fields {
+    .fields,
+    .tactics {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .tactics {
+      gap: 10px;
+    }
+    .tactics dd {
+      margin: 2px 0 0 23px;
     }
     .hero {
       grid-template-columns: 108px minmax(0, 1fr);
@@ -627,6 +790,16 @@
     }
     h2 {
       font-size: 20px;
+    }
+  }
+  @container (max-width:490px) {
+    .target {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+    .stat-heading button {
+      width: 100%;
+      margin-top: 6px;
     }
   }
   @container (max-width:400px) {

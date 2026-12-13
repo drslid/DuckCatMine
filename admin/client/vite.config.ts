@@ -1,27 +1,43 @@
 import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { copyDemoAssets, demoArtwork, readDemoBestiary } from './demo-assets.mjs';
+import {
+  copyDemoAssets,
+  demoArtwork,
+  readDemoBestiary,
+  readDemoWeaponLab,
+} from './demo-assets.mjs';
 export default defineConfig(({ mode }) => ({
   base: './',
   // The standalone panel image has no plugin sources. Only the demo reads config.yml.
-  define: mode === 'demo'
-    ? { __DEMO_BESTIARY__: JSON.stringify(readDemoBestiary()) }
-    : {},
-  plugins: [svelte(), {
-    name: 'demo-head',
-    configureServer(server) {
-      if (mode === 'demo') server.middlewares.use(demoArtwork);
+  define:
+    mode === 'demo'
+      ? {
+          __DEMO_BESTIARY__: JSON.stringify(readDemoBestiary()),
+          __DEMO_WEAPON_LAB__: JSON.stringify(readDemoWeaponLab()),
+        }
+      : {},
+  plugins: [
+    svelte(),
+    {
+      name: 'demo-head',
+      configureServer(server) {
+        if (mode === 'demo') server.middlewares.use(demoArtwork);
+      },
+      writeBundle(options) {
+        if (mode !== 'demo' || !options.dir) return;
+        copyDemoAssets(options.dir);
+      },
+      transformIndexHtml(html) {
+        if (mode !== 'demo') return html;
+        return html
+          .replace(/<link\s+rel="manifest"[^>]*>/g, '')
+          .replace(
+            '<title>DuckCatMine</title>',
+            '<title>DuckCatMine · Démo</title>',
+          );
+      },
     },
-    writeBundle(options) {
-      if (mode !== 'demo' || !options.dir) return;
-      copyDemoAssets(options.dir);
-    },
-    transformIndexHtml(html) {
-      if (mode !== 'demo') return html;
-      return html.replace(/<link\s+rel="manifest"[^>]*>/g, '')
-        .replace('<title>DuckCatMine</title>', '<title>DuckCatMine · Démo</title>');
-    },
-  }],
+  ],
   build: { outDir: '../public/v2', emptyOutDir: true, sourcemap: false },
   server: {
     proxy: {

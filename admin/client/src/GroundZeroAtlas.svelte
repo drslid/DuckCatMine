@@ -3,7 +3,7 @@
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
-  import { dropLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
+  import { bagLabel, dropLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
     contains,
     labels,
@@ -124,7 +124,7 @@
 
   let points = $derived.by(() => {
     const list: {
-      p: Point;
+      p: Point & { id?: string };
       label: string;
       kind: string;
       icon: string;
@@ -165,7 +165,8 @@
       for (const drop of status.supplyDrops || [])
         add(drop, dropLabel(drop), 'drop', 'box');
       for (const bag of status.bags || [])
-        add(bag, 'Sac de ' + bag.owner, 'bag', 'bag', time(bag.secondsLeft));
+        add(bag, bagLabel(bag), bag.guarded ? 'carrier' : 'bag', bag.guarded ? 'skull' : 'bag',
+          (bag.guarded ? 'Éliminer le porteur · ' : '') + time(bag.secondsLeft));
     }
     if (!status.stale && showVehicles)
       for (const car of status.vehiclePositions || [])
@@ -298,21 +299,6 @@
     Math.hypot(p.x - readout.x, p.z - readout.z) <= p.radius));
 </script>
 
-{#snippet bagIcon()}
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    aria-hidden="true"
-    ><path
-      d="M7 6h10a4 4 0 0 1 4 4v10H3V10a4 4 0 0 1 4-4Z M9 6V3h6v3 M7 20v-7h10v7"
-    /></svg
-  >
-{/snippet}
-
 <div class="atlas">
   <div class="scene" bind:clientWidth={width}>
     <button
@@ -365,15 +351,15 @@
         style={place(point.p)}
         aria-label={point.detail}
         title={point.detail}
-        onclick={() => pick(point.p)}
+        onclick={() => point.p.id && (point.kind === 'bag' || point.kind === 'carrier')
+          ? onPoint({ bagId: point.p.id, world: status.world })
+          : pick(point.p)}
         onpointerenter={() => (info = point.detail)}
         onpointerleave={() => (info = '')}
         onfocus={() => (info = point.detail)}
         onblur={() => (info = '')}
       >
-        {#if point.icon === 'bag'}
-          {@render bagIcon()}
-        {:else if point.icon.length === 1}{point.icon}
+        {#if point.icon.length === 1}{point.icon}
         {:else}<Icon name={point.icon} size={16} />{/if}
         {#if point.kind === 'refuge' && showRefugeLabel}<span class="home-label">Refuge</span>{/if}
       </button>
@@ -398,7 +384,7 @@
         m.data.health + ' PV',
         showVehicles && m.data.inVehicle ? 'En véhicule' : '',
         m.data.infectionSeconds != null
-          ? 'Infection · ' + time(m.data.infectionSeconds)
+          ? infectionLabel(m.data) + ' · ' + time(m.data.infectionSeconds)
           : '',
         coords(m.data),
       ]
@@ -431,7 +417,7 @@
         {#if showVehicles && m.data.inVehicle}<Icon name="car" size={12}/>{/if}
       </button>
     {/each}
-    {#if contains(view, cursor || pickedPoint)}
+    {#if contains(view, cursor || pickedPoint) && (cursor || !pickedPoint?.bag)}
       <span class="aim" style={place(cursor || pickedPoint)}></span>
     {/if}
     <span class="north" aria-hidden="true"
@@ -499,7 +485,11 @@
     {#if showInfected}<span><i class="red"></i>Infecté</span>{/if}
     {#if showRescue}<span><Icon name="users" size={14} />Survivant</span><span
         ><Icon name="box" size={14} />Largage</span
-      ><span>{@render bagIcon()}Sac</span>{/if}
+      ><span><Icon name="bag" size={16} />Sac</span>
+      {#if points.some(p => p.kind === 'carrier')}
+        <span class="carrier-key"><Icon name="skull" size={15} />Revenant avec sac</span>
+      {/if}
+    {/if}
     {#if showPlaces}<span><Icon name="pin" size={14} />Lieu</span>{/if}
     {#if noise.length}<span class="heat-key">● Bruit · ✦ Tir</span>{/if}
     {#if showSieges && status.activeSieges?.length}<span class="siege-key"><Icon name="siege" size={14} />Siège</span>{/if}
@@ -671,6 +661,13 @@
   .scene .pin.bag {
     color: #f9cdff;
   }
+  .scene .pin.carrier {
+    background: #651d33;
+    color: #ffe6eb;
+    border-radius: 6px;
+    box-shadow: 0 0 0 2px #ff8fa6, 0 0 0 5px #ff789033;
+  }
+  .carrier-key { color: #ff9aaf; }
   .scene .pin.refuge {
     color: var(--aqua);
     transform: translate(-50%, -50%);

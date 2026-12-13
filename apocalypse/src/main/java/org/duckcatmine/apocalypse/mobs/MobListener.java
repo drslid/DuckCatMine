@@ -113,6 +113,8 @@ public final class MobListener implements Listener {
         if (!plugin.mobs().isScenarioMob(event.getEntity())) return;
         event.getDrops().clear();
         event.setDroppedExp(0);
+        // The revenant only releases its existing bag. It has no ordinary loot or repeatable kill reward.
+        if (plugin.bags().isCarrier(event.getEntity())) return;
         plugin.loot().reward(event);
         plugin.progress().onKill(event.getEntity(), plugin.settings().archetype(plugin.mobs().archetypeOf(event.getEntity())));
         plugin.mobs().forget(event.getEntity().getUniqueId());

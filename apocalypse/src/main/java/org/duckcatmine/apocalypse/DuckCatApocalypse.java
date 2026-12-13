@@ -356,6 +356,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             alarms.tick();
             hudRadar.tick();
             handLight.tick();
+            bags.animate();
             radio.tick();
             fixtures.tick();
             sessions.tickLeaves();

@@ -51,7 +51,6 @@ public final class DeathService implements Listener {
     }
 
     private final DuckCatApocalypse plugin;
-    private final Set<UUID> infectionKills = new HashSet<>();
     private final Map<UUID, Long> awaitingRespawn = new HashMap<>();
     private final Map<UUID, CompletableFuture<Location>> drops = new HashMap<>();
     private final Set<UUID> dropped = new HashSet<>();
@@ -63,7 +62,6 @@ public final class DeathService implements Listener {
     /** Deadline reached in game: no heal, shield, resistance or totem can change it. */
     public void killByInfection(Player player) {
         if (player.isDead()) return;
-        infectionKills.add(player.getUniqueId());
         player.setHealth(0.0);
     }
 
@@ -75,7 +73,6 @@ public final class DeathService implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         Player player = event.getPlayer();
-        boolean infection = infectionKills.remove(player.getUniqueId());
         SessionService sessions = plugin.sessions();
         if (!sessions.isSurvivor(player)) return;
         String run = sessions.runOf(player);
@@ -87,14 +84,18 @@ public final class DeathService implements Listener {
         long now = plugin.clock().now();
         long applied = sessions.appliedSeq(player);
         String name = player.getName();
-        Place place = Place.of(bagLocation(player.getLocation(), plugin.safePositions().last(id)));
+        // A lethal hit between two infection ticks is terminal too. Never classify an earlier death by the last hit.
+        boolean infection = plugin.infections().terminal(id, run, now);
+        Place place = Place.of(bagLocation(player.getLocation(), plugin.safePositions().last(id), infection));
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack drop : event.getDrops()) if (drop != null && !drop.isEmpty()) items.add(drop.clone());
         List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
+        byte[] visual = infection ? CarrierAppearance.capture(player, id, items) : null;
         String cause = infection ? "INFECTION" : causeOf(player);
         Outcome outcome;
         try {
-            outcome = plugin.database().call(c -> record(c, id, name, applied, run, cause, place, now, serialized, OpType.DEATH));
+            long expires = now + plugin.settings().death().bagLifetimeMs();
+            outcome = plugin.database().call(c -> record(c, id, name, applied, run, cause, place, now, expires, serialized, visual, OpType.DEATH));
         } catch (PersistenceException e) {
             plugin.getLogger().log(Level.SEVERE, "Mort de " + name + " non enregistrée : objets laissés au sol", e);
             Text.error(player, "Sauvegarde indisponible : tes objets sont restés au sol, sans sac.");
@@ -121,8 +122,8 @@ public final class DeathService implements Listener {
         if (infection) event.deathMessage(Component.text(name + " a succombé à NEXUS-13.", NamedTextColor.DARK_RED));
     }
 
-    private Outcome record(Connection c, UUID id, String name, long applied, String run, String cause, Place place, long now,
-                           List<byte[]> items, OpType type) throws SQLException {
+    private static Outcome record(Connection c, UUID id, String name, long applied, String run, String cause, Place place, long now, long expires,
+                           List<byte[]> items, byte[] visual, OpType type) throws SQLException {
         Store.ensurePlayer(c, id, name, applied);
         long seq = Store.nextSeq(c, id);
         String deathId = UUID.randomUUID().toString();
@@ -132,9 +133,9 @@ public final class DeathService implements Listener {
         if (life != null) Store.recordSurvival(c, id, now - life.startedAt());
         Store.resolveInfection(c, run, "INFECTION".equals(cause) ? "FATAL" : "ENDED", now);
         Store.BagRow bag = null;
-        if (!items.isEmpty()) {
+        if (!items.isEmpty() || visual != null) {
             bag = new Store.BagRow(UUID.randomUUID().toString(), deathId, id, name, place.world(), place.x(), place.y(), place.z(),
-                    now, now + plugin.settings().death().bagLifetimeMs(), "ACTIVE");
+                    now, expires, "ACTIVE", visual);
             Store.insertBag(c, bag, items);
             Store.attachBag(c, deathId, bag.id());
         }
@@ -249,7 +250,7 @@ public final class DeathService implements Listener {
             return null;
         });
         plugin.protection().start(player);
-        Text.warn(player, "Ta vie précédente est terminée. Même nom, même visage, nouvelle vie larguée ailleurs : tout ce que tu portais est dans ton sac.");
+        Text.warn(player, "Nouvelle vie. Consulte /apoc bag pour retrouver tes affaires.");
         if (!run.equals(previousRun)) plugin.drops().giveKit(player, previousRun);
         plugin.bags().remind(player);
     }
@@ -258,8 +259,9 @@ public final class DeathService implements Listener {
     public void reapply(Player player, PlayerOp op) {
         UUID id = player.getUniqueId();
         Store.DeathRow death = plugin.database().call(c -> Store.death(c, op.payload()));
-        if (death == null) {
-            plugin.getLogger().severe("Mort " + op.payload() + " introuvable pour l'opération " + op.seq() + " : annulée.");
+        if (death == null || !death.player().equals(id) || plugin.sessions().profile(player) != SessionService.Profile.APOCALYPSE
+                || !death.runId().equals(plugin.sessions().runOf(player))) {
+            plugin.getLogger().warning("Mort " + op.payload() + " sans profil de survie correspondant. Inventaire préservé.");
             plugin.database().call(c -> {
                 Store.setOpState(c, id, op.seq(), OpState.ROLLED_BACK);
                 return null;
@@ -271,10 +273,12 @@ public final class DeathService implements Listener {
             List<ItemStack> items = carried(player);
             long now = plugin.clock().now();
             long expires = death.at() + plugin.settings().death().bagLifetimeMs();
-            if (!items.isEmpty() && now < expires) {
+            boolean terminal = "INFECTION".equals(death.cause());
+            if ((terminal || !items.isEmpty()) && now < expires) {
                 List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
                 Store.BagRow bag = new Store.BagRow(UUID.randomUUID().toString(), death.id(), id, player.getName(), death.world(),
-                        death.x(), death.y(), death.z(), death.at(), expires, "ACTIVE");
+                        death.x(), death.y(), death.z(), death.at(), expires, "ACTIVE",
+                        terminal ? CarrierAppearance.capture(player, id, items) : null);
                 plugin.database().call(c -> {
                     Store.insertBag(c, bag, serialized);
                     Store.attachBag(c, death.id(), bag.id());
@@ -295,41 +299,66 @@ public final class DeathService implements Listener {
         startNewLife(player, op.seq());
     }
 
-    /** Infection deadline reached while the survivor profile is not held in game. */
-    public void offlineInfectionDeath(UUID id, String run, long at) {
-        try {
-            byte[] stored = plugin.database().call(c -> Store.profile(c, id, "APOCALYPSE"));
-            Store.PlayerRow row = plugin.database().call(c -> Store.player(c, id));
-            String name = row == null ? id.toString() : row.name();
-            long applied = row == null ? 0 : row.opSeq();
-            if (stored != null) {
-                ProfileSnapshot survivor = ProfileSnapshot.decode(stored);
-                List<ItemStack> items = new ArrayList<>();
-                for (ItemStack item : ProfileCodec.items(survivor)) if (item != null && !item.isEmpty()) items.add(item);
-                List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
-                Place place = Place.of(bagLocation(ProfileCodec.location(survivor), null));
-                Outcome outcome = plugin.database().call(c -> {
-                    Outcome result = record(c, id, name, applied, run, "INFECTION", place, at, serialized, OpType.OFFLINE_DEATH);
-                    Store.deleteProfile(c, id, "APOCALYPSE");
-                    Store.setOpState(c, id, result.seq(), OpState.DONE);
-                    return result;
-                });
-                if (outcome.bag() != null) plugin.bags().register(outcome.bag(), items);
-            } else {
-                Place place = Place.of(bagLocation(null, SafePositions.decode(row == null ? null : row.lastSafe())));
-                plugin.database().call(c -> record(c, id, name, applied, run, "INFECTION", place, at, List.of(), OpType.OFFLINE_DEATH));
-            }
-            plugin.getLogger().info("Infection mortelle hors jeu enregistrée pour " + name + ".");
-        } catch (PersistenceException | IllegalStateException e) {
-            plugin.getLogger().log(Level.SEVERE, "Mort hors jeu non enregistrée ; nouvel essai à la prochaine échéance", e);
-            throw e;
-        }
+    /** A disconnected survivor still owns a player file. The pending death clears it exactly once at login. */
+    public Store.Departure departure(Player player) {
+        if (player.isDead() || !plugin.infections().isInfected(player.getUniqueId())
+                || plugin.sessions().isTransitioning(player) || !player.getItemOnCursor().isEmpty()) return null;
+        return new Store.Departure(ProfileCodec.capture(player).encode(),
+                CarrierAppearance.capture(player, player.getUniqueId(), List.of()));
     }
 
-    private Location bagLocation(Location death, Location lastSafe) {
-        SafePositions safe = plugin.safePositions();
-        if (safe.usable(death)) return SafePositions.centered(death);
-        if (safe.usable(lastSafe)) return lastSafe;
+    /** Infection deadline reached while the survivor profile is not held in game. */
+    public boolean offlineInfectionDeath(UUID id, String run, long at) {
+        var source = plugin.database().call(c -> Store.offlineInventory(c, id, run));
+        if (source == null) return false; // Pending profile switch. Reconcile at login first.
+        Store.PlayerRow row = source.player();
+        String name = row.name();
+        byte[] stored = source.parked();
+        Store.Departure departed = source.departure();
+        byte[] data = stored != null ? stored : departed == null ? null : departed.profile();
+        List<ItemStack> items = new ArrayList<>();
+        Location position = null;
+        if (data != null) {
+            try {
+                ProfileSnapshot profile = ProfileSnapshot.decode(data);
+                for (ItemStack item : ProfileCodec.items(profile)) if (item != null && !item.isEmpty()) items.add(item);
+                position = ProfileCodec.location(profile);
+            } catch (RuntimeException e) {
+                if (stored != null) throw new IllegalStateException("Profil sauvegardé illisible, inventaire conservé", e);
+                plugin.getLogger().log(Level.WARNING, "Relevé de départ illisible, récupération à la reconnexion", e);
+                items.clear();
+                data = null;
+            }
+        }
+        Place place = Place.of(bagLocation(position, SafePositions.decode(row.lastSafe()), true));
+        List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
+        // Without a trustworthy snapshot (e.g. crash) defer the bag to reapply(), never guess its contents.
+        byte[] visual = data == null ? null : departed != null && departed.visual() != null
+                ? departed.visual() : CarrierAppearance.capture(null, id, items);
+        long expires = at + plugin.settings().death().bagLifetimeMs();
+        Outcome outcome = plugin.database().call(c -> {
+            Outcome result = record(c, id, name, row.opSeq(), run, "INFECTION", place, at, expires, serialized, visual, OpType.OFFLINE_DEATH);
+            if (stored != null) {
+                Store.deleteProfile(c, id, "APOCALYPSE");
+                Store.setOpState(c, id, result.seq(), OpState.DONE);
+            }
+            return result;
+        });
+        if (outcome.bag() != null) plugin.bags().register(outcome.bag(), items);
+        plugin.getLogger().info("Infection mortelle hors jeu enregistrée pour " + name + ".");
+        return true;
+    }
+
+    private Location bagLocation(Location death, Location lastSafe, boolean guarded) {
+        for (Location point : new Location[]{death, lastSafe}) {
+            if (point == null || !plugin.scenario().isScenarioWorld(point.getWorld())) continue;
+            if (guarded && plugin.scenario().inRefuge(point)) continue;
+            // Keep the anchor of a disconnected survivor. The loaded chunk is checked before spawning.
+            if (guarded && !point.getWorld().isChunkLoaded(point.getBlockX() >> 4, point.getBlockZ() >> 4)
+                    && point.getY() >= point.getWorld().getMinHeight() && point.getY() < point.getWorld().getMaxHeight() - 1
+                    && point.getWorld().getWorldBorder().isInside(point)) return SafePositions.centered(point);
+            if (plugin.safePositions().usable(point)) return SafePositions.centered(point);
+        }
         return plugin.scenario().bagFallback();
     }
 

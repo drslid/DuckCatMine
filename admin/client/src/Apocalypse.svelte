@@ -15,7 +15,8 @@
   import GroundZeroMaintenance from './GroundZeroMaintenance.svelte';
   import GroundZeroMap from './GroundZeroMap.svelte';
   import GroundZeroRadar from './GroundZeroRadar.svelte';
-  import { mapView } from './ground-zero-live';
+  import GroundZeroInfection from './GroundZeroInfection.svelte';
+  import { infectionLabel, locateBag, mapView } from './ground-zero-live';
   let {
     toast,
     username = '',
@@ -42,7 +43,7 @@
     report = $state<string[]>([]);
   let context = $state<HTMLElement>();
   let destination = $state('');
-  let pickedPoint = $state<any>(null),
+  let selection = $state<any>(null),
     teleportJob = $state(''),
     teleportAt = 0;
   let lightMap = $state(true);
@@ -109,7 +110,7 @@
   }
   function pickSignal(p: any) {
     lightMap = true;
-    choosePoint({ x: p.x, z: p.z, world: status.world, label: p.label });
+    choosePoint({ x: p.x, z: p.z, world: status.world, label: p.label, bagId: p.bagId });
   }
   const sections = [
     { id: 'map', label: 'Carte', icon: 'map' },
@@ -123,6 +124,7 @@
   let fetchingFrame = false;
   const liveMap = $derived(!!status?.capabilities?.includes('live-map'));
   const mapStatus = $derived(mapView(status, frame, now));
+  const pickedPoint = $derived(selection?.bagId ? locateBag(mapStatus, selection) : selection);
   const radarPlayer = $derived(mapStatus.survivors?.find((p: any) => p.name === selected));
   const gauges = $derived(radarPlayer?.inVehicle ? radarPlayer.gauges : null);
   const litres = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -388,14 +390,14 @@
     }
     tab = 'map';
     selected = name;
-    pickedPoint = null;
+    selection = null;
     requestAnimationFrame(() => {
       if (window.innerWidth <= 1000)
         context?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
   function choosePoint(point: any) {
-    pickedPoint = point;
+    selection = point?.bagId ? { bagId: point.bagId, world: point.world, epoch: status.epoch } : point;
     if (point) selected = '';
     requestAnimationFrame(() => {
       if (window.innerWidth <= 1000)
@@ -576,7 +578,7 @@
         {#if bites.length}
           <button class="urgent" onclick={() => choose(bites[0].name)}
             ><Icon name="heart" size={16} />
-            {bites[0].name} · infection {remaining(bites[0].infectionSeconds)}
+            {bites[0].name} · {infectionLabel(bites[0])} · {remaining(bites[0].infectionSeconds)}
             {#if bites.length > 1}
               +{bites.length - 1}{/if}<Icon name="chevron" size={15} />
           </button>
@@ -604,7 +606,7 @@
                   disabled={!status.mapRenderedAt}
                   onclick={() => {
                     lightMap = !lightMap;
-                    pickedPoint = null;
+                    selection = null;
                   }}>{lightMap ? 'Vue 3D' : 'Vue 2D'}</button
                 >
               {/if}
@@ -750,7 +752,7 @@
             <button
               class="icon-button"
               aria-label="Fermer le point"
-              onclick={() => (pickedPoint = null)}
+              onclick={() => (selection = null)}
               ><Icon name="close" size={16} /></button
             >
           </div>
@@ -759,6 +761,17 @@
               ? 'Surface'
               : `Y ${pickedPoint.y}`} · Z {pickedPoint.z}
           </p>
+          {#if pickedPoint.bag}
+            {@const bag = pickedPoint.bag}
+            <section class="recovery" class:guarded={bag.guarded} aria-label="Récupération du sac">
+              <strong><Icon name={bag.guarded ? 'skull' : 'bag'} size={17} />
+                {bag.items} objet{bag.items > 1 ? 's' : ''} · {remaining(bag.secondsLeft)} avant disparition</strong>
+              {#if bag.guarded}
+                <p>Élimine le Revenant pour faire tomber le sac de {bag.owner}.</p>
+              {/if}
+              <p>Le propriétaire ou un coéquipier autorisé peut ouvrir le sac au sol d’un clic droit.</p>
+            </section>
+          {/if}
           <p class="muted small">
             Rejoins ce point avec ton personnage. Le sol sera vérifié avant le
             déplacement.
@@ -773,7 +786,7 @@
             onclick={() =>
               ask({
                 action: 'teleport-point',
-                value: pickedPoint,
+                value: { world: pickedPoint.world, x: pickedPoint.x, y: pickedPoint.y, z: pickedPoint.z },
                 title: 'Se téléporter ici',
                 description: `Déplacer ${myself?.name || username} au point ${pickedPoint.x} · ${pickedPoint.z}. Ton inventaire et ta progression sont conservés.`,
               })}
@@ -874,12 +887,10 @@
               </small>
             </div>
           {/if}
-          {#if survivor.infectionSeconds != null}<p class="notice error">
-              <Icon name="heart" size={16} />Infection · {remaining(
-                survivor.infectionSeconds,
-              )} pour finir l’antidote.
-            </p>
-            {#if status.items?.some((i: any) => i.id === 'antidote')}
+          {#if survivor.infectionSeconds != null}
+            <GroundZeroInfection player={survivor} countdown={remaining(survivor.infectionSeconds)}
+              thirst={status.settings?.thirst !== false} />
+            {#if survivor.infectionPercent !== 100 && status.items?.some((i: any) => i.id === 'antidote')}
               <button
                 class="primary help"
                 disabled={!!busy || !open}
@@ -1371,6 +1382,21 @@
   .gz-context {
     scroll-margin: 90px 0;
   }
+  .recovery {
+    display: grid;
+    gap: 7px;
+    padding: 12px;
+    border-radius: 9px;
+    margin: 14px 0;
+    background: #e5b3ff0d;
+    border: 1px solid #e5b3ff40;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .recovery p { margin: 0; }
+  .recovery strong { display: flex; align-items: center; gap: 6px; color: #f9cdff; }
+  .recovery.guarded { background: #ff688014; border-color: #ff9aaf66; }
+  .recovery.guarded strong { color: #ff9aaf; }
   .person-heading {
     display: flex;
     gap: 8px;
@@ -1884,6 +1910,13 @@
     }
     .gz-context:has(.person-heading) {
       grid-row: 1;
+    }
+    .gz-workspace:has(.recovery) .map-stack {
+      display: contents;
+    }
+    .gz-workspace:has(.recovery) .departure-card {
+      order: 1;
+      margin-top: 0;
     }
     .survival-card {
       grid-template-columns: 1fr;

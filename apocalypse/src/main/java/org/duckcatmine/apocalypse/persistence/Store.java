@@ -31,7 +31,13 @@ public final class Store {
     }
 
     public record BagRow(String id, String deathId, UUID owner, String ownerName, String world, double x, double y, double z,
-                         long createdAt, long expiresAt, String state) {
+                         long createdAt, long expiresAt, String state, byte[] carrier) {
+        public BagRow(String id, String deathId, UUID owner, String ownerName, String world, double x, double y, double z,
+                      long createdAt, long expiresAt, String state) {
+            this(id, deathId, owner, ownerName, world, x, y, z, createdAt, expiresAt, state, null);
+        }
+
+        public boolean guarded() { return carrier != null; }
     }
 
     public record BagItemRow(String bagId, int slot, byte[] item, SlotState state, Long opSeq) {
@@ -191,12 +197,59 @@ public final class Store {
                 runId, player.toString(), startedAt, deadline);
     }
 
-    public static void updateDeadline(Connection c, String runId, long deadline) throws SQLException {
-        update(c, "UPDATE infections SET deadline_sys_ms = ? WHERE run_id = ? AND state = 'ACTIVE'", deadline, runId);
+    public static void restartInfection(Connection c, String runId, long startedAt, long deadline) throws SQLException {
+        update(c, "UPDATE infections SET started_sys_ms = ?, deadline_sys_ms = ? WHERE run_id = ? AND state = 'ACTIVE'",
+                startedAt, deadline, runId);
+    }
+
+    /** Only while an infected survivor is disconnected. Never used to restore a live player profile. */
+    public record Departure(byte[] profile, byte[] visual) {}
+
+    /** A parked profile owns the items. A departure only mirrors the player file until its death is replayed. */
+    public record OfflineInventory(PlayerRow player, byte[] parked, Departure departure) {}
+
+    public static OfflineInventory offlineInventory(Connection c, UUID id, String runId) throws SQLException {
+        PlayerRow owner = player(c, id);
+        if (owner == null || !runId.equals(owner.currentRun())) throw new SQLException("Vie hors ligne incohérente");
+        // A crash during a swap can leave TWO copies. Only the player's applied_seq can identify the live one.
+        for (PlayerOp op : pendingOps(c, id)) {
+            if (op.type() == OpType.ENTER || op.type() == OpType.LEAVE) return null;
+        }
+        try (PreparedStatement s = c.prepareStatement("SELECT run_id, data FROM profiles WHERE uuid = ? AND kind = 'APOCALYPSE'")) {
+            s.setString(1, id.toString());
+            try (ResultSet r = s.executeQuery()) {
+                if (r.next()) {
+                    if (!runId.equals(r.getString(1))) throw new SQLException("Profil d’une autre vie");
+                    return new OfflineInventory(owner, r.getBytes(2), null);
+                }
+            }
+        }
+        return new OfflineInventory(owner, null, departure(c, id, runId));
+    }
+
+    public static void saveDeparture(Connection c, UUID player, String runId, Departure departed) throws SQLException {
+        update(c, "UPDATE infections SET departure = ?, visual = ? WHERE uuid = ? AND run_id = ? AND state = 'ACTIVE'",
+                departed.profile(), departed.visual(), player.toString(), runId);
+    }
+
+    public static void clearDeparture(Connection c, UUID player) throws SQLException {
+        update(c, "UPDATE infections SET departure = NULL, visual = NULL WHERE uuid = ? AND state = 'ACTIVE' AND departure IS NOT NULL",
+                player.toString());
+    }
+
+    public static Departure departure(Connection c, UUID player, String runId) throws SQLException {
+        try (PreparedStatement query = c.prepareStatement("SELECT departure, visual FROM infections"
+                + " WHERE uuid = ? AND run_id = ? AND state = 'ACTIVE' AND departure IS NOT NULL")) {
+            query.setString(1, player.toString());
+            query.setString(2, runId);
+            try (ResultSet row = query.executeQuery()) {
+                return row.next() ? new Departure(row.getBytes(1), row.getBytes(2)) : null;
+            }
+        }
     }
 
     public static int resolveInfection(Connection c, String runId, String state, long now) throws SQLException {
-        return update(c, "UPDATE infections SET state = ?, resolved_sys_ms = ? WHERE run_id = ? AND state = 'ACTIVE'", state, now, runId);
+        return update(c, "UPDATE infections SET state = ?, resolved_sys_ms = ?, departure = NULL, visual = NULL WHERE run_id = ? AND state = 'ACTIVE'", state, now, runId);
     }
 
     public static List<InfectionRow> activeInfections(Connection c) throws SQLException {
@@ -230,10 +283,10 @@ public final class Store {
     }
 
     public static void insertBag(Connection c, BagRow bag, List<byte[]> items) throws SQLException {
-        update(c, "INSERT INTO bags(bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms, expires_sys_ms, state)"
-                        + " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
+        update(c, "INSERT INTO bags(bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms, expires_sys_ms, state, carrier)"
+                        + " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)",
                 bag.id(), bag.deathId(), bag.owner().toString(), bag.ownerName(), bag.world(), bag.x(), bag.y(), bag.z(),
-                bag.createdAt(), bag.expiresAt());
+                bag.createdAt(), bag.expiresAt(), bag.carrier());
         for (int slot = 0; slot < items.size(); slot++) {
             update(c, "INSERT INTO bag_items(bag_id, slot, item, state) VALUES(?, ?, ?, 'PRESENT')", bag.id(), slot, items.get(slot));
         }
@@ -242,7 +295,7 @@ public final class Store {
     public static List<BagRow> activeBags(Connection c) throws SQLException {
         List<BagRow> rows = new ArrayList<>();
         try (PreparedStatement s = c.prepareStatement("SELECT bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms,"
-                + " expires_sys_ms, state FROM bags WHERE state = 'ACTIVE'"); ResultSet r = s.executeQuery()) {
+                + " expires_sys_ms, state, carrier FROM bags WHERE state = 'ACTIVE'"); ResultSet r = s.executeQuery()) {
             while (r.next()) rows.add(bagRow(r));
         }
         return rows;
@@ -250,7 +303,7 @@ public final class Store {
 
     public static BagRow bag(Connection c, String bagId) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("SELECT bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms,"
-                + " expires_sys_ms, state FROM bags WHERE bag_id = ?")) {
+                + " expires_sys_ms, state, carrier FROM bags WHERE bag_id = ?")) {
             s.setString(1, bagId);
             try (ResultSet r = s.executeQuery()) {
                 return r.next() ? bagRow(r) : null;
@@ -260,7 +313,7 @@ public final class Store {
 
     private static BagRow bagRow(ResultSet r) throws SQLException {
         return new BagRow(r.getString(1), r.getString(2), UUID.fromString(r.getString(3)), r.getString(4), r.getString(5),
-                r.getDouble(6), r.getDouble(7), r.getDouble(8), r.getLong(9), r.getLong(10), r.getString(11));
+                r.getDouble(6), r.getDouble(7), r.getDouble(8), r.getLong(9), r.getLong(10), r.getString(11), r.getBytes(12));
     }
 
     public static List<BagItemRow> bagItems(Connection c, String bagId) throws SQLException {
@@ -270,27 +323,36 @@ public final class Store {
             try (ResultSet r = s.executeQuery()) {
                 while (r.next()) {
                     long seq = r.getLong(4);
-                    rows.add(new BagItemRow(bagId, r.getInt(1), r.getBytes(2), SlotState.valueOf(r.getString(3)), r.wasNull() ? null : seq));
+                    Long op = r.wasNull() ? null : seq;
+                    rows.add(new BagItemRow(bagId, r.getInt(1), r.getBytes(2), SlotState.valueOf(r.getString(3)), op));
                 }
             }
         }
         return rows;
     }
 
-    /** Guarded transition: returns false when the slot is not in the expected state. */
+    /** Move the one existing bag to its drop point. Only one defeat can unlock it, even after a restart. */
+    public static boolean releaseCarrier(Connection c, String bagId, long now, double x, double y, double z) throws SQLException {
+        return update(c, "UPDATE bags SET carrier = NULL, x = ?, y = ?, z = ? WHERE bag_id = ?"
+                + " AND carrier IS NOT NULL AND state = 'ACTIVE' AND expires_sys_ms > ?", x, y, z, bagId, now) == 1;
+    }
+
+    /** Even a stale inventory window cannot start a withdrawal from a guarded or expired bag. */
     public static boolean moveBagItem(Connection c, String bagId, int slot, SlotState from, SlotState to, Long opSeq) throws SQLException {
-        return update(c, "UPDATE bag_items SET state = ?, op_seq = ? WHERE bag_id = ? AND slot = ? AND state = ?",
+        String guard = to == SlotState.MOVING
+                ? " AND EXISTS (SELECT 1 FROM bags WHERE bags.bag_id = bag_items.bag_id AND state = 'ACTIVE' AND carrier IS NULL)" : "";
+        return update(c, "UPDATE bag_items SET state = ?, op_seq = ? WHERE bag_id = ? AND slot = ? AND state = ?" + guard,
                 to.name(), opSeq, bagId, slot, from.name()) == 1;
     }
 
     /** Purges what is still present; in-flight withdrawals stay for reconciliation. */
     public static void expireBag(Connection c, String bagId) throws SQLException {
-        update(c, "UPDATE bags SET state = 'EXPIRED' WHERE bag_id = ? AND state = 'ACTIVE'", bagId);
+        update(c, "UPDATE bags SET state = 'EXPIRED', carrier = NULL WHERE bag_id = ? AND state = 'ACTIVE'", bagId);
         update(c, "UPDATE bag_items SET state = 'PURGED' WHERE bag_id = ? AND state = 'PRESENT'", bagId);
     }
 
     public static void settleBag(Connection c, String bagId) throws SQLException {
-        update(c, "UPDATE bags SET state = 'EMPTY' WHERE bag_id = ? AND state = 'ACTIVE' AND NOT EXISTS"
+        update(c, "UPDATE bags SET state = 'EMPTY' WHERE bag_id = ? AND state = 'ACTIVE' AND carrier IS NULL AND NOT EXISTS"
                 + " (SELECT 1 FROM bag_items WHERE bag_id = ? AND state IN ('PRESENT', 'MOVING'))", bagId, bagId);
     }
 

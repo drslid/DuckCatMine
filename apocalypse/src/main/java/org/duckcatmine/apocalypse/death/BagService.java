@@ -21,9 +21,13 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.entity.Zombie;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
@@ -41,6 +45,7 @@ import org.duckcatmine.apocalypse.journal.OpType;
 import org.duckcatmine.apocalypse.journal.PlayerOp;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
+import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 import org.duckcatmine.apocalypse.session.SessionService;
 
 /**
@@ -55,14 +60,16 @@ public final class BagService implements Listener {
         final UUID owner;
         final String ownerName;
         final String world;
-        final double x, y, z;
+        double x, y, z;
+        Revenant guard;
         final long expiresAt;
         final BagModel model;
         final ItemStack[] items;
         UUID hitbox, icon, label;
         long shownSecond = -1;
 
-        Bag(Store.BagRow row, BagModel model, ItemStack[] items) {
+        Bag(DuckCatApocalypse plugin, Store.BagRow row, BagModel model, ItemStack[] items) {
+            guard = row.guarded() ? new Revenant(plugin, row.carrier()) : null;
             this.id = row.id();
             this.owner = row.owner();
             this.ownerName = row.ownerName();
@@ -73,6 +80,11 @@ public final class BagService implements Listener {
             this.expiresAt = row.expiresAt();
             this.model = model;
             this.items = items;
+        }
+
+        Location position() {
+            Location anchor = new Location(Bukkit.getWorld(world), x, y, z);
+            return guard == null ? anchor : guard.position(anchor);
         }
     }
 
@@ -114,18 +126,25 @@ public final class BagService implements Listener {
                     plugin.getLogger().log(Level.SEVERE, "Objet illisible dans le sac " + row.id() + " (emplacement " + item.slot() + ")", e);
                 }
             }
-            bags.put(row.id(), new Bag(row, new BagModel(states), items));
+            bags.put(row.id(), new Bag(plugin, row, new BagModel(states), items));
         }
     }
 
     void register(Store.BagRow row, List<ItemStack> items) {
         SlotState[] states = new SlotState[items.size()];
         Arrays.fill(states, SlotState.PRESENT);
-        bags.put(row.id(), new Bag(row, new BagModel(states), items.toArray(ItemStack[]::new)));
+        Bag bag = new Bag(plugin, row, new BagModel(states), items.toArray(ItemStack[]::new));
+        bags.put(row.id(), bag);
+        if (row.guarded()) announce(bag, "Le Revenant de " + bag.ownerName + " porte son sac. Élimine-le avec ton équipe.");
     }
 
     public int count() {
         return bags.size();
+    }
+
+    /** Display interpolation runs at the same cadence as the horror rigs. */
+    public void animate() {
+        for (Bag bag : bags.values()) if (bag.guard != null) bag.guard.animate();
     }
 
     public void tick() {
@@ -140,7 +159,8 @@ public final class BagService implements Listener {
                 hide(bag);
                 continue;
             }
-            syncVisual(bag, world, now);
+            if (bag.guard != null) bag.guard.sync(bag, world);
+            else syncVisual(bag, world, now);
         }
     }
 
@@ -198,6 +218,7 @@ public final class BagService implements Listener {
     }
 
     private void hide(Bag bag) {
+        if (bag.guard != null) bag.guard.hide();
         remove(bag.hitbox);
         remove(bag.icon);
         remove(bag.label);
@@ -214,7 +235,7 @@ public final class BagService implements Listener {
     }
 
     /** A bag still waiting somewhere, for the web panel. */
-    public record Info(String owner, int x, int z, long secondsLeft, int items) {
+    public record Info(String id, String owner, int x, int z, long secondsLeft, int items, boolean guarded) {
     }
 
     public List<Info> list() {
@@ -223,7 +244,9 @@ public final class BagService implements Listener {
         for (Bag bag : bags.values()) {
             int items = 0;
             for (int slot = 0; slot < bag.items.length; slot++) if (bag.items[slot] != null && bag.model.state(slot) == SlotState.PRESENT) items++;
-            result.add(new Info(bag.ownerName, (int) Math.floor(bag.x), (int) Math.floor(bag.z), Math.max(0, bag.expiresAt - now) / 1000, items));
+            Location at = bag.position();
+            result.add(new Info(bag.id, bag.ownerName, at.getBlockX(), at.getBlockZ(),
+                    Math.ceilDiv(Math.max(0, bag.expiresAt - now), 1000), items, bag.guard != null));
         }
         return result;
     }
@@ -244,8 +267,146 @@ public final class BagService implements Listener {
             Text.warn(owner, "Ton sac a disparu : " + purged.size() + " objet(s) sont perdus définitivement.");
     }
 
+    public boolean isCarrier(Entity mob) {
+        return mob instanceof Zombie && mob.getPersistentDataContainer().has(plugin.keys().carrierBag, PersistentDataType.STRING);
+    }
+
+    private Bag guardedBy(Entity mob) {
+        if (!isCarrier(mob)) return null;
+        Bag bag = bags.get(mob.getPersistentDataContainer().get(plugin.keys().carrierBag, PersistentDataType.STRING));
+        return bag != null && bag.guard != null && bag.guard.owns(mob) ? bag : null;
+    }
+
+    private boolean related(UUID player, Bag bag) {
+        return player.equals(bag.owner) || plugin.teams().sameTeam(player, bag.owner);
+    }
+
+    private boolean eligible(Player player, Bag bag) {
+        return player != null && !player.isDead() && plugin.scenario().isEnabled() && plugin.clock().running()
+                && plugin.sessions().isSurvivor(player) && !plugin.sessions().isTransitioning(player)
+                && !plugin.intro().playing(player) && related(player.getUniqueId(), bag);
+    }
+
+    private void announce(Bag bag, String message) {
+        if (bag.id.startsWith("selftest-")) return;
+        String text = message + " " + Text.position(bag.x, bag.y, bag.z);
+        plugin.events().add("carrier", text);
+        for (Player player : plugin.getServer().getOnlinePlayers())
+            if (eligible(player, bag)) Text.warn(player, text);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onTarget(EntityTargetLivingEntityEvent event) {
+        if (event.getTarget() == null) return;
+        Bag bag = guardedBy(event.getEntity());
+        if (bag != null && (!(event.getTarget() instanceof Player target) || !eligible(target, bag))) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onDamage(EntityDamageEvent event) {
+        Bag bag = guardedBy(event.getEntity());
+        if (bag == null) return;
+        Player attacker = ProtectionListener.attacker(event.getDamageSource().getCausingEntity());
+        if (!eligible(attacker, bag)) event.setCancelled(true);
+    }
+
+    /** MobListener suppresses the normal loot. Death cancellation, removal and chunk unloading never unlock a bag. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onCarrierDeath(EntityDeathEvent event) {
+        Bag bag = guardedBy(event.getEntity());
+        if (bag == null || !eligible(ProtectionListener.attacker(event.getDamageSource().getCausingEntity()), bag)) return;
+        release(bag, event.getEntity().getLocation());
+    }
+
+    private void release(Bag bag, Location at) {
+        long now = plugin.clock().now();
+        if (now >= bag.expiresAt) {
+            expire(bag);
+            return;
+        }
+        Location drop = plugin.safePositions().usable(at) && !plugin.scenario().inRefuge(at)
+                ? SafePositions.centered(at) : new Location(Bukkit.getWorld(bag.world), bag.x, bag.y, bag.z);
+        double x = drop.getX(), y = drop.getY(), z = drop.getZ();
+        try {
+            boolean released = plugin.database().call(c -> {
+                if (!Store.releaseCarrier(c, bag.id, now, x, y, z)) return false;
+                Store.settleBag(c, bag.id);
+                Store.audit(c, now, "system", "carrier_defeated", bag.id);
+                return true;
+            });
+            if (!released) return;
+        } catch (PersistenceException ex) {
+            plugin.getLogger().log(Level.SEVERE, "Libération du sac " + bag.id + " refusée, gardien maintenu", ex);
+            return;
+        }
+        showReleased(bag, drop, now);
+    }
+
+    private void showReleased(Bag bag, Location drop, long now) {
+        bag.guard.hide();
+        bag.guard = null;
+        bag.x = drop.getX();
+        bag.y = drop.getY();
+        bag.z = drop.getZ();
+        if (bag.model.settled()) {
+            bags.remove(bag.id);
+            announce(bag, "Revenant de " + bag.ownerName + " éliminé. Son sac était vide.");
+        } else {
+            announce(bag, "Sac de " + bag.ownerName + " libéré. Clic droit pour le propriétaire ou un coéquipier autorisé.");
+            syncVisual(bag, drop.getWorld(), now);
+        }
+    }
+
+    /** A disposable native encounter. StoreTest checks the transaction that authorizes showReleased. */
+    public String carrierTest(Location base) {
+        if (!Bukkit.getOnlinePlayers().isEmpty() || !plugin.scenario().isScenarioWorld(base.getWorld()))
+            throw new IllegalStateException("Test du Revenant réservé à un scénario vide");
+        Location at = SafePositions.centered(base);
+        var floor = at.clone().subtract(0, 1, 0).getBlock();
+        if (!floor.isEmpty() || !at.getBlock().isEmpty()) throw new IllegalStateException("Zone de test occupée");
+        var previous = floor.getBlockData();
+        long now = plugin.clock().now();
+        String id = "selftest-" + UUID.randomUUID();
+        UUID owner = UUID.randomUUID();
+        var row = new Store.BagRow(id, id, owner, "Test", at.getWorld().getName(), at.getX(), at.getY(), at.getZ(),
+                now, now + 60_000, "ACTIVE", new byte[0]);
+        var bag = new Bag(plugin, row, new BagModel(new SlotState[]{SlotState.PRESENT}),
+                new ItemStack[]{ItemStack.of(Material.DIAMOND, 3)});
+        bags.put(id, bag);
+        try {
+            floor.setType(Material.STONE, false);
+            bag.guard.sync(bag, at.getWorld());
+            Zombie first = bag.guard.current();
+            if (first == null || guardedBy(first) != bag || first.isPersistent() || first.getPassengers().isEmpty()
+                    || bag.icon != null || bag.hitbox != null) throw new IllegalStateException("Gardien ou verrou absent");
+            hide(bag);
+            bag.guard.sync(bag, at.getWorld());
+            Zombie next = bag.guard.current();
+            if (next == null || first.isValid() || next.getUniqueId().equals(first.getUniqueId()))
+                throw new IllegalStateException("Recréation incorrecte");
+            double health = next.getHealth();
+            next.damage(5);
+            if (next.getHealth() != health) throw new IllegalStateException("Dégâts sans joueur autorisés");
+            next.setHealth(0);
+            if (bag.guard == null || bag.icon != null) throw new IllegalStateException("Sac libéré sans coéquipier");
+            showReleased(bag, at, now);
+            if (bag.guard != null || !alive(bag.icon) || !alive(bag.hitbox) || bag.items[0].getAmount() != 3)
+                throw new IllegalStateException("Sac au sol incorrect");
+            return "Verrou, disparition, retour, dégâts sans joueur refusés et sac au sol intact";
+        } finally {
+            hide(bag);
+            bags.remove(id);
+            floor.setBlockData(previous, false);
+        }
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onInteract(PlayerInteractEntityEvent event) {
+        if (isCarrier(event.getRightClicked())) {
+            event.setCancelled(true);
+            if (event.getHand() == EquipmentSlot.HAND) Text.warn(event.getPlayer(), "Le Revenant garde encore ce sac.");
+            return;
+        }
         String bagId = event.getRightClicked().getPersistentDataContainer().get(plugin.keys().bag, PersistentDataType.STRING);
         if (bagId == null) return;
         event.setCancelled(true);
@@ -254,20 +415,29 @@ public final class BagService implements Listener {
         if (bag != null) open(event.getPlayer(), bag);
     }
 
-    /** Fallback when the in-world view is missing: the nearest own bag within normal reach. */
+    /** Fallback when the in-world view is missing: the nearest authorized bag within normal reach. */
     public void openNearest(Player player) {
         Bag nearest = null;
+        Bag guarded = null;
         double best = Double.MAX_VALUE;
+        double closestGuard = Double.MAX_VALUE;
         for (Bag bag : bags.values()) {
-            if (!bag.owner.equals(player.getUniqueId()) || !player.getWorld().getName().equals(bag.world)) continue;
+            if (!plugin.teams().canOpenBag(player, bag.owner) || !player.getWorld().getName().equals(bag.world)) continue;
+            if (!withinReach(player, bag)) continue;
             double distance = distanceSquared(player, bag);
-            if (distance < best) {
+            if (bag.guard != null) {
+                if (distance < closestGuard) {
+                    closestGuard = distance;
+                    guarded = bag;
+                }
+            } else if (distance < best) {
                 best = distance;
                 nearest = bag;
             }
         }
-        if (nearest == null || !withinReach(player, nearest)) {
-            Text.error(player, "Aucun de tes sacs n'est à portée.");
+        if (nearest == null) nearest = guarded;
+        if (nearest == null) {
+            Text.error(player, "Aucun sac accessible à portée.");
             return;
         }
         open(player, nearest);
@@ -278,7 +448,12 @@ public final class BagService implements Listener {
             Text.error(player, "Ce sac appartient à " + bag.ownerName + ".");
             return;
         }
-        if (!plugin.sessions().isSurvivor(player) || player.isDead()) return;
+        if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player) || player.isDead()
+                || plugin.sessions().isTransitioning(player)) return;
+        if (bag.guard != null) {
+            Text.warn(player, "Élimine le Revenant de " + bag.ownerName + " avant de récupérer son sac.");
+            return;
+        }
         if (!withinReach(player, bag)) {
             Text.error(player, "Approche-toi du sac.");
             return;
@@ -335,7 +510,8 @@ public final class BagService implements Listener {
             return;
         }
         SessionService sessions = plugin.sessions();
-        if (!plugin.teams().canOpenBag(player, bag.owner) || !sessions.isSurvivor(player) || !withinReach(player, bag)) {
+        if (bag.guard != null || !plugin.scenario().isEnabled() || player.isDead() || sessions.isTransitioning(player)
+                || !plugin.teams().canOpenBag(player, bag.owner) || !sessions.isSurvivor(player) || !withinReach(player, bag)) {
             player.closeInventory();
             return;
         }
@@ -433,8 +609,7 @@ public final class BagService implements Listener {
 
     private static double distanceSquared(Player player, Bag bag) {
         Location location = player.getLocation();
-        double dx = location.getX() - bag.x, dy = location.getY() - bag.y, dz = location.getZ() - bag.z;
-        return dx * dx + dy * dy + dz * dz;
+        return location.distanceSquared(bag.position());
     }
 
     private void closeViews(Bag bag) {
@@ -455,13 +630,16 @@ public final class BagService implements Listener {
         long now = plugin.clock().now();
         List<String> lines = new ArrayList<>();
         for (Bag bag : bags.values()) {
-            if (!bag.owner.equals(owner)) continue;
-            lines.add(Text.position(bag.x, bag.y, bag.z) + " — " + Durations.clock(bag.expiresAt - now));
+            if (!related(owner, bag)) continue;
+            Location at = bag.position();
+            String who = bag.owner.equals(owner) ? "Ton sac" : "Sac de " + bag.ownerName;
+            lines.add(who + (bag.guard == null ? " au sol" : " · Revenant à éliminer")
+                    + " · " + Text.position(at.getX(), at.getY(), at.getZ()) + " · " + Durations.clock(bag.expiresAt - now));
         }
         return lines;
     }
 
     public void remind(Player player) {
-        for (String line : describe(player.getUniqueId())) Text.warn(player, "Ton sac t'attend : " + line + ".");
+        for (String line : describe(player.getUniqueId())) Text.warn(player, line);
     }
 }

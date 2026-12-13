@@ -65,6 +65,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Némésis** starts 80–120 blocks away and follows a trail of sounds. An alarm can draw it away from your hiding place. If it sees you slip inside, a wooden door may buy you only a few seconds. The next encounter brings one resistance based on the last fight. Check the [boss bar and the admin panel](docs/ground-zero.md#la-traque-de-némésis) to see what changed.
 
+**NEXUS-13** changes how you play as the infection spreads. At 25% you need twice as much water. At 50% a cough can give away your hiding place. At 80% you move 15% faster, but your vision narrows and you hear footsteps nobody else can hear. Finish an antidote before 100% or a Revenant will carry your backpack. Use `/apoc bag` to find it. You or a teammate must defeat the carrier before anyone can recover your gear. The [live dashboard](docs/ground-zero.md#infection-et-revenant) tracks both stages and bags.
+
 **Atmospheric events** give you 20 seconds to react. Use `/apoc meteo` to check the warning. Aim your torch at light-sensitive infected during an eclipse. Take shelter from contaminated rain and purify outdoor water over a lit campfire. When 32 Walkers march down an avenue, put the torch away and sneak. Operators can [announce or stop an event](docs/ground-zero.md#événements-atmosphériques) and follow its progress in the dashboard.
 
 **Cold waves** give you 30 seconds to reach shelter. Use `/apoc froid` for the forecast. At full exposure, chattering teeth alert nearby infected. Leather, a roof or a lit campfire can save a stealth run. The [operator guide](docs/ground-zero.md#vagues-de-froid) covers manual events, the NEXUS cold room and which features need a native 26.4 server.

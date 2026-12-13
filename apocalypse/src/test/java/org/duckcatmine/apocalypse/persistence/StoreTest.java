@@ -409,6 +409,143 @@ class StoreTest {
     }
 
     @Test
+    void upgradingKeepsAnOrdinaryBagOpenAndDoesNotInventADeparture() {
+        String run = life();
+        die(run, "ordinary");
+        db.call(c -> {
+            Store.insertBag(c, new Store.BagRow("old", "ordinary", alex, "Alex", "ground_zero", 1, 65, 2,
+                    5_000, 305_000, "ACTIVE"), List.of(new byte[]{1, 2}));
+            try (var s = c.createStatement()) {
+                s.execute("ALTER TABLE bags DROP COLUMN carrier");
+                s.execute("ALTER TABLE infections DROP COLUMN departure");
+                s.execute("ALTER TABLE infections DROP COLUMN visual");
+            }
+            return null;
+        });
+        db.close();
+        open();
+        db.call(c -> {
+            assertFalse(Store.bag(c, "old").guarded());
+            assertTrue(Store.moveBagItem(c, "old", 0, SlotState.PRESENT, SlotState.MOVING, 1L));
+            assertNull(Store.departure(c, alex, run));
+            return null;
+        });
+    }
+
+    @Test
+    void interruptedSwapsDeferTheDeathUntilPlayerDataIdentifiesTheOnlyInventory() {
+        String run = life();
+        db.call(c -> {
+            Store.putProfile(c, alex, "CLASSIC", null, new byte[]{8}, 100, 1);
+            Store.putLivingSurvivorProfile(c, alex, run, new byte[]{4}, 200, 2);
+            Store.insertOp(c, alex, 2, OpType.LEAVE, run, 200);
+            assertNull(Store.offlineInventory(c, alex, run));
+            Store.setOpState(c, alex, 2, OpState.DONE);
+            assertArrayEquals(new byte[]{4}, Store.offlineInventory(c, alex, run).parked());
+            Store.insertOp(c, alex, 3, OpType.ENTER, run, 300);
+            assertNull(Store.offlineInventory(c, alex, run));
+            Store.deleteProfileBefore(c, alex, "APOCALYPSE", 3);
+            Store.setOpState(c, alex, 3, OpState.DONE);
+            assertNull(Store.offlineInventory(c, alex, run).parked());
+            assertArrayEquals(new byte[]{8}, Store.profile(c, alex, "CLASSIC"));
+            Store.putProfile(c, alex, "APOCALYPSE", "old-run", new byte[]{5}, 400, 4);
+            assertThrows(SQLException.class, () -> Store.offlineInventory(c, alex, run));
+            return null;
+        });
+    }
+
+    @Test
+    void restartAndDepartureBelongToOneActiveInfectionOnly() {
+        String run = life();
+        var departure = new Store.Departure(new byte[]{5,6}, new byte[]{7});
+        db.call(c -> {
+            Store.insertInfection(c, run, alex, 1_000, 61_000);
+            Store.restartInfection(c, run, 28_000, 88_000);
+            Store.saveDeparture(c, alex, run, departure);
+            return null;
+        });
+        db.close();
+        open();
+        assertEquals(new Store.InfectionRow(run, alex, 28_000, 88_000), db.call(Store::activeInfections).getFirst());
+        db.call(c -> {
+            assertNull(Store.departure(c, UUID.randomUUID(), run));
+            assertNull(Store.departure(c, alex, "another-life"));
+            assertArrayEquals(departure.profile(), Store.departure(c, alex, run).profile());
+            assertArrayEquals(departure.visual(), Store.departure(c, alex, run).visual());
+            Store.clearDeparture(c, alex);
+            assertNull(Store.departure(c, alex, run));
+            Store.saveDeparture(c, alex, run, departure);
+            Store.resolveInfection(c, run, "CURED", 50_000);
+            Store.restartInfection(c, run, 51_000, 111_000);
+            assertTrue(Store.activeInfections(c).isEmpty());
+            Store.insertInfection(c, run, alex, 55_000, 115_000);
+            assertNull(Store.departure(c, alex, run));
+            return null;
+        });
+    }
+
+    @Test
+    void guardedBagSurvivesRestartAndUnlocksOnlyOnceWithoutCopyingContents() {
+        String run = life();
+        die(run, "fatal");
+        db.call(c -> {
+            Store.insertBag(c, new Store.BagRow("b", "fatal", alex, "Alex", "ground_zero", 1, 65, 2,
+                    5_000, 305_000, "ACTIVE", new byte[]{5, 6}), List.of(new byte[]{1, 2, 3}));
+            Store.attachBag(c, "fatal", "b");
+            return null;
+        });
+        db.close();
+        open();
+        assertArrayEquals(new byte[]{5, 6}, db.call(Store::activeBags).getFirst().carrier());
+        db.call(c -> {
+            assertEquals("b", Store.death(c, "fatal").bagId());
+            assertFalse(Store.moveBagItem(c, "b", 0, SlotState.PRESENT, SlotState.MOVING, 1L));
+            assertNull(Store.bagItems(c, "b").getFirst().opSeq());
+            assertFalse(Store.releaseCarrier(c, "b", 305_000, 0, 0, 0));
+            assertTrue(Store.releaseCarrier(c, "b", 56_000, 4, 67, -3));
+            assertFalse(Store.releaseCarrier(c, "b", 56_001, 15, 72, 10));
+            return null;
+        });
+        db.close();
+        open();
+        db.call(c -> {
+            var bag = Store.bag(c, "b");
+            assertFalse(bag.guarded());
+            assertEquals(4, bag.x());
+            assertEquals(67, bag.y());
+            assertEquals(-3, bag.z());
+            assertEquals(305_000, bag.expiresAt());
+            assertEquals(1, Store.bagItems(c, "b").size());
+            assertArrayEquals(new byte[]{1, 2, 3}, Store.bagItems(c, "b").getFirst().item());
+            assertTrue(Store.moveBagItem(c, "b", 0, SlotState.PRESENT, SlotState.MOVING, 2L));
+            assertFalse(Store.moveBagItem(c, "b", 0, SlotState.PRESENT, SlotState.MOVING, 3L));
+            return null;
+        });
+    }
+
+    @Test
+    void rollbackAndExpiryCannotUnlockARevenant() {
+        die(life(), "d");
+        db.call(c -> {
+            Store.insertBag(c, new Store.BagRow("b", "d", alex, "Alex", "ground_zero", 0, 64, 0,
+                    1, 600, "ACTIVE", new byte[0]), List.of(new byte[]{2}));
+            return null;
+        });
+        assertThrows(PersistenceException.class, () -> db.call(c -> {
+            assertTrue(Store.releaseCarrier(c, "b", 500, 5, 64, 0));
+            throw new SQLException("rollback");
+        }));
+        db.call(c -> {
+            assertTrue(Store.bag(c, "b").guarded());
+            Store.expireBag(c, "b");
+            assertFalse(Store.releaseCarrier(c, "b", 550, 5, 64, 0));
+            assertNull(Store.bag(c, "b").carrier());
+            assertEquals(SlotState.PURGED, Store.bagItems(c, "b").getFirst().state());
+            return null;
+        });
+    }
+
+    @Test
     void bagWithdrawalsAreGuardedAndExpiryKeepsInFlightItems() {
         String run = life();
         die(run, "death-1");

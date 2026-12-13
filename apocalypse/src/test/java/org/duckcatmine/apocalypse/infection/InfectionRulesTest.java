@@ -4,9 +4,62 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Random;
+import org.duckcatmine.apocalypse.survival.ThirstService;
 import org.junit.jupiter.api.Test;
 
 class InfectionRulesTest {
+    @Test
+    void stagesUseTheSavedIntervalDownToTheLastMillisecond() {
+        long start = 10_000_000;
+        for (long duration : new long[]{10_000, 60_000, 600_000}) {
+            long deadline = start + duration;
+            assertEquals(0, InfectionRules.percent(start, deadline, start - 1));
+            for (int threshold : new int[]{25, 50, 80, 100}) {
+                long at = start + duration * threshold / 100;
+                assertEquals(threshold - 1, InfectionRules.percent(start, deadline, at - 1));
+                assertEquals(threshold, InfectionRules.percent(start, deadline, at));
+            }
+            assertEquals(100, InfectionRules.percent(start, deadline, deadline + 60_000));
+        }
+        assertEquals("Incubation", InfectionRules.stageLabel(24));
+        assertEquals("Fièvre", InfectionRules.stageLabel(25));
+        assertEquals("Toux", InfectionRules.stageLabel(50));
+        assertEquals("Hallucinations", InfectionRules.stageLabel(80));
+        assertEquals("Hallucinations", InfectionRules.stageLabel(99));
+        assertEquals("Zombification", InfectionRules.stageLabel(100));
+    }
+
+    @Test
+    void feverDoublesTheUsualDrainAndPersistsDuringCoughAndHallucinations() {
+        double base = ThirstService.drain(10, false);
+        assertEquals(base, ThirstService.drain(10, false, 24));
+        for (int progress : new int[]{25, 50, 80, 99}) {
+            assertEquals(base * 2, ThirstService.drain(10, false, progress));
+            assertEquals(base * 3, ThirstService.drain(10, true, progress));
+        }
+    }
+
+    @Test
+    void coughIntervalsAreBoundedAndAnAbsenceNeverTriggersABurst() {
+        var state = new InfectionSymptoms.State();
+        var random = new Random(4217);
+        long now = 15_000;
+        assertFalse(state.coughDue(now, true, random));
+        assertFalse(state.coughDue(now + 999, true, random));
+        now += 3_000;
+        assertTrue(state.coughDue(now, true, random));
+        for (int i = 0; i < 10; i++) {
+            assertFalse(state.coughDue(now + 3_999, true, random));
+            now += 8_000;
+            assertTrue(state.coughDue(now, true, random));
+        }
+        assertTrue(state.coughDue(now + 40_000, true, random));
+        assertFalse(state.coughDue(now + 40_001, true, random));
+        assertFalse(state.coughDue(now + 60_000, false, random));
+        assertFalse(state.coughDue(now + 60_001, true, random));
+    }
+
     @Test
     void onlyDamageThatReachesThePlayerInfects() {
         assertFalse(InfectionRules.reachedPlayer(0, 0), "full shield block or zero damage");
@@ -47,6 +100,7 @@ class InfectionRulesTest {
         assertEquals(0, InfectionRules.crossedWarning(29_900, 29_650));
         assertEquals(10, InfectionRules.crossedWarning(10_200, 10_000));
         assertEquals(5, InfectionRules.crossedWarning(5_100, 4_900));
+        assertEquals(5, InfectionRules.crossedWarning(Long.MAX_VALUE, 2_500), "late reconnection");
         assertEquals(0, InfectionRules.crossedWarning(4_900, 1_000));
     }
 }

@@ -32,6 +32,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /**
@@ -55,6 +56,14 @@ public final class ThirstService implements Listener {
     /** Fraction drunk per second of play: empty after {@code minutes}, faster while sprinting. */
     public static double drain(double minutes, boolean sprinting) {
         return (sprinting ? 1.5 : 1) / (Math.max(1, minutes) * 60);
+    }
+
+    /** Fever persists through the two later stages and compounds the cost of sprinting. */
+    public static double drain(double minutes, boolean sprinting, int infectionPercent) {
+        return drain(minutes, sprinting) * switch (InfectionRules.stage(infectionPercent)) {
+            case FEVER, COUGH, HALLUCINATIONS -> 2;
+            default -> 1;
+        };
     }
 
     public double level(Player player) {
@@ -85,7 +94,8 @@ public final class ThirstService implements Listener {
                 continue;
             }
             if (!rules.thirst()) continue;
-            double level = Math.max(0, level(player) - drain(rules.thirstMinutes(), player.isSprinting()));
+            int infection = plugin.infections().percent(player.getUniqueId());
+            double level = Math.max(0, level(player) - drain(rules.thirstMinutes(), player.isSprinting(), infection));
             set(player, level);
             effects(player, level);
         }

@@ -18,6 +18,7 @@ import java.util.logging.Level;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.economy.FixtureService;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
@@ -279,7 +280,12 @@ public final class StatusWriter {
                     survivor.addProperty("water", Math.round(plugin.thirst().level(player) * 100));
                 survivor.addProperty("health", Math.round(player.getHealth() * 10) / 10.0);
                 Long remaining = plugin.infections().remaining(player.getUniqueId());
-                survivor.addProperty("infectionSeconds", remaining == null ? null : remaining / 1000);
+                survivor.addProperty("infectionSeconds", remaining == null ? null : Math.ceilDiv(remaining, 1000));
+                if (remaining != null) {
+                    int percent = plugin.infections().percent(player.getUniqueId());
+                    survivor.addProperty("infectionPercent", percent);
+                    survivor.addProperty("infectionStage", InfectionRules.stageLabel(percent));
+                }
                 var team = plugin.teams().teamOf(player.getUniqueId());
                 survivor.addProperty("team", team == null ? null : team.name());
                 survivor.addProperty("points", plugin.progress().points(player));
@@ -404,6 +410,8 @@ public final class StatusWriter {
         JsonArray bags = new JsonArray();
         for (BagService.Info bag : plugin.bags().list()) {
             JsonObject entry = new JsonObject();
+            entry.addProperty("id", bag.id());
+            entry.addProperty("guarded", bag.guarded());
             entry.addProperty("owner", bag.owner());
             entry.addProperty("x", bag.x());
             entry.addProperty("z", bag.z());

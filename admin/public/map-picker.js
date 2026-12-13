@@ -25,6 +25,7 @@
       + '.dc-vehicle.wreck{opacity:.7;border-style:dashed}'
       + '.dc-drop b,.dc-site b,.dc-npc b{font:800 11px system-ui;color:#fff;background:#17241ccc;border-radius:6px;padding:2px 6px;white-space:nowrap}'
       + '.dc-npc{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}.dc-npc i{display:block;width:10px;height:10px;border-radius:50%;background:#ffd54a;border:2px solid #17241c}'
+      + '.dc-npc.carrier i{background:#ff9aaf;border-color:#651d33;transform:rotate(45deg);border-radius:1px}.dc-npc.carrier b{background:#651d33}'
       + '.dc-npc.sick i{background:#9ccc3c}.dc-site{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}'
       + '.dc-site i{display:block;width:16px;height:16px;background:#7d8790;border:2px solid #17241c;border-radius:3px}';
     window.document.head.appendChild(style);
@@ -232,8 +233,9 @@
     }
     for (const [index, bag] of (Array.isArray(data.bags) ? data.bags.slice(0, 64) : []).entries()) {
       if (!bag || ![bag.x, bag.z, bag.secondsLeft].every(finite)) continue;
-      const label = 'Sac de ' + escapeLabel(String(bag.owner || 'survivant').slice(0, 24));
-      put('dc-bag-' + index, bag.x + .5, 70, bag.z + .5, `<span class="dc-npc"><i></i><b>${label} · ${clockText(bag.secondsLeft)}</b></span>`, label);
+      const guarded = bag.guarded === true;
+      const label = (guarded ? 'Revenant · ' : '') + 'Sac de ' + escapeLabel(String(bag.owner || 'survivant').slice(0, 24));
+      put('dc-bag-' + index, bag.x + .5, 70, bag.z + .5, `<span class="dc-npc${guarded ? ' carrier' : ''}"><i></i><b>${label} · ${clockText(bag.secondsLeft)}</b></span>`, label);
     }
     for (const [id, entry] of overlayMarkers) if (!active.has(id)) {
       discard(overlayLayer, entry.marker);

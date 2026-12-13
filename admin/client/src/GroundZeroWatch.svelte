@@ -1,5 +1,6 @@
 <script lang="ts">
   import { nemesisLabel } from './bestiary';
+  import { bagLabel, infectionLabel } from './ground-zero-live';
   import Icon from './Icon.svelte';
   let {
     status,
@@ -30,7 +31,7 @@
       icon: 'box',
       name: p.landed ? 'Caisse au sol' : 'Caisse en vol',
     })),
-    ...bags.map((p) => ({ ...p, icon: 'save', name: 'Sac de ' + p.owner })),
+    ...bags.map((p) => ({ ...p, bagId: p.id, icon: p.guarded ? 'skull' : 'bag', name: bagLabel(p) })),
     ...(status.survivorNpcs || [])
       .filter((n: any) => !n.owner || n.state === 'infected')
       .map((p: any) => ({
@@ -54,7 +55,7 @@
       class:injured={s.infectionSeconds != null}
       onclick={() => choose(s.name)}
       aria-label={'Gérer ' + s.name}
-      aria-describedby={s.cold ? 'gz-exposure-' + s.name : undefined}
+      aria-describedby={'gz-vitals-' + s.name + (s.cold ? ' gz-exposure-' + s.name : '')}
     >
       <span class="portrait">{s.name.slice(0, 2)}</span>
       <span class="name"
@@ -65,8 +66,8 @@
           <small id={'gz-exposure-' + s.name} class="cold" class:frozen={s.cold.exposure >= 100}>Froid {s.cold.exposure} %</small>
         {/if}
       </span>
-      <span class="vital"
-        >{#if s.infectionSeconds != null}<strong>Infection</strong>
+      <span class="vital" id={'gz-vitals-' + s.name}
+        >{#if s.infectionSeconds != null}<strong>{infectionLabel(s)}</strong>
           <small>{remaining(s.infectionSeconds)}</small>
         {:else}<span><Icon name="heart" size={14} />{s.health ?? '—'}</span>
           {#if s.water != null}<small>Eau {s.water} %</small>{/if}
@@ -106,12 +107,13 @@
     {#each resources as signal}
       <button
         class="signal"
+        class:guarded={signal.guarded}
         onclick={() => point({ ...signal, label: signal.name })}
       >
         <Icon name={signal.icon} size={19} />
         <span
           ><strong>{signal.name}</strong><small
-            >X {signal.x} · Z {signal.z}</small
+            >X {signal.x} · Z {signal.z}{signal.guarded ? ' · Éliminer le porteur' : ''}</small
           ></span
         >
         {#if signal.secondsLeft != null}<time
@@ -275,9 +277,11 @@
     color: #ffc1b8;
   }
   .injured .vital strong,
-  .injured .vital small {
+  .injured .vital small,
+  .signal.guarded strong {
     color: #ff978b;
   }
+  .injured .vital { max-width: 46%; }
   .power,
   .signal :global(svg:first-child) {
     color: var(--accent);

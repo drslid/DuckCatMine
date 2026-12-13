@@ -96,6 +96,12 @@ public final class SpawnDirector {
 
     public int availableSlots() { return slots().free(); }
 
+    public boolean roomForCarrier() {
+        var walker = plugin.settings().archetype(ApocalypseConfig.WALKER);
+        return walker != null && availableSlots() > 0 && (walker.maxAlive() == 0
+                || slots().extraWalkerFits(walker.maxAlive(), plugin.mobs().countByArchetype().getOrDefault(ApocalypseConfig.WALKER, 0)));
+    }
+
     /** Offline-only integration fixture, using the same leases, navigation and cleanup as real distant spawns. */
     public boolean trialApproach(Mob mob,Location goal){
         if(!mob.getWorld().getPlayers().isEmpty())throw new IllegalStateException("Test réservé au monde vide");
@@ -421,7 +427,8 @@ public final class SpawnDirector {
         for (UUID id : plugin.mobs().trackedIds()) {
             Entity entity = plugin.getServer().getEntity(id);
             if (!(entity instanceof Mob mob) || !(mob instanceof Zombie || plugin.fauna().spawnedByDirector(mob))
-                    || !mob.getWorld().equals(world) || plugin.nemesis().isBoss(mob) || plugin.threat().marching(mob)) continue;
+                    || !mob.getWorld().equals(world) || plugin.nemesis().isBoss(mob) || plugin.threat().marching(mob)
+                    || plugin.bags().isCarrier(mob)) continue;
             boolean near = false;
             for (Player player : world.getPlayers()) {
                 double dx=mob.getX()-player.getX(),dz=mob.getZ()-player.getZ();

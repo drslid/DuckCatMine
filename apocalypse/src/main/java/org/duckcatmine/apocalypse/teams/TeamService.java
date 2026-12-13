@@ -34,6 +34,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitTask;
+import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
@@ -325,7 +326,8 @@ public final class TeamService implements Listener {
         for (UUID member : team.members) {
             Player online = Bukkit.getPlayer(member);
             String state = online == null ? "hors ligne" : !plugin.sessions().isSurvivor(online) ? "hors de Ground Zero"
-                    : plugin.infections().isInfected(member) ? "MORDU" : "en vie";
+                    : plugin.infections().isInfected(member) ? InfectionRules.stageLabel(plugin.infections().percent(member))
+                    + " · " + plugin.infections().percent(member) + " %" : "en vie";
             Text.info(player, (member.equals(team.leader) ? "★ " : "• ") + name(member) + " — " + state);
         }
         if (team.leader.equals(player.getUniqueId()))

@@ -11,6 +11,7 @@ public final class Keys {
     public final NamespacedKey item;
     public final NamespacedKey archetype;
     public final NamespacedKey bag;
+    public final NamespacedKey carrierBag;
     public final NamespacedKey profile;
     public final NamespacedKey appliedSeq;
     public final NamespacedKey run;
@@ -59,6 +60,7 @@ public final class Keys {
         item = new NamespacedKey(plugin, "item");
         archetype = new NamespacedKey(plugin, "archetype");
         bag = new NamespacedKey(plugin, "bag");
+        carrierBag = new NamespacedKey(plugin, "carrier_bag");
         profile = new NamespacedKey(plugin, "profile");
         appliedSeq = new NamespacedKey(plugin, "applied_seq");
         run = new NamespacedKey(plugin, "run");

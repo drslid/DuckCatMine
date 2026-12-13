@@ -131,6 +131,7 @@ public final class MobService {
         for (Map.Entry<UUID, Tracked> entry : tracked.entrySet()) {
             Entity entity = Bukkit.getEntity(entry.getKey());
             if (!(entity instanceof LivingEntity living) || !living.isValid() || living.isDead() || !world.equals(living.getWorld())) continue;
+            if (plugin.bags().isCarrier(living)) continue; // Tracked by bag id on the rescue layer.
             Location at = living.getLocation();
             points.add(new MapPosition(entry.getKey().toString(), entry.getValue().archetype, at.getBlockX(), at.getBlockY(), at.getBlockZ()));
             if (points.size() >= cap) break;

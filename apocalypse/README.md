@@ -8,6 +8,26 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Infection et Revenant · alpha.36
+
+La barre rouge, `/apoc infection`, le carnet et la [fiche du panneau](../docs/ground-zero.md#infection-et-revenant) suivent l’avancement de NEXUS-13. Les seuils restent proportionnels à la durée de l’infection. Avec le réglage de 60 secondes, les symptômes se cumulent ainsi.
+
+| Temps écoulé | Stade | Effet en jeu |
+| --- | --- | --- |
+| 0 s | Incubation | Termine un antidote avant la fin du compte à rebours. |
+| 15 s | 25 % · Fièvre | La consommation d’eau double si la soif est activée. Le sprint coûte toujours davantage. |
+| 30 s | 50 % · Toux | Hors protection, une première quinte survient après 1 à 3 secondes. Les suivantes sont espacées de 4 à 8 secondes. Les infectés entendent la toux à 24 blocs, même si tu restes accroupi. |
+| 48 s | 80 % · Hallucinations | Des pas se rapprochent derrière toi, à 7, 5 puis 3 blocs. Seul ton client les entend. La vision se rétrécit et l’adrénaline ajoute 15 % de vitesse. |
+| 60 s | 100 % · Zombification | La vie s’achève. Un Revenant prend ton sac. |
+
+L’antidote met fin aux symptômes. La vision de l’éclipse garde la priorité dans la rue. L’adrénaline est un modificateur temporaire qui disparaît aussi à la sortie du scénario.
+
+**Retrouver le matériel.** Le Revenant garde le corps et la démarche d’un Errant. Sa tête reprend le skin du joueur. Sa tenue, ses objets en main et son sac à dos 3D permettent de l’identifier. Le casque reste dans le sac pour laisser le visage visible. Son équipement est purement visuel. Le porteur ne donne aucun butin supplémentaire. Utilise `/apoc bag` pour retrouver sa position ou celle des porteurs de ton équipe. Toi ou un coéquipier devez l’éliminer. Ensuite, le propriétaire ou un coéquipier autorisé peut ouvrir le sac au sol. Le chef règle le partage avec `/apoc team bags on` ou `off`.
+
+Le sac expire après **600 secondes par défaut** depuis la mort. Le porteur reste près du lieu du décès. Si l’endroit est dangereux ou dans le refuge, le scénario essaie la dernière position sûre ou la sortie du refuge. Les chunks déchargés et les plafonds de population retardent son apparition. Un décès avant 100 % laisse le sac ordinaire au sol.
+
+**Reprise.** Un départ normal pendant l’infection conserve un relevé des objets portés. Si le délai expire hors ligne, l’équipe peut récupérer le sac avant le retour du joueur. Sans relevé fiable, le serveur reconstitue le sac à la reconnexion dans la limite du délai initial. Une transition interrompue doit d’abord être résolue à partir du fichier joueur. Le verrou et les retraits sont conservés dans SQLite. Un redémarrage ne déverrouille aucun sac.
+
 ## Événements atmosphériques · alpha.35
 
 Le directeur de menace tire une alerte en phase **indices** si la ville compte un survivant exposé. La nuit double le poids de l’éclipse, une tempête celui de la pluie. Les événements disponibles passent chacun à leur tour avant un nouveau tirage. La vague de froid a sa propre horloge et attend la fin de l’alerte. La fermeture du scénario ou le redémarrage met fin à l’événement.
@@ -363,7 +383,7 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 | Frontière : téléportations de plugins, `/home`, `/spawn`, `/warp`, boutons du guide, portails, coffre de l'Ender, lit, mode de jeu | Implémenté | **Non testé en jeu** |
 | Morsure : 60 s en temps réel, barre de boss, alertes à 30/10/5 s, morsures suivantes sans effet sur le compte à rebours | Implémenté | Règles testées unitairement ; **non testé en jeu** |
 | Antidote NEXUS : 2 s, sans ralentissement, une dose consommée seulement si la guérison est validée | Implémenté | **Non testé en jeu** (composants `consumable`/`use_effects` à confirmer avec un client) |
-| Mort : fin de la vie, sac de 5 min au lieu de la mort ou à la dernière position sûre, nouvelle vie au refuge avec la même identité | Implémenté | Base testée unitairement ; **non testé en jeu** |
+| Mort : fin de la vie, sac de 10 min, porté par un Revenant à 100 % d’infection, nouvelle vie sous la même identité | Implémenté | Base testée unitairement ; **non testé en jeu** |
 | Mort par infection hors ligne, reprise à la reconnexion | Implémenté | **Non testé en jeu** |
 | Errant (marche lente, renforts/ramassage/conversions/combustion désactivés) et butin : au moins un objet par élimination admissible | Implémenté | Tirage testé unitairement ; **non testé en jeu** |
 | Protection de départ de 30 s, terminée à la première attaque | Implémenté | **Non testé en jeu** |
@@ -388,7 +408,7 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 - Chaque infecté éliminé rapporte des points à ceux qui l'ont blessé. Dépense-les en compétences (`/apocalypse skills`) : endurance, mêlée, souffle. Tout est perdu à la mort.
 - Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure laisse 60 secondes pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
 - Repère les infectés spéciaux : le sprinteur hurle avant de foncer puis s'essouffle ; le hurleur se fige pour crier (frappe-le pour l'interrompre) ; le briseur est lent mais encaisse ; l'abomination prépare une frappe au sol, écarte-toi.
-- À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 5 minutes** là où tu es tombé, XP et progression perdues. Tu es largué ailleurs avec le même nom : il faut retraverser la carte pour récupérer ton sac. Tes constructions et tes coffres restent.
+- À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu es largué ailleurs avec le même nom : il faut retraverser la carte pour récupérer ton sac. Tes constructions et tes coffres restent.
 - `/apocalypse bag` donne la position et le temps restant (aucune téléportation) ; `/apocalypse bag open` ouvre ton sac à portée si son apparence a disparu.
 - `/apocalypse leave` depuis le refuge, jamais avec une morsure. Se déconnecter ne stoppe pas l'infection.
 
@@ -534,13 +554,13 @@ Procédure manuelle J1 sur une instance isolée, avec un client Minecraft Java 2
 
 1. Entrer : refuge, inventaire vide ; ressortir depuis le refuge : inventaire habituel intact.
 2. Laisser approcher un errant : protection de départ, puis fin à la première attaque.
-3. Être mordu : `MORSURE — ANTIDOTE : 01:00` ; une deuxième morsure ne remet pas à 01:00.
+3. Vérifier la montée de 0 à 100 %, la soif à 25 %, la toux à 50 % et les faux pas privés à 80 %. Par défaut, une deuxième morsure ne remet pas le compteur à zéro.
 4. `/apocalypse admin give <joueur> antidote 2` : boire guérit et consomme une dose ; boire sain ne consomme rien.
-5. Laisser le compte à rebours finir : mort, sac au lieu de la mort, nouvelle vie au refuge.
+5. Atteindre 100 %. Vérifier la tenue du Revenant, le verrouillage du sac et sa libération après élimination par un coéquipier. Refaire le test en mourant avant 100 % pour vérifier le sac ordinaire.
 6. Reprendre une partie du sac : le temps restant continue ; laisser expirer : contenu perdu.
 7. Tuer un errant : au moins un objet tombe.
 8. Depuis Ground Zero : `/spawn`, `/home`, `/warp`, coffre de l'Ender refusés.
-9. Se déconnecter mordu, revenir après la fin du compte : mort hors ligne, sac à la dernière position sûre.
+9. Se déconnecter après une morsure. Laisser un coéquipier récupérer le sac après la zombification, puis revenir et vérifier que les objets ne sont plus dans l’inventaire.
 10. Redémarrer le serveur pendant une infection : le compte reprend où il en était.
 
 Procédure J2 :

@@ -7,7 +7,7 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 ## En cours de partie
 
 - **Carte** affiche la vue 2D et permet de basculer vers BlueMap 3D quand elle est disponible. Les calques Infectés, Secours et Lieux permettent de retrouver les appels, les caisses, les sacs et les bâtiments utiles. Dans la vue 2D, zoome sur une sélection ou déplace la carte agrandie. Les repères ne couvrent que le terrain rendu. Passe par Gestion pour actualiser son étendue.
-- **Morsure** ouvre la fiche du joueur le plus urgent. Donner un antidote demande confirmation. Le joueur doit ensuite le boire avant la fin du compte à rebours. Le serveur reste la référence pour les échéances.
+- **L’alerte d’infection** ouvre la fiche du joueur le plus urgent. Donner un antidote demande confirmation. Le joueur doit ensuite le boire avant la fin du compte à rebours. Le serveur reste la référence pour les échéances.
 - **Survivants** affiche la santé, l’eau et le secteur. La fiche donne accès au sonar, aux objets, aux téléportations et aux événements. Les commandes de quartier concernent la position du joueur au moment de la confirmation. Le refuge est protégé.
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
 - Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
@@ -28,6 +28,19 @@ Les boutons au-dessus de la carte commandent aussi le sonar. Leur compteur couvr
 La carte 2D et BlueMap gardent le cadrage pendant les mises à jour. Si le relevé en direct atteint quatre secondes, le panneau masque les positions jusqu’au prochain relevé valide. Une zone sans repères peut correspondre à un quartier déchargé.
 
 [Carte sur ordinateur](screens/ground-zero-live-desktop.png) · [Carte sur téléphone](screens/ground-zero-live-mobile.png) · [Sonar](screens/ground-zero-sonar.png)
+
+## Infection et Revenant
+
+Clique sur l’alerte d’infection pour ouvrir la fiche du survivant le plus pressé. La jauge reprend le pourcentage et le stade calculés par le serveur. Elle suit la durée enregistrée au début de la contamination même si tu modifies la durée des prochaines infections. Sur un ancien plugin, le panneau garde le compte à rebours disponible.
+
+- **25 %** · La fièvre double la consommation d’eau quand la soif est activée.
+- **50 %** · La toux génère une piste pour les infectés à 24 blocs. Elle peut trahir un joueur immobile.
+- **80 %** · Les faux pas et la vision assombrie sont privés. Les faux pas ne créent aucune piste sur la carte. La vitesse augmente de 15 %.
+- **100 %** · La vie se termine. Dans le calque **Secours**, suis le crâne rouge sur la carte, le sonar ou BlueMap. Le joueur réapparu ou un coéquipier doit éliminer le Revenant. La fiche du même sac passe alors à la récupération au sol.
+
+Le compte à rebours du sac part du décès. Les réglages par défaut accordent dix minutes et une portée de 4,5 blocs pour l’ouvrir. Le partage se règle en jeu avec `/apoc team bags on` ou `off`. Le porteur réapparaît quand le secteur est chargé et qu’une place se libère parmi les infectés. La carte indique le point de retour tant qu’il est absent.
+
+[Voir la fiche de Sam à 63 % sur ordinateur](screens/ground-zero-infection-desktop.png) · [Retrouver le Revenant de Lea sur téléphone](screens/ground-zero-infection-mobile.png)
 
 ## Coordination de la meute
 

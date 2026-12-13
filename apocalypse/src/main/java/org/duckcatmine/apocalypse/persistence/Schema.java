@@ -81,6 +81,10 @@ final class Schema {
                     + " points REAL NOT NULL CHECK (points >= 0), resistance REAL NOT NULL CHECK (resistance > 0),"
                     + " PRIMARY KEY (world_id, epoch, x, y, z)) WITHOUT ROWID");
         }
+        // A non-null appearance locks the bag. Old bags are immediately accessible as before.
+        addColumn(connection, "bags", "carrier", "BLOB");
+        addColumn(connection, "infections", "departure", "BLOB");
+        addColumn(connection, "infections", "visual", "BLOB");
         addColumn(connection, "runs", "points", "INTEGER NOT NULL DEFAULT 0");
         addColumn(connection, "runs", "skills", "TEXT NOT NULL DEFAULT ''");
         addColumn(connection, "players", "career_points", "INTEGER NOT NULL DEFAULT 0");

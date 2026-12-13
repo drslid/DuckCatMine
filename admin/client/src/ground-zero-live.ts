@@ -36,6 +36,44 @@ export function vehicleLabel(p: { label: string; occupied: boolean }) {
   return p.label + (p.occupied ? ' · à bord' : ' · sans passager');
 }
 
+// Never infer a stage from a countdown. Each life retains its original duration.
+export function validPercent(percent?: number): percent is number {
+  return typeof percent === 'number' && Number.isInteger(percent) && percent >= 0 && percent <= 100;
+}
+
+export function infectionLabel(player: {
+  infectionSeconds?: number | null;
+  infectionPercent?: number;
+  infectionStage?: string;
+}) {
+  if (player.infectionSeconds == null) return '';
+  const percent = player.infectionPercent;
+  return validPercent(percent)
+    ? (player.infectionStage || 'Infection') + ' ' + percent + ' %'
+    : 'Infection';
+}
+
+type Bag = Point & {
+  id?: string;
+  owner: string;
+  guarded?: boolean;
+  items: number;
+  secondsLeft: number;
+};
+
+export function bagLabel(bag: Bag) {
+  return (bag.guarded ? 'Revenant · ' : '') + 'Sac de ' + bag.owner;
+}
+
+// Two deaths by the same player may overlap. Only follow the selected bag in the same city.
+export function locateBag(status: any, selection: { bagId: string; world: string; epoch: number }) {
+  if (!status || status.stale || !status.enabled || status.world !== selection.world ||
+      status.epoch !== selection.epoch || !selection.bagId) return null;
+  const bag: Bag | undefined = status.bags?.find((p: Bag) => p.id === selection.bagId);
+  if (!bag || bag.secondsLeft <= 0) return null;
+  return { ...selection, x: bag.x, z: bag.z, label: bagLabel(bag), bag };
+}
+
 export function dropLabel(p: { landed: boolean; secondsLeft: number }) {
   const t = Math.max(0, Math.floor(p.secondsLeft));
   return (
@@ -74,6 +112,7 @@ export function radarProjection(
 
 const empty = {
   survivors: [],
+  bags: [],
   infectedPositions: [],
   noiseZones: [],
   activeSieges: [],

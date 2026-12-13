@@ -115,6 +115,52 @@ test('stale state, missing targets and the refuge protect a running game', () =>
   refused(() => build('give', { player: 'Offline', item: 'antidote', count: 1 }), 409);
 });
 
+const monitor = () => ({ ...status(), running: true, enabled: true, capabilities: ['biometrics'],
+  survivors: [
+    { name: 'Alex', team: 'Aube', canAssist: true, infectionSeconds: 12, infectionPercent: 0 },
+    { name: 'Sam', team: 'Aube', canAssist: true, infectionSeconds: null },
+    { name: 'Mia', team: 'Brume', canAssist: true, infectionSeconds: 0 },
+  ] });
+
+test('assistance requires a fresh, enabled, compatible scenario and an available survivor', () => {
+  for (const action of ['cure', 'rally', 'radio']) {
+    const send = (player, patch) => command({ action, player, beside: 'Sam', message: 'Reviens.' }, { ...monitor(), ...patch });
+    for (const patch of [{ stale: true }, { enabled: false }, { running: false }, { capabilities: [] },
+      { survivors: [{ ...monitor().survivors[0], canAssist: false }] }]) refused(() => send('Alex', patch), 409);
+    refused(() => send('Offline'), 409);
+    refused(() => send('@a'));
+  }
+});
+
+test('cure uses the remaining time even just after a bite, rally requires distinct active teammates', () => {
+  const state = monitor();
+  const cure = player => command({ action: 'cure', player }, state);
+  assert.equal(cure('Alex').command, 'apocalypse admin cure Alex');
+  for (const name of ['Sam', 'Mia']) refused(() => cure(name), 409);
+  const rally = beside => command({ action: 'rally', player: 'Alex', beside }, state);
+  assert.equal(rally('Sam').command, 'apocalypse admin rally Alex Sam');
+  refused(() => rally('Alex'));
+  refused(() => rally('Sam\nstop'));
+  for (const name of ['Mia', 'Offline']) refused(() => rally(name), 409);
+  state.survivors[1].canAssist = false;
+  refused(() => rally('Sam'), 409);
+  state.survivors[1].canAssist = true;
+  state.survivors[0].team = state.survivors[1].team = null;
+  refused(() => rally('Sam'), 409);
+});
+
+test('private radio transports a single UTF-8 token and never journals the message', () => {
+  const send = message => command({ action: 'radio', player: 'Alex', message }, monitor());
+  for (const value of ['  À l’abri près du café !  ', '東'.repeat(160), '📻 Reçu, @a /message']) {
+    const { command: line, detail } = send(value);
+    assert.match(line, /^apocalypse admin radio Alex [A-Za-z0-9_-]+$/);
+    assert.equal(Buffer.from(line.split(' ').at(-1), 'base64url').toString('utf8'), value.trim());
+    assert.equal(detail, 'Alex');
+  }
+  for (const value of ['', 123, null, [], '  ', 'a'.repeat(161), 'stop\n', '\rstop', 'x\t', '\0', '§e', 'A\u202e', '\ud800', '\u2028', '\u2029'])
+    refused(() => send(value));
+});
+
 test('reset and world operations require typed confirmation and preserve the active world', () => {
   refused(() => build('lives-reset'));
   refused(() => build('lives-reset', null, { confirmation: 'RECOMMENCER' }), 409);

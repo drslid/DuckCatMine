@@ -109,9 +109,10 @@ test('infection readings come from the full snapshot, never the timer or positio
 
 test('a bag follows its own carrier until defeat and cannot outlive its city or snapshot', () => {
   const selected = { world: 'zero', epoch: 3, bagId: 'second' };
-  const bag = { id: 'second', owner: 'Sam', x: 7, z: 9, guarded: true, secondsLeft: 310, items: 4 };
+  const bag = { id: 'second', owner: 'Sam', x: 7, y: 58, z: 9, guarded: true, secondsLeft: 310, items: 4 };
   const first = { ...bag, id: 'first', guarded: false, x: -12 };
   const scene = { ...status, bags: [first, bag] };
+  assert.equal(locateBag(scene, selected).y, 58);
   assert.equal(locateBag(scene, selected).label, 'Revenant · Sac de Sam');
   assert.equal(locateBag({ ...scene, bags: [{ ...bag, x: 41 }] }, selected).x, 41);
   assert.equal(locateBag({ ...scene, bags: [{ ...bag, guarded: false }] }, selected).label, 'Sac de Sam');

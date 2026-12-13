@@ -1,6 +1,10 @@
 package org.duckcatmine.apocalypse.commands;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -135,6 +139,7 @@ public final class ApocalypseCommand implements TabExecutor {
             Text.info(sender, "/apocalypse admin status | meteo eclipse|rain|migration|stop | froid start|stop | enable | disable | reload | selftest | map [rayon] | threat [valeur] | destruction on|off | horde <joueur> | pvp on|off | world create | world bind <monde> confirm | give <joueur> <objet> [n]");
             Text.info(sender, "/apocalypse admin settings | set <réglage> <valeur> | preset relaxed|normal|nightmare | evacuate <joueur> | lives reset confirm");
             Text.info(sender, "/apocalypse admin teleport <joueur> <survivant> — déplacer à côté ; departure start|cancel — départ groupé");
+            Text.info(sender, "/apocalypse admin cure <joueur> — soigner l’infection · rally <joueur> <coéquipier> — regrouper");
         }
     }
 
@@ -466,7 +471,34 @@ public final class ApocalypseCommand implements TabExecutor {
                     Text.good(sender, "DCAPO_PENDING:" + job);
                 } catch (IllegalArgumentException | IndexOutOfBoundsException e) { Text.error(sender, e.getMessage() == null ? "Coordonnées invalides." : e.getMessage()); }
             }
-            case "teleport" -> {
+            case "cure", "radio" -> {
+                boolean cure = action.equals("cure");
+                Player target = args.length == (cure ? 3 : 4) ? Bukkit.getPlayerExact(args[2]) : null;
+                if (!plugin.sessions().canAssist(target)) {
+                    Text.error(sender, "Choisis un survivant disponible dans Ground Zero, hors introduction.");
+                    return;
+                }
+                if (cure) {
+                    if (!plugin.infections().cure(target)) {
+                        Text.error(sender, "Aucune infection à soigner sur cette vie ou délai dépassé.");
+                        return;
+                    }
+                    audit(actor, "admin_cure", target.getName());
+                    plugin.status().tick();
+                    Text.good(target, "L’administration a soigné ton infection.");
+                    Text.good(sender, "Infection de " + target.getName() + " soignée.");
+                } else {
+                    String message = radioMessage(args[3]);
+                    if (message == null) {
+                        Text.error(sender, "Message radio invalide. Utilise la fiche joueur du panneau.");
+                        return;
+                    }
+                    plugin.radio().sendPrivate(target, message);
+                    audit(actor, "admin_radio", target.getName());
+                    Text.good(sender, "Message radio privé envoyé à " + target.getName() + ".");
+                }
+            }
+            case "teleport", "rally" -> {
                 Player source = args.length == 4 ? Bukkit.getPlayerExact(args[2]) : null;
                 Player target = args.length == 4 ? Bukkit.getPlayerExact(args[3]) : null;
                 if (source == null || target == null || source.equals(target) || source.isDead() || target.isDead()
@@ -476,12 +508,17 @@ public final class ApocalypseCommand implements TabExecutor {
                     Text.error(sender, "Choisis deux survivants différents, présents dans Ground Zero et hors introduction.");
                     return;
                 }
+                if (action.equals("rally") && (!plugin.sessions().canAssist(source) || !plugin.sessions().canAssist(target)
+                        || !plugin.teams().sameTeam(source.getUniqueId(), target.getUniqueId()))) {
+                    Text.error(sender, "Choisis deux coéquipiers disponibles dans Ground Zero.");
+                    return;
+                }
                 var destination = org.duckcatmine.apocalypse.spawn.SafeArrival.near(target.getLocation(), new java.util.HashSet<>());
                 if (destination == null) { Text.error(sender, "Aucun emplacement sûr à côté de ce survivant. Aucun joueur déplacé."); return; }
                 plugin.vehicles().dismountForTeleport(source);
                 plugin.sessions().cancelLeave(source, "déplacement administrateur");
                 if (!plugin.sessions().teleport(source, destination)) { Text.error(sender, "Téléportation refusée."); return; }
-                audit(actor, "admin_teleport", source.getName() + " -> " + target.getName());
+                audit(actor, "admin_" + action, source.getName() + " -> " + target.getName());
                 plugin.events().add("admin", source.getName() + " déplacé près de " + target.getName() + " par " + actor);
                 plugin.status().tick();
                 Text.info(source, "Déplacement administrateur : tu as rejoint " + target.getName() + ".");
@@ -602,6 +639,20 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.good(sender, "Destruction de blocs " + (mode.equals("on") ? "activée" : "coupée (dégâts en cours effacés)") + " (tracé).");
     }
 
+    /** One base64url argument from the panel. Match the 160 UTF-16 unit limit even for multibyte text. */
+    static String radioMessage(String token) {
+        if (!token.matches("[A-Za-z0-9_-]{1,640}")) return null;
+        try {
+            byte[] bytes = Base64.getUrlDecoder().decode(token);
+            String text = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            if (text.length() > 160 || text.matches("(?s).*[§\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}].*")) return null;
+            text = text.replaceAll("^\\p{Zs}+|\\p{Zs}+$", "");
+            return text.isEmpty() ? null : text;
+        } catch (IllegalArgumentException | CharacterCodingException invalid) {
+            return null;
+        }
+    }
+
     private void audit(String actor, String action, String detail) {
         long now = plugin.clock().now();
         plugin.database().submit(c -> {
@@ -698,10 +749,19 @@ public final class ApocalypseCommand implements TabExecutor {
             options.add("skip");
         } else if (args[0].equalsIgnoreCase("admin") && sender.hasPermission(ADMIN)) {
             if (args.length == 2) options.addAll(List.of("status", "meteo", "froid", "enable", "disable", "reload", "selftest", "world", "give", "map", "threat",
-                    "destruction", "horde", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "renovate", "departure", "nemesis", "drop", "survivor", "outage", "site"));
+                    "destruction", "horde", "pvp", "settings", "set", "preset", "evacuate", "lives", "teleport", "teleport-point", "cure", "rally", "renovate", "departure", "nemesis", "drop", "survivor", "outage", "site"));
             else if (args.length == 3 && args[1].equalsIgnoreCase("departure")) options.addAll(List.of("start", "cancel"));
             else if ((args.length == 3 || args.length == 4) && args[1].equalsIgnoreCase("teleport"))
                 Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));
+            else if (args.length == 3 && (args[1].equalsIgnoreCase("rally") || args[1].equalsIgnoreCase("cure")))
+                Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::canAssist).forEach(p -> options.add(p.getName()));
+            else if (args.length == 4 && args[1].equalsIgnoreCase("rally")) {
+                Player source = Bukkit.getPlayerExact(args[2]);
+                if (plugin.sessions().canAssist(source))
+                    Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::canAssist)
+                            .filter(p -> !p.equals(source) && plugin.teams().sameTeam(source.getUniqueId(), p.getUniqueId()))
+                            .forEach(p -> options.add(p.getName()));
+            }
             else if (args.length == 3 && args[1].equalsIgnoreCase("set"))
                 org.duckcatmine.apocalypse.config.SettingsService.CATALOG.forEach(setting -> options.add(setting.key()));
             else if (args.length == 3 && args[1].equalsIgnoreCase("preset")) options.addAll(org.duckcatmine.apocalypse.config.SettingsService.PRESETS.keySet());

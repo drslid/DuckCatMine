@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { nemesisLabel } from './bestiary';
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
@@ -19,6 +20,7 @@
     status,
     selected,
     pickedPoint,
+    initialZoom = 1,
     showInfected,
     showPlaces,
     showRescue,
@@ -31,6 +33,7 @@
     status: any;
     selected: string;
     pickedPoint: any;
+    initialZoom?: number;
     showInfected: boolean;
     showPlaces: boolean;
     showRescue: boolean;
@@ -49,7 +52,7 @@
   );
   let failed = $state('');
   let width = $state(640);
-  let zoom = $state(1);
+  let zoom = $state(untrack(() => initialZoom));
   let pan = $state<Point | null>(null);
   let cursor = $state<Point | null>(null);
   let pointer = $state<Point | null>(null);
@@ -358,6 +361,7 @@
       <button
         type="button"
         class={'pin ' + point.kind}
+        class:tracking={!!pickedPoint?.bag && point.p.id === pickedPoint.bagId}
         style={place(point.p)}
         aria-label={point.detail}
         title={point.detail}
@@ -680,6 +684,11 @@
   }
   .scene .pin.boss {
     color: var(--coral);
+  }
+  .scene .pin.tracking {
+    outline: 3px solid #fff;
+    outline-offset: 5px;
+    z-index: 8;
   }
   .scene .pin.bag {
     color: #f9cdff;

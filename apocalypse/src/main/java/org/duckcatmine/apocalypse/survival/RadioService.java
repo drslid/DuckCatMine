@@ -68,6 +68,13 @@ public final class RadioService implements Listener {
         return route(CityLayout.of(world.getSeed()), home.centerX(), home.centerZ());
     }
 
+    /** Private dispatch, independent of the player's progress or tuning on line 7. */
+    public void sendPrivate(Player player, String message) {
+        player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 0.45f, 0.75f);
+        player.sendMessage(Component.text("Radio privée · Administration  ", NamedTextColor.AQUA)
+                .append(Component.text(message, NamedTextColor.WHITE)));
+    }
+
     public void command(Player player, String action) {
         if (action.equalsIgnoreCase("pause")) {
             if (detach(player)) Text.info(player, "Radio coupée. Reprends tes enregistrements avec /apoc radio.");

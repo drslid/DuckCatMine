@@ -1,8 +1,10 @@
 package org.duckcatmine.apocalypse.survival;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.DoubleStream;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -30,6 +32,28 @@ public final class JetpackService {
         this.plugin = plugin;
     }
 
+    public record Gauge(boolean equipped, boolean active, double fuelLitres) {}
+
+    /** Same usable cans and controls as flight, without consuming fuel or reporting the rest of the inventory. */
+    public static Gauge gauge(Player player, ItemRegistry items) {
+        var inventory = player.getInventory();
+        if (!items.is(inventory.getChestplate(), ID)) return new Gauge(false, false, 0);
+        return wornGauge(requestingThrust(player), Arrays.stream(inventory.getContents()).mapToDouble(items::fuel));
+    }
+
+    static Gauge wornGauge(boolean requesting, DoubleStream reserves) {
+        double litres = reserves.filter(JetpackService::usable).sum();
+        return new Gauge(true, requesting && litres > 0, Math.round(litres * 100) / 100d);
+    }
+
+    private static boolean usable(double litres) {
+        return litres > 0.01;
+    }
+
+    private static boolean requestingThrust(Player player) {
+        return !player.isDead() && !player.isInsideVehicle() && player.getCurrentInput().isJump();
+    }
+
     /** Every tick. */
     public void tick() {
         ticks++;
@@ -37,9 +61,7 @@ public final class JetpackService {
         if (world == null) return;
         for (Player player : world.getPlayers()) {
             ItemStack chest = player.getInventory().getChestplate();
-            if (chest == null || !plugin.items().is(chest, ID) || player.isDead() || player.isInsideVehicle()) continue;
-            boolean jump = player.getCurrentInput().isJump();
-            if (!jump) continue;
+            if (!plugin.items().is(chest, ID) || !requestingThrust(player)) continue;
             ItemStack can = fuel(player);
             if (can == null) {
                 Long last = warned.get(player.getUniqueId());
@@ -62,7 +84,7 @@ public final class JetpackService {
 
     private ItemStack fuel(Player player) {
         for (ItemStack stack : player.getInventory().getContents())
-            if (stack != null && plugin.items().is(stack, ItemRegistry.JERRYCAN) && plugin.items().fuel(stack) > 0.01) return stack;
+            if (usable(plugin.items().fuel(stack))) return stack;
         return null;
     }
 }

@@ -235,7 +235,7 @@ public final class BagService implements Listener {
     }
 
     /** A bag still waiting somewhere, for the web panel. */
-    public record Info(String id, String owner, int x, int z, long secondsLeft, int items, boolean guarded) {
+    public record Info(String id, String owner, UUID ownerUuid, int x, int y, int z, long secondsLeft, int items, boolean guarded) {
     }
 
     public List<Info> list() {
@@ -245,7 +245,7 @@ public final class BagService implements Listener {
             int items = 0;
             for (int slot = 0; slot < bag.items.length; slot++) if (bag.items[slot] != null && bag.model.state(slot) == SlotState.PRESENT) items++;
             Location at = bag.position();
-            result.add(new Info(bag.id, bag.ownerName, at.getBlockX(), at.getBlockZ(),
+            result.add(new Info(bag.id, bag.ownerName, bag.owner, at.getBlockX(), at.getBlockY(), at.getBlockZ(),
                     Math.ceilDiv(Math.max(0, bag.expiresAt - now), 1000), items, bag.guard != null));
         }
         return result;
@@ -379,7 +379,12 @@ public final class BagService implements Listener {
             Zombie first = bag.guard.current();
             if (first == null || guardedBy(first) != bag || first.isPersistent() || first.getPassengers().isEmpty()
                     || bag.icon != null || bag.hitbox != null) throw new IllegalStateException("Gardien ou verrou absent");
+            // Separate the anchor and carrier heights, without teleporting the mounted display.
+            bag.y = at.getY() - 2;
+            checkPosition(id, owner, first.getLocation(), true);
             hide(bag);
+            checkPosition(id, owner, at.clone().subtract(0, 2, 0), true);
+            bag.y = at.getY();
             bag.guard.sync(bag, at.getWorld());
             Zombie next = bag.guard.current();
             if (next == null || first.isValid() || next.getUniqueId().equals(first.getUniqueId()))
@@ -392,12 +397,20 @@ public final class BagService implements Listener {
             showReleased(bag, at, now);
             if (bag.guard != null || !alive(bag.icon) || !alive(bag.hitbox) || bag.items[0].getAmount() != 3)
                 throw new IllegalStateException("Sac au sol incorrect");
+            checkPosition(id, owner, at, false);
             return "Verrou, disparition, retour, dégâts sans joueur refusés et sac au sol intact";
         } finally {
             hide(bag);
             bags.remove(id);
             floor.setBlockData(previous, false);
         }
+    }
+
+    private void checkPosition(String id, UUID owner, Location at, boolean guarded) {
+        Info info = list().stream().filter(entry -> entry.id().equals(id)).findFirst().orElseThrow();
+        if (!owner.equals(info.ownerUuid()) || info.guarded() != guarded || info.items() != 1
+                || info.x() != at.getBlockX() || info.y() != at.getBlockY() || info.z() != at.getBlockZ())
+            throw new IllegalStateException("Position ou état du sac incorrect pour le panneau");
     }
 
     @EventHandler(ignoreCancelled = true)

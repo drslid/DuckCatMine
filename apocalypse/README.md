@@ -8,6 +8,12 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Moniteur de survie · alpha.42
+
+Dans le panneau, **Joueurs → Profil** réunit les jauges de survie, l’équipement, le carburant du jetpack et les sacs à récupérer. L’administration peut soigner une infection, regrouper des coéquipiers et envoyer une transmission privée. Une note brève précède le message en jeu. La ligne 7 et les enregistrements restent indépendants de ces transmissions.
+
+Installe ensemble le panneau et le plugin de cette révision. La capacité `biometrics` active les interventions. Les villes existantes ne demandent aucune rénovation. [Guide du moniteur](../docs/ground-zero.md#moniteur-de-survie)
+
 ## Camouflage macabre et battements de cœur · alpha.41
 
 **Se fondre dans l’ombre.** Hors du Refuge, range les sources de lumière des deux mains. Reste au sol, accroupi et immobile pendant **5 secondes** dans l’obscurité. Le compte à rebours apparaît au-dessus de ta barre d’objets. Tu peux regarder autour de toi. Un déplacement, un éclairage trop fort ou le fait de te relever interrompt la préparation.

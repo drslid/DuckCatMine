@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, readFile } from 'node:fs';
 import { resolve } from 'node:path';
 import { parse } from 'yaml';
 import { buildDemoBestiary } from './src/bestiary-demo.ts';
@@ -13,4 +13,15 @@ export function copyDemoAssets(directory) {
     mkdirSync(resolve(directory,folder),{recursive:true});
     cpSync(resolve('../public',folder),resolve(directory,folder),{recursive:true});
   }
+}
+
+// Vite's dev server never runs writeBundle. Keep the same artwork as the built demo.
+export function demoArtwork(req, res, next) {
+  const match = /^\/(weapons|horror)\/([a-z0-9_]+)\.svg$/.exec(req.url);
+  if (!match || req.method !== 'GET') return next();
+  readFile(resolve('../public', match[1], match[2] + '.svg'), (error, svg) => {
+    if (error) return next();
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.end(svg);
+  });
 }

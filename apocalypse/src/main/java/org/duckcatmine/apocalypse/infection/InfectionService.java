@@ -250,7 +250,7 @@ public final class InfectionService implements Listener {
             return null;
         });
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.6f, 1.6f);
-        plugin.events().add("cure", player.getName() + " a pris l'antidote à temps");
+        plugin.events().add("cure", "L’infection de " + player.getName() + " a été soignée à temps");
         return true;
     }
 

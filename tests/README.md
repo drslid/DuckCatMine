@@ -19,6 +19,15 @@ The check uses the real Modrinth catalogue, verifies a real download, cancels it
 
 Unit tests cover incompatible archives, protected core names, missing dependencies, unexpected changes to an installed JAR, rollback after a failed copy, authentication/CSRF, transfer verification, and health indicator thresholds. Run those without a Minecraft server using the root README commands.
 
+## Ground Zero player monitor
+
+Run the plugin checks from `AGENTS.md`, the Node HTTP smoke test and the Svelte tests. Use fictional players for browser captures. The demo has Sam and Alex on the same team, Mia alone, Robin in the classic world and Lea offline with a guarded bag.
+
+1. Check **Joueurs → Sam** at 320, 390, 1024 and 1440 pixels. Turn the skin, inspect both hands, read fuel and verify the four accessible gauges. Check reduced motion, infection thresholds at 25, 50 and 80 percent, disabled thirst and a health maximum other than 20.
+2. On disposable Paper, check a single cure before the deadline. Verify the journal, unchanged HP, cleared symptoms and persistence. Retry after the deadline and after a successful cure. Both attempts must fail.
+3. Move Sam beside Alex, then remove Alex from the team between selection and dispatch. Check that the second move fails. Send an accented private message, verify only Sam receives it and check both audits for absence of the text and encoded argument.
+4. Open Lea’s profile, locate the Revenant and follow the selected bag through release. Check two simultaneous bags, the UUID after a name change, the Y coordinate, expiry and a new city epoch. Check that a stale snapshot hides the gauges, buttons and locations. Robin must retain the classic controls.
+
 ## Ground Zero extraction
 
 Use a disposable Ground Zero city with the default settings. Run the empty-world checks from `AGENTS.md` before connecting any clients. `SelfTest` verifies the generated pads, the temporary beacon, the siren, a late wave and the Némésis signal. `HorrorSelfTest` checks native navigation after the first physics ticks.

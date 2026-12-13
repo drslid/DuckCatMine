@@ -83,7 +83,7 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Check your [jetpack gauge](docs/ground-zero.md#jauge-du-jetpack).** Equip the jetpack to see the total fuel in your cans and remaining thrust time. A 20 L can now lasts 2 minutes and 30 seconds at 20 ticks per second. The gauge works without the resource pack.
 
-**Adjust the [visual effects](resource-pack/README.md).** Pack 1.6.0 adds peripheral distortion during infection and eclipses. Carry a light to soften the eclipse or use `/apoc effets off` for comfort. Use `/apoc effets on` to restore the effects. Optional LabPBR materials add wet skin and metallic reflections with compatible shaders.
+**Adjust the [visual effects](resource-pack/README.md).** Pack 1.7.0 shifts from green to red as infection advances and adds moving fog during eclipses. Carry a light to soften the eclipse or use `/apoc effets off` for comfort. Use `/apoc effets on` to restore the effects. Optional LabPBR materials add wet skin and metallic reflections with compatible shaders.
 
 **Call for extraction.** Use `/apoc extraction` to find the hospital helipad or a police forecourt. Teammates opt in with `/apoc extraction pret`. One survivor calls `/apoc extraction lancer`. Stay inside the seven-block circle for two minutes and treat any infection before departure. A successful flight saves your Ground Zero loot at the Refuge, awards 150 points and unlocks permanent jetpack recipes over two flights. [Extraction guide](apocalypse/README.md#extraction--alpha40)
 

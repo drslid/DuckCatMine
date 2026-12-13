@@ -58,7 +58,7 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 ## Éclairage et effets visuels
 
-Avec le [pack Ground Zero 1.6.0](../resource-pack/README.md), observe les bords de l’écran. La teinte rouge et la déformation progressent à **25 %, 50 % et 80 %** d’infection. Pendant une éclipse, une lumière en main réduit le voile bleu. Le centre du viseur reste net.
+Avec le [pack Ground Zero 1.7.0](../resource-pack/README.md), observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Le rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Pendant une éclipse, une lumière en main réduit le voile bleu. Le centre du viseur reste net.
 
 Si le mouvement te gêne, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
 

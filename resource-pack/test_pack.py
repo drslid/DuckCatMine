@@ -130,15 +130,23 @@ class PackTest(unittest.TestCase):
                 self.assertEqual(lens['output'], blit['inputs'][0]['target'])
                 self.assertEqual(lens['output'], 'swap')
                 uniform, = lens['uniforms']['GroundZero']
-                self.assertEqual((uniform['name'], uniform['type']), ('Exposure', 'vec2'))
+                self.assertEqual((uniform['name'], uniform['type']), ('Exposure', 'vec4'))
+                self.assertEqual(len(uniform['value']), 4)
+                self.assertTrue(all(0 <= weight <= 1 for weight in uniform['value']))
                 exposure[Path(file).stem] = uniform['value']
             self.assertEqual(len(exposure), 11)
             for sky in ('', 'eclipse_', 'eclipse_lit_'):
-                fever, cough, late = (exposure[sky + symptom][0] for symptom in ('fever', 'cough', 'hallucinations'))
-                self.assertTrue(0 < fever < cough < late <= 1)
+                fever, cough, late = (exposure[sky + symptom] for symptom in ('fever', 'cough', 'hallucinations'))
+                self.assertTrue(0 < fever[0] < cough[0] < late[0])
+                self.assertTrue(fever[2] > fever[0] and cough[2] < cough[0])
+                self.assertTrue(0 < fever[3] < cough[3] < .9 < late[3])
             for stage in ('', '_fever', '_cough', '_hallucinations'):
                 dark, lit = exposure['eclipse' + stage], exposure['eclipse_lit' + stage]
-                self.assertEqual(dark[0], lit[0])
+                normal = exposure[stage[1:]] if stage else [0.] * 4
+                self.assertEqual(normal[1], 0.)
+                for i in (0, 2, 3):
+                    self.assertEqual(dark[i], normal[i])
+                    self.assertEqual(lit[i], normal[i])
                 self.assertTrue(0 < lit[1] < dark[1] <= 1)
 
     def test_published_pack_supports_both_client_formats(self):

@@ -29,7 +29,7 @@ Consulte le [guide des vagues et des bottes](../docs/ground-zero.md#les-200-vagu
 
 ## Éclairage et effets visuels · alpha.46
 
-Avec le [pack 1.6.0](../resource-pack/README.md), les bords de l’écran rougissent et ondulent à mesure que l’infection progresse. Une éclipse ajoute une teinte froide que tu peux atténuer avec une source lumineuse en main. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
+Avec le [pack 1.7.0](../resource-pack/README.md), les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Une éclipse ajoute une teinte froide que tu peux atténuer avec une source lumineuse en main. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
 
 Les créatures et les carrosseries suivent la lumière du décor. Seuls les feux des véhicules en marche reçoivent un éclairage supplémentaire. Les anciennes carrosseries compatibles sont converties à l’arrêt, au rythme maximal de deux par tick. La conversion conserve le contenu du coffre.
 

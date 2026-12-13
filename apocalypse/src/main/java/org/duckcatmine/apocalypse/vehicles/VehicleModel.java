@@ -164,18 +164,23 @@ public enum VehicleModel {
         return null;
     }
 
-    /** A running lamp emits only block light. Everything else uses the client's ambient light map. */
-    static Display.Brightness brightness(String role, boolean on) {
-        if (on && HEADLIGHT.equals(role)) return new Display.Brightness(12, 0);
-        if (on && TAILLIGHT.equals(role)) return new Display.Brightness(8, 0);
-        return null;
+    /** A lamp is a floor for block light. Never turn down a nearby light or replace the local sky with daylight. */
+    static Display.Brightness brightness(String role, Display.Brightness ambient) {
+        if (ambient == null) return null; // Engine off.
+        int level = HEADLIGHT.equals(role) ? 12 : TAILLIGHT.equals(role) ? 8 : 0;
+        if (level <= ambient.getBlockLight()) return null;
+        return new Display.Brightness(level, ambient.getSkyLight());
     }
 
-    void applyLighting(Display display, String role, boolean on) {
-        display.setBrightness(brightness(role, on));
-        display.setShadowRadius(shadowRadius(role));
-        display.setShadowStrength(BODY.equals(role) ? .32f : 0);
-        Material lamp = lamp(role, on);
+    void applyLighting(Display display, String role, Display.Brightness ambient) {
+        Display.Brightness override = display instanceof BlockDisplay ? brightness(role, ambient) : null;
+        if (!java.util.Objects.equals(display.getBrightness(), override)) display.setBrightness(override);
+        if (display.isGlowing()) display.setGlowing(false);
+        float radius = shadowRadius(role);
+        float strength = radius > 0 ? .2f + .1f * radius : 0;
+        if (display.getShadowRadius() != radius) display.setShadowRadius(radius);
+        if (display.getShadowStrength() != strength) display.setShadowStrength(strength);
+        Material lamp = lamp(role, ambient != null);
         if (lamp != null && display instanceof BlockDisplay block && block.getBlock().getMaterial() != lamp)
             block.setBlock(lamp.createBlockData());
     }
@@ -185,7 +190,7 @@ public enum VehicleModel {
         Consumer<Display> setup = display -> {
             display.setTeleportDuration(2);
             display.setViewRange(.9f);
-            applyLighting(display, part.role(), false);
+            applyLighting(display, part.role(), null);
             tag.accept(display);
         };
         if (surface == null) return at.getWorld().spawn(at, BlockDisplay.class, display -> {

@@ -18,11 +18,19 @@ class HorrorRigTest {
         for (double width : new double[] { .2, .6, 1.1, 2.5 }) {
             for (String part : HorrorRig.PARTS) {
                 float radius = HorrorRig.shadowRadius(part, width);
-                if (part.equals("body")) assertTrue(radius >= .25f && radius <= .95f);
-                else assertEquals(0f, radius);
+                float strength = HorrorRig.shadowStrength(radius);
+                if (part.equals("body")) {
+                    assertTrue(radius >= .25f && radius <= .95f);
+                    assertTrue(strength > 0 && strength < .35f);
+                } else {
+                    assertEquals(0f, radius);
+                    assertEquals(0f, strength);
+                }
             }
         }
         assertTrue(HorrorRig.shadowRadius("body", 1.1) > HorrorRig.shadowRadius("body", .6));
+        for (double width : new double[] { 0, -1, Double.NaN, Double.POSITIVE_INFINITY })
+            assertEquals(0, HorrorRig.shadowStrength(HorrorRig.shadowRadius("body", width)));
     }
 
     @Test void clientRenderedFacingMatchesAllFourTravelDirectionsWithoutInitialEntityYaw(){

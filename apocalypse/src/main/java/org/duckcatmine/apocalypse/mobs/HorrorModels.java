@@ -31,8 +31,17 @@ public final class HorrorModels implements Listener,AutoCloseable {
         double phase;
         Action gesture;
         long started;
+        int updates;
+        boolean hidHost;
         Rig(Mob mob,String kind,List<ItemDisplay> parts){this.mob=mob;this.kind=kind;this.parts=parts;previous=mob.getLocation();}
         Mob mob(){return mob;}String kind(){return kind;}List<ItemDisplay> parts(){return parts;}
+        void hideHost() {
+            // Paper's setInvisible also changes persistent invisibility. Leave a native effect alone.
+            if (!mob.isInvisible()) {
+                mob.setInvisible(true);
+                hidHost = true;
+            }
+        }
         boolean playing(long now) {
             return gesture != null && now - started < gesture.durationMs();
         }
@@ -163,17 +172,25 @@ public final class HorrorModels implements Listener,AutoCloseable {
     public void verifyRig(Mob mob,String kind){
         var equipment=mob.getEquipment();Map<EquipmentSlot,ItemStack> before=new EnumMap<>(EquipmentSlot.class);
         for(EquipmentSlot slot:List.of(EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET))before.put(slot,equipment.getItem(slot).clone());
+        boolean invisible = mob.isInvisible();
         double height=mob.getHeight();Rig rig=create(mob,kind);
         if(rig==null)throw new IllegalStateException("Rig non créé : "+kind);
         rigs.put(mob.getUniqueId(),rig);
         try{
+            // Simulate stale display overrides and a native invisibility effect expiring mid-rig.
+            ItemDisplay hand = rig.parts().get(2);
+            hand.setBrightness(new Display.Brightness(15, 15));
+            hand.setShadowRadius(1);
+            hand.setShadowStrength(1);
+            hand.setGlowing(true);
+            if (!invisible) mob.setInvisible(false);
             animate(rig);
             if(!mob.isInvisible()||mob.getHeight()!=height||rig.parts().size()!=6)throw new IllegalStateException("Corps du rig altéré");
             for (ItemDisplay part : rig.parts()) {
                 if (!part.isValid() || part.getVehicle()!=mob || part.isVisibleByDefault() || !part.getItemStack().hasData(DataComponentTypes.ITEM_MODEL))
                     throw new IllegalStateException("Pièce non attachée");
                 boolean torso = part == rig.parts().getFirst();
-                if (part.getBrightness() != null || (part.getShadowRadius() > 0) != torso
+                if (part.getBrightness() != null || part.isGlowing() || (part.getShadowRadius() > 0) != torso
                         || (part.getShadowStrength() > 0) != torso || part.getShadowStrength() > .35f)
                     throw new IllegalStateException("Éclairage artificiel ou ombre dupliquée sur " + kind);
             }
@@ -193,7 +210,16 @@ public final class HorrorModels implements Listener,AutoCloseable {
             }
             if (kind.equals("spitter")) verifyNoise(rig);
         }finally{remove(mob.getUniqueId());}
-        if(mob.isInvisible()||!mob.getPassengers().isEmpty())throw new IllegalStateException("Repli natif incomplet");
+        if(mob.isInvisible()!=invisible||!mob.getPassengers().isEmpty())throw new IllegalStateException("Repli natif incomplet");
+        if (!invisible && "smiler".equals(kind)) {
+            mob.setInvisible(true);
+            try {
+                Rig hidden = create(mob, kind);
+                if (hidden == null) throw new IllegalStateException("Rig du Souriant invisible absent");
+                release(hidden);
+                if (!mob.isInvisible()) throw new IllegalStateException("Invisibilité native du Souriant perdue");
+            } finally { mob.setInvisible(false); }
+        }
         before.forEach((slot,item)->{if(!item.equals(equipment.getItem(slot)))throw new IllegalStateException("Équipement du rig modifié");});
     }
 
@@ -220,8 +246,18 @@ public final class HorrorModels implements Listener,AutoCloseable {
             plugin.mobs().forget(mob.getUniqueId());
         }
     }
+    private static void lighting(ItemDisplay display, String part, double width) {
+        // Both light channels follow the client, including its private flashlight and eclipse.
+        if (display.getBrightness() != null) display.setBrightness(null);
+        if (display.isGlowing()) display.setGlowing(false);
+        float radius = HorrorRig.shadowRadius(part, width);
+        float strength = HorrorRig.shadowStrength(radius);
+        if (display.getShadowRadius() != radius) display.setShadowRadius(radius);
+        if (display.getShadowStrength() != strength) display.setShadowStrength(strength);
+    }
     private Rig create(Mob mob,String kind){
         List<ItemDisplay> displays=new ArrayList<>();
+        Rig rig = new Rig(mob, kind, displays);
         try{
             for(String part:PARTS){
                 ItemStack model=ItemStack.of(Material.PAPER);model.setData(DataComponentTypes.ITEM_MODEL,Key.key("duckcatmine:"+kind+"_"+part));
@@ -229,16 +265,13 @@ public final class HorrorModels implements Listener,AutoCloseable {
                     e.setVisibleByDefault(false);e.setPersistent(false);e.setInvulnerable(true);e.setGravity(false);
                     e.setItemStack(model);e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);e.setRotation(0,0);e.setInterpolationDuration(2);e.setInterpolationDelay(0);
                     e.setViewRange(1f);e.setDisplayWidth(3);e.setDisplayHeight(4);
-                    // Leave both light channels to each client, including its local torch and sky.
-                    e.setBrightness(null);
-                    e.setShadowRadius(HorrorRig.shadowRadius(part, mob.getWidth()));
-                    e.setShadowStrength(part.equals("body") ? .28f : 0);
+                    lighting(e, part, mob.getWidth());
                 });displays.add(display);
                 if(!mob.addPassenger(display))throw new IllegalStateException("modèle non attaché");
                 for(Player p:mob.getWorld().getPlayers())if(ready.contains(p.getUniqueId()))p.showEntity(plugin,display);
             }
-            mob.setInvisible(true);hideEquipment(mob,true);return new Rig(mob,kind,displays);
-        }catch(RuntimeException e){displays.forEach(Entity::remove);mob.setInvisible(false);hideEquipment(mob,false);return null;}
+            rig.hideHost();hideEquipment(mob,true);return rig;
+        }catch(RuntimeException e){release(rig);return null;}
     }
     private static Motion motion(Rig rig, Action action, boolean walking, boolean running, long now) {
         double seconds = action.durationMs() == 0 ? now / 1000.0 + (rig.mob().getEntityId() & 31) * .17
@@ -248,6 +281,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
 
     private void animate(Rig rig){
         Mob mob=rig.mob();Location here=mob.getLocation();
+        rig.hideHost();
+        boolean refreshLighting = rig.updates++ % 10 == 0;
         double dx=here.getX()-rig.previous.getX(),dz=here.getZ()-rig.previous.getZ(),distance=Math.hypot(dx,dz);
         long now = plugin.clock().now();
         Action action = action(rig, now);
@@ -262,6 +297,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
             ItemDisplay display=rig.parts().get(n);
             if(!display.isValid() || display.getVehicle()!=mob){remove(mob.getUniqueId());return;}
             String part=PARTS.get(n);
+            if (refreshLighting) lighting(display, part, mob.getWidth());
             var pose = part.equals("body") ? body : HorrorRig.pose(rig.kind(), part, motion);
             var offset=HorrorRig.offset(rig.kind(),part,scale,yaw,body);
             offset.add((float)(mob.getX()-display.getX()),(float)(mob.getY()-display.getY()),(float)(mob.getZ()-display.getZ()));
@@ -283,7 +319,19 @@ public final class HorrorModels implements Listener,AutoCloseable {
         for(Player p:at.getWorld().getPlayers())if(ready.contains(p.getUniqueId())&&p.getLocation().distanceSquared(at)<32*32)
             p.playSound(at,"duckcatmine:horror."+name,SoundCategory.HOSTILE,volume,1f);
     }
-    private void remove(UUID id){Rig rig=rigs.remove(id);if(rig==null)return;rig.parts().forEach(Entity::remove);if(rig.mob().isValid()){rig.mob().setInvisible(false);hideEquipment(rig.mob(),false);}if(rigs.isEmpty()&&animator!=null){animator.cancel();animator=null;}}
+    private void release(Rig rig) {
+        rig.parts().forEach(Entity::remove);
+        if (rig.mob().isValid()) {
+            if (rig.hidHost) rig.mob().setInvisible(false);
+            hideEquipment(rig.mob(), false);
+        }
+    }
+    private void remove(UUID id){
+        Rig rig = rigs.remove(id);
+        if (rig == null) return;
+        release(rig);
+        if (rigs.isEmpty() && animator != null) { animator.cancel(); animator = null; }
+    }
     public void fallbackAll(){for(UUID id:new ArrayList<>(rigs.keySet()))remove(id);}
     @Override public void close(){fallbackAll();ready.clear();requested.clear();}
 }

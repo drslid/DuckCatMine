@@ -36,7 +36,7 @@ Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou f
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.
 
-Avec l’alpha.46 et le pack 1.6.0, l’infection colore les bords de l’écran en rouge. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver la déformation et les teintes ou `/apoc effets on` pour les rétablir.
+Avec le pack 1.7.0, les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et se déforment davantage à 80 %. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver la déformation et les teintes ou `/apoc effets on` pour les rétablir.
 
 ## Semer la meute
 

@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.6.0"
+VERSION = "1.7.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -250,15 +250,24 @@ def build_effects(assets: Path):
             'uniforms': {block: [{'name': param, 'type': f'vec{len(value)}', 'value': value}]},
         }
 
-    for stage, fever in [('', 0), ('fever', .28), ('cough', .58), ('hallucinations', 1)]:
-        for sky, night in [('', 0), ('eclipse', .84), ('eclipse_lit', .38)]:
+    # Keep the IDs used by the previous pack and GroundZeroLens. One uniform
+    # supplies the complete state, even when a player switches on a lamp.
+    #                    redness, green tint, distortion
+    symptoms = {
+        '':              (0., 0., 0.),
+        'fever':         (.15, .55, .10),
+        'cough':         (.60, .46, .42),
+        'hallucinations': (1., .86, 1.),
+    }
+    for stage, (red, green, warp) in symptoms.items():
+        for sky, night in [('', 0.), ('eclipse', .86), ('eclipse_lit', .34)]:
             if not stage and not sky:
                 continue
             name = '_'.join(filter(None, (sky, stage)))
             write_json(assets / 'post_effect' / (name + '.json'), {
                 'targets': {'swap': {}},
                 'passes': [
-                    render(main, 'swap', 'duckcatmine:post/lens', 'GroundZero', 'Exposure', [fever, night]),
+                    render(main, 'swap', 'duckcatmine:post/lens', 'GroundZero', 'Exposure', [red, night, green, warp]),
                     render('swap', main, 'minecraft:post/blit', 'BlitConfig', 'ColorModulate', [1., 1., 1., 1.]),
                 ],
             })

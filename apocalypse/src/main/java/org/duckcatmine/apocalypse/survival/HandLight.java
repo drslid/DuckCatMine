@@ -63,8 +63,8 @@ public final class HandLight implements Listener {
     /** Also used between ticks on cure, a pack status change or a change of comfort preference. */
     public void refreshEffects(Player player) {
         boolean eligible = eligible(player);
-        boolean exposed = eligible && nights.containsKey(player.getUniqueId())
-                && plugin.threat().eclipse() && plugin.threat().exposed(player);
+        // A stage change or pack response can precede the first personal-night tick.
+        boolean exposed = eligible && plugin.threat().eclipse() && plugin.threat().exposed(player);
         syncEffects(player, eligible, exposed, exposed && level(player) > 0);
     }
 

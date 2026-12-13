@@ -6,15 +6,52 @@ it. Texture keys: skin, face, wound, bone, eye, cloth and blood.
 from labpbr import Material
 
 
-# Wet tissue reflects nearby lights, while torn fabric remains rough and porous.
+# A thin fluid layer has lower F0 but much sharper highlights than dry skin.
+# Only living tissue uses the blue channel's subsurface scattering range.
+EYE = Material(223, 6, 0, 5)
+ENAMEL = Material(142, 11, 0, 7)
+SOCKET = Material(33, 6, 0, 13)
+FILM = Material(178, 5, 73, 11)
+CLOT = Material(92, 8, 6, 16)
+
+
+def _skin(base, pixel):
+    r, g, b = pixel.rgb
+    # Follow the bruises, creases and veins painted into the existing albedo.
+    if pixel.tone <= -17 or (r - g > 35 and r - b > 16):
+        return FILM
+    return base
+
+
+def _face(base, pixel):
+    # The 32px front face carries separate eyes, exposed teeth and a mouth.
+    # Use colour as well as row so an eye and a tooth can share a palette.
+    r, g, b = pixel.rgb
+    if 4 <= pixel.x <= 27 and 6 <= pixel.y <= 12:
+        if max(pixel.rgb) >= 210:
+            return EYE
+        if max(pixel.rgb) <= 24:
+            return SOCKET
+    if pixel.y >= 17:
+        if min(pixel.rgb) > 145 and r >= 210:
+            return ENAMEL
+        if g <= 24 and b <= 24:
+            return FILM
+    return _skin(base, pixel)
+
+
+def _blood(base, pixel):
+    return CLOT if pixel.tone <= -5 else base
+
+
 MATERIALS = {
-    'skin': Material(141, 8, 77, 16),
-    'face': Material(156, 8, 77, 16),
-    'wound': Material(187, 7, 81, 13),
+    'skin': Material(97, 8, 77, 15, _skin),
+    'face': Material(109, 8, 77, 13, _face),
+    'wound': Material(187, 6, 81, 13, _blood),
     'bone': Material(91, 10, 8, 10),
-    'eye': Material(219, 6, 0, 5),
+    'eye': EYE,
     'cloth': Material(39, 10, 38, 21),
-    'blood': Material(198, 6, 0, 9),
+    'blood': Material(201, 5, 0, 9, _blood),
 }
 
 

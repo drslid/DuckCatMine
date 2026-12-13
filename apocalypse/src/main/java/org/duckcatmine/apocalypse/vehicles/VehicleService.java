@@ -134,8 +134,8 @@ public final class VehicleService implements Listener {
                 if (chair != null) chair.remove();
             }
             vehicle.speed = 0;
-            if (vehicle.engineOn) lights(vehicle, false);
             vehicle.engineOn = false;
+            lights(vehicle);
             park(vehicle);
         }
         active.clear();
@@ -304,12 +304,16 @@ public final class VehicleService implements Listener {
             vehicles.put(id, vehicle);
             if (body instanceof BlockDisplay && vehicle.model.drivable()) legacyBodies.add(id);
         }
+        Display.Brightness ambient = lampAmbient(vehicle);
         for (Entity entity : entities) {
             if (entity instanceof Interaction) vehicle.interaction = entity.getUniqueId();
-            else if (entity instanceof Display display && !vehicle.parts.contains(entity.getUniqueId())) {
-                vehicle.parts.add(display.getUniqueId());
-                // A restart always leaves the engine off, even if a chunk was saved with the headlights on.
-                vehicle.model.applyLighting(display, tag(entity, NamespacedKeyKind.PART), vehicle.engineOn);
+            else if (entity instanceof Display display) {
+                UUID part = display.getUniqueId();
+                if (!vehicle.parts.contains(part)) vehicle.parts.add(part);
+                // A chunk may bring back a known UUID with stale light, glow or shadow metadata.
+                String role = tag(entity, NamespacedKeyKind.PART);
+                if (VehicleModel.BODY.equals(role) && !part.equals(vehicle.body)) role = null;
+                vehicle.model.applyLighting(display, role, ambient);
             }
         }
         if (firstLoad && vehicle.model == VehicleModel.MOTORBIKE && !vehicle.barriers.isEmpty()) {
@@ -890,7 +894,27 @@ public final class VehicleService implements Listener {
         }
     }
 
+    private void verifyReloadedLights(Vehicle car) {
+        List<Entity> parts = new ArrayList<>();
+        for (UUID id : car.parts) {
+            Display display = (Display) car.world.getEntity(id);
+            parts.add(display);
+            display.setBrightness(new Display.Brightness(15, 15));
+            display.setGlowing(true);
+            display.setShadowRadius(2f);
+            display.setShadowStrength(1f);
+            String role = tag(display, NamespacedKeyKind.PART);
+            Material wrongLamp = VehicleModel.lamp(role, !car.engineOn);
+            if (wrongLamp != null) ((BlockDisplay) display).setBlock(wrongLamp.createBlockData());
+        }
+        register(parts);
+        if (parts.size() != car.parts.size()) throw new IllegalStateException("Pièces dupliquées au rechargement");
+        verifyDisplays(car, car.engineOn);
+    }
+
     private void verifyDisplays(Vehicle car, boolean engineOn) {
+        if (car.engineOn != engineOn) throw new IllegalStateException("État des feux incohérent");
+        Display.Brightness ambient = lampAmbient(car);
         int shadows = 0;
         for (UUID id : car.parts) {
             if (!(car.world.getEntity(id) instanceof Display display)) throw new IllegalStateException("Pièce absente");
@@ -907,9 +931,9 @@ public final class VehicleService implements Listener {
                     && block.getBlock().getMaterial() != VehicleModel.lamp(role, engineOn)) {
                 throw new IllegalStateException("Bloc ou feu incorrect " + role);
             }
-            if (!java.util.Objects.equals(display.getBrightness(), VehicleModel.brightness(role, engineOn))
+            if (display.isGlowing() || !java.util.Objects.equals(display.getBrightness(), VehicleModel.brightness(role, ambient))
                     || (display.getShadowRadius() > 0) != id.equals(car.body)
-                    || (display.getShadowStrength() > 0) != id.equals(car.body))
+                    || (display.getShadowStrength() > 0) != id.equals(car.body) || display.getShadowStrength() > .35f)
                 throw new IllegalStateException("Éclairage ou ombre incorrect " + role);
             if (display.getShadowRadius() > 0) shadows++;
         }
@@ -932,6 +956,8 @@ public final class VehicleService implements Listener {
         ItemDisplay chair = vehicle.world.spawn(seatLocation(vehicle, seat), ItemDisplay.class, d -> {
             d.setPersistent(false);
             d.setTeleportDuration(2);
+            d.setShadowStrength(0);
+            d.setShadowRadius(0);
         });
         if (seat == 0) player.setRotation(vehicle.yaw, player.getLocation().getPitch());
         if (!chair.addPassenger(player)) {
@@ -1201,6 +1227,7 @@ public final class VehicleService implements Listener {
         if (changed) place(vehicle);
         vehicle.travel(moved, rules.fuelPerBlock());
         if (vehicle.engineOn && vehicle.health <= 0) engineDestroyed(vehicle);
+        if (vehicle.engineOn && vehicle.ticks % 4 == 0) lights(vehicle);
         clingers.tick(vehicle, driver, handbrake);
         if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, fx, fz);
         effects(vehicle, driver, horn, rules);
@@ -1246,6 +1273,7 @@ public final class VehicleService implements Listener {
             if (parts != model.parts(Material.RED_CONCRETE).size() || vehicle.interaction == null)
                 throw new IllegalStateException(parts + " pièces, portière " + vehicle.interaction);
             verifyDisplays(vehicle, false);
+            verifyReloadedLights(vehicle);
             park(vehicle);
             int barriers = vehicle.barriers.size();
             if (model == VehicleModel.MOTORBIKE ? barriers != 0 : barriers < 12)
@@ -1265,7 +1293,10 @@ public final class VehicleService implements Listener {
             int ticks = 0;
             while (ticks < 200 && (ticks < 5 || vehicle.speed > 0)) {
                 drive(vehicle, new Controls(true, false, false, false, false, false), null, true);
-                if (ticks == 0) verifyDisplays(vehicle, true);
+                if (ticks == 0) {
+                    verifyDisplays(vehicle, true);
+                    verifyReloadedLights(vehicle);
+                }
                 top = Math.max(top, vehicle.speed);
                 ticks++;
             }
@@ -1526,22 +1557,34 @@ public final class VehicleService implements Listener {
         vehicle.audibleRadius = VehiclePhysics.engineNoise(plugin.settings().play().vehicles().engineNoise(), vehicle.health,
                 vehicle.speed, vehicle.speed);
         plugin.noise().vehicle(hood, vehicle.audibleRadius, rider(vehicle, 0));
-        lights(vehicle, true);
+        lights(vehicle);
     }
 
     private void stopEngine(Vehicle vehicle) {
         vehicle.engineOn = false;
         vehicle.peakNoise = vehicle.audibleRadius = 0;
         clingers.release(vehicle);
-        lights(vehicle, false);
+        lights(vehicle);
         save(vehicle);
     }
 
-    private void lights(Vehicle vehicle, boolean on) {
+    /** One sample for all lamps at their shared entity origin, never fetch a neighbouring chunk. */
+    private static Display.Brightness lampAmbient(Vehicle vehicle) {
+        if (!vehicle.engineOn || !vehicle.model.drivable()) return null;
+        int x = (int) Math.floor(vehicle.x), y = (int) Math.floor(vehicle.y), z = (int) Math.floor(vehicle.z);
+        if (y < vehicle.world.getMinHeight() || y >= vehicle.world.getMaxHeight()
+                || !vehicle.world.isChunkLoaded(x >> 4, z >> 4)) return null;
+        Block at = vehicle.world.getBlockAt(x, y, z);
+        return new Display.Brightness(at.getLightFromBlocks(), at.getLightFromSky());
+    }
+
+    private void lights(Vehicle vehicle) {
+        Display.Brightness ambient = lampAmbient(vehicle);
         for (UUID id : vehicle.parts) {
             if (!(Bukkit.getEntity(id) instanceof BlockDisplay part)) continue;
             String role = tag(part, NamespacedKeyKind.PART);
-            if (VehicleModel.lamp(role, on) != null) vehicle.model.applyLighting(part, role, on);
+            if (VehicleModel.HEADLIGHT.equals(role) || VehicleModel.TAILLIGHT.equals(role))
+                vehicle.model.applyLighting(part, role, ambient);
         }
     }
 

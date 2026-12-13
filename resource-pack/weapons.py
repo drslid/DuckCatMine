@@ -1,14 +1,20 @@
 """Original block-model firearms: recognizable fictional silhouettes, no third-party assets."""
 import random
-from labpbr import GLASS, METAL, PAINT, RUBBER, Material, write_maps
+from labpbr import DARK_METAL, GLASS, METAL, PAINT, RUBBER, Material, write_maps
 
 WEAPONS = {'pistol':'Pistolet', 'shotgun':'Fusil à pompe', 'smg':'Mitraillette', 'rocket_launcher':'Lance-roquettes'}
 PALETTE = {'metal':(83,94,102),'dark':(29,34,39),'wood':(119,72,39),'grip':(41,44,43),
            'brass':(191,153,65),'olive':(89,106,65),'warning':(198,151,48),'glass':(52,139,143)}
+
+def _wood(base, pixel):
+    # Worn varnish leaves the darker grain more absorbent than the sealed ridges.
+    return Material(55, 9, 12, 21) if pixel.tone <= -4 else base
+
+
 MATERIALS = {
     'metal': METAL,
-    'dark': Material(117, 230, 0, 9),
-    'wood': Material(83, 10, 12, 16),
+    'dark': DARK_METAL,
+    'wood': Material(108, 10, 4, 12, _wood),
     'grip': RUBBER,
     'brass': Material(186, 255, 0, 7),  # non-preset conductor, F0 comes from the albedo
     'olive': PAINT,

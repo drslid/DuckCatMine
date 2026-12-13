@@ -74,8 +74,8 @@ After the empty-world checks, use a test survivor outside the Refuge with no spa
 ## Jetpack and visual checks on a 26.4 client
 
 1. Join Ground Zero without the pack. Equip the jetpack with no cans, then add a full 20 L can and an empty one. Expect `Aucun jerrican`, then `20 / 40 L · 02:30`. Stand still and verify that the reading holds. Thrust in short bursts and check the profile panel. At 20 TPS, one full can gives 150 seconds of thrust. Check the yellow and red warnings at 30 and 10 seconds. Unequip and leave the world to check cleanup.
-2. Repeat with pack 1.6.0, first on vanilla and then on Iris with LabPBR enabled in each supported shader pack. Compare a dark garage and daylight. Inspect skin highlights, metal, paint, tires and ordinary concrete. Check parked and running lights, the shadow under each model and cargo after loading an older vehicle.
-3. At 25%, 50% and 80% infection, check the edge tint, a sharp crosshair and a legible jetpack bar. Repeat during an eclipse, with and without a light. Check `/apoc effets off` across a reconnect and restore with `/apoc effets on`. Cure, end the eclipse and return to the classic world. Check the client log for shader errors and confirm that unrelated post effects survive.
+2. Repeat with pack 1.7.0, first on vanilla and then on Iris with LabPBR enabled in each supported shader pack. Compare a dark garage and daylight. Inspect skin highlights, metal, paint, tires and ordinary concrete. Check parked and running lights, the shadow under each model and cargo after loading an older vehicle.
+3. Check green edges at 25% infection, a red rim at 50% and peripheral colour separation at 80%. Verify a sharp crosshair and a legible jetpack bar. Repeat during an eclipse, with and without a light. Check `/apoc effets off` across a reconnect and restore with `/apoc effets on`. Cure, end the eclipse and return to the classic world. Check the client log for shader errors and confirm that unrelated post effects survive.
 
 ## Ground Zero campaign
 

@@ -25,6 +25,7 @@ import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
+import org.duckcatmine.apocalypse.survival.RadioMission;
 
 /**
  * Points and skills of a life (spec §17). Points are shared by valid damage contributions within a bounded window (no
@@ -215,6 +216,16 @@ public final class ProgressService implements Listener {
         Skill next = cheapest(life);
         String hint = next != null && available >= cost(life, next) ? " — compétence disponible : /apocalypse skills" : "";
         player.sendActionBar(Component.text("+" + points + " points (" + what + ")" + hint, NamedTextColor.YELLOW));
+    }
+
+    /** Reflect the mission reward in the skills view only after SQLite has committed it. */
+    public boolean recordRadio(Player player, String run, int step) {
+        Life life = life(player);
+        if (life == null || !life.run.equals(run)) return false;
+        UUID id = player.getUniqueId();
+        if (!plugin.database().call(c -> RadioMission.record(c, id, run, step))) return false;
+        if (step + 1 == RadioMission.STEPS) life.points += RadioMission.REWARD;
+        return true;
     }
 
     private Skill cheapest(Life life) {

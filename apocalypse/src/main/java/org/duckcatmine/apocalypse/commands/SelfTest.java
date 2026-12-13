@@ -467,6 +467,7 @@ final class SelfTest {
             lines.add("--  ville : ignorée, monde non généré par Ground Zero");
             return lines;
         }
+        check(lines, "radio", () -> plugin.radio().selfTest(world));
         CityLayout layout = CityLayout.of(world.getSeed());
         check(lines, "largage", () -> {
             int city = 0;

@@ -4,6 +4,10 @@ description: Installer la stack Docker DuckCatMine sur un VPS avec DuckDNS ou vo
 sidebar: { order: 2 }
 ---
 
+## Démo ou version publiée ?
+
+La [démo](/DuckCatMine/demo/#home) présente la branche en développement pour Minecraft Java 26.4. Les sauvegardes par monde et la mission radio de Ground Zero font partie de cette branche. L’installation ci-dessous reste attachée à la version publiée `v0.2.0-alpha.5` pour Java 26.3.
+
 ## Avant de commencer
 
 **Pour rejoindre la partie : Minecraft Java Edition 26.3 sur PC.** La commande ci-dessous installe la version publiée avec Paper build 202. Créez ou sélectionnez un profil **26.3** dans le launcher ; changer de version demande de revérifier les plugins.

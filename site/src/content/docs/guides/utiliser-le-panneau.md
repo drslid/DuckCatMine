@@ -4,6 +4,8 @@ description: Joueurs, carte, objets, skins et constructions dans une interface s
 sidebar: { order: 3 }
 ---
 
+Depuis [l’accueil de la démo](/DuckCatMine/demo/#home), choisissez **Val d’Aube** pour la partie classique ou **Ground Zero** pour [le scénario de survie](/DuckCatMine/guides/ground-zero/). Le bouton **Sauvegardes** de chaque monde ouvre directement ses copies de terrain.
+
 ## Aider un joueur
 
 Ouvrez **Joueurs**, puis sa fiche. Les informations détaillées sont chargées à la demande. Un joueur doit être connecté pour les actions sur son inventaire, sa santé et sa position.
@@ -19,7 +21,7 @@ Une modification d’inventaire est refusée si le joueur a déplacé l’objet 
 
 ## Poser une construction ou une créature
 
-Dans **Monde**, choisissez **Constructions** ou **Créatures**. Sur téléphone, le catalogue s’ouvre dans un tiroir : sélectionnez un modèle, revenez à la carte puis choisissez le point de pose.
+Dans [Val d’Aube](/DuckCatMine/demo/#world) (**Monde** dans l’édition publiée), choisissez **Constructions** ou **Créatures**. Sur téléphone, le catalogue s’ouvre dans un tiroir : sélectionnez un modèle, revenez à la carte puis choisissez le point de pose.
 
 Pour une construction : **Vérifier le terrain → Poser ici → Confirmer**. La pose modifie réellement le monde. L’aperçu est un visuel du modèle ; ce n’est pas une projection bloc par bloc sur le terrain. Une pente excessive ou une zone occupée peut empêcher la pose.
 

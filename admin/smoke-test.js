@@ -13,12 +13,18 @@ test('activation, login, session, CSRF and logout', async () => {
   const mcdata = path.join(state, 'mc-data');
   const backupDir = path.join(state, 'backups');
   fs.mkdirSync(backupDir);
-  const backupNames = ['manual-20261030-180000.tar.gz', 'world-20261031-180000.tar.gz'];
+  const backupNames = ['manual-20261030-180000.tar.gz', 'world-20261031-180000.tar.gz',
+    'terrain-val-20261030-180000.tar.gz', 'pre-restore-val-20261031-180000.tar.gz',
+    'terrain-zero-20261030-180000.tar.gz', 'pre-restore-zero-20261031-180000.tar.gz'];
   for (let i = 0; i < backupNames.length; i++) {
     const filename = path.join(backupDir, backupNames[i]);
     fs.writeFileSync(filename, 'test archive');
     fs.utimesSync(filename, 100 + i, 100 + i);
   }
+  fs.mkdirSync(path.join(state, 'jobs'));
+  fs.writeFileSync(path.join(state, 'jobs', 'backup-verification.json'), JSON.stringify({
+    identity: [2, backupNames[1], 12, 101e9, 0, []], ok: false, error: 'Archive serveur invalide',
+  }));
   fs.mkdirSync(path.join(mcdata, 'logs'), { recursive: true });
   fs.writeFileSync(path.join(mcdata, '.papermc-manifest.json'), JSON.stringify({ minecraftVersion: '26.4' }));
   fs.writeFileSync(path.join(mcdata, 'logs', 'latest.log'), [
@@ -34,6 +40,7 @@ test('activation, login, session, CSRF and logout', async () => {
   const origin = `http://127.0.0.1:${port}`;
   const env = { ...process.env, STATE_DIR: state, MC_DATA_DIR: mcdata, BACKUP_DIR: backupDir, PUBLIC_ORIGIN: origin, PORT: String(port) };
   const rconCommands = [];
+  let online = 0;
   const rconPacket = (id, type, value = '') => {
     const payload = Buffer.from(value);
     const packet = Buffer.alloc(14 + payload.length);
@@ -56,7 +63,8 @@ test('activation, login, session, CSRF and logout', async () => {
         if (type === 3) connection.write(rconPacket(id, 2));
         if (type === 2) {
           rconCommands.push(value);
-          const reply = value.startsWith('apocalypse admin teleport-point ') ? '☣ DCAPO_PENDING:00000000-0000-4000-8000-000000000001'
+          const reply = value === 'list' ? `There are ${online} of a max of 10 players online:`
+            : value.startsWith('apocalypse admin teleport-point ') ? '☣ DCAPO_PENDING:00000000-0000-4000-8000-000000000001'
             : value === 'apocalypse admin reload' ? '☣ DCAPO_ERROR: Configuration refusée pour ce test.'
             : value === 'dctower' ? 'Usage : dctower inspect <id> | check/place <id> <monde> <x> <z>'
             : value.startsWith('dctower inspect ') ? `DCTOWER:${JSON.stringify({ width: 3, height: 3, length: 3,
@@ -107,8 +115,10 @@ test('activation, login, session, CSRF and logout', async () => {
     const warmStatus = await warm.json();
     assert.equal(warmStatus.gameVersion, '26.4');
     assert.equal(warmStatus.backupLimit, 5);
-    assert.equal(warmStatus.backups[0].canDelete, false);
-    assert.equal(warmStatus.backups[1].canDelete, true);
+    assert.equal(warmStatus.backupWarning, 'Archive serveur invalide');
+    for (const scope of ['server', 'val', 'zero']) {
+      assert.deepEqual(warmStatus.backups.filter((b) => b.scope === scope).map((b) => b.canDelete), [false, true]);
+    }
     const collected = rconCommands.length;
     const started = performance.now();
     const simultaneous = await Promise.all(Array.from({ length: 30 }, async () => {
@@ -260,7 +270,11 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(rconCommands.length,beforeBadRendezvous);
     assert.equal((await post('/api/apocalypse/action', {action:'preset',value:'relaxed'}, gzHeaders)).status, 200);
     assert(rconCommands.includes('apocalypse admin preset relaxed'));
-    assert.equal((await post('/api/apocalypse/action', {action:'set',value:{key:'infection-seconds',value:90}}, gzHeaders)).status, 200);
+    const sentAt = Date.now();
+    const savedSetting = await post('/api/apocalypse/action', {action:'set',value:{key:'infection-seconds',value:90}}, gzHeaders);
+    assert.equal(savedSetting.status, 200);
+    const { acknowledgedAt } = await savedSetting.json();
+    assert(acknowledgedAt >= sentAt && acknowledgedAt <= Date.now());
     assert(rconCommands.includes('apocalypse admin set infection-seconds 90'));
     assert.equal((await post('/api/apocalypse/action', {action:'give',value:{player:'Mia',item:'antidote',count:2}}, gzHeaders)).status, 200);
     assert(rconCommands.includes('apocalypse admin give Mia antidote 2'));
@@ -335,6 +349,34 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal(queuedDeletion.backup, backupNames[0]);
     assert.equal(queuedDeletion.expected.size, 12);
     assert.equal(rconCommands.length, beforeDelete, 'deletion must not contact Minecraft or wait for empty server');
+    const submitBackup = async (data) => {
+      const request = await post('/api/jobs', data, backupHeaders);
+      assert.equal(request.status, 202);
+      const id = (await request.json()).id;
+      return JSON.parse(fs.readFileSync(path.join(state, 'jobs', id + '.request'), 'utf8'));
+    };
+    assert.equal((await post('/api/jobs', { type: 'backup', scope: '../val' }, backupHeaders)).status, 400);
+    assert.equal((await submitBackup({ type: 'backup', scope: 'val' })).scope, 'val');
+    assert.equal((await submitBackup({ ...deletion, scope: 'zero', backup: backupNames[4] })).scope, 'zero');
+    assert.equal((await post('/api/jobs', { ...deletion, scope: 'val', backup: backupNames[3] }, backupHeaders)).status, 409);
+    assert.equal((await post('/api/jobs', { ...deletion, backup: backupNames[4] }, backupHeaders)).status, 400);
+    const restore = { ...deletion, type: 'restore', confirm: 'RESTAURER', scope: 'zero', backup: backupNames[5] };
+    assert.equal((await post('/api/jobs', { ...restore, scope: 'val' }, backupHeaders)).status, 400);
+    online = 1;
+    assert.equal((await post('/api/jobs', restore, backupHeaders)).status, 409);
+    online = 0;
+    const guard = path.join(state, 'jobs', '.restore-queue');
+    fs.mkdirSync(guard);
+    assert.equal((await post('/api/jobs', restore, backupHeaders)).status, 409);
+    fs.rmdirSync(guard);
+    const queuedRestore = await submitBackup(restore);
+    assert.equal(fs.existsSync(guard), false);
+    assert.equal(queuedRestore.scope, 'zero');
+    assert.equal(queuedRestore.expected.size, 12);
+    assert.equal(queuedRestore.password, undefined);
+    const url = `${origin}/api/backups/${backupNames[4]}`;
+    assert.equal((await fetch(url)).status, 401);
+    assert.equal(await (await fetch(url, { headers: { Cookie: cookie } })).text(), 'test archive');
     assert.equal((await post('/api/jobs', { type: 'restart', password: 'incorrect' }, { Cookie: cookie, 'X-CSRF-Token': csrf })).status, 403);
     const restart = await post('/api/jobs', { type: 'restart', password: 'une-longue-phrase-secrete-123' }, { Cookie: cookie, 'X-CSRF-Token': csrf });
     assert.equal(restart.status, 202);

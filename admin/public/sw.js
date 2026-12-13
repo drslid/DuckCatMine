@@ -4,7 +4,7 @@
 self.addEventListener('fetch', (event) => {
   if (event.request.mode !== 'navigate') return;
   event.respondWith(fetch(event.request).catch(() => new Response(
-    '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a1d"><title>DuckCatMine — Hors ligne</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#101a1d;color:#ecf5f2;font:16px system-ui"><main style="padding:28px;text-align:center"><h1>Connexion indisponible</h1><p>Reconnectez votre téléphone puis réessayez.</p><a href="/" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#c4f57a;color:#101a1d;font-weight:700;text-decoration:none">Réessayer</a></main></body></html>',
+    '<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101823"><title>DuckCatMine — Hors ligne</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#101823;color:#ecf5f2;font:16px system-ui"><main style="padding:28px;text-align:center"><h1>Connexion indisponible</h1><p>Reconnectez votre téléphone puis réessayez.</p><a href="/" style="display:inline-block;padding:12px 18px;border-radius:10px;background:#c4f57a;color:#101823;font-weight:700;text-decoration:none">Réessayer</a></main></body></html>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' } }
   )));
 });

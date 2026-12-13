@@ -178,6 +178,9 @@ def main():
         (ROOT / folder).mkdir(parents=True, exist_ok=True)
     for folder in ['secrets', 'admin/state', 'admin/jobs']:
         (ROOT / folder).chmod(0o700)
+    # Use the same mascot in the Java server list and in the web panel.
+    if not (ROOT / 'data/server-icon.png').exists():
+        shutil.copyfile(ROOT / 'admin/public/server-icon.png', ROOT / 'data/server-icon.png')
     configure(origin)
     download_plugins()
     print('Generate item previews locally from the official Minecraft client.', flush=True)

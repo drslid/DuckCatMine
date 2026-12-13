@@ -72,6 +72,7 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "guide" -> guide(player);
             case "carnet" -> SurvivalJournal.open(plugin, player);
+            case "radio" -> plugin.radio().command(player, args.length > 1 ? args[1] : "");
             case "status" -> status(player);
             case "infection" -> infection(player);
             case "bag" -> {
@@ -105,6 +106,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apocalypse leave — quitter : immédiat au refuge, sinon après quelques secondes immobile (jamais avec une morsure)");
         Text.info(sender, "/apocalypse guide — règles, antidotes et pharmacie la plus proche, voitures");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
+        Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
         Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
         Text.info(sender, "/apocalypse team create <nom> | invite <joueur> | accept | decline | leave | kick <joueur> | bags on|off | disband");
@@ -585,13 +587,15 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "guide", "carnet", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "guide", "carnet", "radio", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
             options.add("solo");
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("group") || args[0].equalsIgnoreCase("groupe"))) {
             Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("radio")) {
+            options.addAll(List.of("suivre", "pause"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("bag")) {
             options.add("open");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("team")) {

@@ -1,5 +1,6 @@
 'use strict';
 // Run ONLY in the isolated installation: docker compose exec -T panel node - < tests/integration.cjs
+// Terrain only, with Ground Zero already created: docker compose exec -T -e TEST_TERRAIN=1 panel node - < tests/integration.cjs
 // The test refuses the production project and makes changes to its disposable world.
 const fs = require('node:fs');
 const crypto = require('node:crypto');
@@ -37,6 +38,79 @@ async function waitJob(id) {
   }
   throw new Error('Job timeout');
 }
+async function testTerrain() {
+  const dimensions = { val: 'minecraft:overworld', zero: 'minecraft:ground_zero' };
+  const position = '244 205 244';
+  const run = (scope, action) => command(`execute in ${dimensions[scope]} run ${action}`);
+  const check = (scope, predicate) => command(`execute in ${dimensions[scope]} if ${predicate}`);
+  const passed = /Test passed/i;
+  const pause = () => new Promise(resolve => setTimeout(resolve, 1000));
+  async function ready() {
+    let detail = '';
+    for (let n = 0; n < 180; n++) {
+      try {
+        if ((await json('/api/status')).online) {
+          assert.match(await command('list'), /\b0 of a max of \d+ players online\b/i);
+          for (const scope of Object.keys(dimensions)) {
+            await run(scope, 'forceload add 244 244');
+            assert.match(await check(scope, `loaded ${position}`), passed, scope);
+          }
+          return;
+        }
+      } catch (error) { detail = error.message; }
+      await pause();
+    }
+    throw new Error(`Terrain worlds not ready: ${detail}`);
+  }
+  async function expectBlock(scope, block) {
+    const result = await check(scope, `block ${position} minecraft:${block}`);
+    assert.match(result, passed, `${scope}: expected ${block} at ${position}, got ${result}`);
+  }
+  async function place(scope, block) {
+    await run(scope, `setblock ${position} minecraft:${block}`);
+    await expectBlock(scope, block);
+  }
+  async function archive(scope, backup) {
+    const previous = new Set((await json('/api/status')).backups.map(b => b.name));
+    const payload = backup ? { type: 'restore', scope, backup, password, confirm: 'RESTAURER' } : { type: 'backup', scope };
+    const prefix = `${backup ? 'pre-restore' : 'terrain'}-${scope}-`;
+    const job = await json('/api/jobs', 'POST', payload);
+    await waitJob(job.id);
+    if (backup) await ready();
+    for (let n = 0; n < 45; n++) {
+      const entries = (await json('/api/status')).backups;
+      const created = entries.find(b => b.scope === scope && b.name.startsWith(prefix) && !previous.has(b.name));
+      if (created) {
+        assert(created.size > 0 && created.canDelete === false, `New archive must be nonempty and protected: ${created.name}`);
+        console.log(payload.type, scope, created.name);
+        return created.name;
+      }
+      await pause();
+    }
+    throw new Error(`No new ${prefix} archive after ${payload.type}`);
+  }
+  await ready();
+  try {
+    await place('val', 'emerald_block');
+    await place('zero', 'diamond_block');
+    const val = await archive('val');
+    const zero = await archive('zero');
+    await place('val', 'iron_block');
+    await place('zero', 'gold_block');
+    await archive('val', val);
+    await expectBlock('val', 'emerald_block');
+    await expectBlock('zero', 'gold_block');
+    await place('val', 'copper_block');
+    await archive('zero', zero);
+    await expectBlock('zero', 'diamond_block');
+    await expectBlock('val', 'copper_block');
+    console.log(JSON.stringify({ ok: true, terrainIsolation: true, safetyCopies: true }));
+  } finally {
+    for (const scope of Object.keys(dimensions)) {
+      await run(scope, 'forceload remove 244 244').catch(() => {});
+    }
+  }
+}
 (async () => {
   try {
     assert.equal((await request('/api/status')).status, 401);
@@ -46,6 +120,10 @@ async function waitJob(id) {
     initial[username] = { salt: salt.toString('hex'), hash: hash.toString('hex') }; save(initial);
     const login = await request('/api/login', 'POST', { username, password }); assert(login.ok);
     cookie = login.headers.get('set-cookie').split(';')[0]; csrf = (await login.json()).csrf;
+    if (process.env.TEST_TERRAIN === '1') {
+      await testTerrain();
+      return;
+    }
     const status = await json('/api/status'); assert(status.online); assert.equal(status.mapPolicy, 'idle');
     await waitMap();
     assert.equal((await request('/map/')).status, 200);

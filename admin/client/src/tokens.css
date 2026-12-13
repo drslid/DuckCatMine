@@ -1,14 +1,32 @@
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Jersey 10';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/jersey-10/files/jersey-10-latin-400-normal.woff2')
+    format('woff2');
+}
 :root {
-  --bg: #14211b;
-  --sidebar: #17251e;
-  --surface: #1c2a22;
-  --surface2: #243329;
-  --surface3: #354235;
-  --input: #17231c;
-  --hover: #35432f;
-  --border: #344234;
-  --text: #e6ecdf;
-  --soft: #c0c9b8;
-  --muted: #91a18e;
-  --accent: #c0dd96;
+  --bg: #0e1520;
+  --sidebar: #121b29;
+  --surface: #172231;
+  --surface2: #1e2d40;
+  --surface3: #2c4056;
+  --input: #101a28;
+  --hover: #26384b;
+  --border: #2a3a50;
+  --text: #f3f6fb;
+  --soft: #d3deec;
+  --muted: #9cacc1;
+  --accent: #ffcd75;
+  --positive: #6de6bd;
+  --pixel: 'Jersey 10', monospace;
 }

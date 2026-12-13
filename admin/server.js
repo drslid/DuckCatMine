@@ -159,7 +159,7 @@ if (process.argv[2] === 'set-password') {
 
 function securityHeaders(res) {
   res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive, nosnippet');
-  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; img-src 'self' data:; frame-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
@@ -549,19 +549,30 @@ async function monitorPushChat() {
   finally { pushMonitorBusy = false; }
 }
 
+function backupScope(name) {
+  if (typeof name !== 'string') return null;
+  if (/^(world|manual|pre-restore)-[0-9-]+\.tar\.gz$/.test(name)) return 'server';
+  return /^(?:terrain|pre-restore)-(val|zero)-[0-9-]+\.tar\.gz$/.exec(name)?.[1] || null;
+}
+
 function backups() {
   try {
+    const seen = new Set();
     return fs.readdirSync(BACKUP_DIR)
-      .filter((name) => /^(world|manual|pre-restore)-[0-9-]+\.tar\.gz$/.test(name))
+      .filter(backupScope)
       .map((name) => {
         try {
           const stat = fs.lstatSync(path.join(BACKUP_DIR, name));
-          return stat.isFile() && stat.size > 0 ? { name, size: stat.size, mtimeMs: stat.mtimeMs } : null;
+          return stat.isFile() && stat.size > 0 ? { name, scope: backupScope(name), size: stat.size, mtimeMs: stat.mtimeMs } : null;
         } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
       })
       .filter(Boolean)
       .sort((a, b) => b.mtimeMs - a.mtimeMs || b.name.localeCompare(a.name))
-      .map(({ name, size, mtimeMs }, index) => ({ name, size, at: new Date(mtimeMs).toISOString(), canDelete: index > 0 }));
+      .map(({ name, scope, size, mtimeMs }) => {
+        const canDelete = seen.has(scope);
+        seen.add(scope);
+        return { name, scope, size, at: new Date(mtimeMs).toISOString(), canDelete };
+      });
   } catch { return []; }
 }
 
@@ -569,7 +580,7 @@ function backupWarning() {
   try {
     const verified = JSON.parse(fs.readFileSync(path.join(JOBS_DIR, 'backup-verification.json'), 'utf8'));
     if (verified.ok || !Array.isArray(verified.identity)) return '';
-    const [name, size, mtimeNs] = verified.identity;
+    const [name, size, mtimeNs] = verified.identity[0] === 2 ? verified.identity.slice(1) : verified.identity;
     const { stat } = backupFile(name);
     return stat.size === size && Math.abs(stat.mtimeMs - mtimeNs / 1e6) < 1 ? verified.error : '';
   } catch { return ''; }
@@ -632,13 +643,13 @@ function systemMetrics() {
   return result;
 }
 
-function backupFile(name) {
-  if (!/^(world|manual|pre-restore)-[0-9-]+\.tar\.gz$/.test(name)) throw new HttpError(400, 'Nom de sauvegarde invalide.');
+function backupFile(name, scope = backupScope(name)) {
+  if (!scope || scope !== backupScope(name)) throw new HttpError(400, 'Sauvegarde incompatible avec le mode choisi.');
   const filename = path.join(BACKUP_DIR, name);
   let stat;
   try { stat = fs.lstatSync(filename); }
   catch (error) { if (error.code === 'ENOENT') throw new HttpError(404, 'Sauvegarde introuvable.'); throw error; }
-  if (!stat.isFile()) throw new HttpError(404, 'Sauvegarde introuvable.');
+  if (!stat.isFile() || !stat.size) throw new HttpError(404, 'Sauvegarde introuvable.');
   return { filename, stat };
 }
 
@@ -691,14 +702,17 @@ async function serve(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return fs.createReadStream(filename).pipe(res);
   }
-  if (req.method === 'GET' && /^\/assets\/[a-zA-Z0-9_.-]+\.(?:js|css)$/.test(url.pathname)) {
+  if (req.method === 'GET' && /^\/assets\/[a-zA-Z0-9_.-]+\.(?:js|css|woff2)$/.test(url.pathname)) {
     const filename = path.join(__dirname, 'public/v2/assets', path.basename(url.pathname));
     if (!fs.existsSync(filename)) throw new HttpError(404, 'Ressource introuvable.');
-    res.setHeader('Content-Type', filename.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/css; charset=utf-8');
+    res.setHeader('Content-Type', filename.endsWith('.js') ? 'application/javascript; charset=utf-8' : filename.endsWith('.woff2') ? 'font/woff2' : 'text/css; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     return fs.createReadStream(filename).pipe(res);
   }
   const publicAssets = {
+    '/font-licenses.txt': ['v2/font-licenses.txt', 'text/plain; charset=utf-8'],
+    '/val.webp': ['v2/val.webp', 'image/webp'],
+    '/zero.webp': ['v2/zero.webp', 'image/webp'],
     '/logo.svg': ['logo.svg', 'image/svg+xml'],
     '/favicon-32.png': ['favicon-32.png', 'image/png'],
     '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
@@ -1010,18 +1024,24 @@ async function serve(req, res) {
     const session = requireSession(req);
     requireCsrf(req, session);
     const input = await body(req);
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw new HttpError(400, 'Opération invalide.');
+    const { scope = 'server' } = input;
+    if (!['server', 'val', 'zero'].includes(scope) ||
+        (scope !== 'server' && !['backup', 'restore', 'backup-delete'].includes(input.type))) {
+      throw new HttpError(400, 'Mode de sauvegarde invalide.');
+    }
     if (input.type === 'backup') {
-      return json(res, 202, { id: enqueueJob('backup', session.username) });
+      return json(res, 202, { id: enqueueJob('backup', session.username, { scope }) });
     }
     if (!['apply', 'restore', 'restart', 'backup-delete'].includes(input.type)) throw new HttpError(400, 'Opération inconnue.');
     if (!(await checkPasswordAsync(input.password, readUsers()[session.username]))) throw new HttpError(403, 'Mot de passe incorrect.');
     if (input.type === 'backup-delete') {
       if (input.confirm !== 'SUPPRIMER') throw new HttpError(400, 'Confirmation manquante.');
-      const name = String(input.backup || '');
-      const { stat } = backupFile(name);
+      const name = input.backup;
+      const { stat } = backupFile(name, scope);
       if (!backups().find((backup) => backup.name === name)?.canDelete) throw new HttpError(409, 'La sauvegarde la plus récente est protégée.');
       return json(res, 202, { id: enqueueJob('backup-delete', session.username, {
-        backup: name, expected: { size: stat.size, mtimeMs: stat.mtimeMs },
+        scope, backup: name, expected: { size: stat.size, mtimeMs: stat.mtimeMs },
       }) });
     }
     if (input.type === 'restart') return json(res, 202, { id: scheduledRestart()?.id || enqueueJob('restart', session.username) });
@@ -1033,8 +1053,19 @@ async function serve(req, res) {
       return json(res, 202, { id: enqueueJob('apply', session.username, { settings }) });
     }
     if (input.confirm !== 'RESTAURER') throw new HttpError(400, 'Confirmation manquante.');
-    backupFile(String(input.backup || ''));
-    return json(res, 202, { id: enqueueJob('restore', session.username, { backup: input.backup }) });
+    // The worker rechecks pending restores under this same guard before unlink.
+    const guard = path.join(JOBS_DIR, '.restore-queue');
+    try { fs.mkdirSync(guard, { mode: 0o700 }); }
+    catch (error) {
+      if (error.code === 'EEXIST') throw new HttpError(409, 'Archives en cours de mise à jour. Réessaie dans un instant.');
+      throw error;
+    }
+    try {
+      const { stat } = backupFile(input.backup, scope);
+      return json(res, 202, { id: enqueueJob('restore', session.username, {
+        scope, backup: input.backup, expected: { size: stat.size, mtimeMs: stat.mtimeMs },
+      }) });
+    } finally { fs.rmdirSync(guard); }
   }
   if (req.method === 'POST' && url.pathname === '/api/command') {
     const session = requireSession(req);
@@ -1311,7 +1342,11 @@ async function serve(req, res) {
       throw new HttpError(409, refused.slice(0, 1000));
     }
     audit(`apocalypse_${input.action}`, session.username, detail);
-    return json(res, 200, { pending: result.match(/DCAPO_PENDING:([a-f0-9-]{36})/)?.[1], result: result.replace(/☣\s*/g, '').trim().slice(0, 8000) });
+    return json(res, 200, {
+      acknowledgedAt: Date.now(),
+      pending: result.match(/DCAPO_PENDING:([a-f0-9-]{36})/)?.[1],
+      result: result.replace(/☣\s*/g, '').trim().slice(0, 8000),
+    });
   }
   if (req.method === 'POST' && url.pathname === '/api/events') {
     const session = requireSession(req);

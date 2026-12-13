@@ -59,12 +59,25 @@ const messages = [
     message: 'On se retrouve près du spawn ?',
   },
 ];
+function demoArchive(
+  scope: string,
+  ageMinutes: number,
+  mib: number,
+  { safety = false, canDelete = false } = {},
+) {
+  const at = new Date(Date.now() - ageMinutes * 60_000).toISOString();
+  const stamp = at.replace(/[-:.Z]/g, '').replace('T', '-');
+  const prefix = safety ? 'pre-restore' : scope === 'server' ? 'world' : 'terrain';
+  const suffix = scope === 'server' ? '' : '-' + scope;
+  return { scope, at, size: mib * 1024 ** 2, name: prefix + suffix + '-' + stamp + '.tar.gz', canDelete };
+}
+
 const state: any = {
   gameVersion: '26.4',
   mapPolicy: 'idle',
   online: true,
   address: 'votre-monde.duckdns.org',
-  players: 'There are 2 of a max of 10 players online: Alex, Sam',
+  players: 'There are 4 of a max of 10 players online: Alex, Sam, Mia, Robin',
   tps: 'TPS from last 1m: 20.0',
   mspt: 'Average: 4.2',
   whitelist: [{ name: 'Alex' }, { name: 'Sam' }, { name: 'Robin' }],
@@ -86,18 +99,13 @@ const state: any = {
   pending: {},
   backupLimit: 5,
   backups: [
-    {
-      name: 'world-20261020-180000.tar.gz',
-      at: '2026-10-20T18:00:00Z',
-      size: 384 * 1024 ** 2,
-      canDelete: false,
-    },
-    {
-      name: 'world-20261019-180000.tar.gz',
-      at: '2026-10-19T18:00:00Z',
-      size: 360 * 1024 ** 2,
-      canDelete: true,
-    },
+    demoArchive('zero', 12, 72),
+    demoArchive('server', 32, 384),
+    demoArchive('val', 50, 201),
+    demoArchive('zero', 170, 68, { safety: true, canDelete: true }),
+    demoArchive('server', 1472, 360, { canDelete: true }),
+    demoArchive('val', 2045, 194, { canDelete: true }),
+    demoArchive('server', 2912, 359, { canDelete: true }),
   ],
   metrics: {
     cpuCount: 4,
@@ -111,7 +119,7 @@ const state: any = {
       { name: 'duckcatmine-admin-panel-1', memoryBytes: 42 * 1024 ** 2 },
     ],
   },
-  logs: '[18:44:02] Server ready. 2 players online.',
+  logs: '[18:44:02] Server ready. 4 players online.',
   plugins: 'DuckCatWelcome, DuckCatTowers, BlueMap, SkinsRestorer, mCraft',
 };
 let messageId = 3;
@@ -675,11 +683,30 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     return { id: 'demo-policy' };
   }
   if (u.pathname === '/api/jobs') {
-    if (data.type === 'backup-delete') {
-      const backup = state.backups.find((b) => b.name === data.backup);
-      if (!backup?.canDelete) throw new Error('La sauvegarde la plus récente est protégée.');
-      if (data.confirm !== 'SUPPRIMER') throw new Error('Confirmation manquante.');
-      state.backups = state.backups.filter((b) => b.name !== data.backup);
+    if (['backup', 'restore', 'backup-delete'].includes(data.type)) {
+      const scope = data.scope ?? 'server';
+      if (!['server', 'val', 'zero'].includes(scope)) throw new Error('Catégorie inconnue.');
+      const current = state.backups.filter(b => b.scope === scope);
+      if (data.type !== 'backup') {
+        const archive = current.find(b => b.name === data.backup);
+        if (!archive) throw new Error('Archive indisponible pour cette catégorie.');
+        const keyword = data.type === 'restore' ? 'RESTAURER' : 'SUPPRIMER';
+        if (data.confirm !== keyword || data.password !== 'demo')
+          throw new Error('Vérifie la confirmation et le code de démonstration.');
+        if (data.type === 'backup-delete') {
+          if (!archive.canDelete) throw new Error('La sauvegarde la plus récente est protégée.');
+          state.backups = state.backups.filter(b => b !== archive);
+          return { id: 'demo-job' };
+        }
+      }
+      const mib = current[0]?.size / 1024 ** 2 || 100;
+      const snapshot = demoArchive(scope, 0, mib, { safety: data.type === 'restore' });
+      state.backups = [
+        snapshot,
+        ...current.slice(0, state.backupLimit - 1).map(b => ({...b, canDelete: true})),
+        ...state.backups.filter(b => b.scope !== scope),
+      ].sort((a,b) => b.at.localeCompare(a.at));
+      return { id: 'demo-job' };
     }
     if (data.type === 'restart') {
       demoPlugins.push(

@@ -1,0 +1,36 @@
+---
+title: Ground Zero et la ligne 7
+description: Rejoindre la ville, capter les messages du dernier bus et retrouver son inventaire classique.
+sidebar: { order: 4 }
+---
+
+Ground Zero est un scénario facultatif de survie dans une ville infestée. La [démo du panneau](/DuckCatMine/demo/#apocalypse) simule sa gestion. Pour explorer la ville, connectez-vous dans Minecraft à un serveur qui a installé et ouvert le scénario. La mission radio arrive avec DuckCatApocalypse **alpha.28** sur la branche de développement.
+
+![Illustration de la ville de Ground Zero au crépuscule](/DuckCatMine/demo/zero.webp)
+
+## Entrer dans la ville
+
+1. Dans le chat de Minecraft, tapez `/apoc join`. Choisissez de partir seul ou d’attendre vos amis. Pour un départ immédiat en solo, utilisez `/apoc join solo`.
+2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
+3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
+
+## Les voix de la ligne 7
+
+Le dernier bus n’est jamais rentré au dépôt. Jeanne, sa conductrice, a laissé trois messages dans les commerces de la ville.
+
+- Dans le carnet, choisissez **Radio · Ligne 7**, puis **Suivre la ligne**. La commande directe est `/apoc radio suivre`.
+- La barre bleue donne le prochain arrêt, sa distance et sa direction. À moins de 64 blocs, des étincelles indiquent le cap. Elles sont visibles uniquement par le joueur qui écoute.
+- À **16 blocs ou moins**, la barre devient verte. À pied, restez accroupi pendant **trois secondes**. Si vous perdez le signal, seul le message en cours recommence.
+- Après les trois messages, rejoignez le refuge et captez le dernier enregistrement. Vous recevez **150 points une fois par vie**. Dépensez-les avec `/apoc skills`.
+
+Aucun objet ni emplacement libre n’est nécessaire. Ouvrez `/apoc radio` pour relire les messages. La commande `/apoc radio pause` coupe le suivi. Reprenez avec `/apoc radio suivre`, même après une déconnexion ou un redémarrage. Une nouvelle vie recommence la mission.
+
+## Revenir au Val d’Aube
+
+Utilisez `/apoc leave` au refuge. Ailleurs, restez immobile quelques secondes à l’abri des attaques. Une morsure bloque le départ jusqu’à la guérison. Vous retrouvez ensuite votre inventaire classique et votre vie en ville reste disponible pour la prochaine sortie.
+
+## Accompagner une partie depuis le panneau
+
+Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant pour consulter sa situation. Affichez les lieux utiles, les infectés et les secours pour l’orienter. La carte signale aussi les sacs perdus et les largages.
+
+Le bouton **Sauvegardes** ouvre les copies du terrain de Ground Zero. Restaurer la ville conserve les profils, les inventaires et la progression radio actuels. Consultez le [guide des sauvegardes](/DuckCatMine/guides/sauvegardes-et-maintenance/) pour choisir la bonne catégorie.

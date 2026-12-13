@@ -1,72 +1,301 @@
 ---
+import '@fontsource-variable/dm-sans/wght.css';
+import '@fontsource/jersey-10/latin-400.css';
+
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const install = 'curl -fsSL https://raw.githubusercontent.com/drslid/DuckCatMine/v0.2.0-alpha.5/install.sh | sudo bash';
+const github = 'https://github.com/drslid/DuckCatMine';
+const version = '0.2.0-alpha.5';
+const install = `curl -fsSL https://raw.githubusercontent.com/drslid/DuckCatMine/v${version}/install.sh | sudo bash`;
 const url = 'https://drslid.github.io/DuckCatMine/';
+const title = 'DuckCatMine — Votre serveur Minecraft entre amis';
+const description = 'Explorez le Val d’Aube et Ground Zero. Gérez votre serveur Minecraft Java depuis votre téléphone ou votre PC. Démo libre, guides et installation Docker.';
 const schema = {
   '@context': 'https://schema.org', '@type': 'SoftwareApplication',
   name: 'DuckCatMine', applicationCategory: 'UtilitiesApplication', operatingSystem: 'Linux, Docker',
-  url, softwareVersion: '0.2.0-alpha.5', license: 'https://www.gnu.org/licenses/gpl-3.0.html',
-  codeRepository: 'https://github.com/drslid/DuckCatMine',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-  description: 'Votre bande, votre monde Minecraft Java 26.3 : construisez, explorez et faites vivre votre serveur avec une carte, des skins, du chat et des sauvegardes.',
+  url, softwareVersion: version, license: 'https://www.gnu.org/licenses/gpl-3.0.html',
+  codeRepository: github, description, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
 };
+const demo = (view: string) => `${base}/demo/#${view}`;
+const guide = (slug: string) => `${base}/guides/${slug}/`;
+const worlds = [
+  { id: 'world', image: 'val', name: 'Val d’Aube', type: 'Survie classique', text: 'Tracez des chemins, bâtissez votre village et retrouvez vos amis sur la carte.' },
+  { id: 'apocalypse', image: 'zero', name: 'Ground Zero', type: 'Survie horrifique', text: 'Fouillez une ville infestée et captez les derniers messages de la ligne 7.' },
+];
 ---
 <!doctype html>
 <html lang="fr">
 <head>
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>DuckCatMine — Votre serveur Minecraft entre amis</title>
-  <meta name="description" content="Montez votre serveur Minecraft Java 26.3 entre amis. Un village à bâtir, des skins à changer, une carte pour explorer et des sauvegardes pour vos aventures. Gratuit, open source et installable avec Docker." />
+  <title>{title}</title><meta name="description" content={description} />
   <meta name="robots" content="index,follow" /><link rel="canonical" href={url} />
-  <meta property="og:title" content="DuckCatMine — Votre serveur Minecraft entre amis" />
-  <meta property="og:description" content="Un village à bâtir. Une bande à retrouver. Lancez votre monde Minecraft Java 26.3 et faites-le vivre depuis votre PC ou votre téléphone." />
+  <meta property="og:title" content={title} /><meta property="og:description" content={description} />
   <meta property="og:type" content="website" /><meta property="og:url" content={url} />
-  <meta property="og:image" content={`${url}app-icon-512.png`} /><meta name="twitter:card" content="summary" />
-  <meta name="theme-color" content="#111b16" />
+  <meta property="og:image" content={`${url}demo/val.webp`} /><meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#0e1520" />
   <link rel="icon" href={`${base}/logo.svg`} type="image/svg+xml" />
   <script type="application/ld+json" set:html={JSON.stringify(schema)} />
 </head>
 <body>
   <a class="skip" href="#contenu">Aller au contenu</a>
-  <header><a class="brand" href={`${base}/`}><img src={`${base}/logo.svg`} alt="" width="36" height="36" />DuckCatMine<span class="alpha">alpha</span></a>
-    <nav aria-label="Navigation"><a href={`${base}/guides/decouvrir/`}>Le guide</a><a href="https://github.com/drslid/DuckCatMine">GitHub ↗</a><a class="nav-cta" href={`${base}/demo/`}>Essayer la démo <span>↗</span></a></nav>
+  <svg aria-hidden="true" width="0" height="0" class="icons" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 20 20"><path d="M2 9h12l-5-5 2-2 8 8-8 8-2-2 5-5H2z"/></symbol>
+    <symbol id="star" viewBox="0 0 14 14"><path d="M6 0h2v4h2v2h4v2h-4v2H8v4H6v-4H4V8H0V6h4V4h2z"/></symbol>
+    <symbol id="download" viewBox="0 0 20 20"><path d="M9 2h2v8h2V8h3v2h-2v2h-2v2H8v-2H6v-2H4V8h3v2h2zM2 14h2v2h12v-2h2v4H2z"/></symbol>
+    <symbol id="outside" viewBox="0 0 20 20"><path d="M5 3h12v12h-2V7L4 18l-2-2L13 5H5z"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href={`${base}/`}><img src={`${base}/logo.svg`} alt="" width="44" height="44"/>DuckCatMine</a>
+      <nav aria-label="Navigation principale">
+        <a class="wide" href="#mondes">Les mondes</a>
+        <a class="wide" href="#backups">Sauvegardes</a>
+        <a href={guide('decouvrir')}>Guides</a>
+        <a class="source" href={github}>GitHub <svg aria-hidden="true"><use href="#outside"/></svg></a>
+      </nav>
+      <a class="button compact" href="#installer"><svg aria-hidden="true"><use href="#download"/></svg>Installer</a>
+    </div>
   </header>
-  <main id="contenu">
-    <section class="hero">
-      <div class="intro"><p class="eyebrow"><span></span> VOTRE MONDE. VOS AMIS. VOS RÈGLES.</p>
-        <h1>Votre monde.<br /><em>Votre aventure.</em></h1>
-        <p class="lead">Le village qui grandit, la prochaine expédition, les soirées qui finissent trop tard. Retrouvez votre bande sur un serveur à vous et faites vivre votre monde depuis votre PC ou votre téléphone.</p>
-        <div class="compatibility"><span class="version-icon" aria-hidden="true">◈</span><div><strong>Minecraft Java Edition 26.3</strong><span>Version de l’installateur publié. La branche de test prend en charge Java 26.4.</span></div></div>
-        <div class="actions"><a class="button primary" href={`${base}/demo/`}>Explorer la démo <span>↗</span></a><a class="button secondary" href="#installer">Installer mon serveur <span>↓</span></a></div>
-        <p class="fine">Gratuit et open source · Votre monde reste chez vous.<br />Le VPS et les comptes Minecraft restent à votre charge.</p>
-      </div>
-      <figure class="hero-screen"><div class="browser-bar"><span>● ● ●</span><small>Votre espace d’administration</small><span>↗</span></div><img src={`${base}/screens/desktop-home.jpg`} alt="Le tableau d’accueil DuckCatMine : joueurs connectés, accès au monde et actions rapides." width="1440" height="1000" fetchpriority="high" /><figcaption>Vraie interface, données fictives. Essayez-la librement.</figcaption></figure>
+  <main id="contenu" class="wrap">
+    <section class="intro" id="home">
+      <p class="eyebrow"><svg aria-hidden="true"><use href="#star"/></svg>Minecraft Java · Serveur libre<svg aria-hidden="true"><use href="#star"/></svg></p>
+      <h1>Deux mondes. <span>Une bande.</span></h1>
+      <p class="lead">Un serveur Minecraft à vous. Gardez un œil sur les joueurs, les mondes et les sauvegardes depuis votre PC ou votre téléphone.</p>
+      <a class="button primary" href={demo('home')}>Essayer le panneau <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      <p class="note">Démo sans compte · Données simulées</p>
     </section>
-    <div class="feature-strip"><span>✦ Une seule carte</span><span>↔ Chat en direct</span><span>▧ Inventaires visuels</span><span>↺ Sauvegardes incluses</span></div>
-    <section class="editorial"><div class="section-heading"><p class="eyebrow">UNE BANDE. MILLE IDÉES.</p><h2>Qu’est-ce qu’on<br />construit ce soir ?</h2></div><div class="explanations"><article><span class="number">01</span><div><h3>Préparez la prochaine expédition.</h3><p>Des torches, de la nourriture, une nouvelle armure ? Retrouvez vos amis, leurs inventaires et leurs skins dans une seule fiche.</p></div></article><article><span class="number">02</span><div><h3>Donnez vie à vos idées.</h3><p>Une tour pour défendre le village, une construction à importer, quelques animaux autour de la ferme : choisissez, pointez sur la carte et confirmez.</p></div></article><article><span class="number">03</span><div><h3>Gardez le lien entre deux parties.</h3><p>Répondez au chat depuis le canapé, préparez la prochaine soirée et retrouvez vos constructions avec les sauvegardes incluses.</p></div></article></div></section>
-    <section class="world-showcase" aria-labelledby="real-world-heading"><div class="world-story"><div><p class="eyebrow">ICI, ON JOUE VRAIMENT</p><h2 id="real-world-heading">D’abord quelques blocs.<br />Puis tout un village.</h2></div><div><p>Les chemins se croisent, les maisons poussent, les amis se retrouvent au spawn. Prenez de la hauteur sur un vrai monde et imaginez ce que votre bande y construirait.</p><a class="text-link" href={`${base}/demo/#world`}>Explorer l’onglet Monde dans la démo ↗</a></div></div><figure><img src={`${base}/screens/world-real.jpg`} alt="Vue aérienne d’un vrai monde Minecraft : village, constructions, chemins, arbres colorés, rivière et littoral." width="1556" height="1120" loading="lazy" /><figcaption>Capture d’un monde déjà joué. Votre installation crée son propre monde ; les joueurs et actions de la démo sont simulés.</figcaption></figure></section>
-    <section class="showcase"><div><p class="eyebrow">LE STYLE FAIT AUSSI PARTIE DU JEU</p><h2>Une nouvelle tête.<br />La même bande.</h2><p>Chevalier pour la prochaine quête ou tenue d’explorateur ? Cherchez un skin, regardez-le sous tous les angles et essayez-le en jeu. Les objets aussi se choisissent en images.</p><a class="text-link" href={`${base}/demo/#players`}>Changer de look dans la démo ↗</a></div><img src={`${base}/screens/desktop-skins.jpg`} alt="Recherche et aperçu des skins dans une fiche joueur fictive." width="1440" height="1000" loading="lazy" /></section>
-    <section class="mobile-section"><div class="phone"><img src={`${base}/screens/mobile-home.jpg`} alt="DuckCatMine sur téléphone : cinq onglets accessibles et une vue compacte." width="390" height="844" loading="lazy" /></div><div><p class="eyebrow">DEPUIS LE CANAPÉ AUSSI</p><h2>Votre serveur<br />tient dans la poche.</h2><p>Une navigation compacte, un chat accessible partout et une application installable sur l’écran d’accueil.</p><ul><li>Pas d’application à acheter.</li><li>Notifications Web Push sur les appareils compatibles.</li><li>Sur iPhone : installation à l’écran d’accueil et iOS 16.4 minimum.</li></ul><a class="text-link" href={`${base}/guides/notifications/`}>Configurer les notifications →</a></div></section>
-    <section class="installation" id="installer"><div><p class="eyebrow">COMMENCER SIMPLEMENT</p><h2>Une commande.<br />Puis laissez-vous guider.</h2><p>Sur un VPS Ubuntu ou Debian neuf, l’assistant demande votre domaine, vos pseudos et un profil de ressources. Vous choisissez ensuite votre mot de passe dans le navigateur.</p><p class="release">Version alpha · sauvegardez vos données avant toute migration.</p></div><div class="install-box"><div class="terminal-label">TERMINAL DU VPS <button id="copy-install" type="button" aria-label="Copier la commande d’installation">Copier</button></div><pre><code id="install-command">{install}</code></pre><ol><li>Choisissez DuckDNS ou votre domaine.</li><li>Ajoutez les pseudos administrateurs.</li><li>Ouvrez votre lien d’activation privé.</li></ol><a class="text-link" href={`${base}/guides/installation/`}>Voir les prérequis et le guide complet →</a></div></section>
-    <section class="budget"><div><p class="eyebrow">UN PETIT SERVEUR BIEN CHOISI</p><h2>Commencez petit.<br />Gardez de la marge.</h2></div><div class="budget-options"><article><p>01 / PETIT GROUPE</p><h3>4 Go RAM · 2 vCPU</h3><span>Profil Small · jusqu’à 6 places</span><p>Pour quelques amis et un monde raisonnable. Terrain rendu hors partie, distances réduites.</p></article><article><p>02 / PLUS DE CONFORT</p><h3>8 Go RAM · 4 vCPU</h3><span>Profil Friends · 10 places</span><p>Plus de marge pour explorer et construire ensemble. Un processeur rapide compte autant que la RAM.</p></article><a class="text-link" href={`${base}/guides/choisir-un-vps/`}>Comparer les offres et comprendre le budget →</a></div></section>
-    <section class="closing"><img src={`${base}/logo.svg`} alt="" width="64" height="64" /><h2>Le prochain chapitre<br />de votre monde commence ici.</h2><a class="button primary" href={`${base}/demo/`}>Découvrir DuckCatMine ↗</a><p>Hébergé chez vous. Construit ensemble.</p></section>
+    <section class="worlds" aria-label="Explorer les mondes dans la démo" id="mondes">
+      {worlds.map(world => (
+        <a href={demo(world.id)} class={`world ${world.image}`} id={world.id} aria-label={`Explorer ${world.name} dans la démo`}>
+          <img class="art" src={`${base}/demo/${world.image}.webp`} alt="" width={world.image==='val'?1899:1935} height={world.image==='val'?828:813} fetchpriority="high" />
+          <div class="caption">
+            <p class="eyebrow">{world.type}</p>
+            <h2>{world.name}</h2>
+            <p>{world.text}</p>
+          </div>
+          <span class="launch"><svg aria-hidden="true"><use href="#arrow"/></svg></span>
+        </a>
+      ))}
+    </section>
+    <div class="versions">
+      <span><b>Version publiée</b> Java 26.3 · Paper 202</span>
+      <span><b>Branche de test</b> Java 26.4 · Paper 65 alpha</span>
+      <a href={guide('installation')}>Quelle version choisir ? <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+    <section class="split panel" aria-labelledby="gestion">
+      <div>
+        <p class="eyebrow">Le panneau d’administration</p>
+        <h2 id="gestion">Qui est là ce soir ?</h2>
+        <p>Repérez un ami sur la carte du Val d’Aube, aidez-le à retrouver sa maison ou envoyez-lui de quoi repartir. Le chat reste à portée de main pendant la partie.</p>
+        <p>Sur téléphone, ajoutez le panneau à l’écran d’accueil et choisissez <a href={guide('notifications')}>quand recevoir une notification</a>.</p>
+        <a class="link" href={demo('players')}>Explorer les fiches des joueurs <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <a href={demo('home')} class="preview" aria-label="Ouvrir l’accueil du panneau dans la démo">
+        <img src={`${base}/screens/desktop-home.jpg`} width="1440" height="1000" alt="Accueil de la démo DuckCatMine sur ordinateur" loading="lazy" />
+        <img class="phone" src={`${base}/screens/mobile-home.jpg`} width="390" height="844" alt="Accueil sur téléphone" loading="lazy" />
+      </a>
+    </section>
+    <section class="radio split" aria-labelledby="ligne">
+      <img class="art" src={`${base}/demo/zero.webp`} alt="" loading="lazy" width="1935" height="813"/>
+      <div class="transmission">
+        <p class="eyebrow"><span class="signal" aria-hidden="true"></span>87,7 MHz · Ground Zero</p>
+        <h2 id="ligne">Les voix de la ligne 7</h2>
+        <p>Le dernier bus n’est jamais rentré au dépôt. Dans la ville infestée, trois postes diffusent encore les messages de Jeanne, sa conductrice.</p>
+        <p>En jeu, ouvrez <code>/apoc radio</code>. Suivez le signal et restez accroupi trois secondes près de chaque poste. Rejoignez le refuge pour entendre la fin et gagner <strong>150 points</strong>.</p>
+        <a class="link" href={guide('ground-zero')}>Préparer ma première sortie <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
+    <section class="split backups" id="backups">
+      <div>
+        <p class="eyebrow">Sauvegardes</p>
+        <h2>Un village à réparer ?</h2>
+        <p>Choisissez le terrain à restaurer ou revenez à une copie du serveur entier. Le panneau conserve cinq copies par catégorie. La restauration attend que tout le serveur soit vide et garde une copie de secours.</p>
+        <a class="link" href={demo('backups')}>Essayer les sauvegardes <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="scopes">
+        <div><h3>Val d’Aube</h3><p>Terrain du monde principal, du Nether et de l’End.</p></div>
+        <div><h3>Ground Zero</h3><p>Terrain de la ville uniquement. Comme pour le Val d’Aube, les profils et les inventaires des joueurs restent intacts.</p></div>
+        <div><h3>Serveur</h3><p>Tous les mondes, les inventaires, les extensions et les réglages Minecraft. Sauvegardez vos comptes web séparément.</p></div>
+        <a href={guide('sauvegardes-et-maintenance')}>Comprendre les trois types de copies</a>
+      </div>
+    </section>
+    <section id="installer" class="split install">
+      <div>
+        <p class="eyebrow">Installation Docker</p>
+        <h2>Lancez votre serveur.</h2>
+        <p>Sur un VPS Ubuntu ou Debian neuf, l’assistant vous guide du choix du domaine à l’activation du premier compte web. Prévoyez 4 Go de RAM pour six places, 8 Go pour dix.</p>
+        <p>Le logiciel est libre. L’hébergement et les comptes Minecraft restent à votre charge.</p>
+        <a class="link" href={guide('choisir-un-vps')}>Choisir un VPS <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div>
+        <div class="terminal">
+          <div class="label"><strong>Minecraft Java 26.3</strong><button id="copy-install" type="button" aria-live="polite">Copier</button></div>
+          <pre><code id="install-command">{install}</code></pre>
+          <a href={`${github}/blob/v${version}/install.sh`}>Lire le script v{version}</a>
+        </div>
+        <p>Cette commande installe la version publiée. La démo présente la branche 26.4 en test, avec la mission radio et les sauvegardes par monde. Testez cette branche sur une copie séparée.</p>
+        <a class="link" href={guide('installation')}>Consulter le guide d’installation <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+    </section>
   </main>
-  <footer><a class="brand" href={`${base}/`}>DuckCatMine</a><span>Logiciel libre · GPL-3.0-or-later</span><a href={`${base}/guides/decouvrir/`}>Documentation</a><a href="https://github.com/drslid/DuckCatMine">Contribuer ↗</a><p>Projet indépendant, sans affiliation avec Mojang ou Microsoft.</p></footer>
+  <footer class="wrap">
+    <a class="brand" href={`${base}/`}><img src={`${base}/logo.svg`} width="36" height="36" alt=""/>DuckCatMine</a>
+    <a href={guide('decouvrir')}>Documentation</a><a href={github}>GitHub</a>
+    <span>GPL-3.0-or-later</span>
+    <p>Projet indépendant, sans affiliation avec Mojang ou Microsoft.</p>
+  </footer>
   <script>
     document.querySelector('#copy-install')?.addEventListener('click', async event => {
       const button = event.currentTarget as HTMLButtonElement;
-      try { await navigator.clipboard.writeText(document.querySelector('#install-command')!.textContent!); button.textContent = 'Copié ✓'; }
-      catch { button.textContent = 'Sélectionnez la commande'; }
+      const code = document.getElementById('install-command')!;
+      try {
+        await navigator.clipboard.writeText(code.textContent!);
+        button.textContent = 'Copié ✓';
+      } catch {
+        window.getSelection()?.selectAllChildren(code);
+        button.textContent = 'Copie manuelle';
+      }
+      window.setTimeout(() => { button.textContent = 'Copier'; }, 3000);
     });
   </script>
 </body>
 </html>
 <style is:global>
-  *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:#111b16;color:#f1f2e9;font:16px/1.65 system-ui,-apple-system,sans-serif}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid #c8e8a2;outline-offset:5px}img{max-width:100%;height:auto;display:block}header,main,footer{max-width:1320px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;padding:28px 42px;gap:24px}.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:750;letter-spacing:-1px}.alpha{font-size:10px;letter-spacing:1px;text-transform:uppercase;border:1px solid #668168;border-radius:5px;padding:1px 5px;color:#bfcebf}nav{display:flex;align-items:center;gap:26px;font-size:13px}.nav-cta{background:#24372b;border:1px solid #405841;padding:10px 18px;border-radius:8px}.hero{padding:64px 42px 72px;display:grid;grid-template-columns:.85fr 1.15fr;gap:42px;align-items:center}.eyebrow{font-size:10px;font-weight:700;letter-spacing:2px;color:#b8c8b7;margin:0 0 22px;display:flex;align-items:center;gap:9px}.eyebrow span{height:7px;width:7px;border-radius:50%;background:#c7e59e}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(48px,4.4vw,68px);line-height:1.08;letter-spacing:-3.7px;font-weight:650;margin-bottom:26px}h1 em{font-family:Georgia,serif;font-weight:400;color:#d7ebbc}h2{font-size:clamp(31px,3.4vw,46px);font-weight:550;line-height:1.17;letter-spacing:-2px}h3{font-size:20px;font-weight:600;letter-spacing:-.6px;margin-bottom:8px}.lead{font-size:16px;line-height:1.8;color:#b7c2b7;max-width:410px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin:30px 0 20px}.button{display:inline-flex;align-items:center;justify-content:center;gap:20px;padding:12px 19px;border-radius:8px;font-size:12px;font-weight:700;transition:background .15s}.button:hover{filter:brightness(1.1)}.primary{background:#d3e9b5;color:#17271c}.secondary{border:1px solid #49624e;background:#1d2c22}.fine{font-size:10px;color:#8eaa94;line-height:1.9}.hero-screen{margin:0;min-width:0;border:1px solid #3e5143;border-radius:13px;overflow:hidden;box-shadow:0 28px 75px #030d0866;background:#18261d;transform:rotate(-1deg)}.browser-bar{display:flex;justify-content:space-between;padding:10px 14px;font-size:9px;color:#6c8d76}.browser-bar small{font-size:9px;color:#a4baa9}.hero-screen img{width:100%;aspect-ratio:1.44;object-fit:cover}.hero-screen figcaption{font-size:9px;text-align:center;padding:8px;color:#a1b3a4}.feature-strip{margin:0 42px;display:flex;justify-content:space-between;gap:16px;padding:26px 0;border-top:1px solid #304236;border-bottom:1px solid #304236;font-size:12px;color:#b9c6b9}.editorial{display:grid;grid-template-columns:1fr 1fr;gap:90px;padding:100px 68px}.explanations article{display:flex;gap:26px;margin-bottom:30px}.explanations article:last-child{margin:0}.number{font:12px/2.5 ui-monospace,monospace;color:#93b18c}.explanations p,.showcase p,.mobile-section p,.installation p,.budget p{color:#a9beae;font-size:14px;line-height:1.85}.showcase{border-radius:20px;background:#1b2a20;border:1px solid #354c3b;padding:46px 0 0 46px;display:grid;grid-template-columns:.75fr 1.25fr;gap:42px;overflow:hidden;margin:0 42px}.showcase>div{padding-bottom:40px}.showcase img{align-self:end;border-radius:12px 0 0 0;border:1px solid #4c6350;box-shadow:0 8px 30px #0004;object-fit:cover;height:100%}.showcase h2{font-size:31px;letter-spacing:-1.4px}.text-link{font-size:12px;font-weight:650;color:#d3e9b5;display:inline-block;margin-top:12px}.mobile-section{padding:100px 120px;display:grid;grid-template-columns:310px 1fr;align-items:center;gap:110px}.phone{max-width:240px;justify-self:center;border:7px solid #344b3d;outline:1px solid #6c7f6e;border-radius:36px;overflow:hidden;box-shadow:0 28px 80px #0004;transform:rotate(-3deg)}.phone img{width:100%}.mobile-section ul{padding-left:18px;font-size:13px;color:#bdcabe;line-height:2}.installation{padding:65px 42px;display:grid;grid-template-columns:1fr 1fr;gap:80px;border-top:1px solid #304236;border-bottom:1px solid #304236;margin:0 42px}.installation .release{font-size:11px;color:#c9bda6}.install-box{background:#0b140f;border:1px solid #3d5343;border-radius:12px;padding:24px;align-self:center;min-width:0}.terminal-label{display:flex;align-items:center;justify-content:space-between;color:#849e89;font:10px ui-monospace,monospace;letter-spacing:1px}.terminal-label button{background:#253d2b;color:#d6e7cc;border:1px solid #3a5741;border-radius:6px;padding:5px 10px;font-size:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#d7edb8;font:12px/1.9 ui-monospace,monospace;margin:20px 0 25px}.install-box ol{padding-left:20px;color:#a9beae;font-size:12px;line-height:2}.budget{padding:90px 84px;display:grid;grid-template-columns:1fr 1fr;gap:80px}.budget-options article{padding:0 0 20px;border-bottom:1px solid #304236;margin-bottom:22px}.budget-options article>p:first-child{font-size:9px;letter-spacing:1.5px;color:#89a98d;margin-bottom:10px}.budget-options article>span{font-size:11px;color:#d0ddc8}.budget-options article>p:last-child{font-size:12px;margin:12px 0 0}.closing{text-align:center;padding:65px 20px 85px;background:radial-gradient(ellipse at 50% 70%,#2d48314d,transparent 65%)}.closing>img{margin:0 auto 24px}.closing h2{margin-bottom:30px}.closing p{font-size:11px;color:#98b09c;margin:18px 0 0}footer{border-top:1px solid #304236;padding:30px 42px;display:flex;flex-wrap:wrap;align-items:center;gap:24px;font-size:11px;color:#a7b9a9}footer .brand{font-size:17px;margin-right:auto}footer p{width:100%;font-size:10px;color:#698770}.skip{position:absolute;left:20px;top:-100px}.skip:focus{top:10px;background:#111b16;padding:12px;z-index:10}::selection{background:#d3e9b5;color:#142118}
-  @media(max-width:1000px){header{padding:24px}.hero{padding:40px 24px;gap:24px;grid-template-columns:1fr}h1{font-size:60px}.intro{max-width:700px}.hero-screen{transform:none}.feature-strip{margin:20px 24px;flex-wrap:wrap}.editorial{padding:60px 24px;gap:40px}.showcase{margin:0 24px;padding:28px 0 0 28px;gap:25px}.mobile-section{padding:70px 50px;gap:50px;grid-template-columns:220px 1fr}.installation{margin:0 24px;padding:40px 0;gap:36px}.budget{padding:60px 24px;gap:40px}}
-  @media(max-width:600px){header{padding:18px;gap:10px}.brand{font-size:17px;gap:7px}.brand img{width:28px;height:28px}.alpha{font-size:8px}nav{gap:12px;font-size:11px}nav>a:first-child{display:none}.nav-cta{padding:7px 10px}.hero{padding:38px 18px;gap:30px}h1{font-size:49px;letter-spacing:-2.8px}.eyebrow{font-size:8px;letter-spacing:1.5px}.lead{font-size:14px}.button{font-size:11px;padding:12px 15px;gap:12px}.feature-strip{margin:0 18px;font-size:10px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.editorial{grid-template-columns:1fr;padding:55px 22px;gap:20px}.editorial h2 br{display:none}h2{font-size:34px;letter-spacing:-1.5px}.showcase{display:block;margin:0 18px;padding:24px 0 0 24px;border-radius:14px}.showcase>div{padding:0 24px 25px 0}.showcase img{height:auto}.mobile-section{grid-template-columns:1fr;gap:40px;padding:60px 26px}.phone{max-width:210px}.mobile-section>div:last-child{order:-1}.installation{grid-template-columns:1fr;margin:0 18px;padding:45px 0;gap:20px}.install-box{padding:20px}.budget{grid-template-columns:1fr;padding:50px 24px;gap:18px}.closing{padding:25px 22px 65px}footer{padding:24px 18px;gap:14px}footer .brand{width:100%}p{overflow-wrap:break-word}}
-  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}}
-  .compatibility{display:flex;gap:12px;align-items:center;max-width:460px;padding:14px 16px;margin:0 0 24px;background:#c7e3aa0a;border:1px solid #8caf7050;border-radius:12px}.version-icon{color:#cae5aa;font-size:25px}.compatibility strong{display:block;color:#d9ebc9;font-size:13px}.compatibility div>span{display:block;margin-top:4px;color:#a9bea9;font-size:11px}.world-showcase{margin:0 42px 80px}.world-story{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center;margin:0 42px 30px}.world-story p{max-width:520px}.world-showcase figure{margin:0;border:1px solid #395440;border-radius:20px;overflow:hidden;background:#182a1e}.world-showcase img{width:100%;height:auto;max-height:650px;object-fit:cover;display:block}.world-showcase figcaption{font-size:10px;color:#9db49e;padding:13px 18px;line-height:1.7}
-  @media(max-width:1000px){.world-showcase{margin:0 24px 60px}.world-story{margin:0 0 24px;gap:30px}}
-  @media(max-width:600px){.compatibility{padding:12px;margin:0 0 22px}.compatibility strong{font-size:12px}.world-showcase{margin:0 18px 50px}.world-story{grid-template-columns:1fr;gap:12px}.world-showcase figure{border-radius:14px}.world-showcase img{min-height:270px;object-fit:cover}.world-showcase figcaption{font-size:10px;padding:12px 14px}}
+  * { box-sizing: border-box }
+  :root { color-scheme: dark; --bg:#0e1520; --surface:#172231; --gold:#ffcd75; --mint:#6de6bd; --red:#ff9087; --line:#2c394a; --muted:#b4c3d6; --ink:#faf7ed; --display:'Jersey 10',monospace }
+  html { scroll-padding-top:18px }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 'DM Sans Variable',sans-serif }
+  a { color:inherit; text-decoration:none }
+  a:focus-visible, button:focus-visible { outline:3px solid white; outline-offset:4px }
+  button { font:inherit; cursor:pointer }
+  img { max-width:100%; height:auto; display:block }
+  svg { width:1.13em; height:1.13em; fill:currentColor; vertical-align:middle; flex-shrink:0 }
+  .icons { position:absolute; width:0; height:0 }
+  .wrap { width:min(1220px,91%); margin-inline:auto }
+  h1,h2,.brand { font:400 1rem/.9 var(--display); margin:0; text-wrap:balance }
+  h2 { font-size:clamp(3.2rem,4.4vw,4.7rem) }
+  h3,p { margin:0 }
+  p { color:var(--muted) }
+  .skip { position:absolute; top:-100px; left:14px; padding:12px; background:var(--bg); z-index:4 }
+  .skip:focus { top:0 }
+  ::selection { background:var(--gold); color:var(--bg) }
+  header { border-bottom:1px solid var(--line) }
+  .bar,nav,footer,.brand,.button,.link,.eyebrow,.versions,.versions a,.label { display:flex; align-items:center }
+  .bar,footer { gap:32px; min-height:78px }
+  .brand { margin-right:auto; font-size:2.28rem; gap:.3em }
+  .brand img { image-rendering:pixelated }
+  nav { gap:32px; color:#d5dfeb; font-size:.91rem; font-weight:600 }
+  .source svg { width:13px; margin:-2px 0 0 3px }
+  nav a:hover,footer a:hover,.versions a:hover,.link:hover { color:var(--gold) }
+  .button,.label button { gap:12px; justify-content:center; border-radius:8px; border:1px solid #48586b; background:var(--surface); padding:11px 22px; color:#fff; font-weight:750; font-size:.97rem }
+  .compact { font-size:.89rem; padding:8px 17px; gap:9px }
+  .primary { width:max-content; margin:24px auto 13px; background:var(--gold); border-color:#ffe19e; color:#231a11; box-shadow:0 4px #ad7438,0 8px 20px #0002 }
+  .button:hover,.label button:hover { filter:brightness(1.13) }
+  .intro { text-align:center; padding:clamp(34px,4vw,58px) 0 32px; position:relative }
+  .intro:before,.intro:after { content:''; position:absolute; width:13px; height:13px; background:var(--gold); clip-path:polygon(40% 0,60% 0,60% 30%,70% 30%,70% 40%,100% 40%,100% 60%,70% 60%,70% 70%,60% 70%,60% 100%,40% 100%,40% 70%,30% 70%,30% 60%,0 60%,0 40%,30% 40%,30% 30%,40% 30%); top:31%; left:6%; opacity:.7 }
+  .intro:after { left:auto; top:50%; right:8%; background:var(--mint) }
+  .eyebrow { color:var(--mint); font-weight:800; letter-spacing:.15em; font-size:.73rem; text-transform:uppercase; gap:12px }
+  .intro .eyebrow { justify-content:center }
+  h1 { font-size:clamp(4.7rem,8vw,7.7rem); margin:12px auto 16px }
+  h1 span { color:var(--gold) }
+  .lead { max-width:600px; margin:auto; font-size:clamp(1rem,1.3vw,1.13rem); line-height:1.55; text-wrap:balance }
+  .note { font-size:.8rem; color:#9facbf }
+  .worlds { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+  .world,.radio { position:relative; isolation:isolate; display:flex; align-items:flex-end; overflow:hidden; min-height:clamp(340px,28vw,406px); border-radius:16px; background:var(--surface); padding:clamp(22px,2.4vw,36px); gap:18px; --accent:var(--mint) }
+  .zero,.radio { --accent:var(--red) }
+  .art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-2 }
+  .world:before,.radio:before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,transparent 28%,#04091459 48%,#060c16ee 93%); border:1px solid #ffffff30; border-radius:inherit }
+  .caption { flex:1 }
+  .world .eyebrow,.radio .eyebrow { color:var(--accent); text-shadow:0 1px 5px #000; gap:9px }
+  .world .eyebrow:before { content:''; width:8px; height:8px; background:currentColor; box-shadow:0 0 12px currentColor }
+  .world h2 { font-size:clamp(3.5rem,5vw,5rem); margin:4px 0 7px; color:white; text-shadow:0 3px 4px #020711aa }
+  .caption p:last-child { color:#e4ecf7; max-width:390px; font-size:.98rem; line-height:1.5 }
+  .launch { background:#09121cb3; color:var(--accent); display:grid; place-items:center; width:46px; height:46px; border-radius:10px; border:1px solid currentColor; margin-bottom:3px }
+  .world:hover .launch,.world:focus-visible .launch { background:var(--accent); color:#09131d }
+  .versions { justify-content:center; flex-wrap:wrap; gap:14px 28px; padding:28px 0; border-bottom:1px solid var(--line); font-size:.85rem; color:var(--muted) }
+  .versions b { color:var(--ink); margin-right:6px }
+  .versions a,.link { color:var(--mint); font-weight:700; gap:9px }
+  .split { display:grid; grid-template-columns: .88fr 1.12fr; align-items:center; gap:clamp(30px,7vw,100px); padding:clamp(65px,8vw,116px) 3% }
+  .split > div { min-width:0 }
+  .split .eyebrow { margin-bottom:12px }
+  .split p:not(.eyebrow) { margin-top:17px }
+  .split p a,.scopes a,.terminal a { color:#d7e3ef; text-decoration:underline; text-underline-offset:4px }
+  .link { margin-top:23px; width:fit-content }
+  .preview { position:relative; margin:0 5% 0 0 }
+  .preview img { width:100%; box-shadow:0 14px 34px #03070e55; border:1px solid #3e4c61; border-radius:12px }
+  .preview .phone { position:absolute; bottom:-9%; right:-7%; width:25%; border-radius:16px; border:4px solid #273444; outline:1px solid #546173 }
+  .radio { grid-template-columns:1fr 1fr; padding:5%; gap:0 }
+  .radio .art { object-position:70% center }
+  .radio:before { background:linear-gradient(90deg,#090f1cfa 4%,#0a111fe8 35%,#0a101842 80%) }
+  .radio p { color:#e1e4ec }
+  .radio .link { color:var(--accent) }
+  .signal { height:20px; width:23px; background:currentColor; clip-path:polygon(0 42%,13% 42%,13% 55%,23% 55%,23% 20%,35% 20%,35% 70%,45% 70%,45% 0,56% 0,56% 100%,45% 100%,45% 80%,23% 80%,23% 64%,0 64%,0 42%,66% 42%,66% 23%,77% 23%,77% 43%,100% 43%,100% 58%,77% 58%,77% 83%,66% 83%,66% 42%) }
+  code { color:var(--gold) }
+  .scopes { padding-left:22px; border-left:1px solid #435365 }
+  .scopes div { position:relative; margin-bottom:22px }
+  .scopes div:before { content:''; width:11px; height:11px; background:var(--mint); position:absolute; top:.5em; left:-28px; box-shadow:0 0 0 4px var(--bg) }
+  .scopes div:nth-child(2):before { background:var(--red) }
+  .scopes div:nth-child(3):before { background:var(--gold) }
+  .backups .scopes p { margin:3px 0; font-size:.95rem }
+  .install,footer { border-top:1px solid var(--line) }
+  .install .eyebrow { color:var(--gold) }
+  .terminal { padding:22px; background:#080f18; border:1px solid #374456; border-radius:12px; font-size:.85rem }
+  .label { justify-content:space-between; gap:10px }
+  .label button { font-size:.85rem; padding:7px 14px }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; margin:18px 0; user-select:all }
+  footer { padding:34px 0; flex-wrap:wrap; color:var(--muted); font-size:.9rem }
+  footer .brand { color:var(--ink); font-size:1.92rem }
+  footer p { width:100%; font-size:.82rem }
+  @media (prefers-reduced-motion:no-preference) {
+    html { scroll-behavior:smooth }
+    .world img { transition:transform .4s ease }
+    .world:hover img,.world:focus-visible img { transform:scale(1.04) }
+  }
+  @media(max-width:940px) {
+    .bar,nav { gap:20px }
+    .wide,.intro:before,.intro:after { display:none }
+    .split { grid-template-columns:1fr 1fr; gap:30px; padding-inline:0 }
+    .radio { grid-template-columns:1.65fr 1fr; padding:5% }
+    .versions { gap:10px 20px }
+    .caption p:last-child { font-size:.91rem }
+    .world { padding:20px; gap:8px }
+    .launch { width:38px; height:38px }
+  }
+  @media(max-width:720px) {
+    .wrap { width:calc(100% - 36px) }
+    .bar { min-height:64px; gap:16px }
+    .brand { font-size:1.7rem; gap:5px }
+    .brand img { width:34px }
+    nav,.compact { font-size:.82rem }
+    .compact { padding:7px 11px; gap:7px }
+    .source { display:none }
+    .intro { padding:34px 0 28px }
+    .intro .eyebrow { font-size:.64rem; letter-spacing:.12em }
+    h1 { font-size:clamp(3.55rem,15.8vw,5.1rem); line-height:.86; margin:15px 0 16px }
+    h1 span { display:block }
+    .lead { max-width:450px; font-size:.97rem; text-wrap:pretty }
+    .primary { margin-top:20px }
+    .worlds,.split { grid-template-columns:1fr }
+    .world { min-height:300px }
+    .world h2 { font-size:3.3rem }
+    .worlds { gap:14px }
+    .versions { display:grid; justify-content:flex-start; font-size:.8rem }
+    .split { padding-block:56px }
+    .split h2 { font-size:3.1rem }
+    .preview { margin:0 7% 7% 0 }
+    .preview .phone { border-radius:10px; border-width:2px }
+    .radio { padding:150px 20px 24px }
+    .radio:before { background:linear-gradient(180deg,transparent,#0b111ee8 36%,#0b111efc) }
+    .radio .art { height:55% }
+    footer { gap:16px }
+    footer .brand { width:100% }
+  }
+  @media(max-width:360px) {
+    .bar { gap:10px }
+    .bar .brand { font-size:1.42rem }
+    .bar .brand img { width:27px }
+    .compact svg { display:none }
+    .world h2 { font-size:2.8rem }
+    .world { padding:16px }
+    .launch { width:32px; height:32px }
+  }
 </style>

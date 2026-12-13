@@ -97,6 +97,7 @@
   }
   let loading = false,
     disposed = false,
+    settingsAcknowledgedAt = 0,
     refreshAfter = 0;
   const phases: Record<string, string> = {
     calm: 'Calme',
@@ -175,7 +176,12 @@
       if (!next.stale && next.generatedAt && next.generatedAt <= refreshAfter)
         return;
       if (!status) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
-      status = next;
+      // Paper may have written a new snapshot between the last poll and
+      // the command. Keep live positions but never undo an acknowledged edit.
+      status =
+        settingsAcknowledgedAt && next.generatedAt <= settingsAcknowledgedAt
+          ? { ...next, settings: status.settings }
+          : next;
       now = Date.now();
       received = now - Math.max(0, Number(next.ageSeconds || 0)) * 1000;
       if (!next.mapRenderedAt && next.blueMap?.available) lightMap = false;
@@ -266,6 +272,8 @@
             'Commande transmise. Le panneau va s’actualiser.',
         );
       refreshAfter = Number(status?.generatedAt || 0);
+      if (action === 'set' || action === 'preset')
+        settingsAcknowledgedAt = result.acknowledgedAt ?? 0;
       if (action === 'set')
         status = {
           ...status,
@@ -371,6 +379,12 @@
     {/if}
   </div>
   {#if status?.installed}<div class="header-actions">
+      <button
+        class="gz-copy"
+        onclick={openMaintenance}
+        aria-label="Sauvegardes de Ground Zero"
+        ><Icon name="save" size={17} /><span>Sauvegardes</span></button
+      >
       <button
         class={status.enabled ? 'secondary' : 'primary'}
         disabled={!!busy || status.stale || (!status.enabled && !status.world)}
@@ -1080,6 +1094,32 @@
   </div>{/if}
 
 <style>
+  .header-actions {
+    display: flex;
+    gap: 8px;
+  }
+  @media (max-width: 680px) {
+    .gz-copy span {
+      display: none;
+    }
+    .header-actions {
+      gap: 4px;
+    }
+    .header-actions .gz-copy {
+      padding: 6px;
+      min-width: 32px;
+    }
+  }
+  @media (max-width: 420px) {
+    .header-actions {
+      position: absolute;
+      right: 9px;
+      top: 10px;
+    }
+    .header-actions .gz-copy {
+      display: none;
+    }
+  }
   .departure-card {
     display: flex;
     align-items: center;
@@ -1272,10 +1312,10 @@
     align-items: center;
     justify-content: space-between;
     overflow: hidden;
-    background: #122b36;
-    border: 1px solid #335260;
+    background: #271925;
+    border: 1px solid #573941;
     padding: 23px 26px;
-    min-height: 145px;
+    min-height: 170px;
   }
   .identity,
   .header-actions {
@@ -1287,9 +1327,9 @@
     text-shadow: 0 1px 5px #0e222c99;
   }
   .identity h1 {
-    font-size: clamp(34px, 4vw, 48px);
-    font-weight: 850;
-    letter-spacing: -0.05em;
+    font: 400 clamp(46px, 5vw, 68px)/1 var(--pixel);
+    font-weight: 400;
+    letter-spacing: 0.01em;
     line-height: 1.04;
     margin: 10px 0 12px;
   }
@@ -1322,7 +1362,7 @@
     display: inline-block;
     width: 7px;
     height: 7px;
-    background: var(--accent);
+    background: currentColor;
     border-radius: 100%;
     margin-right: 7px;
   }
@@ -1337,7 +1377,7 @@
     gap: 6px;
   }
   .header-actions button {
-    background: #102632e6;
+    background: #1d111de6;
     border-color: #aec6ca75;
     color: var(--text);
     min-height: 42px;
@@ -1575,10 +1615,10 @@
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, #0f2430ab, transparent 90%);
+      background: linear-gradient(90deg, #260e184f, transparent 90%);
     }
     .identity h1 {
-      font-size: 30px;
+      font-size: 38px;
     }
     .clockline,
     .totals {

@@ -4,6 +4,18 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
+[Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
+
+## Carnet de survie et appels radio
+
+Ouvre **`/apoc carnet`** ou clique sur **Carnet de survie** à l’arrivée. Le carnet propose une priorité selon ton état et tes réserves. Il affiche la direction du refuge et, dans la ville générée, les pharmacies, supermarchés et stations-service les plus proches. Tu y retrouves aussi le dernier signal du survivant à secourir le plus proche et le largage le plus proche. **Le jeu continue pendant la lecture.** Utilise **Actualiser** après un déplacement ou pour revoir les délais. Échap ferme le carnet.
+
+Les appels en préparation s’annulent si le joueur quitte Ground Zero ou change de vie. Un appel de secours sans réponse libère sa place après 20 minutes, même loin des joueurs. Le plafond de trois largages simultanés vaut aussi pour les administrateurs. Si le terrain est occupé à l’atterrissage, la radio signale l’annulation. Le retrait d’une caisse expirée vérifie son identifiant pour préserver un coffre de remplacement.
+
+Pour retrouver une cache, garde la carte en main. Une croix de particules apparaît à proximité du coffre sans modifier le sol. La cache peut se décaler sur un terrain libre et la carte suit sa position. Un autre coffre à proximité ou à un étage différent laisse la carte intacte.
+
+Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan court avec les éventuels échecs. Les journaux Paper conservent le détail. Les contrôles de fouille et de réassort se font dans des tonneaux temporaires pour préserver le contenu des coffres de la ville. L’autotest complet manipule des blocs et des entités, il reste destiné à un monde de test.
+
 ## Cuisinier, soutes et éclairage — alpha.24
 
 - **Cuisinier** : nouveau métier de survivant à secourir (comme l'ingénieur ou le scientifique). Une fois recruté, dépose dans son sac **2 pains et 2 pommes de terre cuites** ; son menu propose la recette « Ration » (4 rations en 45 s), à récupérer une seule fois dans son sac. Son infecté garde l'allure d'un fermier.

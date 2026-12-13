@@ -31,6 +31,27 @@ final class SelfTest {
     private SelfTest() {
     }
 
+    /** Keep headroom for RCON framing, colours and the DCAPO_ERROR marker, even with multi-byte text. */
+    static String remoteSummary(List<String> lines) {
+        long ok = lines.stream().filter(line -> line.startsWith("OK ")).count();
+        long failures = lines.stream().filter(line -> line.startsWith("ÉCHEC")).count();
+        String header = failures == 0 ? "Autotest réussi." : "Autotest en échec.";
+        StringBuilder out = new StringBuilder(header).append(" ").append(ok).append(" OK, ")
+                .append(failures).append(" en échec. Détail complet dans les journaux de DuckCatApocalypse.");
+        for (String line : lines) {
+            if (line.startsWith("OK ")) continue;
+            // Limit each diagnostic individually so one long exception cannot hide all other failures.
+            int length = line.codePointCount(0, line.length());
+            String detail = length <= 240 ? line : line.substring(0, line.offsetByCodePoints(0, 240)) + "…";
+            if (out.length() + detail.length() > 900) {
+                out.append(" …");
+                break;
+            }
+            out.append(" ").append(detail);
+        }
+        return out.toString();
+    }
+
     static List<String> run(DuckCatApocalypse plugin) {
         List<String> lines = new ArrayList<>();
         check(lines, "objets du scénario", () -> {
@@ -396,11 +417,17 @@ final class SelfTest {
                 for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.AIR, false);
             }
         });
+        check(lines, "carnet", () -> {
+            var sample = io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(
+                    net.kyori.adventure.text.Component.text("Refuge · 20 m au nord"));
+            org.duckcatmine.apocalypse.survival.SurvivalJournal.dialog(java.util.List.of(sample));
+            return "Dialogue du carnet et raccourcis construits sur Paper";
+        });
         check(lines, "largage", () -> {
             Block block = street(plugin, world).getBlock().getLocation().add(-12, 200, 0).getBlock();
             int stacks = plugin.supplyDrops().trialFill(block);
             if (stacks < 8 || !block.getType().isAir()) throw new IllegalStateException(stacks + " piles");
-            return stacks + " piles de vivres et d'armes, caisse retirée";
+            return stacks + " piles, caisse retirée, coffre de remplacement préservé";
         });
         check(lines, "survivants", () -> {
             Location at = street(plugin, world).getBlock().getLocation().add(-18.5, 200, 0.5);
@@ -473,24 +500,23 @@ final class SelfTest {
         });
         check(lines, "fouille", () -> {
             if (spots.isEmpty()) throw new IllegalStateException("aucun conteneur à tester");
-            CityLayout.ContainerSpot spot = spots.getLast();
-            Block block = world.getBlockAt(spot.x(), spot.y(), spot.z());
-            if (!(block.getState(false) instanceof Container container)) throw new IllegalStateException("pas un conteneur");
-            plugin.search().reset(block);
-            if (!plugin.search().roll(block)) throw new IllegalStateException("premier tirage refusé");
-            int stacks = 0;
-            for (ItemStack stack : container.getInventory().getContents()) if (stack != null && !stack.isEmpty()) stacks++;
-            boolean again = plugin.search().roll(block);
-            // Simulate a pre-upgrade generated chest: existing items survive a single stock top-up.
-            container.getInventory().setItem(0, ItemStack.of(Material.DIAMOND, 3));
-            var tile = (org.bukkit.block.TileState) block.getState();
-            tile.getPersistentDataContainer().remove(new org.bukkit.NamespacedKey(plugin, "stock_v2")); tile.update(true,false);
-            if (!plugin.search().roll(block) || plugin.search().roll(block)) throw new IllegalStateException("réassort v2 répété ou absent");
-            if (container.getInventory().getItem(0) == null || container.getInventory().getItem(0).getType() != Material.DIAMOND || container.getInventory().getItem(0).getAmount() != 3) throw new IllegalStateException("ancien stock écrasé");
-            plugin.search().reset(block);
-            if (again) throw new IllegalStateException("second tirage accepté sans renouvellement");
-            if (stacks == 0 && plugin.settings().place(spot.place().id()).rollsMin() > 0) throw new IllegalStateException("rien tiré");
-            return spot.place().label() + " : " + stacks + " pile(s) tirée(s), pas de second tirage, conteneur remis à zéro";
+            var spot = spots.getLast();
+            return withTestBarrel(plugin, world, spot, container -> {
+                Block block = container.getBlock();
+                if (!plugin.search().roll(block)) throw new IllegalStateException("premier tirage refusé");
+                int stacks = 0;
+                for (ItemStack stack : container.getInventory().getContents()) if (stack != null && !stack.isEmpty()) stacks++;
+                boolean again = plugin.search().roll(block);
+                // Simulate a pre-upgrade generated chest: existing items survive a single stock top-up.
+                container.getInventory().setItem(0, ItemStack.of(Material.DIAMOND, 3));
+                var tile = (org.bukkit.block.TileState) block.getState();
+                tile.getPersistentDataContainer().remove(new org.bukkit.NamespacedKey(plugin, "stock_v2")); tile.update(true,false);
+                if (!plugin.search().roll(block) || plugin.search().roll(block)) throw new IllegalStateException("réassort v2 répété ou absent");
+                if (container.getInventory().getItem(0) == null || container.getInventory().getItem(0).getType() != Material.DIAMOND || container.getInventory().getItem(0).getAmount() != 3) throw new IllegalStateException("ancien stock écrasé");
+                if (again) throw new IllegalStateException("second tirage accepté sans renouvellement");
+                if (stacks == 0 && plugin.settings().place(spot.place().id()).rollsMin() > 0) throw new IllegalStateException("rien tiré");
+                return spot.place().label() + " : " + stacks + " pile(s) tirée(s), pas de second tirage, tonneau de test retiré";
+            });
         });
         check(lines, "tenues", () -> {
             var expected = java.util.Map.of(org.duckcatmine.apocalypse.items.ItemRegistry.OUTFIT_PATROL, org.bukkit.attribute.Attribute.MAX_HEALTH,
@@ -514,34 +540,34 @@ final class SelfTest {
             return "4 tenues portées au torse avec un bonus chiffré unique : " + summary.toString().trim();
         });
         check(lines, "réassort horaire", () -> {
-            CityLayout.ContainerSpot spot = spots.getFirst();
-            Block block = world.getBlockAt(spot.x(), spot.y(), spot.z());
-            if (!(block.getState(false) instanceof Container container)) throw new IllegalStateException("pas un conteneur");
-            long hour = plugin.settings().search().refillMs();
-            plugin.search().reset(block);
-            plugin.search().roll(block);
-            List<String> first = new ArrayList<>();
-            for (ItemStack stack : container.getInventory().getContents()) if (stack != null) first.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
-            if (first.isEmpty()) throw new IllegalStateException("aucun lot initial");
-            int free = -1;
-            for (int slot = 0; slot < container.getInventory().getSize() && free < 0; slot++) if (container.getInventory().getItem(slot) == null) free = slot;
-            if (free < 0) throw new IllegalStateException("conteneur plein : dépôt impossible à tester");
-            container.getInventory().setItem(free, ItemStack.of(Material.DIAMOND, 2));
-            plugin.search().age(block, hour - 60_000L);
-            if (plugin.search().roll(block)) throw new IllegalStateException("réassort à 59 min");
-            List<String> at59 = new ArrayList<>();
-            for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) at59.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
-            if (!at59.equals(first)) throw new IllegalStateException("lot modifié avant l'échéance");
-            plugin.search().age(block, hour + 1_000L);
-            if (!plugin.search().roll(block)) throw new IllegalStateException("pas de réassort à 60 min");
-            if (plugin.search().roll(block)) throw new IllegalStateException("réassort répété dans la même heure");
-            ItemStack kept = container.getInventory().getItem(free);
-            if (kept == null || kept.getType() != Material.DIAMOND || kept.getAmount() != 2) throw new IllegalStateException("dépôt écrasé par le réassort");
-            List<String> second = new ArrayList<>();
-            for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) second.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
-            plugin.search().reset(block);
-            if (second.isEmpty()) throw new IllegalStateException("aucun nouveau lot");
-            return first.size() + " pile(s) à 59 min inchangées, " + second.size() + " nouvelle(s) à 60 min, dépôt conservé, un seul réassort par période";
+            if (spots.isEmpty()) throw new IllegalStateException("aucun conteneur à tester");
+            var spot = spots.getFirst();
+            return withTestBarrel(plugin, world, spot, container -> {
+                Block block = container.getBlock();
+                long hour = plugin.settings().search().refillMs();
+                plugin.search().roll(block);
+                List<String> first = new ArrayList<>();
+                for (ItemStack stack : container.getInventory().getContents()) if (stack != null) first.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+                if (first.isEmpty()) throw new IllegalStateException("aucun lot initial");
+                int free = -1;
+                for (int slot = 0; slot < container.getInventory().getSize() && free < 0; slot++) if (container.getInventory().getItem(slot) == null) free = slot;
+                if (free < 0) throw new IllegalStateException("conteneur plein : dépôt impossible à tester");
+                container.getInventory().setItem(free, ItemStack.of(Material.DIAMOND, 2));
+                plugin.search().age(block, hour - 60_000L);
+                if (plugin.search().roll(block)) throw new IllegalStateException("réassort à 59 min");
+                List<String> at59 = new ArrayList<>();
+                for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) at59.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+                if (!at59.equals(first)) throw new IllegalStateException("lot modifié avant l'échéance");
+                plugin.search().age(block, hour + 1_000L);
+                if (!plugin.search().roll(block)) throw new IllegalStateException("pas de réassort à 60 min");
+                if (plugin.search().roll(block)) throw new IllegalStateException("réassort répété dans la même heure");
+                ItemStack kept = container.getInventory().getItem(free);
+                if (kept == null || kept.getType() != Material.DIAMOND || kept.getAmount() != 2) throw new IllegalStateException("dépôt écrasé par le réassort");
+                List<String> second = new ArrayList<>();
+                for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) second.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+                if (second.isEmpty()) throw new IllegalStateException("aucun nouveau lot");
+                return first.size() + " pile(s) à 59 min inchangées, " + second.size() + " nouvelle(s) à 60 min, dépôt conservé, un seul réassort par période";
+            });
         });
         check(lines, "apparitions à l'extérieur", () -> {
             Location street=street(plugin,world);
@@ -613,6 +639,25 @@ final class SelfTest {
             }
         });
         return lines;
+    }
+
+    /** Reproduce the generated place type without ever resetting a real loot chest or a player's deposits. */
+    private static String withTestBarrel(DuckCatApocalypse plugin, World world, CityLayout.ContainerSpot spot,
+                                         java.util.function.Function<Container, String> test) {
+        Block block = street(plugin, world).add(12, 180, 0).getBlock();
+        if (!block.getType().isAir()) throw new IllegalStateException("emplacement de test occupé");
+        block.setType(Material.BARREL, false);
+        try {
+            Container barrel = (Container) block.getState();
+            barrel.getPersistentDataContainer().set(plugin.keys().searchPlace, org.bukkit.persistence.PersistentDataType.STRING, spot.place().id());
+            if (!barrel.update(false, false)) throw new IllegalStateException("marquage du tonneau refusé");
+            return test.apply((Container) block.getState(false));
+        } finally {
+            if (block.getType() == Material.BARREL) {
+                ((Container) block.getState(false)).getInventory().clear();
+                block.setType(Material.AIR, false);
+            }
+        }
     }
 
     private static void SearchServiceDeposit(Block block, Material material, int count) {

@@ -44,7 +44,7 @@ jobs:
           npm ci
           npm run check
           node --test health.test.js
-          node --experimental-strip-types --test chat-viewport.test.js
+          node --experimental-strip-types --test chat-viewport.test.js ground-zero-settings.test.js ground-zero-atlas.test.js
           npm run build
           npm run build:demo
       - name: Build public site and documentation

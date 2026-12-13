@@ -7,12 +7,16 @@
     onSelect,
     onPoint = () => {},
     showInfected = true,
+    showPlaces = true,
+    showRescue = true,
   }: {
     status: any;
     selected?: string;
     onSelect: (name: string) => void;
     onPoint?: (point: any) => void;
     showInfected?: boolean;
+    showPlaces?: boolean;
+    showRescue?: boolean;
   } = $props();
   let frame = $state<HTMLIFrameElement>();
   let ready = $state(false),
@@ -28,7 +32,12 @@
 
   function send(type: string, detail: any = {}) {
     frame?.contentWindow?.postMessage(
-      { source: 'duckcatmine-map-picker', type, world, ...detail },
+      $state.snapshot({
+        source: 'duckcatmine-map-picker',
+        type,
+        world,
+        ...detail,
+      }),
       location.origin,
     );
   }
@@ -62,9 +71,18 @@
   $effect(() => {
     if (ready)
       send('overlay', {
-        drops: status.stale ? [] : status.supplyDrops || [],
-        survivors: status.stale ? [] : status.survivorNpcs || [],
-        sites: status.sites || [],
+        drops: !showRescue || status.stale ? [] : status.supplyDrops || [],
+        survivors: !showRescue || status.stale ? [] : status.survivorNpcs || [],
+        sites: showPlaces
+          ? [
+              ...(status.sites || []),
+              ...(status.landmarks || []).map((p: any, i: number) => ({
+                ...p,
+                id: 'repere-' + i,
+              })),
+            ]
+          : [],
+        bags: !showRescue || status.stale ? [] : status.bags || [],
       });
   });
   // Status updates only change markers/details. They must never replace the iframe or reset its camera.

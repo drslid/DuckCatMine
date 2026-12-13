@@ -1,17 +1,16 @@
 package org.duckcatmine.apocalypse.survival;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
-import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
@@ -26,6 +25,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
@@ -54,16 +54,21 @@ public final class SupplyDropService implements Listener {
     private final DuckCatApocalypse plugin;
     private final Random random = new Random();
     private final List<Drop> drops = new ArrayList<>();
-    private final Map<UUID, BossBar> bars = new HashMap<>();
+    private final NamespacedKey dropId;
     private long nextAt;
     private boolean preparing;
 
     public SupplyDropService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        dropId = new NamespacedKey(plugin, "supply_drop_id");
     }
 
     public int count() {
         return drops.size();
+    }
+
+    Drop nearest(int x, int z) {
+        return drops.stream().min(java.util.Comparator.comparingDouble(d -> Math.hypot(d.x - x, d.z - z))).orElse(null);
     }
 
     private void schedule(long now) {
@@ -99,28 +104,29 @@ public final class SupplyDropService implements Listener {
         if (active.isEmpty()) { nextAt += 1000; return; }
         if (now < nextAt || preparing || drops.size() >= MAX_ACTIVE) return;
         schedule(now);
-        launch(active.get(random.nextInt(active.size())), 0);
+        launch(active.get(random.nextInt(active.size())));
     }
 
     /** Administrator command and normal schedule: a drop between 60 and 150 blocks from the survivor. */
-    public void launch(Player near, int tries) {
-        if (tries >= 8) { preparing = false; return; }
+    public boolean launch(Player near) {
+        if (preparing || drops.size() >= MAX_ACTIVE) return false;
         preparing = true;
-        World world = near.getWorld();
-        double angle = random.nextDouble() * Math.PI * 2, distance = 60 + random.nextDouble() * 90;
-        int x = (int) Math.floor(near.getX() + Math.cos(angle) * distance), z = (int) Math.floor(near.getZ() + Math.sin(angle) * distance);
-        if (!world.getWorldBorder().isInside(new Location(world, x, 64, z)) || plugin.scenario().refugeArea().near(x, z, 24)) { launch(near, tries + 1); return; }
-        world.getChunkAtAsync(x >> 4, z >> 4).thenAccept(chunk -> {
-            Location spot = plugin.director().outdoorSpot(world, x, z);
-            if (spot == null || !near.isOnline()) { launch(near, tries + 1); return; }
-            preparing = false;
-            Drop drop = new Drop(world, spot.getBlockX(), spot.getBlockY(), spot.getBlockZ(),
+        FieldSearch.near(plugin, near, 60, 150, at -> FieldChest.available(plugin, at)).thenAccept(spot -> {
+            if (spot == null) {
+                plugin.events().add("drop", "Largage annulé. Aucune zone libre près du survivant.");
+                return;
+            }
+            Drop drop = new Drop(spot.getWorld(), spot.getBlockX(), spot.getBlockY(), spot.getBlockZ(),
                     plugin.clock().now() + (long) (plugin.settings().play().survival().dropLifetimeMinutes() * 60_000));
+            fall(drop);
             drops.add(drop);
             radio(drop);
-            fall(drop);
             plugin.events().add("drop", "Largage de ravitaillement en X " + drop.x + ", Z " + drop.z);
+        }).whenComplete((ignored, error) -> {
+            preparing = false;
+            if (error != null) plugin.getLogger().log(java.util.logging.Level.WARNING, "Largage interrompu", error);
         });
+        return true;
     }
 
     private void radio(Drop drop) {
@@ -167,11 +173,17 @@ public final class SupplyDropService implements Listener {
         double[] height = {40};
         task[0] = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
             height[0] -= 0.8;
-            if (height[0] <= 0 || !drops.contains(drop) || !crate.isValid()) {
+            if (height[0] <= 0 || !drops.contains(drop) || !crate.isValid() || !plugin.scenario().isEnabled()) {
                 task[0].cancel();
                 crate.remove();
                 chute.remove();
-                if (drops.contains(drop)) land(drop);
+                if (!drops.contains(drop)) return;
+                if (!plugin.scenario().isEnabled()) drops.remove(drop);
+                else if (drop.world.isChunkLoaded(drop.x >> 4, drop.z >> 4)) land(drop);
+                else drop.world.getChunkAtAsync(drop.x >> 4, drop.z >> 4).whenComplete((chunk, error) -> {
+                    if (error == null) land(drop);
+                    else drops.remove(drop);
+                });
                 return;
             }
             crate.teleport(target.clone().add(0, height[0], 0));
@@ -181,28 +193,60 @@ public final class SupplyDropService implements Listener {
     }
 
     private void land(Drop drop) {
-        Block block = drop.block();
-        block.setType(Material.CHEST);
-        if (block.getState() instanceof Chest chest) {
-            chest.customName(Component.text("Caisse de ravitaillement", NamedTextColor.GOLD));
-            chest.update(true, false);
-            fill(((Chest) block.getState()).getBlockInventory());
+        if (!drops.contains(drop)) return;
+        Location spot = plugin.director().outdoorSpot(drop.world, drop.x, drop.z);
+        if (!plugin.isEnabled() || spot == null || spot.getBlockY() != drop.y || !FieldChest.available(plugin, spot)) {
+            drops.remove(drop);
+            plugin.events().add("drop", "Largage annulé, terrain occupé en X " + drop.x + ", Z " + drop.z);
+            for (Player player : drop.world.getPlayers()) if (plugin.sessions().isSurvivor(player))
+                player.sendMessage(Component.text("📻 Largage annulé. Zone d'atterrissage occupée.", NamedTextColor.GOLD));
+            return;
         }
+        Block block = drop.block();
+        placeCrate(block, drop.id);
         drop.landed = true;
         drop.world.playSound(block.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.6f, 1.6f);
         drop.world.spawnParticle(Particle.CLOUD, block.getLocation().add(0.5, 0.5, 0.5), 20, 0.8, 0.3, 0.8, 0.02);
         plugin.noise().emit(block.getLocation(), 40, null);
     }
 
+    private void placeCrate(Block block, String id) {
+        if (!block.getType().isAir()) throw new IllegalStateException("Emplacement occupé");
+        block.setType(Material.CHEST);
+        if (block.getState() instanceof Chest chest) {
+            chest.customName(Component.text("Caisse de ravitaillement", NamedTextColor.GOLD));
+            chest.getPersistentDataContainer().set(dropId, PersistentDataType.STRING, id);
+            chest.update(false, false);
+            fill(((Chest) block.getState()).getBlockInventory());
+        }
+    }
+
+    private boolean removeCrate(Block block, String id) {
+        if (!(block.getState() instanceof Chest chest)
+                || !id.equals(chest.getPersistentDataContainer().get(dropId, PersistentDataType.STRING))) return false;
+        chest.getBlockInventory().clear();
+        block.setType(Material.AIR);
+        return true;
+    }
+
     /** Self-test only: a landed crate filled from the airdrop table; returns the number of stacks. */
     public int trialFill(Block block) {
-        block.setType(Material.CHEST);
+        String id = UUID.randomUUID().toString();
+        placeCrate(block, id);
         if (!(block.getState() instanceof Chest chest)) return 0;
-        fill(chest.getBlockInventory());
         int stacks = 0;
-        for (ItemStack item : ((Chest) block.getState()).getBlockInventory().getContents()) if (item != null && !item.isEmpty()) stacks++;
-        ((Chest) block.getState()).getBlockInventory().clear();
-        block.setType(Material.AIR);
+        for (ItemStack item : chest.getBlockInventory().getContents()) if (item != null && !item.isEmpty()) stacks++;
+        if (removeCrate(block, "autre") || !removeCrate(block, id)) throw new IllegalStateException("Marque du largage ignorée");
+        block.setType(Material.CHEST);
+        try {
+            Chest other = (Chest) block.getState();
+            other.getBlockInventory().setItem(0, ItemStack.of(Material.APPLE, 3));
+            if (removeCrate(block, id) || !other.getBlockInventory().contains(Material.APPLE, 3))
+                throw new IllegalStateException("Coffre de remplacement altéré");
+        } finally {
+            if (block.getState() instanceof Chest other) other.getBlockInventory().clear();
+            block.setType(Material.AIR);
+        }
         return stacks;
     }
 
@@ -226,8 +270,7 @@ public final class SupplyDropService implements Listener {
         if (drop.landed) {
             Runnable remove = () -> {
                 Block block = drop.block();
-                if (block.getState() instanceof Chest chest) chest.getBlockInventory().clear();
-                if (block.getType() == Material.CHEST) block.setType(Material.AIR);
+                if (!removeCrate(block, drop.id)) return;
                 drop.world.spawnParticle(Particle.LARGE_SMOKE, block.getLocation().add(0.5, 0.5, 0.5), 15, 0.4, 0.4, 0.4, 0.02);
             };
             if (drop.world.isChunkLoaded(drop.x >> 4, drop.z >> 4) || !plugin.isEnabled()) remove.run();
@@ -240,16 +283,19 @@ public final class SupplyDropService implements Listener {
 
     private Drop at(Block block) {
         for (Drop drop : drops)
-            if (drop.landed && drop.world.equals(block.getWorld()) && drop.x == block.getX() && drop.y == block.getY() && drop.z == block.getZ()) return drop;
+            if (drop.landed && drop.world.equals(block.getWorld()) && drop.x == block.getX() && drop.y == block.getY()
+                    && drop.z == block.getZ() && block.getState() instanceof Chest chest
+                    && drop.id.equals(chest.getPersistentDataContainer().get(dropId, PersistentDataType.STRING))) return drop;
         return null;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
-        if (!(event.getInventory().getHolder(false) instanceof Chest chest) || !(event.getPlayer() instanceof Player player)) return;
-        Drop drop = at(chest.getBlock());
-        if (drop == null || drop.opened) return;
-        claimed(drop, player);
+        if (drops.isEmpty() || !(event.getPlayer() instanceof Player player) || !plugin.sessions().isSurvivor(player)) return;
+        for (Chest chest : FieldChest.halves(event.getInventory().getHolder(false))) {
+            Drop drop = at(chest.getBlock());
+            if (drop != null && !drop.opened) claimed(drop, player);
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -267,39 +313,6 @@ public final class SupplyDropService implements Listener {
                 other.sendActionBar(Component.text(player.getName() + " a récupéré le largage.", NamedTextColor.GOLD));
     }
 
-    private void updateBars(World world, long now) {
-        for (Player player : world.getPlayers()) {
-            BossBar bar = bars.get(player.getUniqueId());
-            Drop nearest = null;
-            double best = Double.MAX_VALUE;
-            if (plugin.sessions().isSurvivor(player))
-                for (Drop drop : drops) {
-                    double d = Math.hypot(drop.x - player.getX(), drop.z - player.getZ());
-                    if (d < best) { best = d; nearest = drop; }
-                }
-            if (nearest == null) {
-                if (bar != null) { player.hideBossBar(bar); bars.remove(player.getUniqueId()); }
-                continue;
-            }
-            long left = Math.max(0, (nearest.expiresAt - now) / 1000);
-            float lifetime = (float) (plugin.settings().play().survival().dropLifetimeMinutes() * 60);
-            Component title = Component.text("📦 Largage · " + left / 60 + ":" + String.format("%02d", left % 60) + " · " + bearing(player.getLocation(), nearest), NamedTextColor.WHITE);
-            if (bar == null) {
-                bar = BossBar.bossBar(title, 1f, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
-                bars.put(player.getUniqueId(), bar);
-                player.showBossBar(bar);
-            }
-            bar.name(title);
-            bar.progress(Math.max(0f, Math.min(1f, left / Math.max(1f, lifetime))));
-        }
-        bars.keySet().removeIf(id -> {
-            Player p = plugin.getServer().getPlayer(id);
-            if (p != null && p.getWorld().equals(world)) return false;
-            if (p != null) p.hideBossBar(bars.get(id));
-            return true;
-        });
-    }
-
     /** For the web map: position, remaining seconds and whether the crate is still falling. */
     public List<Map<String, Object>> snapshot() {
         long now = plugin.clock().now();
@@ -312,10 +325,5 @@ public final class SupplyDropService implements Listener {
 
     public void stop() {
         for (Drop drop : new ArrayList<>(drops)) vanish(drop, false);
-        for (var entry : bars.entrySet()) {
-            Player p = plugin.getServer().getPlayer(entry.getKey());
-            if (p != null) p.hideBossBar(entry.getValue());
-        }
-        bars.clear();
     }
 }

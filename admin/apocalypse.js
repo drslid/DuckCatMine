@@ -2,6 +2,10 @@
 
 // Keep command construction separate from HTTP and RCON. Every token is validated here.
 const SETTINGS = {
+  economy: ['boolean'], outages: ['boolean'], 'outage-interval': ['integer', 5, 1440],
+  'outage-minutes': ['integer', 1, 240], 'generator-litres': ['integer', 1, 50],
+  'fuel-price': ['integer', 0, 100], 'ration-price': ['integer', 0, 1000],
+  'water-price': ['integer', 0, 1000], 'rescue-bounty': ['integer', 0, 10000],
   'infection-seconds': ['integer', 10, 600], 'bite-multiplier': ['decimal', 0, 3],
   'medical-boost': ['decimal', .25, 10], 'bag-seconds': ['integer', 30, 3600],
   'protection-seconds': ['integer', 0, 120], spawning: ['boolean'],
@@ -55,7 +59,7 @@ function makeApocalypseCommands(HttpError) {
     const action = input.action, value = input.value;
     // Validate the action before the availability check, so unknown tokens never reach RCON.
     const simple = ['status', 'settings', 'enable', 'disable', 'selftest', 'reload'];
-    const known = [...simple, 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
+    const known = [...simple, 'outage', 'pvp', 'destruction', 'threat', 'horde', 'map', 'set', 'preset', 'give', 'evacuate', 'upgrade', 'lives-reset', 'world-create', 'world-bind', 'world-recreate', 'teleport', 'teleport-point', 'renovate', 'departure-start', 'departure-cancel', 'nemesis', 'drop', 'survivor'];
     if (!known.includes(action)) fail('Action inconnue.');
     if (!status?.installed || status.stale) fail('Ground Zero ne répond pas. Attends la fin du démarrage.', 409);
     const result = (suffix, detail = '') => ({ command: `apocalypse admin ${suffix}`, detail });
@@ -107,6 +111,14 @@ function makeApocalypseCommands(HttpError) {
         fail('Mets le plugin Ground Zero à jour pour cette action.', 409);
       const player = target(value, status, true);
       return result(`${action} ${player}`, player);
+    }
+    if (action === 'outage') {
+      if (!status.capabilities?.includes('power-grid') || !status.enabled || !status.settings?.economy)
+        fail('Le réseau électrique de Ground Zero est indisponible.', 409);
+      const player = target(value?.player, status, true);
+      const duration = value.minutes === 'stop' ? 'stop' : number(value.minutes, 1, 240, true);
+      if (duration !== 'stop' && !status.settings.outages) fail('Active les pannes de quartier dans les règles.', 409);
+      return result(`outage ${player} ${duration}`, `${player} ${duration}`);
     }
     if (action === 'map') {
       const radius = number(typeof value === 'object' && value ? value.radius : value, 32, 1536, true);

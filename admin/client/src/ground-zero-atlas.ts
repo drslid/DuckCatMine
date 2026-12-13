@@ -1,0 +1,73 @@
+export type Point = { x: number; z: number };
+export type Bounds = { minX: number; minZ: number; size: number };
+
+export function contains(map: Bounds, point?: Point) {
+  return (
+    !!point &&
+    point.x >= map.minX &&
+    point.x < map.minX + map.size &&
+    point.z >= map.minZ &&
+    point.z < map.minZ + map.size
+  );
+}
+
+export function viewport(map: Bounds, zoom: number, center: Point): Bounds {
+  const size = map.size / zoom;
+  const start = (min: number, value: number) =>
+    Math.min(min + map.size - size, Math.max(min, value - size / 2));
+  return {
+    minX: start(map.minX, center.x),
+    minZ: start(map.minZ, center.z),
+    size,
+  };
+}
+
+// The terrain image has one pixel per block. Markers sit at the centre of each pixel.
+export function project(view: Bounds, point: Point, width: number) {
+  return {
+    x: ((point.x + 0.5 - view.minX) * width) / view.size,
+    y: ((point.z + 0.5 - view.minZ) * width) / view.size,
+  };
+}
+
+export function unproject(
+  view: Bounds,
+  x: number,
+  y: number,
+  width: number,
+): Point {
+  const block = (min: number, pixel: number) =>
+    Math.floor(
+      min + Math.min(Math.max(0, pixel / width), 1 - 1e-8) * view.size,
+    );
+  return { x: block(view.minX, x), z: block(view.minZ, y) };
+}
+
+// Keep co-located players separately clickable, without moving their exact position dots.
+export function labels(
+  players: { name: string; x: number; y: number }[],
+  width: number,
+) {
+  const placed: { x: number; y: number; w: number }[] = [];
+  return players.map(({ name, x, y }) => {
+    const w = Math.min(width - 8, 24 + name.length * 8);
+    const left = Math.max(4, Math.min(width - 4 - w, x - w / 2));
+    let top = 0;
+    for (let i = 0; i < 20; i++) {
+      top = y + (i % 2 ? 13 : -39) + (i % 2 ? 1 : -1) * Math.floor(i / 2) * 29;
+      if (top < 3 || top + 26 > width - 3) continue;
+      if (
+        !placed.some(
+          (p) =>
+            left < p.x + p.w + 3 &&
+            left + w + 3 > p.x &&
+            Math.abs(top - p.y) < 29,
+        )
+      )
+        break;
+    }
+    const label = { x: left, y: Math.min(width - 29, Math.max(3, top)), w };
+    placed.push(label);
+    return label;
+  });
+}

@@ -23,6 +23,10 @@ public final class CityRenovator {
     private Progress progress = new Progress("idle", 0, 0, 0, 0, "Aucune rénovation en cours.");
     public CityRenovator(DuckCatApocalypse plugin) { this.plugin = plugin; reloadExclusions(); }
     public List<RenovationAreas.Area> exclusions() { return excluded; }
+    /** Temporary containers must also respect protected districts, even if the exclusion file cannot be read. */
+    public boolean protectedArea(World world, int x, int z) {
+        return protectionProblem != null || excluded.stream().anyMatch(a -> a.contains(world.getName(), x, z));
+    }
     private void reloadExclusions() {
         try { excluded=RenovationAreas.read(plugin.getDataFolder().toPath().resolve("renovation-exclusions.json"));protectionProblem=null; }
         catch(java.io.IOException e) { protectionProblem=e.getMessage(); }

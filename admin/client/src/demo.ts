@@ -1,4 +1,4 @@
-import {demoArchetypes} from './bestiary-demo';
+import {demoArchetypes} from './ground-zero-demo';
 // This adapter runs entirely in the browser. It never contacts a game server.
 import { gzSettings, gzCatalog, gzPresets, gzItems } from './ground-zero-demo';
 const meta = {
@@ -202,11 +202,15 @@ const demoCatalog = [
     downloads: 46700,
   },
 ];
-const apocalypseRules = { pvp: false, destruction: true, globalCap: 60 };
+const apocalypseRules = { pvp: false, destruction: true, globalCap: gzSettings['global-cap'] };
 let apocalypseThreat = 3.4;
 let apocalypseEnabled = true;
 const evacuated = new Set<string>();
 const gzEvents = [
+  {at:Date.now()-4000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
+  {at:Date.now()-24000, kind:'drop', text:'Une caisse a été larguée au nord du refuge.'},
+  {at:Date.now()-32000, kind:'survivor', text:'Alma appelle à l’aide dans le secteur ouest.'},
+  {at:Date.now()-56000, kind:'death', text:'Noah a laissé son sac dans le quartier est.'},
   { at: Date.now() - 80000, kind: 'join', text: 'Sam a rejoint Ground Zero' },
   {
     at: Date.now() - 180000,
@@ -221,6 +225,10 @@ let gzDeparture = {
 };
 let gzDepartureEnd = 0;
 const gzRelocated = new Map<string, { x: number; z: number }>();
+const gzOutages = new Set<string>();
+const gzCrates = [{x:-65,y:65,z:-207,landed:true,secondsLeft:226}];
+const gzHelp = [{x:-180,y:65,z:-58,name:'Alma',role:'cook',state:'waiting'}];
+let gzBoss:any = {alive:false,waves:3,nextIn:2};
 function demoApocalypse() {
   if (gzDepartureEnd && Date.now() >= gzDepartureEnd) {
     gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
@@ -232,7 +240,7 @@ function demoApocalypse() {
     ageSeconds: 2,
     version: 3,
     capabilities: [
-      'departure',
+      'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',
       'mouse-driving',
       'infected-map',
@@ -254,7 +262,18 @@ function demoApocalypse() {
     world: 'ground_zero',
     epoch: 2,
     database: true,
-    time: { day: 4, night: false },
+    time: { day: 4, night: false, ticks: 11400 },
+    grid: { vending:12, pumps:4, generators:3, outages:gzOutages.size },
+    supplyDrops:gzCrates, survivorNpcs:gzHelp, nemesis:gzBoss, nextSupplyDropSeconds:400,
+    bags:[{owner:'Noah',x:207,z:110,secondsLeft:97,items:14}],
+    sites:[], landmarks:[
+      {label:'Hôpital',kind:'hospital',x:142,z:-142},
+      {label:'Supermarché',kind:'supermarket',x:192,z:192},
+      {label:'Pharmacie',kind:'pharmacy',x:83,z:37},
+      {label:'Commissariat',kind:'police',x:-144,z:96},
+      {label:'Supermarché',kind:'supermarket',x:-96,z:-144},
+    ],
+    vehicles:{loaded:8,driven:1}, resourcePack:{available:true,readyPlayers:3},
     threat: {
       level: apocalypseThreat,
       phase: 'pressure',
@@ -292,8 +311,10 @@ function demoApocalypse() {
         name: 'Alex',
         y: 65,
         yaw: 0,
-        x: 120,
-        z: -64,
+        x: -124,
+        z: 172,
+        water:82,
+        inVehicle:true,
         sector: 'Centre-ville',
         inRefuge: false,
         health: 14,
@@ -311,6 +332,7 @@ function demoApocalypse() {
         sector: 'Centre-ville',
         inRefuge: false,
         health: 6.5,
+        water:24,
         infectionSeconds: 38,
         team: 'Corbeaux',
         points: 95,
@@ -318,6 +340,7 @@ function demoApocalypse() {
       },
       {
         name: 'Mia',
+        water:98,
         y: 65,
         yaw: 0,
         x: 2,
@@ -331,7 +354,7 @@ function demoApocalypse() {
         lifeSeconds: 120,
       },
     ]
-      .map((s) => ({ ...s, ...gzRelocated.get(s.name) }))
+      .map((s) => ({ ...s, powerOff:gzOutages.has(s.name), ...gzRelocated.get(s.name) }))
       .filter((s) => apocalypseEnabled && !evacuated.has(s.name)),
     teams: [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
     classicProfilesHeld: 0,
@@ -345,9 +368,9 @@ function demoApocalypse() {
     items: gzItems,
     events: gzEvents,
     leaderboard: [
-      { name: 'Alex', points: 340 },
-      { name: 'Sam', points: 95 },
-      { name: 'Mia', points: 0 },
+      { name: 'Alex', points: 340, alive:true, kills:12, lifeSeconds:2710, careerPoints:890, bestSurvivalSeconds:4310 },
+      { name: 'Sam', points: 95, alive:true, kills:4, lifeSeconds:980, careerPoints:290, bestSurvivalSeconds:1500 },
+      { name: 'Mia', points: 0, alive:true, kills:0, lifeSeconds:120, careerPoints:20, bestSurvivalSeconds:300 },
     ],
   };
 }
@@ -412,6 +435,20 @@ export async function request(url: string, method = 'GET', data: any = {}) {
   if (u.pathname === '/api/apocalypse')
     return structuredClone(demoApocalypse());
   if (u.pathname === '/api/apocalypse/action') {
+    if(data.action === 'outage'){
+      if(data.value.minutes==='stop') gzOutages.delete(data.value.player);
+      else gzOutages.add(data.value.player);
+      return { result: 'Réseau du quartier modifié dans la démo.' };
+    }
+    if(['drop','survivor','nemesis'].includes(data.action)){
+      const target = demoApocalypse().survivors.find(s=>s.name===data.value);
+      if(!target || target.inRefuge) throw new Error('Choisis un joueur hors refuge.');
+      const point={x:target.x+52,y:65,z:target.z+54};
+      if(data.action==='drop') gzCrates.push({...point,landed:false,secondsLeft:420});
+      if(data.action==='survivor') gzHelp.push({...point,name:'Indra',role:'scientist',state:'waiting'});
+      if(data.action==='nemesis') gzBoss={...point,alive:true,health:400,waves:4};
+      return {result:'Signal ajouté à la carte de démonstration.'};
+    }
     if (data.action === 'departure-start') {
       gzDeparture.phase = 'countdown';
       gzDepartureEnd = Date.now() + 5000;

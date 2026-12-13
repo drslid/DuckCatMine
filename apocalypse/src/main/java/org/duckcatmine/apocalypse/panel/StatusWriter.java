@@ -19,6 +19,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.economy.FixtureService;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.config.SettingsService;
 import org.duckcatmine.apocalypse.death.BagService;
@@ -105,7 +106,7 @@ public final class StatusWriter {
     JsonObject snapshot() {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid")));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
         root.addProperty("weaponModels",true);
         root.addProperty("renovationBlocked",plugin.renovator().blockedByPlayers());
@@ -167,6 +168,12 @@ public final class StatusWriter {
         root.add("archetypes",gson.toJsonTree(plugin.settings().archetypes().values().stream().map(a->Map.of("id",a.id(),"name",a.name())).toList()));
         root.add("infectedPositions", gson.toJsonTree(plugin.mobs().mapPositions(world, org.duckcatmine.apocalypse.mobs.MobService.MAP_LIMIT)));
         root.addProperty("incubatingAnimals", plugin.fauna().incubatingCount());
+        var fixtures = plugin.fixtures();
+        root.add("grid", gson.toJsonTree(Map.of(
+                "vending", fixtures.loadedCount(FixtureService.Kind.VENDING),
+                "pumps", fixtures.loadedCount(FixtureService.Kind.PUMP),
+                "generators", fixtures.loadedCount(FixtureService.Kind.GENERATOR),
+                "outages", fixtures.outages())));
         root.add("supplyDrops", gson.toJsonTree(plugin.supplyDrops().snapshot()));
         root.addProperty("nextSupplyDropSeconds", plugin.supplyDrops().secondsToNext());
         JsonObject nemesisJson = new JsonObject();
@@ -202,6 +209,9 @@ public final class StatusWriter {
                 Sector sector = plugin.director().sectorAt(at);
                 survivor.addProperty("sector", sector.label());
                 survivor.addProperty("inRefuge", scenario.inRefuge(at));
+                survivor.addProperty("powerOff", fixtures.powerOffAt(at.getBlockX(), at.getBlockZ()));
+                if (plugin.settings().play().survival().thirst())
+                    survivor.addProperty("water", Math.round(plugin.thirst().level(player) * 100));
                 survivor.addProperty("health", Math.round(player.getHealth() * 10) / 10.0);
                 Long remaining = plugin.infections().remaining(player.getUniqueId());
                 survivor.addProperty("infectionSeconds", remaining == null ? null : remaining / 1000);

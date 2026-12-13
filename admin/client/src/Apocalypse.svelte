@@ -3,6 +3,10 @@
   import { api, demo, fold, iconUrl, asset } from './api';
   import { modal } from './modal';
   import Icon from './Icon.svelte';
+  import GroundZeroSky from './GroundZeroSky.svelte';
+  import GroundZeroWatch from './GroundZeroWatch.svelte';
+  import GroundZeroAtlas from './GroundZeroAtlas.svelte';
+  import GroundZeroJournal from './GroundZeroJournal.svelte';
   import GroundZeroRules from './GroundZeroRules.svelte';
   import GroundZeroBestiary from './GroundZeroBestiary.svelte';
   import GroundZeroMaintenance from './GroundZeroMaintenance.svelte';
@@ -37,7 +41,47 @@
   let pickedPoint = $state<any>(null),
     teleportJob = $state(''),
     teleportAt = 0;
-  let lightMap = $state(false);
+  let lightMap = $state(true);
+  let showPlaces = $state(true);
+  let showRescue = $state(true);
+  let outageMinutes = $state(10);
+  let showRules = $state(false),
+    showBestiary = $state(false);
+  let now = $state(Date.now()),
+    received = $state(Date.now());
+  let clock = $derived.by(() => {
+    if (!Number.isFinite(status?.time?.ticks))
+      return status?.time?.night ? 'Nuit' : '';
+    const minutes = (Math.floor((status.time.ticks * 60) / 1000) + 360) % 1440;
+    return (
+      String(Math.floor(minutes / 60)).padStart(2, '0') +
+      ' h ' +
+      String(minutes % 60).padStart(2, '0')
+    );
+  });
+  let phaseLeft = $derived(remaining(status?.threat?.secondsLeft));
+  function remaining(seconds: number) {
+    if (!Number.isFinite(seconds)) return '—';
+    const elapsed = open ? Math.max(0, Math.floor((now - received) / 1000)) : 0;
+    const value = Math.max(0, seconds - elapsed);
+    return Math.floor(value / 60) + ':' + String(value % 60).padStart(2, '0');
+  }
+  function changeTab(id: string) {
+    tab = id;
+    if (id === 'rules') showRules = true;
+    if (id === 'bestiary') showBestiary = true;
+  }
+  function pickSignal(p: any) {
+    lightMap = true;
+    choosePoint({ x: p.x, z: p.z, world: status.world, label: p.label });
+  }
+  const sections = [
+    { id: 'map', label: 'Carte', icon: 'map' },
+    { id: 'rules', label: 'Règles', icon: 'settings' },
+    { id: 'bestiary', label: 'Bestiaire', icon: 'skull' },
+    { id: 'journal', label: 'Journal', icon: 'chat' },
+    { id: 'maintenance', label: 'Gestion', icon: 'shield' },
+  ];
   let showInfected = $state(true);
   let infectedPositions = $derived<any[]>(
     status?.stale ? [] : status?.infectedPositions || [],
@@ -96,6 +140,11 @@
     jerrycan: 'bucket',
   };
   let survivors = $derived<any[]>(status?.survivors || []);
+  let bites = $derived(
+    survivors
+      .filter((s) => s.infectionSeconds != null)
+      .sort((a, b) => a.infectionSeconds - b.infectionSeconds),
+  );
   let myself = $derived(
     survivors.find((s) => s.name.toLowerCase() === username.toLowerCase()),
   );
@@ -122,9 +171,16 @@
     try {
       const next = await api('/api/apocalypse');
       if (disposed) return;
+      loadError = '';
       if (!next.stale && next.generatedAt && next.generatedAt <= refreshAfter)
         return;
+      if (!status) outageMinutes = next.settings?.['outage-minutes'] ?? 10;
       status = next;
+      now = Date.now();
+      received = now - Math.max(0, Number(next.ageSeconds || 0)) * 1000;
+      if (!next.mapRenderedAt && next.blueMap?.available) lightMap = false;
+      if (!next.stale && !next.survivors?.some((s: any) => s.name === selected))
+        selected = '';
       if (teleportJob) {
         const receipt = next.teleports?.find((r: any) => r.id === teleportJob);
         if (receipt && receipt.state !== 'pending') {
@@ -141,6 +197,13 @@
       loadError = '';
     } catch (e) {
       loadError = e.message;
+      if (status)
+        status = {
+          ...status,
+          stale: true,
+          survivors: [],
+          infectedPositions: [],
+        };
     } finally {
       loading = false;
     }
@@ -155,6 +218,17 @@
     const timer = setInterval(() => {
       if (!document.hidden) load();
     }, 5000);
+    const tick = setInterval(() => {
+      now = Date.now();
+      if (status && !status.stale && now - received > 30000)
+        status = {
+          ...status,
+          stale: true,
+          ageSeconds: Math.floor((now - received) / 1000),
+          survivors: [],
+          infectedPositions: [],
+        };
+    }, 1000);
     const visible = () => {
       if (!document.hidden) load();
     };
@@ -162,6 +236,7 @@
     return () => {
       disposed = true;
       clearInterval(timer);
+      clearInterval(tick);
       document.removeEventListener('visibilitychange', visible);
     };
   });
@@ -170,7 +245,7 @@
     confirmText = '';
   }
   async function act(action: string, value?: any, confirmation?: string) {
-    if (busy) return false;
+    if (busy || status?.stale) return false;
     busy = action;
     try {
       const result = await api('/api/apocalypse/action', 'POST', {
@@ -225,20 +300,18 @@
       ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`
       : `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')}`;
   }
-  function onMap(x: number, z: number) {
-    return (
-      map &&
-      x >= map.minX &&
-      z >= map.minZ &&
-      x < map.minX + map.size &&
-      z < map.minZ + map.size
-    );
-  }
   function choose(name: string) {
+    if (selected !== name) {
+      count = 1;
+      itemId = 'antidote';
+      search = '';
+      outageMinutes = status.settings?.['outage-minutes'] ?? 10;
+    }
+    tab = 'map';
     selected = name;
     pickedPoint = null;
     requestAnimationFrame(() => {
-      if (window.innerWidth < 900)
+      if (window.innerWidth <= 1000)
         context?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
@@ -246,63 +319,58 @@
     pickedPoint = point;
     if (point) selected = '';
     requestAnimationFrame(() => {
-      if (window.innerWidth < 900)
+      if (window.innerWidth <= 1000)
         context?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
-  function pickLight(event: MouseEvent) {
-    const svg = event.currentTarget as SVGSVGElement,
-      matrix = svg.getScreenCTM();
-    if (!map || !matrix || (event.target as Element).closest('.dot')) return;
-    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
-      matrix.inverse(),
-    );
-    choosePoint({
-      world: status.world,
-      x: Math.floor(map.minX + p.x),
-      z: Math.floor(map.minZ + p.y),
-    });
-  }
   function itemIcon(item: any) {
-    if(status?.weaponModels&&['pistol','shotgun','smg','rocket_launcher'].includes(item.id))return asset(`weapons/${item.id}.svg`);
+    if (
+      status?.weaponModels &&
+      ['pistol', 'shotgun', 'smg', 'rocket_launcher'].includes(item.id)
+    )
+      return asset(`weapons/${item.id}.svg`);
     return iconUrl(item.icon || `minecraft:${oldIcons[item.id] || 'paper'}`);
-  }
-  function chooseOnMap(event: MouseEvent) {
-    const svg = (event.currentTarget as SVGGElement).ownerSVGElement;
-    const matrix = svg?.getScreenCTM();
-    if (!matrix || !map) return;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(
-      matrix.inverse(),
-    );
-    const closest = survivors
-      .filter((s) => onMap(s.x, s.z))
-      .reduce(
-        (best, s) => {
-          const distance =
-            (s.x - map.minX - point.x) ** 2 + (s.z - map.minZ - point.y) ** 2;
-          return !best || distance < best.distance
-            ? { name: s.name, distance }
-            : best;
-        },
-        null as { name: string; distance: number } | null,
-      );
-    if (closest) choose(closest.name);
   }
 </script>
 
-<div class="section-heading gz-heading">
-  <div>
-    <p class="eyebrow">SURVIVRE ENSEMBLE</p>
-    <h1>Ground Zero</h1>
-  </div>
-  {#if status?.installed}<div class="inline header-actions">
-      <span class="pill" class:alive={open}
-        >{status.stale
+<header class="gz-heading">
+  <GroundZeroSky night={status?.time?.night} />
+  <div class="identity">
+    <div class="clockline">
+      <span class="state" class:live={open}
+        >{status?.stale
           ? 'Hors ligne'
-          : status.enabled
-            ? 'Ouvert'
-            : 'En pause'}</span
+          : open
+            ? 'En direct'
+            : status?.installed
+              ? 'En pause'
+              : 'Ground Zero'}</span
       >
+      {#if status?.time}
+        <Icon name={status.time.night ? 'moon' : 'sun'} size={15} />
+        Jour {status.time.day + 1}{clock ? ' · ' + clock : ''}
+      {/if}
+    </div>
+    <h1>Ground Zero</h1>
+    {#if status?.installed && !status.stale}
+      <div class="totals">
+        <span
+          ><Icon name="users" size={16} />
+          {survivors.length} survivant{survivors.length > 1 ? 's' : ''}</span
+        >
+        <span
+          ><Icon name="skull" size={16} />
+          {status.infectedTotal ?? 0} infectés</span
+        >
+        <span
+          >{(status.activePreset &&
+            status.presets?.[status.activePreset]?.label) ||
+            'Sur mesure'}</span
+        >
+      </div>
+    {/if}
+  </div>
+  {#if status?.installed}<div class="header-actions">
       <button
         class={status.enabled ? 'secondary' : 'primary'}
         disabled={!!busy || status.stale || (!status.enabled && !status.world)}
@@ -318,10 +386,10 @@
         ><Icon
           name={status.enabled ? 'moon' : 'sun'}
           size={16}
-        />{status.enabled ? 'Mettre en pause' : 'Ouvrir la partie'}</button
+        />{status.enabled ? 'Pause' : 'Ouvrir'}</button
       >
     </div>{/if}
-</div>
+</header>
 
 {#if loadError}<p class="notice error" role="alert">
     {loadError} <button class="quiet" onclick={load}>Réessayer</button>
@@ -346,20 +414,26 @@
     >
       {status.problem || status.configProblem}
     </p>{/if}
-  <div class="segments gz-tabs" aria-label="Administration Ground Zero">
-    {#each [{ id: 'map', label: 'Carte', icon: 'map' }, { id: 'rules', label: 'Règles', icon: 'settings' }, { id: 'bestiary', label: 'Bestiaire', icon: 'skull' }, { id: 'maintenance', label: 'Maintenance', icon: 'shield' }] as section}
+  <nav class="gz-tabs" aria-label="Administration Ground Zero">
+    {#each sections as section}
       <button
         class:active={tab === section.id}
         aria-pressed={tab === section.id}
-        onclick={() => (tab = section.id)}
-        ><Icon name={section.icon} size={17} />{section.label}</button
+        onclick={() => changeTab(section.id)}
       >
+        <Icon name={section.icon} size={17} />{section.label}
+      </button>
     {/each}
-  </div>
+  </nav>
 
-  {#if tab === 'rules'}<GroundZeroRules {status} {busy} {act} {ask} />
-  {:else if tab === 'bestiary'}<GroundZeroBestiary {status} {busy} {act}/>
-  {:else if tab === 'maintenance'}<GroundZeroMaintenance
+  {#if showRules}<div hidden={tab !== 'rules'}>
+      <GroundZeroRules {status} {busy} {act} {ask} />
+    </div>{/if}
+  {#if showBestiary}<div hidden={tab !== 'bestiary'}>
+      <GroundZeroBestiary {status} {busy} {act} />
+    </div>{/if}
+  {#if tab === 'maintenance'}
+    <GroundZeroMaintenance
       {status}
       {busy}
       {report}
@@ -367,364 +441,175 @@
       {ask}
       {openMaintenance}
     />
-  {:else}
-    <div class="gz-summary" aria-label="État de la partie">
-      <span
-        ><Icon name="users" size={16} /><strong>{survivors.length}</strong>
-        survivant{survivors.length > 1 ? 's' : ''}</span
-      >
-      <span
-        ><Icon name="skull" size={16} /><strong
-          >{status.infectedTotal ?? 0}</strong
-        > infectés</span
-      >
-      <span
-        ><Icon name={status.time?.night ? 'moon' : 'sun'} size={16} />Jour {(status
-          .time?.day ?? 0) + 1}</span
-      >
-      <span class:pressure={['pressure', 'peak'].includes(status.threat?.phase)}
-        ><strong>{Number(status.threat?.level || 1).toFixed(1)}</strong> menace
-        · {phases[status.threat?.phase] || '—'}</span
-      >
-    </div>
-    {#if status.capabilities?.includes('departure')}
-      <article class="card departure-card">
-        <div>
-          <h2><Icon name="users" size={18} />Départ ensemble</h2>
-          <p class="muted small">
-            {status.departure?.members?.length
-              ? status.departure.members.join(' · ')
-              : 'Dans le jeu : /apocalypse join → Attendre le groupe.'}
-          </p>
-          {#if status.departure?.members?.length}<p class="muted small">
-              {status.departure.target} · {status.departure.phase === 'waiting'
-                ? 'En attente'
-                : status.departure.phase === 'preparing'
-                  ? 'Préparation du point de départ…'
-                  : 'Compte à rebours commun en cours'}
-            </p>{/if}
+  {:else if tab === 'journal'}
+    <GroundZeroJournal {status} {choose} />
+  {:else if tab === 'map'}
+    {#if !status.stale && status.threat}
+      <div class="pressure" class:critical={status.threat.phase === 'peak'}>
+        <div class="level">
+          <Icon name="skull" size={18} /><strong
+            >Menace {Number(status.threat.level).toLocaleString('fr', {
+              maximumFractionDigits: 1,
+            })}</strong
+          ><span>/ 50</span>
+          <meter
+            min="0"
+            max="50"
+            value={status.threat.level}
+            aria-label="Niveau de menace"
+          ></meter>
         </div>
-        {#if status.departure?.members?.length}<div class="inline">
-            <button
-              class="primary"
-              disabled={!!busy ||
-                status.stale ||
-                status.departure.phase !== 'waiting'}
-              onclick={() =>
-                ask({
-                  action: 'departure-start',
-                  title: 'Lancer le groupe',
-                  description: `Départ de ${status.departure.members.join(', ')} après un compte à rebours commun de 5 secondes. Les inventaires habituels sont conservés à part.`,
-                })}><Icon name="arrow" size={16} />Départ · 5 s</button
-            >
-            <button
-              class="secondary"
-              disabled={!!busy || status.stale}
-              onclick={() =>
-                ask({
-                  action: 'departure-cancel',
-                  title: 'Annuler le départ',
-                  description:
-                    'Retirer les participants de la salle d’attente, sans modifier leurs inventaires.',
-                })}>Annuler</button
-            >
-          </div>{/if}
-      </article>
-    {:else}<p class="muted small">
-        Départ groupé et téléportation entre survivants : disponibles après
-        activation du nouveau plugin lors d’une relance sauvegardée.
-      </p>{/if}
-    {#if status.capabilities?.includes('supply-drops')}
-      <article class="card survival-card" aria-label="Survie en cours">
-        <div>
-          <h2><Icon name="box" size={18} />Ravitaillement</h2>
-          {#if status.supplyDrops?.length}
-            {#each status.supplyDrops as drop}<p class="small">
-                Caisse en X {drop.x}, Z {drop.z} · {drop.landed ? 'disparaît dans' : 'en chute, fenêtre de'}
-                <strong>{Math.floor(drop.secondsLeft / 60)}:{String(drop.secondsLeft % 60).padStart(2, '0')}</strong>
-              </p>{/each}
-          {:else}<p class="muted small">
-              {status.nextSupplyDropSeconds >= 0
-                ? `Prochain message radio dans ~${Math.ceil(status.nextSupplyDropSeconds / 60)} min de jeu.`
-                : 'En attente de survivants hors du refuge.'}
-            </p>{/if}
+        <div class="phase">
+          <strong>{phases[status.threat.phase] || 'Phase inconnue'}</strong>
+          <time>{phaseLeft}</time><span
+            >· {status.threat.hordes ?? 0} hordes</span
+          >
         </div>
-        <div>
-          <h2><Icon name="skull" size={18} />Némésis</h2>
-          <p class="small">
-            {#if status.nemesis?.alive}<strong class="danger-text">En chasse</strong> · X {status.nemesis.x}, Z {status.nemesis.z}
-              · {status.nemesis.health} PV
-            {:else}Vague {status.nemesis?.waves ?? 0} · prochaine venue dans
-              <strong>{status.nemesis?.nextIn ?? '—'}</strong> vague(s){/if}
-          </p>
-        </div>
-        <div>
-          <h2><Icon name="users" size={18} />Survivants recrutés</h2>
-          {#if status.survivorNpcs?.length}<ul class="npc-list">
-              {#each status.survivorNpcs as npc}<li>
-                  <strong>{npc.name}</strong> · {({ engineer: 'ingénieur', scientist: 'scientifique', guard: 'garde', explorer: 'explorateur' } as any)[npc.role] || npc.role}
-                  · {npc.owner ? (status.survivors?.find((p: any) => p.uuid === npc.owner)?.name || 'protégé') : 'appelle à l’aide'}
-                  {#if npc.state === 'infected'}<span class="danger-text"> · mordu</span>{/if}
-                  {#if npc.state === 'away'} · en exploration{/if}
-                </li>{/each}
-            </ul>
-          {:else}<p class="muted small">Aucun pour l’instant : écoute le talkie.</p>{/if}
-        </div>
-      </article>
+        {#if bites.length}
+          <button class="urgent" onclick={() => choose(bites[0].name)}
+            ><Icon name="heart" size={16} />
+            {bites[0].name} · morsure {remaining(bites[0].infectionSeconds)}
+            {#if bites.length > 1}
+              +{bites.length - 1}{/if}<Icon name="chevron" size={15} />
+          </button>
+        {:else}
+          <button class="quiet" onclick={() => changeTab('rules')}
+            >Régler la menace <Icon name="chevron" size={14} /></button
+          >
+        {/if}
+      </div>
     {/if}
     <div class="gz-workspace">
-      <article class="card map-card">
-        <div class="card-heading">
-          <div>
-            <h2>Votre terrain de survie</h2>
-            <p class="muted small">
-              Sélectionne un survivant sur la carte ou dans la liste.
-            </p>
+      <div class="map-stack">
+        <article class="card map-card">
+          <div class="map-line">
+            <h2>Carte de la ville</h2>
+            <div class="inline">
+              {#if status.blueMap?.available && !demo}
+                <button
+                  class="secondary"
+                  disabled={!status.mapRenderedAt}
+                  onclick={() => {
+                    lightMap = !lightMap;
+                    pickedPoint = null;
+                  }}>{lightMap ? 'Vue 3D' : 'Vue 2D'}</button
+                >
+              {/if}
+              <button
+                class="icon-button"
+                aria-label="Options de rendu de la carte"
+                onclick={() => changeTab('maintenance')}
+                ><Icon name="settings" size={18} /></button
+              >
+            </div>
           </div>
-          <button
-            class="icon-button"
-            aria-label="Options de rendu de la carte"
-            onclick={() => (tab = 'maintenance')}
-            ><Icon name="settings" size={18} /></button
-          >
-        </div>
-        <div class="map-view-switch">
-          <div class="inline">
+          <div class="layers" aria-label="Calques de la carte">
             <button
-              class="secondary infected-toggle"
-              class:visible-infected={showInfected}
-              role="switch"
-              aria-checked={showInfected}
-              aria-label="Afficher les infectés sur la carte"
+              aria-pressed={showInfected}
               disabled={!status.capabilities?.includes('infected-map')}
               onclick={toggleInfected}
-              title={status.capabilities?.includes('infected-map')
-                ? 'Infectés actifs des zones chargées, actualisés toutes les 5 secondes. Survole un point pour son type.'
-                : 'Une mise à jour du plugin est nécessaire pour localiser les infectés.'}
-              ><Icon name="skull" size={15} />Infectés {status.capabilities?.includes(
-                'infected-map',
-              )
-                ? `· ${infectedPositions.length}`
-                : '· à activer'}</button
             >
-            {#if status.blueMap?.available && !demo}
-              <button class="quiet" onclick={() => (lightMap = !lightMap)}
-                ><Icon name="map" size={15} />{lightMap
-                  ? 'Ouvrir la carte 3D'
-                  : 'Vue légère'}</button
-              >{/if}
-          </div>
-          <span class="muted small"
-            >{policy === 'idle'
-              ? 'Terrain actualisé hors partie · joueurs en direct'
-              : 'Terrain et joueurs en direct'}</span
-          >
-        </div>
-        {#if status.blueMap?.available && !lightMap && !demo}
-          <GroundZeroMap
-            {status}
-            {selected}
-            {showInfected}
-            onSelect={choose}
-            onPoint={choosePoint}
-          />
-        {:else if map && status.mapRenderedAt}
-          <svg
-            class="gz-map"
-            viewBox={`0 0 ${map.size} ${map.size}`}
-            role="button"
-            tabindex="0"
-            aria-label="Choisir un point dans Ground Zero. Flèches pour déplacer la sélection, Entrée pour choisir le centre."
-            onkeydown={(e) => {
-              if (
-                ![
-                  'ArrowUp',
-                  'ArrowDown',
-                  'ArrowLeft',
-                  'ArrowRight',
-                  'Enter',
-                  ' ',
-                ].includes(e.key) ||
-                e.target !== e.currentTarget
-              )
-                return;
-              e.preventDefault();
-              const p = pickedPoint || {
-                world: status.world,
-                x: status.refuge?.x || 0,
-                z: status.refuge?.z || 0,
-              };
-              choosePoint({
-                ...p,
-                x:
-                  p.x +
-                  (e.key === 'ArrowRight' ? 5 : e.key === 'ArrowLeft' ? -5 : 0),
-                z:
-                  p.z +
-                  (e.key === 'ArrowDown' ? 5 : e.key === 'ArrowUp' ? -5 : 0),
-              });
-            }}
-            onclick={pickLight}
-          >
-            {#if demo}
-              <defs
-                ><pattern
-                  id="gz-city-blocks"
-                  width="80"
-                  height="80"
-                  patternUnits="userSpaceOnUse"
-                  ><rect width="80" height="80" fill="#394b3c" /><path
-                    d="M0 0H80V15H15V80H0Z"
-                    fill="#6e7064"
-                  /><rect
-                    x="23"
-                    y="23"
-                    width="44"
-                    height="44"
-                    rx="2"
-                    fill="#87927b"
-                  /><rect
-                    x="29"
-                    y="29"
-                    width="32"
-                    height="32"
-                    fill="#596c5e"
-                  /><path
-                    d="M30 39h12m7 9h9"
-                    stroke="#c4b694"
-                    stroke-width="3"
-                  /></pattern
-                ></defs
-              >
-              <rect
-                width={map.size}
-                height={map.size}
-                fill="url(#gz-city-blocks)"
-              /><path
-                d={`M0 ${map.size * 0.7}Q${map.size * 0.5} ${map.size * 0.55} ${map.size} ${map.size * 0.85}`}
-                stroke="#4c7776"
-                stroke-width="34"
-                fill="none"
-              />
-              <rect
-                x={map.size / 2 - 22}
-                y={map.size / 2 - 22}
-                width="44"
-                height="44"
-                fill="#a4ab81"
-                stroke="#d9c99c"
-                stroke-width="5"
-              />
-            {:else}<image
-                href={`/api/apocalypse/map.png?v=${Math.round(status.mapRenderedAt)}`}
-                width={map.size}
-                height={map.size}
-              />{/if}
-            {#if pickedPoint && onMap(pickedPoint.x, pickedPoint.z)}<circle
-                cx={pickedPoint.x - map.minX}
-                cy={pickedPoint.z - map.minZ}
-                r={map.size / 55}
-                fill="none"
-                stroke="#d5e795"
-                stroke-width={map.size / 250}
-              /><circle
-                cx={pickedPoint.x - map.minX}
-                cy={pickedPoint.z - map.minZ}
-                r={map.size / 180}
-                fill="#d5e795"
-              />{/if}
-            {#if status.refuge}<circle
-                class="refuge"
-                cx={status.refuge.x - map.minX}
-                cy={status.refuge.z - map.minZ}
-                r={Math.max(status.refuge.radius, map.size / 100)}
-              />{/if}
-            {#if showInfected}<g
-                class="infected-dots"
-                aria-label="Infectés actifs sur la carte"
-              >
-                {#each infectedPositions.filter( (p) => onMap(p.x, p.z) ) as p (p.id)}<circle
-                    cx={p.x - map.minX}
-                    cy={p.z - map.minZ}
-                    r={map.size / 180}
-                    fill={p.type === 'nemesis' ? '#ff2a2a' : ['abomination', 'smiler'].includes(p.type) ? '#c49af8' : '#f57f73'}
-                    ><title>{status.archetypeLabels?.[p.type] || p.type}</title
-                    ></circle
-                  >{/each}
-              </g>{/if}
-            {#each survivors.filter((s) => onMap(s.x, s.z)) as s (s.name)}
-              <g
-                class="dot"
-                class:bitten={s.infectionSeconds != null}
-                class:selected={selected === s.name}
-                transform={`translate(${s.x - map.minX} ${s.z - map.minZ})`}
-                role="button"
-                tabindex="0"
-                aria-label={`Sélectionner ${s.name}`}
-                onclick={chooseOnMap}
-                onkeydown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    choose(s.name);
-                  }
-                }}
-              >
-                <circle class="hit-area" r={map.size / 32} /><circle
-                  r={map.size / 65}
-                /><text y={-map.size / 38} font-size={map.size / 34}
-                  >{s.name}</text
-                >
-              </g>
-            {/each}
-          </svg>
-          <div class="map-caption">
-            <span>Nord ↑ · {map.size} × {map.size} blocs</span><span
-              >Positions · 5 s</span
-            >
-          </div>
-          <p class="muted small">
-            Terrain du {new Date(status.mapRenderedAt).toLocaleDateString(
-              'fr-FR',
-            )}. Actualise son rendu dans Maintenance après de grandes
-            constructions.
-          </p>
-        {:else}<div class="map-empty">
-            <Icon name="map" size={42} />
-            <h3>Préparons votre carte</h3>
-            <p>
-              Un rendu du terrain permettra de repérer le refuge et vos
-              survivants.
-            </p>
+              <Icon name="skull" size={15} /> Infectés · {infectedPositions.length}
+            </button>
             <button
-              class="secondary"
-              disabled={status.stale || !status.world}
-              onclick={() => (tab = 'maintenance')}>Préparer le rendu</button
+              aria-pressed={showRescue}
+              onclick={() => (showRescue = !showRescue)}
+              ><Icon name="box" size={15} /> Secours</button
             >
-          </div>{/if}
-        <div class="survivor-list" aria-label="Survivants présents">
-          {#each survivors as s (s.name)}<button
-              class="survivor-chip"
-              class:selected={selected === s.name}
-              onclick={() => choose(s.name)}
+            <button
+              aria-pressed={showPlaces}
+              onclick={() => (showPlaces = !showPlaces)}
+              ><Icon name="pin" size={15} /> Lieux</button
             >
-              <span class="account-avatar">{s.name.slice(0, 2)}</span><span
-                ><strong>{s.name}</strong><small
-                  >{s.inRefuge
-                    ? 'Au refuge'
-                    : s.sector || 'En exploration'}</small
-                ></span
+          </div>
+          {#if status.blueMap?.available && !lightMap && !demo}
+            <GroundZeroMap
+              {status}
+              {selected}
+              {showInfected}
+              {showPlaces}
+              {showRescue}
+              onSelect={choose}
+              onPoint={choosePoint}
+            />
+          {:else if map && status.mapRenderedAt}
+            <GroundZeroAtlas
+              {status}
+              {selected}
+              {pickedPoint}
+              {showInfected}
+              {showPlaces}
+              {showRescue}
+              onSelect={choose}
+              onPoint={choosePoint}
+            />
+            <div class="caption">
+              <span>Positions toutes les 5 s</span>
+              <span
+                >Terrain du {new Date(status.mapRenderedAt).toLocaleDateString(
+                  'fr-FR',
+                )}{policy === 'idle' ? ' · rendu hors partie' : ''}</span
               >
-              {#if s.infectionSeconds != null}<span
-                  class="bite-dot"
-                  aria-label="Mordu"
-                ></span>{/if}</button
-            >
-          {:else}<p class="muted small">
-              Personne dans Ground Zero pour l’instant.
-            </p>{/each}
-        </div>
-      </article>
-
+            </div>
+          {:else}
+            <div class="map-empty">
+              <Icon name="map" size={36} />
+              <h3>Carte en attente de rendu</h3>
+              <button
+                class="secondary"
+                disabled={status.stale || !status.world}
+                onclick={() => changeTab('maintenance')}
+                >Préparer la carte</button
+              >
+            </div>
+          {/if}
+        </article>
+        {#if status.capabilities?.includes('departure')}
+          <article class="card departure-card">
+            <div>
+              <h2><Icon name="users" size={18} />Départ ensemble</h2>
+              <p class="muted small">
+                {status.departure?.members?.length
+                  ? status.departure.members.join(' · ')
+                  : 'Dans le jeu : /apocalypse join → Attendre le groupe.'}
+              </p>
+              {#if status.departure?.members?.length}<p class="muted small">
+                  {status.departure.target} · {status.departure.phase ===
+                  'waiting'
+                    ? 'En attente'
+                    : status.departure.phase === 'preparing'
+                      ? 'Préparation du point de départ…'
+                      : 'Compte à rebours commun en cours'}
+                </p>{/if}
+            </div>
+            {#if status.departure?.members?.length}<div class="inline">
+                <button
+                  class="primary"
+                  disabled={!!busy ||
+                    status.stale ||
+                    status.departure.phase !== 'waiting'}
+                  onclick={() =>
+                    ask({
+                      action: 'departure-start',
+                      title: 'Lancer le groupe',
+                      description: `Départ de ${status.departure.members.join(', ')} après un compte à rebours commun de 5 secondes. Les inventaires habituels sont conservés à part.`,
+                    })}><Icon name="arrow" size={16} />Départ · 5 s</button
+                >
+                <button
+                  class="secondary"
+                  disabled={!!busy || status.stale}
+                  onclick={() =>
+                    ask({
+                      action: 'departure-cancel',
+                      title: 'Annuler le départ',
+                      description:
+                        'Retirer les participants de la salle d’attente, sans modifier leurs inventaires.',
+                    })}>Annuler</button
+                >
+              </div>{/if}
+          </article>
+        {/if}
+      </div>
       <aside
         class="card gz-context"
         bind:this={context}
@@ -732,7 +617,7 @@
       >
         {#if pickedPoint}
           <div class="card-heading">
-            <h2>Point sur la carte</h2>
+            <h2>{pickedPoint.label || 'Point sur la carte'}</h2>
             <button
               class="icon-button"
               aria-label="Fermer le point"
@@ -797,7 +682,7 @@
               ><Icon name="close" size={16} /></button
             >
           </div>
-          <GroundZeroRadar {status} player={survivor} />
+
           <div class="survivor-facts">
             <span
               ><Icon name="heart" size={15} />{survivor.health ?? '—'} / 20</span
@@ -805,69 +690,164 @@
               >{survivor.points ?? 0} points</span
             >
           </div>
+          {#if survivor.water != null}
+            <p class="hydration">
+              Eau {survivor.water} %
+              <progress
+                max="100"
+                value={survivor.water}
+                aria-label="Hydratation"
+              ></progress>
+              {#if survivor.inVehicle}
+                · En véhicule{/if}
+            </p>
+          {/if}
           {#if survivor.infectionSeconds != null}<p class="notice error">
-              <Icon name="heart" size={16} />Morsure · {survivor.infectionSeconds}
-              s pour finir l’antidote.
-            </p>{/if}
+              <Icon name="heart" size={16} />Morsure · {remaining(
+                survivor.infectionSeconds,
+              )} pour finir l’antidote.
+            </p>
+            {#if status.items?.some((i: any) => i.id === 'antidote')}
+              <button
+                class="primary help"
+                disabled={!!busy || !open}
+                onclick={() =>
+                  ask({
+                    action: 'give',
+                    value: {
+                      player: survivor.name,
+                      item: 'antidote',
+                      count: 1,
+                    },
+                    title: 'Donner un antidote',
+                    description: `Ajouter un antidote à l’inventaire de ${survivor.name} ? Il faudra encore le boire en jeu.`,
+                  })}><Icon name="heart" size={16} />Donner un antidote</button
+              >
+            {/if}
+          {/if}
+          <details class="equipment">
+            <summary>Sonar et position · X {survivor.x} Z {survivor.z}</summary>
+            <GroundZeroRadar {status} player={survivor} />
+          </details>
           {#if survivor.team}<p class="muted small">
               Équipe · {survivor.team}
             </p>{/if}
-          <h3>Donner un objet Ground Zero</h3>
-          <p class="muted small">
-            Don administrateur identifié dans le journal.
-          </p>
-          <label class="item-search"
-            ><Icon name="search" size={16} /><input
-              aria-label="Chercher un objet Ground Zero"
-              placeholder="Antidote, arme, matériel…"
-              bind:value={search}
-            /></label
-          >
-          <div class="gz-items" aria-label="Catalogue Ground Zero">
-            {#each items as item (item.id)}<button
-                class:chosen={itemId === item.id}
-                aria-pressed={itemId === item.id}
-                title={item.name}
-                onclick={() => (itemId = item.id)}
-              >
-                <img
-                  src={itemIcon(item)}
-                  alt=""
-                  loading="lazy"
-                  width="32"
-                  height="32"
-                /><span>{item.name}</span></button
-              >{/each}
-          </div>
-          {#if !items.length}<p class="muted small">
-              Aucun objet correspondant.
-            </p>{/if}
-          <form
-            class="give-form"
-            onsubmit={(e) => {
-              e.preventDefault();
-              ask({
-                action: 'give',
-                value: { player: survivor.name, item: itemId, count },
-                title: 'Confirmer le don',
-                description: `Donner ${count} × ${chosenItem?.name || itemId} à ${survivor.name}. Le don sera tracé.`,
-              });
-            }}
-          >
-            <label
-              >Quantité<input
-                type="number"
-                min="1"
-                max="64"
-                bind:value={count}
-                required
+          <details class="equipment">
+            <summary>Donner un objet</summary>
+            <p class="muted small">
+              Don administrateur identifié dans le journal.
+            </p>
+            <label class="item-search"
+              ><Icon name="search" size={16} /><input
+                aria-label="Chercher un objet Ground Zero"
+                placeholder="Antidote, arme, matériel…"
+                bind:value={search}
               /></label
-            ><button
-              class="primary"
-              disabled={!!busy || status.stale || !chosenItem}
-              ><Icon name="box" size={16} />Donner</button
             >
-          </form>
+            <div class="gz-items" aria-label="Catalogue Ground Zero">
+              {#each items as item (item.id)}<button
+                  class:chosen={itemId === item.id}
+                  aria-pressed={itemId === item.id}
+                  title={item.name}
+                  onclick={() => (itemId = item.id)}
+                >
+                  <img
+                    src={itemIcon(item)}
+                    alt=""
+                    loading="lazy"
+                    width="32"
+                    height="32"
+                  /><span>{item.name}</span></button
+                >{/each}
+            </div>
+            {#if !items.length}<p class="muted small">
+                Aucun objet correspondant.
+              </p>{/if}
+            <form
+              class="give-form"
+              onsubmit={(e) => {
+                e.preventDefault();
+                ask({
+                  action: 'give',
+                  value: { player: survivor.name, item: itemId, count },
+                  title: 'Confirmer le don',
+                  description: `Donner ${count} × ${chosenItem?.name || itemId} à ${survivor.name}. Le don sera tracé.`,
+                });
+              }}
+            >
+              <label
+                >Quantité<input
+                  type="number"
+                  min="1"
+                  max="64"
+                  bind:value={count}
+                  required
+                /></label
+              ><button
+                class="primary"
+                disabled={!!busy ||
+                  !open ||
+                  !chosenItem ||
+                  !items.some((i) => i.id === itemId)}
+                ><Icon name="box" size={16} />Donner</button
+              >
+            </form>
+          </details>
+          {#if status.capabilities?.includes('power-grid') && status.settings?.economy}
+            <details class="equipment">
+              <summary
+                >{survivor.powerOff
+                  ? 'Quartier en panne'
+                  : 'Courant du quartier'}</summary
+              >
+              {#if !survivor.powerOff}
+                <label
+                  >Durée de la panne (min)<input
+                    type="number"
+                    min="1"
+                    max="240"
+                    required
+                    bind:value={outageMinutes}
+                  /></label
+                >
+              {/if}
+              <button
+                class="secondary"
+                disabled={!!busy ||
+                  !open ||
+                  survivor.inRefuge ||
+                  (!survivor.powerOff &&
+                    (!status.settings.outages ||
+                      !Number.isInteger(outageMinutes) ||
+                      outageMinutes < 1 ||
+                      outageMinutes > 240))}
+                onclick={() =>
+                  ask({
+                    action: 'outage',
+                    value: {
+                      player: survivor.name,
+                      minutes: survivor.powerOff ? 'stop' : outageMinutes,
+                    },
+                    title: survivor.powerOff
+                      ? 'Rétablir le courant'
+                      : 'Couper le courant',
+                    description: `Dans le quartier où se trouve ${survivor.name} au moment de la confirmation, les lampadaires, les pompes et les distributeurs ${survivor.powerOff ? 'seront réactivés.' : 'seront arrêtés pendant ' + outageMinutes + ' min.'}`,
+                    danger: !survivor.powerOff,
+                  })}
+              >
+                {survivor.powerOff
+                  ? 'Rétablir le courant'
+                  : 'Déclencher la panne'}
+              </button>
+              {#if survivor.inRefuge || !status.settings.outages}<p
+                  class="muted small"
+                >
+                  {survivor.inRefuge
+                    ? 'Le refuge est protégé.'
+                    : 'Les pannes sont désactivées dans les règles.'}
+                </p>{/if}
+            </details>
+          {/if}
           <div class="survivor-actions">
             {#if status.capabilities?.includes('teleport')}
               <form
@@ -905,7 +885,7 @@
             {/if}
             <button
               class="secondary"
-              disabled={!!busy || status.stale || survivor.inRefuge}
+              disabled={!!busy || !open || survivor.inRefuge}
               onclick={() =>
                 ask({
                   action: 'horde',
@@ -917,7 +897,10 @@
             >
             {#if status.capabilities?.includes('supply-drops')}<button
                 class="secondary"
-                disabled={!!busy || status.stale || survivor.inRefuge}
+                disabled={!!busy ||
+                  !open ||
+                  survivor.inRefuge ||
+                  status.supplyDrops?.length >= 3}
                 onclick={() =>
                   ask({
                     action: 'drop',
@@ -925,9 +908,10 @@
                     title: 'Largage de ravitaillement',
                     description: `Annoncer à la radio une caisse de vivres et d’armes près de ${survivor.name}. Elle disparaît si personne ne l’ouvre à temps.`,
                   })}><Icon name="box" size={16} />Larguer une caisse</button
-              ><button
+              >{/if}
+            {#if status.capabilities?.includes('survivors')}<button
                 class="secondary"
-                disabled={!!busy || status.stale || survivor.inRefuge}
+                disabled={!!busy || !open || survivor.inRefuge}
                 onclick={() =>
                   ask({
                     action: 'survivor',
@@ -935,9 +919,13 @@
                     title: 'Appel d’un survivant',
                     description: `Un survivant appelle à l’aide à 40–90 blocs de ${survivor.name}. Certains sont déjà mordus.`,
                   })}><Icon name="users" size={16} />Survivant à sauver</button
-              ><button
+              >{/if}
+            {#if status.capabilities?.includes('nemesis')}<button
                 class="secondary"
-                disabled={!!busy || status.stale || survivor.inRefuge || status.nemesis?.alive}
+                disabled={!!busy ||
+                  !open ||
+                  survivor.inRefuge ||
+                  status.nemesis?.alive}
                 onclick={() =>
                   ask({
                     action: 'nemesis',
@@ -963,61 +951,74 @@
               ><Icon name="users" size={16} />Fiche du joueur</button
             >
           </div>
-        {:else}<div class="context-empty">
-            <Icon name="users" size={30} />
-            <h2>
-              {selected
-                ? 'Ce survivant a quitté la partie'
-                : 'Un joueur, les bonnes actions'}
-            </h2>
-            <p class="muted">
-              Sélectionne un survivant pour voir son état, choisir un objet,
-              envoyer une horde ou le ramener dans sa survie habituelle.
-            </p>
-          </div>{/if}
+        {:else}
+          <GroundZeroWatch
+            {status}
+            {choose}
+            point={pickSignal}
+            journal={() => changeTab('journal')}
+            {remaining}
+          />
+        {/if}
       </aside>
     </div>
-
-    <details class="card session-details">
-      <summary
-        ><Icon name="chat" size={17} />Journal, équipes et classement</summary
-      >
-      <div class="session-columns">
-        <section>
-          <h3>Derniers événements</h3>
-          <ul class="journal">
-            {#each (status.events || []).slice(0, 8) as event}<li>
-                <time
-                  >{new Date(event.at).toLocaleTimeString('fr-FR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}</time
-                >{event.text}
-              </li>{:else}<li class="muted">
-                Le journal se remplira pendant la partie.
-              </li>{/each}
-          </ul>
-        </section>
-        <section>
-          <h3>Équipes</h3>
-          {#each status.teams || [] as team}<p>
-              <strong>{team.name}</strong><br /><span class="muted small"
-                >{team.members.join(', ')}</span
-              >
-            </p>{:else}<p class="muted small">Aucune équipe.</p>{/each}
-          <h3>Survie et points</h3>
-          <ul class="ranking">
-            {#each (status.leaderboard || []).slice(0, 5) as player}<li>
-                <strong>{player.name}</strong><span
-                  >{player.points ?? 0} pts</span
-                >
-              </li>{:else}<li class="muted small">
-                Le classement apparaîtra après vos premières vies.
-              </li>{/each}
-          </ul>
-        </section>
-      </div>
-    </details>
+    {#if status.capabilities?.some( (c: string) => ['supply-drops', 'survivors', 'nemesis'].includes(c) ) && !status.stale}
+      <article class="card survival-card">
+        {#if status.capabilities.includes('supply-drops')}
+          <section>
+            <h2><Icon name="box" size={17} />Ravitaillement</h2>
+            <p>
+              {!status.settings?.['supply-drops']
+                ? 'Largages désactivés'
+                : status.nextSupplyDropSeconds >= 0
+                  ? 'Prochain largage dans ' +
+                    remaining(status.nextSupplyDropSeconds)
+                  : 'En attente de joueurs hors du refuge'}
+            </p>
+          </section>
+        {/if}
+        {#if status.capabilities.includes('nemesis')}
+          <section>
+            <h2><Icon name="skull" size={17} />Némésis</h2>
+            <p>
+              {status.nemesis?.alive
+                ? 'En chasse · ' + status.nemesis.health + ' PV'
+                : status.settings?.boss === false
+                  ? 'Apparitions désactivées'
+                  : 'Prochaine apparition dans ' +
+                    (status.nemesis?.nextIn ?? '—') +
+                    ' vague(s)'}
+            </p>
+          </section>
+        {/if}
+        {#if status.capabilities.includes('survivors')}
+          <section>
+            <h2><Icon name="users" size={17} />Recrues</h2>
+            {#each status.survivorNpcs || [] as npc}
+              <p>
+                {npc.name} · {(
+                  {
+                    engineer: 'ingénieur',
+                    scientist: 'scientifique',
+                    guard: 'garde',
+                    explorer: 'explorateur',
+                    cook: 'cuisinier',
+                  } as any
+                )[npc.role] || npc.role}
+                · {npc.state === 'infected'
+                  ? 'mordu'
+                  : npc.state === 'away'
+                    ? 'en exploration'
+                    : npc.owner
+                      ? survivors.find((s) => s.uuid === npc.owner)?.name ||
+                        'protégé'
+                      : 'appelle à l’aide'}
+              </p>
+            {:else}<p>Aucun appel en cours</p>{/each}
+          </section>
+        {/if}
+      </article>
+    {/if}
   {/if}
 {/if}
 
@@ -1069,6 +1070,7 @@
           ><button
             class={intent.danger ? 'danger' : 'primary'}
             disabled={!!busy ||
+              status?.stale ||
               (!!intent.required && confirmText !== intent.required)}
             >{busy ? 'Application…' : 'Confirmer'}</button
           >
@@ -1078,25 +1080,6 @@
   </div>{/if}
 
 <style>
-  .infected-toggle :global(svg) {
-    color: #f57f73;
-  }
-  .infected-toggle.visible-infected {
-    border-color: #f57f7377;
-  }
-  .infected-dots {
-    pointer-events: none;
-    stroke: #17241c;
-    stroke-width: 1.5;
-  }
-  .map-view-switch {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin-bottom: 10px;
-  }
   .departure-card {
     display: flex;
     align-items: center;
@@ -1138,18 +1121,6 @@
       font-size: 16px;
     }
   }
-  .gz-heading {
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .header-actions {
-    gap: 9px;
-    flex-wrap: wrap;
-  }
-  .pill.alive {
-    color: var(--accent);
-    border-color: var(--accent);
-  }
   .notice {
     display: flex;
     gap: 8px;
@@ -1173,97 +1144,6 @@
     font-size: 11px;
     line-height: 1.6;
   }
-  .gz-tabs {
-    margin: 0 0 18px;
-    width: fit-content;
-    max-width: 100%;
-  }
-  .gz-tabs button {
-    gap: 7px;
-  }
-  .gz-summary {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 22px;
-    margin: 0 0 15px;
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .gz-summary span {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .gz-summary strong {
-    color: var(--text);
-  }
-  .gz-summary .pressure {
-    color: #d8af86;
-  }
-  .gz-workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(270px, 320px);
-    gap: 14px;
-    align-items: start;
-  }
-  .map-card,
-  .gz-context {
-    min-width: 0;
-  }
-  .map-card .card-heading p {
-    margin: 5px 0 0;
-  }
-  .gz-map {
-    width: 100%;
-    max-height: 560px;
-    display: block;
-    background: #17221b;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .gz-map .refuge {
-    fill: #c0dd9633;
-    stroke: #c0dd96;
-    stroke-width: 3;
-  }
-  .dot {
-    cursor: pointer;
-  }
-  .dot .hit-area {
-    fill: transparent;
-    stroke: none;
-  }
-  .dot circle {
-    fill: #d8cc92;
-    stroke: #223321;
-    stroke-width: 2;
-  }
-  .dot.bitten circle {
-    fill: #ee8c73;
-  }
-  .dot.selected circle,
-  .dot:focus circle {
-    stroke: #fff;
-    stroke-width: 5;
-  }
-  .dot text {
-    fill: white;
-    text-anchor: middle;
-    paint-order: stroke;
-    stroke: #17241c;
-    stroke-width: 4px;
-    font-weight: 650;
-    pointer-events: none;
-  }
-  .map-caption {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin: 10px 0 0;
-    font-size: 10px;
-    color: var(--muted);
-  }
   .map-empty {
     display: grid;
     justify-items: center;
@@ -1278,44 +1158,6 @@
   }
   .map-empty h3 {
     color: var(--text);
-  }
-  .map-empty p {
-    max-width: 330px;
-    font-size: 12px;
-  }
-  .survivor-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 14px;
-  }
-  .survivor-chip {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 8px 10px;
-    min-width: 0;
-    background: var(--surface2);
-    text-align: left;
-  }
-  .survivor-chip.selected {
-    border-color: var(--accent);
-  }
-  .survivor-chip strong {
-    font-size: 11px;
-    overflow-wrap: anywhere;
-  }
-  .survivor-chip small {
-    display: block;
-    color: var(--muted);
-    font-size: 10px;
-    margin-top: 2px;
-  }
-  .bite-dot {
-    width: 7px;
-    height: 7px;
-    background: #ee8c73;
-    border-radius: 50%;
   }
   .gz-context {
     scroll-margin: 90px 0;
@@ -1422,139 +1264,409 @@
     justify-content: flex-start;
     font-size: 11px;
   }
-  .context-empty {
-    display: grid;
-    justify-items: start;
-    gap: 10px;
-    padding: 10px 0;
-  }
-  .context-empty h2 {
-    font-size: 14px;
-    line-height: 1.5;
-  }
-  .context-empty p {
-    font-size: 12px;
-    line-height: 1.7;
-  }
-  .session-details {
-    margin-top: 14px;
-  }
-  .session-details summary {
+  .gz-heading {
+    position: relative;
+    isolation: isolate;
+    border-radius: 16px;
     display: flex;
     align-items: center;
-    gap: 9px;
-    cursor: pointer;
-    font-size: 12px;
-    font-weight: 600;
+    justify-content: space-between;
+    overflow: hidden;
+    background: #122b36;
+    border: 1px solid #335260;
+    padding: 23px 26px;
+    min-height: 145px;
   }
-  .session-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    gap: 28px;
+  .identity,
+  .header-actions {
+    z-index: 1;
+    position: relative;
   }
-  .journal,
-  .ranking {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: 9px;
-    font-size: 11px;
+  .identity {
+    color: #f5fcfc;
+    text-shadow: 0 1px 5px #0e222c99;
   }
-  .journal li {
+  .identity h1 {
+    font-size: clamp(34px, 4vw, 48px);
+    font-weight: 850;
+    letter-spacing: -0.05em;
+    line-height: 1.04;
+    margin: 10px 0 12px;
+  }
+  .clockline,
+  .totals,
+  .totals span,
+  .map-line,
+  .layers,
+  .pressure,
+  .pressure > div,
+  .survival-card h2,
+  .gz-tabs,
+  .level,
+  .caption,
+  .hydration {
     display: flex;
-    align-items: baseline;
-    gap: 9px;
+    align-items: center;
+    gap: 8px;
+  }
+  .clockline,
+  .totals {
+    font-size: 12px;
+    font-weight: 550;
+  }
+  .state.live {
+    color: #78f3d9;
+  }
+  .state.live::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    border-radius: 100%;
+    margin-right: 7px;
+  }
+  .state {
+    margin-right: 6px;
+    color: #ffbe70;
+  }
+  .totals {
+    gap: 16px;
+  }
+  .totals span {
+    gap: 6px;
+  }
+  .header-actions button {
+    background: #102632e6;
+    border-color: #aec6ca75;
+    color: var(--text);
+    min-height: 42px;
+  }
+  .gz-tabs {
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    margin: 12px 0 17px;
+  }
+  .gz-tabs button {
+    font-size: 13px;
+    font-weight: 600;
+    gap: 8px;
+    padding: 13px 15px;
+    color: var(--muted);
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+  }
+  .gz-tabs .active {
+    color: var(--accent);
+    border-bottom-color: currentColor;
+  }
+  .pressure {
+    gap: 12px 24px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    font-size: 13px;
+    margin: 0 0 18px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+  .pressure strong {
+    font-weight: 650;
+    color: var(--text);
+  }
+  .phase strong,
+  .level :global(svg) {
+    color: #ffbe70;
+  }
+  .critical strong {
+    color: #ff857e;
+  }
+  .phase time {
+    color: var(--text);
+  }
+  meter {
+    background: #24404c;
+    height: 7px;
+    border: 0;
+    border-radius: 4px;
+    width: clamp(80px, 11vw, 175px);
+    overflow: hidden;
+    appearance: none;
+  }
+  meter::-webkit-meter-bar {
+    background: #294853;
+    border: 0;
+    height: 7px;
+  }
+  meter::-webkit-meter-optimum-value {
+    background: #ffbe70;
+  }
+  meter::-moz-meter-bar {
+    background: #ffbe70;
+  }
+  .urgent {
+    background: #ff857e12;
+    color: #ffaba2;
+    border: 1px solid #ff857e66;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .pressure .quiet {
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .gz-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(312px, 32%);
+    gap: 18px;
+    align-items: start;
+  }
+  .map-stack,
+  .gz-context {
+    min-width: 0;
+  }
+  .gz-context {
+    padding: 18px 20px;
+    max-height: calc(100dvh - 106px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    position: sticky;
+    top: 88px;
+  }
+  .map-card {
+    padding: 16px;
+  }
+  .map-line,
+  .caption {
+    justify-content: space-between;
+  }
+  .map-line h2 {
+    font-size: 17px;
+  }
+  .map-line button {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .layers {
+    gap: 7px;
+    margin: 6px 0 14px;
+    flex-wrap: wrap;
+  }
+  .layers button {
+    font-size: 12px;
+    color: var(--muted);
+    padding: 7px 10px;
+    background: var(--input);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  .layers button[aria-pressed='true'] {
+    color: var(--accent);
+    border-color: #59e0c250;
+    background: #59e0c20d;
+  }
+  .layers button:first-child[aria-pressed='true'] {
+    color: #ffaca6;
+    border-color: #ff807855;
+    background: #ff80780b;
+  }
+  .caption {
+    color: var(--muted);
+    font-size: 11px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .departure-card,
+  .survival-card {
+    margin: 16px 0 0;
+    padding: 16px 18px;
+  }
+  .survival-card {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .survival-card h2 {
+    font-size: 14px;
+  }
+  .survival-card p {
+    color: var(--muted);
+    font-size: 12px;
+    margin: 5px 0 0;
     overflow-wrap: anywhere;
   }
-  .journal time {
-    color: var(--muted);
-    flex-shrink: 0;
+  .equipment {
+    padding: 13px 0;
+    border-top: 1px solid var(--border);
   }
-  .ranking li {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
+  .equipment summary {
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
   }
-  .confirmation-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 9px;
-    margin-top: 20px;
+  .equipment[open] summary {
+    margin-bottom: 10px;
+  }
+  .equipment label {
+    display: grid;
+    gap: 5px;
+    margin: 8px 0;
+  }
+  .equipment input {
+    min-width: 0;
+    width: 100%;
+  }
+  .help {
+    margin-bottom: 12px;
+  }
+  .hydration {
+    font-size: 12px;
+    color: #afdfff;
+  }
+  .hydration progress {
+    width: 80px;
+    height: 10px;
+    accent-color: #79d4fc;
+  }
+  .survivor-actions {
+    margin-top: 0;
+  }
+  @media (max-width: 1120px) {
+    .gz-workspace {
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr) 292px;
+    }
+    .gz-context,
+    .map-card {
+      padding: 14px;
+    }
+    .gz-tabs {
+      gap: 3px;
+    }
+    .gz-tabs button {
+      padding-inline: 10px;
+    }
   }
   @media (max-width: 1000px) {
     .gz-workspace {
       grid-template-columns: minmax(0, 1fr);
     }
-    .gz-context .gz-items {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+    .gz-context {
+      max-height: none;
+      position: static;
+      scroll-margin-top: 114px;
     }
-    .session-columns {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
+    .gz-context:has(.person-heading) {
+      grid-row: 1;
+    }
+    .survival-card {
+      grid-template-columns: 1fr;
+    }
+    .totals span:last-child {
+      display: none;
     }
   }
-  @media (max-width: 550px) {
-    .gz-tabs {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      width: 100%;
+  @media (max-width: 680px) {
+    .gz-heading {
+      min-height: 121px;
+      padding: 16px 13px;
     }
-    .gz-tabs button {
-      padding: 9px 6px;
-      font-size: 10px;
-      flex-direction: column;
-      gap: 5px;
+    .gz-heading::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, #0f2430ab, transparent 90%);
     }
-    .gz-tabs :global(svg) {
-      width: 14px;
+    .identity h1 {
+      font-size: 30px;
     }
-    .gz-summary {
-      gap: 9px 15px;
+    .clockline,
+    .totals {
       font-size: 11px;
+      gap: 7px;
+    }
+    .header-actions {
+      align-self: start;
     }
     .header-actions button {
       font-size: 11px;
+      padding: 7px 9px;
+      min-height: 38px;
+      gap: 5px;
     }
-    .gz-context .gz-items {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+    .gz-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin: 6px 0 11px;
     }
-    .item-search input,
-    .give-form input,
-    .modal input {
+    .gz-tabs button {
+      flex-direction: column;
+      gap: 4px;
+      padding: 9px 0;
+      font-size: 11px;
+    }
+    .pressure {
+      font-size: 12px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pressure > div {
+      gap: 5px;
+    }
+    .phase span {
+      display: none;
+    }
+    .pressure .quiet,
+    .urgent {
+      justify-content: center;
+      min-height: 38px;
+      width: 100%;
+      padding-block: 5px;
+    }
+    .layers {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .layers button {
+      font-size: 11px;
+      padding: 6px 2px;
+      gap: 4px;
+      min-height: 38px;
+    }
+    .map-line h2 {
+      font-size: 15px;
+    }
+    .map-card {
+      padding: 10px;
+    }
+    .caption {
+      font-size: 10px;
+    }
+    .equipment input,
+    .rendezvous select {
       font-size: 16px;
     }
-    .person-heading h2 {
-      font-size: 13px;
-    }
-    .gz-map {
-      max-height: 420px;
-    }
-    .survivor-chip {
-      flex-basis: 100%;
-    }
-    .survivor-chip .bite-dot {
-      margin-left: auto;
-    }
   }
-  .survival-card {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 16px;
-  }
-  .survival-card h2 {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    margin-bottom: 6px;
-  }
-  .npc-list {
-    margin: 0;
-    padding-left: 16px;
-    font-size: 12px;
-    line-height: 1.6;
-  }
-  .danger-text {
-    color: #ff6b5e;
+  @media (max-width: 390px) {
+    meter {
+      width: 55px;
+    }
+    .gz-tabs button {
+      font-size: 10px;
+    }
+    .layers button :global(svg) {
+      display: none;
+    }
+    .totals {
+      gap: 5px;
+    }
+    .totals span {
+      font-size: 10px;
+    }
+    .header-actions :global(svg) {
+      display: none;
+    }
   }
 </style>

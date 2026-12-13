@@ -45,6 +45,10 @@ Private activation links (48 hours).
 
 The VPS, domain if purchased, and Minecraft accounts remain at your expense. DuckCatMine itself has no subscription.
 
+## Ground Zero
+
+Enable the optional survival scenario with `--apocalypse` during a fresh setup. The [Ground Zero guide](docs/ground-zero.md) covers the live map, player alerts, rescue operations, difficulty profiles and maintenance.
+
 ## What DuckCatMine is
 
 Turn “let’s start a server” into a place your friends come back to. Find each other on the map, help someone gear up, choose a skin, drop a new build into the world and keep chatting between sessions. DuckCatMine brings Minecraft Paper, a visual web panel and backups together in one Docker Compose stack.

@@ -63,6 +63,7 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.loot.LootTable;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.persistence.Store;
+import org.duckcatmine.apocalypse.survival.FieldSearch;
 
 /**
  * Survivors who join a player: engineer (crafts weapons from what you give him), scientist (antidotes and bandages),
@@ -87,7 +88,12 @@ public final class SurvivorService implements Listener {
         String skin() { return this == COOK ? SCIENTIST.id() : id(); }
         static Role of(String id) { for (Role r : values()) if (r.id().equals(id)) return r; return null; }
     }
-    public record Info(String id, String name, String role, String owner, String state, int x, int y, int z) {}
+    public record Info(String id, String name, String role, String owner, String state, int x, int y, int z, long expiresAt) {
+        /** Loaded NPCs check proximity themselves. A stale record must not block all further radio calls. */
+        boolean expired(long now) {
+            return owner == null && now >= expiresAt;
+        }
+    }
     private static final String[] MEN = {"Hugo", "Karim", "Léo", "Mathis", "Yanis", "Bastien", "Malik", "Théo", "Samuel", "Nolan"};
     private static final String[] WOMEN = {"Léa", "Inès", "Chloé", "Sarah", "Manon", "Yasmine", "Clara", "Jade", "Nadia", "Emma"};
     public static final long INCUBATION_MS = 300_000, CRAFT_MS = 45_000, EXPLORE_MS = 300_000, WAITING_MS = 1_200_000;
@@ -101,6 +107,7 @@ public final class SurvivorService implements Listener {
     private final Map<UUID, UUID> viewers = new HashMap<>();
     private final Map<UUID, Long> nextShot = new HashMap<>();
     private long nextCall, seconds;
+    private boolean calling;
     private BukkitTask walker;
 
     private static final class Menu implements InventoryHolder {
@@ -122,7 +129,13 @@ public final class SurvivorService implements Listener {
     public void load() {
         try {
             String stored = plugin.database().call(c -> Store.meta(c, "survivors"));
-            if (stored != null) for (Info info : GSON.<List<Info>>fromJson(stored, new TypeToken<List<Info>>() {}.getType())) registry.put(info.id(), info);
+            if (stored != null) for (Info info : GSON.<List<Info>>fromJson(stored, new TypeToken<List<Info>>() {}.getType())) {
+                // Older snapshots omitted the waiting deadline. Give them one last full interval to be rescued.
+                if (info.owner() == null && info.expiresAt() == 0)
+                    info = new Info(info.id(), info.name(), info.role(), null, info.state(), info.x(), info.y(), info.z(),
+                            plugin.clock().now() + WAITING_MS);
+                registry.put(info.id(), info);
+            }
         } catch (Exception e) {
             plugin.getLogger().warning("Registre des survivants illisible : " + e.getMessage());
         }
@@ -269,6 +282,8 @@ public final class SurvivorService implements Listener {
         if (world == null || !plugin.scenario().isEnabled()) return;
         long now = plugin.clock().now();
         var rules = plugin.settings().play().survival();
+        // Expire unloaded calls without loading their chunks. Nearby NPCs still in sight are re-indexed by behave.
+        registry.values().removeIf(info -> info.expired(now));
         for (Mannequin m : world.getEntitiesByClass(Mannequin.class)) {
             if (!isSurvivor(m) || !m.isValid()) continue;
             behave(m, now);
@@ -283,18 +298,19 @@ public final class SurvivorService implements Listener {
         if (now < nextCall) return;
         nextCall = now + (long) (rules.survivorMinutes() * 60_000 * (0.7 + random.nextDouble() * 0.6));
         long waiting = registry.values().stream().filter(i -> i.owner() == null).count();
-        if (waiting < 2) call(active.get(random.nextInt(active.size())), 0);
+        if (waiting < 2) call(active.get(random.nextInt(active.size())));
     }
 
     /** A survivor waits 40 to 90 blocks away and calls for help on the radio. Admin command too. */
-    public void call(Player near, int tries) {
-        if (tries >= 8) return;
-        World world = near.getWorld();
-        double angle = random.nextDouble() * Math.PI * 2, distance = 40 + random.nextDouble() * 50;
-        int x = (int) Math.floor(near.getX() + Math.cos(angle) * distance), z = (int) Math.floor(near.getZ() + Math.sin(angle) * distance);
-        world.getChunkAtAsync(x >> 4, z >> 4).thenAccept(chunk -> {
-            Location spot = plugin.director().outdoorSpot(world, x, z);
-            if (spot == null || !near.isOnline()) { call(near, tries + 1); return; }
+    public boolean call(Player near) {
+        if (calling) return false;
+        calling = true;
+        FieldSearch.near(plugin, near, 40, 90, spot -> plugin.placed().claimsAt(spot).isEmpty()).thenAccept(spot -> {
+            if (spot == null) {
+                plugin.events().add("survivor", "Appel annulé. Aucun point de rencontre disponible.");
+                return;
+            }
+            World world = spot.getWorld();
             Role kind = Role.values()[random.nextInt(Role.values().length)];
             boolean sick = random.nextDouble() < plugin.settings().play().survival().survivorInfectedChance();
             Mannequin m = create(spot, kind, random.nextBoolean(), sick);
@@ -312,14 +328,19 @@ public final class SurvivorService implements Listener {
                                 NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false)));
                 player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BIT, 0.7f, 1.2f);
             }
+        }).whenComplete((ignored, error) -> {
+            calling = false;
+            if (error != null) plugin.getLogger().log(java.util.logging.Level.WARNING, "Appel de secours interrompu", error);
         });
+        return true;
     }
 
     private void remember(Mannequin m) {
         UUID o = ownerOf(m);
         Location at = m.getLocation();
         registry.put(m.getUniqueId().toString(), new Info(m.getUniqueId().toString(), nameOf(m), roleOf(m).id(), o == null ? null : o.toString(),
-                m.getPersistentDataContainer().getOrDefault(state, PersistentDataType.STRING, "idle"), at.getBlockX(), at.getBlockY(), at.getBlockZ()));
+                m.getPersistentDataContainer().getOrDefault(state, PersistentDataType.STRING, "idle"), at.getBlockX(), at.getBlockY(), at.getBlockZ(),
+                m.getPersistentDataContainer().getOrDefault(expires, PersistentDataType.LONG, 0L)));
     }
 
     // ------------------------------------------------------------------ behaviour
@@ -328,7 +349,7 @@ public final class SurvivorService implements Listener {
         PersistentDataContainer data = m.getPersistentDataContainer();
         String current = data.getOrDefault(state, PersistentDataType.STRING, "idle");
         UUID boss = ownerOf(m);
-        if (boss == null && now > data.getOrDefault(expires, PersistentDataType.LONG, Long.MAX_VALUE) && !nearPlayer(m, 48)) {
+        if (boss == null && now >= data.getOrDefault(expires, PersistentDataType.LONG, Long.MAX_VALUE) && !nearPlayer(m, 48)) {
             registry.remove(m.getUniqueId().toString());
             m.remove();
             return;
@@ -339,6 +360,7 @@ public final class SurvivorService implements Listener {
         }
         if ("away".equals(current)) {
             if (now >= data.getOrDefault(until, PersistentDataType.LONG, now)) back(m);
+            if (m.isValid()) remember(m);
             return;
         }
         String work = data.get(job, PersistentDataType.STRING);
@@ -510,7 +532,18 @@ public final class SurvivorService implements Listener {
 
     // ------------------------------------------------------------------ storage
 
+    /** The open bag is authoritative while the player is moving items, even if a job finishes mid-transfer. */
+    private Inventory openBag(Mannequin m) {
+        UUID viewer = viewers.get(m.getUniqueId());
+        Player player = viewer == null ? null : plugin.getServer().getPlayer(viewer);
+        if (player == null) return null;
+        Inventory top = player.getOpenInventory().getTopInventory();
+        return top.getHolder(false) instanceof Menu menu && menu.survivor.equals(m.getUniqueId()) ? top : null;
+    }
+
     private ItemStack[] storage(Mannequin m) {
+        Inventory open = openBag(m);
+        if (open != null) return readBag(open);
         byte[] bytes = m.getPersistentDataContainer().get(bag, PersistentDataType.BYTE_ARRAY);
         ItemStack[] items = new ItemStack[STORAGE];
         if (bytes != null) {
@@ -524,6 +557,8 @@ public final class SurvivorService implements Listener {
     private void setStorage(Mannequin m, ItemStack[] items) {
         ItemStack[] copy = Arrays.stream(items).map(i -> i == null ? ItemStack.empty() : i).toArray(ItemStack[]::new);
         m.getPersistentDataContainer().set(bag, PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(copy));
+        Inventory open = openBag(m);
+        if (open != null) for (int n = 0; n < STORAGE; n++) open.setItem(STORAGE + n, items[n]);
     }
 
     private void add(Mannequin m, ItemStack[] items, ItemStack stack) {
@@ -609,8 +644,7 @@ public final class SurvivorService implements Listener {
         Inventory inventory = plugin.getServer().createInventory(menu, ROWS, Component.text(label(m)));
         menu.inventory = inventory;
         render(inventory, m, player);
-        viewers.put(m.getUniqueId(), player.getUniqueId());
-        player.openInventory(inventory);
+        if (player.openInventory(inventory) != null) viewers.put(m.getUniqueId(), player.getUniqueId());
     }
 
     private void render(Inventory inventory, Mannequin m, Player player) {
@@ -686,14 +720,15 @@ public final class SurvivorService implements Listener {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Menu menu) || !(event.getWhoClicked() instanceof Player player)) return;
         if (!(plugin.getServer().getEntity(menu.survivor) instanceof Mannequin m) || !m.isValid()) { event.setCancelled(true); player.closeInventory(); return; }
         int raw = event.getRawSlot();
-        if (raw >= STORAGE) {
-            if (raw < ROWS || !event.isShiftClick()) return;
-            return; // shift-click from the player's inventory fills free bag slots only: buttons have no free slot
+        if (event.getAction() == org.bukkit.event.inventory.InventoryAction.COLLECT_TO_CURSOR) {
+            event.setCancelled(true); // A double-click can otherwise collect identical items from the menu buttons.
+            return;
         }
+        if (raw >= STORAGE) return;
         event.setCancelled(true);
         PersistentDataContainer data = m.getPersistentDataContainer();
         boolean sick = "infected".equals(data.get(state, PersistentDataType.STRING));
-        save(menu.inventory, m);
+        setStorage(m, readBag(menu.inventory));
         switch (raw) {
             case 1 -> {
                 boolean following = !Boolean.TRUE.equals(data.get(follow, PersistentDataType.BOOLEAN));
@@ -733,6 +768,7 @@ public final class SurvivorService implements Listener {
                     m.setInvisible(true);
                     m.setInvulnerable(true);
                     m.setCustomNameVisible(false);
+                    remember(m);
                     Text.good(player, label(m) + " part explorer les environs. Retour dans 5 minutes.");
                     player.closeInventory();
                     return;
@@ -773,13 +809,13 @@ public final class SurvivorService implements Listener {
         Text.warn(player, "Il te faut un antidote NEXUS dans ton inventaire.");
     }
 
-    private void save(Inventory inventory, Mannequin m) {
+    private static ItemStack[] readBag(Inventory inventory) {
         ItemStack[] items = new ItemStack[STORAGE];
         for (int n = 0; n < STORAGE; n++) {
             ItemStack item = inventory.getItem(STORAGE + n);
             items[n] = item == null || item.isEmpty() ? null : item.clone();
         }
-        setStorage(m, items);
+        return items;
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -792,7 +828,7 @@ public final class SurvivorService implements Listener {
     public void onClose(InventoryCloseEvent event) {
         if (!(event.getInventory().getHolder(false) instanceof Menu menu)) return;
         viewers.remove(menu.survivor);
-        if (plugin.getServer().getEntity(menu.survivor) instanceof Mannequin m && m.isValid()) save(menu.inventory, m);
+        if (plugin.getServer().getEntity(menu.survivor) instanceof Mannequin m && m.isValid()) setStorage(m, readBag(menu.inventory));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

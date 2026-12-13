@@ -850,6 +850,10 @@ public final class FixtureService implements Listener {
                 ? net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(display.text()).replace('\n', ' ') : "?";
     }
 
+    public boolean powerOffAt(int x, int z) {
+        return eco().enabled() && eco().outages() && power.isOff(x, z, System.currentTimeMillis());
+    }
+
     public int outages() {
         return power.active(System.currentTimeMillis());
     }

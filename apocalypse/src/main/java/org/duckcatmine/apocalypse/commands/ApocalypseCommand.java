@@ -159,6 +159,9 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "À pied, remplis ton jerrican à la pompe. Sur le véhicule garé, Maj + clic droit pour siphonner, clic droit pour remplir."
                 + " Répare le moteur avec un kit (+50) ou de la ferraille (+15).");
         Text.info(player, "Pour charger ou décharger le coffre, fais descendre tout le monde puis clique droit à main vide à l’arrière.");
+        Text.info(player, "Chien · Un grognement discret te prévient d’un danger à moins de 20 blocs. Clique droit avec un os pour lui faire pister une cache. Assieds-le pour arrêter.");
+        Text.info(player, "Cheval · Les sabots restent discrets sur les gravats. Un cri de Hurleur ou une explosion proche peut le faire cabrer.");
+        Text.info(player, "Sacoches · À pied, accroupis-toi et clique droit à main vide sur ton chien ou ton cheval pour ouvrir les 9 cases.");
         Text.info(player, "Discrétion : marche, course, casse et pose de blocs attirent les infectés. Accroupis-toi pour avancer sans bruit. Cache-toi et reste silencieux "
                 + (int) plugin.settings().play().perception().investigateSeconds() + " secondes pour les semer. S'ils te voient encore, ils poursuivent et peuvent enfoncer les obstacles.");
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");

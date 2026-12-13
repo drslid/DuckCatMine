@@ -19,4 +19,17 @@ class FootstepsTest {
     @Test void teleportsAreNotInterpretedAsRunning() {
         assertEquals(Footsteps.Sound.NONE,Footsteps.sound(10000,true,false,true,false));
     }
+
+    @Test void hoofbeatsStayQuietAtAGallopAndRespectReducedWalkingNoise() {
+        assertEquals(3, Footsteps.hooves(14 * 14, true, 8));
+        assertEquals(3, Footsteps.hooves(.04, true, 8));
+        assertEquals(1, Footsteps.hooves(4, true, 1));
+        assertEquals(0, Footsteps.hooves(4, true, 0));
+    }
+
+    @Test void anIdleAirborneOrTeleportedHorseIsSilent() {
+        assertEquals(0, Footsteps.hooves(.02, true, 8));
+        assertEquals(0, Footsteps.hooves(25, false, 8));
+        assertEquals(0, Footsteps.hooves(21 * 21, true, 8));
+    }
 }

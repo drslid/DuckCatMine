@@ -1,6 +1,5 @@
 package org.duckcatmine.apocalypse.vehicles;
 
-import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +29,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.items.StoredInventory;
 import org.duckcatmine.apocalypse.scenario.RefugeArea;
 
 /** One native inventory per open boot. The body PDC travels with the car up to the refuge perimeter. */
@@ -130,22 +130,10 @@ final class VehicleHold implements Listener {
         return hold;
     }
 
-    /** Paper v1 writes a count and a length per stack. Check before Paper allocates from these lengths. */
     static int checkedSlots(byte[] raw, VehicleModel model) {
-        ByteBuffer data = ByteBuffer.wrap(raw);
-        if (data.remaining() < 5 || data.get() != 1) throw new IllegalArgumentException("Format de coffre inconnu");
-        int count = data.getInt();
-        int capacity = model == VehicleModel.WRECK ? count : model.holdSlots();
-        if (count < 9 || count > 27 || count % 9 != 0 || count > capacity)
-            throw new IllegalArgumentException("Capacité de coffre incohérente");
-        for (int i = 0; i < count; i++) {
-            if (data.remaining() < 4) throw new IllegalArgumentException("Coffre tronqué");
-            int size = data.getInt();
-            if (size < 0 || size > data.remaining()) throw new IllegalArgumentException("Objet tronqué");
-            data.position(data.position() + size);
-        }
-        if (data.hasRemaining()) throw new IllegalArgumentException("Données de coffre excédentaires");
-        return capacity;
+        boolean wreck = model == VehicleModel.WRECK;
+        int count = StoredInventory.checkedSlots(raw, wreck ? 27 : model.holdSlots());
+        return wreck ? count : model.holdSlots();
     }
 
     private void flush(Hold hold) {

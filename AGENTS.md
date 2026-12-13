@@ -73,6 +73,12 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
 - `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
 
+### Compagnons
+
+- Garder le grognement de `DogService` privé. Le flair de `SearchService` lit uniquement les secteurs chargés, sans tirage de butin. Revérifier la fouille et les droits sur la cache pendant le trajet. Respecter les bases, les cartes au trésor et les Revenants.
+- `Saddlebags` conserve neuf cases dans la clé PDC `saddlebags` de l’animal. Garder la propriété native, la selle et l’armure indépendantes du contenu. Valider le format avant désérialisation avec `StoredInventory`. Vérifier le propriétaire à chaque transfert, fermer les vues et sauver le dernier déplacement avant déchargement ou décès.
+- Le pas du cheval monté reste temporaire. Séparer le bruit des sabots des alertes de horde et des traces de moteur. Vérifier la peur au cri réellement poussé et à l’explosion. Sur Paper, contrôler la récupération après cabrage, les sacoches et le trajet du chien après plusieurs ticks physiques dans `HorrorSelfTest`.
+
 ### Véhicules
 
 - Conserver la compatibilité des clés `vehicle_state` et `vehicle_hold` sur la carrosserie. Avant tout remplacement, fermer les vues et transférer les octets du coffre avec `VehicleHold.takeSnapshot` et `restore`. Ne jamais écraser une cargaison illisible. Tester le changement de carrosserie et la récupération après redémarrage.

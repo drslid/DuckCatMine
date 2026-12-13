@@ -20,6 +20,24 @@ Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille,
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.
 
+## Partir avec un compagnon
+
+### Faire équipe avec un chien
+
+Donnez de la viande ou des os à un chien errant jusqu’à l’apparition des cœurs. Gardez-le près de vous. Un **grognement discret** vous avertit si un Traqueur ou un Souriant camouflé s’approche à moins de 20 blocs du chien. Vous êtes la seule personne à entendre l’alerte, même si d’autres joueurs sont à côté.
+
+1. Hors du refuge, faites un **clic droit avec un os** sur votre chien. Vous conservez l’os. Le chien se lève et flaire le coffre ou le tonneau non fouillé le plus proche dans un rayon de 32 blocs.
+2. Suivez-le. S’il prend trop d’avance, il vous attend. S’il rencontre un infecté, il vous défend avant de reprendre sa piste. Un clic droit à main vide, debout, le fait asseoir et arrête la recherche.
+3. Repérez les particules au-dessus du conteneur et ouvrez-le vous-même. Si quelqu’un est passé avant vous, donnez un nouvel ordre. Les réserves des joueurs sont exclues. Pour une cache au trésor, portez la carte correspondante et prenez-la en main avant d’ouvrir.
+
+### Traverser les ruelles à cheval
+
+Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’entendent à trois blocs au plus. Votre monture franchit les décombres jusqu’à un bloc et demi. Votre lampe et les bruits que vous faites peuvent toujours vous trahir. Gardez une issue de secours près des Hurleurs. Un cri à moins de 20 blocs ou une explosion à moins de 12 blocs peut faire cabrer le cheval un court instant. Vous restez en selle.
+
+### Ranger le butin
+
+À pied, **accroupissez-vous et faites un clic droit à main vide** sur votre chien ou votre cheval sans cavalier. Chaque animal dispose de neuf cases privées. Sur un cheval sans maître, la première personne qui monte devient propriétaire. Les autres peuvent le monter, mais vous seul pouvez ouvrir ses sacoches. La selle et l’armure restent à part. Si l’animal meurt, le contenu tombe au sol.
+
 ## Ramener le butin en véhicule
 
 1. Utilisez `/apoc guide` pour repérer une station-service. Jerrican en main, faites un clic droit sur une pompe, choisissez les litres puis confirmez. Pour siphonner une voiture garée, accroupissez-vous et faites un clic droit avec le jerrican. Relevez-vous pour verser le carburant dans votre véhicule.

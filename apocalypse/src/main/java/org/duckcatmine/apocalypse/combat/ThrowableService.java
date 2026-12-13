@@ -183,7 +183,7 @@ public final class ThrowableService implements Listener {
         }
         plugin.vehicles().blast(center, radius, damage, thrower);
         plugin.siege().blast(center, radius, thrower);
-        plugin.noise().emit(center, plugin.settings().play().noise().explosion(), thrower);
+        plugin.noise().explosion(center, thrower);
         plugin.events().add("explosion", (thrower == null ? "Une explosion" : "Explosion déclenchée par " + thrower.getName())
                 + " (" + center.getBlockX() + ", " + center.getBlockZ() + ")");
     }

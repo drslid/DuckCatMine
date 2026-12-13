@@ -16,6 +16,7 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
+import org.bukkit.block.TileState;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -61,6 +62,11 @@ public final class SupplyDropService implements Listener {
     public SupplyDropService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
         dropId = new NamespacedKey(plugin, "supply_drop_id");
+    }
+
+    /** A delivery must never be treated as an ordinary city chest, even after its event ends. */
+    public boolean isDelivery(TileState tile) {
+        return tile.getPersistentDataContainer().has(dropId);
     }
 
     public int count() {

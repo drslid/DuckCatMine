@@ -396,6 +396,10 @@ final class SelfTest {
         check(lines, "4x4", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 218, 0),
                 org.duckcatmine.apocalypse.vehicles.VehicleModel.JEEP));
         check(lines, "soutes", () -> plugin.vehicles().holdTest(street(plugin, world).getBlock().getLocation().add(0, 230, 0)));
+        check(lines, "flair et fouille", () -> plugin.search().scentTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "chien éclaireur", () -> plugin.dogs().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "cheval tout-terrain", () -> plugin.horses().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "sacoches", () -> plugin.saddlebags().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "stades de l’infection", () -> plugin.infections().symptomsTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "tenue du Revenant", () -> org.duckcatmine.apocalypse.death.CarrierAppearance.selfTest(
                 plugin, street(plugin, world).getBlock().getLocation().add(0, 200, 0)));

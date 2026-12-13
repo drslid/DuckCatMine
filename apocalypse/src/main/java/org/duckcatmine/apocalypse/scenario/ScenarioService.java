@@ -220,6 +220,7 @@ public final class ScenarioService {
         if (value) {
             plugin.clock().resume();
         } else {
+            plugin.extraction().stop();
             plugin.threat().clear();
             plugin.generators().pause();
             plugin.throwables().clearTactical();

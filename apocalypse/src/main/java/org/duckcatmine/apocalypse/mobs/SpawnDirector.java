@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.mobs;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -18,6 +19,7 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
+import org.duckcatmine.apocalypse.spawn.MapTeleportService;
 
 /**
  * Keeps a bounded population around each active survivor: local cap and archetype mix by sector, a little more at
@@ -208,6 +210,77 @@ public final class SpawnDirector {
      */
     public int horde(Player player, int size) {
         return enqueue(player,size,Encounter.HORDE);
+    }
+
+    /**
+     * A voluntary, announced encounter on the same roof or square. Like a horde it shares the global
+     * reservations. In addition, cap the immediate fight by sector, independently of distant approaches.
+     * No asynchronous preparations, chunk tickets, player targets or deferred spawns after cancellation.
+     */
+    public List<Mob> extraction(Location center, List<String> kinds) {
+        var rules = plugin.settings().spawning();
+        if (closed || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(center.getWorld())
+                || !rules.enabled() || plugin.threat().migrating() || !center.isChunkLoaded() || !unclaimed(center))
+            return List.of();
+        Sector sector = sectorAt(center);
+        var rule = plugin.settings().sector(sector.id());
+        if (rule == null || rule.localCap() == 0) return List.of();
+        boolean night = !center.getWorld().isDayTime() || plugin.threat().eclipse();
+        int cap = plugin.threat().localCap(localCap(rule, rules, sector) + (night ? rules.nightBonus() : 0));
+        int budget = Math.min(rules.perTick(), cap - plugin.mobs().countNear(center, 32));
+        List<Mob> result = new ArrayList<>();
+        for (String id : kinds) {
+            if (result.size() >= budget || availableSlots() <= 0) break;
+            if (!("runner".equals(id) || "spitter".equals(id) || "breaker".equals(id))
+                    || rule.mix().getOrDefault(id, 0d) <= 0) continue;
+            // The late assault can unlock the default level-two Breaker without changing world progression.
+            double threat = "breaker".equals(id) ? Math.max(2, plugin.threat().level()) : plugin.threat().level();
+            if (!allowed(id, plugin.mobs().countByArchetype(), threat)) continue;
+            Location spot = extractionSpot(center);
+            if (spot == null) break;
+            Appearance look = pickAppearance(plugin.settings().archetype(id), sector);
+            Zombie mob = plugin.mobs().spawn(id, look, spot);
+            if (mob == null) continue;
+            if (!mob.isValid()) {
+                plugin.mobs().forget(mob.getUniqueId());
+                continue;
+            }
+            plugin.mobs().send(mob, center, 30_000);
+            result.add(mob);
+        }
+        return result;
+    }
+
+    private boolean unclaimed(Location at) {
+        int x = at.getBlockX(), z = at.getBlockZ();
+        return !plugin.scenario().refugeArea().near(x, z, 8)
+                && !plugin.renovator().protectedArea(at.getWorld(), x, z) && plugin.placed().claimsAt(at).isEmpty();
+    }
+
+    /** A twelve-block ring clears the seven-block circle and stays on the narrow side of the helipad. */
+    static Location extractionCandidate(Location center, double angle) {
+        return new Location(center.getWorld(), Math.floor(center.getX() + 12 * Math.cos(angle)) + .5,
+                center.getBlockY(), Math.floor(center.getZ() + 12 * Math.sin(angle)) + .5);
+    }
+
+    private Location extractionSpot(Location center) {
+        World world = center.getWorld();
+        double start = random.nextDouble() * Math.TAU;
+        for (int i = 0; i < 16; i++) {
+            Location edge = extractionCandidate(center, start + i * Math.TAU / 16);
+            if (!edge.isChunkLoaded() || nearAnySurvivor(world, edge, 7)) continue;
+            int x = edge.getBlockX(), z = edge.getBlockZ();
+            int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING);
+            if (top < center.getBlockY() - 2 || top > center.getBlockY() - 1) continue;
+            Location spot = MapTeleportService.safeColumn(world, x, top + 1, z);
+            if (spot == null || spot.getBlockY() != top + 1 || !unclaimed(spot)) continue;
+            Block floor = spot.getBlock().getRelative(BlockFace.DOWN);
+            if (!floor.getType().isOccluding() || plugin.siege().hasDamage(floor)
+                    || plugin.placed().get(floor) != null || plugin.placed().unreadable(floor)
+                    || !world.getNearbyLivingEntities(spot, 1.5).isEmpty()) continue;
+            return spot;
+        }
+        return null;
     }
 
     /** A cold snap changes an existing walker slot only, never the population or the sector mix. */
@@ -405,9 +478,13 @@ public final class SpawnDirector {
     }
 
     private boolean allowed(String archetypeId, Map<String, Integer> alive) {
+        return allowed(archetypeId, alive, plugin.threat().level());
+    }
+
+    private boolean allowed(String archetypeId, Map<String, Integer> alive, double threat) {
         if (NemesisService.NEMESIS.equals(archetypeId)) return false; // only the wave director can start a hunt
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
-        if (archetype == null || archetype.ability("spawn-weight",1) <= 0 || archetype.minThreat() > plugin.threat().level()) return false;
+        if (archetype == null || archetype.ability("spawn-weight",1) <= 0 || archetype.minThreat() > threat) return false;
         if (archetype.maxAlive() == 0) return true;
         int loaded = alive.getOrDefault(archetypeId, 0);
         return ApocalypseConfig.WALKER.equals(archetypeId)

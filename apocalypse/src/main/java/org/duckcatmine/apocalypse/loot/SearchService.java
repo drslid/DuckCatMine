@@ -211,19 +211,13 @@ public final class SearchService implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
-        List<Block> blocks = blocks(event.getInventory());
-        Block rename = null;
-        for (Block block : blocks) {
+        Component title = null;
+        for (Block block : blocks(event.getInventory())) {
             boolean named = block.getState(false) instanceof TileState tile && tile.getPersistentDataContainer().has(plugin.keys().searchPlace);
-            if (roll(block) && !named) rename = block;
+            if (roll(block) && !named && block.getState(false) instanceof Container container) title = container.customName();
         }
-        if (rename == null || !(event.getPlayer() instanceof Player player)) return;
-        Block anchor = rename;
-        event.setCancelled(true);
-        plugin.getServer().getScheduler().runTask(plugin, () -> {
-            if (player.isOnline() && candidate(anchor) && anchor.getState(false) instanceof Container container)
-                player.openInventory(container.getInventory());
-        });
+        // Keep the native view. Reopening it next tick could expose the loot after a profile change.
+        if (title != null && event.titleOverride() == null) event.titleOverride(title);
     }
 
     /** Rolls the loot of a searchable container that is due (first search or hourly restock); returns true when it did. */
@@ -367,13 +361,20 @@ public final class SearchService implements Listener {
         if (event.getClick() != ClickType.DOUBLE_CLICK || !(event.getWhoClicked() instanceof Player player)
                 || !plugin.scenario().isScenarioWorld(player.getWorld())) return;
         Inventory top = event.getView().getTopInventory();
-        if (!(top.getHolder(false) instanceof BlockInventoryHolder) || event.getClickedInventory() != top) return;
+        if (!(top.getHolder(false) instanceof BlockInventoryHolder holder) || event.getClickedInventory() != top) return;
         event.setCancelled(true);
+        var id = player.getUniqueId();
+        String run = plugin.sessions().runOf(player);
+        Location at = holder.getBlock().getLocation().add(.5, .5, .5);
+        ItemStack expected = player.getItemOnCursor().clone();
+        if (run == null || expected.isEmpty() || !mayTrack(player, at)) return;
         plugin.getServer().getScheduler().runTask(plugin, () -> {
-            ItemStack cursor = player.getItemOnCursor();
-            if (cursor.isEmpty() || player.getOpenInventory().getTopInventory() != top) return;
-            var left = player.getInventory().addItem(cursor);
-            player.setItemOnCursor(left.isEmpty() ? null : left.values().iterator().next());
+            Player current = plugin.getServer().getPlayer(id);
+            if (!mayTrack(current, at) || !run.equals(plugin.sessions().runOf(current)) || !at.isChunkLoaded()
+                    || current.getLocation().distanceSquared(at) > 64 || current.getOpenInventory().getTopInventory() != top
+                    || !current.getItemOnCursor().equals(expected)) return;
+            var left = current.getInventory().addItem(expected);
+            current.setItemOnCursor(left.isEmpty() ? null : left.values().iterator().next());
         });
     }
 

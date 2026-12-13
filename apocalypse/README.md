@@ -8,6 +8,41 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Extraction · alpha.40
+
+**Prépare le retour.** Dans le carnet, choisis **Extraction** ou tape `/apoc extraction`. Suis les coordonnées de la balise la plus proche. Trois sites existent en ville, sur l’héliport de l’hôpital et sur les deux parvis des commissariats. Le centre doit rester à ciel ouvert. Un toit revendiqué, une zone préservée ou un sol endommagé peuvent rendre la balise indisponible. Les anciennes villes reconnaissent le pavage des parvis sans rénovation.
+
+**Appelle les secours.** Place-toi à trois blocs ou moins de la balise. Soigne toute infection et garde un antidote en réserve. La protection de départ cesse à l’appel.
+
+| Action | En jeu | Commande |
+| --- | --- | --- |
+| Confirmer ta place pour 45 s | Clic droit sur la balise | `/apoc extraction pret` |
+| Lancer le décompte | Maj + clic droit | `/apoc extraction lancer` |
+| Renoncer à ta place | Même pendant le décompte | `/apoc extraction annuler` |
+
+En solo, lance directement le décompte. En équipe, un joueur lance après les confirmations des autres. Seuls les coéquipiers prêts et encore près de la même balise sont inscrits avec lui. La liste se ferme immédiatement. Un seul vol peut être en cours en ville. Attends que la horde migratoire soit passée. Si le groupe abandonne aussitôt, la même balise reste indisponible jusqu’à 30 s après l’appel.
+
+**Tiens le cercle pendant deux minutes.** La barre rouge affiche le temps et le nombre de survivants en zone. Reste au niveau de la balise, dans un rayon de **7 blocs**. Une fusée rouge remonte toutes les 30 s. La sirène attire les infectés en continu et peut détourner un Némésis déjà actif. Les renforts dépendent du terrain et des limites du secteur.
+
+| Temps écoulé | Renforts attendus |
+| --- | --- |
+| 0 s | Deux Sprinteurs |
+| 30 et 55 s | Cracheur et Sprinteurs |
+| 75, 90 et 105 s | Briseur, Cracheur et Sprinteurs, jusqu’à quatre infectés par vague |
+
+Sortir du cercle, mourir ou se déconnecter fait perdre sa place pour ce vol. Les autres peuvent tenir jusqu’au bout, même si le premier joueur est parti. Si tu as subi une morsure, termine l’antidote avant le départ. Une infection encore active empêche ta sortie. La fermeture du scénario ou la perte de la balise interrompt le vol.
+
+**Après le vol**, tu retrouves ton inventaire du Val d’Aube. Ton équipement et ce que tu portes restent dans Ground Zero. Reviens en solo pour reprendre la même vie au Refuge. Un départ groupé conserve son point de rendez-vous habituel. Chaque réussite apporte **150 points** à la vie et au cumul de carrière. La sortie habituelle `/apoc leave` reste disponible hors extraction et conserve ta position sans prime.
+
+Ouvre **Schémas** dans le carnet ou utilise `/apoc recipes jetpack`. Les déblocages sont personnels et persistent après la mort. `/apoc stats` indique tes réussites. Un jetpack trouvé peut toujours être porté.
+
+| Réussites | Recette à l’atelier mécanique | Composants |
+| --- | --- | --- |
+| 1 | Turbine de jetpack (`jetpack_turbine`) | 6 ferrailles, 2 ressorts, 2 lingots de fer, 2 poudres de redstone |
+| 2 | Jetpack (`jetpack`) | 2 turbines, 4 tissus, 2 rubans techniques, 4 ferrailles |
+
+La migration de contenu v15 ajoute les recettes manquantes et conserve les personnalisations. SQLite initialise le compteur des anciennes carrières à zéro. En cas d’interruption pendant le changement d’inventaire, la reconnexion permet au journal de confirmer ou d’annuler l’opération. Attends cette vérification avant de réinitialiser les vies.
+
 ## Bases alimentées · alpha.39
 
 Pose un **générateur de bâtiment** à l’intérieur d’une maison, d’un immeuble, d’une boutique, d’un supermarché, d’une pharmacie, d’un commissariat, d’un garage, d’un entrepôt, d’un chalet ou du laboratoire. Choisis un sol solide sous un toit, hors du Refuge et des quartiers préservés. Un seul générateur par bâtiment. Une balise d’un autre propriétaire empêche la pose, même entre coéquipiers.

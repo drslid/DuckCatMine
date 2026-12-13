@@ -146,6 +146,13 @@ public final class AlarmService implements Listener {
         }
     }
 
+    /** The flight owns the timer. No alarm item can drop or keep ringing after cancellation. */
+    public void extraction(Location at, int halfSeconds, boolean pulse) {
+        float pitch = halfSeconds % 2 == 0 ? 1.15f : 0.8f;
+        at.getWorld().playSound(at, Sound.BLOCK_NOTE_BLOCK_BIT, SoundCategory.BLOCKS, 3f, pitch);
+        if (pulse) plugin.noise().alarm(at, 56);
+    }
+
     private void ring(Alarm alarm, Location at, long now) {
         boolean clock = alarm.clock;
         if (now >= alarm.nextBell) {

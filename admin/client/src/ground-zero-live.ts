@@ -87,6 +87,20 @@ export function dropLabel(p: { landed: boolean; secondsLeft: number }) {
   );
 }
 
+type Extraction = Point & { y: number; label: string; radius: number; passengers: number; remainingSeconds: number };
+
+export function extractionLabel(p: Extraction) {
+  return `Extraction · ${p.remainingSeconds} s · ${p.passengers} passager${p.passengers > 1 ? 's' : ''} · ${p.label}`;
+}
+
+// Keep the countdown moving between samples without extending a flight after its last second.
+function activeFlight(flights: Extraction[] | undefined, ageMs: number) {
+  const flight = flights?.[0];
+  if (!flight) return [];
+  const remainingSeconds = flight.remainingSeconds - Math.floor(ageMs / 1000);
+  return remainingSeconds > 0 ? [{ ...flight, remainingSeconds }] : [];
+}
+
 // Minecraft yaw zero points south (+Z). The player always faces the top of the radar.
 export function radarProjection(
   player: Point & { yaw?: number },
@@ -117,6 +131,7 @@ const empty = {
   noiseZones: [],
   activeSieges: [],
   supplyDrops: [],
+  extractions: [],
   vehiclePositions: [],
   liveMapFresh: false,
 };
@@ -137,8 +152,10 @@ export function mapView(status: any, frame: any, now: number) {
   )
     return { ...status, ...empty, stale: true };
   // A full poll may race the previous frame. Use its newer positions until the next sample.
-  if (frame.generatedAt < status.generatedAt)
-    return { ...status, liveMapFresh: false };
+  if (frame.generatedAt < status.generatedAt) {
+    const ageMs = Math.max(0, frame.ageMs + elapsed - (status.generatedAt - frame.generatedAt));
+    return { ...status, extractions: activeFlight(status.extractions, ageMs), liveMapFresh: false };
+  }
   const crew = new Map<string, any>(
     (status.survivors || []).map((s: any) => [s.name, s]),
   );
@@ -158,6 +175,7 @@ export function mapView(status: any, frame: any, now: number) {
     infectedPositions: frame.infectedPositions,
     vehiclePositions: frame.vehiclePositions,
     supplyDrops: frame.supplyDrops,
+    extractions: activeFlight(frame.extractions, frame.ageMs + elapsed),
     activeSieges: frame.activeSieges,
     noiseZones: frame.noiseZones
       .filter((p: NoiseZone) => p.remainingMs > elapsed)

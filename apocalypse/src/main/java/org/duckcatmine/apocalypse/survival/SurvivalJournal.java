@@ -133,7 +133,8 @@ public final class SurvivalJournal {
     public static Dialog dialog(List<DialogBody> body) {
         var buttons = List.of(button("Actualiser", "carnet"), button("Mes sacs", "bag"),
                 button("Compétences", "skills"), button("Guide", "guide"),
-                button("Radio · Ligne 7", "radio"), button("Statistiques", "stats"));
+                button("Radio · Ligne 7", "radio"), button("Statistiques", "stats"),
+                button("Extraction", "extraction"), button("Schémas", "recipes jetpack"));
         return dialog("Ground Zero · Carnet de survie", body, buttons);
     }
 

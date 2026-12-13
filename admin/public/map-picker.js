@@ -16,6 +16,7 @@
       + '.dc-infected-nemesis{background:#ff2a2a;width:16px;height:16px;border-radius:3px;box-shadow:0 0 0 3px #ff2a2a66}'
       + '.dc-drop{display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:none}'
       + '.dc-drop i{display:block;width:14px;height:14px;background:#91ed77;border:2px solid #17241c;box-shadow:0 0 0 2px #91ed7766}'
+      + '.dc-drop.dc-extraction i{background:#ffe294;border-radius:50%;box-shadow:0 0 0 3px #ffe29466}.dc-drop.dc-extraction b{color:#ffe294}'
       + '.dc-live{display:grid;place-items:center;box-sizing:border-box;width:14px;height:14px;pointer-events:auto;color:#141d23;border:2px solid #141d23;box-shadow:0 1px 3px #0009}'
       + '.dc-noise{border-radius:50%;background:#ffbf50;box-shadow:0 0 0 2px #ffbf5077}'
       + '.dc-shot{background:#ff812e;transform:rotate(45deg) scale(.85);box-shadow:0 0 0 2px #ff812e77}'
@@ -209,6 +210,16 @@
       const label = wreck ? 'Épave' : `${p.label.slice(0, 48)} · ${p.occupied ? 'à bord' : 'sans passager'} · cap ${direction}`;
       const kind = wreck ? 'vehicle wreck' : p.occupied ? 'vehicle occupied' : 'vehicle';
       icon('dc-vehicle-' + p.id, p, 1.5, kind, label, carIcon);
+    }
+    const flight = Array.isArray(data.extractions) && data.extractions[0];
+    if (flight && [flight.x, flight.y, flight.z].every(n => finite(n) && Number.isInteger(n))
+        && flight.radius === 7 && typeof flight.label === 'string' && flight.label.trim() && flight.label.length <= 64
+        && Number.isSafeInteger(flight.passengers) && flight.passengers > 0
+        && Number.isInteger(flight.remainingSeconds) && flight.remainingSeconds > 0 && flight.remainingSeconds <= 120) {
+      const label = `Extraction · ${flight.remainingSeconds} s · ${flight.passengers} passager${flight.passengers > 1 ? 's' : ''}`;
+      const site = escapeLabel(flight.label);
+      put('dc-extraction', flight.x + .5, flight.y + 2, flight.z + .5,
+        `<span class="dc-drop dc-extraction"><i></i><b>${label}<br>${site}</b></span>`, label + ' · ' + site);
     }
     const now = Date.now();
     for (const d of (Array.isArray(data.drops) ? data.drops.slice(0, 3) : [])) {

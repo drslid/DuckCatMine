@@ -97,6 +97,8 @@
           live && showVehicles ? bounded(status.vehiclePositions, 256) : [],
         drops:
           !showRescue || status.stale ? [] : bounded(status.supplyDrops, 3),
+        extractions:
+          live && showRescue ? bounded(status.extractions, 1) : [],
         survivors:
           !showRescue || status.stale ? [] : bounded(status.survivorNpcs, 64),
         sites: showPlaces

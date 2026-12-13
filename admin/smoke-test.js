@@ -231,7 +231,9 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.equal((await (await fetch(`${origin}/api/apocalypse`, { headers: { Cookie: cookie } })).json()).installed, false);
     const apocalypseDir = path.join(mcdata, 'plugins', 'DuckCatApocalypse');
     fs.mkdirSync(apocalypseDir, { recursive: true });
+    const flight = {x:-30, y:82, z:12, label:'Héliport', radius:7, remainingSeconds:72, passengers:2};
     fs.writeFileSync(path.join(apocalypseDir, 'status.json'), JSON.stringify({ version: 3, generatedAt: Date.now(), running: true,
+      extractions:[flight],
       capabilities:['departure','teleport','map-teleport','city-renovation'], departure:{members:['Noah'],phase:'waiting'},
       enabled: true, world: 'ground_zero', threat: { level: 2.5, phase: 'pressure', phaseLabel: 'pression', secondsLeft: 40, hordes: 1 },
       rules: { pvp: false, destruction: true, globalCap: 60 }, infected: { walker: 3 }, infectedTotal: 3,
@@ -241,6 +243,7 @@ test('activation, login, session, CSRF and logout', async () => {
     const apocalypse = await (await fetch(`${origin}/api/apocalypse`, { headers: { Cookie: cookie } })).json();
     assert.equal(apocalypse.installed, true);
     assert.equal(apocalypse.stale, false);
+    assert.deepEqual(apocalypse.extractions, [flight]);
     assert.equal(apocalypse.infectedPositions[0].type,'walker');
     assert.equal(apocalypse.survivors[0].name, 'Mia');
     const liveUrl = origin + '/api/apocalypse/live';
@@ -259,6 +262,7 @@ test('activation, login, session, CSRF and logout', async () => {
       vehiclePositions: Array.from({ length: 270 }, (_, i) =>
         ({ ...spot, id: String(i), model:'sedan', label:'Berline', occupied: false, yaw: 45 })),
       supplyDrops: [{ ...spot, secondsLeft: 21, landed: false }],
+      extractions: [{ ...flight, privateField:'hidden' }, flight],
     };
     const writeFrame = patch => fs.writeFileSync(path.join(apocalypseDir, 'live-map.json'), JSON.stringify({ ...frame, ...patch }));
     writeFrame({});
@@ -273,11 +277,17 @@ test('activation, login, session, CSRF and logout', async () => {
     assert.deepEqual(live.survivorPositions[0].gauges, frame.survivorPositions[0].gauges);
     assert.equal(live.vehiclePositions.length, 256);
     assert.equal(live.supplyDrops[0].landed, false);
+    assert.deepEqual(live.extractions, [flight]);
+    for (const bad of [null, { radius: 8 }, { x: 1.5 }, { passengers: 0 }, { passengers: '1' },
+        { label: '' }, { remainingSeconds: 1 }, { remainingSeconds: 121 }]) {
+      writeFrame({ extractions: bad ? [{ ...flight, ...bad }] : [] });
+      assert.deepEqual((await getLive()).extractions, []);
+    }
     for (const patch of [{ running:false }, { enabled:false }, { generatedAt:Date.now()-4001 }]) {
       writeFrame(patch);
       const expired = await getLive();
       assert.equal(expired.stale, true);
-      for (const key of ['survivorPositions','infectedPositions','noiseZones','activeSieges','vehiclePositions','supplyDrops'])
+      for (const key of ['survivorPositions','infectedPositions','noiseZones','activeSieges','vehiclePositions','supplyDrops','extractions'])
         assert.deepEqual(expired[key], []);
     }
     assert.equal((await fetch(`${origin}/api/apocalypse/map.png`, { headers: { Cookie: cookie } })).status, 404);

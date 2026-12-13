@@ -59,6 +59,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.combat.FirearmService;
 import org.duckcatmine.apocalypse.combat.Gun;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.crafting.CraftingService;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.loot.LootTable;
 import org.duckcatmine.apocalypse.mobs.Appearance;
@@ -691,6 +692,8 @@ public final class SurvivorService implements Listener {
 
     private ApocalypseConfig.Recipe recipe(String id) {
         var configured = plugin.settings().play().recipes().get(id);
+        // A hired survivor cannot use personal schematics, even after a recipe reload during a job.
+        if (configured != null && CraftingService.requiredExtractions(configured) > 0) return null;
         return configured != null || !"ration".equals(id) ? configured : COOK_RATION;
     }
 

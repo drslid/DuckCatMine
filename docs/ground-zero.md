@@ -23,11 +23,19 @@ Les boutons au-dessus de la carte commandent aussi le sonar. Leur compteur couvr
 | **Bruit** | Un point jaune pour les bruits des survivants et un symbole orange pour les tirs. Le cercle montre la portée sonore en blocs. Les sons du même type émis à quatre blocs ou moins du premier se regroupent. La couleur s’intensifie avec les répétitions et disparaît 12 secondes après le dernier bruit. |
 | **Sièges** | Une fortification rouge sur chaque bloc attaqué au cours des trois dernières secondes. Le détail indique le nombre d’assaillants encore présents. Les brèches anciennes restent sur le terrain. |
 | **Véhicules** | Des repères turquoise pour les véhicules chargés. Un fond plein indique un véhicule occupé. |
-| **Secours** | Les caisses vertes indiquent si le largage est en vol ou au sol, avec le temps restant. La carte montre aussi les survivants à secourir et les sacs. |
+| **Secours** | Les caisses vertes indiquent si le largage est en vol ou au sol, avec le temps restant. La carte montre aussi les survivants à secourir et les sacs. Pendant une extraction, la carte et le sonar indiquent la balise, le temps restant et le nombre de participants encore présents. |
 
 La carte 2D et BlueMap gardent le cadrage pendant les mises à jour. Si le relevé en direct atteint quatre secondes, le panneau masque les positions jusqu’au prochain relevé valide. Une zone sans repères peut correspondre à un quartier déchargé.
 
 [Carte sur ordinateur](screens/ground-zero-live-desktop.png) · [Carte sur téléphone](screens/ground-zero-live-mobile.png) · [Sonar](screens/ground-zero-sonar.png)
+
+## Suivre une extraction
+
+Active **Secours** pour suivre le vol et **Bruit** pour voir la portée de l’alarme. Les joueurs lancent l’appel dans Ground Zero depuis l’héliport ou un parvis. Pendant les deux minutes de défense, le journal signale le lancement, les renforts et le résultat. Un joueur hors du cercle perd sa place, même s’il y retourne. À l’arrivée, le nombre de joueurs évacués peut être inférieur au dernier effectif observé si une infection persiste.
+
+Pour guider un groupe, indique `/apoc extraction` en jeu. La [procédure d’extraction](../apocalypse/README.md#extraction--alpha40) explique les inscriptions, le retour au Refuge et les deux schémas de l’atelier.
+
+[Balise sur ordinateur](screens/ground-zero-extraction-desktop.png) · [Carte sur téléphone](screens/ground-zero-extraction-mobile.png) · [Vol sur le sonar](screens/ground-zero-extraction-sonar.png)
 
 ## Infection et Revenant
 

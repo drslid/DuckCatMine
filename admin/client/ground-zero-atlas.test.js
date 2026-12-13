@@ -4,11 +4,25 @@ import {
   viewport,
   contains,
   project,
+  reserveExtraction,
   unproject,
   labels,
 } from './src/ground-zero-atlas.ts';
 
 const map = { minX: -320, minZ: -320, size: 640 };
+test('a crowded 320 px screen keeps the active extraction clear of player names', () => {
+  const width = 268;
+  const flight = {x:-144, z:96};
+  const player = {...project(map, {x:-124, z:172}, width), name:'Alex', extra:16};
+  const reserved = reserveExtraction(map, flight, width);
+  const [pin] = reserved;
+  const crowd = Array.from({length:10}, (_, i) => ({x:player.x, y:player.y - 100 + i * 22}));
+  const [label] = labels([player], width, crowd, reserved);
+  assert.ok(label.x >= pin.x + pin.w || label.x + label.w <= pin.x ||
+            label.y >= pin.y + pin.h || label.y + 26 <= pin.y);
+  assert.deepEqual(reserveExtraction(map, null, width), []);
+  assert.deepEqual(reserveExtraction(map, {x:400, z:100}, width), []);
+});
 test('a siege icon near the top label moves the label, never the player', () => {
   const player = { name: 'Sam', x: 150, y: 150 };
   const [label] = labels([player], 320, [{ x: 150, y: 124 }]);

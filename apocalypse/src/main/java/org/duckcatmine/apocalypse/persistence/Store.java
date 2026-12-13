@@ -14,6 +14,8 @@ import org.duckcatmine.apocalypse.journal.PlayerOp;
 
 /** SQL statements; always called inside a {@link Database} transaction. */
 public final class Store {
+    public static final String EXTRACTION = "extraction";
+    public static final int EXTRACTION_POINTS = 150;
     public record PlayerRow(UUID id, String name, String currentRun, long opSeq, int lives, long bestSurvivalMs, String lastSafe) {
     }
 
@@ -129,6 +131,36 @@ public final class Store {
 
     public static void setOpState(Connection c, UUID player, long seq, OpState state) throws SQLException {
         update(c, "UPDATE ops SET state = ? WHERE uuid = ? AND seq = ?", state.name(), player.toString(), seq);
+    }
+
+    /** A reset must not delete the survivor profile needed by an interrupted transfer. */
+    public static boolean pendingExtraction(Connection c) throws SQLException {
+        try (PreparedStatement query = c.prepareStatement("SELECT 1 FROM ops WHERE type='LEAVE' AND payload=? AND state='PENDING' LIMIT 1")) {
+            query.setString(1, EXTRACTION);
+            try (ResultSet row = query.executeQuery()) { return row.next(); }
+        }
+    }
+
+    public static int extractionCount(Connection c, UUID player) throws SQLException {
+        try (PreparedStatement query = c.prepareStatement("SELECT extractions FROM players WHERE uuid = ?")) {
+            query.setString(1, player.toString());
+            try (ResultSet row = query.executeQuery()) { return row.next() ? row.getInt(1) : 0; }
+        }
+    }
+
+    /** Called only after applied_seq is durable. A retry or a normal exit cannot pay out again. */
+    public static int confirmExtraction(Connection c, UUID player, long seq) throws SQLException {
+        String id = player.toString();
+        if (update(c, "UPDATE ops SET state='DONE' WHERE uuid=? AND seq=? AND type='LEAVE'"
+                + " AND payload=? AND state='PENDING'", id, seq, EXTRACTION) != 1) return 0;
+        if (update(c, "UPDATE runs SET points=points+? WHERE uuid=? AND state='ALIVE' AND run_id="
+                + "(SELECT current_run FROM players WHERE uuid=?) AND run_id="
+                + "(SELECT run_id FROM profiles WHERE uuid=? AND kind='APOCALYPSE' AND op_seq=?)",
+                EXTRACTION_POINTS, id, id, id, seq) != 1)
+            throw new SQLException("Extraction sans profil de survie correspondant.");
+        update(c, "UPDATE players SET career_points=career_points+?, extractions=extractions+1 WHERE uuid=?", EXTRACTION_POINTS, id);
+        deleteProfileBefore(c, player, "CLASSIC", seq);
+        return extractionCount(c, player);
     }
 
     public static List<PlayerOp> pendingOps(Connection c, UUID player) throws SQLException {

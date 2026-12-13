@@ -108,6 +108,27 @@ const shot = {id:'a', x:-5, y:64, z:8, kind:'shot', radius:72, count:2, remainin
 const siege = {id:'-2:65:9', x:-2, y:65, z:9, attackers:2};
 const car = {id:'c', x:30, y:64, z:7, model:'van', label:'Camionnette', occupied:false, yaw:-90};
 
+test('one extraction marker counts down, escapes the site and disappears at the end of the flight', () => {
+  const b = bridge();
+  const flight = {x:-14, y:78, z:54, label:'Toit <est>', radius:7, passengers:2, remainingSeconds:120};
+  const send = (...extractions) => b.send({...snapshot, extractions});
+  send(flight, {...flight, x:49});
+  const icon = marker(b, 'dc-extraction');
+  assert.equal(overlay(b).children.size, 1);
+  assert.equal(icon.position.x, -13.5);
+  assert.match(icon.data.html, /Extraction · 120 s · 2 passagers/);
+  assert.match(icon.data.html, /Toit &lt;est&gt;/);
+  send({...flight, remainingSeconds:1, passengers:1});
+  assert.equal(marker(b, 'dc-extraction'), icon);
+  assert.match(icon.data.html, /1 s · 1 passager<br>/);
+  send();
+  assert.equal(overlay(b).children.size, 0);
+  for (const bad of [{remainingSeconds:0}, {passengers:-1}, {label:42}, {x:Infinity}, {radius:9}]) {
+    send({...flight, ...bad});
+    assert.equal(overlay(b).children.size, 0);
+  }
+});
+
 test('real noise radii stay in world space, fade and leave terrain selection and camera intact', () => {
   const b = bridge(), hash = b.window.location.hash;
   const sound = p => b.send({...snapshot, noiseZones:[p]});

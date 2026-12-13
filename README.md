@@ -65,6 +65,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Némésis** starts 80–120 blocks away and follows a trail of sounds. An alarm can draw it away from your hiding place. If it sees you slip inside, a wooden door may buy you only a few seconds. The next encounter brings one resistance based on the last fight. Check the [boss bar and the admin panel](docs/ground-zero.md#la-traque-de-némésis) to see what changed.
 
+**Call for extraction.** Use `/apoc extraction` to find the hospital helipad or a police forecourt. Teammates opt in with `/apoc extraction pret`. One survivor calls `/apoc extraction lancer`. Stay inside the seven-block circle for two minutes and treat any infection before departure. A successful flight saves your Ground Zero loot at the Refuge, awards 150 points and unlocks permanent jetpack recipes over two flights. [Extraction guide](apocalypse/README.md#extraction--alpha40)
+
 **Claim a building.** Install a generator indoors to claim the building for your team. Refuel it with a vehicle jerrycan to light the rooms, run connected equipment and keep new ambushes out. Walkers hear the motor. Reinforce the windows, add a powered workshop and unlock a team vault that stays accessible during blackouts. See the [building guide](site/src/content/docs/guides/ground-zero.md#revendiquer-un-bâtiment).
 
 **Make an escape.** A sonic decoy draws Walkers, Runners and Nemesis away for 12 seconds. A luminous smoke screen breaks sight lines and briefly stuns exposed Smilers. A glowing thread warns your team and slows the first infected to cross it. See [crafting and controls](site/src/content/docs/guides/ground-zero.md#faire-diversion).

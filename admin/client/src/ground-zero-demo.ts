@@ -515,6 +515,8 @@ const demoItems: [string, string, string, number?][] = [
   ['arrow', 'Flèche artisanale', 'arrow'],
   ['jerrycan', 'Jerrican', 'bucket'],
   ['repair_kit', 'Kit de réparation', 'red_shulker_box'],
+  ['jetpack_turbine', 'Turbine de jetpack', 'nautilus_shell', 4],
+  ['jetpack', 'Jetpack', 'elytra', 1],
 ];
 export const gzItems = demoItems.map(([id, name, icon, maxStack]) => ({
   id, name, icon: 'minecraft:' + icon, maxStack,

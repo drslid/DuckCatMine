@@ -122,7 +122,7 @@ public final class StatusWriter {
     }
 
     private static final List<String> LAYERS = List.of(
-            "infectedPositions", "noiseZones", "activeSieges", "vehiclePositions", "supplyDrops");
+            "infectedPositions", "noiseZones", "activeSieges", "vehiclePositions", "supplyDrops", "extractions");
 
     private JsonObject mapSnapshot() {
         var scenario = plugin.scenario();
@@ -152,6 +152,7 @@ public final class StatusWriter {
         live.add("activeSieges", gson.toJsonTree(plugin.siege().positions(world)));
         live.add("vehiclePositions", gson.toJsonTree(plugin.vehicles().positions(world)));
         live.add("supplyDrops", gson.toJsonTree(plugin.supplyDrops().snapshot()));
+        live.add("extractions", gson.toJsonTree(plugin.extraction().snapshot()));
         return live;
     }
 
@@ -164,7 +165,7 @@ public final class StatusWriter {
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);

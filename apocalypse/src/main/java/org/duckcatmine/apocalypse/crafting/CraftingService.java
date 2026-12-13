@@ -6,9 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.Tag;
@@ -29,6 +31,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.survival.JetpackService;
 
 /**
  * Scenario crafting (spec §12): a recipe menu on the workbench, the mechanical workshop and the medical post, plus a
@@ -64,12 +67,15 @@ public final class CraftingService implements Listener {
 
     private static final class Menu implements InventoryHolder {
         final Station station;
-        Block generator;
+        final String run;
+        final Predicate<Player> canUse;
         final List<ApocalypseConfig.Recipe> recipes = new ArrayList<>();
         Inventory inventory;
 
-        Menu(Station station) {
+        Menu(Station station, String run, Predicate<Player> canUse) {
             this.station = station;
+            this.run = run;
+            this.canUse = canUse;
         }
 
         @Override
@@ -90,27 +96,36 @@ public final class CraftingService implements Listener {
         Player player = event.getPlayer();
         if (!plugin.sessions().isSurvivor(player) || player.isSneaking() && event.getItem() != null) return;
         Block block = event.getClickedBlock();
-        Station station = null;
-        if (block.getType() == Material.CRAFTING_TABLE) station = Station.WORKBENCH;
-        else if (plugin.placed().isStation(block, ItemRegistry.WORKSHOP)) station = Station.WORKSHOP;
-        else if (plugin.placed().isStation(block, ItemRegistry.MEDICAL_STATION)) station = Station.MEDICAL;
+        Station station = stationAt(block);
         if (station == null) return;
         event.setCancelled(true);
-        open(player, station, null);
+        Predicate<Player> canUse = p -> p.getWorld() == block.getWorld() && block.getLocation().isChunkLoaded()
+                && p.getLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) <= 64 && stationAt(block) == station
+                && (station == Station.WORKBENCH || plugin.teams().mayAlterClaim(p, block));
+        if (canCraft(player) && canUse.test(player)) open(player, station, null, canUse);
+    }
+
+    private Station stationAt(Block block) {
+        return switch (block.getType()) {
+            case CRAFTING_TABLE -> Station.WORKBENCH;
+            case SMITHING_TABLE -> plugin.placed().isStation(block, ItemRegistry.WORKSHOP) ? Station.WORKSHOP : null;
+            case BREWING_STAND -> plugin.placed().isStation(block, ItemRegistry.MEDICAL_STATION) ? Station.MEDICAL : null;
+            default -> null;
+        };
     }
 
     /** Opens a station menu, or the catalogue (all recipes, optionally filtered by result). */
     public void open(Player player, Station station, String filter) {
-        open(player, station, filter, null);
+        open(player, station, filter, p -> true);
     }
 
     public void openWorkshop(Player player, Block core) {
-        if (plugin.generators().mayCraft(player, core)) open(player, Station.WORKSHOP, null, core);
+        if (plugin.generators().mayCraft(player, core))
+            open(player, Station.WORKSHOP, null, p -> plugin.generators().mayCraft(p, core));
     }
 
-    private void open(Player player, Station station, String filter, Block core) {
-        Menu menu = new Menu(station);
-        menu.generator = core;
+    private void open(Player player, Station station, String filter, Predicate<Player> canUse) {
+        Menu menu = new Menu(station, plugin.sessions().runOf(player), canUse);
         for (ApocalypseConfig.Recipe recipe : plugin.settings().play().recipes().values()) {
             if (station != Station.CATALOG && !recipe.station().equals(station.id)) continue;
             if (filter != null && !recipe.id().contains(filter.toLowerCase(Locale.ROOT)) && !recipe.result().item().contains(filter.toLowerCase(Locale.ROOT)))
@@ -125,7 +140,9 @@ public final class CraftingService implements Listener {
     private void render(Player player, Menu menu) {
         Inventory inventory = menu.inventory;
         inventory.clear();
-        for (int slot = 0; slot < menu.recipes.size(); slot++) inventory.setItem(slot, icon(player, menu.recipes.get(slot), menu.station));
+        int extractions = menu.recipes.stream().anyMatch(recipe -> requiredExtractions(recipe) > 0) ? plugin.progress().extractions(player) : 0;
+        for (int slot = 0; slot < menu.recipes.size(); slot++)
+            inventory.setItem(slot, icon(player, menu.recipes.get(slot), menu.station, extractions));
         if (menu.station == Station.WORKBENCH)
             inventory.setItem(VANILLA_SLOT, button(Material.CRAFTING_TABLE, "Établi classique", "Recettes Minecraft habituelles."));
         if (menu.station == Station.WORKSHOP) {
@@ -138,10 +155,29 @@ public final class CraftingService implements Listener {
         inventory.setItem(CLOSE_SLOT, button(Material.BARRIER, "Fermer"));
     }
 
-    private ItemStack icon(Player player, ApocalypseConfig.Recipe recipe, Station station) {
+    /** Match the actual output, including custom recipe names. Finding or equipping the item requires no schematic. */
+    public static int requiredExtractions(ApocalypseConfig.Recipe recipe) {
+        return switch (recipe.result().item()) {
+            case ItemRegistry.NAMESPACE + ":" + ItemRegistry.JETPACK_TURBINE -> 1;
+            case ItemRegistry.NAMESPACE + ":" + JetpackService.ID -> 2;
+            default -> 0;
+        };
+    }
+
+    static String unavailable(ApocalypseConfig.Recipe recipe, Map<String, ApocalypseConfig.Recipe> current, int completed) {
+        if (!recipe.equals(current.get(recipe.id()))) return "Recette modifiée. Rouvre le menu.";
+        int required = requiredExtractions(recipe);
+        if (completed >= required) return null;
+        return "Schéma verrouillé · Extractions réussies " + completed + "/" + required;
+    }
+
+    private ItemStack icon(Player player, ApocalypseConfig.Recipe recipe, Station station, int extractions) {
         ItemStack icon = plugin.items().resolve(recipe.result().item(), recipe.result().amount());
         if (icon == null) icon = ItemStack.of(Material.BARRIER);
         List<Component> lore = new ArrayList<>();
+        String blocked = unavailable(recipe, plugin.settings().play().recipes(), extractions);
+        if (blocked != null) lore.add(line(blocked, NamedTextColor.RED));
+        else if (requiredExtractions(recipe) > 0) lore.add(line("Schéma permanent débloqué", NamedTextColor.AQUA));
         if (!recipe.usage().isEmpty()) lore.add(line(recipe.usage(), NamedTextColor.GRAY));
         lore.add(line("Ingrédients :", NamedTextColor.WHITE));
         boolean ready = true;
@@ -153,8 +189,10 @@ public final class CraftingService implements Listener {
                     enough ? NamedTextColor.GREEN : NamedTextColor.RED));
         }
         lore.add(line("Poste : " + Station.labelOf(recipe.station()) + (recipe.noise().equals("none") ? "" : " — bruyant"), NamedTextColor.DARK_GRAY));
-        if (station == Station.CATALOG) lore.add(line("Fabrique-le sur ce poste.", NamedTextColor.DARK_GRAY));
-        else lore.add(line(ready ? "Clic : fabriquer — Maj+clic : jusqu'à 8" : "Il manque des ingrédients.", ready ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY));
+        if (blocked == null) {
+            if (station == Station.CATALOG) lore.add(line("Fabrique-le sur ce poste.", NamedTextColor.DARK_GRAY));
+            else lore.add(line(ready ? "Clic : fabriquer — Maj+clic : jusqu'à 8" : "Il manque des ingrédients.", ready ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY));
+        }
         icon.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         return icon;
     }
@@ -196,17 +234,18 @@ public final class CraftingService implements Listener {
         event.setCancelled(true);
         if (!(event.getWhoClicked() instanceof Player player) || event.getClickedInventory() != menu.inventory) return;
         int slot = event.getRawSlot();
-        if (slot == CLOSE_SLOT) {
-            plugin.getServer().getScheduler().runTask(plugin, () -> player.closeInventory());
-            return;
-        }
-        if (menu.station == Station.CATALOG) return;
-        if (!plugin.sessions().isSurvivor(player) || menu.generator != null && !plugin.generators().mayCraft(player, menu.generator)) {
-            plugin.getServer().getScheduler().runTask(plugin, () -> player.closeInventory());
-            return;
-        }
-        if (slot == VANILLA_SLOT && menu.station == Station.WORKBENCH) {
-            plugin.getServer().getScheduler().runTask(plugin, () -> player.openWorkbench(null, true));
+        if (menu.station == Station.CATALOG && slot != CLOSE_SLOT) return;
+        boolean usable = slot != CLOSE_SLOT && mayUse(player, menu);
+        boolean vanilla = usable && slot == VANILLA_SLOT && menu.station == Station.WORKBENCH;
+        if (!usable || vanilla) {
+            // Bukkit finishes the click first. An extraction may replace both profile and view in the meantime.
+            var id = player.getUniqueId();
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                Player current = plugin.getServer().getPlayer(id);
+                if (current == null || current.getOpenInventory().getTopInventory().getHolder(false) != menu) return;
+                if (vanilla && mayUse(current, menu)) current.openWorkbench(null, true);
+                else current.closeInventory();
+            });
             return;
         }
         if (slot == REPAIR_SLOT && menu.station == Station.WORKSHOP) {
@@ -224,8 +263,26 @@ public final class CraftingService implements Listener {
         if (event.getView().getTopInventory().getHolder(false) instanceof Menu) event.setCancelled(true);
     }
 
-    /** Crafts up to {@code times} times; each craft consumes every ingredient first, then gives the result once. */
+    private boolean mayUse(Player player, Menu menu) {
+        return menu.run != null && menu.run.equals(plugin.sessions().runOf(player))
+                && canCraft(player) && menu.canUse.test(player);
+    }
+
+    private boolean canCraft(Player player) {
+        return player.isOnline() && !player.isDead() && player.getGameMode() == GameMode.SURVIVAL
+                && player.hasPermission("duckcat.apocalypse.play") && plugin.scenario().isEnabled() && plugin.clock().running()
+                && plugin.sessions().isSurvivor(player) && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player);
+    }
+
+    /** Recheck the live recipe and the crafter's own career before any inventory mutation, even for direct calls. */
     public int craft(Player player, ApocalypseConfig.Recipe recipe, int times) {
+        if (!canCraft(player) || plugin.sessions().runOf(player) == null) return 0;
+        int completed = requiredExtractions(recipe) > 0 ? plugin.progress().extractions(player) : 0;
+        String blocked = unavailable(recipe, plugin.settings().play().recipes(), completed);
+        if (blocked != null) {
+            Text.warn(player, blocked);
+            return 0;
+        }
         int made = 0;
         for (int k = 0; k < times; k++) {
             for (Map.Entry<String, Integer> ingredient : recipe.ingredients().entrySet()) {

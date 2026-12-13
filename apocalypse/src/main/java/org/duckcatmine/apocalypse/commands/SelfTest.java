@@ -411,6 +411,9 @@ final class SelfTest {
         check(lines, "fil-piège", () -> plugin.throwables().verifySnare(street(plugin, world).add(0, 200, 0)));
         check(lines, "fortifications et courant", () -> plugin.generators().lightTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "ronronnement du générateur", () -> plugin.generators().noiseTest(street(plugin, world).add(0, 200, 0)));
+        check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
+        check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));
+        check(lines, "pression d’extraction", () -> plugin.threat().extractionTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "stades de l’infection", () -> plugin.infections().symptomsTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "tenue du Revenant", () -> org.duckcatmine.apocalypse.death.CarrierAppearance.selfTest(
                 plugin, street(plugin, world).getBlock().getLocation().add(0, 200, 0)));

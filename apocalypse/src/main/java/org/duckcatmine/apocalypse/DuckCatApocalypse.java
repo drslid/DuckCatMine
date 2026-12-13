@@ -60,6 +60,7 @@ import org.duckcatmine.apocalypse.session.SessionService;
 import org.duckcatmine.apocalypse.siege.SiegeManager;
 import org.duckcatmine.apocalypse.spawn.DropService;
 import org.duckcatmine.apocalypse.spawn.DepartureService;
+import org.duckcatmine.apocalypse.spawn.ExtractionService;
 import org.duckcatmine.apocalypse.teams.TeamService;
 import org.duckcatmine.apocalypse.threat.ThreatDirector;
 import org.duckcatmine.apocalypse.vehicles.VehicleService;
@@ -97,6 +98,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private DropService drops;
     private org.duckcatmine.apocalypse.spawn.MapTeleportService mapTeleports;
     private DepartureService departures;
+    private ExtractionService extraction;
     private SiegeManager siege;
     private ThreatDirector threat;
     private FaunaService fauna;
@@ -190,6 +192,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             horrorModels=new org.duckcatmine.apocalypse.mobs.HorrorModels(this);
             items.radarConfigurer(radar::configure);
             departures = new DepartureService(this);
+            extraction = new ExtractionService(this);
             siege = new SiegeManager(this);
             threat = new ThreatDirector(this);
             fauna = new FaunaService(this);
@@ -271,6 +274,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(cold, this);
         events.registerEvents(intro, this);
         events.registerEvents(departures, this);
+        events.registerEvents(extraction, this);
         events.registerEvents(thirst, this);
         events.registerEvents(handLight, this);
         events.registerEvents(dogs, this);
@@ -365,6 +369,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             firearms.tick();
             turrets.tick();
             alarms.tick();
+            extraction.tick();
             hudRadar.tick();
             handLight.tick();
             bags.animate();
@@ -437,6 +442,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if (saddlebags != null) saddlebags.closeAll();
         if (dogs != null) dogs.stop();
         if (horses != null) horses.stop();
+        if (extraction != null) extraction.stop();
         if (threat != null) threat.clear();
         if (cold != null) cold.clear();
         if (radio != null) radio.stop();
@@ -608,6 +614,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         return dogs;
     }
 
+    public ExtractionService extraction() { return extraction; }
     public DepartureService departures() { return departures; }
     public StatusWriter status() { return status; }
 

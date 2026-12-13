@@ -73,6 +73,13 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
 - `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
 
+### Extraction
+
+- Séparer l’arrivée en ville (`DepartureService` et `DropService`), les caisses de `SupplyDropService` et la sortie par `spawn/ExtractionService`. Conserver les emplacements de `scenario/city/ExtractionSites` compatibles avec les parvis déjà générés. Interdire le chargement de chunks pour le guidage.
+- Figer les participants consentants au lancement et vérifier la même vie, le monde, le cercle et l’infection à l’arrivée. Utiliser l’horloge active. Libérer les affichages et terminer la pression de `ThreatDirector` sur tous les chemins de sortie. Garder les quotas de `SpawnDirector` et le signal de `AlarmService`. Tester la mémoire dans `SelfTest` et la navigation native après un tick physique dans `HorrorSelfTest`.
+- Utiliser le journal `LEAVE` avec `Store.EXTRACTION` et la sauvegarde du profil vivant au Refuge. Créditer la vie, la carrière et `players.extractions` dans une seule transaction après confirmation du marqueur joueur. Couvrir reprise, annulation et double confirmation dans `StoreTest`. Vérifier le verrou de fabrication sur le résultat de la recette avant tout prélèvement.
+- Dans le flux de carte, `extractions` contient uniquement le signal actif ou une liste vide. Tester le retrait en fin de vol et en cas de relevé périmé.
+
 ### Bâtiments revendiqués
 
 - Dans `scenario/city/`, `GeneratorGrid` garde l’index des propriétaires dans le PDC du monde (`building_generator_x_y_z`). Le marqueur de chunk `PlacedBlocks.Placed` du tonneau conserve le propriétaire et l’entier de `GeneratorState` (temps restant en millisecondes, interrupteur, niveau). Toujours réconcilier l’index au chargement du chunk. Préserver les coffres illisibles fermés.

@@ -88,6 +88,7 @@ final class Schema {
         addColumn(connection, "runs", "points", "INTEGER NOT NULL DEFAULT 0");
         addColumn(connection, "runs", "skills", "TEXT NOT NULL DEFAULT ''");
         addColumn(connection, "players", "career_points", "INTEGER NOT NULL DEFAULT 0");
+        addColumn(connection, "players", "extractions", "INTEGER NOT NULL DEFAULT 0");
         if (addColumn(connection, "players", "intro_seen", "INTEGER NOT NULL DEFAULT 0")) {
             try (Statement statement = connection.createStatement()) {
                 statement.execute("UPDATE players SET intro_seen = 1 WHERE lives > 0");

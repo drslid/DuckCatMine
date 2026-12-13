@@ -283,6 +283,7 @@ function demoCold() {
 }
 const gzEvents = [
   {at:Date.now()-4000, kind:'carrier', text:'Le Revenant de Lea porte son sac à l’est du Refuge.'},
+  {at:Date.now()-12000, kind:'extraction', text:'Balise activée sur le parvis du commissariat ouest.'},
   {at:Date.now()-24000, kind:'drop', text:'Une caisse a été larguée au nord du refuge.'},
   {at:Date.now()-32000, kind:'survivor', text:'Alma appelle à l’aide dans le secteur ouest.'},
   {at:Date.now()-38000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
@@ -302,12 +303,14 @@ let gzDeparture = {
 let gzDepartureEnd = 0;
 const gzRelocated = new Map<string, { x: number; z: number }>();
 const gzOutages = new Set<string>();
+const gzFlightEnd = Date.now() + 108_000;
 const gzCrates = [
   {id:'north',x:-65,y:65,z:-207,landed:true,secondsLeft:226},
   {id:'east',x:195,y:65,z:-98,landed:false,secondsLeft:416},
 ];
 function demoLayers() {
   const second = Date.now() / 1000;
+  const remainingSeconds = Math.ceil((gzFlightEnd - Date.now()) / 1000);
   const vehiclePositions = [
     {id:'van',label:'Fourgon',model:'van', x:68,z:-16},
     {id:'bike',label:'Moto',model:'motorbike', x:-210,z:123},
@@ -316,6 +319,9 @@ function demoLayers() {
   ].map(p => ({ ...p, y:65, yaw:90, occupied:p.id === 'car' }));
   return {
     supplyDrops: gzCrates,
+    extractions: apocalypseEnabled && remainingSeconds > 0 ? [{
+      x: -144, y: 65, z: 96, label: 'Parvis du commissariat ouest', radius: 7, passengers: 2, remainingSeconds,
+    }] : [],
     vehiclePositions,
     activeSieges: [{id:'shop',x:89,y:66,z:-110,attackers:3},{id:'office',x:-183,y:66,z:211,attackers:1}],
     noiseZones: [
@@ -340,7 +346,7 @@ function demoApocalypse() {
     ageSeconds: 0,
     version: 3,
     capabilities: [
-      'live-map',
+      'live-map', 'extractions',
       'cold-front', 'atmosphere',
       'departure', 'supply-drops', 'survivors', 'nemesis', 'power-grid',
       'teleport',

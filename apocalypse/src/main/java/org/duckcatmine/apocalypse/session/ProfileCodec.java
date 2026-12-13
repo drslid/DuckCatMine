@@ -21,6 +21,10 @@ public final class ProfileCodec {
     }
 
     public static ProfileSnapshot capture(Player player) {
+        return capture(player, player.getLocation());
+    }
+
+    static ProfileSnapshot capture(Player player, Location location) {
         ItemStack[] contents = player.getInventory().getContents();
         ItemStack[] items = new ItemStack[contents.length];
         for (int i = 0; i < contents.length; i++) items[i] = contents[i] == null ? ItemStack.empty() : contents[i];
@@ -29,7 +33,6 @@ public final class ProfileCodec {
             effects.add(new ProfileSnapshot.Effect(effect.getType().getKey().toString(), effect.getDuration(), effect.getAmplifier(),
                     effect.isAmbient(), effect.hasParticles(), effect.hasIcon()));
         }
-        Location location = player.getLocation();
         return new ProfileSnapshot(ItemStack.serializeItemsAsBytes(items), player.getLevel(), player.getExp(),
                 player.getTotalExperience(), player.getHealth(), player.getFoodLevel(), player.getSaturation(),
                 player.getExhaustion(), player.getFireTicks(), player.getRemainingAir(), effects,

@@ -324,10 +324,21 @@ const APOCALYPSE_DIR = path.join('plugins', 'DuckCatApocalypse');
 // Both snapshots use the same upper bounds as Paper. Never reuse positions from a stopped scenario.
 function mapLayers(data, fresh, ageMs) {
   const active = fresh && data?.enabled !== false;
+  // Only one flight can be active. Paper publishes a public position, never a passenger list.
+  const flight = active && Array.isArray(data.extractions) ? data.extractions[0] : null;
+  const extractions = [];
+  if (flight && ageMs < 4000 && [flight.x, flight.y, flight.z].every(n => Number.isInteger(n) && Math.abs(n) <= 30000000)
+      && typeof flight.label === 'string' && flight.label.trim() && flight.label.length <= 64 && flight.radius === 7
+      && Number.isSafeInteger(flight.passengers) && flight.passengers > 0
+      && Number.isInteger(flight.remainingSeconds) && flight.remainingSeconds <= 120 && flight.remainingSeconds * 1000 > ageMs) {
+    const { x, y, z, label, radius, passengers, remainingSeconds } = flight;
+    extractions.push({ x, y, z, label, radius, passengers, remainingSeconds });
+  }
   const points = (field, limit, valid) => !active || !Array.isArray(data[field]) ? [] :
     data[field].slice(0, limit).filter(p => p && [p.x, p.y, p.z].every(Number.isFinite) &&
       typeof p.id === 'string' && p.id.length > 0 && p.id.length <= 128 && valid(p));
   return {
+    extractions,
     infectedPositions: points('infectedPositions', 512, p => typeof p.type === 'string'),
     noiseZones: points('noiseZones', 64, p => (p.kind === 'noise' || p.kind === 'shot') &&
       Number.isFinite(p.radius) && p.radius > 0 && p.radius <= 1024 &&

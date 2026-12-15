@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.9.0"
+VERSION = "1.9.1"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -339,11 +339,13 @@ def build(output: Path, ffmpeg: str):
             for key, albedo in pixels.items():
                 write_maps(paths[key], albedo, creature_material(key), png)
             parts=geometry(kind,box)
+            textures = {key: f"duckcatmine:item/horror/{kind}_{key}" for key in TEXTURE_KEYS}
+            textures["particle"] = textures["skin"]
             thumbnail(ROOT.parent/'admin/public/horror'/f'{kind}.svg',[element for group in parts.values() for element in group],assets,kind,label)
             for part,elements in parts.items():
                 model=kind+"_"+part
                 write_json(assets/"items"/(model+".json"),{"model":{"type":"minecraft:model","model":"duckcatmine:item/"+model}})
-                write_json(assets/"models/item"/(model+".json"),{"gui_light":"side","textures":{key:"duckcatmine:item/horror/"+kind+"_"+key for key in TEXTURE_KEYS},"elements":rebase(elements,rig["models"][kind]["pivots"][part])})
+                write_json(assets/"models/item"/(model+".json"),{"gui_light":"side","textures":textures,"elements":rebase(elements,rig["models"][kind]["pivots"][part])})
             preview.append({"id":kind,"name":label,"skin":base,"eyes":eye,"parts":parts,"pivots":rig["models"][kind]["pivots"]})
         for index,(role,(shirt,trousers,hat,accent)) in enumerate(SURVIVORS.items()):
             skin(assets/"textures/entity/survivor"/(role+".png"),shirt,trousers,hat,accent,900+index)

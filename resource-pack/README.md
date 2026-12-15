@@ -4,9 +4,24 @@ Neuf silhouettes de créatures articulées (cracheur, bondisseur, rampant, traqu
 
 Le pack prêt à servir se trouve dans `admin/public/packs/`, avec son manifeste SHA-1. Chaque créature possède six articulations (torse, tête, bras et jambes), pour la marche, la course et les attaques. Les pivots partagés avec le plugin sont définis dans `apocalypse/src/main/resources/horror-rigs.json`. Les miniatures du panneau sont calculées à partir des mêmes modèles et textures.
 
-Le pack 1.9.0 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
+Le pack 1.9.1 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
 
 La version 1.5.2 garde les cheveux et le couvre-chef de chaque survivant après une morsure. Le teint, les yeux et les traces de sang signalent toujours l’infection.
+
+## Profils de shaders facultatifs
+
+Choisis la version du serveur. Ouvre le fichier `.mrpack` avec [Modrinth App](https://modrinth.com/app) ou utilise **Ajouter une instance → Importer** dans [Prism Launcher](https://prismlauncher.org/wiki/getting-started/download-modpacks/). Lance ce profil et accepte le pack de ressources du serveur en te connectant.
+
+| Profil client | Iris | Sodium |
+| --- | --- | --- |
+| [Java 26.4](../site/public/shaders/duckcatmine-26.4.mrpack?raw=1) | [1.12.4](https://modrinth.com/mod/iris/version/ZPKMScvh) | [0.9.4](https://modrinth.com/mod/sodium/version/Q5eO2uNw) |
+| [Java 26.3](../site/public/shaders/duckcatmine-26.3.mrpack?raw=1) | [1.12.3](https://modrinth.com/mod/iris/version/fvZhQOqk) | [0.9.3](https://modrinth.com/mod/sodium/version/tFcTKXDx) |
+
+Les deux profils utilisent Fabric Loader 0.20.1 et activent [Complementary Reimagined r5.10.1](https://modrinth.com/shader/complementary-reimagined/version/fokAwHpM) de Complementary Development. Le préréglage active LabPBR et limite les ombres à 96 blocs. La parallaxe (POM) et le vignettage du shader restent désactivés pour préserver la lisibilité des textures et des effets d’infection. Ces réglages restent sur ton PC. Pour jouer sans shaders, relance ton profil habituel.
+
+Pour régénérer les deux profils, lance `python3 scripts/build_shaders.py --verify-downloads` depuis la racine du dépôt. Le script contrôle les empreintes de `scripts/shaders.lock.json`, puis écrit les fichiers dans `site/public/shaders/`. Chaque archive contient uniquement un manifeste et les réglages du client.
+
+La version 1.9.1 du pack associe aussi une texture de particules aux 59 modèles autonomes. Elle conserve les modèles 3D, leurs matériaux et les sons de la version 1.9.0.
 
 ## Éclairage et matériaux
 
@@ -18,7 +33,7 @@ Avec [Iris](https://shaders.properties/current/how-to/pbr_standards/), vérifie 
 
 ## Son de la ville
 
-Le pack 1.9.0 contient cinq ambiances mono originales générées par Python. Dans la rue, on entend parfois une sirène lointaine ou une radio qui grésille. Sur les avenues à ciel ouvert, des câbles grincent au vent et quelques cendres dérivent par temps sec. Les poutres craquent à l’intérieur. Dès la fièvre, le souffle du personnage peut devenir audible. Ces sons locaux ne créent aucune piste pour les infectés. La horde migratoire a la priorité.
+Le pack 1.9.1 contient cinq ambiances mono originales générées par Python. Dans la rue, on entend parfois une sirène lointaine ou une radio qui grésille. Sur les avenues à ciel ouvert, des câbles grincent au vent et quelques cendres dérivent par temps sec. Les poutres craquent à l’intérieur. Dès la fièvre, le souffle du personnage peut devenir audible. Ces sons locaux ne créent aucune piste pour les infectés. La horde migratoire a la priorité.
 
 Les cinq événements `minecraft:duckcatmine.city.*` sont déclarés dans `assets/minecraft/sounds.json`. Les fichiers Vorbis et les sous-titres français et anglais restent dans `assets/duckcatmine/`. Les treize sons existants conservent leurs identifiants. Sans le pack, le scénario utilise ses cris Minecraft habituels.
 
@@ -57,10 +72,10 @@ python3 resource-pack/test_pack.py
 
 L’installation utilise les fichiers fournis et ne nécessite pas FFmpeg. La génération écrit aussi des miniatures dans `admin/public/horror/`. `preview.json` sert à la revue locale de la géométrie et n’est pas exposé par le serveur HTTP.
 
-L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.9.0 fourni.
+L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.9.1 fourni.
 
 ```json
-{"url":"https://votre-domaine.example/packs/duckcatmine-horror-4ea3b5a0520775b0.zip","sha1":"4ea3b5a0520775b0745392f8aae7169af4b811f2","postEffects":true,"dusk":true}
+{"url":"https://votre-domaine.example/packs/duckcatmine-horror-02a7784dd90873fd.zip","sha1":"02a7784dd90873fd35082a20ecf267b9fd077d36","postEffects":true,"dusk":true}
 ```
 
 Pour une installation existante, sauvegarde le monde et la configuration. Déploie d’abord le panneau avec la nouvelle archive. Dans `resource-pack.json`, garde ton domaine HTTPS et remplace le chemin et le SHA-1 par les valeurs `path` et `sha1` de `admin/public/packs/manifest.json`. Vérifie que la nouvelle URL HTTPS sert le bon ZIP et que son empreinte correspond. Recopie aussi les booléens `postEffects` et `dusk` du manifeste dans `resource-pack.json`. Redémarre ensuite le serveur Minecraft. Lors d’un retour à une ancienne archive, retire chaque champ absent de son manifeste. En particulier, le pack 1.8.0 conserve `postEffects` mais ne connaît ni la chaîne `dusk` ni le son des câbles. Les anciennes archives vérifiées restent accessibles à leurs URL immuables pendant la transition.

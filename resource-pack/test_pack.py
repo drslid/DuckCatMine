@@ -167,6 +167,24 @@ class PackTest(unittest.TestCase):
             self.assertEqual(pack['min_format'], [97, 1])
             self.assertEqual(pack['max_format'], manifest['format'])
 
+    def test_parentless_models_provide_particle_textures(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text(encoding='utf-8'))
+        with zipfile.ZipFile(root / manifest['filename']) as pack:
+            for name in pack.namelist():
+                if not name.startswith('assets/duckcatmine/models/') or not name.endswith('.json'):
+                    continue
+                model = json.loads(pack.read(name))
+                if 'parent' in model:
+                    continue
+                with self.subTest(model=name):
+                    textures = model['textures']
+                    self.assertIn('particle', textures)
+                    reference = textures.pop('particle')
+                    self.assertIn(reference, textures.values())
+                    namespace, path = reference.split(':')
+                    self.assertIn(f'assets/{namespace}/textures/{path}.png', pack.namelist())
+
     def test_bundled_pack_is_self_contained_and_matches_manifest(self):
         root=ROOT/'admin/public/packs'
         manifest=json.loads((root/'manifest.json').read_text(encoding='utf-8'))

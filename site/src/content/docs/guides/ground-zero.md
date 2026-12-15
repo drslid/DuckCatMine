@@ -10,6 +10,16 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 
 Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
 
+## Jouer avec des shaders
+
+Pour ajouter des ombres et des reflets, vous pouvez installer un profil graphique sur votre PC. Le jeu reste accessible avec votre profil habituel.
+
+1. Téléchargez le fichier qui correspond à la version du serveur, [Minecraft Java 26.4](/DuckCatMine/shaders/duckcatmine-26.4.mrpack) ou [Minecraft Java 26.3](/DuckCatMine/shaders/duckcatmine-26.3.mrpack).
+2. Ouvrez le fichier `.mrpack` avec [Modrinth App](https://modrinth.com/app). Dans [Prism Launcher](https://prismlauncher.org/wiki/getting-started/download-modpacks/), choisissez **Ajouter une instance → Importer** et sélectionnez le fichier.
+3. Lancez le nouveau profil, rejoignez le serveur et **acceptez le pack de ressources** pour charger les textures de Ground Zero.
+
+Les deux profils activent [Complementary Reimagined](https://modrinth.com/shader/complementary-reimagined/version/fokAwHpM) de Complementary Development avec Iris, Sodium et les matériaux LabPBR. Si le brouillard ou les teintes gênent votre vision, essayez `/apoc effets off` lorsque le serveur le permet. Seuls les filtres de Ground Zero et les cendres disparaissent. Tapez `/apoc effets on` pour les rétablir. Pour désactiver aussi les shaders, relancez votre profil habituel.
+
 ## Entrer dans la ville
 
 1. Tapez `/apoc join` dans le chat de Minecraft. Choisissez **Départ solo** ou lancez directement `/apoc join solo`. Votre inventaire du Val d’Aube reste à part.
@@ -57,7 +67,7 @@ Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou f
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.
 
-Avec le pack 1.9.0, le ciel de Ground Zero rougit et la brume colore les bâtiments lointains. Dans les nouveaux quartiers, cherchez la croix lumineuse de l’hôpital parmi les immeubles éventrés et les balcons envahis de végétation. Le long des avenues, des câbles grincent dans le vent.
+Avec le pack 1.9.1, le ciel de Ground Zero rougit et la brume colore les bâtiments lointains. Dans les nouveaux quartiers, cherchez la croix lumineuse de l’hôpital parmi les immeubles éventrés et les balcons envahis de végétation. Le long des avenues, des câbles grincent dans le vent.
 
 Les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et se déforment davantage à 80 %. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver les filtres et les cendres ou `/apoc effets on` pour les rétablir.
 

@@ -13,6 +13,12 @@ DuckCatMine's GPL-3.0-or-later license covers its original code and original dem
 | Svelte / Vite | https://github.com/sveltejs/svelte / https://github.com/vitejs/vite | npm dependencies, license notices retained in distributions. |
 | Astro / Starlight | https://github.com/withastro/astro / https://github.com/withastro/starlight | Site build dependencies. |
 | web-push | https://github.com/web-push-libs/web-push | npm runtime dependency. |
+| Fabric Loader | [FabricMC](https://github.com/FabricMC/fabric-loader/blob/0.20.1/LICENSE) | Client launcher dependency, Apache-2.0. |
+| Iris | [Iris Shaders](https://modrinth.com/mod/iris) | Optional client download, LGPL-3.0-only. |
+| Sodium | [CaffeineMC](https://github.com/CaffeineMC/sodium/blob/dev/LICENSE.md) | Optional client download, PolyForm Shield 1.0.0. |
+| Complementary Reimagined | [Complementary Development](https://modrinth.com/shader/complementary-reimagined/version/fokAwHpM) | Enabled by default in the optional shader profiles under the [Complementary License Agreement 1.8](https://github.com/ComplementaryDevelopment/ComplementaryReimagined/blob/main/License.txt). |
+
+The optional `.mrpack` profiles reference the original mod and shader downloads on Modrinth. DuckCatMine supplies separate settings and takes responsibility for issues arising from the use of Complementary Reimagined in these profiles.
 
 Check each upstream project's license and release metadata. The pinned download manifest is not a claim of ownership over those files. Plugin binaries and container layers are not committed here.
 

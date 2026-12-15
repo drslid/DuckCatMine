@@ -1,0 +1,32 @@
+{
+  "iris-fabric-1.12.3+mc26.3.jar": {
+    "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/fvZhQOqk/iris-fabric-1.12.3%2Bmc26.3.jar",
+    "size": 3233440,
+    "sha512": "c6c3017eec6cf816bd672389d0332f2d3f99f54131aaf2c0644d2f8adc9251e6391d0a2228905d6b0b021f1dcb84ef532969ec495b258150080cbfb405510b3b",
+    "sha1": "49a06bbc38247351712248fcca0609e3e408a7aa"
+  },
+  "sodium-fabric-0.9.3+mc26.3.jar": {
+    "url": "https://cdn.modrinth.com/data/AANobbMI/versions/tFcTKXDx/sodium-fabric-0.9.3%2Bmc26.3.jar",
+    "size": 1914989,
+    "sha1": "818009279d57d8c8c4fa814e685e7c9122f7677f",
+    "sha512": "fa087631e4677b571336974452ba2d21360c4f844325c1fe1695ee3907c3679212aea9081405c6793d55930b88661d62b615342453719a27cf11184946603dc4"
+  },
+  "iris-fabric-1.12.4+mc26.4.jar": {
+    "url": "https://cdn.modrinth.com/data/YL57xq9U/versions/ZPKMScvh/iris-fabric-1.12.4%2Bmc26.4.jar",
+    "size": 3346045,
+    "sha512": "fa6d570ea23344e18ae9411fa6d15a6bd5271dead1a246ea6a65160555b399d05da444d4ee44a3f2eb1a08af4f327e38c621c57247b296deda3ed36ff7619cae",
+    "sha1": "5f0fa6765538422f32fd03f8145f7fd99ea16c81"
+  },
+  "sodium-fabric-0.9.4+mc26.4.jar": {
+    "url": "https://cdn.modrinth.com/data/AANobbMI/versions/Q5eO2uNw/sodium-fabric-0.9.4%2Bmc26.4.jar",
+    "size": 2228088,
+    "sha512": "e4dea8840af5397584f0b665b6acc551ce0170e41f47428b11f18755269203c7ab3133d89e171ea28af14dfdad279e328252246e7d1d137315e258df6cb3f391",
+    "sha1": "db5d21e783f2cf8d8beaaca2e4e41acf39368463"
+  },
+  "ComplementaryReimagined_r5.10.1.zip": {
+    "url": "https://cdn.modrinth.com/data/HVnmMxH1/versions/fokAwHpM/ComplementaryReimagined_r5.10.1.zip",
+    "size": 567666,
+    "sha512": "0dd864b05e7682b7321111ffce667b7599bf61f8e99a53790a5fd6911cd16809e4b8f381b5d6b316e930e14eafafe1eb8b6e69a99c51459f931078edb224321e",
+    "sha1": "7fc947d1e7032616e39d6adf8a7c5e6fc171b807"
+  }
+}

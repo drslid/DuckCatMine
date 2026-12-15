@@ -61,6 +61,8 @@ def build_weapons(assets,output,png,box,write_json,thumbnail):
         path = assets/'textures/item/weapons'/f'{name}.png'
         png(path, pixels)
         write_maps(path, pixels, MATERIALS[name], png)
+    textures = {key: 'duckcatmine:item/weapons/' + key for key in PALETTE}
+    textures['particle'] = textures['metal']
     models=[]
     for kind in [*WEAPONS,'rocket_projectile']:
         elements=weapon(kind,box)
@@ -73,7 +75,7 @@ def build_weapons(assets,output,png,box,write_json,thumbnail):
             'ground':{'rotation':[0,0,0],'translation':[0,3,0],'scale':[.4,.4,.4]},
             'fixed':{'rotation':[0,0,0],'translation':[0,0,0],'scale':[1,1,1]},
         }
-        write_json(assets/'models/item/weapons'/f'{kind}.json',{'gui_light':'side','textures':{k:'duckcatmine:item/weapons/'+k for k in PALETTE},'display':display,'elements':elements})
+        write_json(assets/'models/item/weapons'/f'{kind}.json',{'gui_light':'side','textures':textures,'display':display,'elements':elements})
         if kind in WEAPONS:
             thumbnail(output/f'{kind}.svg',elements,assets,kind,WEAPONS[kind],texture_paths={k:assets/'textures/item/weapons'/f'{k}.png' for k in PALETTE})
         models.append({'id':kind,'name':WEAPONS.get(kind,'Roquette'),'parts':{'body':elements}})

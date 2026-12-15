@@ -302,16 +302,21 @@
     const hit = event.detail?.hiresHit || event.detail?.lowresHits?.find(Boolean);
     const point = hit?.pointOnLine || hit?.point;
     const world = window.bluemap.mapViewer.map?.data?.id;
-    if (!point || !world || ![point.x, point.y, point.z].every(Number.isFinite)) return;
-    const x = Math.floor(point.x), y = Math.floor(point.y), z = Math.floor(point.z);
+    // BlueMap's overview only identifies X/Z. Its rendered plane (often Y=0)
+    // is useful for positioning the pin, but is not a Minecraft floor.
+    const surface = !!scenarioMap && !event.detail?.hiresHit;
+    if (!point || !world || ![point.x, point.z].every(Number.isFinite)
+        || (!surface && !Number.isFinite(point.y))) return;
+    const x = Math.floor(point.x), z = Math.floor(point.z);
+    const pinY = Number.isFinite(point.y) ? Math.floor(point.y) : 80;
     if (!pin) {
       pin = new window.BlueMap.HtmlMarker('duckcatmine-selected-point');
       markers.add(pin);
     }
-    pin.updateFromData({ position: { x: x + 0.5, y: y + 1, z: z + 0.5 },
+    pin.updateFromData({ position: { x: x + 0.5, y: pinY + 1, z: z + 0.5 },
       label: markerLabel, listed: false, anchor: { x: 0.5, y: 1 }, classes: [],
       html: `<span style="display:block;pointer-events:none;border:2px solid #17251c;border-radius:999px;background:#b8f274;color:#17251c;padding:7px 11px;font:800 12px system-ui;white-space:nowrap;box-shadow:0 7px 22px #000a">${markerLabel}</span>` });
-    report('point', { world, x, y, z });
+    report('point', { world, x, y: surface ? null : pinY, z });
   });
   ready();
 })();

@@ -7,6 +7,7 @@ import {
   project,
   reserveExtraction,
   unproject,
+  terrainPoint,
   labels,
 } from './src/ground-zero-atlas.ts';
 
@@ -85,4 +86,13 @@ test('players in one block have distinct labels, also at the edge on mobile', ()
       assert.ok(layout.every((b) => b === a || Math.abs(b.y - a.y) >= 29));
     }
   }
+});
+
+test('clicks on a 2D section retain its height, plain maps target the surface', () => {
+  const pos = { x: -321, z: -323 };
+  for (const y of [0, -12, 46]) {
+    assert.deepEqual(terrainPoint('ground_zero', pos, y), { world:'ground_zero', ...pos, y });
+  }
+  assert.deepEqual(terrainPoint('ground_zero', pos, null), { world:'ground_zero', ...pos, y:null });
+  assert.equal(terrainPoint('ground_zero', pos).y, null);
 });

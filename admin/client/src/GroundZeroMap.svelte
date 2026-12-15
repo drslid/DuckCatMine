@@ -164,10 +164,12 @@
       if (
         data.type === 'point' &&
         data.world === world &&
-        [data.x, data.y, data.z].every(Number.isInteger)
+        [data.x, data.z].every(Number.isInteger) &&
+        (data.y === null || Number.isInteger(data.y))
       ) {
-        point = data;
-        onPoint(data);
+        // BlueMap's map id may differ from the scenario world used by Paper.
+        point = { world: status.world, x: data.x, y: data.y, z: data.z };
+        onPoint(point);
       }
       if (data.type === 'clear') {
         point = null;
@@ -223,7 +225,7 @@
 <div class="map-caption">
   <span
     >{point
-      ? `X ${point.x} · Y ${point.y} · Z ${point.z}`
+      ? `X ${point.x} · ${point.y === null ? 'Surface' : 'Y ' + point.y} · Z ${point.z}`
       : 'Zoom, rotation et déplacement comme dans Monde.'}</span
   ><span>Touche le sol pour te téléporter, ou un joueur pour ses actions.</span>
 </div>

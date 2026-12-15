@@ -74,40 +74,54 @@ final class AccessAudit {
         }
     }
 
-    /** Traverse the joined plans from the service gallery. Missing blocks below street level are rock. */
+    /** Verify a continuous pedestrian route under the rails. Never count track crossings as access. */
     static void verifyMetro(BlueprintCanvas plan, List<CityLayout.InteriorSite> galleries) {
         final int y = Metro.FLOOR, z = Metro.Z;
         var start = new Pos(Metro.LINK, CityLayout.SUBLEVEL_Y + 1, Metro.LINK_Z - 1);
         if (!stand(plan.blocks, start)) throw new IllegalStateException("Correspondance M1 obstruée " + start);
-        var reachable = walk(plan, start, p -> p.y() > y && p.y() <= Terrain.CITY_Y + 1
-                && plan.blocks.containsKey(p) && plan.blocks.containsKey(new Pos(p.x(), p.y() + 1, p.z())), true);
+        var reachable = walk(plan, start, p -> p.y() > Metro.UNDERPASS && p.y() <= Terrain.CITY_Y + 1
+                && plan.blocks.containsKey(p) && !(plan.blocks.get(p) instanceof Rail)
+                && plan.blocks.containsKey(new Pos(p.x(), p.y() + 1, p.z())), true);
         for (var site : galleries) {
             var centre = new Pos((site.minX() + site.maxX()) >> 1, site.floorY() + 1, (site.minZ() + site.maxZ()) >> 1);
             if (!reachable.contains(centre)) throw new IllegalStateException("Galerie isolée de M1 " + centre);
         }
-        flight(plan, reachable, Metro.LINK, CityLayout.SUBLEVEL_Y, Metro.LINK_Z, BlockFace.NORTH);
-        for (int d : new int[]{-1, 1}) for (int x = -Metro.END; x <= Metro.END; x++) {
-            int lane = Metro.track(d);
-            if (!(data(plan.blocks, x, y + 1, lane) instanceof Rail rail) || rail.getShape() != Rail.Shape.EAST_WEST
-                    || !data(plan.blocks, x, y, lane).getMaterial().isSolid()
-                    || !data(plan.blocks, x, y + 2, lane).getMaterial().isAir()
-                    || !data(plan.blocks, x, y + 3, lane).getMaterial().isAir())
-                throw new IllegalStateException("Rail M1 interrompu ou obstrué " + x + ", " + lane);
+        flight(plan, reachable, Metro.LINK, CityLayout.SUBLEVEL_Y, Metro.LINK_Z, BlockFace.NORTH, y);
+        for (var route : MetroNetwork.ROUTES) for (var track : route.tracks()) {
+            int x = track.x(), lane = track.z();
+            if (!(data(plan.blocks, x, y, lane) instanceof Rail rail) || rail.getShape() != track.shape()
+                    || !data(plan.blocks, x, y - 1, lane).getMaterial().isSolid())
+                throw new IllegalStateException("Rail " + route.line() + " interrompu " + x + ", " + lane);
+            // The nose sweeps farther outside a bend than it does on a straight.
+            int width = rail.getShape() == Rail.Shape.EAST_WEST || rail.getShape() == Rail.Shape.NORTH_SOUTH ? 1 : 2;
+            for (int dx = -width; dx <= width; dx++) for (int dz = -width; dz <= width; dz++)
+                for (int dy = 1; dy <= 3; dy++) {
+                    var p = new Pos(x + dx, y + dy, lane + dz);
+                    if (!plan.blocks.containsKey(p) || !plan.blocks.get(p).getMaterial().isAir())
+                        throw new IllegalStateException("Gabarit de rame " + route.line() + " obstrué " + p);
+                }
         }
-        for (var s : Metro.STATIONS) {
-            flight(plan, reachable, s.entryX(), Terrain.CITY_Y, z + 4, BlockFace.WEST);
-            if (!reachable.contains(new Pos(s.entryX() - 2, Terrain.CITY_Y + 1, z + 4))
-                    || !reachable.contains(new Pos(s.x(), y + 1, z)))
-                throw new IllegalStateException("Sortie M1 impraticable " + s.name());
-            for (int d : new int[]{-1, 1}) {
-                int post = s.switchX(d);
-                boolean present = data(plan.blocks, post, y + 1, z + 1).getMaterial() == Material.LEVER;
-                Material support = d > 0 ? Material.ORANGE_CONCRETE : Material.LIGHT_BLUE_CONCRETE;
-                if (present != (Metro.next(s, d) != null)
-                        || present && (data(plan.blocks, post, y + 1, z).getMaterial() != support
-                        || !reachable.contains(new Pos(post + 1, y + 1, z + 1))))
-                    throw new IllegalStateException("Commande M1 inaccessible " + s.name());
+        for (var s : MetroNetwork.STOPS) {
+            var frame = Metro.frame(null, s);
+            if (Metro.streetAccess(s)) {
+                flight(plan, reachable, s.entryX(), Terrain.CITY_Y, s.entryZ(), s.vertical() ? BlockFace.NORTH : BlockFace.WEST, y);
+                if (!reachable.contains(new Pos(frame.worldX(-12, 4), Terrain.CITY_Y + 1, frame.worldZ(-12, 4))))
+                    throw new IllegalStateException("Sortie impraticable " + s.accessLabel());
             }
+            for (int v : new int[]{-4, 0, 6}) {
+                flight(plan, reachable, frame.worldX(-6, v), y, frame.worldZ(-6, v),
+                        s.vertical() ? BlockFace.SOUTH : BlockFace.EAST, Metro.UNDERPASS);
+                if (!reachable.contains(new Pos(frame.worldX(-12, v), Metro.UNDERPASS + 1, frame.worldZ(-12, v))))
+                    throw new IllegalStateException("Passage sous les voies condamné " + s.accessLabel());
+            }
+            for (int u = -4; u <= 4; u++) for (int v = -1; v <= 1; v++)
+                if (!reachable.contains(new Pos(frame.worldX(u, v), y + 1, frame.worldZ(u, v))))
+                    throw new IllegalStateException("Quai central inaccessible " + s.accessLabel());
+        }
+        for (int lane = z + 8; lane <= Metro.TRANSFER_Z - 8; lane++)
+            if (!reachable.contains(new Pos(3, y + 1, lane)))
+                throw new IllegalStateException("Correspondance de République fermée " + lane);
+        for (var s : Metro.STATIONS) {
             Pos cache = new Pos(s.x() + 10, y + 1, z - 6);
             if (!adjacent(reachable, cache) || plan.containers.get(cache) != PlaceType.SUBLEVEL
                     || !Metro.cache(cache.x(), cache.z()) || !CityLayout.sublevelShell(
@@ -125,11 +139,11 @@ final class AccessAudit {
         }
     }
 
-    private static void flight(BlueprintCanvas plan, Set<Pos> reachable, int x, int top, int z, BlockFace uphill) {
-        for (int y = top; y > Metro.FLOOR; y--, x -= uphill.getModX(), z -= uphill.getModZ()) {
+    private static void flight(BlueprintCanvas plan, Set<Pos> reachable, int x, int top, int z, BlockFace uphill, int bottom) {
+        for (int y = top; y > bottom; y--, x -= uphill.getModX(), z -= uphill.getModZ()) {
             if (!(data(plan.blocks, x, y, z) instanceof Stairs step) || step.getFacing() != uphill
                     || !reachable.contains(new Pos(x, y + 1, z)) || !data(plan.blocks, x, y + 3, z).getMaterial().isAir())
-                throw new IllegalStateException("Escalier M1 impraticable " + x + ", " + y + ", " + z);
+                throw new IllegalStateException("Escalier du métro impraticable " + x + ", " + y + ", " + z);
         }
     }
 

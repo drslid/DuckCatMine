@@ -142,7 +142,8 @@ public final class MapRenderer {
                             else if (below == Material.BARREL) rgb = 0xFF00FF;
                             else if (below.isAir()) {
                                 Material floor = snapshot.getBlockType(dx, sliceY - 2, dz);
-                                if (floor == Material.YELLOW_CONCRETE) rgb = 0xD6B06C;
+                                if (floor == Material.RAIL) rgb = 0xFFA53E;
+                                else if (floor == Material.YELLOW_CONCRETE) rgb = 0xD6B06C;
                                 else if (floor == Material.POLISHED_ANDESITE) rgb = 0x607D90;
                                 else if (floor.isSolid()) rgb = 0x314858;
                             }

@@ -19,7 +19,7 @@ final class GpsTerrain {
     static boolean roof(int color) { return color == LOW || color == MID || color == HIGH; }
 
     enum Level {
-        SURFACE(0, "Surface"), TUNNELS(CityLayout.SUBLEVEL_Y, "Galeries"), METRO(Metro.FLOOR, "Métro M1");
+        SURFACE(0, "Surface"), TUNNELS(CityLayout.SUBLEVEL_Y, "Galeries"), METRO(Metro.FLOOR, "Métro");
         final int floor;
         final String label;
         Level(int floor, String label) { this.floor = floor; this.label = label; }
@@ -90,7 +90,9 @@ final class GpsTerrain {
             if (feet == Material.LADDER || feet.name().endsWith("_STAIRS")) return 0xF9BA65;
             if (feet == Material.WATER) return 0x215F92;
             if (feet.isSolid() || world.getType(x, level.floor + 2, z).isSolid()) return WALL;
-            return world.getType(x, level.floor, z).isSolid() ? 0x657D87 : UNKNOWN;
+            Material floor = world.getType(x, level.floor, z);
+            if (level == Level.METRO && floor == Material.RAIL) return RAIL;
+            return floor.isSolid() ? 0x657D87 : UNKNOWN;
         }
         if (city != null) {
             if (city.isStreet(x, z)) {

@@ -1,5 +1,21 @@
-export type Station = { x: number; z: number; entryX: number; entryZ: number; name: string };
-export type Metro = { line: string; y: number; stations: Station[] };
+type Point = { x: number; z: number };
+export type Station = Point & { entryX: number; entryZ: number; name: string; vertical?: boolean };
+type Loop = { line: 'M2'; stations: Station[]; corners: Point[] };
+export type Metro = { line: 'M1'; y: number; stations: Station[]; loop?: Loop };
+
+const coordinate = (n: number) => Number.isInteger(n) && Math.abs(n) <= 30000000;
+const validStations = (stops: Station[]) => Array.isArray(stops) && stops.length >= 2 && stops.length <= 32 &&
+  stops.every(s => typeof s?.name === 'string' && s.name.length > 0 && s.name.length <= 32 &&
+    [s.x, s.z, s.entryX, s.entryZ].every(coordinate));
+
+function validLoop(loop: Loop) {
+  const corners = loop?.corners;
+  return loop?.line === 'M2' && validStations(loop.stations) && Array.isArray(corners) &&
+    corners.length >= 4 && corners.length <= 32 && corners.every((p, i) => {
+      const next = corners[(i + 1) % corners.length];
+      return coordinate(p?.x) && coordinate(p?.z) && (p.x === next?.x || p.z === next?.z);
+    });
+}
 
 // These positions are plans supplied by the generator. A station in an old
 // chunk may not be built yet. Never treat one as a verified underground spawn.
@@ -7,10 +23,35 @@ export function metroPlan(status: any): Metro | null {
   const plan = status?.metro;
   if (!status?.world || status.generatedCity !== true || !status.capabilities?.includes('metro') ||
       plan?.line !== 'M1' || !Number.isInteger(plan.y) || Math.abs(plan.y) > 2048 ||
-      !Array.isArray(plan.stations) || plan.stations.length < 2 || plan.stations.length > 32 ||
-      !plan.stations.every((s: Station) => typeof s?.name === 'string' && s.name.length > 0 && s.name.length <= 32 &&
-        [s.x, s.z, s.entryX, s.entryZ].every(n => Number.isInteger(n) && Math.abs(n) <= 30000000))) return null;
-  return plan;
+      !validStations(plan.stations)) return null;
+  const main: Metro = { line: plan.line, y: plan.y, stations: plan.stations };
+  return validLoop(plan.loop) ? { ...main, loop: plan.loop } : main;
+}
+
+// Keep the two platform centres separate at high zoom. At street level
+// and on a small map the interchange should be one clickable entrance.
+export function metroPins(plan: Metro, separatePlatforms = false) {
+  const pins = plan.stations.map((station, order) => ({ station, order, line: 'M1' }));
+  for (const [order, station] of plan.loop?.stations.entries() ?? []) {
+    const shared = pins.find(p => p.station.entryX === station.entryX && p.station.entryZ === station.entryZ);
+    if (shared && !separatePlatforms) shared.line = 'M1 / M2';
+    else pins.push({ station, order, line: 'M2' });
+  }
+  return pins;
+}
+
+export function metroRoutes(plan: Metro) {
+  const routes: { line: string; points: Point[] }[] = [{ line: 'M1', points: plan.stations }];
+  if (plan.loop) {
+    // Connecting stations directly would draw tracks diagonally through blocks.
+    const corners = plan.loop.corners;
+    routes.push({ line: 'M2', points: [...corners, corners[0]] });
+    for (const b of plan.loop.stations) {
+      const a = plan.stations.find(s => s.entryX === b.entryX && s.entryZ === b.entryZ);
+      if (a) routes.push({ line: 'transfer', points: [a, b] });
+    }
+  }
+  return routes;
 }
 
 export function entrance(s: Station, world: string, line: string) {

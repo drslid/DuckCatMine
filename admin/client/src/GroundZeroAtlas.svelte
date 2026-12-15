@@ -4,7 +4,7 @@
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
-  import { entrance, type Metro } from './metro';
+  import { entrance, metroPins, metroRoutes, type Metro } from './metro';
   import { bagLabel, dropLabel, extractionLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
     contains,
@@ -69,23 +69,26 @@
   );
   let middle = $derived({
     x: map.minX + map.size / 2,
-    z: metro && metroCut ? metro.stations[0].z : map.minZ + map.size / 2,
+    z: metro && !metro.loop && metroCut ? metro.stations[0].z : map.minZ + map.size / 2,
   });
   let view = $derived(
     viewport(map, zoom, pan || (contains(map, target) ? target : middle)),
   );
-  const route = $derived(metro?.stations.map(s => {
-    const { x, y } = project(view, s, width);
-    return x + ',' + y;
-  }).join(' '));
-  // At overview zoom, crop only the empty rock above and below M1. The
-  // image, hit plane and marker layers stay on the same square grid.
+  const routes = $derived(metro && (demo || !metroCut) ? metroRoutes(metro).map(route => ({
+    line: route.line,
+    points: route.points.map(p => {
+      const { x, y } = project(view, p, width);
+      return x + ',' + y;
+    }).join(' '),
+  })) : []);
+  // Keep the entire loop on screen when cropping the empty rock above and below the network.
   const strip = $derived.by(() => {
     if (!metro || !metroCut || zoom !== 1 || width < 240) return null;
-    const y = project(view, metro.stations[0], width).y;
-    if (y < 0 || y > width) return null;
-    const height = Math.max(224, width * 0.42);
-    const top = Math.min(width - height, Math.max(0, y - height / 2));
+    const rows = [...metro.stations, ...(metro.loop?.corners ?? [])].map(p => project(view, p, width).y);
+    const first = Math.min(...rows), last = Math.max(...rows);
+    if (first < 0 || last > width) return null;
+    const height = Math.min(width, Math.max(224, width * 0.42, last - first + 120));
+    const top = Math.min(width - height, Math.max(0, (first + last - height) / 2));
     const focus = cursor || target;
     if (contains(view, focus)) {
       const row = project(view, focus, width).y;
@@ -154,7 +157,7 @@
 
   let points = $derived.by(() => {
     const list: {
-      p: Point & { id?: string; entrance?: ReturnType<typeof entrance>; name?: string; order?: number };
+      p: Point & { id?: string; entrance?: ReturnType<typeof entrance>; name?: string; order?: number; vertical?: boolean };
       label: string;
       kind: string;
       icon: string;
@@ -181,9 +184,12 @@
         if (site.x !== flight?.x || site.z !== flight?.z)
           add(site, site.label || 'Lieu', 'poi', glyphs[site.kind] || 'pin');
     if (metro)
-      for (const [order, station] of metro.stations.entries())
-        add({ ...station, order, entrance: entrance(station, status.world, metro.line) },
-          metro.line + ' · ' + station.name, 'metro', 'M', 'Entrée prévue');
+      for (const { station, order, line } of metroPins(metro, metroCut && 24 * width / view.size > 28)) {
+        const shared = line === 'M1 / M2';
+        add({ ...station, order, entrance: entrance(station, status.world, line) },
+          line + ' · ' + station.name, shared ? 'metro interchange' : line === 'M2' ? 'metro loop' : 'metro',
+          shared ? 'M' : line[1], shared ? 'Correspondance prévue' : 'Entrée prévue');
+      }
     if (showRescue && !status.stale) {
       for (const npc of status.survivorNpcs || [])
         add(
@@ -343,7 +349,7 @@
 </script>
 
 <div class="atlas">
-  <div class="scene" class:cut={metroCut} bind:clientWidth={width} style:height={strip ? strip.height + "px" : undefined}>
+  <div class="scene" class:cut={metroCut} class:dense={width / view.size < .27} bind:clientWidth={width} style:height={strip ? strip.height + "px" : undefined}>
     <div class="plane" style:top={strip ? -strip.top + 'px' : '0'}>
     <button
       class="terrain"
@@ -390,10 +396,13 @@
         <GroundZeroHeat zones={noise} center={p => project(view, p, width)} pixelsPerBlock={width/view.size} />
       </svg>
     {/if}
-    {#if route && status.map.sliceY !== metro?.y}
+    {#if routes.length}
       <svg class="links" aria-hidden="true">
-        <polyline points={route} fill="none" stroke="#102435" stroke-width="5" />
-        <polyline points={route} fill="none" stroke="#88d5ff" stroke-width="3" stroke-dasharray="6 3" />
+        {#each routes as route}
+          <polyline points={route.points} fill="none" stroke="#102435" stroke-width="5" />
+          <polyline points={route.points} fill="none" stroke-width="3" stroke-dasharray="6 3"
+            stroke={route.line === 'M1' ? 'var(--metro-m1)' : route.line === 'M2' ? 'var(--metro-m2)' : '#fff'} />
+        {/each}
       </svg>
     {/if}
     {#each infected as mob}
@@ -419,8 +428,10 @@
       >
         {#if point.icon.length === 1}{point.icon}
         {:else}<Icon name={point.icon} size={16} />{/if}
-        {#if point.p.entrance && metro?.y === status.map.sliceY}
-          <span class="station-label" class:below={!!((point.p.order ?? 0) % 2)} class:tilt={width < 560}>
+        {#if point.p.entrance && metroCut && (!metro?.loop || width / view.size >= .5 || point.kind === 'metro interchange')}
+          <span class="station-label" class:vertical={point.p.vertical} class:west={point.p.x < 0}
+            class:below={point.kind !== 'metro interchange' && (point.p.order ?? 0) % 2 === (point.kind === 'metro' ? 0 : 1)}
+            class:tilt={!metro?.loop && width < 560}>
             {point.p.name}
           </span>
         {/if}
@@ -707,10 +718,19 @@
   .scene .pin.metro {
     width: 21px;
     height: 21px;
-    background: #88d5ff;
+    background: var(--metro-m1);
     color: #102435;
     box-shadow: 0 0 0 2px #102435;
   }
+  .scene .pin.metro.loop { background: var(--metro-m2); }
+  .scene .pin.metro.interchange { background: linear-gradient(135deg, var(--metro-m1) 50%, var(--metro-m2) 50%); }
+  .scene.dense .pin.metro {
+    width: 18px;
+    height: 18px;
+    box-shadow: 0 0 0 1px #102435;
+    font-size: 11px;
+  }
+  .scene.cut .north { flex-direction: row; padding: 5px 7px; }
   .plane {
     position: absolute;
     left: 0;
@@ -731,7 +751,7 @@
     top: -25px;
     left: 50%;
     transform: translateX(-50%);
-    color: #b6e4ff;
+    color: var(--metro-m1);
     background: var(--panel);
     padding: 3px 4px;
     border-radius: 4px;
@@ -739,6 +759,9 @@
     font-weight: 650;
   }
   .station-label.below { top: 28px; }
+  .loop .station-label { color: var(--metro-m2); }
+  .station-label.vertical { top: 50%; left: calc(100% + 6px); transform: translateY(-50%); }
+  .station-label.vertical.west { left: auto; right: calc(100% + 6px); }
   .station-label.tilt {
     left: 55%;
     top: -13px;

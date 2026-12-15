@@ -11,7 +11,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
-import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 
 /** Private bearings and chart features, in world blocks relative to the viewer. */
 record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw) {
@@ -83,10 +83,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                         || Math.abs(landmark.z() - z) > 132)) continue;
                 pins.add(new Pin(icon, landmark.label(), landmark.x() + .5 - x, landmark.z() + .5 - z));
             }
-            for (var station : Metro.STATIONS) {
-                int sx = underground ? station.x() : station.entryX(), sz = underground ? station.z() : station.entryZ();
-                pins.add(new Pin(Icon.METRO, "M1 · " + station.name(), sx + .5 - x, sz + .5 - z));
-            }
+            metroPins(pins, x, z, underground);
         }
         if (handheld) for (var vehicle : plugin.vehicles().positions(at.getWorld())) {
             if (vehicle.occupied() || vehicle.model().equals("wreck") || Math.abs(at.getY() - vehicle.y()) > 4) continue;
@@ -116,6 +113,16 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         contacts.sort(Comparator.comparing(Contact::name));
         return new Gps(bed == null ? null : RadarMath.bearing(bed.getX() - x, bed.getZ() - z, at.getYaw()),
                 contacts, pins, nearest(pins, goal), at.getYaw());
+    }
+
+    static void metroPins(List<Pin> pins, double x, double z, boolean underground) {
+        for (var station : MetroNetwork.STOPS) {
+            // République has two platforms but just one street entrance.
+            if (!underground && station.line().equals("M2") && station.sharedEntry()) continue;
+            int sx = underground ? station.x() : station.entryX(), sz = underground ? station.z() : station.entryZ();
+            String label = underground ? station.line() + " · " + station.name() : station.accessLabel();
+            pins.add(new Pin(Icon.METRO, label, sx + .5 - x, sz + .5 - z));
+        }
     }
 
     Component text(boolean compact) {

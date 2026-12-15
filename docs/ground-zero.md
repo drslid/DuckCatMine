@@ -180,7 +180,7 @@ Ces plans montrent la même zone de 1 201 blocs de côté, calculée avec la gra
 
 Les carrefours gardent leurs passages piétons et leurs lampadaires. Les feux tricolores d’origine encore intacts disparaissent à l’approche d’un joueur, hors des zones protégées et des bases. Les appartements et les maisons ont désormais des pièces aménagées selon les anciens occupants. Pour actualiser un quartier existant sans réinitialiser la progression, suis [la procédure de rénovation](structures.md).
 
-La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Halles, la Bourse, Saint-Roch, les Jardins et les Forges. **Services et ravitaillement** signale notamment les deux casernes et les stations-service. **M1 · Accès** pointe vers les escaliers en surface.
+La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Halles, la Bourse, Saint-Roch, les Jardins et les Forges. **Services et ravitaillement** signale notamment les deux casernes et les stations-service. **Métro · Accès prévus** pointe vers les escaliers en surface.
 
 - Cherche de la nourriture en cuisine, des bandages dans la salle de bains, des vêtements dans les chambres et des outils à la cave. Dans certaines maisons barricadées, le premier à ouvrir ou casser une réserve déclenche une alarme.
 - Prends un **pied-de-biche** au garage, à la quincaillerie ou à la caserne. Fais un clic droit sur la porte blindée de la pharmacie de l’hôpital ou de l’armurerie du commissariat. Le bruit attire les infectés dans un rayon de 28 blocs. Surveille les cellules.
@@ -201,24 +201,31 @@ Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. A
 
 À l’arrivée, descends avec **Maj**. Les PNJ qui ont voyagé avec toi descendent, gardent le contenu de leur sac et reprennent le suivi à pied.
 
-## La ligne M1
+## Le métro automatique
 
-Dans les secteurs générés avec l’alpha.48, les marquises turquoise signalent les entrées de métro. Tape `/apoc metro` pour consulter l’ordre des stations et les commandes de la rame. Comme `/apoc guide`, cette commande ne donne aucune coordonnée. Descends jusqu’au quai. Les panneaux indiquent la prochaine station.
+À partir de l’alpha.57, les rames circulent dans les deux sens, même à vide. Tape `/apoc gps metro` pour rejoindre une bouche de métro et `/apoc metro` pour lire l’ordre des arrêts. Le réseau complet comporte 14 entrées en surface. **République** dessert les deux lignes.
 
-| Direction | Levier | Trajet depuis République |
-| --- | --- | --- |
-| Ouest | Bleu | Halles → Briqueterie → Les Docks |
-| Est | Orange | Hôpital → Fonderie → Terminus Est |
+| Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
+| --- | --- |
+| M1 orange | Les Docks → Briqueterie → Halles → République → Hôpital → Fonderie → Terminus Est |
+| M2 cyan | Atelier → République → Archives → Jardin Est → Verrerie → Gare du Sud → Marché Sud → Université → Atelier |
 
-Un clic droit sur le levier fait monter un joueur à bord. La rame s’arrête au quai suivant. Clique à nouveau pour continuer. De République à Hôpital, compte une vingtaine de secondes à 20 ticks par seconde. Chaque tronçon accepte une rame par sens. Accroupis-toi pour descendre en route. Une voie endommagée, obstruée ou indisponible provoque un arrêt de sécurité.
+1. Descends sous la marquise et suis les panneaux **Quai central**. Le passage piéton permet de traverser sous les voies. Les rails sont un bloc plus bas que le quai.
+2. Repère la prochaine station et le temps d’attente au-dessus de chaque voie. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
+3. Attends l’ouverture des portes. Tu as **10 secondes** pour faire un clic droit sur une porte libre. Chaque rame comprend deux voitures, avec une place chacune. Deux signaux annoncent la fermeture.
+4. Reste à bord pour poursuivre le trajet. Pour descendre, accroupis-toi à l’arrêt. À République, suis le couloir vers l’autre ligne. La M2 boucle dans les deux sens. La M1 fait descendre ses passagers aux terminus avant de repartir sur l’autre voie.
 
-Des réserves se cachent au fond des quais. Le passage vers les galeries techniques se trouve au nord du tunnel, à **X 72**, entre République et Hôpital. Certaines sections ont perdu l’éclairage. Le grondement de la rame peut réveiller des Rampants et des Stalkers. Les embuscades se préparent dans 33 renfoncements à l’écart des rails, des escaliers et des leviers. Une zone déjà explorée conserve son marqueur.
+Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des réserves se cachent au fond des quais de la M1 et des embuscades peuvent surgir des renfoncements.
 
-Dans **Carte**, active **Métro M1** pour voir le tracé prévu et repérer chaque entrée. Les anciens secteurs peuvent encore être dépourvus de voies. Avec **Coupe Y 46**, le panneau affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange, les leviers en turquoise et les réserves en magenta.
+Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité. Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Les quartiers déjà construits gardent leur géométrie. Pour disposer du réseau complet dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
+
+Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange et les réserves en magenta. La couleur cyan permet de suivre le tracé de la M2 sur le plan.
 
 [Voir les entrées en surface dans la démo](screens/ground-zero-metro-surface.png)
 
 ![Coupe du métro dans le panneau de démonstration, calculée sur une ville de test](screens/ground-zero-metro.png)
+
+[Voir le passage entre les deux quais de République sur mobile](screens/ground-zero-metro-mobile.png)
 
 ### Semer une patrouille
 
@@ -233,13 +240,13 @@ Le bouton **Nouvelle partie** se trouve en haut de chaque mode. Vérifie le nom 
 | Bouton | Effet | Confirmation |
 | --- | --- | --- |
 | **Val d’Aube → Nouvelle partie** | Recrée le Val, le Nether et l’End. Remet à zéro les constructions, les tours, les inventaires, les coffres personnels, les maisons, les destinations, les progrès et les statistiques du Val. La graine change si elle est laissée vide dans la configuration. | `EFFACER VAL` |
-| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les sept stations de la ligne M1. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
+| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les deux lignes de métro. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
 | **Ground Zero → Gestion → Carte et rues → Ville neuve** | Remplace seulement la ville. Les vies, les objets portés et la progression sont conservés. Le scénario reste fermé. | `RECONSTRUIRE` |
 | **Gestion → Réinitialiser les vies uniquement** | Garde la ville et les constructions. Termine les vies et remet à zéro leurs inventaires et sacs. | `RECOMMENCER` |
 
 1. Demande à tous les survivants de revenir au Val avec `/apoc leave`. Un joueur qui a quitté la partie en ville doit se reconnecter pour récupérer son inventaire classique et terminer toute opération en attente. Laisse ensuite le serveur vide.
 2. Choisis le mode, clique sur **Nouvelle partie**, saisis ton mot de passe du panneau et la confirmation indiquée. Clique sur **Effacer et reconstruire**. Les réglages du serveur et les comptes du panneau sont conservés. Une nouvelle partie du Val conserve les vies et l’équipement de Ground Zero.
-3. Attends le résultat dans le panneau. Le serveur partagé redémarre, ce qui interrompt brièvement les deux modes. Sur Ground Zero, rejoins la ville avec `/apoc join`. Pour vérifier les voies, choisis **Carte → Métro M1 → Coupe Y 46** ou demande la **Carte 2D** au niveau **Métro M1**, zone **Ville**.
+3. Attends le résultat dans le panneau. Le serveur partagé redémarre, ce qui interrompt brièvement les deux modes. Sur Ground Zero, rejoins la ville avec `/apoc join`. Pour vérifier les voies, choisis **Carte → Métro → Coupe Y 46** ou demande la **Carte 2D** au niveau **Métro M1 et M2**, zone **Ville**.
 
 Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde également les anciens fichiers dans le dossier `backups/val-…` ou `backups/ground-zero-…` indiqué dans le résultat. Ces dossiers sont à conserver tant que la nouvelle partie n’est pas validée. Une restauration complète depuis **Sauvegardes → Serveur** ramène **les deux modes** à la date de l’archive. Si le redémarrage ou la confirmation échoue, vérifie la génération et le journal avant de relancer. Ne remplace jamais isolément la dimension ou la base de données du scénario.
 

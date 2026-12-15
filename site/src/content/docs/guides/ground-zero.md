@@ -70,11 +70,13 @@ Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées d
 
 ## Prendre le métro ou disparaître à pied
 
-Avec l’alpha.48, sept stations relient **Les Docks** au **Terminus Est**. Cherchez une marquise turquoise et descendez sur le quai. Tapez `/apoc metro` pour lire l’ordre des stations et le mode d’emploi. Comme `/apoc guide`, cette commande ne donne aucune coordonnée. Un clic droit sur le levier bleu vous conduit vers l’ouest. Le levier orange dessert l’est. La rame transporte un joueur jusqu’à la station suivante. Accroupissez-vous pour descendre avant l’arrêt.
+La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de la ville dans les deux sens. Changez de ligne par le couloir de **République**. Tapez `/apoc gps metro` pour rejoindre une entrée, puis `/apoc metro` pour lire la liste des arrêts.
+
+Au bas des escaliers, suivez le passage sous les rails jusqu’au quai central. Les panneaux indiquent la prochaine station et le temps d’attente. Les rames passent même à vide. Vous avez **10 secondes** pour monter en faisant un clic droit sur une porte libre. Chaque rame a deux voitures et accueille deux survivants. Restez à bord pour continuer, ou accroupissez-vous à l’arrêt pour descendre. À chaque terminus de la M1, tous les passagers descendent avant le retour de la rame.
 
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
-Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
+Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1 et M2** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
 
 ## Tenir 200 vagues
 

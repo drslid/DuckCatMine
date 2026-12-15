@@ -30,19 +30,7 @@ public final class CityPopulator extends BlockPopulator {
         CityLayout layout = CityLayout.of(info.getSeed(), modernStreets);
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
-        if (z0 <= Metro.Z + 5 && z0 + 15 >= Metro.Z - 6) {
-            for (var station : Metro.STATIONS) {
-                label(region, x0, z0, station.entryX() - 2, Terrain.CITY_Y + 4, Metro.Z + 4,
-                        "↓ MÉTRO M1", station.name(), "Quais · Y 45");
-                label(region, x0, z0, station.x(), Metro.FLOOR + 2, Metro.Z - 6,
-                        "M1", station.name(), "Sortie au sud");
-                for (int d : new int[]{-1, 1}) {
-                    var next = Metro.next(station, d);
-                    if (next != null) label(region, x0, z0, station.switchX(d), Metro.FLOOR + 2, Metro.Z + 1,
-                            d < 0 ? "M1 · Ouest" : "M1 · Est", next.name(), "↓ Actionner");
-                }
-            }
-        }
+        metroSigns(region, x0, z0);
         for (int k = 0; k < 7; k++) {
             int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16), y = info.getMinHeight() + 8 + random.nextInt(100);
             Material ore = ORES[random.nextInt(ORES.length)];
@@ -59,6 +47,31 @@ public final class CityPopulator extends BlockPopulator {
             region.generateTree(new Location(null, x, y + 1, z), random, treeType(terrain.biome(x, z), random));
         }
         animals(random, x0, z0, region, layout, terrain);
+    }
+
+    /** Use the same stop order and direction as the moving trains, including the two return loops. */
+    private static void metroSigns(LimitedRegion region, int x0, int z0) {
+        for (var s : MetroNetwork.STOPS) {
+            if (s.x() < x0 - 15 || s.x() > x0 + 30 || s.z() < z0 - 15 || s.z() > z0 + 30) continue;
+            var frame = Metro.frame(null, s);
+            if (Metro.streetAccess(s))
+                label(region, x0, z0, frame.worldX(-12, 4), Terrain.CITY_Y + 4, frame.worldZ(-12, 4),
+                        "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(), "Quais · Y 45");
+            label(region, x0, z0, frame.worldX(0, -6), Metro.FLOOR + 2, frame.worldZ(0, -6),
+                    s.line(), s.name(), "Quai central", "par le passage");
+            for (int v : new int[]{-4, 0, 6})
+                label(region, x0, z0, frame.worldX(-5, v), Metro.FLOOR + 4, frame.worldZ(-5, v),
+                        s.line(), v == 0 ? "Sortie" : "Quai central", "↓ Passage ↓");
+            for (var service : MetroTimetable.LINES) for (var leg : service.legs) {
+                if (!leg.platform().stop().equals(s)) continue;
+                int side = s.vertical() ? leg.platform().dz() : leg.platform().dx();
+                label(region, x0, z0, frame.worldX(5, side), Metro.FLOOR + 4, frame.worldZ(5, side),
+                        s.line(), leg.direction(), leg.terminus() ? "Descente" : "Portes · 10 s",
+                        leg.terminus() ? "obligatoire" : "Clic droit");
+            }
+        }
+        label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.Z + 7, "République", "↓ Vers M2");
+        label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.TRANSFER_Z - 7, "République", "↓ Vers M1", "et sortie");
     }
 
     private static void label(LimitedRegion region, int x0, int z0, int x, int y, int z, String... lines) {

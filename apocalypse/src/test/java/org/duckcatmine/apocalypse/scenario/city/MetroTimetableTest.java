@@ -1,0 +1,87 @@
+package org.duckcatmine.apocalypse.scenario.city;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.HashSet;
+import org.junit.jupiter.api.Test;
+
+class MetroTimetableTest {
+    @Test
+    void bothPlatformsServeEachStationAndRunsHaveRoomForTwoCars() {
+        for (var stop : MetroNetwork.STOPS) {
+            var platforms = MetroTimetable.LINES.stream().flatMap(line -> line.legs.stream())
+                    .filter(leg -> leg.platform().stop().equals(stop)).toList();
+            assertEquals(2, platforms.size(), stop.name());
+            assertEquals(-platforms.getFirst().platform().dx(), platforms.getLast().platform().dx());
+            assertEquals(-platforms.getFirst().platform().dz(), platforms.getLast().platform().dz());
+        }
+        for (var table : MetroTimetable.LINES) {
+            for (int tick = 0; tick < table.period; tick++) {
+                var occupied = new HashSet<MetroNetwork.Track>();
+                for (var run : table.runs) {
+                    var current = run.at(tick);
+                    int centre = (int) Math.round(current.position());
+                    for (int i = -4; i <= 4; i++) assertTrue(occupied.add(table.route.at(centre + i)), "Rames trop proches");
+                }
+            }
+        }
+    }
+
+    @Test
+    void doorsStayFullyOpenForTenSecondsOnlyWhileStopped() {
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            assertFalse(table.state(leg.start() - 1).stopped());
+            int open = 0;
+            double previous = 0;
+            for (int tick = 0; tick <= MetroTimetable.STOP; tick++) {
+                var state = table.state(leg.start() + tick);
+                assertEquals(leg.departure(), state.position());
+                assertEquals(tick < MetroTimetable.STOP, state.stopped());
+                assertTrue(Math.abs(state.door() - previous) <= .101);
+                if (state.open()) {
+                    assertEquals(1, state.door());
+                    assertTrue(state.stopped());
+                    assertTrue(state.seconds() >= 1 && state.seconds() <= 10);
+                    open++;
+                }
+                previous = state.door();
+            }
+            assertEquals(200, open);
+            assertEquals(0, previous);
+        }
+    }
+
+    @Test
+    void nextTrainArrivesWithoutCallingItEvenWhenNoOneIsRiding() {
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            for (long tick = 0; tick < table.period; tick += 13) {
+                int wait = table.waitTicks(leg, tick);
+                assertTrue(wait >= 0 && wait <= 1200);
+                boolean served = false;
+                for (var run : table.runs) {
+                    var current = run.at(tick);
+                    assertEquals(current, run.at(tick + 100L * table.period));
+                    if (current.leg() == leg && current.open()) assertEquals(0, wait);
+                    var arrival = run.at(tick + wait);
+                    if (arrival.leg() == leg && arrival.open()) served = true;
+                }
+                assertTrue(served);
+            }
+        }
+    }
+
+    @Test
+    void carriagesFollowEveryBendWithoutJumpingAtTheCircuitSeam() {
+        for (var table : MetroTimetable.LINES) for (int offset : new int[]{-2, 2}) {
+            var previous = table.pose(table.state(-1).position() + offset);
+            for (int tick = 0; tick < table.period; tick++) {
+                var state = table.state(tick);
+                var pose = table.pose(state.position() + offset);
+                assertEquals(1, Math.hypot(pose.dx(), pose.dz()), 1e-8);
+                assertTrue(Math.hypot(pose.x() - previous.x(), pose.z() - previous.z()) <= .321);
+                if (!state.stopped()) assertEquals(0, state.door());
+                previous = pose;
+            }
+        }
+    }
+}

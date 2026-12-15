@@ -3,7 +3,7 @@ package org.duckcatmine.apocalypse.scenario;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
-import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.junit.jupiter.api.Test;
 
 class BlueMapHookTest {
@@ -17,7 +17,8 @@ class BlueMapHookTest {
         assertEquals(result, BlueMapHook.markers(result, layout));
         for (var place : layout.landmarks()) assertTrue(result.contains(place.label()));
         for (var district : layout.districts()) assertTrue(result.contains(district.label()));
-        for (var station : Metro.STATIONS) assertTrue(result.contains("M1 · " + station.name()));
+        for (var station : MetroNetwork.STOPS) assertTrue(result.contains(station.accessLabel()));
+        assertEquals(1, result.split("M1 / M2 · République", -1).length - 1);
         assertThrows(IllegalArgumentException.class, () -> BlueMapHook.markers(result + "# DuckCatMine markers begin", layout));
     }
 }

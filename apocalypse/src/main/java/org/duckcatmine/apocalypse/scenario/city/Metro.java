@@ -1,24 +1,24 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Rail;
-import org.bukkit.block.data.type.Switch;
-import org.bukkit.block.data.FaceAttachable;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite;
 
-/** M1. All coordinates are world coordinates. Rendering is clipped, deterministic and generation-only. */
+/** M1 and M2. All coordinates are world coordinates. Rendering is clipped, deterministic and generation-only. */
 public final class Metro {
     public static final int FLOOR = 44;
+    public static final int UNDERPASS = FLOOR - 5;
+    static final int TRANSFER_Z = -96;
     public static final int Z = -120;
     public static final int END = 495;
     public static final int LINK = 72;
     static final int LINK_Z = -3 * CityLayout.CELL + 2;
     static final int LANDING_Z = LINK_Z + CityLayout.SUBLEVEL_Y - FLOOR;
     public record Station(String name, int x, int z) {
-        public int switchX(int direction) { return x + direction * 4; }
         public int entryX() { return x - 10; }
         public int entryZ() { return z + 4; }
         boolean derailed() { return x == -480 || x == -96 || x == 288; }
@@ -33,8 +33,12 @@ public final class Metro {
     private Metro() {}
 
     public static boolean entrance(int x, int z) {
-        if (z < Z + 4 || z > Z + 5) return false;
-        for (Station station : STATIONS) if (x >= station.x - 13 && x <= station.x + 11) return true;
+        // Only reserve a pavement where the entrance meets the street, including vertical runs.
+        for (var s : MetroNetwork.STOPS) {
+            int u = s.vertical() ? z - s.entryZ() : x - s.entryX();
+            int v = s.vertical() ? s.entryX() - x : z - s.entryZ();
+            if (u >= -3 && u <= 21 && (v == 0 || v == 1)) return true;
+        }
         return false;
     }
 
@@ -45,8 +49,24 @@ public final class Metro {
             int floor = Math.max(FLOOR, CityLayout.SUBLEVEL_Y - (z - LINK_Z));
             return y > floor && y <= floor + 3;
         }
-        if (Math.abs(x) > END || y <= FLOOR || y > FLOOR + 4 || Math.abs(z - Z) > 7) return false;
-        return Math.abs(z - Z) <= 4 || Math.abs(nearest(x).x - x) <= 14 || recess(x, z) != null;
+        if (y <= UNDERPASS || y > FLOOR + 4) return false;
+        if (y == FLOOR && MetroNetwork.track(x, z) != null) return true;
+        for (var s : MetroNetwork.STOPS) {
+            int u = s.vertical() ? z - s.z() : x - s.x();
+            int v = s.vertical() ? s.x() - x : z - s.z();
+            if (Math.abs(u) > 14 || Math.abs(v) > 7) continue;
+            if (y > FLOOR) return true;
+            if (u >= -13 && u <= -11 && v >= -5 && v <= 6) return y <= UNDERPASS + 3;
+            if (u >= -10 && u <= -6 && (v == -4 || v == 0 || v == 6)) {
+                int step = FLOOR + u + 6;
+                return y > step && y <= step + 3;
+            }
+        }
+        if (y <= FLOOR) return false;
+        if (x >= 2 && x <= 4 && z >= Z + 8 && z <= TRANSFER_Z - 8) return true;
+        if (recess(x, z) != null) return true;
+        for (Tube tube : Tunnels.ALL) if (tube.contains(x, z)) return true;
+        return false;
     }
 
     public static Station next(Station station, int direction) {
@@ -87,162 +107,263 @@ public final class Metro {
         return z == Z - 6 && nearest(x).x + 10 == x;
     }
 
-    static void render(Canvas out) {
-        int lo = -END, hi = END;
-        if (out instanceof ChunkCanvas chunk) {
-            if (!chunk.touches(-END - 1, LINK_Z, END + 1, Z + 9)) return;
-            lo = Math.max(lo, chunk.minX());
-            hi = Math.min(hi, chunk.minX() + 15);
+    /** Carve the union of straight runs after placing the shells. A turn must never seal the next run. */
+    private record Tube(int x0, int z0, int x1, int z1) {
+        boolean contains(int x, int z) {
+            return x >= x0 - 4 && x <= x1 + 4 && z >= z0 - 4 && z <= z1 + 4;
         }
-        int y = FLOOR;
-        var tiles = B.of(Material.DEEPSLATE_TILES);
-        var brick = B.of(Material.DEEPSLATE_BRICKS);
-        var copper = B.of(Material.WAXED_WEATHERED_CUT_COPPER);
-        var light = B.of(Material.SEA_LANTERN);
-        out.fill(-END - 1, y, Z - 5, END + 1, y + 5, Z + 5, brick);
-        out.fill(-END, y + 1, Z - 4, END, y + 4, Z + 4, B.AIR);
-        out.fill(-END, y, Z - 4, END, y, Z + 4, tiles);
-        for (int side : new int[]{-1, 1}) {
-            out.fill(-END, y + 3, Z + 5 * side, END, y + 3, Z + 5 * side, copper);
-            out.fill(-END, y, Z + side, END, y, Z + side, B.of(Material.POLISHED_DEEPSLATE));
-        }
-        for (int x = lo; x <= hi; x++) {
-            if (Math.floorMod(x, 8) == 0) {
-                for (int side : new int[]{-1, 1})
-                    out.fill(x, y + 1, Z + side * 4, x, y + 4, Z + side * 4, B.of(Material.POLISHED_BASALT));
-                out.fill(x, y + 4, Z - 3, x, y + 4, Z + 3, B.of(Material.POLISHED_DEEPSLATE));
-                // Two lit bays, then four dark bays. The walking strip remains continuous.
-                if (Math.floorMod(x, 48) < 16) out.set(x, y + 4, Z, light);
-            }
-        }
-        for (var site : RECESSES) {
-            if (site.maxX() + 1 < lo || site.minX() - 1 > hi) continue;
-            int x = site.minX() + 2;
-            int side = site.minZ() > Z ? 1 : -1;
-            out.fill(x - 3, y, Z + side * 5, x + 3, y + 4, Z + side * 8, brick);
-            out.fill(x - 2, y + 1, Z + side * 5, x + 2, y + 3, Z + side * 7, B.AIR);
-            out.fill(x - 2, y, Z + side * 5, x + 2, y, Z + side * 7, tiles);
-            out.fill(x - 1, y + 1, Z + side * 4, x + 1, y + 3, Z + side * 4, copper);
-            out.set(x, y + 2, Z + side * 4, B.of(Material.WAXED_COPPER_GRATE));
-            out.set(x, y + 1, Z + side * 8, B.of(Material.CUT_COPPER));
-        }
-        for (Station s : STATIONS) {
-            if (s.x + 15 >= lo && s.x - 15 <= hi) station(out, s);
-        }
-        if (lo <= LINK + 2 && hi >= LINK - 2) interchange(out);
 
-        Rail rail = (Rail) B.of(Material.RAIL);
-        rail.setShape(Rail.Shape.EAST_WEST);
-        for (int side : new int[]{-1, 1}) {
-            int z = track(side);
-            out.fill(-END, y, z, END, y, z, B.of(Material.POLISHED_BLACKSTONE_BRICKS));
-            out.fill(-END, y + 1, z, END, y + 1, z, rail);
+        boolean touches(Canvas out) {
+            return !(out instanceof ChunkCanvas c) || c.touches(x0 - 5, z0 - 5, x1 + 5, z1 + 5);
+        }
+
+        void shell(Canvas out) {
+            out.fill(x0 - 5, FLOOR, z0 - 5, x1 + 5, FLOOR + 5, z1 + 5, B.of(Material.DEEPSLATE_BRICKS));
+            out.fill(x0 - 5, FLOOR + 3, z0 - 5, x1 + 5, FLOOR + 3, z1 + 5, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+        }
+
+        void hollow(Canvas out) {
+            out.fill(x0 - 4, FLOOR, z0 - 4, x1 + 4, FLOOR, z1 + 4, B.of(Material.DEEPSLATE_TILES));
+            out.fill(x0 - 4, FLOOR + 1, z0 - 4, x1 + 4, FLOOR + 4, z1 + 4, B.AIR);
+            boolean vertical = x0 == x1;
+            var frame = vertical ? new Frame(out, x0, 0, 1, 1, BlockFace.EAST)
+                    : new Frame(out, 0, z0, 1, 1, BlockFace.NORTH);
+            int start = (vertical ? z0 : x0) + 6, end = (vertical ? z1 : x1) - 6;
+            if (out instanceof ChunkCanvas c) {
+                int first = vertical ? c.minZ() : c.minX();
+                start = Math.max(start, first);
+                end = Math.min(end, first + 15);
+            }
+            for (int u = start; u <= end; u++) {
+                if (Math.floorMod(u, 8) != 0) continue;
+                for (int v : new int[]{-4, 4})
+                    frame.fill(u, FLOOR + 1, v, u, FLOOR + 4, v, B.of(Material.POLISHED_BASALT));
+                frame.fill(u, FLOOR + 4, -3, u, FLOOR + 4, 3, B.of(Material.POLISHED_DEEPSLATE));
+                // Two lit bays, then four dark bays.
+                if (Math.floorMod(u, 48) < 16) frame.set(u, FLOOR + 4, 0, B.of(Material.SEA_LANTERN));
+            }
         }
     }
 
-    private static void station(Canvas out, Station s) {
-        int x = s.x, y = FLOOR;
+    // Initialised lazily because MetroNetwork itself uses the retained M1 station list.
+    private static final class Tunnels {
+        static final List<Tube> ALL = tubes();
+
+        private static List<Tube> tubes() {
+            var tubes = new ArrayList<Tube>();
+            tubes.add(new Tube(-END, Z, END, Z));
+            var previous = MetroNetwork.M2_CORNERS.getLast();
+            for (var p : MetroNetwork.M2_CORNERS) {
+                tubes.add(new Tube(Math.min(previous.x(), p.x()), Math.min(previous.z(), p.z()),
+                        Math.max(previous.x(), p.x()), Math.max(previous.z(), p.z())));
+                previous = p;
+            }
+            return List.copyOf(tubes);
+        }
+    }
+
+    static void render(Canvas out) {
+        boolean onLine = false;
+        for (var tube : Tunnels.ALL) if (tube.touches(out)) {
+            tube.shell(out);
+            onLine = true;
+        }
+        if (onLine) for (var tube : Tunnels.ALL) if (tube.touches(out)) tube.hollow(out);
+
+        for (var site : RECESSES) {
+            if (out instanceof ChunkCanvas c && !c.touches(site.minX() - 1, site.minZ() - 1,
+                    site.maxX() + 1, site.maxZ() + 1)) continue;
+            int x = site.minX() + 2;
+            int side = site.minZ() > Z ? 1 : -1;
+            out.fill(x - 3, FLOOR, Z + side * 5, x + 3, FLOOR + 4, Z + side * 8, B.of(Material.DEEPSLATE_BRICKS));
+            out.fill(x - 2, FLOOR + 1, Z + side * 5, x + 2, FLOOR + 3, Z + side * 7, B.AIR);
+            out.fill(x - 2, FLOOR, Z + side * 5, x + 2, FLOOR, Z + side * 7, B.of(Material.DEEPSLATE_TILES));
+            out.fill(x - 1, FLOOR + 1, Z + side * 4, x + 1, FLOOR + 3, Z + side * 4, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+            out.set(x, FLOOR + 2, Z + side * 4, B.of(Material.WAXED_COPPER_GRATE));
+            out.set(x, FLOOR + 1, Z + side * 8, B.of(Material.CUT_COPPER));
+        }
+        for (var s : MetroNetwork.STOPS) {
+            if (out instanceof ChunkCanvas c && !c.touches(s.x() - 15, s.z() - 15, s.x() + 15, s.z() + 15)) continue;
+            station(frame(out, s), s);
+        }
+        if (!(out instanceof ChunkCanvas c) || c.touches(LINK - 2, LINK_Z, LINK + 2, Z - 4)) interchange(out);
+        if (!(out instanceof ChunkCanvas c) || c.touches(1, Z + 7, 5, TRANSFER_Z - 7)) transfer(out);
+        if (onLine) rails(out);
+    }
+
+    /** Draw exactly the rail shapes used by train control. Keep the two channels one block below the island. */
+    private static void rails(Canvas out) {
+        var bed = B.of(Material.POLISHED_BLACKSTONE_BRICKS);
+        var shapes = new EnumMap<Rail.Shape, Rail>(Rail.Shape.class);
+        java.util.function.Consumer<MetroNetwork.Track> lay = t -> {
+            Rail rail = shapes.computeIfAbsent(t.shape(), shape -> {
+                Rail data = (Rail) B.of(Material.RAIL);
+                data.setShape(shape);
+                return data;
+            });
+            out.set(t.x(), FLOOR - 1, t.z(), bed);
+            out.set(t.x(), FLOOR, t.z(), rail);
+        };
+        if (out instanceof ChunkCanvas c) {
+            for (int x = c.minX(); x < c.minX() + 16; x++) for (int z = c.minZ(); z < c.minZ() + 16; z++) {
+                var t = MetroNetwork.track(x, z);
+                if (t != null) lay.accept(t);
+            }
+        } else for (var route : MetroNetwork.ROUTES) route.tracks().forEach(lay);
+    }
+
+    /** Local origin at the centre of the island, +u towards the east or south. */
+    static Frame frame(Canvas out, MetroNetwork.Stop stop) {
+        return new Frame(out, stop.x(), stop.z(), 1, 1, stop.vertical() ? BlockFace.EAST : BlockFace.NORTH);
+    }
+
+    static boolean streetAccess(MetroNetwork.Stop stop) {
+        return stop.z() != TRANSFER_Z;
+    }
+
+    private static void station(Frame out, MetroNetwork.Stop s) {
+        int y = FLOOR;
         var white = B.of(Material.WHITE_CONCRETE);
         var beam = B.of(Material.POLISHED_DEEPSLATE);
         var lamp = B.of(Material.SEA_LANTERN);
         var yellow = B.of(Material.YELLOW_CONCRETE);
-        out.fill(x - 15, y, Z - 8, x + 15, y + 6, Z + 8, B.of(Material.STONE_BRICKS));
-        out.fill(x - 15, y + 1, Z - 4, x + 15, y + 4, Z + 4, B.AIR);
-        out.fill(x - 14, y + 1, Z - 7, x + 14, y + 5, Z + 7, B.AIR);
-        out.fill(x - 14, y, Z - 7, x + 14, y, Z + 7, B.of(Material.POLISHED_ANDESITE));
+        boolean m1 = s.line().equals("M1");
+        var accent = B.of(m1 ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+        out.fill(-15, y, -8, 15, y + 6, 8, B.of(Material.STONE_BRICKS));
+        out.fill(-15, y + 1, -4, 15, y + 4, 4, B.AIR);
+        out.fill(-14, y + 1, -7, 14, y + 5, 7, B.AIR);
+        out.fill(-14, y, -7, 14, y, 7, B.of(Material.POLISHED_ANDESITE));
+        out.fill(-14, y, 0, 14, y, 0, B.of(Material.SMOOTH_STONE));
         for (int d : new int[]{-1, 1}) {
-            var accent = B.of(d > 0 ? Material.ORANGE_CONCRETE : Material.LIGHT_BLUE_CONCRETE);
-            int wall = Z + d * 8;
-            out.fill(x - 14, y + 1, wall, x + 14, y + 4, wall, white);
-            out.fill(x - 14, y + 3, wall, x + 14, y + 3, wall, accent);
-            out.fill(x - 14, y, Z + d * 3, x + 14, y, Z + d * 3, yellow);
-            for (int i = -14; i <= 14; i += 2) {
-                out.set(x + i, y, Z + d * 4, B.of(Material.QUARTZ_BRICKS));
-                out.set(x + i, y, Z + d * 6, B.of(Material.QUARTZ_BRICKS));
+            int wall = d * 8;
+            out.fill(-14, y + 1, wall, 14, y + 4, wall, white);
+            out.fill(-14, y + 3, wall, 14, y + 3, wall, accent);
+            out.fill(-14, y, d, 14, y, d, yellow);
+            out.fill(-14, y, d * 3, 14, y, d * 3, yellow);
+            for (int u = -14; u <= 14; u += 2) {
+                out.set(u, y, d * 4, B.of(Material.QUARTZ_BRICKS));
+                out.set(u, y, d * 6, B.of(Material.QUARTZ_BRICKS));
             }
-            for (int i = -12; i <= 12; i += 6) {
-                out.fill(x + i, y + 1, Z + d * 7, x + i, y + 5, Z + d * 7, beam);
-                out.fill(x + i, y + 5, Z - 6, x + i, y + 5, Z + 6, beam);
-                out.fill(x + i, y + 5, Z + d * 3, x + i, y + 5, Z + d * 5, lamp);
+            for (int u = -12; u <= 12; u += 6) {
+                out.fill(u, y + 1, d * 7, u, y + 5, d * 7, beam);
+                out.fill(u, y + 5, -6, u, y + 5, 6, beam);
+                out.fill(u, y + 5, d * 3, u, y + 5, d * 5, lamp);
             }
-            // Both direction controls face the central boarding island. A matching lever is mandatory.
-            if (next(s, d) != null) {
-                int post = s.switchX(d);
-                out.fill(post, y + 1, Z, post, y + 3, Z, accent);
-                out.set(post, y + 4, Z, lamp);
-                Switch lever = (Switch) B.of(Material.LEVER);
-                lever.setAttachedFace(FaceAttachable.AttachedFace.WALL);
-                lever.setFacing(BlockFace.SOUTH);
-                out.set(post, y + 1, Z + 1, lever);
-                out.set(post, y + 2, Z + 1, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
-            }
+            // Suspend direction panels above the island, leaving both doors and the exit path clear.
+            out.fill(6, y + 4, d, 6, y + 5, d, accent);
+            out.set(5, y + 4, d, B.facing(Material.WARPED_WALL_SIGN, BlockFace.WEST));
+            for (int u : new int[]{-2, 2}) out.set(u, y, d, accent);
         }
-        // Bench, end stops, station name and a maintenance cache away from the rolling stock.
-        out.fill(x - 10, y + 1, Z - 7, x - 8, y + 1, Z - 7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
-        out.set(x, y + 2, Z - 6, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
-        ticketOffice(out, s);
-        // A stranded carriage replaces the maintenance bay. Keep the same loot coordinate and
-        // clear signalling and boarding strips on both sides, including the approach at z-3.
-        boolean wreck = s.derailed() && carriage(out, s);
-        // Match the protected underground loot signature checked by SearchService on old worlds.
-        out.set(x + 10, y, Z - 6, B.of(Material.POLISHED_DEEPSLATE));
-        if (wreck) out.set(x + 10, y + 4, Z - 6, B.of(Material.DEEPSLATE_BRICKS));
-        else {
-            out.fill(x + 10, y + 4, Z - 6, x + 10, y + 5, Z - 6, lamp);
-            out.container(x + 10, y + 1, Z - 6, B.facing(Material.BARREL, BlockFace.SOUTH), PlaceType.SUBLEVEL);
+        out.fill(-10, y + 1, -7, -8, y + 1, -7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
+        out.set(0, y + 2, -6, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
+        boolean derailed = m1 && nearest(s.x()).derailed();
+        ticketOffice(out, derailed);
+        if (m1) {
+            // Keep the historical M1 loot coordinates, including the overturned carriages.
+            boolean wreck = derailed && carriage(out, nearest(s.x()));
+            out.set(10, y, -6, B.of(Material.POLISHED_DEEPSLATE));
+            if (wreck) out.set(10, y + 4, -6, B.of(Material.DEEPSLATE_BRICKS));
+            else {
+                out.fill(10, y + 4, -6, 10, y + 5, -6, lamp);
+                out.container(10, y + 1, -6, B.facing(Material.BARREL, BlockFace.SOUTH), PlaceType.SUBLEVEL);
+            }
+        } else {
+            // A second waiting room with illuminated route colours and a row of seats.
+            out.fill(5, y + 1, -7, 11, y + 1, -7, B.stairs(Material.SPRUCE_STAIRS, BlockFace.NORTH, false));
+            out.fill(5, y + 3, -7, 11, y + 3, -7, accent);
+            out.set(8, y + 3, -7, lamp);
         }
-        stairs(out, s);
+        if (streetAccess(s)) stairs(out, m1);
+        underpass(out);
     }
 
     private static boolean carriage(Canvas out, Station s) {
         int x = s.x + 5, z = Z - 7;
         var p = new CityLayout.Placement(CityLayout.Kind.RUIN, x, z, 7, 4, BlockFace.SOUTH,
                 CityLayout.mix(1, x, z), FLOOR);
-        return StructureLibrary.render("subway", p, new Frame(out, x, z, 7, 4, p.front()), PlaceType.SUBLEVEL);
+        return StructureLibrary.render("subway", p, new Frame(out, 5, -7, 7, 4, p.front()), PlaceType.SUBLEVEL);
     }
 
-    private static void ticketOffice(Canvas out, Station s) {
-        int x = s.x - 5, y = FLOOR;
+    private static void ticketOffice(Frame out, boolean derailed) {
+        int x = -5, y = FLOOR;
         var metal = B.of(Material.WAXED_EXPOSED_CUT_COPPER);
         var window = B.pane(Material.LIGHT_BLUE_STAINED_GLASS_PANE, true);
-        out.fill(x, y + 1, Z - 6, x + 3, y + 1, Z - 6, metal);
-        out.fill(x, y + 2, Z - 6, x + 3, y + 3, Z - 6, window);
-        out.set(x + 1, y + 2, Z - 6, B.AIR);
-        out.fill(x + 2, y + 1, Z - 6, x + 2, y + 2, Z - 6, B.AIR);
-        out.fill(x - 1, y + 4, Z - 7, x + 3, y + 4, Z - 5, B.of(Material.DARK_PRISMARINE));
-        out.set(x + 1, y + 4, Z - 5, s.derailed() ? B.of(Material.BLACK_CONCRETE) : B.of(Material.SEA_LANTERN));
-        out.set(x + 3, y + 1, Z - 7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
-        // Damaged fare readers. No container or redstone activation near the train controls.
+        out.fill(x, y + 1, -6, x + 3, y + 1, -6, metal);
+        out.fill(x, y + 2, -6, x + 3, y + 3, -6, window);
+        out.set(x + 1, y + 2, -6, B.AIR);
+        out.fill(x + 2, y + 1, -6, x + 2, y + 2, -6, B.AIR);
+        out.fill(x - 1, y + 4, -7, x + 3, y + 4, -5, B.of(Material.DARK_PRISMARINE));
+        out.set(x + 1, y + 4, -5, derailed ? B.of(Material.BLACK_CONCRETE) : B.of(Material.SEA_LANTERN));
+        out.set(x + 3, y + 1, -7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
+        // Damaged fare readers.
         for (int i : new int[]{0, 3}) {
-            out.set(x + i, y + 1, Z - 5, B.of(Material.IRON_BLOCK));
-            out.set(x + i, y + 2, Z - 5, B.of(i == 0 ? Material.RED_CARPET : Material.LIME_CARPET));
+            out.set(x + i, y + 1, -5, B.of(Material.IRON_BLOCK));
+            out.set(x + i, y + 2, -5, B.of(i == 0 ? Material.RED_CARPET : Material.LIME_CARPET));
         }
     }
 
-    private static void stairs(Canvas out, Station s) {
+    private static void stairs(Frame out, boolean m1) {
         var tread = B.stairs(Material.STONE_BRICK_STAIRS, BlockFace.WEST, false);
         var support = B.of(Material.DEEPSLATE_BRICKS);
-        int start = s.entryX(), street = Terrain.CITY_Y;
+        int start = -10, street = Terrain.CITY_Y;
         for (int i = 0; i < street - FLOOR; i++) {
             int x = start + i, y = street - i;
             // Keep the outside pavement passable. Widen to two lanes below its slab.
             int width = i < 4 ? 0 : 1;
-            if (y > FLOOR + 1) out.fill(x, FLOOR + 1, Z + 4, x, y - 1, Z + 4 + width, support);
-            out.fill(x, y, Z + 4, x, y, Z + 4 + width, tread);
-            out.fill(x, y + 1, Z + 4, x, y + 3, Z + 4 + width, B.AIR);
+            if (y > FLOOR + 1) out.fill(x, FLOOR + 1, 4, x, y - 1, 4 + width, support);
+            out.fill(x, y, 4, x, y, 4 + width, tread);
+            out.fill(x, y + 1, 4, x, y + 3, 4 + width, B.AIR);
             if (i >= 4 && i <= 16) {
-                out.fill(x, y + 4, Z + 4, x, y + 4, Z + 5, support);
-                if (i % 5 == 0) out.set(x, y + 3, Z + 5, B.of(Material.SEA_LANTERN));
+                out.fill(x, y + 4, 4, x, y + 4, 5, support);
+                if (i % 5 == 0) out.set(x, y + 3, 5, B.of(Material.SEA_LANTERN));
             }
         }
-        out.fill(start - 2, street, Z + 4, start - 1, street, Z + 4, B.of(Material.YELLOW_CONCRETE));
-        out.fill(start - 2, street + 1, Z + 4, start - 1, street + 3, Z + 4, B.AIR);
-        out.fill(start - 1, street + 4, Z + 4, start + 5, street + 4, Z + 5, B.of(Material.CYAN_CONCRETE));
-        out.fill(start, street + 4, Z + 4, start + 3, street + 4, Z + 4, B.of(Material.LIGHT_BLUE_STAINED_GLASS));
-        out.fill(start + 4, street + 1, Z + 4, start + 4, street + 3, Z + 4, B.of(Material.DEEPSLATE_BRICKS));
-        out.set(start + 4, street + 3, Z + 4, B.of(Material.SEA_LANTERN));
-        out.set(start - 1, street + 4, Z + 4, B.of(Material.SEA_LANTERN));
-        out.set(start - 2, street + 4, Z + 4, B.facing(Material.WARPED_WALL_SIGN, BlockFace.WEST));
+        out.fill(start - 2, street, 4, start - 1, street, 4, B.of(Material.YELLOW_CONCRETE));
+        out.fill(start - 2, street + 1, 4, start - 1, street + 3, 4, B.AIR);
+        // A glass and copper canopy with an illuminated line marker. The outer pavement stays open.
+        var colour = B.of(m1 ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+        out.fill(start - 1, street + 4, 4, start + 5, street + 4, 5, colour);
+        out.fill(start, street + 4, 4, start + 3, street + 4, 4, B.of(Material.LIGHT_BLUE_STAINED_GLASS));
+        out.fill(start, street + 4, 5, start + 3, street + 4, 5, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+        out.fill(start + 4, street + 1, 4, start + 4, street + 3, 4, B.of(Material.POLISHED_DEEPSLATE));
+        out.fill(start + 5, street + 1, 4, start + 5, street + 3, 4, B.pane(Material.IRON_BARS, true));
+        out.set(start + 4, street + 3, 4, B.of(Material.SEA_LANTERN));
+        out.set(start - 1, street + 4, 4, B.of(Material.SEA_LANTERN));
+        out.set(start - 2, street + 4, 4, B.facing(Material.WARPED_WALL_SIGN, BlockFace.WEST));
+    }
+
+    /** Routes from the ticket hall to the island never require walking across live rails. */
+    private static void underpass(Frame out) {
+        int base = UNDERPASS;
+        var white = B.of(Material.SMOOTH_QUARTZ);
+        var light = B.of(Material.SEA_LANTERN);
+        out.fill(-14, base, -6, -10, base + 4, 7, white);
+        out.fill(-13, base + 1, -5, -11, base + 3, 6, B.AIR);
+        out.fill(-12, base, -5, -12, base, 6, B.of(Material.YELLOW_CONCRETE));
+        for (int v : new int[]{-4, 0, 6}) {
+            out.set(-12, base + 4, v, light);
+            for (int i = 0; i < FLOOR - base; i++) {
+                int x = -6 - i, y = FLOOR - i;
+                out.set(x, y - 1, v, white);
+                out.set(x, y, v, B.stairs(Material.STONE_BRICK_STAIRS, BlockFace.EAST, false));
+                out.fill(x, y + 1, v, x, FLOOR + 3, v, B.AIR);
+            }
+            out.set(-5, FLOOR, v, B.of(Material.YELLOW_CONCRETE));
+            out.set(-5, FLOOR + 4, v, B.facing(Material.WARPED_WALL_SIGN, BlockFace.EAST));
+            out.fill(-6, FLOOR + 4, v, -6, FLOOR + 5, v, light);
+        }
+    }
+
+    /** The two République concourses share a street entrance. Keep the stairs and ticket booths intact. */
+    private static void transfer(Canvas out) {
+        int start = Z + 8, end = TRANSFER_Z - 8;
+        out.fill(1, FLOOR, start, 5, FLOOR + 4, end, B.of(Material.QUARTZ_BRICKS));
+        out.fill(2, FLOOR + 1, start, 4, FLOOR + 3, end, B.AIR);
+        out.fill(2, FLOOR, start, 2, FLOOR, end, B.of(Material.ORANGE_CONCRETE));
+        out.fill(4, FLOOR, start, 4, FLOOR, end, B.of(Material.CYAN_CONCRETE));
+        out.fill(3, FLOOR + 4, start, 3, FLOOR + 4, end, B.of(Material.SEA_LANTERN));
+        out.set(3, FLOOR + 4, start - 1, B.facing(Material.WARPED_WALL_SIGN, BlockFace.NORTH));
+        out.set(3, FLOOR + 4, end + 1, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
     }
 
     /** Open into the existing east-west utility gallery, leaving its floor and width intact. */

@@ -796,7 +796,7 @@
             <p class="notice" role="status">Calcul de la carte 2D en cours…</p>
           {:else if lightMap && map?.sliceY != null}
             <p class="slice">Coupe Y {map.sliceY}{demo ? ' · démonstration' : ''}
-              {#if plan?.y === map.sliceY} · Repères à ±3 blocs · Rails orange · Leviers turquoise{/if}</p>
+              {#if plan?.y === map.sliceY} · Repères à ±3 blocs · {demo ? 'Tracé théorique' : 'Rails orange · Accès prévus'}{/if}</p>
           {/if}
           {#if status.blueMap?.available && !lightMap && !demo}
             {#key status.epoch}
@@ -1847,6 +1847,8 @@
     font-size: 12px;
   }
   .gz-workspace {
+    --metro-m1: #ffb765;
+    --metro-m2: #67e3e3;
     scroll-margin-top: 110px;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(312px, 32%);

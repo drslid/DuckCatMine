@@ -20,6 +20,7 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.mobs.ApproachChunks;
 import org.duckcatmine.apocalypse.mobs.SpawnDistance;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Streets.Axis;
 import org.duckcatmine.apocalypse.survival.HandLight;
 
@@ -72,11 +73,16 @@ public final class Migration {
         return routeFor(city, survivors) != null;
     }
 
+    /** Keep fresh axis identities so a delayed lease cannot join a later march on the same road. */
+    static List<Axis> avenues(CityLayout layout) {
+        return Axis.avenues().stream().filter(path -> layout.throughAvenue(path.alongX(), path.line())).toList();
+    }
+
     private Axis routeFor(World city, List<Player> survivors) {
         if (active() || city == null || !(city.getGenerator() instanceof GroundZeroGenerator)
                 || !plugin.scenario().isScenarioWorld(city) || !plugin.scenario().isEnabled()
                 || !plugin.settings().spawning().enabled() || !room(SIZE)) return null;
-        List<Axis> avenues = Axis.avenues();
+        List<Axis> avenues = avenues(CityLayout.of(city));
         Axis chosen = null;
         long best = Long.MAX_VALUE;
         for (Player player : survivors) {

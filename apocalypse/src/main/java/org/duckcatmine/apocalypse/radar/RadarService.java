@@ -107,7 +107,7 @@ public final class RadarService implements Listener {
 
     GpsChart chart(Player player, Gps gps, boolean handheld) {
         Location at = player.getLocation();
-        CityLayout city = plugin.scenario().generatedCity() ? CityLayout.of(at.getWorld().getSeed()) : null;
+        CityLayout city = plugin.scenario().generatedCity() ? CityLayout.of(at.getWorld()) : null;
         var level = GpsTerrain.Level.at(at, city != null);
         double scale = handheld ? settings(player).scale : 2;
         var chart = new GpsChart(handheld ? 128 : HudRadarService.DIAMETER, scale, handheld ? 180 : gps.yaw());
@@ -245,7 +245,7 @@ public final class RadarService implements Listener {
             throw new IllegalStateException("Test GPS réservé à une ville vide");
         var test = new GpsTerrain();
         test.begin(world, plugin.scenario().epoch(), 1, 1);
-        CityLayout city = CityLayout.of(world.getSeed());
+        CityLayout city = CityLayout.of(world);
         int count = world.getLoadedChunks().length;
         var surface = test.window(street, GpsTerrain.Level.SURFACE, 128, city);
         int x = street.getBlockX(), z = street.getBlockZ();
@@ -255,6 +255,9 @@ public final class RadarService implements Listener {
         chart.draw(new Gps(null, List.of()), x + .5, z + .5, surface);
         strip(chart, 0, "N  128m  Métro", 0xb8ede7);
         if (color(chart.pixels[64][64]) == color(GpsTerrain.UNKNOWN)) throw new IllegalStateException("Position GPS absente");
-        return "surface, carte en main et palette vérifiées sans charger de chunk";
+        if (java.util.stream.IntStream.of(GpsTerrain.STREET, GpsTerrain.CURB, GpsTerrain.FOOTPATH, GpsTerrain.GREEN)
+                .map(rgb -> color(rgb)).distinct().count() != 4)
+            throw new IllegalStateException("Sol, trottoir, sentier et verdure confondus sur la carte en main");
+        return "surface, carte en main et palette des rues vérifiées sans charger de chunk";
     }
 }

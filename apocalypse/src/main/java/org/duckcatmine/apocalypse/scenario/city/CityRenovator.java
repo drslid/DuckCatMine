@@ -47,7 +47,7 @@ public final class CityRenovator {
         int x = block.getX(), y = block.getY(), z = block.getZ();
         if (!plugin.scenario().isScenarioWorld(world) || !(world.getGenerator() instanceof GroundZeroGenerator)
                 || !CityLayout.urban(x, z) || y <= Terrain.CITY_Y || !facadeMaterial(block.getType())) return false;
-        CityLayout layout = CityLayout.of(world.getSeed());
+        CityLayout layout = CityLayout.of(world);
         for (Placement p : layout.placementsAt(x, z)) {
             if (x < p.minX() || x > p.maxX() || z < p.minZ() || z > p.maxZ()) continue;
             var shell = facades.get(p);
@@ -205,7 +205,7 @@ public final class CityRenovator {
         if (world == null || !(world.getGenerator() instanceof GroundZeroGenerator)) throw new IllegalArgumentException("Ce monde n'utilise pas la ville Ground Zero.");
         if (blockedByPlayers()) throw new IllegalArgumentException("Les joueurs doivent rejoindre un quartier préservé ou quitter Ground Zero avant la rénovation.");
         if (radius < 16 || radius > 768) throw new IllegalArgumentException("Rayon attendu : 16 à 768 blocs.");
-        CityLayout layout = CityLayout.of(world.getSeed());
+        CityLayout layout = CityLayout.of(world);
         ArrayDeque<CityLayout.Placement> buildings = new ArrayDeque<>();
         int moved = 0;
         for (int i = -CityLayout.CITY_CELLS; i <= CityLayout.CITY_CELLS; i++) for (int j = -CityLayout.CITY_CELLS; j <= CityLayout.CITY_CELLS; j++) {
@@ -291,7 +291,7 @@ public final class CityRenovator {
 
     public String testPreservation(Location origin) {
         World world = origin.getWorld();
-        var layout = CityLayout.of(world.getSeed());
+        var layout = CityLayout.of(world);
         var p = new CityLayout.Placement(CityLayout.Kind.HOUSE_LARGE, origin.getBlockX(), origin.getBlockZ(), 9, 10, org.bukkit.block.BlockFace.NORTH, 81, origin.getBlockY());
         BlueprintCanvas old = new BlueprintCanvas(), next = new BlueprintCanvas();
         Structures.renderRevision(p, old, layout, 2); Structures.render(p, next, layout);

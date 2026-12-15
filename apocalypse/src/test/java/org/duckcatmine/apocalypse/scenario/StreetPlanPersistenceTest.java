@@ -1,0 +1,58 @@
+package org.duckcatmine.apocalypse.scenario;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Path;
+import java.sql.SQLException;
+import java.util.logging.Logger;
+import org.duckcatmine.apocalypse.persistence.Database;
+import org.duckcatmine.apocalypse.persistence.PersistenceException;
+import org.duckcatmine.apocalypse.persistence.Store;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class StreetPlanPersistenceTest {
+    @Test void onlyACommittedNewCitySwitchesThePlanAcrossRestarts(@TempDir Path dir) {
+        Path file = dir.resolve("apocalypse.db");
+        Logger logger = Logger.getLogger("test");
+        try (Database db = Database.open(file, logger)) {
+            db.call(c -> {
+                Store.putMeta(c, "world_id", "legacy");
+                Store.putMeta(c, "world_origin", "generated");
+                Store.putMeta(c, "world_epoch", "7");
+                return null;
+            });
+            assertThrows(PersistenceException.class, () -> db.call(c -> {
+                ScenarioService.writeIdentity(c, "aborted", true);
+                throw new SQLException("interrupted rebuild");
+            }));
+        }
+        try (Database db = Database.open(file, logger)) {
+            assertEquals("legacy", db.call(c -> Store.meta(c, "world_id")));
+            assertFalse(ScenarioService.modernStreets(db.call(c -> Store.meta(c, "street_plan"))));
+            db.call(c -> {
+                Store.clearTerrain(c);
+                ScenarioService.writeIdentity(c, "new", true);
+                return null;
+            });
+        }
+        try (Database db = Database.open(file, logger)) {
+            assertEquals("new", db.call(c -> Store.meta(c, "world_id")));
+            String revision = db.call(c -> Store.meta(c, "street_plan"));
+            assertEquals("1", revision);
+            assertTrue(ScenarioService.modernStreets(revision));
+        }
+    }
+
+    @Test void externalWorldReceivesNoRoadRevisionAndUnknownPlansAreRejected(@TempDir Path dir) {
+        try (Database db = Database.open(dir.resolve("apocalypse.db"), Logger.getLogger("test"))) {
+            db.call(c -> {
+                ScenarioService.writeIdentity(c, "external", false);
+                return null;
+            });
+            assertEquals("bound", db.call(c -> Store.meta(c, "world_origin")));
+            assertNull(db.call(c -> Store.meta(c, "street_plan")));
+        }
+        assertThrows(IllegalArgumentException.class, () -> ScenarioService.modernStreets("2"));
+    }
+}

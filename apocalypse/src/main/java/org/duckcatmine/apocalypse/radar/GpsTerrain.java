@@ -13,6 +13,7 @@ import org.duckcatmine.apocalypse.scenario.city.Terrain;
 /** Main-thread cache of public surfaces. No entities, container contents, buried rooms or chunk tickets. */
 final class GpsTerrain {
     static final int UNKNOWN = 0x0C1C24, WALL = 0x182732, STREET = 0x243440, RAIL = 0x4DDDC5;
+    static final int CURB = 0x54676B, FOOTPATH = 0xA57758, GREEN = 0x385F49;
     private static final int LOW = 0x576B7F, MID = 0x7D879E, HIGH = 0x987D79;
 
     static boolean roof(int color) { return color == LOW || color == MID || color == HIGH; }
@@ -91,23 +92,19 @@ final class GpsTerrain {
             if (feet.isSolid() || world.getType(x, level.floor + 2, z).isSolid()) return WALL;
             return world.getType(x, level.floor, z).isSolid() ? 0x657D87 : UNKNOWN;
         }
-        if (city != null && city.isStreet(x, z)) {
-            if (Math.max(Math.abs(x), Math.abs(z)) > CityLayout.CITY_EDGE) return STREET;
-            // Keep the original zebra markings and worn centre lines, even below overhanging trees.
-            return switch (world.getType(x, Terrain.CITY_Y, z)) {
-                case WHITE_CONCRETE -> 0x82979B;
-                case YELLOW_CONCRETE, YELLOW_TERRACOTTA -> 0xB4995A;
-                case STONE_BRICKS, SMOOTH_STONE, POLISHED_ANDESITE, CRACKED_STONE_BRICKS,
-                        MOSSY_STONE_BRICKS, WAXED_WEATHERED_COPPER_GRATE -> 0x54676B;
-                default -> STREET;
-            };
+        if (city != null) {
+            if (city.isStreet(x, z)) {
+                if (Math.max(Math.abs(x), Math.abs(z)) > CityLayout.CITY_EDGE) return STREET;
+                return paving(world.getType(x, Terrain.CITY_Y, z), false);
+            }
+            if (city.footpath(x, z)) return paving(world.getType(x, Terrain.CITY_Y, z), true);
         }
         int y = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING);
         if (y < world.getMinHeight()) return UNKNOWN;
         Material type = world.getType(x, y, z);
         return switch (type) {
             case WATER, ICE, BLUE_ICE, FROSTED_ICE -> 0x20618A;
-            case GRASS_BLOCK, MOSS_BLOCK, FARMLAND, PODZOL -> 0x385F49;
+            case GRASS_BLOCK, MOSS_BLOCK, ROOTED_DIRT, FARMLAND, PODZOL -> GREEN;
             case DIRT_PATH, GRAVEL, DIRT, COARSE_DIRT, MUD, SAND -> 0x786548;
             default -> {
                 if (type.name().endsWith("_LEAVES")) yield 0x1C4939;
@@ -115,6 +112,19 @@ final class GpsTerrain {
                 if (height <= 2) yield 0x46555D;
                 yield height >= 14 ? HIGH : height >= 8 ? MID : LOW;
             }
+        };
+    }
+
+    /** Read beneath tree crowns. A patch of gravel in worn asphalt is not a pedestrian shortcut. */
+    static int paving(Material surface, boolean footpath) {
+        return switch (surface) {
+            case WHITE_CONCRETE -> 0x82979B;
+            case YELLOW_CONCRETE, YELLOW_TERRACOTTA -> 0xB4995A;
+            case GRASS_BLOCK, MOSS_BLOCK, ROOTED_DIRT -> GREEN;
+            case STONE_BRICKS, SMOOTH_STONE, POLISHED_ANDESITE, CRACKED_STONE_BRICKS, MOSSY_STONE_BRICKS,
+                    WAXED_WEATHERED_COPPER_GRATE, ANDESITE_SLAB, STONE_BRICK_SLAB, SMOOTH_STONE_SLAB ->
+                    footpath ? FOOTPATH : CURB;
+            default -> footpath ? FOOTPATH : STREET;
         };
     }
 }

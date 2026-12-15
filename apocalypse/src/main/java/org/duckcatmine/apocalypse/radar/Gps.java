@@ -66,7 +66,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         List<Pin> pins = new ArrayList<>();
         double x = at.getX(), z = at.getZ();
         if (plugin.scenario().generatedCity()) {
-            CityLayout city = CityLayout.of(at.getWorld().getSeed());
+            CityLayout city = CityLayout.of(at.getWorld());
             boolean underground = GpsTerrain.Level.at(at, true) != GpsTerrain.Level.SURFACE;
             for (var landmark : city.landmarks()) {
                 Icon icon = Icon.landmark(landmark.kind());

@@ -52,7 +52,7 @@ public final class IndoorSpawns {
     public static boolean inTunnel(Location feet) {
         int y = feet.getBlockY();
         if (y < Metro.FLOOR + 1 || y > CityLayout.SUBLEVEL_Y + 3 || feet.getWorld() == null) return false;
-        return inTunnel(CityLayout.of(feet.getWorld().getSeed()), feet.getBlockX(), y, feet.getBlockZ());
+        return inTunnel(CityLayout.of(feet.getWorld()), feet.getBlockX(), y, feet.getBlockZ());
     }
 
     public static boolean inTunnel(CityLayout layout, int x, int y, int z) {
@@ -108,7 +108,7 @@ public final class IndoorSpawns {
 
     public void observe(World world){
         if (!plugin.scenario().isEnabled()) return;
-        var layout=CityLayout.of(world.getSeed());
+        var layout=CityLayout.of(world);
         for(var p:world.getPlayers()){
             if (p.isDead() || !plugin.sessions().isSurvivor(p) || p.getGameMode() == GameMode.SPECTATOR) continue;
             var at = p.getLocation();

@@ -16,15 +16,29 @@ import org.duckcatmine.apocalypse.scenario.city.Terrain;
 /** Ground Zero: a ruined city around a central square, then hills, forests, farms and the NEXUS site. Never vanilla structures. */
 public final class GroundZeroGenerator extends ChunkGenerator {
     public static final int SURFACE = Terrain.CITY_Y;
+    private final boolean modernStreets;
+
+    public GroundZeroGenerator() {
+        this(false);
+    }
+
+    public GroundZeroGenerator(boolean modernStreets) {
+        this.modernStreets = modernStreets;
+    }
+
+    /** Fixed before Paper can request the first chunk, including during world creation. */
+    public boolean modernStreets() {
+        return modernStreets;
+    }
 
     @Override
     public void generateSurface(WorldInfo info, Random random, int chunkX, int chunkZ, ChunkData data) {
-        CityLayout.of(info.getSeed()).generate(data, chunkX, chunkZ);
+        CityLayout.of(info.getSeed(), modernStreets).generate(data, chunkX, chunkZ);
     }
 
     @Override
     public BiomeProvider getDefaultBiomeProvider(WorldInfo info) {
-        Terrain terrain = CityLayout.of(info.getSeed()).terrain();
+        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets).terrain();
         return new BiomeProvider() {
             @Override
             public Biome getBiome(WorldInfo worldInfo, int x, int y, int z) {
@@ -40,7 +54,7 @@ public final class GroundZeroGenerator extends ChunkGenerator {
 
     @Override
     public List<BlockPopulator> getDefaultPopulators(World world) {
-        return List.of(new CityPopulator());
+        return List.of(new CityPopulator(modernStreets));
     }
 
     /** Stable point for Paper world creation. Individual players enter through BedSpawns. */

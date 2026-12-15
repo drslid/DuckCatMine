@@ -452,7 +452,7 @@ public final class StatusWriter {
 
         JsonArray landmarks = new JsonArray();
         if (world != null && world.getGenerator() instanceof GroundZeroGenerator) {
-            for (CityLayout.Landmark landmark : CityLayout.of(world.getSeed()).landmarks()) {
+            for (CityLayout.Landmark landmark : CityLayout.of(world).landmarks()) {
                 JsonObject entry = new JsonObject();
                 entry.addProperty("kind", landmark.kind());
                 entry.addProperty("label", landmark.label());

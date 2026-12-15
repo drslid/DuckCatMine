@@ -128,7 +128,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         ApproachChunks chunks = plugin.director().approachLeases();
         if (!plugin.director().roomForNemesis()) return;
         World world = player.getWorld();
-        CityLayout city = world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world.getSeed()) : null;
+        CityLayout city = world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world) : null;
         Location center = player.getLocation();
         for (int i = 0; i < 24; i++) {
             Location candidate = NemesisRoute.candidate(center, random);
@@ -165,7 +165,7 @@ public final class NemesisService implements Listener, AutoCloseable {
                     nextRoar = now + 8000;
                     HuntMemory<Location> hunt = plugin.mobs().nemesisMemory(mob);
                     if (!plugin.noise().followNemesisTrail(spot, hunt)) {
-                        Location corner = NemesisRoute.district(request.wave());
+                        Location corner = NemesisRoute.district(request.wave(), city);
                         if (world.getWorldBorder().isInside(corner)) {
                             corner.setY(city == null ? spot.getY() : city.groundY(corner.getBlockX(), corner.getBlockZ()) + 1);
                             hunt.investigate(corner, now, memoryMs(), false);

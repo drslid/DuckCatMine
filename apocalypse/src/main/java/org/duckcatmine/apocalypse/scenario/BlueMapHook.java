@@ -77,7 +77,7 @@ public final class BlueMapHook {
         if (world.getGenerator() instanceof GroundZeroGenerator) {
             try {
                 String original = Files.readString(file.toPath());
-                String updated = markers(original, CityLayout.of(world.getSeed()));
+                String updated = markers(original, CityLayout.of(world));
                 if (!original.equals(updated)) {
                     var temp = Files.createTempFile(maps.toPath(), "gz-", ".tmp");
                     try {

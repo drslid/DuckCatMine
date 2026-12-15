@@ -25,9 +25,25 @@ final class NemesisRoute {
         return squared >= MIN * MIN && squared <= MAX * MAX;
     }
 
-    /** The nearest street corner to the wave. Never use the exact position of a silent survivor. */
-    static Location district(Location wave) {
-        return new Location(wave.getWorld(), corner(wave.getBlockX()), wave.getY(), corner(wave.getBlockZ()));
+    /** A public lead shared by the district. Do not follow a silent survivor's exact position. */
+    static Location district(Location wave, CityLayout city) {
+        Location lead = new Location(wave.getWorld(), corner(wave.getBlockX()), wave.getY(), corner(wave.getBlockZ()));
+        if (city == null || !city.modernStreets()) return lead;
+        int x = lead.getBlockX(), z = lead.getBlockZ();
+        if (Math.max(Math.abs(x), Math.abs(z)) > CityLayout.CITY_EDGE || city.roadway(x, z)) return lead;
+        // A former junction may now be a planted island, path or verge. Search the plan without loading chunks.
+        int best = Integer.MAX_VALUE, dx = 0, dz = 0;
+        for (int i = -CityLayout.CELL; i <= CityLayout.CELL; i++) {
+            for (int j = -CityLayout.CELL; j <= CityLayout.CELL; j++) {
+                int distance = i * i + j * j;
+                if (distance < best && city.roadway(x + i, z + j)) {
+                    best = distance;
+                    dx = i;
+                    dz = j;
+                }
+            }
+        }
+        return lead.add(dx, 0, dz);
     }
 
     private static double corner(int coordinate) {

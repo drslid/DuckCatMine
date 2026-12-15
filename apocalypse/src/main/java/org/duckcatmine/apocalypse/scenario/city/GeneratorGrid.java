@@ -75,7 +75,7 @@ final class GeneratorGrid {
 
     static Placement building(World w, Position pos) {
         if (!(w.getGenerator() instanceof GroundZeroGenerator)) return null;
-        CityLayout layout = CityLayout.of(w.getSeed());
+        CityLayout layout = CityLayout.of(w);
         InteriorSite site = layout.interiorAt(pos.x, pos.z);
         if (site == null || !site.atLevel(pos.y)) return null;
         for (Placement p : layout.placementsAt(pos.x, pos.z)) {
@@ -94,7 +94,7 @@ final class GeneratorGrid {
         Base previous = bases.get(pos);
         if (previous != null && previous.claim.owner().equals(owner)) return previous;
         if (previous != null) unindex(previous);
-        Base base = new Base(world, pos, owner, p, CityLayout.of(world.getSeed()).interiorAt(pos.x, pos.z));
+        Base base = new Base(world, pos, owner, p, CityLayout.of(world).interiorAt(pos.x, pos.z));
         bases.put(pos, base);
         for (int x = p.minX() >> 4; x <= p.maxX() >> 4; x++)
             for (int z = p.minZ() >> 4; z <= p.maxZ() >> 4; z++)

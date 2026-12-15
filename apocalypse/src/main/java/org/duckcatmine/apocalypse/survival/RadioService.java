@@ -69,7 +69,7 @@ public final class RadioService implements Listener {
 
     private List<Landmark> stops(World world) {
         var home = plugin.settings().refuge();
-        return route(CityLayout.of(world.getSeed()), home.centerX(), home.centerZ());
+        return route(CityLayout.of(world), home.centerX(), home.centerZ());
     }
 
     /** Private dispatch, independent of the player's progress or tuning on line 7. */

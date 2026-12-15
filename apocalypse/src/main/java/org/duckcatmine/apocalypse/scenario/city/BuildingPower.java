@@ -183,7 +183,7 @@ public final class BuildingPower {
         }
         World world = core.getWorld();
         Circuit circuit = circuits.computeIfAbsent(key, k -> new Circuit(p,
-                BuildingUpgrade.previousFacade(world, p, CityLayout.of(world.getSeed())) ? 3 : 4));
+                BuildingUpgrade.previousFacade(world, p, CityLayout.of(world)) ? 3 : 4));
         discover(world, circuit);
         Set<Pos> next = new HashSet<>();
         circuit.lamps.removeIf(at -> {
@@ -212,7 +212,7 @@ public final class BuildingPower {
         Placement p = new Placement(CityLayout.Kind.HOUSE_SMALL, (base.getBlockX() & ~15) + 3,
                 (base.getBlockZ() & ~15) + 3, 9, 10, BlockFace.EAST, 81, base.getBlockY());
         BlueprintCanvas plan = new BlueprintCanvas();
-        Structures.render(p, plan, CityLayout.of(world.getSeed()));
+        Structures.render(p, plan, CityLayout.of(world));
         var windows = plan.blocks.entrySet().stream().filter(e -> e.getValue().getMaterial() == Material.GLASS_PANE)
                 .map(Map.Entry::getKey).toList();
         if (windows.size() < 3) throw new IllegalStateException("Plan témoin sans vitres.");

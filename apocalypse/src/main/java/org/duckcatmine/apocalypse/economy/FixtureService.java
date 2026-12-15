@@ -189,7 +189,7 @@ public final class FixtureService implements Listener {
         Integer rev = chunk.getPersistentDataContainer().get(revKey, PersistentDataType.INTEGER);
         if (rev != null && rev >= REVISION) return false;
         try {
-            CityLayout layout = CityLayout.of(world.getSeed());
+            CityLayout layout = CityLayout.of(world);
             for (int[] pump : layout.pumps(cx, cz)) placePump(world, pump[0], pump[1], pump[2]);
             for (CityLayout.VehicleSpot spot : layout.vehicles(cx, cz)) placeStreet(world, layout, spot);
         } catch (RuntimeException e) {
@@ -217,18 +217,19 @@ public final class FixtureService implements Listener {
         boolean machine = every > 0 && Math.floorMod(h >>> 8, (long) every) == 0;
         boolean generator = !machine && every > 0 && Math.floorMod(h >>> 24, 11L) == 0;
         if (!machine && !generator) return;
-        int[] at = sidewalk(world, spot);
+        int[] at = sidewalk(world, layout, spot);
         if (at == null || near(world, at[0], at[1], at[2], 2.5)) return;
         spawn(world, machine ? Kind.VENDING : Kind.GENERATOR, at[0], at[1], at[2], machine ? 2.0 : 1.5);
     }
 
     /** The inner row of the pavement beside a parking spot: free air above a pavement block, two high. */
-    private int[] sidewalk(World world, CityLayout.VehicleSpot spot) {
+    private int[] sidewalk(World world, CityLayout layout, CityLayout.VehicleSpot spot) {
         boolean alongX = spot.alongX();
         double lineCoord = alongX ? spot.centerZ() : spot.centerX();
         int line = (int) (Math.round((lineCoord - CityLayout.CELL / 2.0) / CityLayout.CELL) * CityLayout.CELL + CityLayout.CELL / 2);
         int minAcross = alongX ? spot.minZ() : spot.minX();
-        int outward = minAcross + 1 < line ? -1 : 1;
+        // A curved local street may place a bay one block nearer the former centre line.
+        int outward = minAcross + (layout.modernStreets() ? 0 : 1) < line ? -1 : 1;
         int across = (outward < 0 ? minAcross : minAcross + 1) + outward * 2;
         int along = (int) Math.floor(alongX ? spot.centerX() : spot.centerZ());
         for (int shift : new int[] {0, 1, -1}) {
@@ -896,7 +897,7 @@ public final class FixtureService implements Listener {
             if (Prices.room(45, 42) != 3 || Prices.room(20, 18) != 2 || Prices.litres(10, 3) != 3 || Prices.fuelCost(3, eco().fuelPrice()) != 3 * eco().fuelPrice())
                 throw new IllegalStateException("Quantités de carburant incorrectes");
             verifyRefill();
-            int pumps = verifyPumps(CityLayout.of(world.getSeed()));
+            int pumps = verifyPumps(CityLayout.of(world));
             Interaction machine = spawn(world, Kind.VENDING, x, y, z, 2.0);
             made.add(machine);
             Fixture vending = loaded.get(machine.getUniqueId());

@@ -1,12 +1,27 @@
 package org.duckcatmine.apocalypse.vehicles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
 class VehiclePhysicsTest {
     private static final double ROAD = 0.75;
+
+    @Test
+    void stumpsBlockEveryModelButFlushTimberAndNormalStepsStillWork() {
+        for (VehicleModel model : VehicleModel.values()) {
+            if (!model.drivable()) continue;
+            double climb = model.climb();
+            assertFalse(VehiclePhysics.canClimb(1, climb, true));
+            assertFalse(VehiclePhysics.canClimb(.5, climb, true));
+            assertTrue(VehiclePhysics.canClimb(0, climb, true));
+            assertTrue(VehiclePhysics.canClimb(1, climb, false));
+            assertEquals(model == VehicleModel.JEEP, VehiclePhysics.canClimb(1.5, climb, false));
+            assertFalse(VehiclePhysics.canClimb(2, climb, false));
+        }
+    }
 
     @Test
     void throttleDamageAndRoadSpeedAllIncreaseHearingRange() {

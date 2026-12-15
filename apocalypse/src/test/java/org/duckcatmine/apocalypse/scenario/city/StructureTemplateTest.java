@@ -42,6 +42,28 @@ class StructureTemplateTest {
     }
 
     @Test
+    void repairsMatchOnlyTheSevenBundledWallBlocksEvenAcrossChunkSeams() throws IOException {
+        for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
+            var template = parse(Files.readAllBytes(Path.of("src/main/resources/structures/houses", name + ".nbt")));
+            for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+                var p = new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL, -23, -7, 15, 14, face, 0, 64);
+                var canvas = new BlueprintCanvas();
+                var f = new Frame(canvas, p.minX(), p.minZ(), 15, 14, face);
+                template.draw(f, p.floorY(), PlaceType.HOUSE);
+                var slots = HomeRepairs.masonry(p);
+                assertEquals(7, slots.size());
+                var wall = canvas.blocks.get(new Pos(f.worldX(7, 2), 68, f.worldZ(7, 2))).getMaterial();
+                for (int u = 6; u <= 8; u++) for (int y = 65; y <= 67; y++) {
+                    var pos = new Pos(f.worldX(u, 2), y, f.worldZ(u, 2));
+                    boolean door = u == 7 && y < 67;
+                    assertEquals(!door, slots.contains(pos));
+                    assertEquals(door ? Material.DARK_OAK_DOOR : wall, canvas.blocks.get(pos).getMaterial());
+                }
+            }
+        }
+    }
+
+    @Test
     void allBundledTemplatesUseRecognisedMaterialsAndRoomTables() throws IOException {
         try (var files = Files.walk(Path.of("src/main/resources/structures"))) {
             var models = files.filter(path -> path.toString().endsWith(".nbt") || path.toString().endsWith(".schem")).toList();

@@ -5,6 +5,25 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
 class StreetPlanTest {
+    @Test void lampPostsLeaveTheDoorstepFreeOnBothStreetPlans() {
+        for (boolean modern : new boolean[]{true, false}) {
+            var city = CityLayout.of(482131L, modern);
+            // These three sockets used to be one block in front of south-facing oak doors.
+            for (int[] pos : new int[][]{{-397, -125}, {179, 19}, {323, 259}}) {
+                int x = pos[0], z = pos[1];
+                assertTrue(StreetDetails.lampSocket(city, x, z));
+                assertTrue(StreetDetails.doorstep(city, x, z));
+                assertFalse(StreetDetails.doorstep(city, x + 1, z));
+                assertFalse(StreetDetails.lampSocket(city, x, z - 1));
+            }
+            int clear = 0;
+            for (int x = -565; x < 565; x += 24) {
+                if (StreetDetails.lampSocket(city, x, 19) && !StreetDetails.doorstep(city, x, 19)) clear++;
+            }
+            assertTrue(clear > 10, "Other lamps along the same pavement must remain");
+        }
+    }
+
     @Test void oldAndNewPlansDoNotContaminateEachOtherOrLoseLandmarks() {
         var old = CityLayout.of(4242);
         var city = CityLayout.of(4242, true);

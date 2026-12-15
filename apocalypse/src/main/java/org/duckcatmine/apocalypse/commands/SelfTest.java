@@ -464,6 +464,7 @@ final class SelfTest {
         check(lines, "repérage visuel", () -> plugin.sightings().selfTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "relief GPS", () -> plugin.radar().selfTest(street(plugin, world)));
         check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
         check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "pression d’extraction", () -> plugin.threat().extractionTest(street(plugin, world).add(0, 200, 0)));

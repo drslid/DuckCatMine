@@ -1,7 +1,13 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
+import java.util.ArrayList;
+import java.util.List;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.type.Door;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
 
 /** Surface finish for new streets only. The original ground remains the baseline for old renovation plans. */
 final class StreetDetails {
@@ -56,6 +62,72 @@ final class StreetDetails {
             canvas.set(x, y + 1, z, B.of(Material.RED_NETHER_BRICK_WALL));
             canvas.set(x, y + 2, z, B.slab(Material.WAXED_CUT_COPPER_SLAB, false));
         }
+    }
+
+    /** Historical sockets used by FixtureService. Every candidate is 11 or 13 blocks from a crossing. */
+    static boolean lampSocket(CityLayout layout, int x, int z) {
+        int rx = Math.abs(offset(x)), rz = Math.abs(offset(z));
+        if (Math.min(rx, rz) != CityLayout.ROAD_HALF + 2 || Math.floorMod(rx > rz ? x : z, 24) != 11
+                || !CityLayout.urban(x, z) || Metro.entrance(x, z)) return false;
+        if (!layout.modernStreets()) return true;
+        var type = layout.streets().at(x, z);
+        return (type == StreetPlan.Surface.WALK || type == StreetPlan.Surface.CURB)
+                && Math.max(Math.abs(x), Math.abs(z)) < CityLayout.CITY_EDGE - 6;
+    }
+
+    static boolean doorstep(CityLayout layout, int x, int z) {
+        for (var p : layout.placementsAt(x, z)) {
+            if (!AccessKit.eligible(p.kind())) continue;
+            Frame f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+            int u = AccessKit.entry(p);
+            if (f.worldX(u, -1) == x && f.worldZ(u, -1) == z) return true;
+        }
+        return false;
+    }
+
+    static void lamp(Canvas canvas, CityLayout layout, int x, int z, boolean decorate) {
+        int y = Terrain.CITY_Y + 1;
+        boolean alongX = Math.abs(offset(x)) > Math.abs(offset(z));
+        long h = CityLayout.mix(layout.seed() ^ 0x7A11L, x, z);
+        canvas.fill(x, y, z, x, y + 2, z, B.of(Material.POLISHED_DEEPSLATE_WALL));
+        if ((h & 7) > 2) {
+            canvas.set(x, y + 3, z, B.lantern(false));
+            if (decorate) shade(canvas, x, z, alongX);
+        } else if (!layout.modernStreets() && (h & 7) == 1) {
+            // Folded arm above pedestrian head height, within its owning chunk.
+            int tx = alongX ? x + ((x & 15) > 8 ? -1 : 1) : x;
+            int tz = alongX ? z : z + ((z & 15) > 8 ? -1 : 1);
+            canvas.set(tx, y + 2, tz, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+            canvas.set(tx, y + 3, tz, B.of(Material.BLACK_STAINED_GLASS));
+        }
+    }
+
+    /** Reproduce the entire original post before proposing removal, including the overwritten eave. */
+    static BuildingUpgrade.Batch blockedLamp(World world, CityLayout layout, Placement p) {
+        if (!HomeInteriors.supports(p) || p.kind() == CityLayout.Kind.APARTMENT) return null;
+        Frame f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        int u = AccessKit.entry(p), x = f.worldX(u, -1), z = f.worldZ(u, -1);
+        if (!lampSocket(layout, x, z) || !layout.placementsAt(x, z).contains(p)) return null;
+        int dx = f.worldX(u, 0), dz = f.worldZ(u, 0);
+        if (!world.isChunkLoaded(dx >> 4, dz >> 4)) return null;
+        for (int h = 1; h <= 2; h++) {
+            var data = world.getBlockAt(dx, p.floorY() + h, dz).getBlockData();
+            if (!(data instanceof Door door) || door.getMaterial() != Material.OAK_DOOR || door.getFacing() != p.front()
+                    || door.getHalf() != (h == 1 ? Bisected.Half.BOTTOM : Bisected.Half.TOP)) return null;
+        }
+        var post = new BlueprintCanvas();
+        lamp(post, layout, x, z, true);
+        var house = new BlueprintCanvas();
+        UrbanDetails.decorate(p, house);
+        var edits = new ArrayList<BuildingUpgrade.Edit>();
+        for (var entry : post.blocks.entrySet()) {
+            var at = entry.getKey();
+            if (!world.isChunkLoaded(at.x() >> 4, at.z() >> 4)) return null;
+            var actual = world.getBlockAt(at.x(), at.y(), at.z()).getBlockData();
+            if (!actual.equals(entry.getValue())) return null;
+            edits.add(new BuildingUpgrade.Edit(at, actual, house.blocks.getOrDefault(at, B.AIR), null));
+        }
+        return new BuildingUpgrade.Batch(List.copyOf(edits));
     }
 
     /** A rusted hood with an amber lens. The only light is the original lamp managed by FixtureService. */

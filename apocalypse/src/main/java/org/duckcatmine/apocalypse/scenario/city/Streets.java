@@ -14,8 +14,6 @@ public final class Streets {
     private static final BlockData ASPHALT = B.of(Material.GRAY_CONCRETE);
     private static final BlockData LINE = B.of(Material.YELLOW_CONCRETE);
     private static final BlockData STRIPE = B.of(Material.WHITE_CONCRETE);
-    private static final BlockData POST = B.of(Material.POLISHED_DEEPSLATE_WALL);
-    private static final BlockData LAMP = B.lantern(false);
 
     private Streets() {
     }
@@ -104,20 +102,11 @@ public final class Streets {
                 }
                 int rx = CityLayout.roadDistance(x), rz = CityLayout.roadDistance(z);
                 long h = CityLayout.mix(seed ^ 0x7A11L, x, z);
-                boolean sidewalkX = rz == CityLayout.ROAD_HALF + 2 && rx > CityLayout.ROAD_HALF + 6;
-                boolean sidewalkZ = rx == CityLayout.ROAD_HALF + 2 && rz > CityLayout.ROAD_HALF + 6;
-                if ((sidewalkX && Math.floorMod(x, 24) == 11) || (sidewalkZ && Math.floorMod(z, 24) == 11)) {
-                    canvas.fill(x, y, z, x, y + 2, z, POST);
-                    if ((h & 7) > 2) {
-                        canvas.set(x, y + 3, z, LAMP);
-                        if (canvas instanceof ChunkCanvas) StreetDetails.shade(canvas, x, z, sidewalkX);
-                    } else if ((h & 7) == 1) {
-                        // Folded arm above pedestrian head height, within its owning chunk.
-                        int tx = sidewalkX ? x + ((x & 15) > 8 ? -1 : 1) : x;
-                        int tz = sidewalkZ ? z + ((z & 15) > 8 ? -1 : 1) : z;
-                        canvas.set(tx, y + 2, tz, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
-                        canvas.set(tx, y + 3, tz, B.of(Material.BLACK_STAINED_GLASS));
-                    }
+                if (StreetDetails.lampSocket(layout, x, z)) {
+                    // Preserve historical plan replays. Only the terrain generator skips obstructed sockets.
+                    boolean generating = canvas instanceof ChunkCanvas;
+                    if (!generating || !StreetDetails.doorstep(layout, x, z))
+                        StreetDetails.lamp(canvas, layout, x, z, generating);
                     continue;
                 }
                 boolean onRoad = rx <= CityLayout.ROAD_HALF || rz <= CityLayout.ROAD_HALF;

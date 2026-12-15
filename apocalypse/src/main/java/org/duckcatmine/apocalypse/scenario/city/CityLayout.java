@@ -341,16 +341,18 @@ public final class CityLayout {
     public String verifyStructures(org.bukkit.World world) {
         String report = StructureLibrary.verify();
         var sample = CityLayout.of(4242, modernStreets());
-        int count = 0;
-        for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-7, 0}, {1, 0}}) {
+        int count = 0, doors = 0;
+        for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-7, 0}, {1, 0}, {-1, 0}}) {
             var chunks = new java.util.HashMap<Long, ChunkGenerator.ChunkData>();
+            java.util.function.BiFunction<Integer, Integer, ChunkGenerator.ChunkData> chunkAt = (x, z) ->
+                    chunks.computeIfAbsent(pack(x >> 4, 0, z >> 4), id -> {
+                        var buffer = org.bukkit.Bukkit.createChunkData(world);
+                        sample.generate(buffer, x >> 4, z >> 4);
+                        return buffer;
+                    });
             for (var spot : sample.containers(cell[0], cell[1])) {
                 int x = spot.x(), y = spot.y(), z = spot.z();
-                var chunk = chunks.computeIfAbsent(pack(x >> 4, 0, z >> 4), id -> {
-                    var buffer = org.bukkit.Bukkit.createChunkData(world);
-                    sample.generate(buffer, x >> 4, z >> 4);
-                    return buffer;
-                });
+                var chunk = chunkAt.apply(x, z);
                 var material = chunk.getType(x & 15, y, z & 15);
                 boolean intact = switch (material) {
                     case CHEST -> !chunk.getType(x & 15, y + 1, z & 15).isOccluding();
@@ -361,8 +363,15 @@ public final class CityLayout {
                     throw new IllegalStateException("Réserve écrasée ou incohérente " + spot + " · " + material);
                 count++;
             }
+            for (var p : sample.cell(cell[0], cell[1]).placements()) {
+                boolean house = HomeRepairs.porch(p) && StructureLibrary.bundledHouses();
+                if (!house && !HomeInteriors.supports(p)) continue;
+                var plan = BuildingUpgrade.reference(p, sample, Structures.CURRENT);
+                doors += AccessAudit.verifyHomeDoors(p, plan, at -> chunkAt.apply(at.x(), at.z())
+                        .getBlockData(at.x() & 15, at.y(), at.z() & 15));
+            }
         }
-        return report + ", " + count + " conteneurs vérifiés dans les chunks, "
+        return report + ", " + count + " conteneurs et " + doors + " portes vérifiés dans les chunks, "
                 + CityLayout.of(4242, true).verifyStreets(world) + " colonnes de voirie vérifiées";
     }
 

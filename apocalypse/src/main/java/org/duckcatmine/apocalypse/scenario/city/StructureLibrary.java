@@ -126,13 +126,24 @@ public final class StructureLibrary {
         }
     }
 
+    static boolean bundledHouses() {
+        var library = active;
+        return !library.external.containsKey("houses") && library.builtin.getOrDefault("houses", List.of()).size() == 4;
+    }
+
+    static StructureTemplate originalHouse(long seed) {
+        return variant(active.builtin.get("houses"), seed);
+    }
+
+    private static StructureTemplate variant(List<StructureTemplate> variants, long seed) {
+        return variants == null ? null : variants.get(Math.floorMod(seed, variants.size()));
+    }
+
     static boolean render(String folder, Placement p, Frame f, PlaceType defaultPlace) {
         var library = active;
-        var variants = library.external.getOrDefault(folder, library.builtin.get(folder));
-        if (variants == null) return false;
         // All variants were checked against this folder's plot. A smaller legacy plot keeps its renderer.
-        var template = variants.get(Math.floorMod(p.seed(), variants.size()));
-        if (template.width() > f.width() || template.depth() > f.depth()) return false;
+        var template = variant(library.external.getOrDefault(folder, library.builtin.get(folder)), p.seed());
+        if (template == null || template.width() > f.width() || template.depth() > f.depth()) return false;
         template.draw(f, p.floorY(), defaultPlace);
         return true;
     }

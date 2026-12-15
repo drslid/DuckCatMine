@@ -55,6 +55,33 @@ class GpsChartTest {
         }
     }
 
+    @Test void overlappingVisibleContactsStayRedEvenOnTopOfPlayerAndLandmark() {
+        var chart = new GpsChart(128, 1, 180);
+        var pins = List.of(new Pin(Icon.METRO, "Station", 2, 0),
+                new Pin(Icon.INFECTE, "runner", 0, 0), new Pin(Icon.INFECTE, "walker", 2, 0));
+        chart.draw(new Gps(null, List.of(), pins, null, 0), 0, 0, (x, z) -> 1);
+        assertEquals(Icon.INFECTE.color, chart.pixels[64][64]);
+        assertEquals(Icon.INFECTE.color, chart.pixels[64][66]);
+        chart.draw(new Gps(null, List.of()), 0, 0, (x, z) -> 1);
+        for (var row : chart.pixels) for (int pixel : row) assertNotEquals(Icon.INFECTE.color, pixel);
+    }
+
+    @Test void handheldOffscreenArrowsFollowTheEdgeAndAvoidTheTextStrips() {
+        for (int step = 0; step < 64; step++) {
+            double a = step * Math.PI / 32;
+            var ally = new Pin(Icon.ALLIE, "Alex", 200 * Math.sin(a), -200 * Math.cos(a));
+            var chart = new GpsChart(128, 1, 180);
+            chart.draw(new Gps(null, List.of(), List.of(ally), null, 180), 0, 0, (x, z) -> 1);
+            int count = 0;
+            for (int v = 0; v < 128; v++) for (int u = 0; u < 128; u++) if (chart.pixels[v][u] == Gps.BLUE) {
+                assertTrue(v >= 11 && v < 117);
+                assertTrue(Math.abs(u - 64) >= 52 || Math.abs(v - 64) >= 41);
+                count++;
+            }
+            assertTrue(count > 0);
+        }
+    }
+
     @Test void targetsUseTheNearestMatchingSignalAndNeverAnInfectedContact() {
         var near = new Pin(Icon.METRO, "Halles", -3, 4);
         var pins = List.of(new Pin(Icon.INFECTE, "runner", 0, 1), new Pin(Icon.METRO, "Docks", 80, 0), near);

@@ -181,7 +181,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 + " Délai total depuis la mort · " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + " · /apoc bag");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire NEXUS. Ou au poste médical : sérum + inhibiteur + seringue (hôpital, laboratoire).");
         Text.info(player, "GPS · La flèche orange pointe vers ton lit. Choisis un autre lit à couvert avec un clic droit."
-                + " Les flèches bleues suivent les survivants connectés. Rouge · infecté aperçu. Gris · dernière position pendant 5 s. /apoc gps carte pour la carte en main.");
+                + " Les flèches bleues suivent les survivants connectés. Les points rouges indiquent les infectés que tu vois. /apoc gps carte pour la carte en main.");
         Text.info(player, "Fouille les maisons et les commerces pour t’équiper. Marche accroupi derrière les murs pour les semer.");
         Text.info(player, "Clic droit sur le côté pour monter. Souris pour tourner, Sprint pour klaxonner, Maj pour descendre."
                 + " Accélération et moteur abîmé attirent les infectés. Appuie sur Saut pour les décrocher.");

@@ -112,7 +112,7 @@ public final class SurvivalJournal {
         if (economy.enabled()) body.add(line("Distributeurs · Eau " + economy.waterPrice() + " $ · Ration "
                 + economy.rationPrice() + " $", NamedTextColor.GRAY));
         body.add(DialogBody.plainMessage(plugin.hudRadar().directions(player), 300));
-        body.add(line("/apoc gps · destinations et carte en main. Rouge · infecté vu. Gris · dernière position durant 5 s.", NamedTextColor.AQUA));
+        body.add(line("/apoc gps · destinations et carte en main. Points rouges · infectés en vue.", NamedTextColor.AQUA));
         body.add(line("Repère un lit à couvert et fais un clic droit pour changer de point de réveil.", NamedTextColor.GRAY));
         body.add(line("Discrétion · ! signale un pas risqué. Reste hors de vue et silencieux jusqu’à OK. Avance accroupi.", NamedTextColor.GRAY));
         player.showDialog(dialog(body));

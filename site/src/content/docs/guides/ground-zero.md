@@ -30,12 +30,13 @@ Lors du premier réveil, le jeu cherche une maison au hasard en ville dans 65 % 
 
 ## Retrouver son groupe et son lit
 
-Le GPS s’affiche automatiquement. Le haut du cadran correspond à la direction de votre regard. Tournez-vous jusqu’à placer la flèche voulue en haut, puis avancez. Sans le pack de ressources, vous pouvez suivre les flèches en mode texte.
+Le GPS s’affiche automatiquement. Le point central marque votre position. Toutes les flèches se trouvent à l’extérieur du cadran. Tournez-vous jusqu’à placer la flèche voulue en haut, puis avancez. Sans le pack de ressources, vous pouvez suivre les flèches en mode texte.
 
 - Les **flèches bleues** indiquent les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. Tapez `/apoc gps` pour voir leurs noms et leurs directions.
 - La **flèche orange** indique votre dernier lit. Faites un clic droit sur un autre lit entier, sous un toit et dégagé, pour y fixer votre point de réveil. Attendez la confirmation **Lit mémorisé**. Après une mort, vous vous réveillez dans ce lit. Si le lit est détruit ou bloqué, le jeu cherche une autre chambre.
+- La **flèche jaune** indique la destination choisie avec `/apoc gps`. Si vous choisissez votre lit, suivez la flèche orange.
 
-- Le **rouge** indique un infecté que vous avez repéré. Si vous le perdez de vue, une trace grise reste cinq secondes à sa dernière position. Les murs et la fumée cachent les infectés. La nuit et l’éclipse raccourcissent la portée.
+Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infecté sort de votre champ de vision ou passe derrière un mur ou un écran de fumée, son point disparaît. La nuit et l’éclipse raccourcissent la portée.
 
 ### Savoir quand sortir de sa cachette
 
@@ -45,9 +46,9 @@ Sans pack, le GPS affiche ces informations en texte avec une barre colorée. La 
 
 ### Trouver une pharmacie ou une station
 
-Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **eau**, **essence** ou **metro**. Les pointillés jaunes indiquent la direction du service le plus proche à vol d’oiseau. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.
+Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **eau**, **essence** ou **metro**. Suivez la flèche jaune vers le service le plus proche. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.
 
-Avec `/apoc gps carte`, vous recevez une carte à tenir en main, même sans pack. Le nord reste en haut. La commande `/apoc gps zoom` change la largeur de la carte entre 64, 128 et 256 blocs. En descendant sous la ville, vous voyez le plan des galeries, puis les voies du métro.
+Avec `/apoc gps carte`, vous recevez une carte à tenir en main, même sans pack. Le nord reste en haut. Les pointillés jaunes apparaissent uniquement sur cette carte et indiquent le cap à vol d’oiseau. La commande `/apoc gps zoom` change la largeur de la carte entre 64, 128 et 256 blocs. En descendant sous la ville, vous voyez le plan des galeries, puis les voies du métro.
 
 Dans les logements, cherchez le coin cuisine et l’atelier. Les appartements voisins ont des aménagements différents. Les meubles, outils et plantes donnent des indices sur les anciens occupants.
 

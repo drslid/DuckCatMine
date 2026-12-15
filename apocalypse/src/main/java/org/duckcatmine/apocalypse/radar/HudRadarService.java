@@ -30,13 +30,14 @@ import org.duckcatmine.apocalypse.perception.Awareness;
 /** Private GPS in a transparent boss bar with the pack and a directional text strip without it. */
 public final class HudRadarService {
     static final int DIAMETER = 57, RADIUS = DIAMETER / 2, ROWS = DetectionGauge.TOP + DetectionGauge.HEIGHT;
-    static final int RED = 0xFF3B30, WHITE = 0xFFFFFF, RIM = 0x497783;
-    static final char ARROW = 0xE500, SELF = 0xE6F0;
+    static final int RED = Gps.Icon.INFECTE.color, WHITE = 0xFFFFFF, RIM = 0x497783;
+    static final char ARROW = 0xE500, NORTH = 0xE540, DOT = 0xE600;
     static final int RING_X = -10, RING_ADVANCE = 79;
     static final char STATUS_DIGITS = 0xE420, SECONDS = 0xE42D;
     public static final Key FONT = Key.key("duckcatmine", "radar");
     /** Leave the full dial visible even at the minimum 320 GUI pixels. */
-    static final int OFFSET = 90;
+    static final int OFFSET = 64;
+    private static final int[] OFFSETS = {0, 8, -8, 16, -16, 24, -24};
     private static final Integer[][] DIAL = background();
     /** One sharp glyph at a horizontal offset from the map's left edge; the vertical place is baked into the glyph. */
     record Mark(int x, char glyph, int advance, int color) {}
@@ -196,7 +197,31 @@ public final class HudRadarService {
         return pixels;
     }
 
-    /** Separate rings ensure a survivor in the direction of the bed never hides its marker. */
+    /** Pack glyphs already point along the correct bearing. Slide overlapping glyphs outward, never rotate them. */
+    private record RingMark(int x, int y) {}
+
+    private static void bearing(List<Mark> marks, List<RingMark> ring, int step, boolean north, int color) {
+        if (step == RadarMath.HERE) return;
+        // Match resource-pack/build.py. The font fixes the vertical position but accepts horizontal spacing.
+        double angle = 2 * Math.PI * step / RadarMath.STEPS;
+        double radius = north ? 33 : 34.5;
+        int x = (int) Math.round(radius * Math.sin(angle)), y = (int) Math.round(-radius * Math.cos(angle));
+        // The 24 px reserve fits north, guidance, bed and a group even at the right edge of a 320 px GUI.
+        for (int offset : OFFSETS) {
+            int next = x + offset;
+            if (Math.abs(next) < Math.abs(x)) continue;
+            if (ring.stream().anyMatch(m -> Math.abs(m.x - next) < 8 && Math.abs(m.y - y) < 8)) continue;
+            ring.add(new RingMark(next, y));
+            marks.add(new Mark(RING_X + offset, (char) ((north ? NORTH : ARROW) + step), RING_ADVANCE, color));
+            return;
+        }
+        // At saturation the same sector already contains a blue arrow. Keep the bed and guide legible.
+    }
+
+    private static Mark dot(int x, int y, int color) {
+        return new Mark(x - 1, (char) (DOT + y + 2), 4, color);
+    }
+
     static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart, Awareness detection) {
         Integer[][] pixels = new Integer[ROWS][];
         for (int y = 0; y < ROWS; y++) {
@@ -205,12 +230,13 @@ public final class HudRadarService {
                 if (chart.pixels[y][x] != 0 && Integer.valueOf(0x0C1C24).equals(pixels[y][x]))
                     pixels[y][x] = chart.pixels[y][x];
         }
-        if (gps.bed() != null)
-            RadarMath.draw(gps.bed(), RADIUS, 18, (x, y) -> pixels[y][x] = Gps.ORANGE);
         List<Mark> marks = new ArrayList<>();
-        marks.add(new Mark(RING_X, (char) (0xE540 + RadarMath.bearing(0, -1, gps.yaw())), RING_ADVANCE, WHITE));
+        List<RingMark> ring = new ArrayList<>();
+        bearing(marks, ring, RadarMath.bearing(0, -1, gps.yaw()), true, WHITE);
+        if (gps.bed() != null) bearing(marks, ring, gps.bed(), false, Gps.ORANGE);
         if (gps.target() != null) {
-            RadarMath.draw(gps.target().direction(gps.yaw()), RADIUS, 23, (x, y) -> pixels[y][x] = Gps.GUIDE);
+            if (gps.target().icon() != Gps.Icon.LIT)
+                bearing(marks, ring, gps.target().direction(gps.yaw()), false, Gps.GUIDE);
             String distance = Long.toString(gps.target().metres());
             int start = RADIUS - (distance.length() + 1) * 2;
             for (char digit : distance.toCharArray()) {
@@ -227,15 +253,16 @@ public final class HudRadarService {
                 together = true;
             } else if ((bearings & (1L << step)) == 0) {
                 bearings |= 1L << step;
-                marks.add(new Mark(RING_X, (char) (ARROW + step), RING_ADVANCE, Gps.BLUE));
+                bearing(marks, ring, step, false, Gps.BLUE);
             }
         }
-        marks.add(new Mark(RADIUS - 4, SELF, 10, together ? Gps.BLUE : WHITE));
-        // The self arrow covers nine pixels. Keep an infected at arm’s length visible over it.
+        boolean atBed = gps.bed() != null && gps.bed() == RadarMath.HERE;
+        marks.add(dot(RADIUS, RADIUS, together ? Gps.BLUE : atBed ? Gps.ORANGE : WHITE));
+        // Paint contacts last, even if an infected is standing on the viewer or a landmark.
         if (chart != null) for (Gps.Pin pin : gps.pins()) {
-            if (pin.icon() != Gps.Icon.INFECTE || pin.squared() > 100) continue;
+            if (pin.icon() != Gps.Icon.INFECTE) continue;
             int x = chart.column(pin.dx(), pin.dz()), y = chart.row(pin.dx(), pin.dz());
-            marks.add(new Mark(x - 1, (char) (0xE600 + y + 2), 4, RED));
+            if (Math.hypot(x - RADIUS, y - RADIUS) <= RADIUS - 2) marks.add(dot(x, y, RED));
         }
         DetectionGauge.paint(pixels, detection);
         if (beat) paintBeat(pixels);
@@ -250,7 +277,7 @@ public final class HudRadarService {
                 if (Integer.valueOf(RIM).equals(pixels[y][DIAMETER - 1 - x])) pixels[y][DIAMETER - 1 - x] = RED;
             }
         }
-        int top = DIAMETER - 6;
+        int top = DetectionGauge.TOP - 6;
         pixels[top][2] = pixels[top][4] = RED;
         for (int x = 1; x <= 5; x++) pixels[top + 1][x] = RED;
         for (int x = 2; x <= 4; x++) pixels[top + 2][x] = RED;

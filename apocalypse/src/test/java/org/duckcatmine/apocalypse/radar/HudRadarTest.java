@@ -20,7 +20,6 @@ class HudRadarTest {
             else if (c >= 0xE400 && c <= 0xE409 || c == 0xE40B) total += 4;
             else if (c >= 0xE500 && c < 0xE580) total += HudRadarService.RING_ADVANCE;
             else if (c >= 0xE600 && c < 0xE64A) total += 4;
-            else if (c == 0xE6F0) total += 10;
             else fail("Unexpected glyph " + Integer.toHexString(c));
         }
         return total;
@@ -52,8 +51,9 @@ class HudRadarTest {
         for (var dial : List.of(plain, beat)) {
             String glyphs = flatten(dial);
             assertEquals(2 * HudRadarService.OFFSET, advance(glyphs));
-            assertEquals(2, glyphs.chars().filter(c -> c >= 0xE500 && c < 0xE540).count());
-            assertTrue(glyphs.contains("\uE500") && glyphs.contains("\uE53F"));
+            assertEquals(3, glyphs.chars().filter(c -> c >= 0xE500 && c < 0xE540).count());
+            assertEquals(2, glyphs.chars().filter(c -> c == 0xE500).count()); // bed + two aligned survivors grouped
+            assertTrue(glyphs.contains("\uE53F"));
             assertTrue(hasColor(dial, Gps.ORANGE));
             assertTrue(hasColor(dial, Gps.BLUE));
         }
@@ -88,16 +88,56 @@ class HudRadarTest {
         Gps.Pin target = new Gps.Pin(Gps.Icon.ESSENCE, "Station", 0, -150);
         Gps gps = new Gps(null, List.of(), List.of(target,
                 new Gps.Pin(Gps.Icon.INFECTE, "runner", 4, 0),
-                new Gps.Pin(Gps.Icon.TRACE, "stalker", -18, 0)), target, 180);
+                new Gps.Pin(Gps.Icon.INFECTE, "stalker", -18, -36)), target, 180);
         var chart = new GpsChart(57, 2, 180);
         chart.draw(gps, 0, 0, (x, z) -> 0x435566);
         var compass = HudRadarService.dial(gps, false, 60, chart, new Awareness(Awareness.State.SEARCHING, 3125, .5, true));
         assertEquals(2 * HudRadarService.OFFSET, advance(flatten(compass)));
         assertTrue(flatten(compass).contains("\uE540"));
-        assertTrue(flatten(compass).indexOf(0xE61E) > flatten(compass).indexOf(0xE6F0));
-        for (int rgb : new int[]{0x435566, Gps.GUIDE, Gps.Icon.INFECTE.color, Gps.Icon.TRACE.color})
+        assertEquals(2, flatten(compass).chars().filter(c -> c == 0xE61E).count()); // survivor + nearby runner
+        assertTrue(flatten(compass).contains("\uE60C")); // stalker eighteen rows above
+        for (int rgb : new int[]{0x435566, Gps.GUIDE, Gps.Icon.INFECTE.color})
             assertTrue(hasColor(compass, rgb));
-        assertEquals("GPS  ↑ Station 150 m  → 1 vu  ← 1 trace", flatten(gps.text(true)));
+        assertEquals("GPS  ↑ Station 150 m  → 2 vus", flatten(gps.text(true)));
+    }
+
+    @Test void alignedBearingsAlwaysUseSeparateOuterGlyphsAndNeverPaintTheTerrain() {
+        for (int step = 0; step < 64; step++) {
+            float yaw = 180 - step * 360f / 64;
+            var target = new Gps.Pin(Gps.Icon.METRO, "Station", 0, -180);
+            var gps = new Gps(step, List.of(new Gps.Contact("Alex", step)), List.of(target), target, yaw);
+            var chart = new GpsChart(57, 2, yaw);
+            chart.draw(gps, 0, 0, (x, z) -> 0x425361);
+            var screen = HudRadarService.dial(gps, false, 0, chart, Awareness.CALM);
+            int cursor = -2 * HudRadarService.OFFSET;
+            var offsets = new java.util.HashSet<Integer>();
+            for (Component child : screen.children()) {
+                String text = flatten(child);
+                if (text.length() == 1 && text.charAt(0) >= 0xE500 && text.charAt(0) < 0xE580) {
+                    assertEquals(step, text.charAt(0) % 64);
+                    assertTrue(offsets.add(cursor));
+                    assertTrue(cursor + HudRadarService.OFFSET + 78 <= 160);
+                    double x = 34.5 * Math.sin(step * Math.PI / 32);
+                    assertTrue(Math.abs(x + cursor - HudRadarService.RING_X) >= Math.abs(x) - 1e-8);
+                } else if (child.color() != null) {
+                    assertFalse(List.of(Gps.BLUE, Gps.ORANGE, Gps.GUIDE).contains(child.color().value())
+                            && text.chars().anyMatch(c -> c >= 0xE200 && c <= 0xE238));
+                }
+                cursor += advance(text);
+            }
+            assertEquals(4, offsets.size());
+            assertEquals(0, cursor);
+        }
+    }
+
+    @Test void guidingToBedDoesNotDoubleItsBearingAndArrivalHasNoDirectionalArrow() {
+        for (int step : new int[]{0, RadarMath.HERE}) {
+            var bed = new Gps.Pin(Gps.Icon.LIT, "Lit", 0, step == 0 ? -10 : 0);
+            var gps = new Gps(step, List.of(), List.of(bed), bed, 180);
+            String text = flatten(HudRadarService.dial(gps, false, 0, null, Awareness.CALM));
+            assertEquals(step == 0 ? 1 : 0, text.chars().filter(c -> c >= 0xE500 && c < 0xE540).count());
+            assertFalse(text.contains("\uE6F0"));
+        }
     }
 
     @Test void gaugeFitsBetweenTheCompassAndGuidanceAndUsesTheSameTimeWithoutPack() {

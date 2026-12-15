@@ -41,7 +41,7 @@ final class GpsChart {
             }
             pixels[v][u] = color;
         }
-        if (gps.target() != null) {
+        if (handheld && gps.target() != null) {
             Pin p = gps.target();
             int dx = column(p.dx(), p.dz()) - centre, dy = row(p.dx(), p.dz()) - centre;
             double length = Math.hypot(dx, dy);
@@ -52,37 +52,36 @@ final class GpsChart {
             int u = column(pin.dx(), pin.dz()), v = row(pin.dx(), pin.dz());
             boolean personal = pin.icon() == Icon.LIT || pin.icon() == Icon.ALLIE;
             if (handheld && (personal || pin == gps.target()) && (u < 4 || u > 123 || v < 15 || v > 112)) {
-                RadarMath.draw(pin.direction(180), centre, pin.icon() == Icon.LIT ? 42 : 46,
+                // Place off-map bearings at the actual edge of the usable rectangle, clear of the two text strips.
+                int step = pin.direction(180);
+                double angle = step * 2 * Math.PI / RadarMath.STEPS;
+                double edge = Math.min(58 / Math.abs(Math.sin(angle)), 47 / Math.abs(Math.cos(angle)));
+                RadarMath.draw(step, centre, (int) edge - (pin.icon() == Icon.LIT ? 7 : 0),
                         (a, b) -> dot(a, b, pin == gps.target() ? Gps.GUIDE : pin.icon().color));
                 continue;
             }
-            if (!handheld && personal) continue; // the dial has two separate rings for these
+            if (!handheld && personal) continue; // exterior bearings on the dial
             if (handheld ? u < 3 || u > 124 || v < 14 || v > 113 : Math.hypot(u - centre, v - centre) > centre - 4)
                 continue;
-            if (pin.icon() == Icon.INFECTE || pin.icon() == Icon.TRACE) continue;
+            if (pin.icon() == Icon.INFECTE) continue;
             if (handheld || pin == gps.target()) icon(u, v, pin.icon());
             else {
                 dot(u - 1, v, INK); dot(u + 1, v, INK); dot(u, v - 1, INK); dot(u, v + 1, INK);
                 dot(u, v, pin.icon().color);
             }
         }
-        if (handheld) {
-            RadarMath.draw(Math.floorMod((int) Math.round((gps.yaw() + 180) * 64 / 360.0), 64), centre, 2,
-                    (u, v) -> dot(u, v, WHITE));
-            dot(centre, centre, WHITE);
-        }
-        // Never feed an entity position into the renderer. These coordinates are per-life observations.
-        for (Pin pin : gps.pins()) {
-            if (pin.icon() != Icon.INFECTE && pin.icon() != Icon.TRACE) continue;
+        if (!handheld) return; // The rotating dial uses the pack's round glyphs.
+        RadarMath.draw(Math.floorMod((int) Math.round((gps.yaw() + 180) * 64 / 360.0), 64), centre, 2,
+                (u, v) -> dot(u, v, WHITE));
+        dot(centre, centre, WHITE);
+        // Ink all outlines first so nearby contacts cannot paint over one another.
+        for (int radius = 2; radius >= 1; radius--) for (Pin pin : gps.pins()) {
+            if (pin.icon() != Icon.INFECTE) continue;
             int u = column(pin.dx(), pin.dz()), v = row(pin.dx(), pin.dz());
-            if (handheld ? u < 2 || u > 125 || v < 13 || v > 114 : Math.hypot(u - centre, v - centre) > centre - 2)
-                continue;
-            if (pin.icon() == Icon.TRACE || handheld) icon(u, v, pin.icon());
-            else {
-                dot(u - 1, v, pin.icon().color); dot(u + 1, v, pin.icon().color);
-                dot(u, v - 1, pin.icon().color); dot(u, v + 1, pin.icon().color);
-                dot(u, v, 0xFFAEA2);
-            }
+            if (u < 2 || u > 125 || v < 13 || v > 114) continue;
+            for (int dy = -radius; dy <= radius; dy++) for (int dx = -radius; dx <= radius; dx++)
+                if (dx * dx + dy * dy <= radius * radius)
+                    dot(u + dx, v + dy, radius == 2 ? INK : Icon.INFECTE.color);
         }
     }
 

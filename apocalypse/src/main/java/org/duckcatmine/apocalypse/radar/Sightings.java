@@ -31,14 +31,12 @@ import org.duckcatmine.apocalypse.survival.HandLight;
 /** What one survivor personally saw. The HUD and handheld map share the same observation, never the admin feed. */
 public final class Sightings implements Listener {
     public static final int RANGE = 48;
-    static final long MEMORY_MS = 5_000;
     static final int CAPACITY = 32;
     private static final int NEAREST = 12;
     private final DuckCatApocalypse plugin;
     private final Map<UUID, Memory> memories = new HashMap<>();
 
-    public record Contact(String kind, double x, double y, double z, boolean visible) {}
-    private record Seen(Contact contact, long at) {}
+    public record Contact(String kind, double x, double y, double z) {}
     private record Candidate(Mob mob, Location at, double squared) {}
 
     /** A run can change without leaving the world. A rebuilt city can reuse its name. */
@@ -46,8 +44,7 @@ public final class Sightings implements Listener {
         private final UUID world;
         private final int epoch;
         private final String run;
-        private final Map<UUID, Seen> positions = new LinkedHashMap<>();
-        private long sample;
+        private final Map<UUID, Contact> positions = new LinkedHashMap<>();
         private int cursor;
 
         Memory(UUID world, int epoch, String run) {
@@ -60,25 +57,15 @@ public final class Sightings implements Listener {
             return this.world.equals(world) && this.epoch == epoch && this.run.equals(run);
         }
 
-        void begin(long now) {
-            sample = now;
-            positions.values().removeIf(seen -> now - seen.at >= MEMORY_MS);
-        }
+        // A missed ray or a skipped candidate must leave neither a live dot nor a last-known position.
+        void begin() { positions.clear(); }
 
         void see(UUID id, String kind, Location at) {
-            positions.remove(id);
-            if (positions.size() >= CAPACITY) positions.remove(positions.keySet().iterator().next());
-            positions.put(id, new Seen(new Contact(kind, at.getX(), at.getY(), at.getZ(), true), sample));
+            if (positions.size() >= CAPACITY && !positions.containsKey(id)) return;
+            positions.put(id, new Contact(kind, at.getX(), at.getY(), at.getZ()));
         }
 
-        List<Contact> snapshot(long now) {
-            List<Contact> contacts = new ArrayList<>(positions.size());
-            for (Seen seen : positions.values()) if (now - seen.at < MEMORY_MS) {
-                Contact c = seen.contact;
-                contacts.add(seen.at == sample ? c : new Contact(c.kind, c.x, c.y, c.z, false));
-            }
-            return List.copyOf(contacts);
-        }
+        List<Contact> snapshot() { return List.copyOf(positions.values()); }
 
         // Always inspect the closest threats. Rotate the remaining budget so a blocked group cannot mask the rest.
         int nextOffset(int count) {
@@ -100,7 +87,6 @@ public final class Sightings implements Listener {
             clear();
             return;
         }
-        long now = plugin.clock().now();
         int epoch = plugin.scenario().epoch();
         for (Player viewer : world.getPlayers()) {
             UUID id = viewer.getUniqueId();
@@ -114,7 +100,7 @@ public final class Sightings implements Listener {
                 memory = new Memory(world.getUID(), epoch, run);
                 memories.put(id, memory);
             }
-            scan(viewer, memory, now);
+            scan(viewer, memory);
         }
     }
 
@@ -123,7 +109,7 @@ public final class Sightings implements Listener {
         if (memory == null || !plugin.sessions().canAssist(viewer)
                 || !memory.matches(viewer.getWorld().getUID(), plugin.scenario().epoch(), plugin.sessions().runOf(viewer)))
             return List.of();
-        return memory.snapshot(plugin.clock().now());
+        return memory.snapshot();
     }
 
     @EventHandler public void quit(PlayerQuitEvent event) { memories.remove(event.getPlayer().getUniqueId()); }
@@ -137,8 +123,8 @@ public final class Sightings implements Listener {
     }
     public void clear() { memories.clear(); }
 
-    private void scan(LivingEntity viewer, Memory memory, long now) {
-        memory.begin(now);
+    private void scan(LivingEntity viewer, Memory memory) {
+        memory.begin();
         Location here = viewer.getLocation(), eye = viewer.getEyeLocation();
         Vector direction = eye.getDirection();
         List<Candidate> candidates = new ArrayList<>();
@@ -231,7 +217,7 @@ public final class Sightings implements Listener {
         }) == null;
     }
 
-    /** Exercise both visibility and the frozen position on the real Paper terrain in an empty test world. */
+    /** Exercise visibility, loss and reacquisition on the real Paper terrain in an empty test world. */
     public String selfTest(Location base) {
         World world = base.getWorld();
         if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
@@ -255,26 +241,29 @@ public final class Sightings implements Listener {
             if (walker == null) throw new IllegalStateException("Rôdeur de test absent");
             Memory memory = new Memory(world.getUID(), plugin.scenario().epoch(), "test");
             observer.setRotation(90 * sign, 0);
-            scan(observer, memory, 0);
+            scan(observer, memory);
             if (!memory.positions.isEmpty()) throw new IllegalStateException("Repérage dans le dos");
             observer.setRotation(-90 * sign, 0);
             wall.forEach(b -> b.setType(Material.STONE, false));
-            scan(observer, memory, 125);
+            scan(observer, memory);
             if (!memory.positions.isEmpty()) throw new IllegalStateException("Repérage à travers un mur");
             wall.forEach(b -> b.setType(Material.GLASS, false));
-            scan(observer, memory, 250);
+            scan(observer, memory);
             if (memory.positions.size() != 1 || !memory.positions.containsKey(walker.getUniqueId()))
                 throw new IllegalStateException("Rôdeur absent du radar derrière la vitre");
-            Contact seen = memory.snapshot(250).getFirst();
-            if (!seen.visible) throw new IllegalStateException("Repérage manquant derrière la vitre");
+            Contact seen = memory.snapshot().getFirst();
             wall.forEach(b -> b.setType(Material.STONE, false));
             if (!walker.teleport(at.clone().add(7 * sign, 0, 0))) throw new IllegalStateException("Déplacement du rôdeur refusé");
-            scan(observer, memory, 500);
-            Contact lost = memory.snapshot(500).getFirst();
-            if (lost.visible || lost.x != seen.x) throw new IllegalStateException("Suivi du rôdeur caché");
-            scan(observer, memory, 250 + MEMORY_MS);
-            if (!memory.positions.isEmpty()) throw new IllegalStateException("Trace périmée conservée");
-            return "Rôdeur détecté à travers la vitre, trace figée derrière le mur puis effacée après 5 s";
+            scan(observer, memory);
+            if (!memory.snapshot().isEmpty()) throw new IllegalStateException("Trace derrière un mur");
+            wall.forEach(b -> b.setType(Material.AIR, false));
+            scan(observer, memory);
+            if (memory.snapshot().size() != 1 || memory.snapshot().getFirst().x == seen.x)
+                throw new IllegalStateException("Nouvelle position visible manquante");
+            observer.setRotation(90 * sign, 0);
+            scan(observer, memory);
+            if (!memory.snapshot().isEmpty()) throw new IllegalStateException("Trace hors du champ de vision");
+            return "Rôdeur visible derrière la vitre, masqué par un mur, retrouvé puis effacé dès le demi-tour";
         } finally {
             if (walker != null) {
                 plugin.mobs().forget(walker.getUniqueId());

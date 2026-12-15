@@ -63,6 +63,10 @@ public final class ApocalypseCommand implements TabExecutor {
             Text.error(player, "Tu n'as pas accès au scénario.");
             return true;
         }
+        if (plugin.sessions().isJoining(player) && plugin.sessions().isSurvivor(player)) {
+            Text.info(player, "Réveil en cours…");
+            return true;
+        }
         switch (sub) {
             case "join" -> {
                 if (args.length > 1 && args[1].equalsIgnoreCase("solo")) {
@@ -72,9 +76,8 @@ public final class ApocalypseCommand implements TabExecutor {
                 else plugin.departures().open(player);
             }
             case "group", "groupe" -> {
-                Player target = args.length > 1 ? Bukkit.getPlayerExact(args[1]) : null;
-                if (args.length > 1 && target == null) Text.error(player, "Ce joueur n'est pas connecté.");
-                else plugin.departures().join(player, target);
+                if (args.length > 1) Text.info(player, "Chacun se réveille chez soi. Utilise /apoc group puis retrouve les autres au GPS.");
+                else plugin.departures().join(player);
             }
             case "start" -> {
                 if (!plugin.departures().queued(player)) Text.error(player, "Rejoins d'abord le groupe avec /apocalypse group.");
@@ -98,7 +101,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 if (!plugin.sessions().isSurvivor(player)) Text.info(player, "Rejoins Ground Zero avec /apoc join.");
                 else {
                     Text.info(player, plugin.cold().summary());
-                    Text.info(player, "À 100 % de froid, les infectés entendent tes dents claquer. Un toit, du cuir, le refuge ou un feu de camp allumé à 3 blocs te protègent.");
+                    Text.info(player, "À 100 % de froid, les infectés entendent tes dents claquer. Un toit, du cuir ou un feu de camp allumé à 3 blocs te protègent.");
                 }
             }
             case "metro" -> {
@@ -106,9 +109,7 @@ public final class ApocalypseCommand implements TabExecutor {
                     Text.info(player, "La M1 dessert la ville générée de Ground Zero.");
                     break;
                 }
-                var station = Metro.closestEntrance(player.getLocation().getBlockX());
-                Text.info(player, "M1 · Entrée " + station.name() + " · X " + station.entryX() + " · Z " + (Metro.Z + 4)
-                        + " · Descends sous la marquise turquoise jusqu’à Y " + (Metro.FLOOR + 1) + ".");
+                Text.info(player, "M1 · Cherche les marquises turquoise des entrées du métro.");
                 Text.info(player, "Ouest ← " + String.join(" · ", Metro.STATIONS.stream().map(Metro.Station::name).toList()) + " → Est");
                 Text.info(player, "Clique sur le levier bleu vers l’ouest ou orange vers l’est. La rame s’arrête au prochain quai et attire les infectés.");
                 Text.info(player, "Anciennes rues sans station ? Le métro apparaît dans les nouveaux secteurs ou après reconstruction.");
@@ -126,9 +127,12 @@ public final class ApocalypseCommand implements TabExecutor {
             case "recipes", "recettes" -> plugin.crafting().open(player, org.duckcatmine.apocalypse.crafting.CraftingService.Station.CATALOG,
                     args.length > 1 ? args[1] : null);
             case "team", "equipe" -> plugin.teams().command(player, args);
-            case "radar", "sonar" -> {
-                if (!plugin.sessions().isSurvivor(player)) Text.error(player, "Entre d'abord dans Ground Zero.");
-                else Text.info(player, "Radar en haut à droite de l'écran (accepte le pack Ground Zero) : rouge infectés, bleu survivants, vert coffres, blanc largages.");
+            case "gps", "radar", "sonar" -> {
+                if (!plugin.sessions().isSurvivor(player)) Text.error(player, "Entre d’abord dans Ground Zero.");
+                else {
+                    Text.info(player, "Orange · ton dernier lit    Bleu · les survivants connectés");
+                    player.sendMessage(plugin.hudRadar().directions(player));
+                }
             }
             case "stats" -> plugin.progress().stats(player);
             case "skills", "competences" -> plugin.progress().skills(player, args);
@@ -146,19 +150,19 @@ public final class ApocalypseCommand implements TabExecutor {
 
     private void help(CommandSender sender) {
         Text.info(sender, "/apocalypse join — choisir solo ou départ groupé (inventaire habituel conservé à part)");
-        Text.info(sender, "/apocalypse group [survivant] — attendre le groupe ; /apocalypse start — départ commun dans 5 s ; /apocalypse join solo — partir seul");
-        Text.info(sender, "/apocalypse leave — quitter : immédiat au refuge, sinon après quelques secondes immobile (jamais pendant une infection)");
+        Text.info(sender, "/apocalypse group — attendre le groupe · /apocalypse start — 5 s avant le réveil dans des maisons différentes");
+        Text.info(sender, "/apocalypse leave — quitter après quelques secondes immobile (jamais pendant une infection)");
         Text.info(sender, "/apoc extraction [pret|lancer|annuler] — localiser la balise, partir seul ou en équipe");
-        Text.info(sender, "/apocalypse guide — règles, antidotes et pharmacie la plus proche, voitures");
+        Text.info(sender, "/apocalypse guide — règles, fouille, antidotes et voitures");
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
-        Text.info(sender, "/apoc metro — entrée la plus proche et directions de la M1");
+        Text.info(sender, "/apoc metro — reconnaître les stations de la M1");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
         Text.info(sender, "/apoc effets [on|off] — ciel rouge et effets visuels d’infection et d’éclipse");
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
-        Text.info(sender, "/apocalypse radar — légende du radar en haut à droite avec le pack Ground Zero");
+        Text.info(sender, "/apocalypse gps — direction des survivants connectés et du dernier lit");
         Text.info(sender, "/apocalypse team create <nom> | invite <joueur> | accept | decline | leave | kick <joueur> | bags on|off | disband");
         Text.info(sender, "Injecter un antidote à un autre survivant infecté · accroupi, clic droit sur lui, antidote en main (2 s).");
         if (sender.hasPermission(ADMIN)) {
@@ -166,11 +170,11 @@ public final class ApocalypseCommand implements TabExecutor {
             Text.info(sender, "/apocalypse admin settings | set <réglage> <valeur> | preset relaxed|normal|nightmare | evacuate <joueur> | lives reset confirm");
             Text.info(sender, "/apocalypse admin teleport <joueur> <survivant> — déplacer à côté ; departure start|cancel — départ groupé");
             Text.info(sender, "/apocalypse admin cure <joueur> — soigner l’infection · rally <joueur> <coéquipier> — regrouper");
-            Text.info(sender, "/apocalypse admin spawn <joueur> <espèce> — tester une créature du bestiaire hors du Refuge");
+            Text.info(sender, "/apocalypse admin spawn <joueur> <espèce> — tester une créature du bestiaire");
         }
     }
 
-    /** Rules in short, where antidotes are, with the direction of the nearest pharmacy and the hospital. */
+    /** General tips only. Survivors discover the map themselves. */
     private void guide(Player player) {
         Text.info(player, "— Guide de survie de Ground Zero —");
         Text.info(player, "/apoc meteo · Vise avec une torche sous l’éclipse, purifie l’eau suspecte au feu de camp et reste silencieux sans lampe au passage de la horde.");
@@ -179,16 +183,9 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.warn(player, "À 100 % un Revenant porte ton sac. Toi ou un coéquipier devez l’éliminer avant de récupérer le matériel."
                 + " Délai total depuis la mort · " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + " · /apoc bag");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire NEXUS. Ou au poste médical : sérum + inhibiteur + seringue (hôpital, laboratoire).");
-        var world = plugin.scenario().world();
-        if (plugin.sessions().isSurvivor(player) && world != null && world.getGenerator() instanceof org.duckcatmine.apocalypse.scenario.GroundZeroGenerator) {
-            var layout = org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world.getSeed());
-            int x = player.getLocation().getBlockX(), z = player.getLocation().getBlockZ();
-            for (String kind : List.of("pharmacy", "hospital", "lab", "gas_station")) {
-                var place = layout.nearest(kind, x, z);
-                if (place != null) Text.info(player, place.label() + (kind.equals("pharmacy") ? " la plus proche" : "") + " : "
-                        + direction(place.x() - x, place.z() - z) + " (x " + place.x() + ", z " + place.z() + ").");
-            }
-        }
+        Text.info(player, "GPS · La flèche orange pointe vers ton lit. Choisis un autre lit à couvert avec un clic droit."
+                + " Les flèches bleues suivent les survivants connectés. /apoc gps affiche leurs noms.");
+        Text.info(player, "Fouille les maisons et les commerces pour t’équiper. Marche accroupi derrière les murs pour les semer.");
         Text.info(player, "Clic droit sur le côté pour monter. Souris pour tourner, Sprint pour klaxonner, Maj pour descendre."
                 + " Accélération et moteur abîmé attirent les infectés. Appuie sur Saut pour les décrocher.");
         Text.info(player, "À pied, remplis ton jerrican à la pompe. Sur le véhicule garé, Maj + clic droit pour siphonner, clic droit pour remplir."
@@ -204,22 +201,13 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "Discrétion : marche, course, casse et pose de blocs attirent les infectés. Accroupis-toi pour avancer sans bruit. Cache-toi et reste silencieux "
                 + (int) plugin.settings().play().perception().investigateSeconds() + " secondes pour les semer. S'ils te voient encore, ils poursuivent et peuvent enfoncer les obstacles.");
         Text.info(player, "Camouflage · Clic droit avec un voile macabre ou reste accroupi 5 s sans bouger dans l’ombre. Les Errants et Rampants voient à 3 blocs pendant 60 s.");
-        Text.info(player, "Courir, tirer ou marcher sous la pluie rompt le camouflage. Un cœur qui accélère sur le radar signale un danger proche hors de vue.");
+        Text.info(player, "Courir, tirer ou marcher sous la pluie rompt le camouflage. Un cœur qui accélère sur le GPS signale un danger proche hors de vue.");
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");
         Text.info(player, "Armes : /apocalypse recipes (massues, hache, arc silencieux, pistolet, fusil à pompe, mitraillette, bombe artisanale, cocktail Molotov).");
-        Text.info(player, "/apoc extraction — défends le cercle 2 min pour sécuriser ton butin au Refuge et obtenir des schémas.");
-        Text.info(player, "Partir : /apocalypse leave — au refuge tout de suite, ailleurs après " + plugin.settings().play().leaveSeconds()
+        Text.info(player, "/apoc extraction — défends le cercle 2 min pour sécuriser ton butin et obtenir des schémas.");
+        Text.info(player, "Partir : /apocalypse leave — après " + plugin.settings().play().leaveSeconds()
                 + " s immobile sans combattre. Ta vie t'attend pour ton retour.");
         if (plugin.sessions().isSurvivor(player)) player.sendMessage(SurvivalJournal.link());
-    }
-
-    private static String direction(int dx, int dz) {
-        long distance = Math.round(Math.hypot(dx, dz));
-        if (distance < 12) return "tout près";
-        String[] names = {"au sud", "au sud-ouest", "à l'ouest", "au nord-ouest", "au nord", "au nord-est", "à l'est", "au sud-est"};
-        double angle = Math.toDegrees(Math.atan2(-dx, dz));
-        int index = (int) Math.floorMod(Math.round(angle / 45.0), 8L);
-        return distance + " blocs " + names[index];
     }
 
     private void status(Player player) {
@@ -370,7 +358,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 }
                 plugin.scenario().setPvp(mode.equals("on"), actor);
                 plugin.getLogger().info("Administration (" + actor + ") : PvP " + mode);
-                Text.good(sender, "PvP " + (mode.equals("on") ? "activé (jamais au refuge ni entre coéquipiers)" : "désactivé") + ", annoncé aux survivants (tracé).");
+                Text.good(sender, "PvP " + (mode.equals("on") ? "activé (jamais entre coéquipiers)" : "désactivé") + ", annoncé aux survivants (tracé).");
             }
             case "spawn" -> {
                 if (args.length != 4) {
@@ -392,8 +380,8 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "horde" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
-                if (target == null || !plugin.sessions().isSurvivor(target) || plugin.scenario().inRefuge(target.getLocation())) {
-                    Text.error(sender, "/apocalypse admin horde <joueur> — le joueur doit être dans Ground Zero, hors du refuge.");
+                if (target == null || !plugin.sessions().isSurvivor(target)) {
+                    Text.error(sender, "/apocalypse admin horde <joueur> — le joueur doit être dans Ground Zero.");
                     return;
                 }
                 int size = plugin.director().horde(target, plugin.settings().play().threat().hordeMax());
@@ -418,8 +406,8 @@ public final class ApocalypseCommand implements TabExecutor {
             case "nemesis", "drop", "survivor" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
                 if (target == null || target.isDead() || !plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(target)
-                        || plugin.sessions().isTransitioning(target) || plugin.scenario().inRefuge(target.getLocation())) {
-                    Text.error(sender, "/apocalypse admin " + action + " <joueur> — le joueur doit être dans Ground Zero, hors du refuge.");
+                        || plugin.sessions().isTransitioning(target)) {
+                    Text.error(sender, "/apocalypse admin " + action + " <joueur> — le joueur doit être dans Ground Zero.");
                     return;
                 }
                 if (action.equals("drop")) {
@@ -435,7 +423,7 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "outage" -> {
                 Player target = args.length > 2 ? Bukkit.getPlayerExact(args[2]) : null;
-                if (target == null || !plugin.sessions().isSurvivor(target) || plugin.scenario().inRefuge(target.getLocation())) {
+                if (target == null || !plugin.sessions().isSurvivor(target)) {
                     Text.error(sender, "/apocalypse admin outage <joueur> [minutes|stop] — coupe ou rétablit le courant du quartier du joueur.");
                     return;
                 }
@@ -469,7 +457,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 }
                 var world = plugin.scenario().world();
                 if (world == null || radius < 16 || radius > 512) {
-                    Text.error(sender, "/apocalypse admin upgrade [rayon 16-512] — voitures et arbres de rue tout de suite autour de toi (ou du refuge).");
+                    Text.error(sender, "/apocalypse admin upgrade [rayon 16-512] — voitures et arbres de rue tout de suite autour de toi (ou du centre-ville).");
                     return;
                 }
                 int x = plugin.settings().refuge().centerX(), z = plugin.settings().refuge().centerZ();
@@ -783,17 +771,17 @@ public final class ApocalypseCommand implements TabExecutor {
         if (mode.equals("create")) {
             String error = plugin.scenario().create();
             if (error != null) Text.error(sender, error);
-            else Text.good(sender, "Monde Ground Zero créé avec son refuge. Ouvre-le avec /apocalypse admin enable.");
+            else Text.good(sender, "Monde Ground Zero créé. Ouvre-le avec /apocalypse admin enable.");
         } else if (mode.equals("bind") && args.length == 5 && args[4].equals("confirm")) {
             String error = plugin.scenario().bindExisting(args[3]);
             if (error != null) Text.error(sender, error);
-            else Text.good(sender, "Monde " + args[3] + " associé. Vérifie la position du refuge dans config.yml avant d'ouvrir.");
+            else Text.good(sender, "Monde " + args[3] + " associé. Vérifie les lits à couvert avant d’ouvrir.");
         } else if (mode.equals("recreate") && args.length == 4 && args[3].equals("confirm")) {
             String error = plugin.scenario().recreate();
             if (error != null) Text.error(sender, error);
             else {
                 Text.good(sender, "Ground Zero reconstruit (génération " + plugin.scenario().epoch()
-                        + "). Les survivants reprendront au refuge avec ce qu'ils portent. Ouvre-le avec /apocalypse admin enable.");
+                        + "). Les survivants se réveilleront dans une maison avec ce qu'ils portent. Ouvre-le avec /apocalypse admin enable.");
                 if (!(sender instanceof Player)) Text.info(sender, "DCAPO_REBUILT:" + plugin.scenario().epoch());
             }
         } else {
@@ -839,13 +827,11 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "extraction", "guide", "carnet", "metro", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "extraction", "gps", "guide", "carnet", "metro", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
             options.add("solo");
-        } else if (args.length == 2 && (args[0].equalsIgnoreCase("group") || args[0].equalsIgnoreCase("groupe"))) {
-            Bukkit.getOnlinePlayers().stream().filter(plugin.sessions()::isSurvivor).forEach(p -> options.add(p.getName()));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("extraction")) {
             options.addAll(List.of("pret", "lancer", "annuler"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("alertes")) {

@@ -217,7 +217,12 @@
         nemesisLabel(status.nemesis),
       );
     if (status.refuge) add(status.refuge, 'Refuge', 'refuge', 'shield');
-    if (flight) add(flight, extractionLabel(flight), 'extraction', 'extraction', 'rayon ' + flight.radius + ' blocs');
+    if (flight) {
+      const wake = status.capabilities?.includes('bed-spawns')
+        ? ' · Après extraction, reprise au dernier lit valide avec le butin'
+        : '';
+      add(flight, extractionLabel(flight), 'extraction', 'extraction', 'rayon ' + flight.radius + ' blocs' + wake);
+    }
     return list;
   });
   const tooltip = $derived(info === 'extraction' ? points.find(p => p.kind === 'extraction')?.detail : info);

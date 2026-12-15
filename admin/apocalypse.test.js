@@ -5,7 +5,7 @@ const { makeApocalypseCommands, failure, SETTINGS } = require('./apocalypse');
 class HttpError extends Error { constructor(status, message) { super(message); this.status = status; } }
 const { command } = makeApocalypseCommands(HttpError);
 const status = () => ({ installed: true, stale: false, world: 'ground_zero',
-  capabilities:['departure','teleport'], departure:{members:['Noah'],phase:'waiting'},
+  capabilities:['departure','teleport','bed-spawns'], departure:{members:['Noah'],phase:'waiting'},
   survivors: [{ name: 'Alex', inRefuge: false }, { name: 'Sam', inRefuge: true }],
   items: [{ id: 'antidote' }, { id: 'pistol' }], });
 const build = (action, value, extra = {}, state = status()) => command({ action, value, ...extra }, state);
@@ -102,6 +102,16 @@ test('every live setting enforces its kind and both bounds', () => {
       if (kind === 'integer') refused(() => build('set', { key, value: min + .5 }));
     }
   }
+});
+
+test('tool chance replaces optional beds and legacy servers keep their own switch', () => {
+  const old = { ...status(), capabilities: [], settings: { 'bed-respawn': false } };
+  const set = (key, value, state) => build('set', { key, value }, {}, state);
+  assert.equal(set('tool-chance', 0.375).command, 'apocalypse admin set tool-chance 0.375');
+  refused(() => set('bed-respawn', false));
+  refused(() => set('tool-chance', 0.25, old), 409);
+  assert.equal(set('bed-respawn', true, old).command, 'apocalypse admin set bed-respawn true');
+  refused(() => set('bed-respawn', 'true', old));
 });
 
 test('howlers and alarms share one coordination radius in blocks, with zero disabling it', () => {

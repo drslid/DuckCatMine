@@ -265,7 +265,7 @@ public final class HandLight implements Listener {
     /** Disposable Paper instance only. Test a real collision ray and the hunt/rig transition without a connected client. */
     public String eclipseTest(Location base) {
         Location at = base.getBlock().getLocation().add(.5, 0, .5);
-        // Fit both ends in the same loaded chunk regardless of the configured refuge centre.
+        // Fit both ends in the same loaded chunk regardless of the test position.
         double sign = Math.floorMod(at.getBlockZ(), 16) >= 7 ? 1 : -1;
         for (String kind : new String[]{"stalker", "smiler", "walker"}) {
             Mob mob = plugin.mobs().spawn(kind, Appearance.CITIZEN, at);

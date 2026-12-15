@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  cityCenter,
   viewport,
   contains,
   project,
@@ -10,6 +11,15 @@ import {
 } from './src/ground-zero-atlas.ts';
 
 const map = { minX: -320, minZ: -320, size: 640 };
+test('BlueMap centres on the terrain without requiring a refuge or a player', () => {
+  const offset = { minX: -850, minZ: 390, size: 640 };
+  assert.deepEqual(cityCenter(offset), { x: -530, z: 710 });
+  assert.deepEqual(cityCenter(offset, { x: 40, z: -30 }), { x: 40, z: -30 });
+  assert.deepEqual(cityCenter(), { x: 0, z: 0 });
+  assert.deepEqual(cityCenter({}), { x: 0, z: 0 });
+  assert.equal(contains(map, undefined), false);
+});
+
 test('a crowded 320 px screen keeps the active extraction clear of player names', () => {
   const width = 268;
   const flight = {x:-144, z:96};

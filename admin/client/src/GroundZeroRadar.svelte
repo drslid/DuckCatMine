@@ -179,6 +179,12 @@
     {#if noise.length}<b>● Bruit · ✦ Tir</b>{/if}
   </p>
   <small>Hors cercle, direction des joueurs éloignés.</small>
+  {#if status.capabilities?.includes('survivor-gps')}
+    <small class="gps">
+      En jeu, le GPS indique uniquement <strong>le dernier lit</strong> en orange
+      et <strong>les joueurs connectés</strong> en bleu. <code>/apoc gps</code> affiche leurs noms.
+    </small>
+  {/if}
   {#if signals.length}
     <ul aria-label="Signaux à portée">
       {#each signals as signal}
@@ -233,6 +239,16 @@
     color: var(--muted);
     font-size: 10px;
   }
+  .gps {
+    display: block;
+    margin-top: 8px;
+    color: #b7cfd5;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .gps code { white-space: nowrap; }
+  .gps strong { color: #ffb659; }
+  .gps strong + strong { color: #69c5ff; }
   .sonar > svg {
     width: min(100%, 280px);
     display: block;

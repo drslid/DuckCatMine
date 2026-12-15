@@ -49,8 +49,7 @@ public final class DogTrail {
                 || !wolf.getWorld().equals(owner.getWorld()) || !wolf.getWorld().equals(target.getWorld())
                 || epoch != plugin.scenario().epoch() || run == null || !run.equals(plugin.sessions().runOf(owner))) return false;
         Location here = wolf.getLocation();
-        if (now >= deadline || !loaded(target) || plugin.scenario().inRefuge(here)
-                || plugin.scenario().inRefuge(owner.getLocation()) || here.distanceSquared(owner.getLocation()) > 16 * 16) {
+        if (now >= deadline || !loaded(target) || here.distanceSquared(owner.getLocation()) > 16 * 16) {
             Text.warn(owner, "Ton chien a perdu la piste.");
             return false;
         }
@@ -111,11 +110,12 @@ public final class DogTrail {
     }
 
     public static boolean advance(DuckCatApocalypse plugin, Wolf wolf, Location target) {
+        if (!plugin.scenario().isScenarioWorld(wolf.getWorld()) || !wolf.getWorld().equals(target.getWorld())) return false;
         var navigation = wolf.getPathfinder();
         var path = navigation.findPath(target);
         if (path == null || path.getFinalPoint() == null || path.getFinalPoint().distanceSquared(wolf.getLocation()) < .25) return false;
         for (Location point : path.getPoints()) {
-            if (!loaded(point) || plugin.scenario().inRefuge(point) || !wolf.getWorld().getWorldBorder().isInside(point)) return false;
+            if (!loaded(point) || !wolf.getWorld().getWorldBorder().isInside(point)) return false;
         }
         return navigation.moveTo(path, .95);
     }

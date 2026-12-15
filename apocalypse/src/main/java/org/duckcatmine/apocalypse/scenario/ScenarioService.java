@@ -27,7 +27,6 @@ public final class ScenarioService {
     private boolean enabled;
     private boolean generatedCity;
     private String problem = "Aucun monde associé : /apocalypse admin world create";
-    private Location spawn;
     private int epoch = 1;
     private boolean pvp;
 
@@ -39,7 +38,7 @@ public final class ScenarioService {
         return pvp;
     }
 
-    /** PvP between survivors (never in the refuge, never between teammates); announced to everyone inside. */
+    /** PvP between survivors (never between teammates), announced to everyone inside. */
     public void setPvp(boolean value, String actor) {
         long now = plugin.clock().now();
         plugin.database().call(c -> {
@@ -55,10 +54,9 @@ public final class ScenarioService {
 
     /** Looting and PvP rules, shown when entering and when they change. */
     public String rulesLine() {
-        return pvp ? "Règles : PvP ACTIVÉ hors du refuge (jamais entre coéquipiers). Les sacs restent réservés à leur propriétaire"
-                + " et à son équipe si elle l'autorise ; les bases avec balise sont protégées."
-                : "Règles : PvP désactivé. Les sacs restent réservés à leur propriétaire et à son équipe si elle l'autorise ;"
-                + " les bases avec balise sont protégées.";
+        return (pvp ? "PvP activé, sauf entre coéquipiers." : "PvP désactivé.")
+                + " Les sacs restent réservés à leur propriétaire et à son équipe si elle l'autorise."
+                + " Les bases avec balise sont protégées.";
     }
 
     public void load() {
@@ -71,7 +69,6 @@ public final class ScenarioService {
         pvp = "true".equals(plugin.database().call(c -> Store.meta(c, "pvp")));
         world = null;
         enabled = false;
-        spawn = null;
         if (name == null) return;
         World loaded = Bukkit.getWorld(name);
         if (loaded == null) {
@@ -118,7 +115,8 @@ public final class ScenarioService {
         if (!candidate.getName().equals(plugin.settings().scenario().world())
                 || !plugin.settings().scenario().id().equals(candidate.getPersistentDataContainer().get(Keys.SCENARIO, PersistentDataType.STRING)))
             return false;
-        int x = refugeArea().centerX(), z = refugeArea().centerZ() + 3;
+        var legacy = plugin.settings().refuge();
+        int x = legacy.centerX(), z = legacy.centerZ() + 3;
         for (int dx : new int[]{-2, 0, 2}) {
             if (!candidate.isChunkGenerated((x + dx) >> 4, z >> 4)
                     || candidate.getBlockAt(x + dx, GroundZeroGenerator.SURFACE, z).getType() != Material.STONE_BRICKS
@@ -138,9 +136,6 @@ public final class ScenarioService {
         if (created == null) return "Création du monde impossible.";
         String id = mark(created);
         applyRules(created);
-        RefugeBuilder.build(created, refugeArea(), GroundZeroGenerator.SURFACE);
-        ApocalypseConfig.Refuge refuge = plugin.settings().refuge();
-        created.setSpawnLocation(refuge.centerX(), GroundZeroGenerator.SURFACE + 1, refuge.centerZ(), 0f);
         created.save();
         bind(created, id, true);
         BlueMapHook.ensure(plugin, created, false);
@@ -150,7 +145,7 @@ public final class ScenarioService {
     /**
      * Rebuilds the bound world once an administrator has moved its folder aside, server stopped. Deletes nothing:
      * profiles, lives and held classic inventories stay in the database; survivors of the previous generation resume
-     * at the refuge with what they carry.
+     * in a new home with what they carry.
      */
     public String recreate() {
         String name = plugin.database().call(c -> Store.meta(c, "world"));
@@ -167,9 +162,6 @@ public final class ScenarioService {
         if (created == null) return "Création du monde impossible.";
         String id = mark(created);
         applyRules(created);
-        RefugeBuilder.build(created, refugeArea(), GroundZeroGenerator.SURFACE);
-        ApocalypseConfig.Refuge refuge = plugin.settings().refuge();
-        created.setSpawnLocation(refuge.centerX(), GroundZeroGenerator.SURFACE + 1, refuge.centerZ(), 0f);
         created.save();
         int next = epoch + 1;
         long now = plugin.clock().now();
@@ -190,7 +182,6 @@ public final class ScenarioService {
         enabled = false;
         plugin.generators().bind(world);
         plugin.siege().load();
-        spawn = null;
         problem = null;
         BlueMapHook.ensure(plugin, created, true);
         plugin.events().add("admin", "Ground Zero reconstruit (génération " + next + ")");
@@ -241,7 +232,6 @@ public final class ScenarioService {
         enabled = false;
         plugin.generators().bind(world);
         plugin.siege().load();
-        spawn = null;
         problem = null;
     }
 
@@ -338,9 +328,10 @@ public final class ScenarioService {
         return candidate != null && world != null && candidate.getUID().equals(world.getUID());
     }
 
+    /** Legacy coordinates still anchor the border of existing cities. No public protection applies. */
     public RefugeArea refugeArea() {
-        ApocalypseConfig.Refuge refuge = plugin.settings().refuge();
-        return new RefugeArea(refuge.centerX(), refuge.centerZ(), refuge.radius());
+        var center = plugin.settings().refuge();
+        return new RefugeArea(center.centerX(), center.centerZ(), 0);
     }
 
     public boolean inRefuge(Location location) {
@@ -348,19 +339,10 @@ public final class ScenarioService {
                 && refugeArea().contains(location.getBlockX(), location.getBlockZ());
     }
 
-    public Location refugeSpawn() {
-        if (spawn == null || !isScenarioWorld(spawn.getWorld())) {
-            ApocalypseConfig.Refuge refuge = plugin.settings().refuge();
-            int y = world.getHighestBlockYAt(refuge.centerX(), refuge.centerZ()) + 1;
-            spawn = new Location(world, refuge.centerX() + 0.5, y, refuge.centerZ() + 0.5, 0f, 0f);
-        }
-        return spawn.clone();
-    }
-
-    /** Recovery point outside the gate, used when a death position is not usable. */
+    /** Last-resort bag recovery point if neither the death nor last known position is usable. */
     public Location bagFallback() {
-        ApocalypseConfig.Refuge refuge = plugin.settings().refuge();
-        int x = refuge.centerX(), z = refuge.centerZ() + refuge.radius() + 3;
+        Location center = world.getWorldBorder().getCenter();
+        int x = center.getBlockX(), z = center.getBlockZ();
         return new Location(world, x + 0.5, world.getHighestBlockYAt(x, z) + 1, z + 0.5);
     }
 

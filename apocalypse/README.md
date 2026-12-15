@@ -8,6 +8,17 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Réveil en maison
+
+Au premier départ, tu ouvres les yeux sur le lit d’un logement choisi dans la ville ou la campagne. Six secondes de sons et de titres introduisent la scène. Tu peux bouger immédiatement ou passer la scène avec `/apoc intro skip`. **Le centre-ville est hostile.** Une ancienne ville conserve ses murs. Les panneaux d’origine reconnus signalent l’évacuation de la place.
+
+- **GPS.** La flèche orange indique ton lit. Les flèches bleues indiquent les autres survivants visibles et connectés à Ground Zero. Utilise `/apoc gps` pour voir leurs noms. Les signaux fonctionnent avec ou sans le pack. Le sonar détaillé reste réservé au panneau.
+- **Poches.** Tu as une chance sur deux de partir les mains vides. Sinon, tu reçois une pelle, une pioche, une hache ou un couteau de cuisine. Fouille les lieux pour trouver le reste. Une reprise ne redonne aucun objet.
+- **Lit.** Fais un clic droit sur un autre lit entier, sous un toit et dégagé pour le mémoriser. La mort et l’extraction ramènent au dernier lit valide. La mort démarre une nouvelle vie et laisse ton équipement sur place. L’extraction conserve ta vie et ton butin. Après une sortie ordinaire, tu reprends là où tu étais.
+- **Incidents.** Un lit détruit, inaccessible ou occupé déclenche la recherche d’un autre logement. Les nouvelles arrivées sont espacées de 40 blocs au moins. En cas d’échec, l’entrée est refusée et le profil classique reste intact. Dans un monde importé sans plans, la recherche utilise les lits couverts des secteurs déjà chargés autour du centre ou du joueur.
+
+Dans le panneau, `city-chance` règle la part de recherches en ville (0,65 par défaut) et `tool-chance` la probabilité de trouver un outil dans ses poches (0,5). Le plugin lit `spawn.city-chance` et `spawn.tool-chance`. Les anciens champs `start-kit`, `respawn.bed` et `spawn.refuge-margin` sont ignorés. La protection de réveil dure 30 secondes par défaut et cesse à la première attaque. Le lit ne protège aucune zone.
+
 ## Sauvetages en véhicule et loups noirs
 
 Les [survivants en mode Me suivre](../docs/ground-zero.md#emmener-un-survivant-en-véhicule) utilisent les places passagers disponibles à la montée de leur joueur. Le PNJ conserve son identité et son sac pendant le trajet. Il descend avec son joueur.
@@ -20,7 +31,7 @@ Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent 
 
 Les nouveaux îlots gagnent des balcons, des auvents, des verrières, des cheminées et des réservoirs en toiture. Les bordures, les grilles d’évacuation, les feux et les lignes d’arrêt permettent de lire les intersections. La [ligne M1](../docs/ground-zero.md#la-ligne-m1) relie sept stations sur deux voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.
 
-Utilise `/apoc metro` pour repérer une entrée. Sur le quai, clique sur un levier pour partir jusqu’à la station suivante. Chaque rame transporte un joueur. Accroupis-toi pour descendre en chemin. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
+Cherche les marquises turquoise. Utilise `/apoc metro` pour lire le sens des lignes. Sur le quai, clique sur un levier pour partir jusqu’à la station suivante. Chaque rame transporte un joueur. Accroupis-toi pour descendre en chemin. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
 
 À pied, passe derrière un obstacle opaque et change de cachette accroupi. Une patrouille cherche autour de la dernière position observée puis repart si elle ne retrouve aucune piste. Une lampe allumée, la toux ou un moteur peuvent te trahir.
 
@@ -59,7 +70,7 @@ Pour recevoir les sièges de ton équipe et les largages sur ton appareil, tape 
 
 Installe le plugin et le panneau de la même révision. Aucune rénovation de la ville ni migration SQLite nécessaire. Les loups infectés récupèrent le maximum de PV configuré au chargement, en conservant la proportion de vie restante.
 
-La commande administrateur `/apocalypse admin spawn <joueur> <espèce>` correspond à **Spawner près d’un joueur** dans le [bestiaire](../docs/ground-zero.md#bestiaire-et-comparateur). Sur une copie de test, utilise la complétion pour choisir un survivant hors du Refuge puis une espèce active. La sélection manuelle dispense du tirage par quartier et par niveau de menace. Les places disponibles, les protections et la chasse unique de Némésis restent contrôlées par Paper.
+La commande administrateur `/apocalypse admin spawn <joueur> <espèce>` correspond à **Spawner près d’un joueur** dans le [bestiaire](../docs/ground-zero.md#bestiaire-et-comparateur). Sur une copie de test, utilise la complétion pour choisir un survivant actif dont la protection de réveil est terminée puis une espèce active. La sélection manuelle dispense du tirage par quartier et par niveau de menace. Les places disponibles, les protections et la chasse unique de Némésis restent contrôlées par Paper.
 
 Les capacités `bestiary-spawn` et `weapon-lab` activent les nouvelles commandes du panneau. Le comparateur lit le relevé de cinq secondes, avec les recettes et les statistiques de la configuration chargée. Il ne modifie aucun inventaire.
 
@@ -71,17 +82,17 @@ Installe ensemble le panneau et le plugin de cette révision. La capacité `biom
 
 ## Camouflage macabre et battements de cœur · alpha.41
 
-**Se fondre dans l’ombre.** Hors du Refuge, range les sources de lumière des deux mains. Reste au sol, accroupi et immobile pendant **5 secondes** dans l’obscurité. Le compte à rebours apparaît au-dessus de ta barre d’objets. Tu peux regarder autour de toi. Un déplacement, un éclairage trop fort ou le fait de te relever interrompt la préparation.
+**Se fondre dans l’ombre.** Range les sources de lumière des deux mains. Reste au sol, accroupi et immobile pendant **5 secondes** dans l’obscurité. Le compte à rebours apparaît au-dessus de ta barre d’objets. Tu peux regarder autour de toi. Un déplacement, un éclairage trop fort ou le fait de te relever interrompt la préparation.
 
 **Utiliser un voile.** Un Errant ou un Rampant abattu peut laisser un **Voile macabre** (`macabre_veil`). Prends-le en main principale et fais un clic droit à pied pour te camoufler immédiatement, même en plein jour. L’objet s’empile par quatre. Un deuxième clic pendant l’effet conserve le voile de réserve et la durée restante.
 
 Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants perdent ta trace visuelle à plus de **3 blocs**, même s’ils étaient déjà lancés à ta poursuite. Ils peuvent encore rejoindre le dernier endroit où ils t’ont vu ou entendu. Reste accroupi pour avancer en silence. Les autres créatures et le Revenant qui garde un sac conservent leurs sens habituels.
 
-**La course, un tir ou un pas sous la pluie dissipent aussitôt le camouflage.** La pluie contaminée compte aussi. À couvert, tu peux marcher. Le radar affiche les secondes restantes. Le camouflage s’arrête à la mort, à la déconnexion ou en quittant le scénario.
+**La course, un tir ou un pas sous la pluie dissipent aussitôt le camouflage.** La pluie contaminée compte aussi. À couvert, tu peux marcher. Le GPS affiche les secondes restantes. Le camouflage s’arrête à la mort, à la déconnexion ou en quittant le scénario.
 
-**Écouter le cœur.** Un Némésis, un Traqueur ou une horde hors de vue à moins de **15 blocs** fait pulser le radar. Le rythme s’accélère par paliers de trois blocs, d’un battement toutes les 1,5 s à un battement toutes les 0,5 s. Seul le joueur concerné l’entend. Les infectés ne le perçoivent pas. Le cœur peut battre même quand la jauge de repérage est vide.
+**Écouter le cœur.** Un Némésis, un Traqueur ou une horde hors de vue à moins de **15 blocs** fait pulser un cœur sur le GPS. Le rythme s’accélère par paliers de trois blocs, d’un battement toutes les 1,5 s à un battement toutes les 0,5 s. Seul le joueur concerné l’entend. Les infectés ne le perçoivent pas. Le battement ne révèle ni la direction ni le nombre des infectés.
 
-Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et vérifie la vue sur la tête ou le torse. Un mur ou la fumée masquent le danger, une vitre permet de le voir. Repérer un membre de la horde proche suffit à faire taire son alerte. Une deuxième horde cachée ou un Traqueur dans ton dos peuvent toujours déclencher un battement. Sans pack, la jauge textuelle affiche les cœurs et le temps de camouflage.
+Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et vérifie la vue sur la tête ou le torse. Un mur ou la fumée masquent le danger, une vitre permet de le voir. Repérer un membre de la horde proche suffit à faire taire son alerte. Une deuxième horde cachée ou un Traqueur dans ton dos peuvent toujours déclencher un battement. Sans pack, le GPS en mode texte affiche le cœur et le temps de camouflage.
 
 Les administrateurs peuvent régler le seuil de pénombre avec `perception.dark-light-level` (4 par défaut). Le voile suit la probabilité de bonus du butin (`loot.bonus-roll-chance`, 12 % par défaut), avec un tirage indépendant par infecté éligible. Le butin habituel reste intact.
 
@@ -109,7 +120,7 @@ En solo, lance directement le décompte. En équipe, un joueur lance après les 
 
 Sortir du cercle, mourir ou se déconnecter fait perdre sa place pour ce vol. Les autres peuvent tenir jusqu’au bout, même si le premier joueur est parti. Si tu as subi une morsure, termine l’antidote avant le départ. Une infection encore active empêche ta sortie. La fermeture du scénario ou la perte de la balise interrompt le vol.
 
-**Après le vol**, tu retrouves ton inventaire du Val d’Aube. Ton équipement et ce que tu portes restent dans Ground Zero. Reviens en solo pour reprendre la même vie au Refuge. Un départ groupé conserve son point de rendez-vous habituel. Chaque réussite apporte **150 points** à la vie et au cumul de carrière. La sortie habituelle `/apoc leave` reste disponible hors extraction et conserve ta position sans prime.
+**Après le vol**, tu retrouves ton inventaire du Val d’Aube. Ton équipement et ce que tu portes restent dans Ground Zero. Au prochain départ, tu reprends la même vie sur ton dernier lit valide, avec tout ton butin. Chaque réussite apporte **150 points** à la vie et au cumul de carrière. La sortie habituelle `/apoc leave` reste disponible hors extraction et conserve ta position sans prime.
 
 Ouvre **Schémas** dans le carnet ou utilise `/apoc recipes jetpack`. Les déblocages sont personnels et persistent après la mort. `/apoc stats` indique tes réussites. Un jetpack trouvé peut toujours être porté.
 
@@ -122,7 +133,7 @@ La migration de contenu v15 ajoute les recettes manquantes et conserve les perso
 
 ## Bases alimentées · alpha.39
 
-Pose un **générateur de bâtiment** à l’intérieur d’une maison, d’un immeuble, d’une boutique, d’un supermarché, d’une pharmacie, d’un commissariat, d’un garage, d’un entrepôt, d’un chalet ou du laboratoire. Choisis un sol solide sous un toit, hors du Refuge et des quartiers préservés. Un seul générateur par bâtiment. Une balise d’un autre propriétaire empêche la pose, même entre coéquipiers.
+Pose un **générateur de bâtiment** à l’intérieur d’une maison, d’un immeuble, d’une boutique, d’un supermarché, d’une pharmacie, d’un commissariat, d’un garage, d’un entrepôt, d’un chalet ou du laboratoire. Choisis un sol solide sous un toit, hors des quartiers préservés. Un seul générateur par bâtiment. Une balise d’un autre propriétaire empêche la pose, même entre coéquipiers.
 
 | Recette | Poste | Composants |
 | --- | --- | --- |
@@ -143,7 +154,7 @@ Le réseau alimente les plafonniers, les lampes à redstone et les ampoules de c
 
 ## Faire diversion · alpha.38
 
-Lance ces objets d’un **clic droit** en survie, hors du Refuge et des bases protégées d’une autre équipe. Le lancer met fin à ta protection de départ. Chaque objet s’utilise une seule fois et s’empile par quatre.
+Lance ces objets d’un **clic droit** en survie, hors des bases protégées d’une autre équipe. Le lancer met fin à ta protection de départ. Chaque objet s’utilise une seule fois et s’empile par quatre.
 
 | Recette | Poste et ingrédients | Effet à l’impact |
 | --- | --- | --- |
@@ -159,16 +170,16 @@ Tu peux maintenir trois fils. Le quatrième remplace le plus ancien. Les animaux
 
 | Action | Commande en jeu | Résultat |
 | --- | --- | --- |
-| Donner une piste | Clic droit avec un os sur ton chien apprivoisé hors du refuge | L’os reste en main. Ton chien cherche à 32 blocs pendant 45 secondes au plus. Il attend à 7 blocs d’avance et repart quand tu reviens à 4 blocs. |
+| Donner une piste | Clic droit avec un os sur ton chien apprivoisé | L’os reste en main. Ton chien cherche à 32 blocs pendant 45 secondes au plus. Il attend à 7 blocs d’avance et repart quand tu reviens à 4 blocs. |
 | Arrêter la recherche | Clic droit à main vide, debout | Ton chien s’assoit. Il reste à l’écoute. |
 | Ouvrir les sacoches | À pied, accroupi, clic droit à main vide sur ton animal sans cavalier | 9 cases par animal, réservées au maître. Le premier cavalier d’un cheval sans maître le devient. |
 | Franchir les gravats | Monte sur un cheval apprivoisé | Pas de 1,5 bloc. Les sabots portent à 3 blocs au plus. Ils n’alertent pas la horde migratoire et ne laissent aucune piste à Némésis. |
 
-**Alerte privée.** Hors du refuge, reste à 16 blocs au plus de ton chien. Il grogne pour toi quand un Traqueur ou un Souriant camouflé se trouve à moins de 20 blocs de lui. La meute émet au plus un avertissement par maître toutes les dix secondes. Le grognement ne crée aucune zone de bruit. La défense contre les infectés à 12 blocs reste prioritaire sur le pistage. Le chien ignore les Revenants.
+**Alerte privée.** Reste à 16 blocs au plus de ton chien. Il grogne pour toi quand un Traqueur ou un Souriant camouflé se trouve à moins de 20 blocs de lui. La meute émet au plus un avertissement par maître toutes les dix secondes. Le grognement ne crée aucune zone de bruit. La défense contre les infectés à 12 blocs reste prioritaire sur le pistage. Le chien ignore les Revenants.
 
 **Fouille.** Le chien suit le conteneur admissible le plus proche parmi les secteurs chargés. Seule l’ouverture déclenche la fouille. Les dépôts, les bases étrangères, les largages et les coffres verrouillés sont exclus. Une cache spéciale déjà apparue exige sa carte dans ton inventaire. Garde la carte en main à l’ouverture pour terminer la quête. Si la piste se perd, dégage le passage ou redonne l’ordre avec l’os après trois secondes.
 
-**Monture.** Un cri de Hurleur à 20 blocs au plus ou une explosion à 12 blocs au plus fait cabrer le cheval environ une seconde sans éjecter son cavalier. Le cheval dispose ensuite de six secondes entre deux frayeurs. Le refuge et la protection de départ sont respectés. La lumière, la toux du cavalier et la ligne de vue comptent toujours.
+**Monture.** Un cri de Hurleur à 20 blocs au plus ou une explosion à 12 blocs au plus fait cabrer le cheval environ une seconde sans éjecter son cavalier. Le cheval dispose ensuite de six secondes entre deux frayeurs. La protection de départ reste valable. La lumière, la toux du cavalier et la ligne de vue comptent toujours.
 
 **Transport.** Les sacoches suivent l’animal au déchargement du secteur et au redémarrage. La selle et l’armure restent indépendantes. Les autres joueurs peuvent monter ton cheval sans accéder aux neuf cases. Le contenu tombe au sol à la mort de l’animal. Pense à vider les sacoches d’un cheval mordu pendant son agonie.
 
@@ -188,7 +199,7 @@ L’antidote met fin aux symptômes. La vision de l’éclipse garde la priorit�
 
 **Retrouver le matériel.** Le Revenant garde le corps et la démarche d’un Errant. Sa tête reprend le skin du joueur. Sa tenue, ses objets en main et son sac à dos 3D permettent de l’identifier. Le casque reste dans le sac pour laisser le visage visible. Son équipement est purement visuel. Le porteur ne donne aucun butin supplémentaire. Utilise `/apoc bag` pour retrouver sa position ou celle des porteurs de ton équipe. Toi ou un coéquipier devez l’éliminer. Ensuite, le propriétaire ou un coéquipier autorisé peut ouvrir le sac au sol. Le chef règle le partage avec `/apoc team bags on` ou `off`.
 
-Le sac expire après **600 secondes par défaut** depuis la mort. Le porteur reste près du lieu du décès. Si l’endroit est dangereux ou dans le refuge, le scénario essaie la dernière position sûre ou la sortie du refuge. Les chunks déchargés et les plafonds de population retardent son apparition. Un décès avant 100 % laisse le sac ordinaire au sol.
+Le sac expire après **600 secondes par défaut** depuis la mort. Le porteur reste près du lieu du décès. Si l’endroit est dangereux, le scénario essaie la dernière position sûre puis, en dernier recours, le centre de la carte. Les chunks déchargés et les plafonds de population retardent son apparition. Un décès avant 100 % laisse le sac ordinaire au sol.
 
 **Reprise.** Un départ normal pendant l’infection conserve un relevé des objets portés. Si le délai expire hors ligne, l’équipe peut récupérer le sac avant le retour du joueur. Sans relevé fiable, le serveur reconstitue le sac à la reconnexion dans la limite du délai initial. Une transition interrompue doit d’abord être résolue à partir du fichier joueur. Le verrou et les retraits sont conservés dans SQLite. Un redémarrage ne déverrouille aucun sac.
 
@@ -200,11 +211,11 @@ Une cloche, une barre et une consigne donnent **20 secondes** pour réagir. Reli
 
 | Alerte | Effet et parade |
 | --- | --- |
-| Nuit d’éclipse | Minuit et brouillard côté client, lampadaires éteints hors Refuge. Le poids d’apparition des Traqueurs et Souriants est multiplié par cinq dans les secteurs qui les autorisent, avec les plafonds habituels. Une torche ou une lanterne dans une main les repousse dans un cône de 50° sur 12 blocs. Le cuivre porte à 11 blocs, les âmes à 8 et la redstone à 5. Un mur coupe le faisceau. |
+| Nuit d’éclipse | Minuit et brouillard côté client, lampadaires éteints. Le poids d’apparition des Traqueurs et Souriants est multiplié par cinq dans les secteurs qui les autorisent, avec les plafonds habituels. Une torche ou une lanterne dans une main les repousse dans un cône de 50° sur 12 blocs. Le cuivre porte à 11 blocs, les âmes à 8 et la redstone à 5. Un mur coupe le faisceau. |
 | Pluie contaminée | À ciel ouvert, la jauge atteint 100 % en 15 s, puis la pluie retire 1 PV toutes les 5 s à partir de ce seuil. Un toit coupe les dégâts et vide la jauge deux fois plus vite. Le risque d’infection d’une bouteille marquée vaut 35 % multiplié par le réglage de morsure et plafonné à 100 %. L’eau suspecte rend 35 points d’hydratation, l’eau purifiée 50. |
-| Horde migratoire | Huit rangs de quatre Errants suivent un axe de 1 200 blocs qui évite le Refuge. Le grondement porte à 320 blocs. Les membres qui voient une lampe à 32 blocs au plus ou entendent un bruit quittent la colonne. Les autres poursuivent leur route sans cibler les joueurs ni attaquer les barricades. |
+| Horde migratoire | Huit rangs de quatre Errants suivent un axe de 1 200 blocs. Le grondement porte à 320 blocs. Les membres qui voient une lampe à 32 blocs au plus ou entendent un bruit quittent la colonne. Les autres poursuivent leur route sans cibler les joueurs ni attaquer les barricades. |
 
-Les prélèvements dans une source ou un chaudron à ciel ouvert pendant la pluie gardent leur marque dans l’inventaire après l’accalmie. Utilise le clic droit sur un feu de camp allumé pour purifier une bouteille ou un seau. Un seau contaminé ne peut pas être vidé. Les écoulements du monde ne conservent aucun historique. Le Refuge et la protection de départ préservent les survivants des effets de l’alerte.
+Les prélèvements dans une source ou un chaudron à ciel ouvert pendant la pluie gardent leur marque dans l’inventaire après l’accalmie. Utilise le clic droit sur un feu de camp allumé pour purifier une bouteille ou un seau. Un seau contaminé ne peut pas être vidé. Les écoulements du monde ne conservent aucun historique. La protection de départ préserve les survivants des effets de l’alerte.
 
 Le [guide du panneau](../docs/ground-zero.md#événements-atmosphériques) décrit la programmation, les commandes d’administration et le suivi de la colonne. Aucune régénération de ville n’est nécessaire.
 
@@ -224,9 +235,9 @@ Un **kit de réparation** se fabrique à l’atelier avec deux ferrailles, un ru
 
 Le moteur perd un point tous les 200 blocs parcourus, en plus des dégâts de collision. La consommation suit la distance et le modèle. La barre du conducteur indique vitesse, essence et état moteur. Les accélérations et les dégâts augmentent la portée du bruit. Le réglage `vehicles.engine-noise` fixe le rayon de base en blocs, avec un plafond de 160 après modulation. Zéro coupe le signal du moteur. Le klaxon reste indépendant.
 
-Les **Sprinteurs** et les **Bondisseurs** peuvent s’accrocher au passage sur les flancs pendant six secondes si un véhicule a attiré leur attention dans les deux dernières secondes. Chaque prise réduit l’accélération et la vitesse maximale de 20 %, avec une prise par côté et une seule sur la moto. **Saut** actionne le frein à main et les décroche. Ils lâchent aussi prise à l’arrêt ou près du Refuge.
+Les **Sprinteurs** et les **Bondisseurs** peuvent s’accrocher au passage sur les flancs pendant six secondes si un véhicule a attiré leur attention dans les deux dernières secondes. Chaque prise réduit l’accélération et la vitesse maximale de 20 %, avec une prise par côté et une seule sur la moto. **Saut** actionne le frein à main et les décroche. Ils lâchent aussi prise à l’arrêt.
 
-Le coffre a 9 cases sur la voiture, 18 sur le 4×4 et 27 sur la camionnette. La moto n’en a pas. Les équipiers accèdent au même inventaire. **Tout survivant** peut y accéder depuis l’arrière. S’éloigner ferme la vue et monter ferme le coffre pour tous. Après un incendie, récupère le contenu à l’arrière de l’épave, en retrait uniquement. Garde le véhicule hors du périmètre protégé et termine à pied. À six blocs ou moins de la limite, le coffre affiche « Déchargement · Refuge ».
+Le coffre a 9 cases sur la voiture, 18 sur le 4×4 et 27 sur la camionnette. La moto n’en a pas. Les équipiers accèdent au même inventaire. **Tout survivant** peut y accéder depuis l’arrière. S’éloigner ferme la vue et monter ferme le coffre pour tous. Après un incendie, récupère le contenu à l’arrière de l’épave, en retrait uniquement.
 
 Les véhicules existants gardent leur carrosserie, leur état et leur cargaison. La version 12 du contenu ajoute la recette et complète le butin sans recréer la carte. La [fiche du survivant](../docs/ground-zero.md#suivre-un-véhicule) permet de suivre le trajet.
 
@@ -263,7 +274,7 @@ Sur une ville neuve, deux commissariats, deux supermarchés et l’hôpital comm
 
 Le réseau est généré dans les nouveaux chunks. Une ville partiellement explorée peut présenter des tronçons séparés par de la roche. La rénovation de surface ne creuse pas dans les quartiers existants. Pour explorer le réseau complet sans toucher aux constructions, crée une ville sur une installation de test distincte.
 
-Les coups des infectés et les explosions du scénario abîment les façades et les barricades. Les fissures restent visibles à proximité. Une vitre qui cède laisse une vraie ouverture. Le refuge, les zones exclues, les bases dont toute l’équipe est absente, les conteneurs et les stations sont protégés. Les explosions ciblent uniquement les façades reconnues et les barricades enregistrées. Les coups et explosions partagent le plafond `siege.max-blocks-per-second`.
+Les coups des infectés et les explosions du scénario abîment les façades et les barricades. Les fissures restent visibles à proximité. Une vitre qui cède laisse une vraie ouverture. Les zones exclues, les bases dont toute l’équipe est absente, les conteneurs et les stations sont protégés. Les explosions ciblent uniquement les façades reconnues et les barricades enregistrées. Les coups et explosions partagent le plafond `siege.max-blocks-per-second`.
 
 - Pour consolider un bloc fissuré, fais un clic droit avec des planches pour le bois, de la ferraille pour le métal, du verre pour une vitre ou des pierres (`cobblestone`) ou des briques pour la maçonnerie.
 - Pour fermer une brèche, pose un bloc qui bloque le passage à l’emplacement détruit. La rénovation et la suspension du siège conservent les dégâts.
@@ -281,13 +292,13 @@ Le dernier bus n’est jamais rentré au dépôt. À ton arrivée dans Ground Ze
 
 1. Choisis **Suivre la ligne**. La barre bleue indique le prochain arrêt, sa distance et sa direction. Les premières coordonnées apparaissent dans le chat. À moins de 64 blocs, des étincelles indiquent le cap.
 2. Près de chaque poste, la barre passe au vert. À pied, reste **accroupi pendant 3 secondes** dans un rayon de 16 blocs pour capter un message. Si tu relâches la touche ou perds le signal, seul l’enregistrement en cours recommence.
-3. Après les trois messages en ville, capte le dernier au refuge. Tu obtiens **150 points une fois par vie**, à dépenser avec `/apoc skills`. Tu peux relire toute l’histoire dans `/apoc radio`.
+3. Après les trois messages en ville, capte le dernier sur la place du terminus. Tu obtiens **150 points une fois par vie**, à dépenser avec `/apoc skills`. Tu peux relire toute l’histoire dans `/apoc radio`.
 
 Les repères et les sons sont personnels. Coupe la radio avec `/apoc radio pause` et reprends avec `/apoc radio suivre`, y compris après une déconnexion ou un redémarrage. Les messages enregistrés restent liés à ta vie en cours. La mission s’appuie sur les commerces de la ville générée et ne place aucun bloc. Elle fonctionne sans objet, sans place libre dans l’inventaire et sans pack de ressources.
 
 ## Carnet de survie et appels radio
 
-Ouvre **`/apoc carnet`** ou clique sur **Carnet de survie** à l’arrivée. Le carnet propose une priorité selon ton état et tes réserves. Il affiche la direction du refuge et, dans la ville générée, les pharmacies, supermarchés et stations-service les plus proches. Tu y retrouves aussi le dernier signal du survivant à secourir le plus proche et le largage le plus proche. **Le jeu continue pendant la lecture.** Utilise **Actualiser** après un déplacement ou pour revoir les délais. Échap ferme le carnet.
+Ouvre **`/apoc carnet`** pour faire le point sur tes réserves, tes symptômes et les signaux du GPS. Le jeu continue pendant la lecture. Échap ferme le carnet.
 
 Les appels en préparation s’annulent si le joueur quitte Ground Zero ou change de vie. Un appel de secours sans réponse libère sa place après 20 minutes, même loin des joueurs. Le plafond de trois largages simultanés vaut aussi pour les administrateurs. Si le terrain est occupé à l’atterrissage, la radio signale l’annulation. Le retrait d’une caisse expirée vérifie son identifiant pour préserver un coffre de remplacement.
 
@@ -299,7 +310,7 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 
 - **Cuisinier** : nouveau métier de survivant à secourir (comme l'ingénieur ou le scientifique). Une fois recruté, dépose dans son sac **2 pains et 2 pommes de terre cuites** ; son menu propose la recette « Ration » (4 rations en 45 s), à récupérer une seule fois dans son sac. Son infecté garde l'allure d'un fermier.
 - Le coffre conserve le butin avec le véhicule. Depuis l’alpha.34, place-toi à l’arrière à main vide et fais un clic droit. Les [consignes de déchargement](#expéditions-en-véhicule--alpha34) s’appliquent aussi aux anciennes soutes.
-- **Cris d'ambiance** : hors du refuge, des cris humains et d'infectés retentissent par moments, tantôt proches et étouffés (graves, discrets), tantôt lointains ; au moins 25 s entre deux cris, souvent des minutes de silence. Ce sont de simples sons joués à toi seul : aucun marqueur, aucune attaque ni renfort n'en découle, contrairement au vrai hurleur. Timbres : sons du jeu de base pour l'instant (voix du pack à venir).
+- **Cris d'ambiance** : des cris humains et d'infectés retentissent par moments, tantôt proches et étouffés (graves, discrets), tantôt lointains ; au moins 25 s entre deux cris, souvent des minutes de silence. Ce sont de simples sons joués à toi seul : aucun marqueur, aucune attaque ni renfort n'en découle, contrairement au vrai hurleur. Timbres : sons du jeu de base pour l'instant (voix du pack à venir).
 - **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
 - **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
 
@@ -325,6 +336,10 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 - **Chiens de compagnie** : de temps en temps, un chien errant apparaît dans les rues à une vingtaine de blocs de toi. Donne-lui de la viande (crue ou cuite, même de la chair putréfiée) ou un os : au bout de quelques bouchées il t'adopte. Il te suit, attaque les infectés à moins de 12 blocs, et les infectés ne l'attaquent jamais (ni ne le contaminent). Clic droit : il reste à cet endroit ; clic droit à nouveau : il te suit.
 - **4x4** : un véhicule garé sur six (hors camionnettes), 4 places, abrite comme une voiture, roule à pleine vitesse hors des routes et franchit des marches d'un bloc et demi, comme un cheval. Les rues déjà visitées en reçoivent à leur prochain chargement.
 - **Bestiaire du panneau** : chaque infecté a désormais son portrait, y compris l'errant, le poursuivant, le sprinteur, le hurleur, le loup, la bête infectée, le Némésis et le Souriant.
+
+## Historique des versions antérieures
+
+Les descriptions et tableaux qui suivent retracent les précédentes versions jusqu’aux procédures de jeu. Le [réveil en maison](#réveil-en-maison) remplace le refuge, les largages de joueurs, les kits et les radars décrits dans cet historique.
 
 ## Radar net, motos, discrétion — alpha.18
 
@@ -560,8 +575,8 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 
 ## Règles pour les joueurs
 
-- `/apocalypse join ground_zero` : ton inventaire habituel est mis de côté ; tu es largué quelque part dans Ground Zero avec quelques provisions courantes, parfois de quoi fabriquer une arme.
-- Le refuge muré du centre-ville est sûr ; c'est aussi par là qu'on quitte Ground Zero. Dehors, fouille les maisons, commerces, pharmacies, garages, l'hôpital, les postes de police… Chaque lieu a son butin : médical à la pharmacie et à l'hôpital, pièces au garage, munitions à la police et aux barrages. Un coffre vidé se remplit de nouveau plus tard, quand plus personne n'est autour. On y prend, on n'y range pas.
+- Utilise `/apocalypse join` pour choisir ton départ. Ton inventaire habituel reste dans le Val d’Aube. Au réveil, utilise `/apoc gps` pour identifier les autres signaux.
+- Fouille les maisons, commerces, pharmacies, garages, hôpitaux et commissariats pour trouver de la nourriture, des soins et de l’équipement. Un coffre vidé se remplit de nouveau après un délai quand les joueurs sont partis.
 - Fabrique sur un établi (clic droit : recettes du scénario, bouton « Établi classique » pour Minecraft), puis sur un atelier mécanique ou un poste médical que tu poses. `/apocalypse recipes` montre toutes les recettes.
 - Pistolet : clic droit pour tirer, touche d'échange de main (F) pour recharger. Chaque tir attire les infectés des environs vers l'endroit du tir.
 - Le bruit attire : courir, tirer, casser une vitre, fouiller. Accroupi, ou dans le noir sans courir, tu n'es repéré que de près. Un infecté qui te perd de vue fouille l'endroit où il t'a vu pour la dernière fois.
@@ -572,9 +587,9 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 - Chaque infecté éliminé rapporte des points à ceux qui l'ont blessé. Dépense-les en compétences (`/apocalypse skills`) : vitalité, force, endurance, mêlée et souffle. Les rangs personnels sont perdus à la mort.
 - Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure laisse 60 secondes pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
 - Repère les infectés spéciaux : le sprinteur hurle avant de foncer puis s'essouffle ; le hurleur se fige pour crier (frappe-le pour l'interrompre) ; le briseur est lent mais encaisse ; l'abomination prépare une frappe au sol, écarte-toi.
-- À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu es largué ailleurs avec le même nom : il faut retraverser la carte pour récupérer ton sac. Tes constructions et tes coffres restent.
+- À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu te réveilles sur ton dernier lit valide et dois retourner chercher ton sac. Tes constructions et tes coffres restent.
 - `/apocalypse bag` donne la position et le temps restant (aucune téléportation) ; `/apocalypse bag open` ouvre ton sac à portée si son apparence a disparu.
-- `/apocalypse leave` depuis le refuge, jamais avec une morsure. Se déconnecter ne stoppe pas l'infection.
+- Pour quitter la ville, tape `/apocalypse leave` et reste immobile sans combattre. Soigne toute infection avant de partir.
 
 ## Installation et retour arrière
 
@@ -614,15 +629,15 @@ Pour remplacer la ville, suis la [procédure du panneau](../docs/ground-zero.md#
 
 Le plugin écrit toutes les 5 s `plugins/DuckCatApocalypse/status.json` (état, menace, règles, infectés par type, survivants présents avec leur position, équipes) ; le panneau DuckCatMine le lit en lecture seule et affiche l'onglet **Ground Zero** dès que ce fichier existe :
 
-`/apocalypse join` ouvre le choix de départ en jeu : solo, salle d'attente commune, ou départ près d'un survivant déjà présent. `/apocalypse group [pseudo]` rejoint cette salle ; `/apocalypse start` lance le compte à rebours commun de 5 secondes. Les participants apparaissent à des positions distinctes autour d'un point commun. Les inventaires classiques ne sont mis de côté qu'à la fin du compte à rebours. Une vie déjà sauvegardée garde son inventaire et sa progression ; choisir le groupe change explicitement sa position de reprise. Le départ solo conserve l'introduction et la reprise habituelles. `/apocalypse leave` retire un joueur de la salle d'attente. Une déconnexion ne relance pas le compte à rebours des autres ; un groupe vide ou une préparation annulée ne peut pas déclencher une entrée tardive.
+`/apocalypse join` ouvre le choix de départ. Le mode solo démarre directement. `/apocalypse group` rejoint une salle commune et `/apocalypse start` déclenche le compte à rebours de cinq secondes. Chaque vie garde sa propre destination. Pour quitter la salle d’attente, tape `/apocalypse leave`. Le profil du Val d’Aube reste intact si aucune chambre ne convient.
 
 Le panneau affiche le groupe en attente et permet de lancer ou d'annuler son départ. Sur une fiche de survivant, **Rejoindre ce joueur** déplace le survivant sélectionné près de la destination choisie après confirmation. `/apocalypse admin teleport <joueur> <survivant>` offre la même action en jeu ; elle est réservée à deux survivants présents, cherche une place libre et sûre dans des chunks chargés, conserve les morsures et trace le déplacement. Aucun changement de monde ni sol dangereux accepté.
 
-Les voitures suivent la direction du regard avec une vitesse de rotation limitée ; les touches gauche/droite restent utilisables, avancer/reculer, saut (frein), sprint (klaxon) et Maj (descendre) gardent leurs rôles. La rotation des sièges invisibles reste fixe pour préserver la caméra. Seuls les mouvements synchrones des sièges enregistrés sont admis par le garde de téléportation. Une voiture en mouvement ne donne plus d'immunité aux attaques : les protections normales du refuge et du début de vie continuent de s'appliquer.
+Les voitures suivent la direction du regard avec une vitesse de rotation limitée ; les touches gauche/droite restent utilisables, avancer/reculer, saut (frein), sprint (klaxon) et Maj (descendre) gardent leurs rôles. La rotation des sièges invisibles reste fixe pour préserver la caméra. Seuls les mouvements synchrones des sièges enregistrés sont admis par le garde de téléportation. Une voiture en mouvement ne donne plus d'immunité aux attaques : la protection de début de vie reste applicable.
 
 - **Carte** : BlueMap intégré comme dans Monde, avec zoom, déplacement, rotation et positions des joueurs en direct. Cliquer sur un joueur ouvre ses actions ; « Voir ce joueur » recentre la carte sans la recharger. Le détail des survivants est actualisé toutes les 5 s. Une vue légère du dessus reste disponible si BlueMap manque ou si l'appareil préfère l'image. Un seul affichage de carte est monté à la fois ; les changements d'onglet retirent le lecteur 3D. Le catalogue visuel donne les objets Ground Zero avec une quantité ; une horde ou une évacuation demandent confirmation. Le journal, les équipes et le classement sont repliables.
 - **Règles** : préréglages Détendu, Normal et Cauchemar ; menace, PvP, destruction et les 19 réglages du catalogue, groupés par thème et modifiables à chaud. Les morsures et sacs déjà en cours gardent leurs échéances.
-- **Maintenance** : diagnostic, autotest, rechargement, rendu de carte avec coupe en hauteur facultative, actualisation des rues autour du refuge et accès aux sauvegardes. Commandes avancées de création, association et recréation d'un monde absent. La recréation devient disponible après mise à l'écart de l'ancien dossier, serveur arrêté.
+- **Maintenance** : diagnostic, autotest, rechargement, rendu de carte avec coupe en hauteur facultative, actualisation des rues autour du centre-ville et accès aux sauvegardes. Commandes avancées de création, association et recréation d'un monde absent. La recréation devient disponible après mise à l'écart de l'ancien dossier, serveur arrêté.
 - **Nouvelle partie** : termine les vies et expire les sacs, avec confirmation saisie et refus tant qu'un survivant est présent. Le terrain et les inventaires classiques sont conservés.
 
 Chaque action passe par une liste fermée de commandes `/apocalypse admin …`, avec authentification, CSRF, contrôle des types, bornes et confirmations côté API, puis trace dans le journal du panneau. Le plugin vérifie de nouveau le joueur et le monde au moment d'agir. Les refus du jeu apparaissent comme des erreurs dans le site. Les dons administrateurs utilisent le catalogue dédié ; les dons et modifications d'inventaire ordinaires restent protégés pour les survivants. Un `status.json` de plus de 30 s désactive les actions. Le suivi lit le fichier partagé et ne déclenche aucune commande RCON ; l'écran Ground Zero est chargé à la demande.
@@ -684,7 +699,7 @@ Les tests Node `admin/apocalypse.test.js` et `admin/smoke-test.js` vérifient le
 
 `admin/map-picker.test.js` vérifie le pont BlueMap : messages limités au parent de même origine, coordonnées finies, caméra conservée, sélection des joueurs et maintien de l'éditeur Monde existant. Il vérifie aussi le recyclage et le retrait des repères infectés, le masquage, la limite de 512 positions et les libellés échappés. La carte privée reste protégée par `/api/map-auth`. Le réglage « priorité au jeu » continue de suspendre le rendu du terrain pendant qu'un joueur est connecté ; consulter la carte ne lance aucun rendu ni commande RCON.
 
-`/apocalypse admin selftest` vérifie sur le serveur réel, sans joueur, les API dont dépend le scénario : objets et composants de l'antidote, sérialisation d'un inventaire avec emplacements vides, écriture en base, règles du monde, errant protégé du soleil, chaque archétype (santé, armure, vitesse réelle) et chaque apparence, conteneurs générés conformes au plan de la ville, tirage d'une fouille. Il génère au besoin quelques îlots autour du refuge (une ou deux secondes la première fois).
+`/apocalypse admin selftest` vérifie sur le serveur réel, sans joueur, les API dont dépend le scénario : objets et composants de l'antidote, sérialisation d'un inventaire avec emplacements vides, écriture en base, règles du monde, errant protégé du soleil, chaque archétype (santé, armure, vitesse réelle) et chaque apparence, conteneurs générés conformes au plan de la ville, tirage d'une fouille. Il génère au besoin quelques îlots au centre et dans les quartiers résidentiels (une ou deux secondes la première fois).
 
 ### Tester sur une instance isolée de ton VPS
 
@@ -711,7 +726,7 @@ Pour raccourcir un test, modifie `data/plugins/DuckCatApocalypse/config.yml` (pa
 
 Procédure manuelle J1 sur une instance isolée, avec un client Minecraft Java 26.4 :
 
-1. Entrer : refuge, inventaire vide ; ressortir depuis le refuge : inventaire habituel intact.
+1. Entrer sur un lit, vérifier les poches et le GPS, quitter la ville puis contrôler le retour de l’inventaire classique.
 2. Laisser approcher un errant : protection de départ, puis fin à la première attaque.
 3. Vérifier la montée de 0 à 100 %, la soif à 25 %, la toux à 50 % et les faux pas privés à 80 %. Par défaut, une deuxième morsure ne remet pas le compteur à zéro.
 4. `/apocalypse admin give <joueur> antidote 2` : boire guérit et consomme une dose ; boire sain ne consomme rien.
@@ -724,7 +739,7 @@ Procédure manuelle J1 sur une instance isolée, avec un client Minecraft Java 2
 
 Procédure J2 :
 
-1. Sortir du refuge : rues, voitures, maisons ; les infectés apparaissent au sol, en plein jour sans brûler.
+1. Sortir de la maison, rejoindre la place centrale et vérifier les apparitions d’infectés de jour comme de nuit.
 2. Ouvrir un coffre d'une maison : son nom indique le lieu, le butin apparaît ; refermer et rouvrir : même contenu ; y déposer un objet puis le reprendre ; casser le coffre : son contenu tombe une seule fois.
 3. Se laisser toucher plusieurs fois : toutes les attaques ne mordent pas ; à la morsure, barre de boss et message court, sans titre plein écran.
 4. Approcher un sprinteur, un hurleur et un briseur (centre-ville, hôpital, zone industrielle) et vérifier leurs signaux.

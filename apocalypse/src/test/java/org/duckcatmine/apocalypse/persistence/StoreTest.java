@@ -43,6 +43,22 @@ class StoreTest {
         db.close();
     }
 
+    @Test void removingADestroyedBedIsScopedToTheExpectedAddressAndSurvivesRestart() {
+        var other = UUID.randomUUID();
+        db.call(c -> {
+            Store.putMeta(c, "bed:" + alex, "-1,66,2");
+            Store.putMeta(c, "bed:" + other, "-1,66,2");
+            Store.forgetBed(c, alex, "7,64,3");
+            assertEquals("-1,66,2", Store.meta(c, "bed:" + alex));
+            Store.forgetBed(c, alex, "-1,66,2");
+            return null;
+        });
+        db.close();
+        open();
+        assertNull(db.call(c -> Store.meta(c, "bed:" + alex)));
+        assertEquals("-1,66,2", db.call(c -> Store.meta(c, "bed:" + other)));
+    }
+
     @Test void terrainResetForgetsOnlyReferencesToTheArchivedDimension() {
         String run = life();
         db.call(c -> {

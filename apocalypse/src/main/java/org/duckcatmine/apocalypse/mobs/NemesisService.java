@@ -132,7 +132,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         for (int i = 0; i < 24; i++) {
             Location candidate = NemesisRoute.candidate(center, random);
             int x = candidate.getBlockX(), z = candidate.getBlockZ();
-            if (!world.getWorldBorder().isInside(candidate) || plugin.scenario().refugeArea().near(x, z, 8)
+            if (!world.getWorldBorder().isInside(candidate)
                     || city != null && !city.openGround(x, z) || !clearOfPlayers(candidate)) continue;
             loading = chunks.acquire(world, x >> 4, z >> 4, acquired -> {
                 if (pending != request) {
@@ -165,7 +165,7 @@ public final class NemesisService implements Listener, AutoCloseable {
                     HuntMemory<Location> hunt = plugin.mobs().nemesisMemory(mob);
                     if (!plugin.noise().followNemesisTrail(spot, hunt)) {
                         Location corner = NemesisRoute.district(request.wave());
-                        if (world.getWorldBorder().isInside(corner) && !plugin.scenario().inRefuge(corner)) {
+                        if (world.getWorldBorder().isInside(corner)) {
                             corner.setY(city == null ? spot.getY() : city.groundY(corner.getBlockX(), corner.getBlockZ()) + 1);
                             hunt.investigate(corner, now, memoryMs(), false);
                         }
@@ -275,7 +275,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         if (boss == null) return;
         Mob mob = boss();
         if (mob == null || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())
-                || plugin.scenario().inRefuge(mob.getLocation()) || !plugin.mobs().tracks(mob)) {
+                || !plugin.mobs().tracks(mob)) {
             close();
             return;
         }
@@ -335,7 +335,7 @@ public final class NemesisService implements Listener, AutoCloseable {
             }
         }
         Location goal = hunt.goal(now);
-        if (goal != null && (plugin.scenario().inRefuge(goal) || !mob.getWorld().equals(goal.getWorld()))) {
+        if (goal != null && !mob.getWorld().equals(goal.getWorld())) {
             hunt.clear();
             goal = null;
         } else if (goal != null && visible == null && here.distanceSquared(goal) < (diverted ? 4 : .75)) {
@@ -388,8 +388,7 @@ public final class NemesisService implements Listener, AutoCloseable {
     }
 
     private boolean allowedStep(Location step) {
-        return !plugin.scenario().inRefuge(step)
-                && (lease == null || lease.contains(step.getBlockX() >> 4, step.getBlockZ() >> 4));
+        return lease == null || lease.contains(step.getBlockX() >> 4, step.getBlockZ() >> 4);
     }
 
     private void roar(Mob mob, Player target, long now) {

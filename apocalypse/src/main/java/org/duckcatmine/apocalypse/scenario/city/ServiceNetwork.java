@@ -28,7 +28,7 @@ final class ServiceNetwork {
         List<ContainerSpot> loot = new ArrayList<>();
         List<SublevelEntry> stairs = new ArrayList<>();
         // Cell centres follow the line west police → market → hospital → market → east police.
-        // Bends are real 3×3 rooms. No part of the tunnel crosses the starter district.
+        // Bends are real 3×3 rooms. No part of the tunnel crosses the central square and its eight adjacent cells.
         int[][] route = {{-3, 2}, {-3, -3}, {-2, -3}, {3, -3}, {4, -3}, {4, 4}, {6, 4}, {6, 6}};
         InteriorSite previous = null;
         int lastX = 0, lastZ = 0;

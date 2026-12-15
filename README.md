@@ -53,9 +53,15 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Val d’Aube** is the classic survival world. Explore the map, manage players and builds, or open **Climat et règles** to change the time, weather and survival rules on the surface.
 
-**Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. In Minecraft, use `/apoc join`, then `/apoc radio suivre` after the introduction. Find the three recordings left by the driver of line 7 and return to the shelter. The [player guide](site/src/content/docs/guides/ground-zero.md) explains how to pick up the signal. The [operator guide](docs/ground-zero.md) covers the map, alerts, rescues and difficulty settings.
+**Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. Use `/apoc join` to enter. A group can start the countdown together, but each new survivor wakes up in a separate bedroom. By default, the game looks for a house in town 65% of the time and in the countryside otherwise.
 
-**Ride the [M1 metro](docs/ground-zero.md#la-ligne-m1).** Find the nearest turquoise canopy with `/apoc metro`. Click the blue lever westbound or the orange one eastbound. Trains draw attention. On foot, break line of sight and move slowly to lose a pursuer. Watch the dark alcoves between stations.
+**Your first morning.** The six-second introduction opens in your room. You have 30 seconds of personal protection by default. Attacking ends it early. Each new life has a 50% chance of starting empty-handed and a 50% chance of getting a single shovel, pickaxe, axe or kitchen knife. Search houses and shops for supplies and weapons. [Adjust wake-up settings](docs/ground-zero.md#régler-le-réveil) · [Desktop](docs/screens/ground-zero-wake.png) · [Mobile](docs/screens/ground-zero-wake-mobile.png)
+
+**Find each other.** Your GPS starts automatically. Blue arrows point to other visible Ground Zero survivors online, including other teams. The orange arrow points to your bed. Use `/apoc gps` for names and right-click an intact, sheltered bed to set a new respawn point. To return to Val d’Aube, use `/apoc leave` and stay still for ten seconds. Your next visit resumes where you left off.
+
+**Listen for line 7.** Type `/apoc radio suivre` to start the [radio mission](site/src/content/docs/guides/ground-zero.md#les-voix-de-la-ligne-7). Collect the driver’s three messages, then go to **Place du terminus** for the final recording. In older cities, the walls still stand and the original entrance sign now reads **ÉVACUÉ**. Infected can follow you inside.
+
+**Ride the [M1 metro](docs/ground-zero.md#la-ligne-m1).** Look for a turquoise canopy. Use `/apoc metro` for the station order and `/apoc guide` for survival tips. Both leave navigation to you. Click the blue lever westbound or the orange one eastbound. Trains draw attention. On foot, break line of sight and move slowly to lose a pursuer. Watch the dark alcoves between stations.
 
 **Start a new game.** Select **Nouvelle partie** in the Val d’Aube or Ground Zero header. This replaces the selected world and clears its progression for everyone. Have survivors return with `/apoc leave` and disconnect everyone first. The worker verifies a full backup before restarting Minecraft. [Check what each option erases](docs/ground-zero.md#nouvelle-partie).
 
@@ -63,11 +69,11 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.
 
-**Live map and radar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Open a survivor’s radar to see nearby activity from their perspective. The bestiary reads base health, damage and movement speed from the running plugin.
+**Admin map and sonar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Select a survivor to inspect nearby activity on the panel’s sonar. Those markers stay off the in-game GPS. The bestiary reads base health, damage and movement speed from the running plugin.
 
 **Rescue runs.** [Recruited survivors](docs/ground-zero.md#emmener-un-survivant-en-véhicule) follow you into free passenger seats and get out with their gear when you leave. Take a van or a 4×4 for a group of three. Watch for black infected wolves on the way back. They can outrun a sprinting player on level ground.
 
-**Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading near the refuge. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
+**Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading at your base. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
 
 **Watch the infected.** When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
 
@@ -89,7 +95,7 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Adjust the [visual effects](resource-pack/README.md).** Pack 1.9.0 turns the sky crimson and adds distant haze while keeping nearby objects clear. New streets have sagging cables, overgrown kerbs and broken towers. Watch the edges of the screen for infection symptoms, which shift from green to red. Eclipses bring cold, moving fog. Carry a light to soften the eclipse or use `/apoc effets off` for comfort. Use `/apoc effets on` to restore the effects. Optional LabPBR materials add wet skin and metallic reflections with compatible shaders.
 
-**Call for extraction.** Use `/apoc extraction` to find the hospital helipad or a police forecourt. Teammates opt in with `/apoc extraction pret`. One survivor calls `/apoc extraction lancer`. Stay inside the seven-block circle for two minutes and treat any infection before departure. A successful flight saves your Ground Zero loot at the Refuge, awards 150 points and unlocks permanent jetpack recipes over two flights. [Extraction guide](apocalypse/README.md#extraction--alpha40)
+**Call for extraction.** Use `/apoc extraction` to find the hospital helipad or a police forecourt. Teammates opt in with `/apoc extraction pret`. One survivor calls `/apoc extraction lancer`. Stay inside the seven-block circle for two minutes and treat any infection before departure. A successful flight returns you to Val d’Aube and awards 150 points. Rejoin Ground Zero to wake up at your last valid bed with your loot. Two successful flights unlock both permanent jetpack recipes. [Extraction guide](apocalypse/README.md#extraction--alpha40)
 
 **Claim a building.** Install a generator indoors to claim the building for your team. Refuel it with a vehicle jerrycan to light the rooms, run connected equipment and keep new ambushes out. Walkers hear the motor. Reinforce the windows, add a powered workshop and unlock a team vault that stays accessible during blackouts. See the [building guide](site/src/content/docs/guides/ground-zero.md#revendiquer-un-bâtiment).
 

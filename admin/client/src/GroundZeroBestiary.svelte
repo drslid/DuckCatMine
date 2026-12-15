@@ -69,7 +69,7 @@
   let player = $state('');
   const blocked = $derived(
     spawnBlock(status, kindId) ||
-      (!players.length && 'Aucun survivant disponible hors du Refuge.'),
+      (!players.length && 'Aucun survivant disponible pour le test.'),
   );
   const canSpawn = $derived(!busy && !blocked && players.includes(player));
   $effect(() => {
@@ -343,7 +343,7 @@
         <section class="spawn" aria-label="Apparition de test">
           <div class="target">
             <label>
-              Joueur hors du Refuge
+              {status.refuge ? 'Joueur hors du Refuge' : 'Joueur de référence'}
               <select
                 bind:value={player}
                 disabled={!!busy || !!blocked}

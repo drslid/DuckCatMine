@@ -1,6 +1,6 @@
 ---
 title: Ground Zero et la ligne 7
-description: Rejoindre la ville, capter les messages du dernier bus et retrouver son inventaire classique.
+description: Se réveiller dans une maison, retrouver son groupe au GPS, suivre la ligne 7 et revenir au Val d’Aube.
 sidebar: { order: 4 }
 ---
 
@@ -12,23 +12,36 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 
 ## Entrer dans la ville
 
-1. Dans le chat de Minecraft, tapez `/apoc join`. Choisissez de partir seul ou d’attendre vos amis. Pour un départ immédiat en solo, utilisez `/apoc join solo`.
-2. Votre personnage laisse son inventaire classique à l’abri. Une fois l’introduction terminée, ouvrez le **Carnet de survie** avec `/apoc carnet`.
-3. Repérez la direction du refuge et la pharmacie la plus proche. Surveillez votre eau et votre faim. En cas de morsure, le compte à rebours continue pendant la lecture du carnet.
+1. Tapez `/apoc join` dans le chat de Minecraft. Choisissez **Départ solo** ou lancez directement `/apoc join solo`. Votre inventaire du Val d’Aube reste à part.
+2. Pour partir à plusieurs, choisissez chacun **Attendre le groupe** ou tapez `/apoc group`. L’un de vous lance `/apoc start`. Après cinq secondes de décompte commun, chaque nouveau survivant se réveille dans une chambre différente.
+3. Écoutez derrière la porte. L’introduction dure six secondes. Pour la passer, tapez `/apoc intro skip`. Par défaut, votre protection personnelle dure **30 secondes** et s’arrête dès votre première attaque. Les infectés peuvent entrer dans la maison.
+
+Lors du premier réveil, le jeu cherche une maison au hasard en ville dans 65 % des cas, à la campagne dans les autres cas. À chaque nouvelle vie, vous avez **une chance sur deux** de commencer les mains vides. Sinon, vous recevez un seul objet tiré au sort parmi la pelle, la pioche, la hache et le couteau de cuisine. Fouillez les maisons et les commerces pour trouver des armes et des provisions.
+
+## Retrouver son groupe et son lit
+
+Le GPS s’affiche automatiquement. Le haut du cadran correspond à la direction de votre regard. Tournez-vous jusqu’à placer la flèche voulue en haut, puis avancez. Sans le pack de ressources, vous pouvez suivre les flèches en mode texte.
+
+- Les **flèches bleues** indiquent les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. Tapez `/apoc gps` pour voir leurs noms et leurs directions.
+- La **flèche orange** indique votre dernier lit. Faites un clic droit sur un autre lit entier, sous un toit et dégagé, pour y fixer votre point de réveil. Attendez la confirmation **Lit mémorisé**. Après une mort, vous vous réveillez dans ce lit. Si le lit est détruit ou bloqué, le jeu cherche une autre chambre.
+
+Un battement de cœur qui accélère peut signaler un danger hors de vue, sans donner sa direction. Ouvrez `/apoc carnet` pour surveiller vos réserves et `/apoc guide` pour consulter les conseils de survie. La partie continue pendant la lecture.
+
+Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancarte d’origine indique désormais **ÉVACUÉ**. Les grilles ne protègent plus des infectés.
 
 ## Trouver des provisions et un passage
 
 [Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
 
-Sur BlueMap, affichez **Quartiers**, **Services et ravitaillement** ou **M1 · Accès**. Une cuisine fournit de quoi boire et manger. Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
+Commencez par la cuisine pour trouver de quoi boire et manger. Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
 
-Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées du commissariat et de l’hôpital au clic droit. Préparez une sortie avant de faire du bruit. Dans le quartier financier, cherchez les passerelles entre les toits ou descendez vers les égouts par la cave près de **X −142, Z −10**. L’eau du canal présente un risque d’infection même par temps sec.
+Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées du commissariat et de l’hôpital au clic droit. Préparez une sortie avant de faire du bruit. Dans le quartier financier, cherchez les passerelles entre les toits ou descendez vers les égouts par la cave d’un immeuble de la Bourse. L’eau du canal présente un risque d’infection même par temps sec.
 
 ## Prendre le métro ou disparaître à pied
 
-Avec l’alpha.48, sept stations relient **Les Docks** au **Terminus Est**. Tapez `/apoc metro` pour trouver l’entrée la plus proche. Près du refuge, cherchez la marquise turquoise de République à **X −10, Z −116**. Descendez sur le quai. Un clic droit sur le levier bleu vous conduit vers l’ouest. Le levier orange dessert l’est. La rame transporte un joueur jusqu’à la station suivante. Accroupissez-vous pour descendre avant l’arrêt.
+Avec l’alpha.48, sept stations relient **Les Docks** au **Terminus Est**. Cherchez une marquise turquoise et descendez sur le quai. Tapez `/apoc metro` pour lire l’ordre des stations et le mode d’emploi. Comme `/apoc guide`, cette commande ne donne aucune coordonnée. Un clic droit sur le levier bleu vous conduit vers l’ouest. Le levier orange dessert l’est. La rame transporte un joueur jusqu’à la station suivante. Accroupissez-vous pour descendre avant l’arrêt.
 
-Les galeries au nord de la ligne rejoignent les sous-sols à **X 72**. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
+Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
 Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
 
@@ -56,7 +69,7 @@ Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’
 
 ## Essayer le bestiaire dans la démo
 
-Dans [Ground Zero](/DuckCatMine/demo/#apocalypse), ouvrez **Bestiaire**. Les 15 fiches indiquent les points faibles, les réactions au bruit et à la lumière et les comportements particuliers. Sélectionnez **Némésis**, choisissez Sam et cliquez sur **Spawner près d’un joueur**. La démo affiche ensuite sa résistance aux balles et sa position sur la carte. Sur un serveur de jeu, cette commande déclenche une vraie rencontre. Réservez-la à une installation de test.
+Dans [Ground Zero](/DuckCatMine/demo/#apocalypse), ouvrez **Bestiaire**. Les 16 fiches indiquent les points faibles, les réactions au bruit et à la lumière et les comportements particuliers. Sélectionnez **Némésis**, choisissez Sam et cliquez sur **Spawner près d’un joueur**. La démo affiche ensuite sa résistance aux balles et sa position sur la carte. Sur un serveur de jeu, cette commande déclenche une vraie rencontre. Réservez-la à une installation de test.
 
 Cliquez sur **Comparer les armes** pour conserver cette cible. Choisissez deux objets, réglez le nombre d’attaques et observez les PV restants. La simulation tient compte de la résistance affichée et donne une estimation avant armure et bonus. Les recettes apparaissent sous les statistiques. Vous pouvez également ouvrir le comparateur depuis **Joueurs → Objets**.
 
@@ -84,7 +97,7 @@ Consultez les recettes avec `/apocalypse recipes`. Pour déplacer la base, le pr
 
 ## Faire diversion
 
-Hors du Refuge, sélectionnez un objet et **faites un clic droit pour le lancer**. L’effet commence à l’impact. Chaque objet sert une fois.
+Sélectionnez un objet et **faites un clic droit pour le lancer**. L’effet commence à l’impact. Chaque objet sert une fois.
 
 | Situation | Objet | Fabrication |
 | --- | --- | --- |
@@ -100,7 +113,7 @@ La brume a un rayon de 8 blocs. Elle laisse passer les sons. Profitez du répit 
 
 Donnez de la viande ou des os à un chien errant jusqu’à l’apparition des cœurs. Gardez-le près de vous. Un **grognement discret** vous avertit si un Traqueur ou un Souriant camouflé s’approche à moins de 20 blocs du chien. Vous êtes la seule personne à entendre l’alerte, même si d’autres joueurs sont à côté.
 
-1. Hors du refuge, faites un **clic droit avec un os** sur votre chien. Vous conservez l’os. Le chien se lève et flaire le coffre ou le tonneau non fouillé le plus proche dans un rayon de 32 blocs.
+1. Faites un **clic droit avec un os** sur votre chien. Vous conservez l’os. Le chien se lève et flaire le coffre ou le tonneau non fouillé le plus proche dans un rayon de 32 blocs.
 2. Suivez-le. S’il prend trop d’avance, il vous attend. S’il rencontre un infecté, il vous défend avant de reprendre sa piste. Un clic droit à main vide, debout, le fait asseoir et arrête la recherche.
 3. Repérez les particules au-dessus du conteneur et ouvrez-le vous-même. Si quelqu’un est passé avant vous, donnez un nouvel ordre. Les réserves des joueurs sont exclues. Pour une cache au trésor, portez la carte correspondante et prenez-la en main avant d’ouvrir.
 
@@ -114,10 +127,10 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 
 ## Ramener le butin en véhicule
 
-1. Utilisez `/apoc guide` pour repérer une station-service. Jerrican en main, faites un clic droit sur une pompe, choisissez les litres puis confirmez. Pour siphonner une voiture garée, accroupissez-vous et faites un clic droit avec le jerrican. Relevez-vous pour verser le carburant dans votre véhicule.
+1. Cherchez les pompes d’une station-service le long des routes. Jerrican en main, faites un clic droit sur une pompe, choisissez les litres puis confirmez. Pour siphonner une voiture garée, accroupissez-vous et faites un clic droit avec le jerrican. Relevez-vous pour verser le carburant dans votre véhicule.
 2. À l’arrêt, faites descendre tous les occupants. Un clic droit avec une ferraille rend 15 points de moteur. Un kit de réparation en rend 50. Fabriquez-le à l’atelier avec deux ferrailles, un ruban adhésif et un ressort ou fouillez les garages et les stations.
 3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un moteur abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
-4. Garez-vous à la limite du refuge et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
+4. Garez-vous à couvert et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
 
 ### Voyager avec les survivants secourus
 
@@ -125,7 +138,7 @@ Après le recrutement, laissez le PNJ en mode **Me suivre**. Attendez qu’il so
 
 ## Semer un loup noir infecté
 
-En dehors du secteur de départ, surveillez les loups au pelage noir et aux yeux rouges. Sur terrain plat, ils courent plus vite que vous au sprint. Passez derrière un bâtiment pour couper leur ligne de vue, puis éloignez-vous accroupi en changeant de direction.
+Surveillez les loups au pelage noir et aux yeux rouges. Sur terrain plat, ils courent plus vite que vous au sprint. Passez derrière un bâtiment pour couper leur ligne de vue, puis éloignez-vous accroupi en changeant de direction.
 
 ## Échapper à Némésis
 
@@ -148,7 +161,7 @@ Le dernier bus n’est jamais rentré au dépôt. Jeanne, sa conductrice, a lais
 - Dans le carnet, choisissez **Radio · Ligne 7**, puis **Suivre la ligne**. La commande directe est `/apoc radio suivre`.
 - La barre bleue donne le prochain arrêt, sa distance et sa direction. À moins de 64 blocs, des étincelles indiquent le cap. Elles sont visibles uniquement par le joueur qui écoute.
 - À **16 blocs ou moins**, la barre devient verte. À pied, restez accroupi pendant **trois secondes**. Si vous perdez le signal, seul le message en cours recommence.
-- Après les trois messages, rejoignez le refuge et captez le dernier enregistrement. Vous recevez **150 points une fois par vie**. Dépensez-les avec `/apoc skills`.
+- Après les trois messages, rejoignez la **place du terminus** et captez le dernier enregistrement. Vous recevez **150 points une fois par vie**. Dépensez-les avec `/apoc skills`.
 
 Aucun objet ni emplacement libre n’est nécessaire. Ouvrez `/apoc radio` pour relire les messages. La commande `/apoc radio pause` coupe le suivi. Reprenez avec `/apoc radio suivre`, même après une déconnexion ou un redémarrage. Une nouvelle vie recommence la mission.
 
@@ -175,12 +188,12 @@ Un grondement annonce le passage de **32 Errants**. Quittez la chaussée, rangez
 Consultez la prévision avec `/apoc froid` ou ouvrez le carnet. Quand la radio annonce une vague, vous avez **30 secondes** pour trouver un abri. Par défaut, la vague dure trois minutes.
 
 - À découvert, les flocons apparaissent et la jauge de froid monte. Au bout d’environ **45 secondes**, vos dents claquent. Les infectés à proximité peuvent vous entendre même si vous restez immobile.
-- Passez sous un toit, rejoignez le refuge, équipez une seule pièce d’armure en cuir ou restez à trois blocs au plus d’un feu de camp allumé. La jauge devient verte et les claquements s’arrêtent immédiatement. Comptez neuf secondes à l’abri pour vous réchauffer complètement.
+- Passez sous un toit, équipez une seule pièce d’armure en cuir ou restez à trois blocs au plus d’un feu de camp allumé. La jauge devient verte et les claquements s’arrêtent immédiatement. Comptez neuf secondes à l’abri pour vous réchauffer complètement.
 - Sur la laine, les tapis de laine et les marches ou dalles de laine, les infectés n’entendent plus vos pas. Ils peuvent toujours vous voir et entendre vos frissons.
 
 Cherchez les auvents rayés des nouveaux campements près des cabanes. Leur foyer est éteint à votre arrivée. Plus loin, au rez-de-chaussée du laboratoire NEXUS, quatre vitrines éclairent la chambre froide.
 
-Sur un serveur 26.4 natif, des **marcheurs givrés** peuvent aussi apparaître dehors pendant la vague, au-delà du secteur de départ. Le froid ambiant ne retire aucun cœur à lui seul.
+Sur un serveur 26.4 natif, des **marcheurs givrés** peuvent aussi apparaître dehors pendant la vague. Le froid ambiant ne retire aucun cœur à lui seul.
 
 ## Reconnaître une infection
 
@@ -204,10 +217,14 @@ Si vous mourez avant 100 %, cherchez votre sac au sol. À **100 %**, un Revenant
 
 ## Revenir au Val d’Aube
 
-Utilisez `/apoc leave` au refuge. Ailleurs, restez immobile quelques secondes à l’abri des attaques. Une morsure bloque le départ jusqu’à la guérison. Vous retrouvez ensuite votre inventaire classique et votre vie en ville reste disponible pour la prochaine sortie.
+**Quitter la partie.** Mettez-vous à couvert puis tapez `/apoc leave`. Restez immobile et hors combat pendant dix secondes par défaut. Une infection bloque le départ jusqu’à la guérison. Vous retrouvez votre inventaire classique au Val d’Aube. Au prochain `/apoc join`, vous reprenez votre vie à l’endroit où vous l’avez quittée.
+
+**Extraire le butin.** Consultez `/apoc extraction` pour rejoindre un point d’évacuation. Sur place, vos coéquipiers s’inscrivent avec `/apoc extraction pret` et l’un de vous lance `/apoc extraction lancer`. Tenez deux minutes dans le cercle et soignez toute infection avant le départ. Si l’évacuation réussit, vous retournez au Val d’Aube. Lors de votre prochaine entrée dans Ground Zero, vous vous réveillez dans votre dernier lit valide avec votre butin. Reprendre une vie existante ne donne aucun nouvel outil.
 
 ## Accompagner une partie depuis le panneau
 
-Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant pour consulter sa situation. Affichez les lieux utiles, les infectés et les secours pour l’orienter. La carte signale aussi les sacs perdus et les largages.
+Dans **Ground Zero → Règles → Survie**, ajustez la **Chance de se réveiller avec un outil**. À 0 %, chaque nouvelle vie commence les mains vides. À 100 %, elle commence avec un seul outil au hasard. Le groupe **Monde** règle la part des réveils en ville et le groupe **Mort** la durée de protection.
+
+Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant et ouvrez **Sonar et position**. La carte et le sonar sont réservés à l’administration. Leurs repères de bâtiments, d’infectés, de sacs et de largages restent invisibles sur le GPS du joueur. Sur BlueMap, les calques **Quartiers**, **Services et ravitaillement** et **M1 · Accès** situent les lieux utiles.
 
 Le bouton **Sauvegardes** ouvre les copies du terrain de Ground Zero. Restaurer la ville conserve les profils, les inventaires et la progression radio actuels. Consultez le [guide des sauvegardes](/DuckCatMine/guides/sauvegardes-et-maintenance/) pour choisir la bonne catégorie.

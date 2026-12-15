@@ -32,6 +32,8 @@ public final class Keys {
     public final NamespacedKey nemesisPassage;
     /** Generation of Ground Zero in which the player's survivor position is valid. */
     public final NamespacedKey worldEpoch;
+    public final NamespacedKey wakePending;
+    public final NamespacedKey starterKitRun;
     public final NamespacedKey magazine;
     public final NamespacedKey ammoReady;
     public final NamespacedKey gunId;
@@ -80,6 +82,8 @@ public final class Keys {
         slowed = new NamespacedKey(plugin, "slowed");
         nemesisPassage = new NamespacedKey(plugin, "nemesis_passage");
         worldEpoch = new NamespacedKey(plugin, "world_epoch");
+        wakePending = new NamespacedKey(plugin, "wake_pending");
+        starterKitRun = new NamespacedKey(plugin, "starter_kit_run_v2");
         magazine = new NamespacedKey(plugin, "magazine");
         ammoReady = new NamespacedKey(plugin, "ammo_ready");
         gunId = new NamespacedKey(plugin, "gun_id");

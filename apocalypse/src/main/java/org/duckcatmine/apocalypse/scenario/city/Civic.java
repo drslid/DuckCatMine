@@ -6,7 +6,7 @@ import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 
-/** Hospital, police station, parks and the refuge square. */
+/** Hospital, police station, parks and the central square. */
 final class Civic {
     private static final int HOSPITAL_FLOORS = 3, FLOOR_HEIGHT = 5;
     // The full extraction circle stays outside a claimed station, with its paint short of the pavement.
@@ -282,7 +282,7 @@ final class Civic {
         }
     }
 
-    /** Square around the refuge: only the outer ring (14 to 18 blocks from the center) is decorated, no loot. */
+    /** An abandoned field hospital around a central square. The open centre allows patrols through. */
     static void plaza(Frame f, Random r, int y0) {
         int c = f.width() / 2;
         int y = y0 + 1;

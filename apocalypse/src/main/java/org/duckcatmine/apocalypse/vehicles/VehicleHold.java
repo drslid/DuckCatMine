@@ -30,9 +30,8 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.items.StoredInventory;
-import org.duckcatmine.apocalypse.scenario.RefugeArea;
 
-/** One native inventory per open boot. The body PDC travels with the car up to the refuge perimeter. */
+/** One native inventory per open boot. The body PDC travels with the car. */
 final class VehicleHold implements Listener {
     private static final class Hold implements InventoryHolder {
         final Vehicle vehicle;
@@ -71,11 +70,6 @@ final class VehicleHold implements Listener {
     private static boolean atRear(Vehicle vehicle, Player player) {
         Location at = player.getLocation();
         return vehicle.world.equals(at.getWorld()) && atRear(vehicle, at.getX(), at.getY(), at.getZ());
-    }
-
-    /** Parking stays outside the protected square. A nearby boot can be unloaded on foot. */
-    static boolean unloading(Vehicle vehicle, RefugeArea refuge) {
-        return refuge.near((int) Math.floor(vehicle.x), (int) Math.floor(vehicle.z), 6);
     }
 
     private boolean eligible(Player player, Vehicle vehicle) {
@@ -123,7 +117,7 @@ final class VehicleHold implements Listener {
         byte[] raw = body.getPersistentDataContainer().get(plugin.keys().vehicleHold, PersistentDataType.BYTE_ARRAY);
         int slots = raw == null ? vehicle.model.holdSlots() : checkedSlots(raw, vehicle.model);
         String title = vehicle.model == VehicleModel.WRECK ? "Épave · Retrait uniquement"
-                : unloading(vehicle, plugin.scenario().refugeArea()) ? "Déchargement · Refuge" : "Coffre · " + vehicle.model.label();
+                : "Coffre · " + vehicle.model.label();
         Hold hold = new Hold(vehicle, body, slots, title);
         if (raw != null) hold.inventory.setContents(ItemStack.deserializeItemsFromBytes(raw));
         opened.put(vehicle.id, hold);

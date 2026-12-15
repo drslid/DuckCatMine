@@ -7,12 +7,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.server.MapInitializeEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.MapMeta;
@@ -23,7 +21,7 @@ import org.bukkit.map.MapView;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
-/** Vanilla off-hand map HUD. Contextual canvas: no player ever sees another player's radar. */
+/** Legacy handheld maps draw the same private GPS as the HUD. */
 @SuppressWarnings("deprecation")
 public final class RadarService implements Listener {
     private final DuckCatApocalypse plugin;
@@ -31,8 +29,6 @@ public final class RadarService implements Listener {
     private int mapId = -1;
     private MapView view;
     private final Renderer renderer = new Renderer();
-    private final Map<UUID,Integer> ranges = new HashMap<>();
-    private final Map<UUID,Long> lastZoom = new HashMap<>();
 
     public RadarService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
@@ -51,17 +47,7 @@ public final class RadarService implements Listener {
     }
 
     @EventHandler public void onMap(MapInitializeEvent event) { if (event.getMap().getId() == mapId) bind(event.getMap()); }
-    @EventHandler public void onQuit(PlayerQuitEvent event) { renderer.states.remove(event.getPlayer().getUniqueId()); ranges.remove(event.getPlayer().getUniqueId()); lastZoom.remove(event.getPlayer().getUniqueId()); }
-    @EventHandler public void onZoom(PlayerInteractEvent event) {
-        if (!event.getAction().isRightClick() || !event.getPlayer().isSneaking()
-                || !plugin.sessions().isSurvivor(event.getPlayer()) || !plugin.items().is(event.getItem(),ItemRegistry.RADAR)) return;
-        event.setCancelled(true);
-        var id=event.getPlayer().getUniqueId();long now=System.currentTimeMillis();
-        if(now-lastZoom.getOrDefault(id,0L)<300)return;lastZoom.put(id,now);
-        int range=ranges.getOrDefault(id,RadarMath.RANGE)==100?50:100;
-        ranges.put(id,range);renderer.states.remove(id);
-        event.getPlayer().sendActionBar(net.kyori.adventure.text.Component.text("Sonar · "+range+" blocs"));
-    }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { renderer.states.remove(event.getPlayer().getUniqueId()); }
 
     /** Maps can have been loaded with the world before listeners were registered. Rebind them on startup too. */
     public void restore() {
@@ -94,7 +80,7 @@ public final class RadarService implements Listener {
     }
 
     private static byte color(int rgb) { return MapPalette.matchColor(new Color(rgb)); }
-    private static final byte BG = color(0x091c26), GRID = color(0x254b59), RING = color(0x3c827e), BLUE = color(0x40a9ff), RED = color(0xff4a46), WHITE = color(0xe7f4f6);
+    private static final byte BG = color(0x091c26), GRID = color(0x254b59), RING = color(0x3c827e), BLUE = color(Gps.BLUE), ORANGE = color(Gps.ORANGE), WHITE = color(0xe7f4f6);
     private static final byte[] BACKGROUND = background();
     private static byte[] background() {
         byte[] data = new byte[128 * 128];
@@ -115,29 +101,24 @@ public final class RadarService implements Listener {
         final Map<UUID, State> states = new HashMap<>();
         Renderer() { super(true); }
         @Override public void render(MapView map, MapCanvas canvas, Player viewer) {
-            if (!plugin.sessions().isSurvivor(viewer)) return;
+            boolean active = plugin.sessions().canAssist(viewer);
             State state = states.computeIfAbsent(viewer.getUniqueId(), ignored -> new State());
             long now = System.currentTimeMillis();
-            if (now - state.at < 500) return;
-            state.at = now;
+            if (active && now - state.at < 500) return;
+            state.at = active ? now : 0;
             byte[] pixels = BACKGROUND.clone();
-            Location at = viewer.getLocation();
-            int range=ranges.getOrDefault(viewer.getUniqueId(),RadarMath.RANGE);
-            for (var other : plugin.mobs().mapPositions(viewer.getWorld(),org.duckcatmine.apocalypse.mobs.MobService.MAP_LIMIT)) {
-                double dx=other.x()-at.getX(),dz=other.z()-at.getZ();
-                if (dx*dx+dz*dz > range*range) continue;
-                var pos = RadarMath.project(dx,dz,at.getYaw(),range);
-                dot(pixels, pos.x(), pos.y(), RED, 1);
+            if (active) {
+                Gps gps = Gps.read(plugin, viewer);
+                boolean together = false;
+                for (Gps.Contact contact : gps.players()) {
+                    if (contact.direction() == RadarMath.HERE) together = true;
+                    else RadarMath.draw(contact.direction(), 64, 55, (x, y) -> pixels[y * 128 + x] = BLUE);
+                }
+                if (gps.bed() != null)
+                    RadarMath.draw(gps.bed(), 64, 36, (x, y) -> pixels[y * 128 + x] = ORANGE);
+                dot(pixels, 64, 64, together ? BLUE : WHITE, 1);
+                dot(pixels, 64, 61, WHITE, 0);
             }
-            for (Player other : viewer.getWorld().getPlayers()) {
-                if (other == viewer || other.isDead() || !plugin.sessions().isSurvivor(other)) continue;
-                Location p = other.getLocation();
-                var pos = RadarMath.project(p.getX() - at.getX(), p.getZ() - at.getZ(), at.getYaw(),range);
-                boolean infected = plugin.infections().remaining(other.getUniqueId()) != null;
-                dot(pixels, pos.x(), pos.y(), infected && !pos.far() ? RED : BLUE, pos.far() ? 1 : 2);
-            }
-            // Viewer triangle points forward; nearby dots can never obscure the centre.
-            dot(pixels, 64, 64, WHITE, 1); dot(pixels, 64, 61, WHITE, 0);
             for (int i = 0; i < pixels.length; i++) if (state.last == null || state.last[i] != pixels[i]) canvas.setPixel(i % 128, i / 128, pixels[i]);
             state.last = pixels;
         }

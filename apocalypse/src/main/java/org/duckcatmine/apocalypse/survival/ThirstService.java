@@ -112,7 +112,7 @@ public final class ThirstService implements Listener {
             }
         }
         if (level < 0.10) player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 50, 0, true, false, true));
-        if (level <= 0 && seconds % 4 == 0 && !plugin.scenario().inRefuge(player.getLocation()))
+        if (level <= 0 && seconds % 4 == 0)
             player.damage(1.0, DamageSource.builder(DamageType.DRY_OUT).build());
     }
 

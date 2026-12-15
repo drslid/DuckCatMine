@@ -32,8 +32,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             "apocalypse:laser_turret_gold", "apocalypse:treasure_fragment", "apocalypse:treasure_map", "apocalypse:arsenal_fragment", "apocalypse:arsenal_map",
             "apocalypse:outfit_patrol", "apocalypse:outfit_handler", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer");
 
-    /** Gameplay rules added after the core survival loop. {@code leaveSeconds}: countdown to leave outside the refuge. */
-    public record Play(Spawn spawn, StartKit kit, Map<String, Recipe> recipes, Map<String, Weapon> weapons, Pistol pistol,
+    /** Gameplay rules added after the core survival loop. {@code leaveSeconds}: countdown to leave anywhere in the scenario. */
+    public record Play(Spawn spawn, Map<String, Recipe> recipes, Map<String, Weapon> weapons, Pistol pistol,
                        Repair repair, Noise noise, Perception perception, Traps traps, Siege siege, Threat threat, Fauna fauna,
                        Social social, Progression progression, boolean intro, int leaveSeconds, Vehicles vehicles,
                        Explosives explosives, Survival survival) {
@@ -59,7 +59,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
      */
     public record Survival(boolean thirst, double thirstMinutes, boolean supplyDrops, double dropMinMinutes, double dropMaxMinutes,
                            double dropLifetimeMinutes, boolean boss, int bossEveryWaves, boolean survivors, double survivorMinutes,
-                           int survivorsPerPlayer, double survivorInfectedChance, boolean bedRespawn, boolean horses,
+                           int survivorsPerPlayer, double survivorInfectedChance, boolean horses,
                            boolean coldAuto, int coldIntervalMinutes, int coldDurationMinutes) {
     }
 
@@ -117,8 +117,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
         }
     }
 
-    /** Where a new life is dropped: anywhere, never in the refuge nor near the lab. */
-    public record Spawn(double cityChance, int refugeMargin, int borderMargin) {
+    /** Where to look for an intact bed and the chance to wake up with one tool. */
+    public record Spawn(double cityChance, double toolChance, int borderMargin) {
     }
 
     public record Stack(String item, int amount) {
@@ -127,13 +127,6 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     /** Survival money: prices in bills, power outages by district and the supply of vending machines. */
     public record Economy(boolean enabled, int fuelPrice, int rationPrice, int waterPrice, int rescueBounty, int generatorLitres,
                           boolean outages, int outageIntervalMinutes, int outageMinutes, int vendingStock, int restockMinutes) {
-    }
-
-    public record StartKit(int rollsMin, int rollsMax, LootTable loot, double weaponChance, Map<String, List<Stack>> weaponKits,
-                           long minPreviousLifeMs) {
-        public StartKit {
-            weaponKits = Map.copyOf(weaponKits);
-        }
     }
 
     public record Recipe(String id, String station, Stack result, Map<String, Integer> ingredients, String noise, String usage) {
@@ -337,7 +330,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             read.errors.add("spawning.max-distance doit être inférieure à spawning.despawn-distance.");
         int half = scenario.borderSize() / 2;
         if (Math.abs(refuge.centerX()) + refuge.radius() + 16 > half || Math.abs(refuge.centerZ()) + refuge.radius() + 16 > half)
-            read.errors.add("refuge : le refuge et ses abords (16 blocs) doivent tenir dans la bordure du monde.");
+            read.errors.add("refuge : le centre historique et ses abords doivent tenir dans la bordure du monde.");
 
         Play play = play(read);
         Economy economy = new Economy(
@@ -360,23 +353,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     private static Play play(Reader read) {
         Spawn spawn = new Spawn(
                 read.decimal("spawn.city-chance", 0.65, 0, 1),
-                read.integer("spawn.refuge-margin", 24, 4, 256),
+                read.decimal("spawn.tool-chance", 0.5, 0, 1),
                 read.integer("spawn.border-margin", 48, 8, 512));
-        int kitMin = read.integer("start-kit.rolls-min", 2, 0, 9);
-        int kitMax = read.integer("start-kit.rolls-max", 4, 0, 9);
-        if (kitMin > kitMax) read.errors.add("start-kit.rolls-min doit être inférieur ou égal à rolls-max.");
-        LootTable kitLoot = read.table("start-kit.loot", false);
-        Map<String, List<Stack>> weaponKits = new LinkedHashMap<>();
-        for (String id : read.keys("start-kit.weapon-kits")) weaponKits.put(id, read.stacks("start-kit.weapon-kits." + id));
-        for (LootTable.Entry entry : kitLoot.entries()) {
-            if (RARE_ITEMS.contains(entry.item())) read.errors.add("start-kit.loot : " + entry.item() + " est un objet rare, interdit au départ.");
-        }
-        weaponKits.forEach((id, stacks) -> stacks.forEach(stack -> {
-            if (RARE_ITEMS.contains(stack.item())) read.errors.add("start-kit.weapon-kits." + id + " : " + stack.item() + " est un objet rare.");
-        }));
-        StartKit kit = new StartKit(kitMin, kitMax, kitLoot, read.decimal("start-kit.weapon-chance", 0.4, 0, 1), weaponKits,
-                read.integer("start-kit.min-previous-life-minutes", 10, 0, 1440) * 60_000L);
-
         Map<String, Recipe> recipes = new LinkedHashMap<>();
         for (String id : read.keys("recipes")) {
             String base = "recipes." + id + ".";
@@ -492,7 +470,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.decimal("progress.vitality-per-rank", 4, 0, 10),
                 read.decimal("progress.strength-per-rank", 0.20, 0, 0.5),
                 read.integer("progress.contribution-window-seconds", 30, 5, 300));
-        return new Play(spawn, kit, recipes, weapons, pistol, repair, noise, perception, traps, siege, threat, fauna, social, progression,
+        return new Play(spawn, recipes, weapons, pistol, repair, noise, perception, traps, siege, threat, fauna, social, progression,
                 read.bool("intro.enabled", true), read.integer("session.leave-seconds", 10, 0, 120),
                 new Vehicles(read.bool("vehicles.enabled", true),
                         read.decimal("vehicles.max-speed-road", 0.75, 0.2, 1.2),
@@ -521,7 +499,6 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                         read.decimal("survivors.every-minutes", 15, 1, 600),
                         read.integer("survivors.per-player", 4, 0, 12),
                         read.decimal("survivors.infected-chance", 0.4, 0, 1),
-                        read.bool("respawn.bed", true),
                         read.bool("fauna.horses", true),
                         read.bool("cold-front.automatic", true),
                         read.integer("cold-front.interval-minutes", 30, 5, 240),
@@ -573,21 +550,6 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 return null;
             }
             return new Stack(id, amount);
-        }
-
-        List<Stack> stacks(String path) {
-            List<Stack> result = new ArrayList<>();
-            List<?> raw = root.getList(path);
-            if (raw == null) return result;
-            for (int index = 0; index < raw.size(); index++) {
-                if (raw.get(index) instanceof Map<?, ?> map && map.get("item") instanceof String id && id.matches(ITEM)
-                        && (map.get("amount") == null || map.get("amount") instanceof Integer n && n >= 1 && n <= 64)) {
-                    result.add(new Stack(id, map.get("amount") instanceof Integer n ? n : 1));
-                } else {
-                    errors.add(path + "[" + index + "] : {item: espace:id, amount: 1..64} attendu.");
-                }
-            }
-            return result;
         }
 
         /** Item identifier (or #planks, #logs, #wool) to an amount. */

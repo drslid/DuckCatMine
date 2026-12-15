@@ -77,7 +77,7 @@ public final class BuildingGenerators implements Listener {
         return plugin.scenario().isEnabled() && plugin.clock().running() && player.isOnline() && !player.isDead()
                 && player.getGameMode() == GameMode.SURVIVAL && player.getWorld() == block.getWorld()
                 && plugin.sessions().isSurvivor(player) && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
-                && !plugin.scenario().inRefuge(player.getLocation()) && block.getLocation().isChunkLoaded()
+                && block.getLocation().isChunkLoaded()
                 && player.getLocation().distanceSquared(block.getLocation().add(.5, .5, .5)) <= 64;
     }
 
@@ -269,9 +269,7 @@ public final class BuildingGenerators implements Listener {
                 || !core.getWorld().getWorldBorder().isInside(core.getLocation())) return "Choisis un sol solide dans Ground Zero.";
         var p = GeneratorGrid.building(core.getWorld(), Position.of(core));
         if (p == null || !IndoorSpawns.sheltered(core.getLocation())) return "Pose le générateur à l’intérieur d’un bâtiment de la ville.";
-        var refuge = plugin.scenario().refugeArea();
-        if (GeneratorGrid.intersects(p, refuge.centerX(), refuge.centerZ(), refuge.radius() + 2)
-                || plugin.renovator().running() || plugin.renovator().protectedBuilding(core.getWorld(), p))
+        if (plugin.renovator().running() || plugin.renovator().protectedBuilding(core.getWorld(), p))
             return "Bâtiment protégé ou en rénovation.";
         if (grid.at(core.getLocation()) != null || plugin.placed().get(core) != null)
             return "Un générateur revendique déjà ce bâtiment.";

@@ -13,7 +13,7 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.CityPopulator;
 import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
-/** Ground Zero: a ruined city around the refuge, then hills, forests, farms and the NEXUS site. Never vanilla structures. */
+/** Ground Zero: a ruined city around a central square, then hills, forests, farms and the NEXUS site. Never vanilla structures. */
 public final class GroundZeroGenerator extends ChunkGenerator {
     public static final int SURFACE = Terrain.CITY_Y;
 
@@ -43,6 +43,7 @@ public final class GroundZeroGenerator extends ChunkGenerator {
         return List.of(new CityPopulator());
     }
 
+    /** Stable point for Paper world creation. Individual players enter through BedSpawns. */
     @Override
     public Location getFixedSpawnLocation(World world, Random random) {
         return new Location(world, 0.5, SURFACE + 1, 0.5);

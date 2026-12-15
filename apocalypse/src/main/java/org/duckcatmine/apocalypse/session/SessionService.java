@@ -13,8 +13,6 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
-import org.duckcatmine.apocalypse.core.Durations;
-import org.duckcatmine.apocalypse.survival.SurvivalJournal;
 import org.duckcatmine.apocalypse.journal.OpState;
 import org.duckcatmine.apocalypse.journal.OpType;
 import org.duckcatmine.apocalypse.journal.PlayerOp;
@@ -136,28 +134,78 @@ public final class SessionService {
             return;
         }
         UUID id = player.getUniqueId();
+        if (isJoining(player)) return;
+        // A normal return resumes the exact position, even when no house is available.
+        boolean saved;
+        try {
+            saved = plugin.database().call(c -> Store.profile(c, id, SURVIVOR_KIND) != null);
+        } catch (PersistenceException e) {
+            Text.error(player, "Chargement de ta vie impossible. Ton inventaire reste intact.");
+            return;
+        }
+        if (saved && !needsBed(player)) {
+            enter(player, null);
+            return;
+        }
+        prepareBed(player, epoch(player) == scenario.epoch(), false);
+    }
+
+    /** Absent on pre-bed profiles. Migrate once without rerolling equipment or granting a free trip on reconnect. */
+    private boolean needsBed(Player player) {
+        if (epoch(player) != plugin.scenario().epoch()) return true;
+        Boolean pending = player.getPersistentDataContainer().get(plugin.keys().wakePending, PersistentDataType.BOOLEAN);
+        return pending != null ? pending : plugin.beds().marker(player.getUniqueId(), plugin.scenario().world()) == null;
+    }
+
+    public void pendingBed(Player player, boolean pending) {
+        player.getPersistentDataContainer().set(plugin.keys().wakePending, PersistentDataType.BOOLEAN, pending);
+    }
+
+    /** The world, login and life must still match when the bedroom's chunks finish loading. */
+    private void prepareBed(Player player, boolean useSaved, boolean inside) {
+        UUID id = player.getUniqueId();
         if (!pendingJoins.add(id)) return;
-        Text.info(player, "Préparation de Ground Zero…");
-        plugin.drops().pick(scenario.world()).whenComplete((drop, error) -> {
+        ScenarioService scenario = plugin.scenario();
+        var world = scenario.world();
+        int generation = scenario.epoch();
+        String run = runOf(player);
+        long seq = appliedSeq(player);
+        if (inside) player.sendActionBar(net.kyori.adventure.text.Component.text("Réveil…"));
+        else Text.info(player, "Tu entends du bruit derrière la porte…");
+        plugin.beds().find(id, world, useSaved).whenComplete((at, error) -> {
             if (!plugin.isEnabled()) return;
             plugin.getServer().getScheduler().runTask(plugin, () -> {
-                if (!pendingJoins.remove(id) || !player.isOnline()) return;
-                if (error != null) Text.error(player, "Emplacement de départ indisponible : réessaie.");
-                else enter(player, drop, false);
+                Player current = plugin.getServer().getPlayer(id);
+                if (current != player || !pendingJoins.remove(id) || !current.isOnline() || current.isDead()
+                        || !scenario.isEnabled() || scenario.epoch() != generation || world != scenario.world()
+                        || seq != appliedSeq(current) || !java.util.Objects.equals(run, runOf(current))
+                        || inside != isSurvivor(current)) return;
+                if (error != null || at == null || !plugin.beds().valid(id, at)) {
+                    if (error != null) plugin.getLogger().log(Level.WARNING, "Recherche de logement interrompue", error);
+                    Text.error(current, "Aucun lit accessible. Réessaie dans un instant.");
+                    if (inside) leave(current, true, true);
+                    return;
+                }
+                if (!inside) {
+                    if (current.hasPermission("duckcat.apocalypse.play")) enter(current, at);
+                } else if (teleport(current, at) && plugin.beds().commit(id, at)) {
+                    stampEpoch(current);
+                    pendingBed(current, false);
+                    current.saveData();
+                    plugin.protection().start(current);
+                    plugin.intro().wake(current);
+                } else {
+                    Text.error(current, "Chambre inaccessible. Ta vie reste sauvegardée.");
+                    leave(current, true, true);
+                }
             });
         });
     }
 
-    /** Explicit group choice relocates a saved life too, preserving its inventory and progression. */
-    public void joinTogether(Player player, Location drop) {
-        if (!player.isOnline() || isJoining(player) || !plugin.database().healthy()) return;
-        enter(player, drop, true);
-    }
-
-    private void enter(Player player, Location drop, boolean together) {
+    private void enter(Player player, Location bed) {
         ScenarioService scenario = plugin.scenario();
         if (!scenario.isEnabled() || scenario.world() == null || scenario.isScenarioWorld(player.getWorld())
-                || profile(player) != Profile.CLASSIC || player.isDead()) return;
+                || profile(player) != Profile.CLASSIC || player.isDead() || !plugin.database().healthy()) return;
         UUID id = player.getUniqueId();
         player.closeInventory();
         if (player.isInsideVehicle()) player.leaveVehicle();
@@ -201,20 +249,25 @@ public final class SessionService {
             return;
         }
         ProfileSnapshot survivor = entry.survivor() == null ? null : ProfileSnapshot.decode(entry.survivor());
-        boolean intro = !together && survivor == null && plugin.intro().enabled() && !plugin.intro().seen(id);
-        Location target = survivor == null ? null : ProfileCodec.location(survivor);
-        if (survivor == null && drop != null && scenario.isScenarioWorld(drop.getWorld())) target = drop;
-        else if (target == null || !scenario.isScenarioWorld(target.getWorld()) || epoch(player) != scenario.epoch()) target = scenario.refugeSpawn();
-        if (intro) target = scenario.refugeSpawn();
-        if (together && drop != null && scenario.isScenarioWorld(drop.getWorld())) target = drop;
-        if (!teleport(player, target)) {
+        Location target = bed != null ? bed : survivor == null ? null : ProfileCodec.location(survivor);
+        if (target == null || !scenario.isScenarioWorld(target.getWorld()) || bed == null && needsBed(player)
+                || bed != null && !plugin.beds().valid(id, bed) || !teleport(player, target)) {
             rollbackSwap(id, entry.seq(), CLASSIC_KIND);
-            Text.error(player, "Téléportation refusée : rien n'a changé.");
+            Text.error(player, "Impossible de rejoindre ce logement. Ton inventaire reste intact.");
+            return;
+        }
+        if (bed != null && !plugin.beds().commit(id, bed)) {
+            teleport(player, ProfileCodec.location(classic));
+            rollbackSwap(id, entry.seq(), CLASSIC_KIND);
+            Text.error(player, "Le lit a disparu. Réessaie dans un instant.");
             return;
         }
         stampEpoch(player);
-        if (survivor == null) ProfileCodec.resetForNewLife(player);
-        else ProfileCodec.apply(player, survivor);
+        pendingBed(player, false);
+        if (survivor == null) {
+            ProfileCodec.resetForNewLife(player);
+            plugin.drops().start(player, entry.run());
+        } else ProfileCodec.apply(player, survivor);
         player.setGameMode(GameMode.SURVIVAL);
         markApplied(player, Profile.APOCALYPSE, entry.run(), entry.seq());
         long seq = entry.seq();
@@ -223,61 +276,20 @@ public final class SessionService {
             Store.deleteProfileBefore(c, id, SURVIVOR_KIND, seq);
             return null;
         });
-        plugin.drops().giveKit(player, null);
-        if (survivor == null) {
-            if (intro) {
-                Location after = drop;
-                plugin.intro().play(player, () -> afterIntro(player, after));
-            } else {
-                announceDrop(player);
-                plugin.protection().start(player);
-            }
-        } else {
-            Text.good(player, "Retour dans Ground Zero : ta survie reprend où tu l'avais laissée.");
-            Text.warn(player, scenario.rulesLine());
-            player.sendMessage(SurvivalJournal.link());
-            plugin.protection().start(player);
-        }
         plugin.events().add("join", player.getName() + (survivor == null ? " commence une nouvelle vie" : " revient dans Ground Zero"));
         if (survivor == null) plugin.progress().startLife(player);
         else plugin.progress().applyProfile(player, survivor.health());
-        Text.info(player, plugin.threat().waveSummary());
-        Text.info(player, plugin.progress().waveBonus());
+        if (bed != null) {
+            plugin.protection().start(player);
+            plugin.intro().wake(player);
+        } else {
+            Text.good(player, "Tu reprends ta route là où tu l’avais laissée.");
+            Text.warn(player, scenario.rulesLine());
+        }
         plugin.infections().show(player);
-        plugin.bags().remind(player);
     }
 
-    private void announceDrop(Player player) {
-        Text.warn(player, "Nouvelle vie dans Ground Zero. Avance accroupi pour fouiller les environs en silence.");
-        Text.info(player, "Pour mettre ton butin à l’abri en fin de sortie, repère la balise avec /apoc extraction.");
-        Text.info(player, "En cas d’infection, tu as " + Durations.clock(plugin.settings().infection().durationMs())
-                + " pour finir un antidote. Après ta mort, ton sac reste sur place pendant "
-                + Durations.clock(plugin.settings().death().bagLifetimeMs()) + ".");
-        Text.warn(player, plugin.scenario().rulesLine());
-        player.sendMessage(SurvivalJournal.link());
-    }
-
-    /** End of the first introduction: the survivor wakes up at the drop point (if still waiting in the refuge). */
-    private void afterIntro(Player player, Location drop) {
-        if (!player.isOnline() || player.isDead() || !isSurvivor(player)) return;
-        if (drop != null && plugin.scenario().isScenarioWorld(drop.getWorld()) && plugin.scenario().inRefuge(player.getLocation())) teleport(player, drop);
-        announceDrop(player);
-        plugin.protection().start(player);
-    }
-
-    /** Introduction interrupted by a disconnection: it plays again, then the drop. */
-    private void resumeIntro(Player player) {
-        ScenarioService scenario = plugin.scenario();
-        if (!plugin.intro().enabled() || plugin.intro().playing(player) || !scenario.inRefuge(player.getLocation())
-                || plugin.intro().seen(player.getUniqueId())) return;
-        plugin.intro().play(player, () -> plugin.drops().pick(scenario.world()).whenComplete((at, error) ->
-                plugin.getServer().getScheduler().runTask(plugin, () -> afterIntro(player, error == null ? at : null))));
-    }
-
-    /**
-     * Leaving on request: at once in the refuge, elsewhere after a few seconds standing still without fighting. Never
-     * with a running bite. The life and the position are kept for the return.
-     */
+    /** Leaving is possible anywhere after the quiet countdown, never during an active bite. */
     public void requestLeave(Player player) {
         UUID id = player.getUniqueId();
         if (plugin.extraction().participating(id)) {
@@ -294,8 +306,8 @@ public final class SessionService {
             return;
         }
         int seconds = plugin.settings().play().leaveSeconds();
-        if (seconds <= 0 || plugin.scenario().inRefuge(player.getLocation())) {
-            leave(player, false, true, true, null);
+        if (seconds <= 0) {
+            leave(player, false, true, null, null);
             return;
         }
         if (leaving.containsKey(id)) {
@@ -337,34 +349,29 @@ public final class SessionService {
                 continue;
             }
             leaving.remove(entry.getKey());
-            leave(player, false, true, true, null);
+            leave(player, false, true, null, null);
         }
     }
 
     /** An administrator sends a survivor back to classic survival; the Ground Zero life is kept. */
     public boolean evacuate(Player player) {
         if (profile(player) != Profile.APOCALYPSE || player.isDead()) return false;
-        return leave(player, true, true, true,
-                "Un administrateur t'a ramené dans ta survie habituelle. Ta vie Ground Zero est sauvegardée pour ton retour.");
+        return leave(player, true, true,
+                "Un administrateur t'a ramené dans ta survie habituelle. Ta vie Ground Zero est sauvegardée pour ton retour.", null);
     }
 
-    /** Voluntary exits are only possible from the refuge and never with an active bite. */
-    public boolean leave(Player player, boolean forced, boolean move) {
-        return leave(player, forced, move, false, null);
+    private boolean leave(Player player, boolean forced, boolean move) {
+        return leave(player, forced, move, null, null);
     }
 
-    private boolean leave(Player player, boolean forced, boolean move, boolean anywhere, String farewell) {
-        return leave(player, forced, move, anywhere, farewell, null);
-    }
-
-    /** A successful extraction saves the same living profile at the Refuge, with no transfer into classic survival. */
+    /** A successful extraction keeps the live profile and requests a bed check on its next entry. */
     public boolean extract(Player player, String expectedRun) {
         if (expectedRun == null || !expectedRun.equals(runOf(player)) || !isSurvivor(player)
                 || isTransitioning(player) || !player.isOnline() || !plugin.scenario().isEnabled()) return false;
-        return leave(player, false, true, true, "Extraction réussie. Ton butin t’attend au Refuge dans Ground Zero.", expectedRun);
+        return leave(player, false, true, "Extraction réussie. Tu retrouveras ton butin au réveil.", expectedRun);
     }
 
-    private boolean leave(Player player, boolean forced, boolean move, boolean anywhere, String farewell, String extractionRun) {
+    private boolean leave(Player player, boolean forced, boolean move, String farewell, String extractionRun) {
         UUID id = player.getUniqueId();
         leaving.remove(id);
         if (profile(player) != Profile.APOCALYPSE) {
@@ -384,16 +391,12 @@ public final class SessionService {
                 Text.error(player, "Soigne ton infection avec un antidote avant de partir.");
                 return false;
             }
-            if (!anywhere && !plugin.scenario().inRefuge(player.getLocation())) {
-                Text.error(player, "Rejoins le refuge pour quitter Ground Zero, ou utilise /apocalypse leave.");
-                return false;
-            }
         }
         player.closeInventory();
         if (player.isInsideVehicle()) player.leaveVehicle();
         boolean extracting = extractionRun != null;
         if (extracting && !extractionRun.equals(runOf(player))) return false;
-        ProfileSnapshot survivor = extracting ? ProfileCodec.capture(player, plugin.scenario().refugeSpawn()) : ProfileCodec.capture(player);
+        ProfileSnapshot survivor = ProfileCodec.capture(player);
         long now = plugin.clock().now();
         long applied = appliedSeq(player);
         String run = runOf(player);
@@ -432,6 +435,7 @@ public final class SessionService {
             plugin.getLogger().warning("Aucun profil classique enregistré pour " + name + " : inventaire classique vide.");
             ProfileCodec.clearCarried(player);
         }
+        if (extracting) pendingBed(player, true);
         markApplied(player, Profile.CLASSIC, null, exit.seq());
         long seq = exit.seq();
         if (extracting) {
@@ -597,16 +601,12 @@ public final class SessionService {
             leave(player, true, true);
             return;
         }
-        if (epoch(player) != scenario.epoch() && teleport(player, scenario.refugeSpawn())) {
-            stampEpoch(player);
-            Text.warn(player, "Ground Zero a été reconstruit depuis ta dernière visite : tu reprends au refuge avec ce que tu portais.");
-        }
         if (player.getGameMode() != GameMode.SURVIVAL) player.setGameMode(GameMode.SURVIVAL);
         plugin.progress().apply(player);
         plugin.infections().show(player);
-        plugin.bags().remind(player);
-        plugin.drops().giveKit(player, null);
-        resumeIntro(player);
+        if (needsBed(player) && !isJoining(player)) {
+            prepareBed(player, epoch(player) == scenario.epoch(), true);
+        }
     }
 
     public void evacuateAll() {

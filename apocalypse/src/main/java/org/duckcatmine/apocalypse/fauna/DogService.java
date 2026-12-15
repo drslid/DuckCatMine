@@ -90,7 +90,7 @@ public final class DogService implements Listener {
         UUID id = wolf.getOwnerUniqueId();
         if (id == null || nextGrowl.containsKey(id)) return;
         Player owner = plugin.getServer().getPlayer(id);
-        if (!playing(owner) || !wolf.getWorld().equals(owner.getWorld()) || plugin.scenario().inRefuge(owner.getLocation())
+        if (!playing(owner) || !wolf.getWorld().equals(owner.getWorld())
                 || wolf.getLocation().distanceSquared(owner.getLocation()) > 16 * 16 || !danger(wolf)) return;
         nextGrowl.put(id, now + 10_000);
         owner.playSound(wolf.getLocation(), Sound.ENTITY_WOLF_GROWL, SoundCategory.NEUTRAL, .55f, .8f);
@@ -113,14 +113,13 @@ public final class DogService implements Listener {
             }
             if (wolf.isDead()) continue;
             clearForbiddenTarget(wolf);
-            if (plugin.scenario().inRefuge(wolf.getLocation())) continue;
             alert(wolf, now);
             if (wolf.isSitting() || (wolf.getTarget() != null && !wolf.getTarget().isDead())) continue;
             LivingEntity prey = null;
             double best = 12 * 12;
             for (Entity near : wolf.getNearbyEntities(12, 5, 12)) {
                 if (!(near instanceof LivingEntity living) || living.isDead() || !plugin.mobs().isScenarioMob(near)
-                        || plugin.bags().isCarrier(living) || plugin.scenario().inRefuge(living.getLocation())) continue;
+                        || plugin.bags().isCarrier(living)) continue;
                 double d = near.getLocation().distanceSquared(wolf.getLocation());
                 if (d < best && wolf.hasLineOfSight(near)) { best = d; prey = living; }
             }
@@ -128,7 +127,7 @@ public final class DogService implements Listener {
         }
         if (strays >= MAX_STRAYS) return;
         for (Player player : world.getPlayers()) {
-            if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())
+            if (!plugin.sessions().isSurvivor(player)
                     || ThreadLocalRandom.current().nextInt(240) != 0) continue;
             if (!player.getNearbyEntities(48, 16, 48).stream().filter(this::isDog).allMatch(e -> ((Wolf) e).isTamed())) continue;
             Location spot = spot(player.getLocation());
@@ -176,10 +175,6 @@ public final class DogService implements Listener {
             Text.warn(player, "Seul son maître peut lui confier une piste.");
             return;
         }
-        if (plugin.scenario().inRefuge(player.getLocation()) || plugin.scenario().inRefuge(wolf.getLocation())) {
-            Text.info(player, "Sors du Refuge avec ton chien pour chercher une cache.");
-            return;
-        }
         if (nextSearch.containsKey(id)) return;
         long now = plugin.clock().now();
         nextSearch.put(id, now + 3_000);
@@ -204,7 +199,7 @@ public final class DogService implements Listener {
             Block ground = world.getBlockAt(x, y, z);
             if (!ground.getType().isSolid() || ground.isLiquid() || Math.abs(y + 1 - near.getY()) > 6) continue;
             Location at = new Location(world, x + 0.5, y + 1, z + 0.5);
-            if (!plugin.scenario().inRefuge(at)) return at;
+            if (world.getWorldBorder().isInside(at)) return at;
         }
         return null;
     }
@@ -247,7 +242,7 @@ public final class DogService implements Listener {
         if (forbidden(wolf, wolf.getTarget())) wolf.setTarget(null);
     }
 
-    /** Native retaliation must respect PvP even when the owner leaves, switches teams or returns to the refuge. */
+    /** Native retaliation must respect PvP even when the owner leaves or switches teams. */
     private boolean forbidden(Entity attacker, Entity target) {
         if (target == null || !(attacker instanceof Wolf wolf) || !isDog(wolf)) return false;
         if (plugin.bags().isCarrier(target)) return true;
@@ -256,8 +251,7 @@ public final class DogService implements Listener {
         if (id == null || id.equals(victim.getUniqueId())) return true;
         Player owner = plugin.getServer().getPlayer(id);
         return !plugin.scenario().isEnabled() || !plugin.clock().running() || !playing(owner) || !playing(victim)
-                || plugin.scenario().inRefuge(wolf.getLocation()) || plugin.protection().isProtected(victim)
-                || !plugin.teams().canHarm(owner, victim);
+                || plugin.protection().isProtected(victim) || !plugin.teams().canHarm(owner, victim);
     }
 
     /** The infected ignore dogs. */

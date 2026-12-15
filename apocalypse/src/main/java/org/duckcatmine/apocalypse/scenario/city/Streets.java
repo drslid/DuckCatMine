@@ -5,7 +5,6 @@ import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
-import org.duckcatmine.apocalypse.scenario.RefugeArea;
 
 /** Street surfaces and furniture: road markings, lamps, trees, parked cars, barricades and rubble. */
 public final class Streets {
@@ -46,13 +45,12 @@ public final class Streets {
             return (direction > 0 ? "Nord → Sud" : "Sud → Nord") + " · X " + line;
         }
 
-        /** Same grid as furnish(). Keep all possible spawn lanes and the eight-block safety margin clear. */
-        public static List<Axis> avenues(RefugeArea refuge) {
+        /** All avenues are eligible, including the two bordering the central square on each axis. */
+        public static List<Axis> avenues() {
             List<Axis> result = new ArrayList<>();
             for (int line = -CityLayout.CITY_EDGE + CityLayout.CELL; line < CityLayout.CITY_EDGE; line += CityLayout.CELL)
                 for (boolean alongX : new boolean[]{true, false})
-                    if (Math.abs(line - (alongX ? refuge.centerZ() : refuge.centerX())) > refuge.radius() + CityLayout.ROAD_HALF + 8)
-                        for (int direction : new int[]{1, -1}) result.add(new Axis(alongX, line, direction));
+                    for (int direction : new int[]{1, -1}) result.add(new Axis(alongX, line, direction));
             return List.copyOf(result);
         }
     }
@@ -195,7 +193,8 @@ public final class Streets {
         int mx = alongX ? sx + CityLayout.CELL / 2 : sx, mz = alongX ? sz : sz + CityLayout.CELL / 2;
         if (!CityLayout.urban(mx, mz) || Math.max(Math.abs(mx), Math.abs(mz)) > CityLayout.CITY_EDGE - 4) return;
         long h = CityLayout.mix(layout.seed() ^ (alongX ? 0xCA5L : 0xCA6L), sx, sz);
-        Sector sector = layout.sectorAt(mx, mz);
+        // Parked cars must retain the placement probabilities of their original street plans.
+        Sector sector = layout.cell(CityLayout.cellOf(mx), CityLayout.cellOf(mz)).sector();
         int chance = switch (sector) {
             case DOWNTOWN, MEDICAL -> 55;
             case INDUSTRIAL, STARTER -> 35;

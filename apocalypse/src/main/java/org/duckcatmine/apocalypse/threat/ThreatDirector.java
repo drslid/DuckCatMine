@@ -30,8 +30,8 @@ import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.threat.Atmosphere.Event;
 
 /**
- * Persistent threat and tension cycle (spec §16). The level only rises while survivors actually play outside the
- * refuge (never during absences, never reset by a death); it raises the local cap and the share of special infected.
+ * Persistent threat and tension cycle (spec §16). The level only rises while survivors actually play
+ * (never during absences, never reset by a death); it raises the local cap and the share of special infected.
  * The cycle alternates calm, signs, pressure, a peak with a horde, then relief; nightfall and loud noises add pressure.
  */
 public final class ThreatDirector {
@@ -138,14 +138,13 @@ public final class ThreatDirector {
     }
     public boolean marching(Entity entity) { return migration.marching(entity); }
     public void hear(Location at, double radius) {
-        if (sky.active(Event.MIGRATION) && !plugin.scenario().inRefuge(at)) migration.hear(at, radius);
+        if (sky.active(Event.MIGRATION)) migration.hear(at, radius);
     }
 
     public boolean exposed(Player player) {
         return plugin.scenario().isEnabled() && plugin.clock().running() && player.isOnline() && !player.isDead()
                 && player.getGameMode() == GameMode.SURVIVAL && plugin.sessions().isSurvivor(player)
-                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
-                && !plugin.scenario().inRefuge(player.getLocation()) && !plugin.protection().isProtected(player);
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player) && !plugin.protection().isProtected(player);
     }
 
     public record Forecast(String phase, String kind, String label, String hint, long secondsLeft,
@@ -283,7 +282,6 @@ public final class ThreatDirector {
     /** Called at activation and once per scenario second, with the remaining participants. */
     public void extraction(Location center, int elapsedSeconds, List<Player> survivors) {
         if (elapsedSeconds < 0 || elapsedSeconds >= 120 || migrating() || !plugin.scenario().isScenarioWorld(center.getWorld())
-                || plugin.scenario().inRefuge(center)
                 || survivors.stream().noneMatch(p -> p.getWorld() == center.getWorld() && exposed(p))) {
             endExtraction();
             return;

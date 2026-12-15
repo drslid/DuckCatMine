@@ -157,7 +157,7 @@ public final class ExtractionService implements Listener {
                 + Math.round(Math.hypot(dx, dz)) + " m " + SupplyDropService.direction(dx, dz));
         Text.info(player, "Équipe · /apoc extraction pret près de la balise. Un seul lance le départ, les autres confirment avant.");
         Text.warn(player, "/apoc extraction lancer · Tiens 2 min dans le cercle, sans infection au départ du vol.");
-        Text.info(player, "Butin au Refuge · +" + Store.EXTRACTION_POINTS + " points · Schémas de turbine puis de jetpack.");
+        Text.info(player, "Butin sauvegardé · +" + Store.EXTRACTION_POINTS + " points · Schémas de turbine puis de jetpack.");
     }
 
     private void launch(Player caller, Site site, long now) {

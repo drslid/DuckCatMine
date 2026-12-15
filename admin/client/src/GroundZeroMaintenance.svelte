@@ -10,6 +10,7 @@
   let renovateX = $state(0),
     renovateZ = $state(0),
     renovateRadius = $state(128);
+  const beds = $derived(status.capabilities?.includes('bed-spawns'));
   const metro = $derived(metroPlan(status));
   const issue = $derived(rebuildIssue(status));
   let operation = $state('image');
@@ -83,7 +84,7 @@
         Les bases, les coffres et les véhicules laissés sur place disparaîtront de la partie.
       </p>
       <ul class="checks">
-        <li>Les inventaires portés, les vies et la menace sont conservés. Reprise au refuge.</li>
+        <li>Les inventaires portés, les vies et la menace sont conservés. {beds ? 'Chaque joueur reprend dans le lit d’une nouvelle maison.' : 'Reprise au refuge.'}</li>
         <li>Une sauvegarde complète est vérifiée avant le redémarrage de Minecraft. Le Val d’Aube est conservé.</li>
         <li>Tous les joueurs des deux mondes doivent être déconnectés.</li>
       </ul>
@@ -111,7 +112,7 @@
       <summary>Actualiser les rues existantes</summary>
       <p class="muted small">
         Ajoute les voitures et arbres prévus par le générateur aux tronçons
-        autour du refuge. Cette action modifie les rues.
+        autour du centre de la carte. Cette action modifie les rues.
       </p>
       <form
         class="inline"
@@ -121,7 +122,7 @@
             action: 'upgrade',
             value: upgradeRadius,
             title: 'Actualiser les rues',
-            description: `Mettre à niveau les tronçons dans un rayon de ${upgradeRadius} blocs autour du refuge. Crée une sauvegarde avant si vous avez construit dans ces rues.`,
+            description: `Mettre à niveau les tronçons dans un rayon de ${upgradeRadius} blocs autour du centre de la carte. Crée une sauvegarde avant si vous avez construit dans ces rues.`,
             required: 'ACTUALISER',
           });
         }}
@@ -267,7 +268,7 @@
               action: 'world-create',
               title: 'Créer Ground Zero',
               description:
-                'Générer un nouveau monde dédié et son refuge. Le scénario restera fermé jusqu’à son ouverture.',
+                'Générer un nouveau monde dédié à Ground Zero. Le scénario restera fermé jusqu’à son ouverture.',
               required: 'CREER',
             })}>Créer le monde dédié</button
         >
@@ -302,8 +303,8 @@
       <summary>Récupérer un monde absent</summary>
       <p class="muted small">
         Recrée le monde associé si son dossier a déjà été mis de côté pendant un
-        arrêt du serveur. Les profils sont conservés et les survivants
-        reprendront au refuge. Disponible seulement si le monde associé est
+        arrêt du serveur. Les profils sont conservés.
+        {beds ? 'Les survivants se réveilleront chacun dans une maison.' : 'Les survivants reprendront au refuge.'} Disponible seulement si le monde associé est
         absent.
       </p>
       <button

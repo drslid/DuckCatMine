@@ -10,15 +10,12 @@ public final class DepartureGroup {
     public enum Phase { WAITING, PREPARING, COUNTDOWN }
     private final Set<UUID> members = new LinkedHashSet<>();
     private Phase phase = Phase.WAITING;
-    private UUID target;
     private long generation;
     private int seconds;
 
-    public boolean join(UUID player, UUID beside) {
+    public boolean join(UUID player) {
         if (phase != Phase.WAITING || members.size() >= 64 && !members.contains(player)) return false;
-        boolean first = members.isEmpty();
         members.add(player);
-        if (first || beside != null) target = beside;
         return true;
     }
 
@@ -48,13 +45,11 @@ public final class DepartureGroup {
     public void cancel() {
         members.clear();
         phase = Phase.WAITING;
-        target = null;
         seconds = 0;
         generation++;
     }
 
     public List<UUID> members() { return List.copyOf(members); }
-    public UUID target() { return target; }
     public Phase phase() { return phase; }
     public int seconds() { return seconds; }
 }

@@ -209,7 +209,6 @@ public final class FixtureService implements Listener {
         long h = spot.seed() * 0x9E3779B97F4A7C15L;
         Sector sector = layout.sectorAt((int) spot.centerX(), (int) spot.centerZ());
         int every = switch (sector) {
-            case STARTER -> 3;
             case DOWNTOWN, MEDICAL -> 4;
             case INDUSTRIAL -> 5;
             case RESIDENTIAL, OUTSKIRTS -> 7;
@@ -1055,8 +1054,8 @@ public final class FixtureService implements Listener {
     }
 
     record StreetLighting(long now, boolean eclipse, boolean outages) {
-        boolean off(PowerGrid power, int x, int z, boolean refuge) {
-            return (eclipse && !refuge) || (outages && power.isOff(x, z, now));
+        boolean off(PowerGrid power, int x, int z) {
+            return eclipse || (outages && power.isOff(x, z, now));
         }
     }
 
@@ -1101,8 +1100,7 @@ public final class FixtureService implements Listener {
 
     private void considerLamp(World world, int x, int z, StreetLighting lighting, Map<Long, int[]> dark) {
         if (!world.isChunkLoaded(x >> 4, z >> 4) || world.getBlockAt(x, LAMP_Y, z).getType() != Material.LANTERN) return;
-        boolean refuge = lighting.eclipse() && plugin.scenario().inRefuge(new Location(world, x, LAMP_Y, z));
-        if (!lighting.off(power, x, z, refuge)) return;
+        if (!lighting.off(power, x, z)) return;
         dark.put(pack(x, LAMP_Y, z), new int[] {x, LAMP_Y, z});
     }
 

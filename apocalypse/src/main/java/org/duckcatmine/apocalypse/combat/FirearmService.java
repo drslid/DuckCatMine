@@ -70,9 +70,9 @@ public final class FirearmService implements Listener {
         if (gun == null) return;
         // Interact-air can arrive cancelled by vanilla because PAPER has no default action.
         event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
-        boolean allowed = plugin.sessions().isSurvivor(player) && !player.isDead() && !plugin.scenario().inRefuge(player.getLocation());
+        boolean allowed = plugin.sessions().isSurvivor(player) && !player.isDead();
         event.setUseItemInHand(allowed && gun.automatic() ? org.bukkit.event.Event.Result.ALLOW : org.bukkit.event.Event.Result.DENY);
-        if (!allowed) { if (plugin.sessions().isSurvivor(player)) Text.warn(player, "Pas d'arme à feu dans le refuge."); return; }
+        if (!allowed) return;
         fire(player);
         if (gun.automatic() && held(player) != null) {
             automatic.add(player.getUniqueId());
@@ -92,7 +92,7 @@ public final class FirearmService implements Listener {
             Gun gun = player == null ? null : held(player);
             if (gun == null || !gun.automatic() || !player.hasActiveItem() || player.getActiveItemHand() != EquipmentSlot.HAND
                     || !plugin.items().is(player.getActiveItem(), ItemRegistry.SMG)
-                    || !plugin.sessions().isSurvivor(player) || player.isDead() || plugin.scenario().inRefuge(player.getLocation())) { automatic.remove(id); continue; }
+                    || !plugin.sessions().isSurvivor(player) || player.isDead()) { automatic.remove(id); continue; }
             fire(player);
             if (held(player) == null) automatic.remove(id);
         }
@@ -101,7 +101,7 @@ public final class FirearmService implements Listener {
 
     public void fire(Player player) {
         Gun stats = held(player);
-        if (stats == null || !plugin.sessions().isSurvivor(player) || player.isDead() || plugin.scenario().inRefuge(player.getLocation())) return;
+        if (stats == null || !plugin.sessions().isSurvivor(player) || player.isDead()) return;
         long now = plugin.clock().now();
         if (nextShot.getOrDefault(player.getUniqueId(), 0L) > now) return;
         ItemStack weapon = player.getInventory().getItemInMainHand();

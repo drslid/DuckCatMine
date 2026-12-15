@@ -55,7 +55,7 @@ final class Wardrobe {
             case FARMER -> sector == Sector.COUNTRYSIDE ? 6 : sector == Sector.OUTSKIRTS ? 2 : 0.2;
             case VILLAGER -> sector == Sector.COUNTRYSIDE ? 3 : sector == Sector.OUTSKIRTS ? 2 : 1;
             case DRIFTER -> sector == Sector.COUNTRYSIDE || sector == Sector.OUTSKIRTS ? 2 : 0.6;
-            case CHILD -> sector == Sector.LAB ? 0 : sector == Sector.INDUSTRIAL ? 0.3 : sector == Sector.RESIDENTIAL || sector == Sector.STARTER ? 1.5 : 1;
+            case CHILD -> sector == Sector.LAB ? 0 : sector == Sector.INDUSTRIAL ? 0.3 : sector == Sector.RESIDENTIAL ? 1.5 : 1;
             case ELDER -> sector == Sector.RESIDENTIAL ? 1.5 : 1;
             default -> 1;
         };

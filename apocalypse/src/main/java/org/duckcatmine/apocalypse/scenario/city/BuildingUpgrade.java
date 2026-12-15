@@ -75,8 +75,7 @@ final class BuildingUpgrade {
                 Block block = world.getBlockAt(x, at.y(), z);
                 if (block.getType() != Material.GLASS_PANE || ((Waterlogged) block.getBlockData()).isWaterlogged()
                         || plugin.placed().get(block) != null || plugin.siege().hasDamage(block)
-                        || plugin.renovator().protectedArea(world, x, z) || !world.getWorldBorder().isInside(block.getLocation())
-                        || plugin.scenario().inRefuge(block.getLocation())) continue;
+                        || plugin.renovator().protectedArea(world, x, z) || !world.getWorldBorder().isInside(block.getLocation())) continue;
                 for (var claim : plugin.placed().claimsAt(block.getLocation())) {
                     if (claim.owner() != null && !owner.equals(claim.owner()) && !plugin.teams().sameTeam(owner, claim.owner()))
                         return "Une autre équipe possède une partie de la façade.";

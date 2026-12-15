@@ -1,19 +1,14 @@
 package org.duckcatmine.apocalypse.spawn;
 
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
-import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -25,7 +20,6 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.scheduler.BukkitTask;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
@@ -40,7 +34,6 @@ public final class DepartureService implements Listener {
 
     private static final class Menu implements InventoryHolder {
         Inventory inventory;
-        final Map<Integer, UUID> targets = new HashMap<>();
         @Override public Inventory getInventory() { return inventory; }
     }
 
@@ -60,18 +53,10 @@ public final class DepartureService implements Listener {
         }
         Menu menu = new Menu();
         menu.inventory = Bukkit.createInventory(menu, 36, Component.text("Ground Zero · Votre départ"));
-        menu.inventory.setItem(10, item(Material.COMPASS, "Départ solo", "Reprendre ta vie, ou partir seul dans la ville."));
-        menu.inventory.setItem(12, item(Material.CAMPFIRE, "Attendre le groupe", "Tous les participants apparaîtront au même endroit.", "En attente : " + names()));
+        menu.inventory.setItem(10, item(Material.COMPASS, "Départ solo", "Reprendre ta vie ou te réveiller dans une maison."));
+        menu.inventory.setItem(12, item(Material.CAMPFIRE, "Attendre le groupe", "Chacun se réveille chez soi. Retrouvez-vous au GPS.", "En attente : " + names()));
         menu.inventory.setItem(14, item(Material.CLOCK, "Lancer le départ · 5 secondes", "Compte à rebours commun à tout le groupe.", "Destination : " + targetName()));
         menu.inventory.setItem(16, item(Material.BARRIER, "Quitter la salle d'attente", "Ta survie habituelle reste intacte."));
-        int slot = 27;
-        for (Player target : Bukkit.getOnlinePlayers()) {
-            if (!plugin.sessions().isSurvivor(target) || target.isDead() || plugin.intro().playing(target) || slot >= 36) continue;
-            ItemStack head = item(Material.PLAYER_HEAD, "Départ près de " + target.getName(), "Rejoindre la salle d'attente et choisir ce survivant", "comme destination du départ groupé.");
-            head.editMeta(SkullMeta.class, meta -> meta.setOwningPlayer(target));
-            menu.inventory.setItem(slot, head);
-            menu.targets.put(slot++, target.getUniqueId());
-        }
         player.openInventory(menu.inventory);
     }
 
@@ -84,16 +69,12 @@ public final class DepartureService implements Listener {
         return stack;
     }
 
-    public void join(Player player, Player target) {
+    public void join(Player player) {
         if (!eligible(player) || !plugin.scenario().isEnabled() || plugin.scenario().world() == null) {
             Text.error(player, "Départ indisponible : reste hors de Ground Zero et vérifie qu'il est ouvert.");
             return;
         }
-        if (target != null && (!plugin.sessions().isSurvivor(target) || target.isDead() || plugin.intro().playing(target))) {
-            Text.error(player, "Ce survivant n'est plus disponible.");
-            return;
-        }
-        if (!group.join(player.getUniqueId(), target == null ? null : target.getUniqueId())) {
+        if (!group.join(player.getUniqueId())) {
             Text.error(player, "Le départ est déjà en préparation. Attends le prochain groupe.");
             return;
         }
@@ -119,27 +100,12 @@ public final class DepartureService implements Listener {
         prune();
         if (group.members().isEmpty()) return "Aucun joueur dans la salle d'attente. /apocalypse join pour la rejoindre.";
         if (!plugin.scenario().isEnabled() || plugin.scenario().world() == null || !plugin.database().healthy()) return "Ground Zero n'est pas prêt.";
-        Player target = group.target() == null ? null : Bukkit.getPlayer(group.target());
-        if (group.target() != null && !validTarget(target)) return "Le survivant choisi n'est plus disponible : choisis une autre destination.";
         long token = group.prepare();
-        inform("Préparation du départ groupé…");
-        CompletableFuture<Location> prepared = target == null ? plugin.drops().pick(plugin.scenario().world())
-                : CompletableFuture.completedFuture(target.getLocation().clone());
-        prepared.whenComplete((spot, error) -> {
-            if (!plugin.isEnabled()) return;
-            Bukkit.getScheduler().runTask(plugin, () -> {
-                if (!group.countdown(token, SECONDS)) return;
-                if (error != null || spot == null) { cancel("Impossible de préparer un emplacement sûr."); return; }
-                plugin.events().add("departure", "Départ groupé lancé par " + actor + " : " + names());
-                timer = Bukkit.getScheduler().runTaskTimer(plugin, () -> countdown(spot), 0, 20);
-                plugin.status().tick();
-            });
-        });
+        if (!group.countdown(token, SECONDS)) return "Départ annulé.";
+        plugin.events().add("departure", "Départ groupé lancé par " + actor + " · " + names());
+        timer = Bukkit.getScheduler().runTaskTimer(plugin, this::countdown, 0, 20);
+        plugin.status().tick();
         return null;
-    }
-
-    private boolean validTarget(Player target) {
-        return target != null && target.isOnline() && !target.isDead() && plugin.sessions().isSurvivor(target) && !plugin.intro().playing(target);
     }
 
     private void prune() {
@@ -150,29 +116,21 @@ public final class DepartureService implements Listener {
         }
     }
 
-    private void countdown(Location prepared) {
+    private void countdown() {
         prune();
         if (group.members().isEmpty()) { stopTimer(); return; }
         if (!plugin.scenario().isEnabled() || !plugin.database().healthy()) { cancel("Ground Zero n'est plus disponible."); return; }
         int seconds = group.seconds();
         if (seconds == 0) {
-            Player target = group.target() == null ? null : Bukkit.getPlayer(group.target());
-            if (group.target() != null && !validTarget(target)) { cancel("Le survivant choisi a quitté la partie."); return; }
-            Location center = target == null ? prepared : target.getLocation().clone();
-            List<Player> players = group.members().stream().map(Bukkit::getPlayer).toList();
-            List<Location> spots = new ArrayList<>();
-            var reserved = new HashSet<String>();
-            for (Player player : players) {
-                Location at = SafeArrival.near(center, reserved);
-                if (at == null) { cancel("Pas assez de place sûre près du point choisi. Aucun inventaire n'a changé."); return; }
-                spots.add(at);
-            }
+            List<UUID> members = group.members();
             stopTimer();
             group.cancel();
-            for (int i = 0; i < players.size(); i++) {
-                Player player = players.get(i);
+            for (UUID id : members) {
+                Player player = Bukkit.getPlayer(id);
+                if (!eligible(player)) continue;
                 player.clearTitle();
-                plugin.sessions().joinTogether(player, spots.get(i));
+                // Only the clock is shared. Each participant uses the normal private profile and bedroom path.
+                plugin.sessions().join(player);
             }
             plugin.status().tick();
             return;
@@ -182,7 +140,7 @@ public final class DepartureService implements Listener {
             if (player == null) continue;
             player.closeInventory();
             player.showTitle(Title.title(Component.text(String.valueOf(seconds), NamedTextColor.GREEN),
-                    Component.text("Départ ensemble · " + targetName(), NamedTextColor.GRAY),
+                    Component.text("Départ simultané · " + targetName(), NamedTextColor.GRAY),
                     Title.Times.times(Duration.ZERO, Duration.ofMillis(1100), Duration.ZERO)));
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, .6f, seconds == 1 ? 1.6f : 1f);
         }
@@ -201,7 +159,7 @@ public final class DepartureService implements Listener {
     private void stopTimer() { if (timer != null) { timer.cancel(); timer = null; } }
     private void inform(String text) { for (UUID id : group.members()) { Player p = Bukkit.getPlayer(id); if (p != null) Text.info(p, text); } }
     private String names() { return group.members().stream().map(Bukkit::getPlayer).filter(java.util.Objects::nonNull).map(Player::getName).collect(java.util.stream.Collectors.joining(", ")); }
-    private String targetName() { Player p = group.target() == null ? null : Bukkit.getPlayer(group.target()); return p == null ? "point commun dans la ville" : "près de " + p.getName(); }
+    private String targetName() { return "chambres séparées"; }
 
     public Map<String, Object> snapshot() {
         return Map.of("phase", group.phase().name().toLowerCase(Locale.ROOT), "seconds", group.seconds(), "target", targetName(),
@@ -219,16 +177,11 @@ public final class DepartureService implements Listener {
                 if (group.phase() != DepartureGroup.Phase.WAITING && queued(player)) { Text.error(player, "Quitte d'abord le départ en cours."); return; }
                 group.remove(player.getUniqueId());
                 plugin.sessions().join(player);
-            } else if (slot == 12) join(player, null);
+            } else if (slot == 12) join(player);
             else if (slot == 14) {
                 if (!queued(player)) { Text.error(player, "Rejoins d'abord la salle d'attente."); return; }
                 String error = start(player.getName()); if (error != null) Text.error(player, error);
             } else if (slot == 16) leave(player);
-            else if (menu.targets.containsKey(slot)) {
-                Player target = Bukkit.getPlayer(menu.targets.get(slot));
-                if (!validTarget(target)) Text.error(player, "Ce survivant n'est plus disponible.");
-                else join(player, target);
-            }
         });
     }
     @EventHandler public void onDrag(InventoryDragEvent event) { if (event.getView().getTopInventory().getHolder(false) instanceof Menu) event.setCancelled(true); }

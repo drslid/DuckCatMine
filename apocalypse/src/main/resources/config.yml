@@ -19,7 +19,7 @@ scenario:
 refuge:
   center-x: 0
   center-z: 0
-  # Demi-côté du refuge carré, murs compris (la place centrale fait 37 blocs de côté).
+  # Empreinte historique uniquement. Aucune protection autour du centre.
   radius: 12
 
 infection:
@@ -38,8 +38,6 @@ death:
 
 respawn:
   protection-seconds: 30
-  # Après une mort, réapparition près du dernier lit utilisé (clic droit sur un lit de Ground Zero), s'il existe encore.
-  bed: true
 
 loot:
   contribution-window-seconds: 30
@@ -1048,44 +1046,13 @@ places:
 clock:
   checkpoint-seconds: 5
 
-# Largage : chaque nouvelle vie (première entrée ou après une mort) commence n'importe où sur la carte, jamais dans
-# le refuge ni près du complexe NEXUS. city-chance = part des largages en ville (le reste : campagne).
+# Chaque nouvelle vie commence sur un vrai lit. Un lit valide enregistré prime sur la recherche.
+# Les anciens champs start-kit, spawn.refuge-margin et respawn.bed restent sans effet.
 spawn:
   city-chance: 0.65
-  refuge-margin: 24
   border-margin: 48
-
-# Provisions de départ tirées au hasard : uniquement des objets courants (les objets rares sont refusés ici).
-# Avec un peu de chance, de quoi fabriquer une première arme. Rien si la vie précédente a duré moins de
-# min-previous-life-minutes (mourir exprès ne sert pas à cumuler des provisions).
-start-kit:
-  rolls-min: 2
-  rolls-max: 4
-  loot:
-    - {item: minecraft:bread, weight: 20, amount: 2}
-    - {item: minecraft:apple, weight: 14, amount: 2}
-    - {item: minecraft:carrot, weight: 10, amount: 3}
-    - {item: minecraft:cookie, weight: 8, amount: 3}
-    - {item: minecraft:dried_kelp, weight: 8, amount: 4}
-    - {item: minecraft:torch, weight: 14, amount: 3}
-    - {item: apocalypse:cloth, weight: 10}
-    - {item: apocalypse:bandage, weight: 5}
-    - {item: minecraft:stick, weight: 8, amount: 2}
-    - {item: minecraft:string, weight: 5, amount: 2}
-    - {item: apocalypse:note, weight: 4}
-  weapon-chance: 0.4
-  weapon-kits:
-    club:
-      - {item: minecraft:oak_planks, amount: 2}
-      - {item: apocalypse:cloth, amount: 1}
-    blade:
-      - {item: apocalypse:scrap, amount: 2}
-      - {item: apocalypse:tape, amount: 1}
-    spear:
-      - {item: minecraft:stick, amount: 2}
-      - {item: apocalypse:scrap, amount: 1}
-      - {item: apocalypse:cloth, amount: 1}
-  min-previous-life-minutes: 10
+  # Un seul outil possible, tiré à parts égales parmi pelle, pioche, hache et couteau.
+  tool-chance: 0.5
 
 # Fabrication : clic droit sur un établi (workbench), un atelier mécanique (workshop) ou un poste médical (medical).
 # Ingrédients : apocalypse:<objet>, minecraft:<objet> ou #planks, #logs, #wool (toutes les essences).
@@ -1349,7 +1316,7 @@ traps:
 
 # Siège : un infecté bloqué sur le chemin de sa proie frappe l'obstacle (porte, barricade, mur construit). Les dégâts
 # par coup viennent de siege-power de l'archétype ; la résistance dépend du matériau. La roche naturelle, les
-# conteneurs, le refuge et les bases revendiquées dont tous les membres sont absents ne sont jamais attaqués.
+# conteneurs et les bases revendiquées dont tous les membres sont absents ne sont jamais attaqués.
 siege:
   enabled: true
   max-blocks-per-second: 8
@@ -1365,7 +1332,7 @@ siege:
     stone: 120
     metal: 250
 
-# Menace : monte seulement quand quelqu'un joue (hors refuge), jamais pendant l'absence ; la mort ne la remet pas à zéro.
+# Menace : monte seulement quand quelqu'un joue, jamais pendant l'absence ; la mort ne la remet pas à zéro.
 # Elle augmente le plafond local d'infectés (max-local-bonus) et la part des infectés spéciaux.
 # Cycle de tension : calme, indices, pression, pic (horde), répit. Les facteurs multiplient le plafond local.
 threat:
@@ -1402,7 +1369,7 @@ fauna:
   spawn-share: 0.15
 
 # Équipes : taille maximale et durée de validité d'une invitation. Le PvP se règle en jeu (/apocalypse admin pvp on|off),
-# désactivé par défaut ; jamais de dégâts entre coéquipiers ni au refuge.
+# désactivé par défaut ; jamais de dégâts entre coéquipiers.
 teams:
   max-size: 4
   invite-seconds: 120
@@ -1421,11 +1388,11 @@ progress:
   breath-per-rank: 1
   contribution-window-seconds: 30
 
-# Introduction (environ 50 s, ignorable avec /apocalypse intro skip) à la première entrée, rejouable depuis le refuge.
+# Réveil dans la chambre, ignorable avec /apocalypse intro skip.
 intro:
   enabled: true
 
-# Quitter Ground Zero : immédiat au refuge ; ailleurs, après ce délai sans être blessé, sans attaquer ni s'éloigner
+# Quitter Ground Zero : après ce délai sans être blessé, sans attaquer ni s'éloigner
 # (0 = immédiat partout). Jamais avec une morsure en cours. La vie et la position sont gardées pour le retour.
 session:
   leave-seconds: 10
@@ -1471,7 +1438,7 @@ explosives:
   molotov: {radius: 2.5, seconds: 8, damage-per-second: 2.0}
 
 # Le répit automatique ne décompte que le temps joué. Une alerte de 30 secondes précède le froid.
-# Une pièce de cuir, un toit, le refuge ou un feu de camp allumé à 3 blocs protègent des frissons.
+# Une pièce de cuir, un toit ou un feu de camp allumé à 3 blocs protègent des frissons.
 cold-front:
   automatic: true
   interval-minutes: 30

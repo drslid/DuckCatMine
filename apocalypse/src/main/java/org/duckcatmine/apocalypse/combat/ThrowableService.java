@@ -134,14 +134,13 @@ public final class ThrowableService implements Listener {
     private boolean playing(Player player) {
         return player != null && player.isOnline() && !player.isDead() && player.getGameMode() == GameMode.SURVIVAL
                 && plugin.scenario().isEnabled() && plugin.clock().running() && plugin.sessions().isSurvivor(player)
-                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
-                && !plugin.scenario().inRefuge(player.getLocation()) && plugin.sessions().runOf(player) != null;
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player) && plugin.sessions().runOf(player) != null;
     }
 
     private boolean allowed(Player player, Location at) {
         return at.isWorldLoaded() && at.getWorld() == player.getWorld() && at.isChunkLoaded()
                 && at.getY() >= at.getWorld().getMinHeight() && at.getY() < at.getWorld().getMaxHeight()
-                && at.getWorld().getWorldBorder().isInside(at) && !plugin.scenario().inRefuge(at)
+                && at.getWorld().getWorldBorder().isInside(at)
                 && plugin.teams().mayAlterClaim(player, at.getBlock());
     }
 
@@ -162,7 +161,7 @@ public final class ThrowableService implements Listener {
             }
             if (!playing(owner) || !allowed(owner, ball.getLocation())) {
                 event.setCancelled(true);
-                if (owner != null) Text.warn(owner, "Lancer impossible ici. Réessaie hors du Refuge et des bases protégées.");
+                if (owner != null) Text.warn(owner, "Lancer impossible ici. Réessaie hors des bases protégées.");
                 return;
             }
             if (epoch != plugin.scenario().epoch()) {
@@ -177,10 +176,8 @@ public final class ThrowableService implements Listener {
             return;
         }
         if (!ItemRegistry.PIPE_BOMB.equals(kind) && !ItemRegistry.MOLOTOV.equals(kind)) return;
-        if (!(ball.getShooter() instanceof Player player) || !plugin.sessions().isSurvivor(player)
-                || plugin.scenario().inRefuge(player.getLocation())) {
+        if (!(ball.getShooter() instanceof Player player) || !plugin.sessions().isSurvivor(player)) {
             event.setCancelled(true);
-            if (ball.getShooter() instanceof Player player) Text.warn(player, "Pas d'explosif ni de feu dans le refuge.");
             return;
         }
         ball.getPersistentDataContainer().set(plugin.keys().thrown, PersistentDataType.STRING, kind);
@@ -330,12 +327,7 @@ public final class ThrowableService implements Listener {
     /** Blast at a point: damage fades with distance, cars nearby are hit too. */
     public void explode(Location center, double radius, double damage, Player thrower) {
         World world = center.getWorld();
-        if (world == null || !world.isChunkLoaded(center.getBlockX() >> 4, center.getBlockZ() >> 4)) return;
-        if (plugin.scenario().inRefuge(center)) {
-            world.spawnParticle(Particle.SMOKE, center, 20, 0.3, 0.3, 0.3, 0.02);
-            world.playSound(center, Sound.BLOCK_FIRE_EXTINGUISH, 1f, 1f);
-            return;
-        }
+        if (!plugin.scenario().isScenarioWorld(world) || !world.isChunkLoaded(center.getBlockX() >> 4, center.getBlockZ() >> 4)) return;
         world.spawnParticle(Particle.EXPLOSION_EMITTER, center, 1);
         world.spawnParticle(Particle.LARGE_SMOKE, center, 40, radius / 4, radius / 6, radius / 4, 0.03);
         world.spawnParticle(Particle.FLAME, center, 25, radius / 5, radius / 8, radius / 5, 0.05);
@@ -369,9 +361,9 @@ public final class ThrowableService implements Listener {
 
     private void ignite(Location at, Player thrower) {
         World world = at.getWorld();
-        if (world == null) return;
+        if (!plugin.scenario().isScenarioWorld(world)) return;
         world.playSound(at, Sound.BLOCK_GLASS_BREAK, 1.2f, 1f);
-        if (plugin.scenario().inRefuge(at) || at.getBlock().isLiquid()) {
+        if (at.getBlock().isLiquid()) {
             world.spawnParticle(Particle.SMOKE, at, 15, 0.3, 0.2, 0.3, 0.02);
             return;
         }

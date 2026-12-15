@@ -74,19 +74,7 @@ final class SelfTest {
             return plugin.items().ids().size() + " objets authentifiés, antidote de "
                     + antidote.getData(DataComponentTypes.CONSUMABLE).consumeSeconds() + " s";
         });
-        check(lines, "kit de première entrée et sonar", () -> {
-            java.util.Set<String> rolls = new java.util.HashSet<>();
-            for (int n = 0; n < 40; n++) {
-                var kit = plugin.drops().rollKit();
-                if (kit.stream().noneMatch(i -> ItemRegistry.isMelee(plugin.items().idOf(i)))
-                        || kit.stream().noneMatch(i -> plugin.items().is(i, ItemRegistry.BANDAGE) && i.getAmount() >= 2)
-                        || kit.stream().noneMatch(i -> i.getType() == Material.STONE_PICKAXE)
-                        || kit.stream().noneMatch(i -> i.getType().isEdible() && i.getAmount() >= 4)) throw new IllegalStateException("minimum manquant");
-                rolls.add(kit.toString());
-            }
-            if (rolls.size() < 2) throw new IllegalStateException("butin non aléatoire");
-            return "40 kits complets et variés, sans carte en main";
-        });
+        check(lines, "poches au réveil", () -> plugin.drops().trial());
         check(lines, "bâtiments praticables v4", () -> {
             org.duckcatmine.apocalypse.scenario.city.CityRenovator.writePreview(plugin.getDataFolder().toPath().resolve("building-preview.json"));
             return org.duckcatmine.apocalypse.scenario.city.CityRenovator.verifyBlueprints();
@@ -529,7 +517,7 @@ final class SelfTest {
         });
         check(lines, "carnet", () -> {
             var sample = io.papermc.paper.registry.data.dialog.body.DialogBody.plainMessage(
-                    net.kyori.adventure.text.Component.text("Refuge · 20 m au nord"));
+                    net.kyori.adventure.text.Component.text("Dernier lit"));
             org.duckcatmine.apocalypse.survival.SurvivalJournal.dialog(java.util.List.of(sample));
             return "Dialogue du carnet et raccourcis construits sur Paper";
         });
@@ -602,18 +590,16 @@ final class SelfTest {
         check(lines, "campement et chambre froide", () -> org.duckcatmine.apocalypse.scenario.city.RuralDetails.selfTest(layout));
         check(lines, "marcheur givré", () -> plugin.mobs().selfTestFrostbite(street(plugin, world)));
         check(lines, "abri et laine", () -> org.duckcatmine.apocalypse.survival.ColdService.selfTest(street(plugin, world)));
-        check(lines, "largage", () -> {
-            int city = 0;
-            for (int k = 0; k < 40; k++) {
-                int[] column = plugin.drops().candidate(world);
-                if (column == null) continue;
-                if (plugin.scenario().refugeArea().near(column[0], column[1], 4)) throw new IllegalStateException("largage dans le refuge");
-                if (!layout.openGround(column[0], column[1])) throw new IllegalStateException("largage dans un bâtiment");
-                if (layout.sectorAt(column[0], column[1]) == org.duckcatmine.apocalypse.scenario.city.Sector.LAB)
-                    throw new IllegalStateException("largage au laboratoire");
-                if (Math.max(Math.abs(column[0]), Math.abs(column[1])) <= CityLayout.CITY_EDGE) city++;
-            }
-            return "40 tirages hors refuge, bâtiments, eau et laboratoire, dont " + city + " en ville";
+        check(lines, "réveil dans un logement", () -> plugin.beds().trial(world));
+        check(lines, "place centrale exposée", () -> {
+            var centre = plugin.scenario().refugeArea();
+            var point = new Location(world, centre.centerX(), 65, centre.centerZ());
+            var sector = layout.sectorAt(0, 0);
+            if (plugin.scenario().inRefuge(point) || centre.near(centre.centerX(), centre.centerZ(), 24)
+                    || sector == org.duckcatmine.apocalypse.scenario.city.Sector.REFUGE
+                    || sector == org.duckcatmine.apocalypse.scenario.city.Sector.STARTER)
+                throw new IllegalStateException("Protection centrale encore active");
+            return "centre-ville sans immunité permanente";
         });
         List<CityLayout.ContainerSpot> spots = new ArrayList<>();
         check(lines, "ville et conteneurs", () -> {

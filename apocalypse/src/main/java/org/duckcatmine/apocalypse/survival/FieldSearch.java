@@ -27,7 +27,7 @@ public final class FieldSearch {
         double angle = random.nextDouble(Math.PI * 2), distance = random.nextDouble(min, max);
         int x = (int) Math.floor(player.getX() + Math.cos(angle) * distance);
         int z = (int) Math.floor(player.getZ() + Math.sin(angle) * distance);
-        if (!world.getWorldBorder().isInside(new Location(world, x, 64, z)) || plugin.scenario().refugeArea().near(x, z, 24))
+        if (!world.getWorldBorder().isInside(new Location(world, x, 64, z)))
             return attempt(plugin, player, world, life, min, max, accept, remaining - 1);
         return world.getChunkAtAsync(x >> 4, z >> 4).thenCompose(chunk -> {
             if (!active(plugin, player, world, life)) return CompletableFuture.completedFuture(null);
@@ -41,7 +41,6 @@ public final class FieldSearch {
         return plugin.isEnabled() && plugin.scenario().isEnabled() && plugin.scenario().world() == world
                 && player.isOnline() && !player.isDead() && player.getWorld() == world
                 && plugin.sessions().isSurvivor(player) && !plugin.sessions().isTransitioning(player)
-                && life != null && life.equals(plugin.sessions().runOf(player))
-                && !plugin.scenario().inRefuge(player.getLocation());
+                && life != null && life.equals(plugin.sessions().runOf(player));
     }
 }

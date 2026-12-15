@@ -183,7 +183,6 @@ public final class ColdService implements Listener {
     }
 
     private String shelter(Player player, Location at) {
-        if (plugin.scenario().inRefuge(at)) return "Refuge";
         if (plugin.protection().isProtected(player)) return "Protection de départ";
         for (ItemStack armor : player.getInventory().getArmorContents()) {
             if (armor != null && armor.getType().name().startsWith("LEATHER_")) return "Cuir";

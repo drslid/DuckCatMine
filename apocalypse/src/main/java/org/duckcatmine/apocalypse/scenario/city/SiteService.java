@@ -47,6 +47,7 @@ public final class SiteService implements Listener {
     private final Set<String> built = new HashSet<>(), loading = new HashSet<>(), forced = new HashSet<>();
     private final List<Site> sites = new ArrayList<>();
     private long seconds;
+    private boolean plazaChecked;
 
     public SiteService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
@@ -76,6 +77,7 @@ public final class SiteService implements Listener {
     }
 
     public void load() {
+        plazaChecked = false;
         World world = plugin.scenario().world();
         if (world == null) return;
         for (Site site : sites(world)) {
@@ -107,6 +109,7 @@ public final class SiteService implements Listener {
         seconds++;
         World world = plugin.scenario().world();
         if (world == null || !plugin.scenario().isEnabled() || seconds % 3 != 0) return;
+        if (!plazaChecked && plugin.scenario().generatedCity()) plazaChecked = LegacyPlaza.check(plugin, world);
         CityLayout city = layout(world);
         if (city != null && !world.getPlayers().isEmpty()) custody(world, city);
         for (Site site : sites(world)) {
@@ -298,7 +301,7 @@ public final class SiteService implements Listener {
         if (block == null || block.getType() != Material.IRON_DOOR
                 || !(block.getBlockData() instanceof Door door) || door.isOpen()) return;
         CityLayout city = layout(block.getWorld());
-        if (city == null || plugin.scenario().inRefuge(block.getLocation())) return;
+        if (city == null) return;
         Block bottom = door.getHalf() == Bisected.Half.TOP ? block.getRelative(BlockFace.DOWN) : block;
         Block top = bottom.getRelative(BlockFace.UP);
         if (bottom.getType() != Material.IRON_DOOR || top.getType() != Material.IRON_DOOR

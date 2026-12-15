@@ -54,7 +54,7 @@ import org.duckcatmine.apocalypse.persistence.Store;
 
 /**
  * Infected that are blocked on the way to their prey hit the obstacle (spec §14): doors, barricades, built walls. Natural
- * rock and soil, containers, scenario stations, the refuge and claimed bases whose members are all away are never
+ * rock and soil, containers, scenario stations and claimed bases whose members are all away are never
  * attacked. Damage is shown as cracks, budgets bound the destruction, and survivors can patch a damaged block.
  */
 public final class SiegeManager implements Listener {
@@ -273,7 +273,7 @@ public final class SiegeManager implements Listener {
         Location feet = mob.getLocation();
         int dy = window.getY() - feet.getBlockY();
         if (dy < 0 || dy > 1 || Math.abs(window.getX() - feet.getBlockX()) + Math.abs(window.getZ() - feet.getBlockZ()) != 1
-                || plugin.scenario().inRefuge(feet) || protectedBlock(window)) return;
+                || protectedBlock(window)) return;
         var claim = plugin.placed().get(window);
         if (claim == null || !owner.equals(claim.owner()) && !plugin.teams().sameTeam(owner, claim.owner())) return;
         String category = category(window);
@@ -351,8 +351,7 @@ public final class SiegeManager implements Listener {
 
     public void blast(Location center, double radius, Player source) {
         World world = center.getWorld();
-        if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world)
-                || plugin.scenario().inRefuge(center) || radius <= 0) return;
+        if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world) || radius <= 0) return;
         var rules = plugin.settings().play().siege();
         double range = Math.min(3.5, radius);
         int n = (int) Math.ceil(range);
@@ -415,8 +414,7 @@ public final class SiegeManager implements Listener {
 
     public Breach breachAt(Mob mob, Location goal, long now) {
         if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())
-                || goal == null || goal.getWorld() != mob.getWorld() || plugin.scenario().inRefuge(goal)
-                || plugin.scenario().inRefuge(mob.getLocation()) || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now)
+                || goal == null || goal.getWorld() != mob.getWorld() || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now)
             return null;
         var boss = plugin.settings().archetype("nemesis");
         if (boss == null || boss.siegePower() <= 0) return null;
@@ -510,11 +508,11 @@ public final class SiegeManager implements Listener {
         return null;
     }
 
-    /** Refuge, world border, and claimed bases whose members are all away from the scenario. */
+    /** World border and claimed bases whose members are all away from the scenario. */
     private boolean protectedBlock(Block block) {
         Location location = block.getLocation();
         if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(block.getWorld())
-                || plugin.scenario().inRefuge(location) || !block.getWorld().getWorldBorder().isInside(location)
+                || !block.getWorld().getWorldBorder().isInside(location)
                 || plugin.renovator().protectedArea(block.getWorld(), block.getX(), block.getZ())) return true;
         if (block.getBlockData() instanceof Stairs || block.getType().isOccluding() && supportsLadder(block)) return true;
         for (var claim : plugin.placed().claimsAt(location)) {

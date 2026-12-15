@@ -165,7 +165,7 @@ public final class FaunaService implements Listener {
         if (attacker == null || id.equals(attacker.getUniqueId())) return;
         Player owner = Bukkit.getPlayer(id);
         if (!plugin.scenario().isEnabled() || owner == null || !plugin.sessions().isSurvivor(owner)
-                || !plugin.sessions().isSurvivor(attacker) || plugin.scenario().inRefuge(animal.getLocation())
+                || !plugin.sessions().isSurvivor(attacker)
                 || plugin.protection().isProtected(owner) || !plugin.teams().canHarm(attacker, owner))
             event.setCancelled(true);
     }
@@ -174,7 +174,7 @@ public final class FaunaService implements Listener {
     public void onHit(EntityDamageByEntityEvent event) {
         if (!(event.getEntity() instanceof Animals animal) || !plugin.scenario().isScenarioWorld(animal.getWorld())) return;
         if (!rules().enabled() || !plugin.mobs().isScenarioMob(event.getDamager()) || !healthy(animal)) return;
-        if (plugin.scenario().inRefuge(animal.getLocation()) || random.nextDouble() >= rules().infectionChance()) return;
+        if (random.nextDouble() >= rules().infectionChance()) return;
         if (!budget()) return;
         long now = plugin.clock().now();
         int seconds = rules().incubationMinSeconds() + random.nextInt(rules().incubationMaxSeconds() - rules().incubationMinSeconds() + 1);
@@ -360,7 +360,7 @@ public final class FaunaService implements Listener {
     }
 
     private boolean survivorTarget(Player player) {
-        return !player.isDead() && plugin.sessions().isSurvivor(player) && !plugin.scenario().inRefuge(player.getLocation())
+        return !player.isDead() && plugin.sessions().isSurvivor(player)
                 && !plugin.protection().isProtected(player);
     }
 

@@ -21,7 +21,7 @@ const SETTINGS = {
   vehicles: ['boolean'], 'city-chance': ['decimal', 0, 1],
   'leave-seconds': ['integer', 0, 120], intro: ['boolean'], 'team-size': ['integer', 2, 16],
   'indoor-chance': ['decimal', 0, 1],
-  thirst: ['boolean'], 'thirst-minutes': ['decimal', 5, 600], 'bed-respawn': ['boolean'],
+  thirst: ['boolean'], 'thirst-minutes': ['decimal', 5, 600], 'tool-chance': ['decimal', 0, 1],
   'supply-drops': ['boolean'], 'drop-min-minutes': ['decimal', 1, 240], 'drop-max-minutes': ['decimal', 1, 240],
   'drop-lifetime': ['decimal', 1, 120], boss: ['boolean'], 'boss-every-waves': ['integer', 1, 200],
   survivors: ['boolean'], 'survivor-minutes': ['decimal', 1, 600], horses: ['boolean'],
@@ -206,8 +206,12 @@ function makeApocalypseCommands(HttpError) {
     }
     if (action === 'set') {
       if (typeof value?.key !== 'string') fail('Réglage inconnu.');
-      const setting = SETTINGS[value?.key];
-      if (!Object.hasOwn(SETTINGS, value?.key) || !setting) fail('Réglage inconnu.');
+      const beds = status.capabilities?.includes('bed-spawns');
+      // Keep old servers editable while rejecting a setting from a different plugin revision.
+      const legacyBed = value.key === 'bed-respawn' && !beds && typeof status.settings?.['bed-respawn'] === 'boolean';
+      if (!legacyBed && !Object.hasOwn(SETTINGS, value.key)) fail('Réglage inconnu.');
+      if (value.key === 'tool-chance' && !beds) fail('Cette version ne propose pas de réveil avec un outil.', 409);
+      const setting = legacyBed ? ['boolean'] : SETTINGS[value.key];
       let text;
       if (setting[0] === 'boolean') {
         if (typeof value.value !== 'boolean') fail('Valeur oui/non attendue.');
@@ -234,7 +238,7 @@ function makeApocalypseCommands(HttpError) {
     if (action === 'upgrade') {
       const radius = number(value, 16, 512, true);
       confirmation(input, 'ACTUALISER');
-      return result(`upgrade ${radius}`, `refuge rayon=${radius}`);
+      return result(`upgrade ${radius}`, `centre rayon=${radius}`);
     }
     if (action === 'lives-reset') {
       confirmation(input, 'RECOMMENCER');

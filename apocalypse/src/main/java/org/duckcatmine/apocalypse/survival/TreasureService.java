@@ -158,12 +158,12 @@ public final class TreasureService implements Listener {
         plugin.events().add("treasure", player.getName() + " a reconstitué " + (family.map().equals(ItemRegistry.ARSENAL_MAP) ? "un plan d'arsenal" : "une carte au trésor"));
     }
 
-    /** A countryside place 300 to 1000 blocks from the refuge, inside the border. */
+    /** A countryside place 300 to 1000 blocks from the centre of the map, inside the border. */
     private int[] destination(World world) {
-        var refuge = plugin.settings().refuge();
+        var center = world.getWorldBorder().getCenter();
         for (int attempt = 0; attempt < 40; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2, distance = 300 + random.nextDouble() * 700;
-            int x = (int) (refuge.centerX() + Math.cos(angle) * distance), z = (int) (refuge.centerZ() + Math.sin(angle) * distance);
+            int x = (int) (center.getBlockX() + Math.cos(angle) * distance), z = (int) (center.getBlockZ() + Math.sin(angle) * distance);
             Location at = new Location(world, x, 64, z);
             if (!world.getWorldBorder().isInside(at) || plugin.director().sectorAt(at) != Sector.COUNTRYSIDE
                     || plugin.renovator().protectedArea(world, x, z)) continue;

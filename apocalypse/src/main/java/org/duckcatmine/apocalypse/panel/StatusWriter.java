@@ -183,7 +183,7 @@ public final class StatusWriter {
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "radar", "survival-kit-v2", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio", "metro", "terrain-rebuild")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "survivor-gps", "bed-spawns", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio", "metro", "terrain-rebuild")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);
@@ -305,7 +305,7 @@ public final class StatusWriter {
                 survivor.addProperty("yaw", at.getYaw());
                 Sector sector = plugin.director().sectorAt(at);
                 survivor.addProperty("sector", sector.label());
-                survivor.addProperty("inRefuge", scenario.inRefuge(at));
+                survivor.addProperty("inRefuge", false); // Compatibility with older panels.
                 if (plugin.threat().raining()) survivor.addProperty("rainExposure", plugin.thirst().rainExposure(player));
                 var cold = plugin.cold().conditions(player);
                 if (cold != null) survivor.add("cold", gson.toJsonTree(cold));
@@ -360,12 +360,6 @@ public final class StatusWriter {
             }
         }
         root.addProperty("classicProfilesHeld", classicProfiles);
-        var refuge = plugin.settings().refuge();
-        JsonObject refugeJson = new JsonObject();
-        refugeJson.addProperty("x", refuge.centerX());
-        refugeJson.addProperty("z", refuge.centerZ());
-        refugeJson.addProperty("radius", refuge.radius());
-        root.add("refuge", refugeJson);
         root.addProperty("borderSize", plugin.settings().scenario().borderSize());
         Path map = plugin.getDataFolder().toPath().resolve("map.json");
         try {

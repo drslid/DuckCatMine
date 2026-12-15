@@ -32,7 +32,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 | Packages | Où intervenir |
 | --- | --- |
 | `session`, `journal`, `persistence` | Frontière des mondes, profils, reprise après incident, transactions |
-| `scenario`, `scenario.city`, `spawn`, `intro` | Monde, ville, refuge, départs, arrivées, introduction |
+| `scenario`, `scenario.city`, `spawn`, `intro` | Monde, ville, départs, réveil dans un logement |
 | `items`, `crafting`, `loot`, `economy` | Identité des objets, recettes, blocs posés, fouille et services de la ville |
 | `mobs`, `perception`, `threat`, `siege`, `combat`, `fauna` | Apparitions, comportement des entités, bruit, pression et interactions |
 | `survival`, `survivors`, `infection`, `death` | Règles de survie, radio, froid, PNJ, infections, décès et sacs |
@@ -53,7 +53,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 - Déclarer les objets dans `items/ItemRegistry.java`. `create` écrit l’identifiant stable dans `keys.item` en `STRING`. Utiliser `is` ou `idOf` pour l’identité, jamais le nom affiché ou le matériau seul. `resolve` accepte `apocalypse:<id>` et `minecraft:<id>`. `loot` prépare les variantes.
 - `validate` contrôle les tables, kits et recettes avec le registre Paper. Vérifier aussi `VanillaUseGuard`, `crafting/PlacedBlocks`, les libellés, les icônes et les données déjà sérialisées.
-- `scenario/ScenarioService.java` charge le monde nommé dans SQLite et compare son PDC `world_id` à la valeur de la base. Respecter `world_epoch` lors d’une reconstruction. Contrôler `isEnabled()`, `isScenarioWorld(...)` et `sessions().isSurvivor(...)` selon l’action. Garder les protections du refuge et les transitions. Suspendre en cas de monde absent ou incompatible. Ne jamais le recréer implicitement. Le générateur Ground Zero sous 26.4 exige le délégué `FLAT`.
+- `scenario/ScenarioService.java` charge le monde nommé dans SQLite et compare son PDC `world_id` à la valeur de la base. Respecter `world_epoch` lors d’une reconstruction. Contrôler `isEnabled()`, `isScenarioWorld(...)` et `sessions().isSurvivor(...)` selon l’action. Préserver les protections des bases et les transitions de profil. Suspendre en cas de monde absent ou incompatible. Ne jamais le recréer implicitement. Le générateur Ground Zero sous 26.4 exige le délégué `FLAT`.
 - Dans `scenario/`, `GroundZeroGenerator.generateSurface` délègue à `CityLayout.of(seed).generate` dans `scenario/city/`. Tester avec `CityLayoutTest` et `RuralDetailsTest`. Préserver le déterminisme par graine et coordonnées, y compris négatives, ainsi que le découpage en cellules de 48 blocs.
 - `Terrain`, `Streets` et `Structures` produisent le relief, les voies et les bâtiments. Utiliser `Frame` pour les rotations, `Canvas` et `ChunkCanvas` pour borner les écritures. `CityPopulator` travaille via `LimitedRegion`. Ne pas charger de chunks voisins depuis la génération.
 - Les structures modulaires suivent [le guide de création](docs/structures.md). Après modification du générateur, exécuter `python3 scripts/generate_structures.py` puis `python3 -m unittest discover -s tests -p 'test_generate_structures.py'` avec Python 3.13 et nbtlib 2.0.4. Régénérer l’atlas avec `python3 scripts/preview_structures.py --out site/public/atlas-structures.html`. Versionner les scripts, l’atlas et les fichiers NBT ensemble. `StructureLibrary.load` décode et valide les quatre rotations avant publication. Aucune lecture disque dans le générateur. Vérifier le nombre de modèles acceptés puis les coffres des chunks dans `SelfTest`.
@@ -74,6 +74,13 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - Distinguer `zero-reset` (ville et progression, réouverture), `terrain-rebuild` (ville seule, en pause), `lives-reset` (vies seules) et `val-reset` (dimensions et profils classiques). Ne jamais supprimer la racine partagée `world/`. Contrôler la génération ou les trois identités Paper, les opérations en attente, les profils CLASSIC et les joueurs à chaque transition. Ne pas mélanger une ancienne base SQLite avec une nouvelle génération.
 - Exécuter `python3 -m unittest worker_test val_reset_test plugin_manager_test backup_manager_test` dans `admin/`. Vérifier les deux remises à zéro dans une copie jetable avec `TEST_WORLDS=both` selon [tests/README.md](tests/README.md). Laisser Paper créer les dossiers du Val avant de réinstaller les éventuelles configurations locales.
 
+### Réveil et GPS
+
+- Les coordonnées historiques `refuge.*` servent encore à la bordure et à l’identification des anciennes villes. Conserver la provenance des mondes. Aucun périmètre central ne protège les joueurs. Pour les anciennes constructions, respecter les contrôles de `LegacyPlaza`.
+- `BedSpawns.find` prépare une chambre. Avant la téléportation, vérifier la session, la vie, l’époque et le lit réel. `commit` mémorise le pied du lit dans `meta` sous `bed:<UUID>`. Libérer les tickets après chaque recherche. Garder les anciennes clés du Val d’Aube indépendantes.
+- `SessionService` et `DeathService` utilisent `wake_pending` pour reprendre un réveil interrompu ou une extraction. Seule une nouvelle vie reçoit le tirage de `DropService`, sauvegardé avec `starter_kit_run_v2` et `applied_seq`. Tester le retour ordinaire, l’extraction, le décès et les départs simultanés sur une copie isolée.
+- `Gps` réserve les directions aux autres survivants visibles et au lit. Conserver ce filtrage avec et sans pack et sur les anciennes cartes tenues. Distinguer ces repères des données réservées au panneau.
+
 ### Infection et sacs
 
 - Calculer les stades dans `InfectionRules` à partir du début et de l’échéance enregistrés pour la vie courante. Garder la toux dans `NoiseService`, les hallucinations côté client et l’adrénaline transitoire. Nettoyer ces effets lors d’une guérison, d’une mort, d’une suspension et d’un changement de profil. Le panneau lit le pourcentage du serveur.
@@ -86,7 +93,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 - `threat/ThreatDirector` pilote `Atmosphere` sur l’horloge du scénario. Préserver le préavis, l’exclusion avec `ColdService` et la vérification de génération. Libérer les effets personnels, les barres et les tickets à la fermeture du scénario.
 - `HandLight` et `FixtureService` envoient la nuit, les effets de visibilité et les lampadaires au client. Au retour, conserver les effets réels et les coupures de quartier. `ContaminatedRain` vérifie le toit avec `IndoorSpawns` et marque le récipient au prélèvement via `Keys.contaminatedWater`. Garder cette marque jusqu’à purification.
-- `Migration` suit une `Streets.Axis` hors Refuge. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
+- `Migration` suit une `Streets.Axis`. Respecter les places réservées par `SpawnDirector`, les distances et les baux de `ApproachChunks`. Les membres de la colonne ignorent le ciblage ordinaire et les sièges jusqu’à leur sortie des rangs. Tester les trois événements avec JUnit et les contrôles de `SelfTest` sur Paper isolé. Vérifier aussi les refus de commandes concurrentes et le retour à l’état calme dans `status.json`.
 
 ### Camouflage et radar
 
@@ -98,7 +105,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 - Séparer l’arrivée en ville (`DepartureService` et `DropService`), les caisses de `SupplyDropService` et la sortie par `spawn/ExtractionService`. Conserver les emplacements de `scenario/city/ExtractionSites` compatibles avec les parvis déjà générés. Interdire le chargement de chunks pour le guidage.
 - Figer les participants consentants au lancement et vérifier la même vie, le monde, le cercle et l’infection à l’arrivée. Utiliser l’horloge active. Libérer les affichages et terminer la pression de `ThreatDirector` sur tous les chemins de sortie. Garder les quotas de `SpawnDirector` et le signal de `AlarmService`. Tester la mémoire dans `SelfTest` et la navigation native après un tick physique dans `HorrorSelfTest`.
-- Utiliser le journal `LEAVE` avec `Store.EXTRACTION` et la sauvegarde du profil vivant au Refuge. Créditer la vie, la carrière et `players.extractions` dans une seule transaction après confirmation du marqueur joueur. Couvrir reprise, annulation et double confirmation dans `StoreTest`. Vérifier le verrou de fabrication sur le résultat de la recette avant tout prélèvement.
+- Utiliser le journal `LEAVE` avec `Store.EXTRACTION` et la sauvegarde du profil vivant pour une reprise au dernier lit valide. Créditer la vie, la carrière et `players.extractions` dans une seule transaction après confirmation du marqueur joueur. Couvrir reprise, annulation et double confirmation dans `StoreTest`. Vérifier le verrou de fabrication sur le résultat de la recette avant tout prélèvement.
 - Dans le flux de carte, `extractions` contient uniquement le signal actif ou une liste vide. Tester le retrait en fin de vol et en cas de relevé périmé.
 
 ### Bâtiments revendiqués
@@ -109,7 +116,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Objets de diversion
 
-- Pour les objets tactiques de `combat/ThrowableService`, vérifier le profil, la vie en cours, le Refuge et les droits de base au lancer et à l’impact. Isoler les identifiants des objets sans dégâts. Une valeur inconnue ne doit déclencher aucun effet.
+- Pour les objets tactiques de `combat/ThrowableService`, vérifier le profil, la vie en cours et les droits de base au lancer et à l’impact. Isoler les identifiants des objets sans dégâts. Une valeur inconnue ne doit déclencher aucun effet.
 - Le leurre utilise `NoiseService.decoy` et une échéance fixe de `HuntMemory`. Faire passer les tests de vision des infectés par `MobService.canSee`. Éviter les chargements de chunks et les écritures de blocs. Couvrir les étages, les effets temporaires et leur nettoyage avec JUnit et les trois contrôles Paper de diversion.
 
 ### Compagnons
@@ -122,7 +129,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 - Conserver la compatibilité des clés `vehicle_state` et `vehicle_hold` sur la carrosserie. Avant tout remplacement, fermer les vues et transférer les octets du coffre avec `VehicleHold.takeSnapshot` et `restore`. Ne jamais écraser une cargaison illisible. Tester le changement de carrosserie et la récupération après redémarrage.
 - Distinguer une interaction avec le véhicule garé de la commande de la pompe au volant. Revérifier la session, le monde, le prix et la place avant tout débit. Conserver les pompes reconnues par `CityLayout.pumps` sur les anciens plans. Vérifier la migration avec `SurvivalUpgradeTest`.
-- `VehiclePhysics` calcule le bruit avant la collision. `NoiseService.vehicle` publie la position sonore. Les supports temporaires de `VehicleClingers` doivent libérer leurs passagers à l’arrêt, au déchargement du monde et à proximité du refuge. Vérifier les quatre modèles, les soutes, les infectés et l’économie dans `SelfTest`. Seules les jauges publiques d’un occupant accompagnent sa position sur la carte.
+- `VehiclePhysics` calcule le bruit avant la collision. `NoiseService.vehicle` publie la position sonore. Les supports temporaires de `VehicleClingers` doivent libérer leurs passagers à l’arrêt et au déchargement du monde. Vérifier les quatre modèles, les soutes, les infectés et l’économie dans `SelfTest`. Seules les jauges publiques d’un occupant accompagnent sa position sur la carte.
 
 ## Panneau et contrats entre services
 

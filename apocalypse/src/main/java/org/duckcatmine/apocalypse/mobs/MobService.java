@@ -204,7 +204,7 @@ public final class MobService {
 
     /** Exercise both server versions without forcing a cold snap or leaving entities in the city. */
     public String selfTestFrostbite(Location at) {
-        if (!plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at))
+        if (!plugin.scenario().isScenarioWorld(at.getWorld()))
             throw new IllegalArgumentException("Test attendu dans une rue de Ground Zero.");
         int before = count();
         Zombie walker = spawnFrostbite(Appearance.CITIZEN, at);
@@ -292,7 +292,7 @@ public final class MobService {
 
     /** Simulate a wounded creature from an older wave without moving the whole city to a test level. */
     public String verifyThreat(Location at) {
-        if (!plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at))
+        if (!plugin.scenario().isScenarioWorld(at.getWorld()))
             throw new IllegalArgumentException("Test attendu dans une rue de Ground Zero.");
         Zombie walker = spawnWalker(at);
         if (walker == null) throw new IllegalStateException("Marcheur indisponible");
@@ -338,14 +338,14 @@ public final class MobService {
         tracked.remove(id);
     }
 
-    /** Retire refuge intruders and cold walkers after the event without granting rewards. */
+    /** Retire cold walkers after the event without granting rewards. */
     public void sweep() {
         Iterator<UUID> ids = tracked.keySet().iterator();
         while (ids.hasNext()) {
             Entity entity = Bukkit.getEntity(ids.next());
             if (entity == null || !entity.isValid()) {
                 ids.remove();
-            } else if (plugin.scenario().inRefuge(entity.getLocation()) || (isFrostbite(entity) && !plugin.cold().active())) {
+            } else if (isFrostbite(entity) && !plugin.cold().active()) {
                 ids.remove();
                 entity.remove();
             }
@@ -461,7 +461,7 @@ public final class MobService {
                 || "crawler".equals(state.archetype) && plugin.scenario().generatedCity() && IndoorSpawns.inTunnel(mob.getLocation()))
                 || plugin.throwables().stunned(mob)
                 || !mob.getWorld().equals(source.getWorld()) || !plugin.scenario().isScenarioWorld(mob.getWorld())
-                || plugin.scenario().inRefuge(mob.getLocation()) || plugin.director().approaching(mob)) return;
+                || plugin.director().approaching(mob)) return;
         long now = plugin.clock().now();
         boolean start = now >= state.fleeUntil;
         state.fleeUntil = now + 750;
@@ -485,7 +485,7 @@ public final class MobService {
         if (start && safeRetreat(here.clone().add(away))) {
             mob.setVelocity(away.clone().multiply(.32).setY(mob.getVelocity().getY()));
         }
-        // A wall behind the infected may leave a way out to one side. Never route through the refuge.
+        // A wall behind the infected may leave a way out to one side.
         for (double turn : new double[]{0, 1, -1}) {
             Location goal = here.clone().add(away.clone().rotateAroundY(turn).multiply(6));
             if (!safeRetreat(goal)) continue;
@@ -498,7 +498,7 @@ public final class MobService {
 
     private boolean safeRetreat(Location at) {
         return at.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)
-                && at.getWorld().getWorldBorder().isInside(at) && !plugin.scenario().inRefuge(at);
+                && at.getWorld().getWorldBorder().isInside(at);
     }
 
     private void stopFleeing(Mob mob, Tracked state) {
@@ -526,8 +526,7 @@ public final class MobService {
         return state != null && ApocalypseConfig.WALKER.equals(state.archetype) && mob.isValid() && !mob.isDead()
                 && mob.getTarget() == null && !state.hunt.confirmed(now) && !distracted(mob)
                 && (state.generatorGoal == null || state.generatorGoal != state.hunt.goal(now))
-                && !plugin.bags().isCarrier(mob) && !plugin.director().approaching(mob) && !plugin.threat().marching(mob)
-                && !plugin.scenario().inRefuge(mob.getLocation());
+                && !plugin.bags().isCarrier(mob) && !plugin.director().approaching(mob) && !plugin.threat().marching(mob);
     }
 
     /** The actual doorstep is a sound lead, never visual evidence of a hidden player. */
@@ -574,7 +573,7 @@ public final class MobService {
     }
 
     public void hearVehicle(Location at, double radius) {
-        if (!plugin.scenario().inRefuge(at)) signal(at, radius, Signal.VEHICLE, null);
+        signal(at, radius, Signal.VEHICLE, null);
     }
 
     /** Only an agile infected that heard a vehicle in the last two seconds can catch one passing by. */
@@ -604,7 +603,7 @@ public final class MobService {
                     || !at.getWorld().equals(mob.getWorld()) || plugin.bags().isCarrier(mob)
                     || plugin.threat().marching(mob)) continue;
             Location here = mob.getLocation();
-            if (here.distanceSquared(at) > radius * radius || plugin.scenario().inRefuge(here)
+            if (here.distanceSquared(at) > radius * radius
                     || !state.hunt.divert(at.clone(), now, expiresAt)) continue;
             state.vehicleHeardUntil = 0;
             state.seenPlayer = null;
@@ -631,7 +630,7 @@ public final class MobService {
         if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         double pack = plugin.settings().play().perception().packRadius();
         if (radius <= 0 && (rally == null || pack <= 0)) return;
-        if (rally != null && plugin.scenario().inRefuge(rally)) return;
+        if (rally != null && !at.getWorld().equals(rally.getWorld())) return;
         long now = plugin.clock().now(), duration = searchMs();
         for (Map.Entry<UUID, Tracked> entry : tracked.entrySet()) {
             Tracked state = entry.getValue();
@@ -642,8 +641,7 @@ public final class MobService {
                     || !mob.getWorld().equals(at.getWorld())) continue;
             Location here = mob.getLocation();
             if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.threat().marching(mob)
-                    || now < state.fleeUntil || state.hunt.diverted(now) || plugin.throwables().stunned(mob)
-                    || plugin.scenario().inRefuge(here)) continue;
+                    || now < state.fleeUntil || state.hunt.diverted(now) || plugin.throwables().stunned(mob)) continue;
             if (signal == Signal.VEHICLE && ("runner".equals(state.archetype) || "jumper".equals(state.archetype)))
                 state.vehicleHeardUntil = now + 2000;
             Player target = target(mob);
@@ -704,8 +702,8 @@ public final class MobService {
     /** Paper fixture. The trial boss is detached from the persistent encounter and adaptation history. */
     public String verifyDecoy(Location origin) {
         World world = origin.getWorld();
-        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty() || plugin.scenario().inRefuge(origin))
-            throw new IllegalStateException("Test du leurre réservé à une ville vide, hors Refuge");
+        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
+            throw new IllegalStateException("Test du leurre réservé à une ville vide");
         List<Mob> fixtures = new ArrayList<>();
         try {
             fixtures.add(spawnWalker(origin));
@@ -775,8 +773,7 @@ public final class MobService {
             state.lastMovedAt = now;
         }
         Player target = target(mob);
-        if (target != null && plugin.sessions().isSurvivor(target)
-                && !plugin.scenario().inRefuge(target.getLocation()) && !plugin.protection().isProtected(target)
+        if (target != null && plugin.sessions().isSurvivor(target) && !plugin.protection().isProtected(target)
                 && canSee(mob, target)) {
             sighting(mob, state, target.getUniqueId(), target.getLocation(), now);
             return;
@@ -826,8 +823,8 @@ public final class MobService {
     /** Synchronous trial. Native departure after a physics tick is exercised in verifyPack. */
     public String verifyStealth(Location origin) {
         World world = origin.getWorld();
-        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty() || plugin.scenario().inRefuge(origin))
-            throw new IllegalStateException("Test de discrétion réservé à une ville vide, hors Refuge");
+        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
+            throw new IllegalStateException("Test de discrétion réservé à une ville vide");
         Mob walker = spawnWalker(origin);
         try {
             if (Bukkit.getMobGoals().hasGoal(walker, VanillaGoal.LOOK_AT_PLAYER))

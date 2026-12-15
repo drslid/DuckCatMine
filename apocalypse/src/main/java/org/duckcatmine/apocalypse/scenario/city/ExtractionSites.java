@@ -82,7 +82,7 @@ public final class ExtractionSites {
     }
 
     private boolean permitted(World world, Site site) {
-        if (!plugin.scenario().isEnabled() || plugin.scenario().refugeArea().near(site.x, site.z, RADIUS)
+        if (!plugin.scenario().isEnabled()
                 || plugin.renovator().protectedArea(world, site.x, site.z)) return false;
         var border = world.getWorldBorder();
         if (!border.isInside(site.center(world).subtract(RADIUS, 0, RADIUS))

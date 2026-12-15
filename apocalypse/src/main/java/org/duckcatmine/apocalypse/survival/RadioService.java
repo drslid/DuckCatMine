@@ -163,7 +163,7 @@ public final class RadioService implements Listener {
         if (step < STEPS) {
             if (step == 0) body.add(line("Le dernier bus n’est jamais rentré au dépôt. Trois postes diffusent encore le trajet de Jeanne, sa conductrice.", NamedTextColor.WHITE));
             body.add(line("Prochain signal · " + bearing(stops.get(step), here), NamedTextColor.YELLOW));
-            body.add(line((tracking ? "" : "Active le suivi. ") + (step + 1 == STEPS ? "Au refuge" : "À " + RANGE + " m ou moins")
+            body.add(line((tracking ? "" : "Active le suivi. ") + "À " + RANGE + " m ou moins"
                     + ", reste accroupi 3 s pour enregistrer. Reçois " + REWARD + " points au dernier arrêt.", NamedTextColor.GRAY));
         } else body.add(line("Ligne complète · +" + REWARD + " points acquis pour cette vie.", NamedTextColor.GREEN));
         for (int i = 0; i < step; i++) {
@@ -207,7 +207,7 @@ public final class RadioService implements Listener {
         Location here = player.getLocation();
         double dx = stop.x() + .5 - here.getX(), dz = stop.z() + .5 - here.getZ();
         double distance = Math.hypot(dx, dz);
-        boolean near = receiver.step + 1 == STEPS ? plugin.scenario().inRefuge(here) : distance <= RANGE;
+        boolean near = distance <= RANGE;
         boolean listening = player.isSneaking() && !player.isInsideVehicle();
         int elapsed = receiver.tuning.listen(plugin.clock().now(), near, listening);
         if (elapsed == HOLD_MS) return capture(player, receiver);
@@ -240,7 +240,7 @@ public final class RadioService implements Listener {
             return false;
         }
         Message message = STORY.get(receiver.step++);
-        // The child's two short whistles return at the station and at the refuge.
+        // The child's two short whistles return at the station and at the terminus.
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.55f, 1.4f);
         if (receiver.step >= STEPS - 1) {
             UUID id = player.getUniqueId();

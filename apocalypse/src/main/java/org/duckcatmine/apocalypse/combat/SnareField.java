@@ -76,7 +76,7 @@ final class SnareField {
 
     private boolean free(Player owner, Location at) {
         if (!at.isWorldLoaded() || !at.isChunkLoaded() || at.getY() >= at.getWorld().getMaxHeight()
-                || !at.getWorld().getWorldBorder().isInside(at) || plugin.scenario().inRefuge(at)) return false;
+                || !at.getWorld().getWorldBorder().isInside(at)) return false;
         Block b = at.getBlock();
         return !b.isLiquid() && (b.isPassable() || b.getBoundingBox().getMaxY() < at.getY())
                 && plugin.teams().mayAlterClaim(owner, b);
@@ -111,7 +111,7 @@ final class SnareField {
         BoundingBox bounds = line(center, s.acrossX, left, right);
         for (var entity : center.getWorld().getNearbyEntities(bounds)) {
             if (!(entity instanceof Mob mob) || !mob.isValid() || mob.isDead() || !plugin.mobs().isScenarioMob(mob)
-                    || plugin.scenario().inRefuge(mob.getLocation()) || !plugin.teams().mayAlterClaim(owner, mob.getLocation().getBlock())) continue;
+                    || !plugin.teams().mayAlterClaim(owner, mob.getLocation().getBlock())) continue;
             mob.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 100, 4, false, true));
             center.getWorld().spawnParticle(Particle.GLOW, center, 24, .45, .35, .45, .05);
             for (Player player : center.getWorld().getPlayers()) {

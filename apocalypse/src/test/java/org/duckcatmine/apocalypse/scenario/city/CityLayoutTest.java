@@ -89,7 +89,21 @@ class CityLayoutTest {
     }
 
     @Test
-    void serviceRoomsAndTunnelsFormOneContinuousPlanAwayFromTheRefuge() {
+    void oldStartingPlotsKeepTheirBuildingsButGetTheSameThreatsAsTheRestOfTheCity() {
+        for (long seed : new long[]{SEED, -370, 0}) {
+            CityLayout city = CityLayout.fresh(seed);
+            assertTrue(city.openGround(0, 0));
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+                assertEquals(Sector.STARTER, city.cell(i, j).sector());
+                Sector expected = (i == 0 && j == 0) ? Sector.DOWNTOWN : Sector.RESIDENTIAL;
+                for (int dx : new int[]{-24, 0, 23}) for (int dz : new int[]{-24, 0, 23})
+                    assertEquals(expected, city.sectorAt(i * CityLayout.CELL + dx, j * CityLayout.CELL + dz));
+            }
+        }
+    }
+
+    @Test
+    void serviceRoomsAndTunnelsFormOneContinuousPlanAwayFromTheCentralSquare() {
         record Point(int x, int z) {}
         CityLayout layout = CityLayout.fresh(SEED);
         assertEquals(layout.undergroundSites(), CityLayout.fresh(SEED).undergroundSites());

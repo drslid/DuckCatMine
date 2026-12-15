@@ -14,7 +14,18 @@ test('demo environment follows the public YAML fields with the API bounds', () =
   config.threat.atmosphere['rain-seconds'] = 75;
   config.threat.atmosphere.secret = 'private';
   config['cold-front'].automatic = false;
+  config.spawn['tool-chance'] = 0.325;
+  config.spawn['city-chance'] = 0;
   const demo = buildDemoEnvironment(config);
+  assert.equal(demo.settings['tool-chance'], 0.325);
+  assert.equal(demo.settings['city-chance'], 0);
+  assert.equal(demo.settings['leave-seconds'], 10);
+  assert.equal(demo.settings['protection-seconds'], 30);
+  for (const bad of [false, '1', 1.01, -0.01, NaN]) {
+    config.spawn['tool-chance'] = bad;
+    assert.throws(() => buildDemoEnvironment(config), /tool-chance/);
+  }
+  config.spawn['tool-chance'] = 0.5;
   assert.equal(demo.tankLitres, 57);
   assert.equal(demo.settings['rain-seconds'], 75);
   assert.equal(demo.settings['cold-front'], false);
@@ -48,6 +59,19 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   const spawn = (kind, player = 'Sam') => act('spawn', { kind, player });
   const initial = await status();
   assert.equal(initial.threat.maxLevel, 200);
+  assert.ok(initial.capabilities.includes('bed-spawns'));
+  assert.ok(initial.capabilities.includes('survivor-gps'));
+  assert.equal(initial.refuge, undefined);
+  assert.ok(initial.survivors.every(p => p.inRefuge === false));
+  assert.equal(initial.departure.target, 'chambres séparées');
+  assert.equal(initial.settings['tool-chance'], 0.5);
+  assert.equal(initial.settings['city-chance'], 0.65);
+  assert.equal(initial.settings['bed-respawn'], undefined);
+  await assert.rejects(set('bed-respawn', false));
+  await assert.rejects(set('tool-chance', 1.5));
+  await set('tool-chance', 0.28);
+  assert.equal((await status()).settings['tool-chance'], 0.28);
+  await set('tool-chance', 0.5);
   assert.equal(initial.threat.wave, 3);
   assert.equal(initial.items.filter(i => i.id.startsWith('speed_boots')).length, 5);
   await assert.rejects(act('threat', 200.1));
@@ -65,11 +89,11 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.deepEqual(before.radio.events.map(event => event.signal).sort(),
     ['alarm', 'drop', 'eclipse', 'extraction', 'generator', 'siege', 'zombie']);
   await assert.rejects(announce('§6Test'));
-  await announce('Rendez-vous au Refuge.');
+  await announce('Rendez-vous aux Halles.');
   const after = await chat();
   assert.deepEqual(after.messages, before.messages);
   assert.equal(after.radio.events[0].signal, 'broadcast');
-  assert.equal(after.radio.events[0].text, 'Alex · Rendez-vous au Refuge.');
+  assert.equal(after.radio.events[0].text, 'Alex · Rendez-vous aux Halles.');
   assert.equal((await status()).events[0].id, after.radio.events[0].id);
   assert.ok(initial.capabilities.includes('bestiary-spawn'));
   assert.ok(initial.capabilities.includes('weapon-lab'));
@@ -93,7 +117,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.ok(!(await status()).survivors.some(s => s.inVehicle || s.gauges));
   await set('vehicles', true);
 
-  await assert.rejects(spawn('walker', 'Mia'));
+  await assert.rejects(spawn('walker', 'Offline'));
   await assert.rejects(spawn('unknown'));
   await assert.rejects(spawn('abomination')); // Already at its per-species cap.
   await set('fauna', false);
@@ -182,10 +206,18 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   }
   await act('teleport', { player: 'Alex', target: 'Mia' });
   assert.equal((await status()).vehicles.driven, 0);
-  await assert.rejects(spawn('runner', 'Alex'));
+  // Mia stands at the city centre, now open to encounters.
+  await spawn('runner', 'Alex');
+  assert.equal((await status()).infected.runner, hunt.infected.runner + 1);
+  await act('departure-start');
+  assert.equal((await status()).departure.phase, 'countdown');
+  t.mock.timers.tick(5000);
+  const started = await status();
+  assert.equal(started.departure.members.length, 0);
+  assert.match(started.events[0].text, /Noah et Lea .*maisons différentes/);
   await act('disable');
   assert.equal((await chat()).radio.enabled, false);
-  await assert.rejects(announce('Retour au Refuge.'));
+  await assert.rejects(announce('Retour aux Halles.'));
   await assert.rejects(spawn('runner'));
   assert.deepEqual((await live()).infectedPositions, []);
 });

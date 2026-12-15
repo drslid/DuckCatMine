@@ -53,7 +53,7 @@ final class Revenant {
         Zombie mob = current();
         if (mob != null) {
             Location here = mob.getLocation();
-            if (!world.equals(mob.getWorld()) || plugin.scenario().inRefuge(here)
+            if (!world.equals(mob.getWorld())
                     || here.distanceSquared(anchor) > LIMIT * LIMIT) {
                 hide();
                 return;
@@ -99,7 +99,7 @@ final class Revenant {
                     Location at = anchor.clone().add(x, dy, z);
                     if (at.getBlockY() < world.getMinHeight() + 1 || at.getBlockY() >= world.getMaxHeight() - 1
                             || !world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)
-                            || plugin.scenario().inRefuge(at) || !plugin.safePositions().usable(at)) continue;
+                            || !plugin.safePositions().usable(at)) continue;
                     if (at.getBlock().isPassable() && at.getBlock().getRelative(0, 1, 0).isPassable()) return at;
                 }
             }

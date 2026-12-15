@@ -1466,7 +1466,7 @@ public final class VehicleService implements Listener {
         active.remove(vehicle.id);
     }
 
-    /** Ground under the car at the next position, or NaN when a wall, water, the refuge or the edge of the world is in the way. */
+    /** Ground under the car at the next position, or NaN when a wall, water or the edge of the world is in the way. */
     private double probe(Vehicle vehicle, double nx, double nz, float yaw, double speed) {
         double rad = Math.toRadians(yaw), fx = -Math.sin(rad), fz = Math.cos(rad), lx = Math.cos(rad), lz = Math.sin(rad);
         double best = Double.NEGATIVE_INFINITY;
@@ -1496,7 +1496,6 @@ public final class VehicleService implements Listener {
         int bx = (int) Math.floor(px), bz = (int) Math.floor(pz);
         if (!world.isChunkLoaded(bx >> 4, bz >> 4) || !world.getWorldBorder().isInside(new Location(world, px, vehicle.y, pz)))
             return Double.NaN;
-        if (plugin.scenario().isScenarioWorld(world) && plugin.scenario().refugeArea().near(bx, bz, 1)) return Double.NaN;
         double limit = vehicle.y + vehicle.model.climb();
         int top = (int) Math.floor(limit + 0.6), bottom = (int) Math.floor(vehicle.y) - 3;
         for (int by = top; by >= bottom; by--) {

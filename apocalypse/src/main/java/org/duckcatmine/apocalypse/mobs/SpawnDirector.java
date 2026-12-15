@@ -27,7 +27,8 @@ import org.duckcatmine.apocalypse.spawn.MapTeleportService;
 
 /**
  * Keeps a bounded population around each active survivor: local cap and archetype mix by sector, a little more at
- * night, outdoors or in selected abandoned interiors, out of reach, never in the refuge or unloaded chunks. Hordes and tension cycles come with the threat director.
+ * night, outdoors or in selected abandoned interiors, out of reach, never in unloaded chunks.
+ * Hordes and tension cycles come with the threat director.
  */
 public final class SpawnDirector {
     enum Encounter { ORDINARY, HORDE, REINFORCEMENT }
@@ -132,7 +133,6 @@ public final class SpawnDirector {
 
     public Sector sectorAt(Location location) {
         CityLayout layout = layout(location.getWorld());
-        if (plugin.scenario().inRefuge(location)) return Sector.REFUGE;
         return layout == null ? Sector.RESIDENTIAL : layout.sectorAt(location.getBlockX(), location.getBlockZ());
     }
 
@@ -147,30 +147,25 @@ public final class SpawnDirector {
         if (available == 0) return;
         boolean night = !world.isDayTime() || plugin.threat().eclipse();
         for (Player player : world.getPlayers()) {
-            if (player.isDead() || !plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())) continue;
+            if (player.isDead() || !plugin.sessions().isSurvivor(player)) continue;
             Sector sector = sectorAt(player.getLocation());
             ApocalypseConfig.SectorRule rule = settings.sector(sector.id());
             if (rule == null || rule.mix().isEmpty()) continue;
-            int cap = plugin.threat().localCap(localCap(rule, spawning, sector) + (night ? spawning.nightBonus() : 0));
+            int cap = plugin.threat().localCap(localCap(rule, spawning) + (night ? spawning.nightBonus() : 0));
             int near = plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS)+reserved;
             int count=Math.min(spawning.perTick(),Math.min(cap-near,available));
             if(count>0&&enqueue(player,count,Encounter.ORDINARY)>0)return; // one bounded async preparation at a time
         }
     }
 
-    /** Sector cap scaled by the density setting (at least one where a sector has any); the starting district is never scaled up. */
-    static int localCap(ApocalypseConfig.SectorRule rule, ApocalypseConfig.Spawning spawning, Sector sector) {
+    /** Sector cap scaled by the density setting (at least one where a sector has any). */
+    static int localCap(ApocalypseConfig.SectorRule rule, ApocalypseConfig.Spawning spawning) {
         if (rule.localCap() == 0) return 0;
-        int scaled = Math.max(1, (int) Math.round(rule.localCap() * spawning.density()));
-        return sector == Sector.STARTER ? Math.min(rule.localCap(), scaled) : scaled;
+        return Math.max(1, (int) Math.round(rule.localCap() * spawning.density()));
     }
 
-    /**
-     * Infected animals among new spawns: stray dogs in town, livestock and wolves in the countryside and outskirts. Never
-     * in the gentle starting sector around the refuge nor inside buildings.
-     */
+    /** Outdoors only. Wolves patrol the whole city, including the square and its surrounding streets. */
     static String animalKind(Sector sector, double spawnShare, double roll) {
-        if (sector == Sector.REFUGE || sector == Sector.STARTER) return null;
         double share = sector == Sector.COUNTRYSIDE || sector == Sector.OUTSKIRTS ? spawnShare * 2 : spawnShare;
         share = Math.min(0.9, share);
         if (roll >= share) return null;
@@ -188,7 +183,6 @@ public final class SpawnDirector {
         var fauna = plugin.settings().play().fauna();
         if (!fauna.enabled()) return null;
         Sector sector = sectorAt(spot);
-        if (sector == Sector.REFUGE || sector == Sector.STARTER) return null;
         boolean explicit = FaunaService.isAnimalKind(selected);
         String kind = explicit ? selected : animalKind(sector, fauna.spawnShare(), random.nextDouble());
         if (kind == null) return null;
@@ -215,7 +209,7 @@ public final class SpawnDirector {
         var rule = plugin.settings().sector(sector.id());
         if (rule == null || rule.localCap() == 0 || rule.mix().getOrDefault(ApocalypseConfig.WALKER, 0d) <= 0) return null;
         boolean night = !world.isDayTime() || plugin.threat().eclipse();
-        int cap = plugin.threat().localCap(localCap(rule, rules, sector) + (night ? rules.nightBonus() : 0));
+        int cap = plugin.threat().localCap(localCap(rule, rules) + (night ? rules.nightBonus() : 0));
         if (plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS) + reserved >= cap) return null;
         int min = Math.max(SpawnDistance.MINIMUM, rules.minDistance());
         int max = Math.min(SpawnDistance.MAXIMUM, Math.min(rules.maxDistance(), rules.despawnDistance()));
@@ -243,7 +237,7 @@ public final class SpawnDirector {
         var type = plugin.settings().archetype(kind);
         if (type == null) throw new IllegalArgumentException("Cette créature ne figure pas dans le bestiaire actif.");
         if (closed || !plugin.sessions().canAssist(player) || !plugin.threat().exposed(player))
-            throw new IllegalArgumentException("Choisis un survivant actif hors du Refuge, sans protection temporaire.");
+            throw new IllegalArgumentException("Choisis un survivant actif sans protection temporaire.");
         if (!plugin.settings().spawning().enabled()) throw new IllegalArgumentException("Apparitions désactivées.");
         if (availableSlots() == 0) throw new IllegalArgumentException("Le plafond des infectés est atteint ou réservé.");
         if (NemesisService.NEMESIS.equals(kind)) {
@@ -278,7 +272,7 @@ public final class SpawnDirector {
         if (rule == null || rule.localCap() == 0) return 0;
         var rules = plugin.settings().spawning();
         boolean night = !center.getWorld().isDayTime() || plugin.threat().eclipse();
-        int cap = plugin.threat().localCap(localCap(rule, rules, sector) + (night ? rules.nightBonus() : 0));
+        int cap = plugin.threat().localCap(localCap(rule, rules) + (night ? rules.nightBonus() : 0));
         return Math.min(rules.perTick(), cap - plugin.mobs().countNear(center, 32));
     }
 
@@ -321,8 +315,7 @@ public final class SpawnDirector {
 
     private boolean unclaimed(Location at) {
         int x = at.getBlockX(), z = at.getBlockZ();
-        return !plugin.scenario().refugeArea().near(x, z, 8)
-                && !plugin.renovator().protectedArea(at.getWorld(), x, z) && plugin.placed().claimsAt(at).isEmpty();
+        return !plugin.renovator().protectedArea(at.getWorld(), x, z) && plugin.placed().claimsAt(at).isEmpty();
     }
 
     /** Three rings stay within 12–28 blocks even after centering on a block. */
@@ -392,9 +385,8 @@ public final class SpawnDirector {
     }
 
     /** A cold snap changes an existing walker slot only, never the population or the sector mix. */
-    static boolean frostbiteCandidate(Encounter encounter, boolean outdoors, Sector sector, String id, boolean cold) {
-        return cold && encounter == Encounter.ORDINARY && outdoors && ApocalypseConfig.WALKER.equals(id)
-                && sector != Sector.REFUGE && sector != Sector.STARTER;
+    static boolean frostbiteCandidate(Encounter encounter, boolean outdoors, String id, boolean cold) {
+        return cold && encounter == Encounter.ORDINARY && outdoors && ApocalypseConfig.WALKER.equals(id);
     }
 
     /** Returns reserved capacity, not an invented synchronous spawn count. Each individual is rechecked after loading. */
@@ -455,8 +447,7 @@ public final class SpawnDirector {
                 double dx = x + .5 - goal.getX(), dz = z + .5 - goal.getZ();
                 double scale = (24 + random.nextDouble() * 12) / Math.max(1, Math.hypot(dx, dz));
                 rally = goal.clone().add(dx * scale, 0, dz * scale);
-                if (plugin.scenario().refugeArea().near(rally.getBlockX(), rally.getBlockZ(), 8)
-                        || !world.getWorldBorder().isInside(rally)) rally = new Location(world, x + .5, goal.getY(), z + .5);
+                if (!world.getWorldBorder().isInside(rally)) rally = new Location(world, x + .5, goal.getY(), z + .5);
                 if (layout != null) rally.setY(layout.groundY(rally.getBlockX(), rally.getBlockZ()) + 1);
             }
             Group group=new Group(rally,System.currentTimeMillis()+120_000,lease,x>>4,z>>4);
@@ -466,8 +457,7 @@ public final class SpawnDirector {
             Map<String,Double> mix=rule==null?Map.of(ApocalypseConfig.WALKER,1.0):rule.mix();
             if (site != null) mix = IndoorSpawns.mix(site, mix);
             boolean underground = site != null && site.underground();
-            if (underground && (rule == null || rule.localCap() == 0 || mix.isEmpty()
-                    || plugin.scenario().inRefuge(current.getLocation()))) { lease.close(); return; }
+            if (underground && (rule == null || rule.localCap() == 0 || mix.isEmpty())) { lease.close(); return; }
             String horde = encounter == Encounter.HORDE ? UUID.randomUUID().toString() : null;
             var occupied = new java.util.HashSet<Integer>();
             for(int n=0;n<(underground ? Math.min(count, 3) : count)&&availableSlots()>0;n++){
@@ -491,7 +481,7 @@ public final class SpawnDirector {
                 if (entity == null && !FaunaService.isAnimalKind(id)) {
                     Appearance look = pickAppearance(plugin.settings().archetype(id), sector);
                     boolean frostbite = plugin.mobs().frostbiteAvailable()
-                            && frostbiteCandidate(encounter, site == null, sectorAt(spot), id, plugin.cold().active())
+                            && frostbiteCandidate(encounter, site == null, id, plugin.cold().active())
                             && random.nextInt(8) == 0;
                     entity = frostbite ? plugin.mobs().spawnFrostbite(look, spot) : plugin.mobs().spawn(id, look, spot);
                 }
@@ -566,7 +556,7 @@ public final class SpawnDirector {
 
     /** Common gate for ordinary spawns, animals, howler reinforcements and every member of a horde. */
     public Location outdoorSpot(World world, int x, int z) {
-        if (!world.isChunkLoaded(x >> 4,z >> 4) || plugin.scenario().refugeArea().near(x,z,8)) return null;
+        if (!world.isChunkLoaded(x >> 4,z >> 4)) return null;
         CityLayout layout = layout(world);
         if (layout != null && !layout.openGround(x,z)) return null;
         int top = world.getHighestBlockYAt(x,z,HeightMap.WORLD_SURFACE);

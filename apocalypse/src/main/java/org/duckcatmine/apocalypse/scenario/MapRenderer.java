@@ -56,8 +56,8 @@ public final class MapRenderer {
         if (sliceY != null && (sliceY < world.getMinHeight() || sliceY >= world.getMaxHeight()))
             return "Coupe hors du monde. Choisis une hauteur de " + world.getMinHeight() + " à " + (world.getMaxHeight() - 1) + ".";
         running = true;
-        RefugeArea refuge = plugin.scenario().refugeArea();
-        int minX = refuge.centerX() - radius, minZ = refuge.centerZ() - radius, size = radius * 2;
+        var center = world.getWorldBorder().getCenter();
+        int minX = center.getBlockX() - radius, minZ = center.getBlockZ() - radius, size = radius * 2;
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         Deque<long[]> queue = new ArrayDeque<>();
         for (int cx = minX >> 4; cx <= (minX + size - 1) >> 4; cx++) {

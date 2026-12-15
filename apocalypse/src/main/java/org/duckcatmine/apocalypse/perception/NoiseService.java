@@ -81,7 +81,7 @@ public final class NoiseService implements Listener {
     /** A fixed hum is visible on the noise map. Only idle neighbours investigate it. */
     public void generator(Location at) {
         if (!plugin.clock().running() || !plugin.scenario().isEnabled() || !at.isWorldLoaded()
-                || !plugin.scenario().isScenarioWorld(at.getWorld()) || !at.isChunkLoaded() || plugin.scenario().inRefuge(at)) return;
+                || !plugin.scenario().isScenarioWorld(at.getWorld()) || !at.isChunkLoaded()) return;
         double radius = 24;
         emitted++;
         zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), plugin.clock().now(),
@@ -93,7 +93,7 @@ public final class NoiseService implements Listener {
     public void decoy(Location at, long expiresAt) {
         long now = plugin.clock().now();
         if (expiresAt <= now || !plugin.clock().running() || !plugin.scenario().isEnabled()
-                || !plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at)) return;
+                || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
         zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, at.getBlockX(), at.getBlockY(),
                 at.getBlockZ(), DECOY_RADIUS, false);
@@ -117,7 +117,7 @@ public final class NoiseService implements Listener {
     public void hooves(Location at, double horizontalSquared, boolean grounded) {
         double radius = Footsteps.hooves(horizontalSquared, grounded, plugin.settings().play().noise().walk());
         if (radius <= 0 || !plugin.clock().running() || !plugin.scenario().isEnabled()
-                || !plugin.scenario().isScenarioWorld(at.getWorld()) || plugin.scenario().inRefuge(at)) return;
+                || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
         plugin.mobs().hear(at, radius, true);
     }
@@ -130,7 +130,7 @@ public final class NoiseService implements Listener {
         var trace = trail.newest(world.getUID(), plugin.scenario().epoch(), now, here.getX(), here.getY(), here.getZ());
         if (trace == null) return false;
         Location at = new Location(world, trace.x(), trace.y(), trace.z());
-        return !plugin.scenario().inRefuge(at) && hunt.followTrace(at, trace.emittedAt(), trace.expiresAt(), now);
+        return hunt.followTrace(at, trace.emittedAt(), trace.expiresAt(), now);
     }
 
     private void emit(Location at, double radius, Player source, Sound sound) {
@@ -150,7 +150,7 @@ public final class NoiseService implements Listener {
             case NOISE -> survivor && loud;
             case STEP -> false;
         };
-        if (leavesTrace && !plugin.scenario().inRefuge(at)) {
+        if (leavesTrace) {
             var boss = plugin.settings().archetype(NemesisService.NEMESIS);
             if (boss != null)
                 trail.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, (long) (boss.memorySeconds() * 1000),
@@ -227,7 +227,7 @@ public final class NoiseService implements Listener {
         var present = new java.util.HashSet<UUID>();
         var rules = plugin.settings().play().noise();
         for (Player player : world.getPlayers()) {
-            if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())) continue;
+            if (!plugin.sessions().isSurvivor(player)) continue;
             present.add(player.getUniqueId());
             var vehicle = player.getVehicle();
             if (vehicle != null && !(vehicle instanceof Horse)) {

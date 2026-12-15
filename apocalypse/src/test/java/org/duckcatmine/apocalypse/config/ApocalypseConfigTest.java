@@ -248,18 +248,20 @@ class ApocalypseConfigTest {
         assertEquals(6, config.play().pistol().magazine());
         assertEquals(2.5, config.play().pistol().reloadSeconds(), 1e-9);
         assertTrue(config.play().weapons().get("spear").reach() > 3, "the spear reaches further");
-        for (var kit : config.play().kit().weaponKits().entrySet()) {
-            var recipe = recipes.get(kit.getKey());
-            assertEquals("workbench", recipe.station(), "a start-kit weapon is made on a plain workbench");
-            for (var ingredient : recipe.ingredients().entrySet()) {
-                int have = kit.getValue().stream().filter(stack -> stack.item().equals(ingredient.getKey())
-                        || ingredient.getKey().equals("#planks") && stack.item().endsWith("_planks")).mapToInt(ApocalypseConfig.Stack::amount).sum();
-                assertTrue(have >= ingredient.getValue(), kit.getKey() + " kit lacks " + ingredient.getKey());
-            }
-        }
-        for (var entry : config.play().kit().loot().entries())
-            assertFalse(ApocalypseConfig.RARE_ITEMS.contains(entry.item()), entry.item() + " is rare");
-        assertTrue(config.play().kit().minPreviousLifeMs() > 0, "dying on purpose does not stack start kits");
+        assertEquals(.5, config.play().spawn().toolChance());
+    }
+
+    @Test
+    void legacyKitsCannotRestoreStartingWeaponsOrDisableBedSpawns() throws Exception {
+        var settings = bundled();
+        settings.set("start-kit.weapon-chance", 1.0);
+        settings.set("start-kit.loot", java.util.List.of(java.util.Map.of("item", "apocalypse:pistol", "weight", 1)));
+        settings.set("respawn.bed", false);
+        assertEquals(ApocalypseConfig.parse(bundled()).play().spawn(), ApocalypseConfig.parse(settings).play().spawn());
+        settings.set("spawn.tool-chance", 0);
+        assertEquals(0, ApocalypseConfig.parse(settings).play().spawn().toolChance());
+        settings.set("spawn.tool-chance", 1.1);
+        assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(settings));
     }
 
     @Test
@@ -310,15 +312,12 @@ class ApocalypseConfigTest {
     }
 
     @Test
-    void rareItemsAreRefusedInTheStartKit() {
+    void invalidCraftingStationsAndIngredientsAreRefused() {
         ConfigException error = assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(yaml("""
                 archetypes:
                   walker:
                     guaranteed-loot:
                       - {item: apocalypse:scrap, weight: 1}
-                start-kit:
-                  loot:
-                    - {item: apocalypse:antidote, weight: 1}
                 recipes:
                   broken:
                     station: garage
@@ -326,7 +325,6 @@ class ApocalypseConfigTest {
                     ingredients: {"bad id": 2}
                 """)));
         String all = String.join("\n", error.errors());
-        assertTrue(all.contains("objet rare"), all);
         assertTrue(all.contains("recipes.broken.station"), all);
         assertTrue(all.contains("ingrédient invalide"), all);
     }

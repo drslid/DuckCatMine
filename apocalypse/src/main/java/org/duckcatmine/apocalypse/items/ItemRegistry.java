@@ -241,7 +241,7 @@ public final class ItemRegistry {
                 List.of("Clic droit sur un véhicule à l'arrêt.",
                         "Restaure jusqu'à 50 points de moteur.", "À usage unique. Sans effet sur les épaves.")));
         definitions.put(WATER, new Definition("Bouteille d'eau", NamedTextColor.AQUA, "minecraft:potion", 8,
-                List.of("Maintiens le clic droit pour boire : +50 % d'hydratation.", "La bouteille vide se remplit à un point d'eau.")));
+                List.of("Maintiens le clic droit pour boire · +50 points d’hydratation.", "La fiole vide sert de réserve de secours.")));
         definitions.put(ALARM_CLOCK, new Definition("Réveil mécanique", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:clock", 4,
                 List.of("À lancer (clic droit) : sonne fort à l'heure réglée.", "Accroupi + clic droit : régler le délai.",
                         "Attire les infectés de tout le quartier ; se ramasse ensuite.")));

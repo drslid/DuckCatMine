@@ -2,6 +2,9 @@ package org.duckcatmine.apocalypse.config;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -238,5 +241,58 @@ class SurvivalUpgradeTest {
         var recipes = ApocalypseConfig.parse(custom).play().recipes();
         assertEquals("Ma turbine", recipes.get("jetpack_turbine").usage());
         assertEquals(java.util.Map.of("apocalypse:jetpack_turbine", 3), recipes.get("jetpack").ingredients());
+    }
+
+    @Test void waterMigrationUpdatesOnlyStandardEntriesAndPreservesCustomPrices() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 16);
+        old.set("economy.water-price", 8);
+        old.set("thirst.minutes", 20);
+        for (String id : List.of("market", "bedroom", "airdrop")) {
+            String path = "places." + id + ".loot";
+            var entries = new ArrayList<>(old.getMapList(path));
+            if (!id.equals("airdrop")) entries.removeIf(e -> "apocalypse:cash".equals(e.get("item")));
+            entries.replaceAll(e -> !"apocalypse:water".equals(e.get("item")) ? e
+                    : id.equals("market") ? Map.of("item", "apocalypse:water", "weight", 11)
+                    : Map.of("item", "apocalypse:water", "weight", 14, "amount", 3));
+            old.set(path, entries);
+        }
+        var custom = List.of(Map.of("item", "apocalypse:water", "weight", 10, "amount", 4));
+        old.set("places.kitchen.loot", custom);
+        old.set("places.house.loot", List.of(Map.of("item", "minecraft:apple", "weight", 1)));
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var settings = ApocalypseConfig.parse(saved);
+        assertEquals(8, settings.economy().waterPrice());
+        assertEquals(20, settings.play().survival().thirstMinutes());
+        assertEquals(custom, saved.getMapList("places.kitchen.loot"));
+        assertEquals("minecraft:apple", settings.place("house").loot().entries().getFirst().item());
+        for (String id : List.of("market", "bedroom", "airdrop")) {
+            String path = "places." + id + ".loot";
+            assertEquals(defaults().getMapList(path), saved.getMapList(path));
+        }
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+    }
+
+    @Test void waterIsScarcePerContainerAndRoomCashPaysForOneBottle() throws ConfigException {
+        var config = ApocalypseConfig.parse(defaults());
+        for (var place : config.places().values()) {
+            for (var entry : place.loot().entries()) {
+                if (!"apocalypse:water".equals(entry.item())) continue;
+                assertEquals(1, entry.amount(), place.id());
+                double perRoll = place.loot().chance(entry);
+                double perSearch = 0;
+                for (int n = place.rollsMin(); n <= place.rollsMax(); n++)
+                    perSearch += 1 - Math.pow(1 - perRoll, n);
+                perSearch /= place.rollsMax() - place.rollsMin() + 1;
+                assertTrue(perSearch > 0 && perSearch < (place.id().equals("airdrop") ? .20 : .10), place.id());
+            }
+        }
+        for (String id : List.of("market", "bedroom")) {
+            var cash = config.place(id).loot().entries().stream().filter(e -> "apocalypse:cash".equals(e.item())).toList();
+            assertEquals(1, cash.size());
+            assertEquals(config.economy().waterPrice(), cash.getFirst().amount());
+        }
     }
 }

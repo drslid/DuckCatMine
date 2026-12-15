@@ -1,4 +1,4 @@
-survival-content-version: 16
+survival-content-version: 17
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -523,7 +523,7 @@ places:
     rolls-min: 1
     rolls-max: 3
     loot:
-      - {item: apocalypse:water, weight: 10}
+      - {item: apocalypse:water, weight: 0.5}
       - {item: apocalypse:ration, weight: 8}
       - {item: minecraft:bread, weight: 6}
       - {item: minecraft:apple, weight: 5}
@@ -542,6 +542,7 @@ places:
     rolls-min: 1
     rolls-max: 2
     loot:
+      - {item: apocalypse:cash, weight: 5, amount: 3}
       - {item: apocalypse:cloth, weight: 7}
       - {item: minecraft:leather_helmet, weight: 4}
       - {item: minecraft:leather_chestplate, weight: 6}
@@ -565,7 +566,7 @@ places:
     rolls-max: 4
     loot:
       - {item: apocalypse:ration, weight: 8}
-      - {item: apocalypse:water, weight: 8}
+      - {item: apocalypse:water, weight: 0.75}
       - {item: apocalypse:bandage, weight: 6}
       - {item: minecraft:torch, weight: 4, amount: 3}
       - {item: apocalypse:ammo, weight: 4, amount: 6}
@@ -649,8 +650,9 @@ places:
     rolls-min: 2
     rolls-max: 4
     loot:
+      - {item: apocalypse:cash, weight: 5, amount: 3}
       - {item: apocalypse:ration, weight: 9}
-      - {item: apocalypse:water, weight: 11}
+      - {item: apocalypse:water, weight: 1}
       - {item: minecraft:bread, weight: 6}
       - {item: minecraft:baked_potato, weight: 5}
       - {item: minecraft:cooked_beef, weight: 5}
@@ -695,7 +697,7 @@ places:
       - {item: apocalypse:antidote, weight: 0.6}
       - {item: apocalypse:ammo, weight: 4, amount: 6}
       - {item: apocalypse:jerrycan, weight: 2}
-      - {item: apocalypse:water, weight: 7}
+      - {item: apocalypse:water, weight: 0.5}
       - {item: minecraft:glass_bottle, weight: 2}
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:timer, weight: 1}
@@ -722,7 +724,7 @@ places:
       - {item: minecraft:torch, weight: 6, amount: 4}
       - {item: minecraft:string, weight: 4, amount: 3}
       - {item: minecraft:paper, weight: 3, amount: 3}
-      - {item: apocalypse:water, weight: 6}
+      - {item: apocalypse:water, weight: 0.75}
       - {item: apocalypse:ammo, weight: 2, amount: 6}
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:treasure_fragment, weight: 0.6}
@@ -748,7 +750,7 @@ places:
       - {item: apocalypse:bandage, weight: 3}
       - {item: minecraft:torch, weight: 5, amount: 6}
       - {item: minecraft:glass_bottle, weight: 4, amount: 2}
-      - {item: apocalypse:water, weight: 10, amount: 2}
+      - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:timer, weight: 2}
       - {item: apocalypse:treasure_fragment, weight: 0.6}
@@ -820,7 +822,7 @@ places:
       - {item: minecraft:iron_chestplate, weight: 2}
       - {item: minecraft:iron_leggings, weight: 2}
       - {item: minecraft:iron_boots, weight: 2}
-      - {item: apocalypse:water, weight: 3}
+      - {item: apocalypse:water, weight: 0.5}
       - {item: apocalypse:treasure_fragment, weight: 1.5}
   garage:
     rolls-min: 1
@@ -869,7 +871,7 @@ places:
       - {item: minecraft:ladder, weight: 4, amount: 4}
       - {item: apocalypse:ammo, weight: 4, amount: 8}
       - {item: apocalypse:jerrycan, weight: 3}
-      - {item: apocalypse:water, weight: 3}
+      - {item: apocalypse:water, weight: 0.5}
       - {item: apocalypse:treasure_fragment, weight: 1}
   gas_station:
     rolls-min: 1
@@ -892,7 +894,7 @@ places:
       - {item: minecraft:flint_and_steel, weight: 2}
       - {item: apocalypse:jerrycan, weight: 10}
       - {item: apocalypse:repair_kit, weight: 4}
-      - {item: apocalypse:water, weight: 7}
+      - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 1}
   farm:
     rolls-min: 1
@@ -918,7 +920,7 @@ places:
       - {item: minecraft:iron_axe, weight: 1}
       - {item: minecraft:shears, weight: 2}
       - {item: minecraft:bucket, weight: 2}
-      - {item: apocalypse:water, weight: 4}
+      - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:jerrycan, weight: 3}
       - {item: apocalypse:treasure_fragment, weight: 1.2}
   lab:
@@ -967,7 +969,7 @@ places:
       - {item: apocalypse:rocket, weight: 8, amount: 3}
       - {item: minecraft:iron_leggings, weight: 2}
       - {item: minecraft:iron_boots, weight: 2}
-      - {item: apocalypse:water, weight: 5}
+      - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 2}
 
   # Armurerie (prison, bunker) : beaucoup d'armes, de munitions et d'armures.
@@ -994,7 +996,7 @@ places:
       - {item: minecraft:diamond_chestplate, weight: 1}
       - {item: minecraft:shield, weight: 5}
       - {item: apocalypse:bandage, weight: 6, amount: 2}
-      - {item: apocalypse:water, weight: 4, amount: 2}
+      - {item: apocalypse:water, weight: 0.75}
   # Caisse de ravitaillement larguée : vivres et armes.
   airdrop:
     rolls-min: 8
@@ -1009,7 +1011,7 @@ places:
       - {item: apocalypse:rocket, weight: 4, amount: 3}
       - {item: apocalypse:antidote, weight: 6}
       - {item: apocalypse:bandage, weight: 10, amount: 3}
-      - {item: apocalypse:water, weight: 14, amount: 3}
+      - {item: apocalypse:water, weight: 2}
       - {item: minecraft:cooked_beef, weight: 12, amount: 4}
       - {item: minecraft:bread, weight: 12, amount: 4}
       - {item: minecraft:iron_chestplate, weight: 3}
@@ -1445,7 +1447,8 @@ cold-front:
   duration-minutes: 3
 
 # Soif : la barre d'expérience devient la jauge d'hydratation (100 = désaltéré). Elle se vide en `minutes` de jeu
-# actif (environ trois vagues). Bouteille d'eau +50, eau du robinet en bouteille de verre +35. À sec : lenteur puis dégâts.
+# actif. Les bouteilles du distributeur ou du butin rendent 50 points. Avec l’économie active,
+# les fioles remplies, l’eau purifiée et le lait dépannent jusqu’à 35 % de la jauge.
 thirst:
   enabled: true
   minutes: 35

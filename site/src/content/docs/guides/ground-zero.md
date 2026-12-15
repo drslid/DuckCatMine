@@ -45,7 +45,7 @@ Sans pack, le GPS affiche ces informations en texte avec une barre colorée. La 
 
 ### Trouver une pharmacie ou une station
 
-Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **essence** ou **metro**. Les pointillés jaunes indiquent la direction du service le plus proche à vol d’oiseau. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.
+Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **eau**, **essence** ou **metro**. Les pointillés jaunes indiquent la direction du service le plus proche à vol d’oiseau. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.
 
 Avec `/apoc gps carte`, vous recevez une carte à tenir en main, même sans pack. Le nord reste en haut. La commande `/apoc gps zoom` change la largeur de la carte entre 64, 128 et 256 blocs. En descendant sous la ville, vous voyez le plan des galeries, puis les voies du métro.
 
@@ -59,7 +59,11 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 [Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
 
-Commencez par la cuisine pour trouver de quoi boire et manger. Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
+**Gardez 3 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet affiche votre solde et le tarif du serveur. Tapez `/apoc gps eau` pour rejoindre le distributeur rouge en service le plus proche. La goutte cyan signale une machine avec de l’eau en stock, dans les secteurs chargés à 128 blocs maximum.
+
+Une bouteille achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum. Les bouteilles sont rares en cuisine. Cherchez-y surtout à manger.
+
+Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
 
 Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées du commissariat et de l’hôpital au clic droit. Préparez une sortie avant de faire du bruit. Dans le quartier financier, cherchez les passerelles entre les toits ou descendez vers les égouts par la cave d’un immeuble de la Bourse. L’eau du canal présente un risque d’infection même par temps sec.
 

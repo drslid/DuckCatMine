@@ -74,4 +74,23 @@ class GpsChartTest {
         assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(new Location(null, 670, 56, 0), true));
         assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(new Location(null, 0, 56, 0), false));
     }
+
+    @Test void waterGuidanceIsOptInAndDisappearsWhenTheMachineIsUnavailableOrOutOfRange() {
+        assertTrue(RadarService.COMMANDS.contains("eau"));
+        var here = new Location(null, -12.5, 65, -44.5);
+        var machine = here.clone().add(128, 0, 0);
+        assertNull(Gps.waterPin(null, here, machine));
+        assertNull(Gps.waterPin(Icon.VIVRES, here, machine));
+        assertNull(Gps.waterPin(Icon.EAU, here, null));
+        Pin pin = Gps.waterPin(Icon.EAU, here, machine);
+        assertEquals(128, pin.metres());
+        assertEquals(Icon.EAU, pin.icon());
+        assertNull(Gps.waterPin(Icon.EAU, here.clone().add(-.1, 0, 0), machine));
+        Pin closer = Gps.waterPin(Icon.EAU, here.clone().add(108, 0, 0), machine);
+        for (int size : new int[]{57, 128}) {
+            var chart = new GpsChart(size, 1, 180);
+            chart.draw(new Gps(null, List.of(), List.of(closer), closer, 180), 0, 0, (x, z) -> 0);
+            assertEquals(Icon.EAU.color, chart.pixels[size / 2][size / 2 + 20]);
+        }
+    }
 }

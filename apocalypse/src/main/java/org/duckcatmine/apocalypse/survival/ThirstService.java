@@ -40,7 +40,23 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
  * profile, so it is saved and restored with it; vanilla experience is not collected in Ground Zero.
  */
 public final class ThirstService implements Listener {
-    public static final double BOTTLE = 0.5, TAP_WATER = 0.35, MILK = 0.2;
+    static final double EMERGENCY_LIMIT = .35;
+    enum Drink {
+        SEALED(.50), PURIFIED(.50), REFILL(.35), MILK(.20);
+
+        private final double gain;
+        Drink(double gain) { this.gain = gain; }
+
+        double after(double current, boolean vending) {
+            double limit = vending && this != SEALED ? EMERGENCY_LIMIT : 1;
+            return Math.max(current, Math.min(limit, current + gain));
+        }
+    }
+
+    boolean vending() {
+        return plugin.settings().economy().enabled() && plugin.scenario().generatedCity();
+    }
+
     private final DuckCatApocalypse plugin;
     private final ContaminatedRain rain;
     private final NamespacedKey life;
@@ -107,8 +123,9 @@ public final class ThirstService implements Listener {
             player.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 50, 0, true, false, true));
             if (now - warned.getOrDefault(player.getUniqueId(), 0L) > 30_000) {
                 warned.put(player.getUniqueId(), now);
-                player.sendActionBar(Component.text(level <= 0 ? "Déshydraté ! Bois de l'eau tout de suite." : "Tu as soif : trouve de l'eau.",
-                        NamedTextColor.AQUA));
+                String warning = level <= 0 ? "Déshydraté ! Bois vite." : "Tu as soif.";
+                if (vending()) warning += " Distributeur · " + plugin.settings().economy().waterPrice() + " $ · /apoc gps eau";
+                player.sendActionBar(Component.text(warning, NamedTextColor.AQUA));
             }
         }
         if (level < 0.10) player.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 50, 0, true, false, true));
@@ -126,25 +143,31 @@ public final class ThirstService implements Listener {
         Player player = event.getPlayer();
         if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player)
                 || plugin.sessions().isTransitioning(player) || player.isDead() || plugin.intro().playing(player)) return;
-        boolean dirty = contaminated(event.getItem());
+        Drink drink = drink(event.getItem());
+        if (drink == null) return;
         if (plugin.settings().play().survival().thirst()) {
-            double gain = dirty ? TAP_WATER : gain(event.getItem());
-            if (gain <= 0) return;
-            double level = Math.min(1, level(player) + gain);
+            boolean vending = vending();
+            double level = drink.after(level(player), vending);
             set(player, level);
-            player.sendActionBar(Component.text("Hydratation : " + Math.round(level * 100) + " %", NamedTextColor.AQUA));
+            String message = "Hydratation · " + Math.round(level * 100) + " %";
+            if (vending && drink != Drink.SEALED)
+                message += " · Secours limité à 35 % · /apoc gps eau";
+            player.sendActionBar(Component.text(message, NamedTextColor.AQUA));
         }
-        if (dirty) plugin.infections().drinkContaminated(player);
+        if (contaminated(event.getItem())) plugin.infections().drinkContaminated(player);
     }
 
-    private double gain(ItemStack item) {
-        if (plugin.items().is(item, ItemRegistry.WATER)) return BOTTLE;
-        if (item.getType() == Material.MILK_BUCKET) return MILK;
+    Drink drink(ItemStack item) {
+        if (contaminated(item)) return Drink.REFILL;
+        if (plugin.items().is(item, ItemRegistry.WATER))
+            return item.getPersistentDataContainer().has(plugin.keys().purifiedWater, PersistentDataType.BYTE)
+                    ? Drink.PURIFIED : Drink.SEALED;
+        if (item.getType() == Material.MILK_BUCKET) return Drink.MILK;
         if (item.getType() == Material.POTION) {
             var contents = item.getData(DataComponentTypes.POTION_CONTENTS);
-            if (contents != null && contents.potion() == PotionType.WATER) return TAP_WATER;
+            if (contents != null && contents.potion() == PotionType.WATER) return Drink.REFILL;
         }
-        return 0;
+        return null;
     }
 
     public void forget(UUID id) {

@@ -72,6 +72,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Afficher les survivants et choisir une destination | `/apoc gps` ouvre les raccourcis cliquables. |
 | Obtenir une carte, même sans pack | `/apoc gps carte` la place dans ta main secondaire si elle est libre, sinon dans ton inventaire. Tiens-la en main pour la lire. |
 | Voir une rue ou le quartier entier | `/apoc gps zoom` alterne entre 64, 256 et 128 blocs de largeur. La carte commence à 128. |
+| Acheter de l’eau | `/apoc gps eau` indique le distributeur en service le plus proche qui a de l’eau, dans les secteurs chargés à 128 blocs maximum. |
 | Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
 | Rejoindre une station ou un service public | `/apoc gps metro`, `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
 | Rentrer ou retrouver son équipement | `/apoc gps lit` ou `/apoc gps sac`. Un sac porté par un Revenant reste masqué. |
@@ -85,6 +86,15 @@ La ligne jaune indique le cap et la distance horizontale du signal le plus proch
 **Gris** marque le dernier endroit où tu l’as vu. La trace reste immobile et disparaît au bout de cinq secondes. Tes coéquipiers ont leurs propres observations. Sans pack, la barre de texte indique le nombre de contacts et la direction du plus proche de chaque groupe.
 
 [Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
+
+## Trouver de l’eau
+
+**Garde 3 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Une liasse de ces deux endroits paie une bouteille au tarif de référence. Le carnet (`/apoc carnet`) affiche ton solde et le prix actuel. Si une panne ou une rupture de stock te bloque, change de rue et relance `/apoc gps eau`. Le repère en forme de goutte apparaît uniquement pendant ce guidage.
+
+- **Une bouteille trouvée ou achetée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs. Le stock est commun à tous les joueurs.
+- **Une fiole remplie, de l’eau purifiée ou du lait** peuvent te tirer d’affaire. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. L’eau des égouts et celle recueillie à découvert pendant une pluie contaminée peuvent transmettre l’infection. Purifie-les au feu de camp allumé avant de boire.
+
+Avec les tables de référence de l’alpha.53, environ 4 % des conteneurs de cuisine, 7 % des rayons du marché et 17 % des caisses de largage fournissent au moins une bouteille. Chaque tirage gagnant fournit une seule bouteille. Ces changements s’appliquent aux prochains tirages, y compris au réassort. Les réserves déjà tirées restent en place.
 
 ## Les 200 vagues
 
@@ -170,7 +180,7 @@ Les carrefours gardent leurs passages piétons et leurs lampadaires. Les feux tr
 
 La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Halles, la Bourse, Saint-Roch, les Jardins et les Forges. **Services et ravitaillement** signale notamment les deux casernes et les stations-service. **M1 · Accès** pointe vers les escaliers en surface.
 
-- Cherche de l’eau en cuisine, des bandages dans la salle de bains, des vêtements dans les chambres et des outils à la cave. Dans certaines maisons barricadées, le premier à ouvrir ou casser une réserve déclenche une alarme.
+- Cherche de la nourriture en cuisine, des bandages dans la salle de bains, des vêtements dans les chambres et des outils à la cave. Dans certaines maisons barricadées, le premier à ouvrir ou casser une réserve déclenche une alarme.
 - Prends un **pied-de-biche** au garage, à la quincaillerie ou à la caserne. Fais un clic droit sur la porte blindée de la pharmacie de l’hôpital ou de l’armurerie du commissariat. Le bruit attire les infectés dans un rayon de 28 blocs. Surveille les cellules.
 - Une **radio de patrouille** ouvre les enregistrements au clic droit. L’**adrénaline** de l’hôpital augmente la vitesse pendant 20 secondes. Seul l’antidote guérit une morsure.
 - Dans les nouveaux quartiers, repère la croix rouge éclairée de l’hôpital. La mousse descend des façades et des poteaux. Des plantes poussent au bord du bitume. Au-dessus des tours éventrées, des balises rouges ponctuent les carcasses des étages effondrés.

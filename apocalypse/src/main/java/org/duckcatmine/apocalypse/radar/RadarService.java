@@ -79,11 +79,13 @@ public final class RadarService implements Listener {
         if (view != null && item.getItemMeta() instanceof MapMeta meta) { meta.setMapView(view); item.setItemMeta(meta); }
     }
 
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "essence", "metro",
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "essence", "metro",
             "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "stop");
     private static final class Settings {
         final String run;
         Icon goal;
+        Location vending;
+        long nextWaterScan;
         double scale = 1;
         long issued = -60_000;
         Settings(String run) { this.run = run; }
@@ -103,7 +105,25 @@ public final class RadarService implements Listener {
         if (world == null) settings.clear();
     }
 
-    Gps read(Player player) { return Gps.read(plugin, player, settings(player).goal, false); }
+    Gps read(Player player) { return read(player, null, false); }
+
+    /** The dial and handheld map share one scan per second, only while guiding to a dispenser. */
+    private Gps read(Player player, Icon requested, boolean handheld) {
+        Settings pref = settings(player);
+        Icon goal = requested == null ? pref.goal : requested;
+        Location machine = null;
+        if (goal == Icon.EAU && plugin.settings().economy().enabled()) {
+            long now = plugin.clock().now();
+            if (requested != null || now >= pref.nextWaterScan) {
+                pref.vending = plugin.fixtures().nearestWater(player.getLocation(), Gps.WATER_RADIUS);
+                pref.nextWaterScan = now + 1000;
+            }
+            Location at = pref.vending;
+            if (at != null && at.getWorld() == player.getWorld()
+                    && player.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) machine = at;
+        }
+        return Gps.read(plugin, player, goal, handheld, machine);
+    }
 
     GpsChart chart(Player player, Gps gps, boolean handheld) {
         Location at = player.getLocation();
@@ -183,8 +203,17 @@ public final class RadarService implements Listener {
             default -> {
                 if (!COMMANDS.contains(action)) { Text.error(player, "Ouvre /apoc gps pour choisir une destination."); return; }
                 Icon goal = Icon.valueOf(action.toUpperCase(Locale.ROOT));
-                Gps gps = Gps.read(plugin, player, goal, false);
-                if (gps.target() == null) { Text.info(player, "Aucun signal disponible pour cette destination."); return; }
+                if (goal == Icon.EAU && !plugin.settings().economy().enabled()) {
+                    Text.info(player, "Les distributeurs sont désactivés.");
+                    return;
+                }
+                Gps gps = read(player, goal, false);
+                if (gps.target() == null) {
+                    Text.info(player, goal == Icon.EAU
+                            ? "Aucun distributeur d’eau disponible dans un rayon de " + Gps.WATER_RADIUS + " m. Essaie dans une autre rue."
+                            : "Aucun signal disponible pour cette destination.");
+                    return;
+                }
                 pref.goal = goal;
                 player.sendMessage(gps.text(false));
                 return;
@@ -229,7 +258,7 @@ public final class RadarService implements Listener {
             state.at = active ? now : 0;
             byte[] pixels = new byte[128 * 128];
             if (active) {
-                Gps gps = Gps.read(plugin, viewer, settings(viewer).goal, true);
+                Gps gps = read(viewer, null, true);
                 GpsChart chart = chart(viewer, gps, true);
                 for (int i = 0; i < pixels.length; i++) pixels[i] = color(chart.pixels[i / 128][i % 128]);
             } else java.util.Arrays.fill(pixels, color(GpsTerrain.UNKNOWN));

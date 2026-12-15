@@ -12,7 +12,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 16) return false;
+        if (version >= 17) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -176,14 +176,57 @@ public final class SurvivalUpgrade {
                 if (!config.isSet(path)) copy(config, defaults, path);
             }
         }
-        for (String id : List.of("kitchen", "bathroom", "bedroom", "cellar", "survivor", "firestation", "hardware",
+        if (version < 16) for (String id : List.of("kitchen", "bathroom", "bedroom", "cellar", "survivor", "firestation", "hardware",
                 "triage", "patrol", "quarantine", "reserve", "market", "motorpool")) {
             String path = "places." + id;
             if (!config.isSet(path)) copy(config, defaults, path);
         }
-        config.set("survival-content-version", 16);
+        waterSupplies(config, defaults);
+        config.set("survival-content-version", 17);
         return true;
     }
+
+    /** Only replace the previous reference bottle, never a custom weight, stack or removed entry. */
+    private static void waterSupplies(YamlConfiguration config, YamlConfiguration defaults) {
+        for (String place : List.of("kitchen", "survivor", "market", "house", "shop", "supermarket", "police",
+                "warehouse", "gas_station", "farm", "military", "armory", "airdrop", "bedroom")) {
+            String path = "places." + place + ".loot";
+            if (!config.isSet(path)) continue;
+            var loot = new ArrayList<>(config.getMapList(path));
+            var current = defaults.getMapList(path);
+            int weight = switch (place) {
+                case "kitchen", "supermarket" -> 10;
+                case "survivor" -> 8;
+                case "market" -> 11;
+                case "house", "gas_station" -> 7;
+                case "shop" -> 6;
+                case "police", "warehouse" -> 3;
+                case "farm", "armory" -> 4;
+                case "military" -> 5;
+                case "airdrop" -> 14;
+                default -> 0;
+            };
+            int amount = switch (place) {
+                case "supermarket", "armory" -> 2;
+                case "airdrop" -> 3;
+                default -> 1;
+            };
+            String water = "apocalypse:water";
+            var previous = amount == 1 ? Map.of("item", water, "weight", weight)
+                    : Map.of("item", water, "weight", weight, "amount", amount);
+            int index = loot.indexOf(previous);
+            if (index >= 0 && loot.stream().filter(entry -> water.equals(entry.get("item"))).count() == 1) {
+                current.stream().filter(entry -> water.equals(entry.get("item"))).findFirst()
+                        .ifPresent(entry -> loot.set(index, entry));
+            }
+            // Only untouched room tables gain bills. Keep local substitutes and their relative odds.
+            if ((place.equals("bedroom") || place.equals("market"))
+                    && loot.equals(current.stream().filter(e -> !"apocalypse:cash".equals(e.get("item"))).toList()))
+                config.set(path, current);
+            else if (!loot.equals(config.getMapList(path))) config.set(path, loot);
+        }
+    }
+
     private static void copy(YamlConfiguration target,YamlConfiguration defaults,String path){
         if(!defaults.isConfigurationSection(path))return;
         defaults.getConfigurationSection(path).getValues(true).forEach((key,value)->{

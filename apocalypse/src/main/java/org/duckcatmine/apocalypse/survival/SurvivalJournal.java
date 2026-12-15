@@ -35,11 +35,17 @@ public final class SurvivalJournal {
     static String objective(Long infection, boolean antidote, double water, boolean bottle, int food, boolean rescue) {
         if (infection != null) return "Infection · " + Durations.clock(infection) + " au moment du relevé. "
                 + (antidote ? "Maintiens le clic droit avec ton antidote." : "Demande un antidote à un allié ou cherche une pharmacie.");
-        if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau." : "Trouve de l’eau. Remplis une fiole à un point d’eau.";
+        if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau." : "Tu as soif. En urgence, remplis une fiole à un point d’eau.";
         if (food <= 6) return "Mange pour reprendre ta course. Fouille les cuisines et les supermarchés.";
         if (!antidote) return "Prépare ta sortie. Cherche un antidote en pharmacie avant de t’éloigner.";
         if (rescue) return "Un appel reste sans réponse. Rejoins le survivant et fais un clic droit pour le recruter.";
         return "Repère une cache. Assemble trois fragments identiques puis tiens la carte en main.";
+    }
+
+    static String waterTip(int balance, int price) {
+        int missing = price - balance;
+        if (missing > 0) return "Il te manque " + missing + " $ pour l’eau. Cherche des billets dans les chambres et les rayons du marché.";
+        return "Distributeur rouge · Eau " + price + " $ · +50 points d’hydratation.";
     }
 
     public static Component link() {
@@ -72,11 +78,18 @@ public final class SurvivalJournal {
         var economy = plugin.settings().economy();
         String stats = (int) Math.ceil(player.getHealth()) + "/" + (int) Math.ceil(org.duckcatmine.apocalypse.session.ProfileCodec.maxHealth(player)) + " PV · Faim " + player.getFoodLevel() + "/20";
         if (rules.thirst()) stats += " · Eau " + Math.round(100 * water) + " %";
-        if (economy.enabled()) stats += " · " + plugin.fixtures().trade().balance(player.getInventory()) + " $";
+        int balance = economy.enabled() ? plugin.fixtures().trade().balance(player.getInventory()) : 0;
+        if (economy.enabled()) stats += " · " + balance + " $";
         var body = new ArrayList<DialogBody>();
         body.add(line(stats, NamedTextColor.AQUA));
         body.add(line(objective(infection, antidote, water, bottle, player.getFoodLevel(), rescue != null),
                 infection == null ? NamedTextColor.YELLOW : NamedTextColor.RED));
+        if (rules.thirst() && plugin.thirst().vending()) {
+            body.add(line(waterTip(balance, economy.waterPrice()), NamedTextColor.AQUA));
+            body.add(line("Fioles et lait · dépannage jusqu’à 35 %.", NamedTextColor.GRAY));
+            body.add(DialogBody.plainMessage(Component.text("[Guider vers l’eau · /apoc gps eau]", NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/apoc gps eau")), 300));
+        }
         if (infection != null) {
             int percent = plugin.infections().percent(player.getUniqueId());
             body.add(line("Infection · " + percent + " % · " + InfectionRules.stageLabel(percent)

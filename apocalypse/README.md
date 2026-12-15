@@ -27,6 +27,12 @@ Les apparitions naturelles en extérieur réservent un tirage de loup infecté s
 
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
+## Eau et distributeurs · alpha.53
+
+Fouille les chambres et les rayons du marché pour trouver des billets. Garde **3 $** pour une bouteille qui rend **50 points** d’hydratation. Le prix est réglable. Utilise `/apoc gps eau` ou le raccourci de ton carnet pour repérer le distributeur disponible le plus proche à 128 blocs maximum. Le GPS ignore les machines à sec, hors tension ou dans des secteurs déchargés.
+
+Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
+
 ## Carte et rues · alpha.52
 
 Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet. La [ligne M1](../docs/ground-zero.md#la-ligne-m1) relie sept stations sur deux voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.
@@ -214,7 +220,7 @@ Une cloche, une barre et une consigne donnent **20 secondes** pour réagir. Reli
 | Alerte | Effet et parade |
 | --- | --- |
 | Nuit d’éclipse | Minuit et brouillard côté client, lampadaires éteints. Le poids d’apparition des Traqueurs et Souriants est multiplié par cinq dans les secteurs qui les autorisent, avec les plafonds habituels. Une torche ou une lanterne dans une main les repousse dans un cône de 50° sur 12 blocs. Le cuivre porte à 11 blocs, les âmes à 8 et la redstone à 5. Un mur coupe le faisceau. |
-| Pluie contaminée | À ciel ouvert, la jauge atteint 100 % en 15 s, puis la pluie retire 1 PV toutes les 5 s à partir de ce seuil. Un toit coupe les dégâts et vide la jauge deux fois plus vite. Le risque d’infection d’une bouteille marquée vaut 35 % multiplié par le réglage de morsure et plafonné à 100 %. L’eau suspecte rend 35 points d’hydratation, l’eau purifiée 50. |
+| Pluie contaminée | À ciel ouvert, la jauge atteint 100 % en 15 s, puis la pluie retire 1 PV toutes les 5 s à partir de ce seuil. Un toit coupe les dégâts et vide la jauge deux fois plus vite. Le risque d’infection d’une bouteille marquée vaut 35 % multiplié par le réglage de morsure et plafonné à 100 %. La purification supprime le risque. Le plafond de secours s’applique aussi à l’eau purifiée. |
 | Horde migratoire | Huit rangs de quatre Errants suivent un axe de 1 200 blocs. Le grondement porte à 320 blocs. Les membres qui voient une lampe à 32 blocs au plus ou entendent un bruit quittent la colonne. Les autres poursuivent leur route sans cibler les joueurs ni attaquer les barricades. |
 
 Les prélèvements dans une source ou un chaudron à ciel ouvert pendant la pluie gardent leur marque dans l’inventaire après l’accalmie. Utilise le clic droit sur un feu de camp allumé pour purifier une bouteille ou un seau. Un seau contaminé ne peut pas être vidé. Les écoulements du monde ne conservent aucun historique. La protection de départ préserve les survivants des effets de l’alerte.
@@ -376,7 +382,7 @@ Les descriptions et tableaux qui suivent retracent les précédentes versions ju
 |---|---|
 | Munitions | Pistolet, fusil à pompe et mitraillette partagent les **balles** ; le lance-roquettes utilise des **roquettes**. Une arme trouvée contient 30 à 100 balles (5 à 20 roquettes). **F** recharge depuis l’inventaire (100 balles ou 20 roquettes au plus). Balles surtout à la police, à l’armurerie et aux barrages militaires. Les armes déjà possédées reçoivent une fois leur chargement ; les anciens lance-roquettes gardent leurs tirs restants. |
 | Portée ×2 | Pistolet 80 blocs, fusil à pompe 36, mitraillette 64, lance-roquettes 192. |
-| Soif | La barre d’expérience devient la jauge d’hydratation (100 = désaltéré). Elle se vide en ~35 min de jeu (environ trois vagues), plus vite en courant. Bouteille d’eau +50 (la bouteille vide se remplit à un point d’eau, +35), lait +20. Sous 25 : lenteur ; sous 10 : faiblesse ; à sec : dégâts. |
+| Soif | La barre d’expérience devient la jauge d’hydratation (100 = désaltéré). Elle se vide en ~35 min de jeu (environ trois vagues), plus vite en courant. Une bouteille trouvée ou achetée rend 50 points. En ville avec économie active, l’eau prélevée et le lait remontent la jauge jusqu’à 35 % maximum. La lenteur commence sous 25 %, la faiblesse sous 10 % et les dégâts à sec. |
 | Lit | Clic droit sur un lit de Ground Zero : ta prochaine vie commence à côté, s’il est encore debout. On ne dort pas (le cycle jour/nuit continue). |
 | Réveil et minuteur | Leurres à lancer. Accroupi + clic droit pour régler le délai (réveil : 30 s à 5 min, très fort ; minuteur : 10 s à 1 min, tic-tac puis sonnerie). Ils se ramassent ensuite. Trouvés dans les maisons et magasins. |
 | Ravitaillement | Toutes les 5 à 15 minutes de jeu, message radio militaire et caisse parachutée à 60–150 blocs d’un survivant : **carré blanc** sur la carte du site, barre blanche et chrono dans le jeu. **10 minutes** pour l’ouvrir, sinon elle disparaît. |

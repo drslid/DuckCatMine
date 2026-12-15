@@ -144,7 +144,13 @@ final class ContaminatedRain {
     private ItemStack purify(ItemStack item, Block block) {
         if (!contaminated(item) || item.getAmount() != 1 || !(block.getBlockData() instanceof Campfire fire) || !fire.isLit())
             return null;
-        return water(item.getType() == Material.WATER_BUCKET);
+        if (item.getType() == Material.WATER_BUCKET) return water(true);
+        ItemStack clean = water(false);
+        clean.editPersistentDataContainer(data -> data.set(plugin.keys().purifiedWater, PersistentDataType.BYTE, (byte) 1));
+        clean.setData(DataComponentTypes.ITEM_NAME, Component.text("Eau purifiée", NamedTextColor.AQUA));
+        clean.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(
+                Component.text("Réserve de secours · sans risque d’infection", NamedTextColor.GRAY))));
+        return clean;
     }
 
     /** Test the water column, independently of whether the person holding the bottle stands indoors. */
@@ -287,12 +293,17 @@ final class ContaminatedRain {
             if (purify(dirty, source) != null) throw new IllegalStateException("Purification sans flamme");
             fire.setLit(true);
             source.setBlockData(fire, false);
-            ItemStack clean = purify(dirty, source);
+            ItemStack clean = ItemStack.deserializeBytes(purify(dirty, source).serializeAsBytes());
             ItemStack cleanBucket = purify(bucket, source);
             if (!plugin.items().is(clean, ItemRegistry.WATER) || contaminated(clean) || purify(clean, source) != null
                     || !water(true).equals(cleanBucket) || contaminated(cleanBucket))
                 throw new IllegalStateException("Purification incorrecte");
-            return "source exposée, toit, brèche, bouteille, seau et purification au feu vérifiés";
+            var thirst = plugin.thirst();
+            if (thirst.drink(clean) != ThirstService.Drink.PURIFIED || thirst.drink(dirty) != ThirstService.Drink.REFILL
+                    || thirst.drink(water(false)) != ThirstService.Drink.SEALED
+                    || thirst.drink(ItemStack.of(Material.MILK_BUCKET)) != ThirstService.Drink.MILK)
+                throw new IllegalStateException("Origine de la boisson perdue après purification");
+            return "source exposée, toit, brèche, eau de secours, bouteille, seau et purification au feu vérifiés";
         } finally {
             source.setType(Material.AIR, false);
             roof.setType(Material.AIR, false);

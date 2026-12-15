@@ -429,6 +429,28 @@ public final class FixtureService implements Listener {
         return stockOf(hit);
     }
 
+    /** Read only already registered machines. A due delivery is available, but only opening the menu renews it. */
+    public Location nearestWater(Location origin, double radius) {
+        World world = origin.getWorld();
+        if (!eco().enabled() || !plugin.scenario().isEnabled() || !scenarioWorld(world)) return null;
+        double best = radius * radius;
+        Fixture nearest = null;
+        long now = System.currentTimeMillis();
+        for (Fixture f : loaded.values()) {
+            if (f.kind() != Kind.VENDING || f.world() != world) continue;
+            double dx = f.x() + .5 - origin.getX(), dz = f.z() + .5 - origin.getZ();
+            double distance = dx * dx + dz * dz;
+            if (distance > best || off(f) || !world.isChunkLoaded(f.x() >> 4, f.z() >> 4)) continue;
+            if (!(Bukkit.getEntity(f.id()) instanceof Interaction hit) || !hit.isValid()
+                    || world.getType(f.x(), f.y(), f.z()) != Material.RED_CONCRETE) continue;
+            Long next = hit.getPersistentDataContainer().get(nextKey, PersistentDataType.LONG);
+            if (next != null && now < next && stockOf(hit).getOrDefault(ItemRegistry.WATER, 0) <= 0) continue;
+            nearest = f;
+            best = distance;
+        }
+        return nearest == null ? null : nearest.at();
+    }
+
     private int price(String product) {
         return ItemRegistry.RATION.equals(product) ? eco().rationPrice() : eco().waterPrice();
     }
@@ -544,8 +566,11 @@ public final class FixtureService implements Listener {
             int left = stock.getOrDefault(product, 0);
             ItemStack shown = plugin.items().create(product, 1);
             ItemMeta meta = shown.getItemMeta();
-            meta.lore(List.of(Component.text("Prix : " + price(product) + " $", left > 0 ? NamedTextColor.GREEN : NamedTextColor.RED),
-                    Component.text(left > 0 ? "Stock : " + left : "ÉPUISÉ", NamedTextColor.GRAY)));
+            var details = new ArrayList<Component>();
+            details.add(Component.text("Prix · " + price(product) + " $", left > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
+            details.add(Component.text(left > 0 ? "Stock · " + left : "ÉPUISÉ", NamedTextColor.GRAY));
+            if (ItemRegistry.WATER.equals(product)) details.add(Component.text("+50 points d’hydratation", NamedTextColor.AQUA));
+            meta.lore(details);
             shown.setItemMeta(meta);
             inventory.setItem(slots[n], shown);
         }
@@ -906,6 +931,23 @@ public final class FixtureService implements Listener {
             if (sell(buyer, machine, ItemRegistry.RATION) != Trade.Result.OK || trade.balance(buyer) != 20 - eco().rationPrice()
                     || freshStock(machine).get(ItemRegistry.RATION) != eco().vendingStock() - 1)
                 throw new IllegalStateException("distributeur : achat, solde ou stock incorrects");
+            Inventory thirsty = Bukkit.createInventory(null, 36);
+            trade.pay(thirsty, eco().waterPrice());
+            int chunks = world.getLoadedChunks().length;
+            if (nearestWater(vending.at(), 0) == null || nearestWater(vending.at().add(3, 0, 0), 2) != null
+                    || sell(thirsty, machine, ItemRegistry.WATER) != Trade.Result.OK || trade.balance(thirsty) != 0
+                    || java.util.Arrays.stream(thirsty.getContents()).noneMatch(stack -> items.is(stack, ItemRegistry.WATER))
+                    || stockOf(machine).get(ItemRegistry.WATER) != eco().vendingStock() - 1
+                    || stockOf(machine).get(ItemRegistry.RATION) != eco().vendingStock() - 1)
+                throw new IllegalStateException("Achat d’eau ou guidage incorrect");
+            var empty = stockOf(machine);
+            empty.put(ItemRegistry.WATER, 0);
+            saveStock(machine, empty);
+            if (nearestWater(vending.at(), 0) != null) throw new IllegalStateException("Distributeur épuisé signalé");
+            machine.getPersistentDataContainer().set(nextKey, PersistentDataType.LONG, 0L);
+            if (nearestWater(vending.at(), 0) == null || stockOf(machine).get(ItemRegistry.WATER) != 0
+                    || world.getLoadedChunks().length != chunks)
+                throw new IllegalStateException("Le GPS doit détecter le réassort sans modifier le stock ni charger de chunk");
             world.getBlockAt(x + 3, y, z).setType(Material.IRON_BLOCK, false);
             world.getBlockAt(x + 3, y + 1, z).setType(Material.ANDESITE_WALL, false);
             placePump(world, x + 3, y, z);
@@ -924,14 +966,14 @@ public final class FixtureService implements Listener {
             refreshAll();
             String dark = plainLabel(machine) + "|" + plainLabel(pumpHit) + "|" + plainLabel(generatorHit);
             boolean neighbour = power.isOff(x + CityLayout.CELL, z, System.currentTimeMillis());
-            if (!off(vending) || neighbour || dark.split("HORS TENSION", -1).length != 3 || !dark.contains("ARRÊTÉ")
+            if (!off(vending) || nearestWater(vending.at(), 0) != null || neighbour || dark.split("HORS TENSION", -1).length != 3 || !dark.contains("ARRÊTÉ")
                     || world.getBlockAt(x, y + 1, z).getType() != Material.GRAY_CONCRETE)
                 throw new IllegalStateException("panne : étiquettes " + dark + ", quartier voisin " + neighbour);
             power.restore(district);
             refreshAll();
             if (off(vending) || world.getBlockAt(x, y + 1, z).getType() != Material.SEA_LANTERN || !plainLabel(generatorHit).contains("En marche"))
                 throw new IllegalStateException("courant non rétabli");
-            return "3 achats refusés sans débit, " + pumps + " pompes sur plan, jerrican rempli et facturé une fois, kit vérifié, panne limitée au quartier";
+            return "achat d’eau, GPS, rupture et réassort, 3 achats refusés sans débit, " + pumps + " pompes sur plan, jerrican rempli et facturé une fois, kit vérifié, panne limitée au quartier";
         } finally {
             for (Entity entity : made) {
                 String stored = entity.getPersistentDataContainer().get(labelKey, PersistentDataType.STRING);

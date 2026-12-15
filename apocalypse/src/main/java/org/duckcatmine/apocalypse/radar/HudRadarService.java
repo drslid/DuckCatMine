@@ -218,16 +218,12 @@ public final class HudRadarService {
         // At saturation the same sector already contains a blue arrow. Keep the bed and guide legible.
     }
 
-    private static Mark dot(int x, int y, int color) {
-        return new Mark(x - 1, (char) (DOT + y + 2), 4, color);
-    }
-
     static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart, Awareness detection) {
         Integer[][] pixels = new Integer[ROWS][];
         for (int y = 0; y < ROWS; y++) {
             pixels[y] = DIAL[y].clone();
             if (chart != null && y < DIAMETER) for (int x = 0; x < DIAMETER; x++)
-                if (chart.pixels[y][x] != 0 && Integer.valueOf(0x0C1C24).equals(pixels[y][x]))
+                if (chart.pixels[y][x] == RED || chart.pixels[y][x] != 0 && Integer.valueOf(0x0C1C24).equals(pixels[y][x]))
                     pixels[y][x] = chart.pixels[y][x];
         }
         List<Mark> marks = new ArrayList<>();
@@ -257,13 +253,13 @@ public final class HudRadarService {
             }
         }
         boolean atBed = gps.bed() != null && gps.bed() == RadarMath.HERE;
-        marks.add(dot(RADIUS, RADIUS, together ? Gps.BLUE : atBed ? Gps.ORANGE : WHITE));
-        // Paint contacts last, even if an infected is standing on the viewer or a landmark.
-        if (chart != null) for (Gps.Pin pin : gps.pins()) {
-            if (pin.icon() != Gps.Icon.INFECTE) continue;
-            int x = chart.column(pin.dx(), pin.dz()), y = chart.row(pin.dx(), pin.dz());
-            if (Math.hypot(x - RADIUS, y - RADIUS) <= RADIUS - 2) marks.add(dot(x, y, RED));
-        }
+        int self = together ? Gps.BLUE : atBed ? Gps.ORANGE : WHITE;
+        // A sprite's dark edge can hide a contact at arm's length. Reserve just one pixel in that case.
+        boolean close = false;
+        for (int y = RADIUS - 1; y <= RADIUS + 1; y++) for (int x = RADIUS - 1; x <= RADIUS + 1; x++)
+            if (pixels[y][x] == RED) close = true;
+        if (close) pixels[RADIUS][RADIUS] = self;
+        else marks.add(new Mark(RADIUS - 1, (char) (DOT + RADIUS + 2), 4, self));
         DetectionGauge.paint(pixels, detection);
         if (beat) paintBeat(pixels);
         return compose(pixels, marks, camouflage);

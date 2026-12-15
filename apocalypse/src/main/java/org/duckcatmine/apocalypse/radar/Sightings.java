@@ -168,9 +168,13 @@ public final class Sightings implements Listener {
                 || mob.isInvisible() && (!plugin.horrorModels().active(mob)
                         || observer instanceof Player viewer && !plugin.horrorModels().ready(viewer.getUniqueId()))
                 || plugin.throwables().obscured(observer, mob)) return false;
-        Location target = mob.getEyeLocation();
-        if (!vision.lit(eye.distanceSquared(target), target)) return false;
-        return clear(eye, direction, target) || clear(eye, direction, torso(mob));
+        // The head and torso may occupy differently lit blocks. Check light and sight on the same ray.
+        return visiblePoint(eye, direction, mob.getEyeLocation(), vision)
+                || visiblePoint(eye, direction, torso(mob), vision);
+    }
+
+    private static boolean visiblePoint(Location eye, Vector direction, Location point, Vision vision) {
+        return vision.lit(eye.distanceSquared(point), point) && clear(eye, direction, point);
     }
 
     private Vision vision(LivingEntity observer) {

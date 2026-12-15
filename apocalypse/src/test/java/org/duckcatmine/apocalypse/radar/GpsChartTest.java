@@ -55,6 +55,20 @@ class GpsChartTest {
         }
     }
 
+    @Test void eachDisplayPaintsNineBrightPixelsAboveLandmarksWithAContrastingEdge() {
+        for (int size : new int[]{57, 128}) {
+            int mid = size / 2;
+            var chart = new GpsChart(size, 2, 180);
+            var station = new Pin(Icon.METRO, "Station", 0, -18);
+            var gps = new Gps(null, List.of(), List.of(station, new Pin(Icon.INFECTE, "walker", 0, -18)), station, 180);
+            chart.draw(gps, 0, 0, (x, z) -> 0xEEEEEE);
+            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++)
+                assertEquals(Icon.INFECTE.color, chart.pixels[mid - 9 + dy][mid + dx]);
+            assertEquals(0x09161E, chart.pixels[mid - 9][mid - 2]);
+            assertEquals(0x09161E, chart.pixels[mid - 7][mid + 1]);
+        }
+    }
+
     @Test void overlappingVisibleContactsStayRedEvenOnTopOfPlayerAndLandmark() {
         var chart = new GpsChart(128, 1, 180);
         var pins = List.of(new Pin(Icon.METRO, "Station", 2, 0),

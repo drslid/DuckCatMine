@@ -48,6 +48,7 @@ public final class SiteService implements Listener {
     private final Set<String> built = new HashSet<>(), loading = new HashSet<>(), forced = new HashSet<>();
     private final List<Site> sites = new ArrayList<>();
     private final LegacySignals signals = new LegacySignals();
+    private final HomeRepairs homes = new HomeRepairs();
     private long seconds;
     private boolean plazaChecked;
 
@@ -81,6 +82,7 @@ public final class SiteService implements Listener {
     public void load() {
         plazaChecked = false;
         signals.reset();
+        homes.reset();
         World world = plugin.scenario().world();
         if (world == null) return;
         for (Site site : sites(world)) {
@@ -108,6 +110,7 @@ public final class SiteService implements Listener {
     public boolean built(String id) { return built.contains(id); }
 
     public String trialSignals(Location at) { return LegacySignals.trial(plugin, at); }
+    public String trialHomes(Location at) { return HomeRepairs.trial(plugin, at); }
 
     /** Every second: build a site once a survivor is within 160 blocks and all its chunks are loaded. */
     public void tick() {
@@ -117,7 +120,10 @@ public final class SiteService implements Listener {
         if (!plazaChecked && plugin.scenario().generatedCity()) plazaChecked = LegacyPlaza.check(plugin, world);
         CityLayout city = layout(world);
         if (city != null && !world.getPlayers().isEmpty()) {
-            if (plugin.scenario().generatedCity()) signals.visit(plugin, world, city);
+            if (plugin.scenario().generatedCity()) {
+                signals.visit(plugin, world, city);
+                if (!plugin.renovator().running()) homes.visit(plugin, world, city);
+            }
             custody(world, city);
         }
         for (Site site : sites(world)) {

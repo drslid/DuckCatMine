@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
@@ -183,6 +184,44 @@ final class AccessAudit {
 
     static Set<Pos> verify(CityLayout.Placement p, BlueprintCanvas plan) {
         return verify(p, plan, false);
+    }
+
+    /** SelfTest only. Check intact homes before any simulated breach, also against final chunk buffers. */
+    static int verifyHomeDoors(CityLayout.Placement p, BlueprintCanvas plan, Function<Pos, BlockData> read) {
+        int doors = 0;
+        for (var entry : plan.blocks.entrySet()) {
+            if (!(entry.getValue() instanceof Door door)) continue;
+            Pos at = entry.getKey();
+            int x = at.x(), y = at.y(), z = at.z();
+            boolean lower = door.getHalf() == org.bukkit.block.data.Bisected.Half.BOTTOM;
+            if (lower) doors++;
+            if (!door.equals(read.apply(at)) || !read.apply(new Pos(x, y + (lower ? -1 : 1), z)).getMaterial().isSolid())
+                throw new IllegalStateException("Porte, seuil ou linteau absent " + at);
+            int dx = door.getFacing().getModX(), dz = door.getFacing().getModZ();
+            for (int side : new int[]{-1, 1}) {
+                var jamb = read.apply(new Pos(x + side * dz, y, z + side * dx));
+                if (!jamb.getMaterial().isSolid() || jamb instanceof Door)
+                    throw new IllegalStateException("Montant de porte absent " + at);
+                if (!clear(read.apply(new Pos(x + side * dx, y, z + side * dz))))
+                    throw new IllegalStateException("Passage de porte obstrué " + at);
+            }
+        }
+        if (doors == 0) throw new IllegalStateException("Logement sans porte " + p);
+        if (p.kind() == CityLayout.Kind.APARTMENT) {
+            Frame f = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+            // From the bedroom door to the bedside, without entering the bathroom at (x+2,10).
+            int[][] path = {{2,9}, {1,9}, {0,9}, {0,10}, {0,11}, {1,11}, {1,12}};
+            for (int level = 0; level < Homes.storeys(p.seed()); level++) {
+                int y = p.floorY() + level * 4 + 1;
+                for (int x : new int[]{1, 10}) for (int[] step : path) {
+                    int bx = f.worldX(x + step[0], step[1]), bz = f.worldZ(x + step[0], step[1]);
+                    if (!read.apply(new Pos(bx, y - 1, bz)).getMaterial().isSolid()
+                            || !clear(read.apply(new Pos(bx, y, bz))) || !clear(read.apply(new Pos(bx, y + 1, bz))))
+                        throw new IllegalStateException("Accès direct au lit obstrué " + new Pos(bx, y, bz));
+                }
+            }
+        }
+        return doors;
     }
 
     private static Set<Pos> verify(CityLayout.Placement p, BlueprintCanvas plan, boolean reversible) {

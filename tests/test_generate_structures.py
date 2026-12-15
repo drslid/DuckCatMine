@@ -15,14 +15,17 @@ SCRIPT = ROOT / 'scripts/generate_structures.py'
 STRUCTURES = ROOT / 'apocalypse/src/main/resources/structures'
 
 
-def read(path):
+def read(path, *, doors=None):
     doc = nbtlib.load(path)
     floor = int(doc['city_floor'])
     blocks, loot = {}, {}
     for entry in doc['blocks']:
         x, y, z = map(int, entry['pos'])
         pos = x, y - floor, z
-        blocks[pos] = doc['palette'][entry['state']]['Name'].removeprefix('minecraft:')
+        state = doc['palette'][entry['state']]
+        blocks[pos] = state['Name'].removeprefix('minecraft:')
+        if doors is not None and blocks[pos].endswith('_door'):
+            doors[pos] = state['Properties']
         if 'city_loot' in entry:
             loot[pos] = str(entry['city_loot'])
     return blocks, loot
@@ -57,6 +60,40 @@ class GeneratedStructuresTests(unittest.TestCase):
                 self.assertFalse(any('nbt' in row for row in doc['blocks']))
             self.assertEqual(folders, {'houses', 'shops', 'firestation', 'military', 'subway',
                                        'police', 'hospital', 'gasstation', 'wrecks'})
+
+    def test_home_doors_have_complete_frames_and_clear_passages(self):
+        for name, wall, count in (('orchard', 'white_terracotta', 6), ('lockdown', 'bricks', 6),
+                                  ('heath', 'spruce_planks', 8), ('hill', 'calcite', 8)):
+            with self.subTest(house=name):
+                doors = {}
+                blocks, _ = read(STRUCTURES / 'houses' / (name + '.nbt'), doors=doors)
+                self.assertEqual(blocks[7, 1, 2], 'dark_oak_door')
+                self.assertEqual(doors[7, 1, 2]['facing'], 'north')
+                for x in (6, 7, 8):
+                    for y in (1, 2, 3):
+                        if x != 7 or y == 3:
+                            self.assertEqual(blocks[x, y, 2], wall, (x, y, 2))
+                    for z in (0, 1):
+                        for y in (1, 2):
+                            self.assertEqual(blocks[x, y, z], 'air')
+
+                # Check both halves, the jambs and the route through every interior door too.
+                self.assertEqual(len(doors), count * 2)
+                for (x, y, z), state in doors.items():
+                    if state['half'] == 'upper':
+                        self.assertEqual(doors[x, y - 1, z]['half'], 'lower')
+                        continue
+                    self.assertEqual(state['half'], 'lower')
+                    self.assertEqual(blocks[x, y + 1, z], blocks[x, y, z])
+                    self.assertEqual(doors[x, y + 1, z]['half'], 'upper')
+                    self.assertEqual(doors[x, y + 1, z]['facing'], state['facing'])
+                    self.assertNotEqual(blocks.get((x, y - 1, z), 'air'), 'air')
+                    self.assertNotEqual(blocks.get((x, y + 2, z), 'air'), 'air')
+                    dx, dz = (1, 0) if state['facing'] in ('north', 'south') else (0, 1)
+                    for side in (-1, 1):
+                        for h in (y, y + 1):
+                            self.assertNotEqual(blocks.get((x + side * dx, h, z + side * dz), 'air'), 'air')
+                            self.assertEqual(blocks.get((x + side * dz, h, z + side * dx), 'air'), 'air')
 
     def test_homes_have_room_loot_and_two_lane_cellar_stairs(self):
         for name in ('orchard', 'heath', 'hill', 'lockdown'):

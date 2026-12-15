@@ -67,10 +67,18 @@ final class HomeInteriors {
         // Tiled wet room with privacy screen, plus a recessed wardrobe off the bedroom.
         f.fill(x + 2, y, 13, x + 3, y + 2, 13, B.of(Material.LIGHT_BLUE_TERRACOTTA));
         f.set(x + 2, y + 1, 12, B.facing(Material.TRIPWIRE_HOOK, BlockFace.NORTH));
-        f.fill(x, y, 9, x, y + 2, 9, B.of(Material.STRIPPED_SPRUCE_LOG));
-        f.set(x, y, 10, B.of(Material.DARK_OAK_PLANKS));
-        f.set(x, y + 1, 10, B.of(room.state == State.INTACT ? Material.POTTED_POPPY : Material.FLOWER_POT));
+        wardrobe(f, x, y, room, false);
         f.set(x + 1, y + 2, 13, B.slab(Material.SPRUCE_SLAB, true));
+    }
+
+    // The jamb separates the bathroom from the path to the bed. The cabinet faces the corridor.
+    // Keep the five original furniture blocks reproducible for already generated rooms.
+    static void wardrobe(Frame f, int x, int y, Room room, boolean legacy) {
+        int post = legacy ? x : x + 1, depth = legacy ? 9 : 10;
+        int cabinet = legacy ? x : x + 3, wall = legacy ? 10 : 9;
+        f.fill(post, y, depth, post, y + 2, depth, B.of(Material.STRIPPED_SPRUCE_LOG));
+        f.set(cabinet, y, wall, B.of(Material.DARK_OAK_PLANKS));
+        f.set(cabinet, y + 1, wall, B.of(room.state == State.INTACT ? Material.POTTED_POPPY : Material.FLOWER_POT));
     }
 
     private static void terrace(Frame f, int y, boolean tall, Room room) {

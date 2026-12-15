@@ -408,6 +408,8 @@ public final class CityRenovator {
                 var p = new Placement(seed % 2 == 0 ? Kind.HOUSE_SMALL : Kind.HOUSE_LARGE, -10, -12, 15, 14,
                         front, seed, Terrain.CITY_Y);
                 var plan = BuildingUpgrade.reference(p, layout, 4);
+                if (StructureLibrary.bundledHouses())
+                    AccessAudit.verifyHomeDoors(p, plan, at -> plan.blocks.getOrDefault(at, B.AIR));
                 var shell = facadeBlocks(p, plan);
                 verifyWindows(p, shell, Material.GLASS_PANE);
                 for (int floor : new int[]{0, 5}) {
@@ -454,6 +456,7 @@ public final class CityRenovator {
                 || BuildingUpgrade.closestRevision(List.of(old, next), next.blocks::get) != 2)
             throw new IllegalStateException("Génération du mobilier ambiguë " + p);
         AccessAudit.verify(p, next);
+        AccessAudit.verifyHomeDoors(p, next, at -> next.blocks.getOrDefault(at, B.AIR));
         for (var entry : old.blocks.entrySet()) {
             var at = entry.getKey();
             var data = entry.getValue();

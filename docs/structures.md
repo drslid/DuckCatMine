@@ -2,6 +2,12 @@
 
 [Ouvrir l’atlas des 13 modèles](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
 
+## Réparer les entrées dans une ville existante
+
+Depuis la version 0.1.0-alpha.58, approche-toi des habitations et laisse au serveur quelques secondes pour examiner le quartier. Tu peux conserver la partie en cours. Les quatre pavillons intégrés retrouvent les deux montants et le linteau de leur façade. Dans les immeubles, le meuble et le montant de la salle d’eau changent de place pour dégager le chemin du lit. Les lampadaires qui bloquaient une porte de maison en rangée laissent la place à l’auvent.
+
+Le serveur reconnaît les défauts du plan d’origine dans les secteurs chargés. Il attend que le passage se libère et laisse intacts les bases revendiquées, les quartiers exclus, les dégâts de siège et les éléments modifiés par les joueurs. Il mémorise le contrôle dans la parcelle pour éviter de reboucher les ouvertures créées ensuite. Les modèles de maison personnalisés conservent leurs propres entrées.
+
 ## Renouveler les intérieurs en gardant la partie
 
 Dans les maisons en rangée et les immeubles, les anciens occupants ont laissé une bibliothèque, un coin couture, des plantations, un établi de mécanicien, un salon de musique ou un atelier de maçon. Chaque logement peut être intact, abandonné ou envahi par la végétation. La graine de la parcelle, l’étage et le côté du palier déterminent l’aménagement. Les deux voisins ont toujours des pièces de vie différentes. Les quatre pavillons intégrés ont aussi leur propre décor, du jardin d’intérieur au poste de repérage derrière les volets.

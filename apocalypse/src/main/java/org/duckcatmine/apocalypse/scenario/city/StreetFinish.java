@@ -48,15 +48,10 @@ final class StreetFinish {
             case WALK, CURB -> {
                 int dx = StreetDetails.offset(x), dz = StreetDetails.offset(z);
                 boolean east = Math.abs(dx) > Math.abs(dz);
-                int lane = east ? dz : dx, along = east ? x : z, distance = Math.abs(east ? dx : dz);
+                int lane = east ? dz : dx, distance = Math.abs(east ? dx : dz);
                 if (distance < 10 || Math.max(Math.abs(x), Math.abs(z)) >= CityLayout.CITY_EDGE - 6) return;
-                // Same lamp sockets as FixtureService, but only on the remaining pavements.
-                if (Math.abs(lane) == 5 && Math.floorMod(along, 24) == 11) {
-                    canvas.fill(x, y, z, x, y + 2, z, B.of(Material.POLISHED_DEEPSLATE_WALL));
-                    if ((h & 7) > 2) {
-                        canvas.set(x, y + 3, z, B.lantern(false));
-                        StreetDetails.shade(canvas, x, z, east);
-                    }
+                if (StreetDetails.lampSocket(layout, x, z)) {
+                    if (!StreetDetails.doorstep(layout, x, z)) StreetDetails.lamp(canvas, layout, x, z, true);
                 } else if (type == Surface.CURB && distance >= 12) {
                     StreetVerge verge = Math.abs(lane) == 4 ? StreetVerge.at(layout.seed(), x, z) : null;
                     if (verge != null) {

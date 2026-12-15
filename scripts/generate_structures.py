@@ -262,7 +262,8 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     for u in (5, 9):
         p.fill(u, 1, 0, u, 3, 0, 'dark_oak_fence')
     p.fill(5, 4, 0, 9, 4, 1, roof + '_stairs[facing=south]')
-    p.fill(6, 1, 0, 8, 3, 2, 'air')
+    # Stop at the porch edge. The door alone cuts through the front wall at z=2.
+    p.fill(6, 1, 0, 8, 3, 1, 'air')
     p.door(7, 1, 2, 'dark_oak')
     p.put(8, 3, 1, 'lantern[hanging=true]')
     p.fill(0, 1, 0, 3, 1, 0, 'spruce_fence[east=true,west=true]')

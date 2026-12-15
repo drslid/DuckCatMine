@@ -37,6 +37,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -80,6 +81,7 @@ public final class VehicleService implements Listener {
     public static final int REVISION = 7;
     /** Distance from a parked car's centre to the motorbike behind it (clear of a van's rear). */
     private static final double BIKE_GAP = 4.3;
+    private static final String ESCORT_SEAT = "escort_seat";
     private static final double SEAT_HEIGHT = 0.40;
     private static final Set<Material> SIDEWALK = Set.of(Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS,
             Material.MOSSY_STONE_BRICKS, Material.SMOOTH_STONE);
@@ -229,10 +231,10 @@ public final class VehicleService implements Listener {
     }
 
     /** Inside a car or a van, only the heavyweight infected can still hurt you. */
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onShielded(org.bukkit.event.entity.EntityDamageEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        UUID id = riderToCar.get(player.getUniqueId());
+        if (!(event.getEntity() instanceof Player || event.getEntity() instanceof Mannequin)) return;
+        UUID id = riderToCar.get(event.getEntity().getUniqueId());
         Vehicle vehicle = id == null ? null : vehicles.get(id);
         if (vehicle == null || !vehicle.model.shields()) return;
         Entity source = event.getDamageSource().getCausingEntity();
@@ -279,6 +281,16 @@ public final class VehicleService implements Listener {
     private void register(Collection<? extends Entity> entities) {
         Map<UUID, List<Entity>> groups = new HashMap<>();
         for (Entity entity : entities) {
+            // A crash can save a follower riding a seat. Restore the original NPC, including its bag.
+            if (entity instanceof ItemDisplay && ESCORT_SEAT.equals(tag(entity, NamespacedKeyKind.PART))) {
+                UUID seat = entity.getUniqueId();
+                if (!seatToCar.containsKey(seat)) plugin.getServer().getScheduler().runTask(plugin, () -> {
+                    if (seatToCar.containsKey(seat) || !(Bukkit.getEntity(seat) instanceof ItemDisplay orphan)) return;
+                    orphan.eject();
+                    orphan.remove();
+                });
+                continue;
+            }
             String id = tag(entity, NamespacedKeyKind.ID);
             if (id == null) continue;
             try {
@@ -945,32 +957,21 @@ public final class VehicleService implements Listener {
             Text.warn(player, "Elle roule trop vite pour monter.");
             return;
         }
-        int seat = -1;
-        for (int i = 0; i < vehicle.model.seatCount() && seat < 0; i++) if (vehicle.riders[i] == null) seat = i;
+        int seat = vehicle.freeSeat(false);
         if (seat < 0) {
             Text.warn(player, "Plus de place dans cette " + vehicle.model.label() + ".");
             return;
         }
         holds.close(vehicle);
         if (!vehicle.occupied()) unpark(vehicle);
-        ItemDisplay chair = vehicle.world.spawn(seatLocation(vehicle, seat), ItemDisplay.class, d -> {
-            d.setPersistent(false);
-            d.setTeleportDuration(2);
-            d.setShadowStrength(0);
-            d.setShadowRadius(0);
-        });
         if (seat == 0) player.setRotation(vehicle.yaw, player.getLocation().getPitch());
-        if (!chair.addPassenger(player)) {
-            chair.remove();
+        if (!mount(vehicle, seat, player, null)) {
             if (!vehicle.occupied()) park(vehicle);
             return;
         }
-        vehicle.seats[seat] = chair.getUniqueId();
-        vehicle.riders[seat] = player.getUniqueId();
-        seatToCar.put(chair.getUniqueId(), vehicle.id);
-        riderToCar.put(player.getUniqueId(), vehicle.id);
         active.add(vehicle.id);
-        vehicle.world.playSound(chair.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.9f, 1.4f);
+        vehicle.world.playSound(seatLocation(vehicle, seat), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.9f, 1.4f);
+        boardFollowers(player);
         if (seat == 0) {
             Text.info(player, "Au volant. Avancer/reculer : tes touches habituelles. Direction : souris (ou gauche/droite). Saut : frein à main. Sprint : klaxon."
                     + " Maj : descendre. Le moteur s'entend de loin.");
@@ -984,14 +985,77 @@ public final class VehicleService implements Listener {
         }
     }
 
-    private void clearSeat(Vehicle vehicle, int seat) {
-        if (vehicle.seats[seat] != null) seatToCar.remove(vehicle.seats[seat]);
-        if (vehicle.riders[seat] != null) riderToCar.remove(vehicle.riders[seat]);
-        vehicle.seats[seat] = null;
-        vehicle.riders[seat] = null;
+    private boolean mount(Vehicle vehicle, int seat, LivingEntity rider, UUID leader) {
+        ItemDisplay chair = vehicle.world.spawn(seatLocation(vehicle, seat), ItemDisplay.class, d -> {
+            // Paper saves passengers with the root entity. A non-persistent seat would lose the NPC.
+            d.setPersistent(leader != null);
+            if (leader != null) d.getPersistentDataContainer().set(plugin.keys().vehiclePart, PersistentDataType.STRING, ESCORT_SEAT);
+            d.setTeleportDuration(2);
+            d.setShadowStrength(0);
+            d.setShadowRadius(0);
+        });
+        if (!chair.addPassenger(rider)) {
+            chair.remove();
+            return false;
+        }
+        vehicle.seats[seat] = chair.getUniqueId();
+        vehicle.riders[seat] = rider.getUniqueId();
+        vehicle.leaders[seat] = leader;
+        seatToCar.put(chair.getUniqueId(), vehicle.id);
+        riderToCar.put(rider.getUniqueId(), vehicle.id);
+        return true;
     }
 
-    @EventHandler
+    /** Also handles a rescue or a new follow order while already seated. */
+    public void boardFollowers(Player player) {
+        UUID id = player.getUniqueId();
+        Vehicle car = vehicles.get(riderToCar.get(id));
+        if (car == null || !car.world.equals(player.getWorld()) || Math.abs(car.speed) > .2
+                || car.burning || !car.model.drivable() || !plugin.sessions().isSurvivor(player)
+                || plugin.sessions().isTransitioning(player) || !plugin.scenario().isEnabled()) return;
+        var group = plugin.survivors().followers(id, local(car, 0, 0, 0));
+        if (group.isEmpty()) return;
+        int aboard = board(car, id, group);
+        if (aboard > 0) Text.good(player, aboard == 1 ? "Un survivant monte avec toi." : aboard + " survivants montent avec toi.");
+        if (aboard < group.size()) Text.warn(player, "Tout le monde n’a pas pu monter. Les autres attendent sur place.");
+    }
+
+    private int board(Vehicle car, UUID leader, List<Mannequin> group) {
+        int count = 0;
+        for (Mannequin follower : group) {
+            int seat = car.freeSeat(true);
+            if (seat < 0) break;
+            if (mount(car, seat, follower, leader)) {
+                follower.setRotation(car.yaw, 0);
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private void clearSeat(Vehicle vehicle, int seat) {
+        UUID chairId = vehicle.seats[seat], rider = vehicle.riders[seat], leader = vehicle.leaders[seat];
+        if (chairId != null) seatToCar.remove(chairId);
+        if (rider != null) riderToCar.remove(rider);
+        vehicle.seats[seat] = null;
+        vehicle.riders[seat] = null;
+        vehicle.leaders[seat] = null;
+        if (leader != null) {
+            Entity chair = chairId == null ? null : vehicle.world.getEntity(chairId);
+            if (chair == null) return;
+            if (vehicle.world.getEntity(rider) instanceof Mannequin npc && chair.equals(npc.getVehicle())) {
+                npc.leaveVehicle();
+                Location out = exitSpot(vehicle, seat, npc);
+                if (out != null && !npc.isDead()) npc.teleport(out);
+            }
+            chair.remove();
+        } else if (rider != null) {
+            for (int i = 1; i < Vehicle.SEATS; i++)
+                if (rider.equals(vehicle.leaders[i])) clearSeat(vehicle, i);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDismount(EntityDismountEvent event) {
         UUID carId = seatToCar.get(event.getDismounted().getUniqueId());
         if (carId == null || !(event.getEntity() instanceof Player player)) return;
@@ -1035,18 +1099,19 @@ public final class VehicleService implements Listener {
     }
 
     /** Beside the door, else the other side, the front or the back; the ground must hold and the head be free. */
-    private Location exitSpot(Vehicle vehicle, int seat, Player player) {
+    private Location exitSpot(Vehicle vehicle, int seat, LivingEntity rider) {
         double side = vehicle.model.seat(seat)[0] >= 0 ? 1 : -1, lz = vehicle.model.seat(seat)[1];
         double[][] tries = {{side * 1.6, lz}, {-side * 1.6, lz}, {0, 3.0}, {0, -3.0}};
         for (double[] attempt : tries) {
             Location spot = local(vehicle, attempt[0], 0, attempt[1]);
             int bx = spot.getBlockX(), bz = spot.getBlockZ();
+            if (!vehicle.world.isChunkLoaded(bx >> 4, bz >> 4)) continue;
             for (int dy : new int[]{0, 1, -1}) {
                 int by = (int) Math.floor(vehicle.y + 0.01) + dy;
                 Block feet = vehicle.world.getBlockAt(bx, by, bz);
                 if (!feet.isPassable() || feet.isLiquid() || !feet.getRelative(0, 1, 0).isPassable()
                         || !feet.getRelative(0, -1, 0).getType().isSolid()) continue;
-                return new Location(vehicle.world, bx + 0.5, by, bz + 0.5, player.getLocation().getYaw(), player.getLocation().getPitch());
+                return new Location(vehicle.world, bx + 0.5, by, bz + 0.5, rider.getYaw(), rider.getPitch());
             }
         }
         return null;
@@ -1159,6 +1224,15 @@ public final class VehicleService implements Listener {
     }
 
     private void step(Vehicle vehicle) {
+        // Death, transformation, dismissal and guard orders can all end a ride independently.
+        for (int i = 1; i < Vehicle.SEATS; i++) {
+            UUID leader = vehicle.leaders[i];
+            if (leader == null) continue;
+            if (!(vehicle.world.getEntity(vehicle.riders[i]) instanceof Mannequin npc)
+                    || npc.getVehicle() == null || !vehicle.seats[i].equals(npc.getVehicle().getUniqueId())
+                    || !plugin.survivors().follows(npc, leader)) clearSeat(vehicle, i);
+            else npc.setRotation(vehicle.yaw, 0);
+        }
         Player driver = rider(vehicle, 0);
         Input input = driver == null ? null : driver.getCurrentInput();
         Controls controls = input == null ? new Controls(false, false, false, false, true, false)
@@ -1251,8 +1325,8 @@ public final class VehicleService implements Listener {
         World world = base.getWorld();
         List<Block> built = new ArrayList<>();
         Vehicle vehicle = null;
-        ItemDisplay testSeat = null;
         ArmorStand passenger = null;
+        List<Mannequin> followers = new ArrayList<>();
         try {
             for (int dx = -2; dx <= 2; dx++) {
                 for (int dz = -3; dz <= 16; dz++) {
@@ -1284,11 +1358,27 @@ public final class VehicleService implements Listener {
                     throw new IllegalStateException("Carrosserie garée inaccessible au clic");
             }
             unpark(vehicle);
-            testSeat = world.spawn(seatLocation(vehicle,0),ItemDisplay.class);
             passenger = world.spawn(seatLocation(vehicle,0),ArmorStand.class, entity -> { entity.setGravity(false); entity.setVisible(false); });
             passenger.setRotation(63f,17f);
-            if (!testSeat.addPassenger(passenger)) throw new IllegalStateException("Passager de test refusé");
-            vehicle.seats[0] = testSeat.getUniqueId();
+            if (!mount(vehicle, 0, passenger, null)) throw new IllegalStateException("Passager de test refusé");
+            var testSeat = passenger.getVehicle();
+            UUID leader = passenger.getUniqueId();
+            // One too many followers, plus a closer stranger who belongs to another player.
+            for (int i = 0; i < model.seatCount(); i++)
+                followers.add(plugin.survivors().trialFollower(local(vehicle, 1.8, 0, i), leader));
+            followers.add(plugin.survivors().trialFollower(local(vehicle, 1, 0, 0), UUID.randomUUID()));
+            var candidates = plugin.survivors().followers(leader, local(vehicle, 0, 0, 0));
+            if (candidates.size() != model.seatCount() || board(vehicle, leader, candidates) != model.seatCount() - 1
+                    || vehicle.freeSeat(true) >= 0 || !leader.equals(vehicle.riders[0]))
+                throw new IllegalStateException("Attribution des places incorrecte");
+            for (int i = 0; i < followers.size(); i++) {
+                Mannequin npc = followers.get(i);
+                if (i < model.seatCount() - 1) {
+                    if (npc.getVehicle() == null || !npc.getVehicle().isPersistent()
+                            || !vehicle.seats[i + 1].equals(npc.getVehicle().getUniqueId()))
+                        throw new IllegalStateException("PNJ sans siège persistant");
+                } else if (npc.isInsideVehicle()) throw new IllegalStateException("PNJ embarqué à tort");
+            }
             double startZ = vehicle.z, top = 0;
             int ticks = 0;
             while (ticks < 200 && (ticks < 5 || vehicle.speed > 0)) {
@@ -1308,9 +1398,22 @@ public final class VehicleService implements Listener {
             if (!testSeat.getPassengers().contains(passenger) || Math.abs(passenger.getLocation().getYaw()-63f) > .01
                     || Math.abs(passenger.getLocation().getPitch()-17f) > .01) throw new IllegalStateException("Direction du passager écrasée pendant le déplacement");
             String id = vehicle.id.toString();
-            vehicle.riders[0] = passenger.getUniqueId();
             Position point = positions(world).stream().filter(p -> p.id().equals(id)).findFirst().orElseThrow();
-            vehicle.riders[0] = null;
+            for (int i = 1; i < model.seatCount(); i++) {
+                var npc = followers.get(i - 1);
+                if (!npc.isInsideVehicle() || npc.getLocation().distanceSquared(seatLocation(vehicle, i)) > 2)
+                    throw new IllegalStateException("PNJ perdu pendant le trajet");
+            }
+            clearSeat(vehicle, 0);
+            passenger.leaveVehicle();
+            testSeat.remove();
+            for (int i = 0; i < model.seatCount() - 1; i++) {
+                var npc = followers.get(i);
+                if (npc.isInsideVehicle() || riderToCar.containsKey(npc.getUniqueId())
+                        || !plugin.survivors().follows(npc, leader) || npc.getLocation().distanceSquared(local(vehicle, 0, 0, 0)) > 16
+                        || !npc.getLocation().getBlock().getRelative(0, -1, 0).getType().isSolid())
+                    throw new IllegalStateException("PNJ mal descendu ou suivi interrompu");
+            }
             if (!point.occupied() || !point.model().equals(model.name().toLowerCase(Locale.ROOT))
                     || point.x() != Math.floor(vehicle.x) || point.z() != Math.floor(vehicle.z) || point.yaw() != vehicle.yaw)
                 throw new IllegalStateException("Position du véhicule incorrecte sur la carte");
@@ -1333,17 +1436,23 @@ public final class VehicleService implements Listener {
             body.remove();
             if (positions(world).stream().anyMatch(p -> p.id().equals(id)))
                 throw new IllegalStateException("Véhicule retiré encore publié");
-            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager et carte vérifiés",
+            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager, embarquement et sortie des PNJ et carte vérifiés",
                     parts, barriers, travelled, VehiclePhysics.kmh(top), afterImpact, consumed);
         } finally {
-            if (passenger != null) passenger.remove();
-            if (testSeat != null) testSeat.remove();
+            if (passenger != null) {
+                Entity chair = passenger.getVehicle();
+                if (vehicle != null) clearSeat(vehicle, 0);
+                passenger.remove();
+                if (chair != null) chair.remove();
+            }
+            for (Mannequin follower : followers) follower.remove();
             if (vehicle != null) remove(vehicle);
             for (Block block : built) block.setType(Material.AIR, false);
         }
     }
 
     private void remove(Vehicle vehicle) {
+        for (int i = 0; i < Vehicle.SEATS; i++) clearSeat(vehicle, i);
         holds.close(vehicle);
         clingers.release(vehicle);
         unpark(vehicle);

@@ -130,7 +130,7 @@ test('stale state, missing targets and the refuge protect a running game', () =>
 });
 
 const creatures = ['walker', 'pursuer', 'runner', 'howler', 'breaker', 'abomination', 'spitter', 'jumper',
-  'crawler', 'stalker', 'bloated', 'infected_wolf', 'infected_livestock', 'nemesis', 'smiler'];
+  'crawler', 'stalker', 'bloated', 'infected_wolf', 'infected_black_wolf', 'infected_livestock', 'nemesis', 'smiler'];
 const spawn = (kind, patch = {}, player = 'Alex') => build('spawn', { player, kind }, {}, {
   ...status(), running: true, enabled: true, capabilities: ['bestiary-spawn'],
   survivors: status().survivors.map(p => ({ ...p, canAssist: true })),
@@ -155,8 +155,9 @@ test('bestiary respects availability, caps and the unique boss even during its a
     { settings: { 'mob-runner-max-alive': 1 }, infected: { runner: 1 } }, { settings: { 'mob-runner-spawn-weight': 0 } }])
     refused(() => spawn('runner', patch), 409);
   assert.doesNotThrow(() => spawn('runner', { settings: { 'mob-runner-max-alive': 0 }, infected: { runner: 7 } }));
-  for (const kind of ['infected_wolf', 'infected_livestock'])
+  for (const kind of ['infected_wolf', 'infected_black_wolf', 'infected_livestock'])
     refused(() => spawn(kind, { settings: { fauna: false } }), 409);
+  refused(() => spawn('infected_black_wolf', { archetypes: [{ id: 'infected_wolf' }] }), 409);
   for (const patch of [{ nemesis: { incoming: true } }, { nemesis: { alive: true } }, { settings: { boss: false } }])
     refused(() => spawn('nemesis', patch), 409);
 });

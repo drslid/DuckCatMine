@@ -137,6 +137,10 @@ test('activation, login, session, CSRF and logout', async t => {
     const manifest = await fetch(origin + '/manifest.webmanifest');
     assert.equal(manifest.status, 200);
     assert.equal((await manifest.json()).scope, '/');
+    const wolf = await fetch(origin + '/horror/infected_black_wolf.svg');
+    assert.equal(wolf.status, 200);
+    assert.equal(wolf.headers.get('content-type'), 'image/svg+xml');
+    assert.deepEqual(Buffer.from(await wolf.arrayBuffer()), fs.readFileSync(path.join(__dirname, 'public/horror/infected_black_wolf.svg')));
     const worker = await fetch(origin + '/sw.js');
     assert.equal(worker.headers.get('service-worker-allowed'), '/');
     const policy = worker.headers.get('content-security-policy').split(';').map(directive => directive.trim());

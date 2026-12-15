@@ -87,6 +87,16 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 
 Pour installer tes propres bâtiments, consulte le [guide des structures](structures.md). Les constructions déjà générées restent en place. Une nouvelle partie Ground Zero après sauvegarde permet de parcourir la ville entière avec le même catalogue.
 
+## Emmener un survivant en véhicule
+
+Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. Approche-toi du véhicule avec lui et monte par le côté. Même si tu es passager, tes survivants montent avec toi dans les places libres. Tu peux aussi recruter un PNJ depuis ton siège à l’arrêt.
+
+- Les PNJ à 12 blocs ou moins du véhicule montent du plus proche au plus éloigné. Garde-les à ton étage, avec au plus quatre blocs de dénivelé.
+- La voiture et la moto ont une place passager. La camionnette et le 4×4 en ont trois. Si le véhicule est plein, un message t’indique que des PNJ attendent sur place.
+- Les PNJ en mode **Rester ici**, les gardes à leur poste et les explorateurs en mission restent sur place ou poursuivent leur mission.
+
+À l’arrivée, descends avec **Maj**. Les PNJ qui ont voyagé avec toi descendent, gardent le contenu de leur sac et reprennent le suivi à pied.
+
 ## La ligne M1
 
 Dans les secteurs générés avec l’alpha.48, les marquises turquoise signalent les entrées de métro. Repère la plus proche avec `/apoc metro` ou le carnet. Depuis le refuge, rejoins **République** à **X −10, Z −116**. Descends jusqu’au quai à **Y 45**. Les panneaux indiquent la prochaine station.
@@ -312,6 +322,8 @@ Au rez-de-chaussée du laboratoire, vers X 960 et Z −963, les quatre vitrines 
 
 Dans **Ground Zero → Bestiaire**, cherche une créature par son nom ou son rôle. Chaque fiche présente son comportement, un point faible et ses réactions au bruit et à la lumière. La fiche de Némésis distingue son absence, son approche et sa présence. Pendant la traque, tu vois ses PV restants et sa résistance actuelle.
 
+Le **loup noir infecté** se reconnaît à son pelage noir et à ses yeux rouges. Sur terrain plat, il rattrape un joueur au sprint. Coupe sa ligne de vue à l’angle d’un bâtiment, puis déplace-toi accroupi pour qu’il perde ta trace. Il apparaît naturellement en extérieur, hors du Refuge et du secteur de départ.
+
 **Essayer une rencontre.** Dans la [démo](https://drslid.github.io/DuckCatMine/demo/#apocalypse), sélectionne Némésis et choisis Sam. Clique sur **Spawner près d’un joueur**. Au relevé suivant son arrivée, la fiche indique sa résistance fictive de 30 % aux balles. La carte et le radar reprennent les mêmes positions que le bestiaire. Recharge la page pour réinitialiser la démo.
 
 **Sur un serveur, ce bouton crée une vraie rencontre.** Utilise une copie de test. L’administration doit choisir un survivant disponible hors du Refuge. Paper revérifie les protections et les plafonds. Une créature ordinaire nécessite un emplacement libre à l’extérieur entre 12 et 28 blocs. Némésis reste unique et cherche un point d’arrivée entre 80 et 120 blocs. L’action est journalisée.
@@ -320,7 +332,7 @@ Dans **Ground Zero → Bestiaire**, cherche une créature par son nom ou son rô
 
 Les dégâts théoriques supposent une attaque à pleine puissance ou une explosion au centre. L’armure, les obstacles, les bonus, les délais d’invulnérabilité et le rythme des ticks peuvent changer le résultat. La cadence exclut la recharge et le bruit indique le rayon de base en blocs. La puissance de l’arc varie avec sa charge. Seule la résistance du Némésis actif s’applique, sur le type de dégâts correspondant. Un relevé périmé rétablit les PV de référence sans résistance.
 
-[Bestiaire sur ordinateur](screens/ground-zero-field-guide.png) · [Comparateur sur ordinateur](screens/ground-zero-comparison.png) · [Comparateur sur mobile](screens/ground-zero-comparison-mobile.png)
+[Bestiaire sur ordinateur](screens/ground-zero-field-guide.png) · [Loup noir sur ordinateur](screens/ground-zero-black-wolf.png) · [Loup noir sur mobile](screens/ground-zero-black-wolf-mobile.png) · [Comparateur sur ordinateur](screens/ground-zero-comparison.png) · [Comparateur sur mobile](screens/ground-zero-comparison-mobile.png)
 
 **Explorer la météo en démo.** Termine la vague de froid pour annoncer une éclipse ou une pluie contaminée. Pour la migration de 32 Errants, attends aussi la fin de l’extraction et garde assez de places libres. La colonne traverse 600 blocs sur la carte réduite. La démo montre aussi la voiture, la camionnette, la moto, le 4×4 et une épave.
 
@@ -328,7 +340,7 @@ Les dégâts théoriques supposent une attaque à pleine puissance ou une explos
 
 Compare les valeurs actuelles avec un profil avant son application dans **Règles**. Les modifications individuelles se sauvegardent ligne par ligne. Tu peux conserver un brouillon en passant au Bestiaire et revenir finir le réglage. Recharge la page uniquement après avoir enregistré les modifications voulues.
 
-Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La démo reprend les 15 types du fichier livré lors de sa compilation.
+Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La démo reprend les 16 types du fichier livré lors de sa compilation.
 
 ## Revenir à une sauvegarde
 

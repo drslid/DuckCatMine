@@ -371,7 +371,8 @@ def build(output: Path, ffmpeg: str):
                 "runner":("Sprinteur",(128,112,92),(250,60,40),(40,70,120),"human"),
                 "howler":("Hurleur",(140,104,104),(255,90,60),(80,40,40),"howler"),
                 "infected_wolf":("Loup infecté",(92,90,88),(255,60,30),(70,60,55),"wolf"),
-                "infected_livestock":("Bête infectée",(120,92,70),(240,50,40),(90,70,60),"cow")}
+                "infected_livestock":("Bête infectée",(120,92,70),(240,50,40),(90,70,60),"cow"),
+                "infected_black_wolf":("Loup noir infecté",(32,34,41),(255,46,26),(47,42,50),"wolf")}
         for index,(kind,(label,base,eye,cloth,shape)) in enumerate(NATIVE.items()):
             paths={key:native/f"{kind}_{key}.png" for key in TEXTURE_KEYS}
             texture(paths["skin"],base,eye,500+index*71,kind=kind)

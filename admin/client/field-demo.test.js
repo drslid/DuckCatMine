@@ -81,7 +81,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
       for (const id of Object.keys(recipe.ingredients))
         if (id.startsWith('apocalypse:')) assert.ok(items[id.slice(11)]?.name, id);
   }
-  assert.equal(initial.archetypes.length, 15);
+  assert.deepEqual(initial.archetypes, readDemoBestiary().archetypes);
   assert.equal(initial.settingsCatalog.length, new Set(initial.settingsCatalog.map(f => f.key)).size);
   assert.equal(initial.infectedTotal, initial.infectedPositions.length);
   assert.deepEqual(initial.vehiclePositions, (await live()).vehiclePositions);
@@ -98,6 +98,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   await assert.rejects(spawn('abomination')); // Already at its per-species cap.
   await set('fauna', false);
   await assert.rejects(spawn('infected_wolf'));
+  await assert.rejects(spawn('infected_black_wolf'));
   await set('fauna', true);
   await set('global-cap', initial.infectedTotal);
   await assert.rejects(spawn('runner'));
@@ -111,6 +112,14 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   const runner = (await live()).infectedPositions.at(-1);
   assert.equal(runner.type, 'runner');
   assert.ok(distance(runner) >= 12 && distance(runner) <= 28);
+
+  await spawn('infected_black_wolf');
+  const wolves = await status();
+  assert.equal(wolves.infected.infected_black_wolf, initial.infected.infected_black_wolf + 1);
+  assert.equal(wolves.infected.infected_wolf, initial.infected.infected_wolf);
+  assert.equal((await live()).infectedPositions.at(-1).type, 'infected_black_wolf');
+  await set('mob-infected_black_wolf-max-alive', wolves.infected.infected_black_wolf);
+  await assert.rejects(spawn('infected_black_wolf'));
 
   await set('mob-nemesis-health', 415);
   await spawn('nemesis');

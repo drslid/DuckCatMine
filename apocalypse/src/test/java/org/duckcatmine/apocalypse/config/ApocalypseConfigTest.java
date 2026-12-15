@@ -184,6 +184,21 @@ class ApocalypseConfigTest {
     }
 
     @Test
+    void existingWolfSettingsDoNotMaskTheNewBlackWolfDefaults() throws Exception {
+        var old = bundled();
+        old.set("archetypes." + ApocalypseConfig.INFECTED_BLACK_WOLF, null);
+        old.set("archetypes." + ApocalypseConfig.INFECTED_WOLF + ".speed", .31);
+        old.setDefaults(bundled());
+        var config = ApocalypseConfig.parse(old);
+        assertEquals(.31, config.archetype(ApocalypseConfig.INFECTED_WOLF).speed());
+        var black = config.archetype(ApocalypseConfig.INFECTED_BLACK_WOLF);
+        assertEquals(.44, black.speed());
+        assertEquals(4, black.maxAlive());
+        assertTrue(black.speed() > config.archetype("runner").ability("sprint-speed", 0));
+        assertFalse(black.guaranteed().isEmpty());
+    }
+
+    @Test
     void siegeThreatAndFaunaRules() throws Exception {
         ApocalypseConfig config = ApocalypseConfig.parse(bundled());
         var siege = config.play().siege();

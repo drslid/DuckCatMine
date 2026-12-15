@@ -8,6 +8,7 @@ import org.bukkit.entity.*;
 import org.bukkit.block.Block;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.fauna.DogTrail;
+import org.duckcatmine.apocalypse.fauna.FaunaService;
 import org.duckcatmine.apocalypse.mobs.*;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 
@@ -154,7 +155,55 @@ final class HorrorSelfTest {
             }
             nemesis.remove();
             details.add("Némésis quitte l’alarme et rejoint le leurre par navigation native.");
+            blackWolf();
+        }
 
+        /** The south edge of the existing flat arena is now free. No player or speed modifier is needed. */
+        void blackWolf() {
+            Location start = new Location(w, 390.5, y, 414.5, -90, 0);
+            LivingEntity spawned = p.fauna().spawnInfected(start, FaunaService.BLACK_WOLF);
+            if (spawned == null) throw new IllegalStateException("Loup noir infecté absent");
+            entities.add(spawned);
+            p.mobs().forget(spawned.getUniqueId()); // Exclude the fixture from empty-world despawning.
+            if (!(spawned instanceof Wolf wolf) || !Wolf.Variant.BLACK.equals(wolf.getVariant())
+                    || !FaunaService.BLACK_WOLF.equals(p.mobs().archetypeOf(wolf))
+                    || wolf.isTamed() || p.dogs().isDog(wolf))
+                throw new IllegalStateException("Pelage ou statut du loup noir infecté incorrect");
+            Cow prey = w.spawn(start.clone().add(21, 0, 0), Cow.class, cow -> {
+                cow.setAI(false);
+                cow.setSilent(true);
+                cow.setPersistent(false);
+            });
+            entities.add(prey);
+            later(() -> {
+                wolf.setTarget(prey);
+                waitForChase(wolf, prey, start.getX(), 0);
+            }, 3);
+        }
+
+        void waitForChase(Wolf wolf, Cow prey, double origin, int ticks) {
+            if (!wolf.isValid() || !prey.equals(wolf.getTarget()) || ticks >= 40)
+                throw new IllegalStateException("Le loup noir ne poursuit pas sa cible");
+            // Discard the pathfinding delay and first block of acceleration. Measure forward travel only.
+            if (wolf.getX() - origin < 1) {
+                later(() -> waitForChase(wolf, prey, origin, ticks + 1), 1);
+                return;
+            }
+            double x = wolf.getX();
+            int sampleTicks = 12;
+            later(() -> {
+                double speed = (wolf.getX() - x) * 20 / sampleTicks;
+                // Six blocks per second leaves a margin above a standard, unboosted flat sprint.
+                if (!wolf.isTicking() || !prey.equals(wolf.getTarget()) || speed <= 6)
+                    throw new IllegalStateException("Poursuite du loup noir insuffisante : " + speed + " blocs/s");
+                details.add(String.format(Locale.ROOT, "Loup noir infecté · poursuite native à %.2f blocs/s sur le plat, plus rapide que le sprint.", speed));
+                wolf.remove();
+                prey.remove();
+                firstLease();
+            }, sampleTicks);
+        }
+
+        void firstLease() {
             // A pre-existing manual force flag must survive two overlapping leases.
             manual=w.getChunkAt(50,50);if(!manual.isForceLoaded()){manual.setForceLoaded(true);forced.add(manual);}
             waits=0;

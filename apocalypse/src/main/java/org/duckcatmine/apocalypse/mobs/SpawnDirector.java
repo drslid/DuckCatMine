@@ -169,19 +169,35 @@ public final class SpawnDirector {
      * Infected animals among new spawns: stray dogs in town, livestock and wolves in the countryside and outskirts. Never
      * in the gentle starting sector around the refuge nor inside buildings.
      */
-    private boolean animalSpawn(Sector sector) {
-        ApocalypseConfig.Fauna fauna = plugin.settings().play().fauna();
-        if (!fauna.enabled() || sector == Sector.REFUGE || sector == Sector.STARTER) return false;
-        double share = sector == Sector.COUNTRYSIDE || sector == Sector.OUTSKIRTS ? fauna.spawnShare() * 2 : fauna.spawnShare();
-        return random.nextDouble() < Math.min(0.9, share);
+    static String animalKind(Sector sector, double spawnShare, double roll) {
+        if (sector == Sector.REFUGE || sector == Sector.STARTER) return null;
+        double share = sector == Sector.COUNTRYSIDE || sector == Sector.OUTSKIRTS ? spawnShare * 2 : spawnShare;
+        share = Math.min(0.9, share);
+        if (roll >= share) return null;
+        double wolves = share * switch (sector) {
+            case COUNTRYSIDE -> 0.35;
+            case OUTSKIRTS -> 0.60;
+            default -> 1.0;
+        };
+        if (roll >= wolves) return FaunaService.LIVESTOCK;
+        // A quarter of existing wolf slots, without increasing the number of animals.
+        return roll < wolves / 4 ? FaunaService.BLACK_WOLF : FaunaService.WOLF;
     }
 
-    private boolean wolfFor(Sector sector) {
-        return switch (sector) {
-            case COUNTRYSIDE -> random.nextDouble() < 0.35;
-            case OUTSKIRTS -> random.nextDouble() < 0.6;
-            default -> true;
-        };
+    private LivingEntity outdoorAnimal(Location spot, String selected) {
+        var fauna = plugin.settings().play().fauna();
+        if (!fauna.enabled()) return null;
+        Sector sector = sectorAt(spot);
+        if (sector == Sector.REFUGE || sector == Sector.STARTER) return null;
+        boolean explicit = FaunaService.isAnimalKind(selected);
+        String kind = explicit ? selected : animalKind(sector, fauna.spawnShare(), random.nextDouble());
+        if (kind == null) return null;
+        var alive = plugin.mobs().countByArchetype();
+        if (allowed(kind, alive)) return plugin.fauna().spawnInfected(spot, kind);
+        // At the black wolf cap, preserve the normal population mix.
+        if (!explicit && FaunaService.BLACK_WOLF.equals(kind) && allowed(FaunaService.WOLF, alive))
+            return plugin.fauna().spawnInfected(spot, FaunaService.WOLF);
+        return null;
     }
 
     /** Small capped reinforcement (howler call): walkers only, inside the global budget, never next to the survivor. */
@@ -244,8 +260,7 @@ public final class SpawnDirector {
             throw new IllegalArgumentException("Apparition de cette espèce désactivée ou plafond atteint.");
         Location spot = bestiarySpot(center);
         if (spot == null) throw new IllegalArgumentException("Aucun espace libre à 12–28 blocs. Rejoins une rue dégagée.");
-        boolean animal = FaunaService.WOLF.equals(kind) || FaunaService.LIVESTOCK.equals(kind);
-        LivingEntity mob = animal ? plugin.fauna().spawnInfected(spot, FaunaService.WOLF.equals(kind))
+        LivingEntity mob = FaunaService.isAnimalKind(kind) ? plugin.fauna().spawnInfected(spot, kind)
                 : plugin.mobs().spawn(kind, pickAppearance(type, sectorAt(spot)), spot);
         if (mob == null) throw new IllegalArgumentException("Faune indisponible ou plafond des animaux infectés atteint.");
         if (!mob.isValid() || !plugin.mobs().tracks(mob) || !kind.equals(plugin.mobs().archetypeOf(mob))) {
@@ -472,9 +487,8 @@ public final class SpawnDirector {
                 if(world.getPlayers().stream().noneMatch(p->!SpawnDistance.outside(spot.getX(),spot.getZ(),p.getX(),p.getZ(),SpawnDistance.MAXIMUM)))continue;
                 String id=walkersOnly?ApocalypseConfig.WALKER:pickArchetype(mix);if(id==null)continue;
                 if(walkersOnly&&!allowed(id,plugin.mobs().countByArchetype()))continue;
-                org.bukkit.entity.LivingEntity entity=null;
-                if(site==null&&!walkersOnly&&animalSpawn(sector))entity=plugin.fauna().spawnInfected(spot,wolfFor(sector));
-                if (entity == null) {
+                LivingEntity entity = site == null && !walkersOnly ? outdoorAnimal(spot, id) : null;
+                if (entity == null && !FaunaService.isAnimalKind(id)) {
                     Appearance look = pickAppearance(plugin.settings().archetype(id), sector);
                     boolean frostbite = plugin.mobs().frostbiteAvailable()
                             && frostbiteCandidate(encounter, site == null, sectorAt(spot), id, plugin.cold().active())

@@ -119,6 +119,14 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un moteur abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
 4. Garez-vous à la limite du refuge et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
 
+### Voyager avec les survivants secourus
+
+Après le recrutement, laissez le PNJ en mode **Me suivre**. Attendez qu’il soit à moins de 12 blocs du véhicule, puis montez. Les plus proches prennent les places libres. La voiture et la moto accueillent un passager, la camionnette et le 4×4 en accueillent trois. À l’arrivée, descendez avec **Maj**. Vos passagers descendent avec leur sac et reprennent la marche à vos côtés.
+
+## Semer un loup noir infecté
+
+En dehors du secteur de départ, surveillez les loups au pelage noir et aux yeux rouges. Sur terrain plat, ils courent plus vite que vous au sprint. Passez derrière un bâtiment pour couper leur ligne de vue, puis éloignez-vous accroupi en changeant de direction.
+
 ## Échapper à Némésis
 
 Quand la barre rouge apparaît, regardez la résistance affichée près de son nom. À chaque nouvelle rencontre, Némésis résiste davantage à la catégorie qui lui a fait perdre le plus de vie au combat précédent. Les étincelles indiquent les balles, la fumée les explosions et les flammes bleues le feu.

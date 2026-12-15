@@ -26,7 +26,7 @@ const SETTINGS = {
   'drop-lifetime': ['decimal', 1, 120], boss: ['boolean'], 'boss-every-waves': ['integer', 1, 200],
   survivors: ['boolean'], 'survivor-minutes': ['decimal', 1, 600], horses: ['boolean'],
 };
-const MOB_KINDS=['walker','pursuer','runner','howler','breaker','abomination','spitter','jumper','crawler','stalker','bloated','infected_wolf','infected_livestock','nemesis','smiler'];
+const MOB_KINDS=['walker','pursuer','runner','howler','breaker','abomination','spitter','jumper','crawler','stalker','bloated','infected_wolf','infected_black_wolf','infected_livestock','nemesis','smiler'];
 for(const id of MOB_KINDS){
   for(const [field,min,max] of [['health',1,1024],['damage',0,100],['speed',.05,.6],['armor',0,20],['scale',.4,2],['siege-power',0,500],['bite-chance',0,1]])SETTINGS[`mob-${id}-${field}`]=['decimal',min,max];
   SETTINGS[`mob-${id}-max-alive`]=['integer',0,50];

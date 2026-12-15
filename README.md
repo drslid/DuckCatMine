@@ -65,13 +65,15 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Live map and radar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Open a survivor’s radar to see nearby activity from their perspective. The bestiary reads base health, damage and movement speed from the running plugin.
 
+**Rescue runs.** [Recruited survivors](docs/ground-zero.md#emmener-un-survivant-en-véhicule) follow you into free passenger seats and get out with their gear when you leave. Take a van or a 4×4 for a group of three. Watch for black infected wolves on the way back. They can outrun a sprinting player on level ground.
+
 **Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading near the refuge. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
 
 **Watch the infected.** When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
 
 **Némésis** starts 80–120 blocks away and follows a trail of sounds. An alarm can draw it away from your hiding place. If it sees you slip inside, a wooden door may buy you only a few seconds. The next encounter brings one resistance based on the last fight. Check the [boss bar and the admin panel](docs/ground-zero.md#la-traque-de-némésis) to see what changed.
 
-**Explore the [field guide](docs/ground-zero.md#bestiaire-et-comparateur).** Inspect all 15 creatures, see how each reacts to sound and light, and compare two of the ten Ground Zero weapons against the selected creature. The panel uses the current server rules, recipes and Némésis resistance. Try spawning a creature in the [standalone demo](https://drslid.github.io/DuckCatMine/demo/#apocalypse) first. On Paper this action creates a real encounter.
+**Explore the [field guide](docs/ground-zero.md#bestiaire-et-comparateur).** Inspect all 16 creatures, see how each reacts to sound and light, and compare two of the ten Ground Zero weapons against the selected creature. The panel uses the current server rules, recipes and Némésis resistance. Try spawning a creature in the [standalone demo](https://drslid.github.io/DuckCatMine/demo/#apocalypse) first. On Paper this action creates a real encounter.
 
 **Tune in to the [emergency radio](docs/ground-zero.md#fréquence-radio-durgence).** Filter live events in **Chat**, then send a **Broadcast Radio** announcement with a chime to Ground Zero survivors. Players can use `/apoc alertes` to subscribe to team sieges or citywide supply drops without an admin account. Use `/apoc alertes stop` to revoke all paired devices. [Desktop](docs/screens/ground-zero-radio-desktop.png) · [Mobile](docs/screens/ground-zero-radio-mobile.png) · [Web Push setup](site/src/content/docs/guides/notifications.md)
 

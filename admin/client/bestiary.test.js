@@ -219,7 +219,7 @@ test('spawn respects snapshot, capabilities, settings and caps independently of 
     ),
     undefined,
   );
-  for (const id of ['infected_livestock', 'infected_wolf'])
+  for (const id of ['infected_livestock', 'infected_wolf', 'infected_black_wolf'])
     assert.ok(spawnBlock({ ...active, settings: { fauna: false } }, id));
   for (const change of [
     { settings: { boss: false } },

@@ -8,6 +8,7 @@ import io.papermc.paper.datacomponent.item.ItemLore;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -156,6 +157,22 @@ public final class SurvivorService implements Listener {
         return entity instanceof Mannequin && entity.getPersistentDataContainer().has(role);
     }
 
+    /** Called at the door, including immediately after a rescue, before the next walking tick. */
+    public List<Mannequin> followers(UUID leader, Location door) {
+        return door.getWorld().getNearbyEntitiesByType(Mannequin.class, door, 12, 4, 12).stream()
+                .filter(m -> !m.isInsideVehicle() && follows(m, leader) && m.getLocation().distanceSquared(door) <= 144)
+                .sorted(Comparator.comparingDouble((Mannequin m) -> m.getLocation().distanceSquared(door))
+                        .thenComparing(Entity::getUniqueId))
+                .toList();
+    }
+
+    public boolean follows(Mannequin m, UUID leader) {
+        var data = m.getPersistentDataContainer();
+        return isSurvivor(m) && m.isValid() && !m.isDead() && leader.equals(ownerOf(m))
+                && Boolean.TRUE.equals(data.get(follow, PersistentDataType.BOOLEAN))
+                && !"away".equals(data.get(state, PersistentDataType.STRING));
+    }
+
     private long owned(UUID player) {
         return registry.values().stream().filter(i -> player.toString().equals(i.owner())).count();
     }
@@ -217,6 +234,18 @@ public final class SurvivorService implements Listener {
     }
     private boolean female(Entity e) { return Boolean.TRUE.equals(e.getPersistentDataContainer().get(woman, PersistentDataType.BOOLEAN)); }
     private String label(Entity e) { Role r = roleOf(e); return nameOf(e) + (r == null ? "" : " (" + r.label(female(e)).toLowerCase(Locale.ROOT) + ")"); }
+
+    /** Stand-in for a rescued follower in the isolated vehicle tests. */
+    public Mannequin trialFollower(Location at, UUID leader) {
+        Mannequin m = create(at, Role.ENGINEER, false, false);
+        enlist(m, leader);
+        return m;
+    }
+
+    private void enlist(Mannequin m, UUID leader) {
+        m.getPersistentDataContainer().set(owner, PersistentDataType.STRING, leader.toString());
+        m.getPersistentDataContainer().set(follow, PersistentDataType.BOOLEAN, true);
+    }
 
     /** Self-test only: appearance, bag round trip, a bite, then the transformation into an infected of the same trade. */
     public String trial(Location at) {
@@ -393,6 +422,8 @@ public final class SurvivorService implements Listener {
             Player leader = boss == null ? null : plugin.getServer().getPlayer(boss);
             if (leader == null || !leader.getWorld().equals(m.getWorld()) || "away".equals(m.getPersistentDataContainer().get(state, PersistentDataType.STRING))) continue;
             any = true;
+            // A passenger moves with its seat. Excess followers must not chase a moving car.
+            if (m.isInsideVehicle() || plugin.vehicles().isRiding(leader)) continue;
             Location here = m.getLocation(), target = leader.getLocation();
             double dx = target.getX() - here.getX(), dz = target.getZ() - here.getZ(), d = Math.hypot(dx, dz);
             if (d > 24) { m.teleport(behind(leader)); continue; }
@@ -621,11 +652,11 @@ public final class SurvivorService implements Listener {
                 Text.warn(player, "Tu ne peux pas protéger plus de " + plugin.settings().play().survival().survivorsPerPlayer() + " survivants.");
                 return;
             }
-            m.getPersistentDataContainer().set(owner, PersistentDataType.STRING, player.getUniqueId().toString());
-            m.getPersistentDataContainer().set(follow, PersistentDataType.BOOLEAN, true);
+            enlist(m, player.getUniqueId());
             remember(m);
             persist();
-            Text.good(player, label(m) + " te rejoint et te suit. Clic droit pour lui confier une mission.");
+            Text.good(player, label(m) + " te suit et monte avec toi si une place est libre. Clic droit pour lui confier une mission.");
+            plugin.vehicles().boardFollowers(player);
             plugin.fixtures().rescueBounty(player, m);
             plugin.events().add("survivor", label(m) + " a rejoint " + player.getName());
             player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_YES, 1f, 1f);
@@ -667,7 +698,7 @@ public final class SurvivorService implements Listener {
         inventory.setItem(0, button(Material.NAME_TAG, label(m), status));
         boolean following = Boolean.TRUE.equals(data.get(follow, PersistentDataType.BOOLEAN));
         inventory.setItem(1, button(following ? Material.LEAD : Material.OAK_SIGN, following ? "Rester ici" : "Me suivre",
-                List.of(following ? "Il attend à cet endroit." : "Il te suit à pied.")));
+                List.of(following ? "Il attend à cet endroit." : "Il te suit à pied et en véhicule.")));
         if (sick) inventory.setItem(2, button(Material.EXPERIENCE_BOTTLE, "Soigner avec un antidote", List.of("Un antidote de ton inventaire.", "Obligatoire avant toute mission.")));
         int slot = 3;
         if (kind == Role.GUARD) inventory.setItem(slot++, button(Material.SHIELD, "Garder cet endroit", List.of("Il se poste ici et tire sur les infectés.", "Arme : 1re case de son sac.")));
@@ -739,6 +770,7 @@ public final class SurvivorService implements Listener {
             case 1 -> {
                 boolean following = !Boolean.TRUE.equals(data.get(follow, PersistentDataType.BOOLEAN));
                 data.set(follow, PersistentDataType.BOOLEAN, following);
+                if (following && player.getUniqueId().equals(ownerOf(m))) plugin.vehicles().boardFollowers(player);
                 Text.info(player, label(m) + (following ? " te suit." : " t'attend ici."));
             }
             case 2 -> { if (sick) cure(player, m); }

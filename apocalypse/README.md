@@ -8,6 +8,14 @@ Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un
 
 [Guide du panneau Ground Zero et captures d’écran](../docs/ground-zero.md)
 
+## Sauvetages en véhicule et loups noirs
+
+Les [survivants en mode Me suivre](../docs/ground-zero.md#emmener-un-survivant-en-véhicule) utilisent les places passagers disponibles à la montée de leur joueur. Le PNJ conserve son identité et son sac pendant le trajet. Il descend avec son joueur.
+
+Les apparitions naturelles en extérieur réservent un tirage de loup infecté sur quatre au **loup noir infecté**. Le plafond de la faune reste commun. Par défaut, quatre loups noirs au maximum peuvent être présents simultanément. La section `archetypes.infected_black_wolf` de `config.yml` règle ses caractéristiques, dont ses 18 PV de base et sa vitesse de 0,44. Le bestiaire du panneau affiche les valeurs actives.
+
+Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
+
 ## Carte et rues · alpha.48
 
 Les nouveaux îlots gagnent des balcons, des auvents, des verrières, des cheminées et des réservoirs en toiture. Les bordures, les grilles d’évacuation, les feux et les lignes d’arrêt permettent de lire les intersections. La [ligne M1](../docs/ground-zero.md#la-ligne-m1) relie sept stations sur deux voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.

@@ -63,6 +63,13 @@ public final class CityLayout {
     private final Map<Long, List<Placement>> regions = new ConcurrentHashMap<>();
 
     private final StreetPlan streets;
+    private volatile Map<Placement, PlaceType> directory;
+
+    Map<Placement, PlaceType> venues() {
+        var known = directory;
+        if (known == null) directory = known = Venues.directory(this);
+        return known;
+    }
 
     private CityLayout(long seed, boolean modernStreets) {
         this.seed = seed;
@@ -153,6 +160,11 @@ public final class CityLayout {
             ProbeCanvas probe = new ProbeCanvas(x, y, z);
             Structures.render(placement, probe, this);
             if (probe.found() != null) return probe.found();
+            // Both street plans had generic shops before V6. Their shelves keep their original table.
+            if (placement.kind() == Kind.SHOP) {
+                Structures.renderRevision(placement, probe, this, 5);
+                if (probe.found() != null) return probe.found();
+            }
         }
         // Old revisions never existed on parcels given over to the belt road.
         if (streets != null && urban(x, z)) return null;

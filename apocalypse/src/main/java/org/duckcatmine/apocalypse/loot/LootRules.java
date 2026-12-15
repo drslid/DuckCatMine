@@ -27,7 +27,8 @@ public final class LootRules {
         if (fixedRolls >= 0 || filled <= 0 || filled >= Math.min(maxRolls, freeSlots)) return 0;
         return switch (place) {
             case POLICE, MILITARY -> bonus;
-            case SHOP, WAREHOUSE -> bonus / 2;
+            case CLOTHING -> bonus;
+            case SHOP, WAREHOUSE, REPAIR_SHOP, STOCKPILE -> bonus / 2;
             default -> 0;
         };
     }

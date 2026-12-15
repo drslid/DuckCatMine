@@ -43,13 +43,15 @@ final class BuildingUpgrade {
             case POLICE -> { v = p.depth() / 2; dy = 5; }
             case SUPERMARKET -> { v = 1; dy = 6; }
             case GAS_STATION -> { u = p.width() - 8; v = p.depth() - 7; dy = 5; }
+            // The rear stock barrel belongs to every V3–V5 shop. V6 never reuses this position.
+            case SHOP -> { u = p.width() - 2; v = p.depth() - 2; dy = 1; marker = Material.BARREL; }
             case APARTMENT -> { v = p.depth() - 2; dy = 1; marker = Material.LADDER; }
             default -> { return false; }
         }
         Frame frame = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         int x = frame.worldX(u, v), z = frame.worldZ(u, v);
         return world.isChunkLoaded(x >> 4, z >> 4) && world.getBlockAt(x, p.floorY() + dy, z).getType() == marker
-                && layout.unchangedPlot(p);
+                && (p.kind() == CityLayout.Kind.SHOP || layout.unchangedPlot(p));
     }
 
     /**
@@ -106,16 +108,19 @@ final class BuildingUpgrade {
     static Plan prepare(DuckCatApocalypse plugin,World world,CityLayout.Placement p,CityLayout layout) {
         // V5 only changes furniture on existing procedural plots. The modular houses
         // have moved since V3 and remain ineligible for in-place renovations.
-        int latest = HomeInteriors.supports(p) ? Structures.CURRENT : 4;
-        var versions = new ArrayList<BlueprintCanvas>(latest);
-        for (int i = 1; i <= latest; i++) versions.add(reference(p, layout, i));
+        // V6 reserves and specialised premises belong to new terrain. Recognise them without
+        // replacing an old shop, refilling a looted cellar or downgrading an existing venue.
+        int latest = HomeInteriors.supports(p) ? 5 : 4;
+        int inspect = p.kind() == CityLayout.Kind.SHOP ? Structures.CURRENT : latest;
+        var versions = new ArrayList<BlueprintCanvas>(inspect);
+        for (int i = 1; i <= inspect; i++) versions.add(reference(p, layout, i));
         int revision = closestRevision(versions, at -> {
             if (!world.isChunkLoaded(at.x() >> 4, at.z() >> 4))
                 throw new IllegalStateException("Plan précédent hors des tronçons chargés");
             return world.getBlockAt(at.x(), at.y(), at.z()).getBlockData();
         });
-        if (revision == latest) return new Plan(List.of(), revision, 0);
-        BlueprintCanvas before = versions.get(revision - 1), next = versions.getLast();
+        if (revision >= latest) return new Plan(List.of(), revision, 0);
+        BlueprintCanvas before = versions.get(revision - 1), next = versions.get(latest - 1);
         if (revision < 4) extendApproach(before,next,p,layout,revision);
         Map<BlueprintCanvas.Pos,Edit> edits=new LinkedHashMap<>();
         BlueprintCanvas effective=new BlueprintCanvas();

@@ -16,6 +16,14 @@ Pour conserver les vies, les inventaires et la progression, sauvegarde le serveu
 
 La rénovation actualise les appartements et les maisons en rangée sur les parcelles inchangées déjà générées. Elle conserve les conteneurs, les ajouts des joueurs et les dégâts de siège, et évite les bases revendiquées et les zones protégées. Les pavillons de 15 × 14, dont les anciennes parcelles ont changé de dimensions, reçoivent leurs nouveaux intérieurs uniquement à la génération. Pour les retrouver dans toute la ville, consulte les conséquences de [Ville neuve](ground-zero.md#redessiner-le-terrain) sur les constructions et les objets laissés sur place.
 
+## Quartiers de la version 0.1.0-alpha.59
+
+Les quatre pavillons ont des paliers dégagés, les maisons en rangée ont des garde-corps autour des trémies et les étages des immeubles sont repérables au sol. Le [guide de fouille](ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) décrit les onze activités de quartier et les nouveaux barrages.
+
+Le plan V6 répartit ces activités sur les anciennes parcelles de commerce après le tracé des rues. La mairie occupe la parcelle la plus proche du centre. Le générateur conserve les clés de fouille des versions précédentes. La migration 18 ajoute les tables manquantes de `places` sans remplacer les tables personnalisées. La boutique d’armurerie utilise directement la table `armory`.
+
+Les réserves aléatoires de cave concernent les maisons en rangée et les quatre pavillons intégrés. Un modèle personnalisé garde ses propres conteneurs. Les ajouts V6 apparaissent à la génération. La rénovation ne transforme pas un commerce existant et ne crée pas de réserves. Pour renouveler tout le terrain, utilise [Ville neuve](ground-zero.md#redessiner-le-terrain) après sauvegarde. Les constructions et objets laissés sur place disparaissent.
+
 ## Ajouter un modèle sans recompiler
 
 1. Dans un monde de création, oriente la façade au nord. Le trottoir se trouve du côté des Z décroissants. Place le seuil au milieu de la première rangée, en X = largeur divisée par deux, arrondie vers le bas. Le supermarché utilise X = 16.
@@ -54,9 +62,9 @@ Le plugin détecte coffres, tonneaux, distributeurs et droppers. Pour une struct
 
 | Emplacement | Valeurs usuelles de `city_loot` |
 |---|---|
-| Logement | `kitchen`, `bathroom`, `bedroom`, `cellar`, `survivor` |
-| Services publics | `police`, `armory`, `hospital`, `firestation`, `military` |
-| Commerces | `supermarket`, `hardware`, `garage`, `gas_station` |
+| Logement | `kitchen`, `bathroom`, `bedroom`, `cellar`, `stockpile`, `survivor` |
+| Services publics | `police`, `armory`, `hospital`, `firestation`, `military`, `school`, `town_hall`, `bank`, `church` |
+| Commerces | `supermarket`, `hardware`, `garage`, `gas_station`, `cafe`, `bar`, `salon`, `repair_shop`, `clothing`, `restaurant` |
 | Rame déraillée | `sublevel` |
 
 Les modèles modulaires utilisent des tables spécialisées. Par exemple, `garage` sélectionne `motorpool`, `hospital` sélectionne `triage` et `armory` sélectionne `reserve`. Les anciennes tables restent disponibles pour les bâtiments historiques. La première fouille d’une cache `survivor` déclenche une alarme. Le pied-de-biche ouvre les portes en fer prévues au plan de l’hôpital et du commissariat.

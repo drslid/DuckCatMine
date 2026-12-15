@@ -8,7 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
-    static final int CURRENT = 5;
+    static final int CURRENT = 6;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {
@@ -28,7 +28,16 @@ final class Structures {
         Frame f = new Frame(world, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         Random r = new Random(p.seed());
         int y = p.floorY();
+        if (revision >= 6 && p.kind() == CityLayout.Kind.SHOP) {
+            PlaceType type = layout.venues().get(p);
+            if (type != null) {
+                Venues.render(f, p, type);
+                AccessKit.approach(p, world, layout);
+                return true;
+            }
+        }
         if (revision >= 4 && modular(p, f, layout)) {
+            if (revision >= 6) CellarStock.render(p, f, true);
             AccessKit.approach(p, world, layout);
             return true;
         }
@@ -55,6 +64,10 @@ final class Structures {
             case CHECKPOINT -> Rural.checkpoint(f, r, y, layout);
         }
         if (revision >= 5 && HomeInteriors.supports(p)) HomeInteriors.furnish(p, f);
+        if (revision >= 6) {
+            HomeInteriors.finishEntrance(p, f);
+            CellarStock.render(p, f, false);
+        }
         if(revision>=3) AccessKit.approach(p,world,layout);
         return false;
     }

@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.MultipleFacing;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
 
@@ -38,6 +39,38 @@ final class HomeInteriors {
         };
     }
 
+    /** V6 keeps broken windows and scorched upper floors, but no two-high gaps at street level.
+     * The old decay rolls have already run, so furniture and supplies keep their original seeds. */
+    static void finishEntrance(Placement p, Frame f) {
+        int y = p.floorY() + 1;
+        switch (p.kind()) {
+            case APARTMENT, HOUSE_SMALL, HOUSE_LARGE, FARMHOUSE -> plinth(f, y, p.kind() == Kind.APARTMENT);
+            case FARM -> plinth(f.sub(3, 4, 9, 9), y, false);
+            case CABIN -> {
+                f.set(5, y, 2, B.door(Material.SPRUCE_DOOR, BlockFace.NORTH, false, false));
+                f.set(5, y + 1, 2, B.door(Material.SPRUCE_DOOR, BlockFace.NORTH, true, false));
+            }
+            default -> { }
+        }
+    }
+
+    private static void plinth(Frame f, int y, boolean lobby) {
+        int w = f.width(), d = f.depth(), mid = w / 2;
+        var base = B.of(lobby ? Material.POLISHED_DEEPSLATE : Material.STONE_BRICKS);
+        f.fill(1, y, 0, mid - 1, y, 0, base);
+        f.fill(mid + 1, y, 0, w - 2, y, 0, base);
+        f.fill(1, y, d - 1, w - 2, y, d - 1, base);
+        for (int u : new int[]{0, w - 1}) f.fill(u, y, 1, u, y, d - 2, base);
+        if (lobby) {
+            for (int u : new int[]{mid - 1, mid + 1}) {
+                f.fill(u, y, 0, u, y + 1, 0, B.of(Material.LIGHT_GRAY_STAINED_GLASS));
+            }
+            f.fill(mid - 1, y + 2, 0, mid + 1, y + 2, 0, base);
+            f.set(mid, y, 0, B.door(Material.DARK_OAK_DOOR, BlockFace.NORTH, false, true));
+            f.set(mid, y + 1, 0, B.door(Material.DARK_OAK_DOOR, BlockFace.NORTH, true, true));
+        }
+    }
+
     static void furnish(Placement p, Frame f) {
         if (p.kind() == Kind.APARTMENT) {
             int floors = Homes.storeys(p.seed());
@@ -45,10 +78,23 @@ final class HomeInteriors {
                 int y = p.floorY() + level * 4 + 1;
                 apartment(f, 1, y, room(p.seed(), level, false));
                 apartment(f, 10, y, room(p.seed(), level, true));
+                landing(f, y);
             }
         } else {
             terrace(f, p.floorY() + 1, p.kind() == Kind.HOUSE_LARGE, room(p.seed(), 0, false));
         }
+    }
+
+    /** Mark both ends of the flight and the continuous return lane without narrowing the corridor. */
+    private static void landing(Frame f, int y) {
+        int mid = f.width() / 2;
+        var tile = B.of(Material.POLISHED_ANDESITE);
+        f.fill(mid - 1, y - 1, 9, mid - 1, y - 1, 12, tile);
+        for (int v : new int[]{8, 13}) {
+            f.fill(mid - 1, y - 1, v, mid + 1, y - 1, v, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+        }
+        // The paint runs along the wall above hand height. Keep the 3-wide turning space clear.
+        f.fill(mid - 2, y + 1, 8, mid - 2, y + 1, 13, B.of(Material.CYAN_TERRACOTTA));
     }
 
     private static void apartment(Frame f, int x, int y, Room room) {
@@ -92,11 +138,16 @@ final class HomeInteriors {
         if (tall) f.fill(1, y, partition, 2, y, partition, B.AIR);
         else f.fill(w - 3, y, partition - 1, w - 2, y, partition - 1, B.AIR);
         lounge(f, 1, y, 4, room);
-        // Keep both flights and the centre aisle clear. A coat rack screens the front door.
+        // Face the coat rack into the room. Keep the cross aisle at v=1 clear all
+        // the way from the front door to the foot of the stairs.
         f.fill(w - 5, y, 2, w - 5, y + 2, 3, B.of(Material.STRIPPED_DARK_OAK_LOG));
-        f.set(w - 5, y + 1, 1, B.facing(Material.TRIPWIRE_HOOK, BlockFace.NORTH));
-        f.set(w - 5, y, 1, B.slab(Material.SPRUCE_SLAB, false));
+        f.set(w - 5, y + 1, 4, B.facing(Material.TRIPWIRE_HOOK, BlockFace.SOUTH));
+        f.set(w - 5, y, 4, B.slab(Material.SPRUCE_SLAB, false));
+        guard(f, y, 4, d - 7, BlockFace.WEST);
         if (tall) {
+            guard(f, y + 4, w - 4, 1, BlockFace.EAST);
+            // Continue the bedroom partition past the landing without closing the turn at v=6.
+            f.fill(w - 2, y + 4, partition, w - 2, y + 6, partition, B.of(Material.WHITE_TERRACOTTA));
             f.fill(1, y + 3, 1, 2, y + 3, 3, B.of(Material.POLISHED_DIORITE));
             f.fill(1, y + 4, partition + 1, 1, y + 6, partition + 2, B.of(Material.BOOKSHELF));
             f.fill(w - 4, y + 4, d - 2, w - 2, y + 4, d - 2, B.of(Material.DARK_OAK_PLANKS));
@@ -112,6 +163,17 @@ final class HomeInteriors {
             f.set(w - 3, y, 1, B.stairs(Material.QUARTZ_STAIRS, BlockFace.NORTH, false));
             f.fill(w - 4, y, d - 2, w - 3, y, d - 2, B.of(Material.DARK_OAK_PLANKS));
         }
+    }
+
+    /** Enclose the open sides of a two-lane stairwell. Leave the top tread and its landing clear. */
+    private static void guard(Frame f, int y, int corner, int v, BlockFace side) {
+        var turn = (MultipleFacing) B.of(Material.SPRUCE_FENCE);
+        turn.setFace(side, true);
+        turn.setFace(BlockFace.SOUTH, true);
+        f.set(corner, y, v, turn);
+        int dx = side.getModX();
+        f.fill(corner + dx, y, v, corner + 2 * dx, y, v, B.pane(Material.SPRUCE_FENCE, true));
+        f.fill(corner, y, v + 1, corner, y, v + 3, B.pane(Material.SPRUCE_FENCE, false));
     }
 
     /** Two furniture runs along the edges of a 4×3 room. The centre stays walkable. */

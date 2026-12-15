@@ -15,7 +15,7 @@ SCRIPT = ROOT / 'scripts/generate_structures.py'
 STRUCTURES = ROOT / 'apocalypse/src/main/resources/structures'
 
 
-def read(path, *, doors=None):
+def read(path, *, doors=None, stairs=None):
     doc = nbtlib.load(path)
     floor = int(doc['city_floor'])
     blocks, loot = {}, {}
@@ -26,6 +26,8 @@ def read(path, *, doors=None):
         blocks[pos] = state['Name'].removeprefix('minecraft:')
         if doors is not None and blocks[pos].endswith('_door'):
             doors[pos] = state['Properties']
+        if stairs is not None and blocks[pos].endswith('_stairs'):
+            stairs[pos] = state['Properties']['facing']
         if 'city_loot' in entry:
             loot[pos] = str(entry['city_loot'])
     return blocks, loot
@@ -113,6 +115,39 @@ class GeneratedStructuresTests(unittest.TestCase):
                         self.assertEqual(z, 6 - y)
                         for dy in (1, 2, 3):
                             self.assertEqual(blocks[x, y + dy, z], 'air')
+
+    def test_house_flights_have_straight_approaches_and_clear_landings_on_both_lanes(self):
+        for name in ('orchard', 'heath', 'hill', 'lockdown'):
+            with self.subTest(house=name):
+                stairs = {}
+                blocks, _ = read(STRUCTURES / 'houses' / (name + '.nbt'), stairs=stairs)
+                mirror = name in ('hill', 'lockdown')
+
+                def column(x, z, floor):
+                    u = 14 - x if mirror else x
+                    self.assertNotEqual(blocks.get((u, floor, z), 'air'), 'air', (u, floor, z))
+                    for y in range(floor + 1, floor + 4):
+                        self.assertEqual(blocks.get((u, y, z), 'air'), 'air', (u, y, z))
+                    return u
+
+                for lane in (0, 1):
+                    for step in range(1, 6):
+                        z = 10 + lane
+                        u = column(8 - step, z, step)
+                        self.assertEqual(stairs[u, step, z], 'east' if mirror else 'west')
+                        u = column(11 + lane, 11 - step, step - 5)
+                        self.assertEqual(stairs[u, step - 5, 11 - step], 'north')
+                    column(8, 10 + lane, 0)
+                    column(2, 10 + lane, 5)
+                    column(11 + lane, 11, -5)
+                    column(11 + lane, 5, 0)
+
+                # The landing turns towards the two upstairs doors along z=8.
+                for x in range(2, 9):
+                    column(x, 8, 5)
+                column(2, 9, 5)
+                for x, z in ((4, 9), (5, 9), (6, 9), (7, 9), (7, 10), (7, 11)):
+                    self.assertEqual(blocks[14 - x if mirror else x, 6, z], 'spruce_fence')
 
     def test_residents_have_distinct_workspaces_without_moving_wake_or_loot_points(self):
         for name, signature in (('orchard', 'composter'), ('lockdown', 'cartography_table'),

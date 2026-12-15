@@ -16,6 +16,40 @@ import org.junit.jupiter.api.Test;
 class CityLayoutTest {
     private static final long SEED = 4242L;
 
+    @Test void allNeighbourhoodServicesSurviveStreetSetbacks() {
+        var expected = java.util.EnumSet.range(PlaceType.CAFE, PlaceType.CHURCH);
+        expected.add(PlaceType.ARMORY);
+        for (long seed : new long[]{0, -393, SEED, Long.MIN_VALUE}) for (boolean modern : List.of(false, true)) {
+            var city = CityLayout.of(seed, modern);
+            var directory = city.venues();
+            assertEquals(expected, new HashSet<>(directory.values()));
+            assertEquals(1, java.util.Collections.frequency(directory.values(), PlaceType.TOWN_HALL));
+            assertEquals(directory, Venues.directory(city));
+            int plots = 0;
+            for (int i = -12; i <= 12; i++) for (int j = -12; j <= 12; j++) {
+                for (var p : city.cell(i, j).placements()) {
+                    if (p.kind() != CityLayout.Kind.SHOP) continue;
+                    plots++;
+                    var type = directory.get(p);
+                    assertTrue(expected.contains(type));
+                    assertTrue(Venues.sign(type, p.seed()).length <= 4);
+                }
+            }
+            assertEquals(plots, directory.size());
+        }
+    }
+
+    @Test void stockedCellarsAreOccasionalAndDoNotDependOnOrientation() {
+        int rich = 0;
+        for (int i = 0; i < 2000; i++) {
+            boolean stocked = CellarStock.rich(new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL, 0, 0, 15, 14, BlockFace.EAST, i, 64));
+            if (stocked) rich++;
+            assertEquals(stocked, CellarStock.rich(new CityLayout.Placement(CityLayout.Kind.HOUSE_LARGE, -50, 80, 12, 16, BlockFace.NORTH, i, 64)));
+            assertFalse(CellarStock.rich(new CityLayout.Placement(CityLayout.Kind.APARTMENT, 0, 0, 15, 15, BlockFace.WEST, i, 64)));
+        }
+        assertTrue(rich >= 340 && rich <= 460, "Réserves de cave sur 2000 maisons " + rich);
+    }
+
     @Test
     void metroStopsHaveAReversibleRouteToTheGalleryAndIdentifiableCaches() {
         var layout = CityLayout.fresh(SEED);

@@ -199,11 +199,15 @@ public final class Streets {
             default -> 28;
         };
         int roll = (int) Math.floorMod(h, 100L);
-        if (layout.modernStreets()) {
-            if (roll < chance + 12) StreetFinish.park(canvas, layout.streets(), sx, sz, alongX, h, y);
-            return;
-        }
-        if (roll < chance) {
+        if (roll >= chance + (layout.modernStreets() ? 12 : 0)) {
+            // Only empty stretches can receive a post. Never materialise it during a vehicle or loot replay.
+            if (canvas instanceof ChunkCanvas chunk && chunk.touches(mx - 4, mz - 4, mx + 4, mz + 4)) {
+                var post = Roadblock.at(layout, mx, mz, alongX, sector, h);
+                if (post != null) post.draw(chunk);
+            }
+        } else if (layout.modernStreets()) {
+            StreetFinish.park(canvas, layout.streets(), sx, sz, alongX, h, y);
+        } else {
             int offset = 8 + (int) Math.floorMod(h >>> 8, 28L);
             int lane = ((h >>> 16) & 1) == 0 ? -2 : 1;
             int cx = alongX ? sx + offset : sx + lane, cz = alongX ? sz + lane : sz + offset;
@@ -216,7 +220,6 @@ public final class Streets {
                 }
             }
         }
-        if ((sector == Sector.DOWNTOWN || sector == Sector.MEDICAL) && Math.floorMod(h >>> 40, 100L) < 9) barricade(canvas, sx, sz, alongX, h, y);
     }
 
     static void car(Canvas canvas, int x, int z, boolean alongX, long h, int y) {
@@ -328,17 +331,4 @@ public final class Streets {
         trees.add(blocks);
     }
 
-    private static void barricade(Canvas canvas, int sx, int sz, boolean alongX, long h, int y) {
-        int offset = 14 + (int) Math.floorMod(h >>> 45, 18L);
-        int gap = (int) Math.floorMod(h >>> 50, 5L) - 2;
-        BlockData wall = B.of(Material.COBBLESTONE_WALL);
-        BlockData bars = B.pane(Material.IRON_BARS, !alongX);
-        BlockData bags = B.of(Material.SANDSTONE_WALL);
-        for (int k = -CityLayout.ROAD_HALF; k <= CityLayout.ROAD_HALF; k++) {
-            if (k == gap || k == gap + 1) continue;
-            int x = alongX ? sx + offset : sx + k, z = alongX ? sz + k : sz + offset;
-            canvas.set(x, y, z, Math.floorMod(k, 3) == 0 ? bags : wall);
-            if (Math.floorMod(k + offset, 2) == 0) canvas.set(x, y + 1, z, bars);
-        }
-    }
 }

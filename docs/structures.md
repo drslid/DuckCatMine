@@ -2,6 +2,14 @@
 
 [Ouvrir l’atlas des 13 modèles](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
 
+## Renouveler les intérieurs en gardant la partie
+
+Dans les maisons en rangée et les immeubles, les anciens occupants ont laissé une bibliothèque, un coin couture, des plantations, un établi de mécanicien, un salon de musique ou un atelier de maçon. Chaque logement peut être intact, abandonné ou envahi par la végétation. La graine de la parcelle, l’étage et le côté du palier déterminent l’aménagement. Les deux voisins ont toujours des pièces de vie différentes. Les quatre pavillons intégrés ont aussi leur propre décor, du jardin d’intérieur au poste de repérage derrière les volets.
+
+Pour conserver les vies, les inventaires et la progression, sauvegarde le serveur puis fais quitter Ground Zero aux joueurs ou demande-leur de rejoindre un quartier préservé. Dans **Ground Zero → Gestion → Rénover les bâtiments**, indique le centre X et Z et un rayon de 16 à 768 blocs. Clique sur **Rénover la zone** et confirme avec `RENOVER`. La commande administrateur équivalente est `/apocalypse admin renovate <x> <z> <rayon> confirm`. Le panneau affiche l’avancement. Les travaux attendent si un joueur revient en dehors des quartiers préservés.
+
+La rénovation actualise les appartements et les maisons en rangée sur les parcelles inchangées déjà générées. Elle conserve les conteneurs, les ajouts des joueurs et les dégâts de siège, et évite les bases revendiquées et les zones protégées. Les pavillons de 15 × 14, dont les anciennes parcelles ont changé de dimensions, reçoivent leurs nouveaux intérieurs uniquement à la génération. Pour les retrouver dans toute la ville, consulte les conséquences de [Ville neuve](ground-zero.md#redessiner-le-terrain) sur les constructions et les objets laissés sur place.
+
 ## Ajouter un modèle sans recompiler
 
 1. Dans un monde de création, oriente la façade au nord. Le trottoir se trouve du côté des Z décroissants. Place le seuil au milieu de la première rangée, en X = largeur divisée par deux, arrondie vers le bas. Le supermarché utilise X = 16.

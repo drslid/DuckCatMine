@@ -16,7 +16,9 @@ class HudRadarTest {
             else if (c >= 0xE310 && c <= 0xE317) total += 1 << (c - 0xE310);
             else if (c >= 0xE200 && c < 0xE200 + HudRadarService.ROWS) total += 2;
             else if (c >= 0xE420 && c <= 0xE429 || c == 0xE42D) total += 4;
-            else if (c >= 0xE500 && c < 0xE540) total += HudRadarService.RING_ADVANCE;
+            else if (c >= 0xE400 && c <= 0xE409 || c == 0xE40B) total += 4;
+            else if (c >= 0xE500 && c < 0xE580) total += HudRadarService.RING_ADVANCE;
+            else if (c >= 0xE600 && c < 0xE64A) total += 4;
             else if (c == 0xE6F0) total += 10;
             else fail("Unexpected glyph " + Integer.toHexString(c));
         }
@@ -42,7 +44,7 @@ class HudRadarTest {
         assertEquals(3, plain.chars().filter(c -> c >= 0xE200 && c < 0xE200 + HudRadarService.ROWS).count());
     }
 
-    @Test void dialOnlyUsesPlayerArrowsBedAndPersonalEffects() {
+    @Test void dialKeepsPlayerArrowsBedNorthAndPersonalEffects() {
         Gps gps = new Gps(0, List.of(new Gps.Contact("Alex", 0), new Gps.Contact("Jo", 0), new Gps.Contact("Sam", 63)));
         var plain = HudRadarService.dial(gps, false, 0);
         var beat = HudRadarService.dial(gps, true, 60);
@@ -79,5 +81,21 @@ class HudRadarTest {
                 new Gps.Contact("Charlie", 32), new Gps.Contact("Dani", 24)));
         assertEquals("GPS  ↓ Lit ↑ ↓ ↓→", flatten(gps.text(true)));
         assertEquals("GPS  ↓ Lit  ↑ Alice  ↑ Bob  ↓ Charlie  ↓→ Dani", flatten(gps.text(false)));
+    }
+
+    @Test void routeNorthAndPersonalSightingsFitThePackAndTextFallback() {
+        Gps.Pin target = new Gps.Pin(Gps.Icon.ESSENCE, "Station", 0, -150);
+        Gps gps = new Gps(null, List.of(), List.of(target,
+                new Gps.Pin(Gps.Icon.INFECTE, "runner", 4, 0),
+                new Gps.Pin(Gps.Icon.TRACE, "stalker", -18, 0)), target, 180);
+        var chart = new GpsChart(57, 2, 180);
+        chart.draw(gps, 0, 0, (x, z) -> 0x435566);
+        var compass = HudRadarService.dial(gps, false, 60, chart);
+        assertEquals(2 * HudRadarService.OFFSET, advance(flatten(compass)));
+        assertTrue(flatten(compass).contains("\uE540"));
+        assertTrue(flatten(compass).indexOf(0xE61E) > flatten(compass).indexOf(0xE6F0));
+        for (int rgb : new int[]{0x435566, Gps.GUIDE, Gps.Icon.INFECTE.color, Gps.Icon.TRACE.color})
+            assertTrue(hasColor(compass, rgb));
+        assertEquals("GPS  ↑ Station 150 m  → 1 vu  ← 1 trace", flatten(gps.text(true)));
     }
 }

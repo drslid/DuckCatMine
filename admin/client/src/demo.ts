@@ -400,7 +400,7 @@ function demoApocalypse() {
       'mouse-driving',
       'infected-map',
       'map-teleport',
-      'bed-spawns', 'survivor-gps',
+      'bed-spawns', 'survivor-gps', 'visual-gps',
       'city-renovation',
       'radar-100',
       'horror-v1',

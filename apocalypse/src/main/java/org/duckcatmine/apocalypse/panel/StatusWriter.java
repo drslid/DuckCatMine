@@ -183,7 +183,7 @@ public final class StatusWriter {
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
-        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "survivor-gps", "bed-spawns", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio", "metro", "terrain-rebuild")));
+        root.add("capabilities", gson.toJsonTree(List.of("departure", "teleport", "mouse-driving", "infected-map", "map-teleport", "survivor-gps", "visual-gps", "bed-spawns", "firearms-v2", "city-renovation", "auto-turrets", "stealth-search", "loot-storage", "renovation-v3", "radar-100", "distant-spawns", "horror-v1", "horror-v2", "client-facing-v3", "indoor-encounters", "infected-tuning", "weapon-recoil", "ammo-v1", "supply-drops", "nemesis", "thirst", "survivors", "power-grid", "cold-front", "atmosphere", "live-map", "extractions", "biometrics", "weapon-lab", "bestiary-spawn", "emergency-radio", "metro", "terrain-rebuild")));
         root.add("atmosphere", gson.toJsonTree(plugin.threat().forecast()));
         root.add("cold", gson.toJsonTree(plugin.cold().forecast()));
         root.addProperty("radarRange",org.duckcatmine.apocalypse.radar.RadarMath.RANGE);

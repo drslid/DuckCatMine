@@ -2,7 +2,6 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.BlockData;
 
 /** Surface finish for new streets only. The original ground remains the baseline for old renovation plans. */
 final class StreetDetails {
@@ -43,14 +42,6 @@ final class StreetDetails {
         if (paving != null) canvas.set(x, y, z, B.of(paving));
         int radius = Math.max(Math.abs(x), Math.abs(z));
         if (radius <= 40 || radius >= CityLayout.CITY_EDGE) return;
-        if (rx == CURB && rz == CURB) {
-            // Crossings are centred at chunk offset 8, including negative chunks. The whole arm fits.
-            int cx = x - dx, cz = z - dz;
-            long h = CityLayout.mix(layout.seed() ^ 0x517AL, cx, cz);
-            if ((h & 3) != 0 && layout.sectorAt(cx, cz) != Sector.OUTSKIRTS)
-                signal(canvas, x, y, z, dx, dz, h);
-            return;
-        }
         // Keep the inner sidewalk open. Avoid zebra landings, lamp posts and the street trees.
         if (Math.min(rx, rz) != CURB || Math.max(rx, rz) < 8 || Math.max(rx, rz) > 10) return;
         boolean alongX = rz == CURB;
@@ -77,23 +68,5 @@ final class StreetDetails {
         int y = Terrain.CITY_Y + 4;
         out.fill(x, y + 1, z, sx, y + 1, sz, B.slab(Material.WAXED_EXPOSED_CUT_COPPER_SLAB, false));
         out.set(sx, y, sz, B.pane(Material.ORANGE_STAINED_GLASS_PANE, alongX));
-    }
-
-    private static void signal(Canvas canvas, int x, int y, int z, int dx, int dz, long h) {
-        boolean alongX = dx * dz < 0;
-        int sx = alongX ? x : x - Integer.signum(dx) * 2;
-        int sz = alongX ? z - Integer.signum(dz) * 2 : z;
-        BlockData mast = B.of(Material.POLISHED_DEEPSLATE_WALL);
-        canvas.set(x, y + 1, z, B.of(Material.POLISHED_DEEPSLATE));
-        canvas.fill(x, y + 2, z, x, y + 6, z, mast);
-        canvas.fill(x, y + 7, z, sx, y + 7, sz, B.slab(Material.POLISHED_DEEPSLATE_SLAB, false));
-        canvas.fill(sx, y + 4, sz, sx, y + 6, sz, B.of(Material.BLACK_CONCRETE));
-        int fx = alongX ? sx + Integer.signum(dx) : sx, fz = alongX ? sz : sz + Integer.signum(dz);
-        boolean dead = (h & 12) == 0;
-        boolean stop = alongX == ((h & 16) == 0);
-        canvas.set(fx, y + 6, fz, B.pane(dead || !stop ? Material.BLACK_STAINED_GLASS_PANE : Material.RED_STAINED_GLASS_PANE, !alongX));
-        canvas.set(fx, y + 5, fz, B.pane(Material.GRAY_STAINED_GLASS_PANE, !alongX));
-        canvas.set(fx, y + 4, fz, B.pane(dead || stop ? Material.BLACK_STAINED_GLASS_PANE : Material.LIME_STAINED_GLASS_PANE, !alongX));
-        canvas.set(fx, y + 7, fz, B.slab(Material.BLACKSTONE_SLAB, false));
     }
 }

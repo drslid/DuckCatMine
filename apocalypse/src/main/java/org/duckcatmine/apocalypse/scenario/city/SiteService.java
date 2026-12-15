@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import org.bukkit.Chunk;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.event.block.Action;
@@ -46,6 +47,7 @@ public final class SiteService implements Listener {
     private final NamespacedKey cellars;
     private final Set<String> built = new HashSet<>(), loading = new HashSet<>(), forced = new HashSet<>();
     private final List<Site> sites = new ArrayList<>();
+    private final LegacySignals signals = new LegacySignals();
     private long seconds;
     private boolean plazaChecked;
 
@@ -78,6 +80,7 @@ public final class SiteService implements Listener {
 
     public void load() {
         plazaChecked = false;
+        signals.reset();
         World world = plugin.scenario().world();
         if (world == null) return;
         for (Site site : sites(world)) {
@@ -104,6 +107,8 @@ public final class SiteService implements Listener {
 
     public boolean built(String id) { return built.contains(id); }
 
+    public String trialSignals(Location at) { return LegacySignals.trial(plugin, at); }
+
     /** Every second: build a site once a survivor is within 160 blocks and all its chunks are loaded. */
     public void tick() {
         seconds++;
@@ -111,7 +116,10 @@ public final class SiteService implements Listener {
         if (world == null || !plugin.scenario().isEnabled() || seconds % 3 != 0) return;
         if (!plazaChecked && plugin.scenario().generatedCity()) plazaChecked = LegacyPlaza.check(plugin, world);
         CityLayout city = layout(world);
-        if (city != null && !world.getPlayers().isEmpty()) custody(world, city);
+        if (city != null && !world.getPlayers().isEmpty()) {
+            if (plugin.scenario().generatedCity()) signals.visit(plugin, world, city);
+            custody(world, city);
+        }
         for (Site site : sites(world)) {
             if (built.contains(site.id())) continue;
             boolean near = forced.contains(site.id());

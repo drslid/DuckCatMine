@@ -35,6 +35,16 @@ Le GPS s’affiche automatiquement. Le haut du cadran correspond à la direction
 - Les **flèches bleues** indiquent les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. Tapez `/apoc gps` pour voir leurs noms et leurs directions.
 - La **flèche orange** indique votre dernier lit. Faites un clic droit sur un autre lit entier, sous un toit et dégagé, pour y fixer votre point de réveil. Attendez la confirmation **Lit mémorisé**. Après une mort, vous vous réveillez dans ce lit. Si le lit est détruit ou bloqué, le jeu cherche une autre chambre.
 
+- Le **rouge** indique un infecté que vous avez repéré. Si vous le perdez de vue, une trace grise reste cinq secondes à sa dernière position. Les murs et la fumée cachent les infectés. La nuit et l’éclipse raccourcissent la portée.
+
+### Trouver une pharmacie ou une station
+
+Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **essence** ou **metro**. Les pointillés jaunes indiquent la direction du service le plus proche à vol d’oiseau. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.
+
+Avec `/apoc gps carte`, vous recevez une carte à tenir en main, même sans pack. Le nord reste en haut. La commande `/apoc gps zoom` change la largeur de la carte entre 64, 128 et 256 blocs. En descendant sous la ville, vous voyez le plan des galeries, puis les voies du métro.
+
+Dans les logements, cherchez le coin cuisine et l’atelier. Les appartements voisins ont des aménagements différents. Les meubles, outils et plantes donnent des indices sur les anciens occupants.
+
 Un battement de cœur qui accélère peut signaler un danger hors de vue, sans donner sa direction. Ouvrez `/apoc carnet` pour surveiller vos réserves et `/apoc guide` pour consulter les conseils de survie. La partie continue pendant la lecture.
 
 Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancarte d’origine indique désormais **ÉVACUÉ**. Les grilles ne protègent plus des infectés.
@@ -235,6 +245,6 @@ Si vous mourez avant 100 %, cherchez votre sac au sol. À **100 %**, un Revenant
 
 Dans **Ground Zero → Règles → Survie**, ajustez la **Chance de se réveiller avec un outil**. À 0 %, chaque nouvelle vie commence les mains vides. À 100 %, elle commence avec un seul outil au hasard. Le groupe **Monde** règle la part des réveils en ville et le groupe **Mort** la durée de protection.
 
-Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant et ouvrez **Sonar et position**. La carte et le sonar sont réservés à l’administration. Leurs repères de bâtiments, d’infectés, de sacs et de largages restent invisibles sur le GPS du joueur. Sur BlueMap, les calques **Quartiers**, **Services et ravitaillement** et **M1 · Accès** situent les lieux utiles.
+Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant et ouvrez **Sonar et position**. La carte et le sonar sont réservés à l’administration. Chaque survivant dispose de ses propres repères GPS. Le sonar du panneau montre également les infectés hors de vue. Sur BlueMap, les calques **Quartiers**, **Services et ravitaillement** et **M1 · Accès** situent les lieux utiles.
 
 Le bouton **Sauvegardes** ouvre les copies du terrain de Ground Zero. Restaurer la ville conserve les profils, les inventaires et la progression radio actuels. Consultez le [guide des sauvegardes](/DuckCatMine/guides/sauvegardes-et-maintenance/) pour choisir la bonne catégorie.

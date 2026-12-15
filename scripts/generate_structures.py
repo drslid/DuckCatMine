@@ -162,7 +162,61 @@ def gable(p, x, y, z, right, back, roof, wall, across=False):
                     p.fill(u, y + i, z + a + 1, u, y + i, z + b - 1, wall)
 
 
-def house(wall, roof, beam, *, cottage=False, fortified=False):
+def front_room(p, resident):
+    """Keep the hall at x=6..8 and the route to the kitchen at z=6 clear."""
+    if resident == 'gardener':
+        # The conservatory has spread indoors from the broken bay window.
+        p.fill(2, 1, 3, 5, 1, 3, 'spruce_planks')
+        for x, plant in enumerate(('fern', 'azalea_bush', 'dandelion', 'dead_bush'), 2):
+            p.put(x, 2, 3, 'potted_' + plant)
+        p.put(2, 1, 4, 'composter[level=3]')
+        p.put(2, 1, 5, 'crafting_table')
+        p.fill(4, 1, 5, 5, 1, 5, 'birch_stairs[facing=south]')
+        p.put(3, 1, 4, 'moss_carpet')
+        p.put(2, 4, 6, 'moss_block')
+        p.put(2, 3, 6, 'cave_vines[age=25]')
+    elif resident == 'scout':
+        # A map room improvised behind the shutters, with a radio on the desk.
+        p.fill(2, 1, 3, 2, 3, 3, 'bookshelf')
+        p.put(3, 1, 3, 'cartography_table')
+        p.fill(4, 1, 3, 5, 1, 3, 'dark_oak_planks')
+        p.put(4, 2, 3, 'note_block')
+        p.put(4, 3, 3, 'iron_bars')
+        p.put(5, 2, 3, 'lantern')
+        p.put(4, 1, 4, 'dark_oak_stairs[facing=south]')
+        p.fill(2, 1, 4, 2, 1, 5, 'red_wool')
+        p.put(2, 1, 6, 'crafting_table')
+        p.fill(2, 3, 4, 2, 3, 6, 'spruce_slab')
+        p.put(3, 1, 5, 'red_carpet')
+    elif resident == 'tailor':
+        # Half-finished cloth on the cutting table, bolts on the wall.
+        p.put(2, 1, 3, 'loom[facing=east]')
+        p.fill(3, 1, 3, 4, 1, 3, 'birch_slab[type=top]')
+        p.fill(3, 2, 3, 4, 2, 3, 'cyan_carpet')
+        p.put(3, 1, 4, 'birch_stairs[facing=south]')
+        p.fill(2, 1, 5, 2, 1, 6, 'oak_planks')
+        for z, color in ((5, 'cyan'), (6, 'pink')):
+            p.put(2, 2, z, color + '_wool')
+            p.put(2, 3, z, 'oak_slab')
+        p.put(5, 1, 3, 'crafting_table')
+        p.fill(4, 1, 4, 4, 1, 5, 'pink_carpet')
+    elif resident == 'collector':
+        # An abandoned listening room, with the speakers flanking a broken TV.
+        p.fill(2, 1, 3, 2, 1, 6, 'dark_oak_planks')
+        p.put(2, 2, 4, 'black_concrete')
+        p.put(2, 2, 5, 'cracked_deepslate_tiles')
+        for z in (3, 6):
+            p.put(2, 2, z, 'note_block')
+        p.fill(5, 1, 4, 5, 1, 5, 'spruce_stairs[facing=east]')
+        p.put(3, 1, 4, 'oak_slab')
+        p.put(4, 1, 5, 'orange_carpet')
+        p.fill(5, 1, 3, 5, 3, 3, 'bookshelf')
+        p.put(5, 4, 4, 'cobweb')
+    else:
+        raise ValueError(f'No home interior for {resident}')
+
+
+def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     """An L with a projecting garage, or a T with a crosswing and deeper front porch."""
     p = Plan(15, 14, 5)
     front = 4 if cottage else 1
@@ -234,18 +288,17 @@ def house(wall, roof, beam, *, cottage=False, fortified=False):
     p.fill(11, 0, 7, 12, 0, 10, 'air')
     p.fill(10, 1, 7, 10, 1, 10, RAIL)
     p.fill(10, 1, 11, 12, 1, 11, BARS)
-    # Living room, shelves and cracked television opposite a two-seat sofa.
-    p.fill(2, 1, 3, 2, 3, 3, 'bookshelf')
-    p.fill(2, 1, 4, 2, 1, 5, 'dark_oak_planks')
-    p.put(2, 2, 4, 'black_concrete')
-    p.put(2, 2, 5, 'cracked_deepslate_tiles')
-    p.fill(5, 1, 4, 5, 1, 5, 'spruce_stairs[facing=east]')
-    p.put(3, 1, 4, 'oak_slab')
-    p.put(4, 1, 5, 'cyan_carpet')
+    front_room(p, resident)
+    # A coat rack and shoe cabinet just inside the front door.
+    p.put(8, 1, 3, 'spruce_slab')
+    p.put(8, 3, 3, 'tripwire_hook[facing=west]')
     p.fill(2, 1, 7, 6, 4, 7, 'white_terracotta')
     p.door(5, 1, 7)
     # Galley kitchen, cold cupboard and breakfast table.
+    p.fill(2, 0, 8, 5, 0, 11, 'polished_diorite')
     p.loot(2, 1, 8, 'kitchen', facing='east')
+    p.put(2, 2, 9, 'tripwire_hook[facing=east]')
+    p.put(2, 2, 10, 'iron_trapdoor[half=top]')
     p.put(2, 1, 9, 'water_cauldron[level=2]')
     p.put(2, 1, 10, 'furnace[facing=east]')
     p.fill(2, 1, 11, 2, 2, 11, 'iron_block')
@@ -263,10 +316,17 @@ def house(wall, roof, beam, *, cottage=False, fortified=False):
     p.bed(2, 6, 3, 'red' if fortified else 'blue')
     p.loot(4, 6, 3, 'bedroom', 'chest', 'south')
     p.fill(4, 6, 5, 4, 8, 6, 'dark_oak_planks')
-    p.put(4, 8, 4, 'chiseled_bookshelf')
+    p.put(4, 8, 4, 'chiseled_bookshelf[facing=west]')
+    p.fill(4, 6, 5, 4, 7, 6, 'spruce_trapdoor[open=true,facing=east]')
+    p.put(2, 6, 6, 'spruce_planks')
+    p.put(2, 7, 6, 'potted_fern' if resident in ('gardener', 'tailor') else 'lantern')
     p.fill(6, 5, 3, 8, 5, 7, 'polished_diorite')
     p.fill(6, 6, 3, 7, 6, 3, 'quartz_stairs[facing=north]')
     p.put(8, 6, 3, 'water_cauldron[level=3]')
+    p.put(8, 7, 3, 'tripwire_hook[facing=west]')
+    p.put(6, 8, 3, 'tripwire_hook[facing=east]')
+    p.fill(6, 7, 4, 6, 8, 4, 'light_blue_stained_glass_pane[east=true,west=true]')
+    p.put(6, 7, 6, 'quartz_slab')
     p.put(6, 6, 6, 'quartz_stairs[facing=west]')
     p.loot(8, 6, 5, 'bathroom')
     # Interlocking roof axes. The visible gable ends are set back one block.
@@ -282,6 +342,10 @@ def house(wall, roof, beam, *, cottage=False, fortified=False):
         p.door(11, 6, 10, 'spruce', 'south')
         p.bed(12, 6, 6, 'cyan')
         p.loot(10, 6, 6, 'bedroom', facing='south')
+        p.fill(12, 6, 9, 12, 8, 9, 'bookshelf')
+        p.put(12, 6, 8, 'cartography_table' if resident == 'collector' else 'crafting_table')
+        p.put(10, 8, 6, 'oak_slab')
+        p.put(10, 6, 8, 'cyan_carpet')
         p.fill(9, 10, 5, 13, 10, 10, 'spruce_planks')
         gable(p, 9, 10, 4, 14, 11, roof, wall)
     else:
@@ -817,10 +881,10 @@ def wreck(body):
 
 
 def library():
-    yield 'houses/orchard', house('white_terracotta', 'deepslate_tile', 'stripped_spruce_log').encode()
-    yield 'houses/lockdown', house('bricks', 'dark_oak', 'polished_andesite', fortified=True).encode(True)
-    yield 'houses/heath', house('spruce_planks', 'brick', 'dark_oak_log', cottage=True).encode()
-    yield 'houses/hill', house('calcite', 'spruce', 'bricks', cottage=True).encode(True)
+    yield 'houses/orchard', house('white_terracotta', 'deepslate_tile', 'stripped_spruce_log', resident='gardener').encode()
+    yield 'houses/lockdown', house('bricks', 'dark_oak', 'polished_andesite', resident='scout', fortified=True).encode(True)
+    yield 'houses/heath', house('spruce_planks', 'brick', 'dark_oak_log', resident='tailor', cottage=True).encode()
+    yield 'houses/hill', house('calcite', 'spruce', 'bricks', resident='collector', cottage=True).encode(True)
     yield 'police/watch', police().encode()
     yield 'hospital/emergency', hospital().encode()
     yield 'shops/market', supermarket().encode()

@@ -129,10 +129,7 @@ public final class ApocalypseCommand implements TabExecutor {
             case "team", "equipe" -> plugin.teams().command(player, args);
             case "gps", "radar", "sonar" -> {
                 if (!plugin.sessions().isSurvivor(player)) Text.error(player, "Entre d’abord dans Ground Zero.");
-                else {
-                    Text.info(player, "Orange · ton dernier lit    Bleu · les survivants connectés");
-                    player.sendMessage(plugin.hudRadar().directions(player));
-                }
+                else plugin.radar().command(player, args.length > 1 ? args[1] : "");
             }
             case "stats" -> plugin.progress().stats(player);
             case "skills", "competences" -> plugin.progress().skills(player, args);
@@ -162,7 +159,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apoc effets [on|off] — ciel rouge et effets visuels d’infection et d’éclipse");
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
-        Text.info(sender, "/apocalypse gps — direction des survivants connectés et du dernier lit");
+        Text.info(sender, "/apocalypse gps — carte, repérage des infectés et guidage");
         Text.info(sender, "/apocalypse team create <nom> | invite <joueur> | accept | decline | leave | kick <joueur> | bags on|off | disband");
         Text.info(sender, "Injecter un antidote à un autre survivant infecté · accroupi, clic droit sur lui, antidote en main (2 s).");
         if (sender.hasPermission(ADMIN)) {
@@ -184,7 +181,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 + " Délai total depuis la mort · " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + " · /apoc bag");
         Text.info(player, "Antidotes : pharmacies, hôpital, laboratoire NEXUS. Ou au poste médical : sérum + inhibiteur + seringue (hôpital, laboratoire).");
         Text.info(player, "GPS · La flèche orange pointe vers ton lit. Choisis un autre lit à couvert avec un clic droit."
-                + " Les flèches bleues suivent les survivants connectés. /apoc gps affiche leurs noms.");
+                + " Les flèches bleues suivent les survivants connectés. Rouge · infecté aperçu. Gris · dernière position pendant 5 s. /apoc gps carte pour la carte en main.");
         Text.info(player, "Fouille les maisons et les commerces pour t’équiper. Marche accroupi derrière les murs pour les semer.");
         Text.info(player, "Clic droit sur le côté pour monter. Souris pour tourner, Sprint pour klaxonner, Maj pour descendre."
                 + " Accélération et moteur abîmé attirent les infectés. Appuie sur Saut pour les décrocher.");
@@ -832,6 +829,8 @@ public final class ApocalypseCommand implements TabExecutor {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
             options.add("solo");
+        } else if (args.length == 2 && List.of("gps", "radar", "sonar").contains(args[0].toLowerCase(java.util.Locale.ROOT))) {
+            options.addAll(org.duckcatmine.apocalypse.radar.RadarService.COMMANDS);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("extraction")) {
             options.addAll(List.of("pret", "lancer", "annuler"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("alertes")) {

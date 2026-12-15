@@ -181,8 +181,13 @@
   <small>Hors cercle, direction des joueurs éloignés.</small>
   {#if status.capabilities?.includes('survivor-gps')}
     <small class="gps">
-      En jeu, le GPS indique uniquement <strong>le dernier lit</strong> en orange
-      et <strong>les joueurs connectés</strong> en bleu. <code>/apoc gps</code> affiche leurs noms.
+      En jeu, le GPS indique <strong>le lit</strong> en orange et <strong>les survivants</strong> en bleu.
+      {#if status.capabilities.includes('visual-gps')}
+        Chaque joueur voit en rouge les infectés qu’il a repérés. Leur dernière position reste en gris
+        pendant 5 s. <code>/apoc gps carte</code> donne la carte à tenir en main.
+      {:else}
+        <code>/apoc gps</code> affiche les noms.
+      {/if}
     </small>
   {/if}
   {#if signals.length}

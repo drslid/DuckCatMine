@@ -10,39 +10,123 @@ import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 
-/** Private bearings shared by the resource-pack dial, plain HUD, /apoc gps and older handheld maps. */
-record Gps(Integer bed, List<Contact> players) {
-    static final int ORANGE = 0xffaa32, BLUE = 0x4fb4ff;
+/** Private bearings and chart features, in world blocks relative to the viewer. */
+record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw) {
+    static final int ORANGE = 0xffaa32, BLUE = 0x4fb4ff, GUIDE = 0xfff45a;
     record Contact(String name, int direction) {}
 
-    static Gps read(DuckCatApocalypse plugin, Player viewer) {
+    Gps(Integer bed, List<Contact> players) { this(bed, players, List.of(), null, 180); }
+
+    // Five rows of five pixels, also used for the legend on the handheld map.
+    enum Icon {
+        SOINS(0x64ffad, 4,4,31,4,4), VIVRES(0xaff674, 17,31,14,0,10),
+        ESSENCE(0xffc448, 28,21,31,23,28), POLICE(0x829aff, 31,21,17,14,4),
+        CASERNE(0xff8050, 4,6,21,31,14), BARRAGE(0xf5c097, 17,31,21,31,17),
+        LABO(0xc69eff, 14,4,10,17,31), METRO(0x3ceae2, 17,27,21,17,17),
+        LARGAGE(0xf8ff87, 14,31,10,14,14), EXTRACTION(0x75ffbe, 4,14,21,4,31),
+        SAC(0xee92ff, 14,10,31,21,31), AUTO(0x8ddcef, 14,17,31,21,17),
+        LIT(ORANGE, 16,24,23,31,17), ALLIE(BLUE, 4,14,4,14,31),
+        TRACE(0xc0ad9c, 0,10,0,10,0), INFECTE(0xff3b30, 0,14,14,14,0);
+
+        final int color;
+        final int[] rows;
+        Icon(int color, int... rows) { this.color = color; this.rows = rows; }
+        static Icon landmark(String kind) {
+            return switch (kind) {
+                case "pharmacy", "hospital" -> SOINS;
+                case "supermarket" -> VIVRES;
+                case "gas_station" -> ESSENCE;
+                case "police" -> POLICE;
+                case "fire_station" -> CASERNE;
+                case "checkpoint" -> BARRAGE;
+                case "lab" -> LABO;
+                default -> null;
+            };
+        }
+    }
+
+    record Pin(Icon icon, String name, double dx, double dz) {
+        double squared() { return dx * dx + dz * dz; }
+        long metres() { return Math.round(Math.sqrt(squared())); }
+        int direction(float yaw) { return RadarMath.bearing(dx, dz, yaw); }
+    }
+
+    static Pin nearest(List<Pin> pins, Icon icon) {
+        if (icon == null) return null;
+        return pins.stream().filter(p -> p.icon == icon).min(Comparator.comparingDouble(Pin::squared)).orElse(null);
+    }
+
+    static Gps read(DuckCatApocalypse plugin, Player viewer, Icon goal, boolean handheld) {
         Location at = viewer.getLocation();
         Location bed = plugin.beds().marker(viewer.getUniqueId(), at.getWorld());
         List<Contact> contacts = new ArrayList<>();
+        List<Pin> pins = new ArrayList<>();
+        double x = at.getX(), z = at.getZ();
+        if (plugin.scenario().generatedCity()) {
+            CityLayout city = CityLayout.of(at.getWorld().getSeed());
+            boolean underground = GpsTerrain.Level.at(at, true) != GpsTerrain.Level.SURFACE;
+            for (var landmark : city.landmarks()) {
+                Icon icon = Icon.landmark(landmark.kind());
+                if (icon == null || icon != goal && (underground || Math.abs(landmark.x() - x) > 132
+                        || Math.abs(landmark.z() - z) > 132)) continue;
+                pins.add(new Pin(icon, landmark.label(), landmark.x() + .5 - x, landmark.z() + .5 - z));
+            }
+            for (var station : Metro.STATIONS) {
+                int sx = underground ? station.x() : station.entryX(), sz = underground ? station.z() : station.entryZ();
+                pins.add(new Pin(Icon.METRO, "M1 · " + station.name(), sx + .5 - x, sz + .5 - z));
+            }
+        }
+        if (handheld) for (var vehicle : plugin.vehicles().positions(at.getWorld())) {
+            if (vehicle.occupied() || vehicle.model().equals("wreck") || Math.abs(at.getY() - vehicle.y()) > 4) continue;
+            Pin car = new Pin(Icon.AUTO, vehicle.label(), vehicle.x() + .5 - x, vehicle.z() + .5 - z);
+            if (car.squared() <= 24 * 24) pins.add(car);
+        }
+        for (var drop : plugin.supplyDrops().snapshot())
+            pins.add(new Pin(Icon.LARGAGE, Boolean.TRUE.equals(drop.get("landed")) ? "Caisse" : "Parachute",
+                    ((Number) drop.get("x")).doubleValue() - x, ((Number) drop.get("z")).doubleValue() - z));
+        for (var signal : plugin.extraction().snapshot())
+            pins.add(new Pin(Icon.EXTRACTION, signal.label(), signal.x() + .5 - x, signal.z() + .5 - z));
+        for (var bag : plugin.bags().list()) {
+            if (bag.ownerUuid().equals(viewer.getUniqueId()) && !bag.guarded() && bag.secondsLeft() > 0)
+                pins.add(new Pin(Icon.SAC, "Mon sac", bag.x() + .5 - x, bag.z() + .5 - z));
+        }
+        if (bed != null) pins.add(new Pin(Icon.LIT, "Lit", bed.getX() - x, bed.getZ() - z));
         for (Player other : at.getWorld().getPlayers()) {
             if (other.equals(viewer) || !plugin.sessions().canAssist(other) || !viewer.canSee(other)
                     || other.isInvisible() || other.hasPotionEffect(PotionEffectType.INVISIBILITY)) continue;
-            contacts.add(new Contact(other.getName(), direction(at, other.getLocation())));
+            Location pos = other.getLocation();
+            Pin pin = new Pin(Icon.ALLIE, other.getName(), pos.getX() - x, pos.getZ() - z);
+            pins.add(pin);
+            contacts.add(new Contact(other.getName(), pin.direction(at.getYaw())));
         }
+        for (var seen : plugin.sightings().snapshot(viewer))
+            pins.add(new Pin(seen.visible() ? Icon.INFECTE : Icon.TRACE, seen.kind(), seen.x() - x, seen.z() - z));
         contacts.sort(Comparator.comparing(Contact::name));
-        return new Gps(bed == null ? null : direction(at, bed), contacts);
+        return new Gps(bed == null ? null : RadarMath.bearing(bed.getX() - x, bed.getZ() - z, at.getYaw()),
+                contacts, pins, nearest(pins, goal), at.getYaw());
     }
 
-    private static int direction(Location at, Location to) {
-        return RadarMath.bearing(to.getX() - at.getX(), to.getZ() - at.getZ(), at.getYaw());
-    }
-
-    /** The chat command always names everyone. Group bearings on the plain HUD if the names would overflow. */
     Component text(boolean compact) {
         var line = Component.text().append(Component.text("GPS", NamedTextColor.GRAY));
         if (bed != null) line.append(Component.text("  " + RadarMath.symbol(bed) + " Lit", TextColor.color(ORANGE)));
-        if (compact && players.stream().mapToInt(p -> p.name().length() + 5).sum() > 22) {
+        if (compact && (target != null || players.stream().mapToInt(p -> p.name().length() + 5).sum() > 22)) {
             players.stream().map(p -> RadarMath.symbol(p.direction())).distinct()
                     .forEach(arrow -> line.append(Component.text(" " + arrow, TextColor.color(BLUE))));
         } else {
             for (Contact p : players)
                 line.append(Component.text("  " + RadarMath.symbol(p.direction()) + " " + p.name(), TextColor.color(BLUE)));
+        }
+        if (target != null) line.append(Component.text("  " + RadarMath.symbol(target.direction(yaw)) + " "
+                + target.name + " " + target.metres() + " m", TextColor.color(GUIDE)));
+        for (Icon icon : List.of(Icon.INFECTE, Icon.TRACE)) {
+            Pin nearest = nearest(pins, icon);
+            if (nearest == null) continue;
+            long count = pins.stream().filter(pin -> pin.icon == icon).count();
+            line.append(Component.text("  " + RadarMath.symbol(nearest.direction(yaw)) + " " + count
+                    + (icon == Icon.INFECTE ? " vu" : " trace") + (count > 1 ? "s" : ""), TextColor.color(icon.color)));
         }
         return line.build();
     }

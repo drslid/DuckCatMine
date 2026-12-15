@@ -58,7 +58,7 @@ final class BuildingUpgrade {
      */
     static String fortify(DuckCatApocalypse plugin, World world, CityLayout.Placement p, UUID owner) {
         var layout = CityLayout.of(world.getSeed());
-        int revision = previousFacade(world, p, layout) ? 3 : 4;
+        int revision = previousFacade(world, p, layout) ? 3 : Structures.CURRENT;
         BlueprintCanvas plan = reference(p, layout, revision);
         var face = BuildingPower.envelope(p, revision);
         Frame frame = new Frame(plan, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
@@ -104,16 +104,19 @@ final class BuildingUpgrade {
     }
 
     static Plan prepare(DuckCatApocalypse plugin,World world,CityLayout.Placement p,CityLayout layout) {
-        var versions = List.of(reference(p, layout, 1), reference(p, layout, 2),
-                reference(p, layout, 3), reference(p, layout, 4));
+        // V5 only changes furniture on existing procedural plots. The modular houses
+        // have moved since V3 and remain ineligible for in-place renovations.
+        int latest = HomeInteriors.supports(p) ? Structures.CURRENT : 4;
+        var versions = new ArrayList<BlueprintCanvas>(latest);
+        for (int i = 1; i <= latest; i++) versions.add(reference(p, layout, i));
         int revision = closestRevision(versions, at -> {
             if (!world.isChunkLoaded(at.x() >> 4, at.z() >> 4))
                 throw new IllegalStateException("Plan précédent hors des tronçons chargés");
             return world.getBlockAt(at.x(), at.y(), at.z()).getBlockData();
         });
-        if (revision == 4) return new Plan(List.of(), revision, 0);
+        if (revision == latest) return new Plan(List.of(), revision, 0);
         BlueprintCanvas before = versions.get(revision - 1), next = versions.getLast();
-        extendApproach(before,next,p,layout,revision);
+        if (revision < 4) extendApproach(before,next,p,layout,revision);
         Map<BlueprintCanvas.Pos,Edit> edits=new LinkedHashMap<>();
         BlueprintCanvas effective=new BlueprintCanvas();
         Set<BlueprintCanvas.Pos> points=new HashSet<>(before.blocks.keySet());points.addAll(next.blocks.keySet());

@@ -8,6 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
+    static final int CURRENT = 5;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {
@@ -18,7 +19,7 @@ final class Structures {
     }
 
     static void render(CityLayout.Placement p, Canvas world, CityLayout layout, boolean legacy) {
-        renderRevision(p,world,layout,legacy?1:4);
+        renderRevision(p,world,layout,legacy ? 1 : CURRENT);
     }
 
     /** Returns true for an authored module which already includes its own façade. */
@@ -53,6 +54,7 @@ final class Structures {
             case LAB -> Rural.lab(f, r, y, layout);
             case CHECKPOINT -> Rural.checkpoint(f, r, y, layout);
         }
+        if (revision >= 5 && HomeInteriors.supports(p)) HomeInteriors.furnish(p, f);
         if(revision>=3) AccessKit.approach(p,world,layout);
         return false;
     }

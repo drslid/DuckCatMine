@@ -43,7 +43,7 @@ Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre 
 
 Avec le pack, le point central indique ta position et le haut du cadran suit ton regard. Le **N** indique le nord. Tu vois environ 56 blocs autour de toi. Toutes les flèches restent à l’extérieur du cercle. La **flèche orange** pointe vers ton lit, les **flèches bleues** vers les autres survivants et la **flèche jaune** vers ta destination. Pour suivre un cap, tourne-toi jusqu’à placer la flèche correspondante en haut du cadran. Avec `/apoc gps lit`, garde la flèche orange en haut et lis la distance sous la jauge.
 
-Sur le radar et la carte en main, chaque **point rouge** représente un infecté que tu vois. Il disparaît dès que tu le perds de vue, même si un coéquipier le voit encore. Sans pack, la barre de texte indique le nombre d’infectés visibles et la direction du plus proche.
+Sur le radar et la carte en main, chaque **point rouge** représente un infecté que tu vois. Si un infecté est au contact, le rouge reste visible autour de ton point central. Tape `/apoc gps` pour lire le nombre d’infectés repérés et la direction du plus proche quand tu en vois. Il disparaît dès que tu le perds de vue, même si un coéquipier le voit encore. Sans pack, la barre de texte indique le nombre d’infectés visibles et la direction du plus proche.
 
 ### Savoir quand repartir
 

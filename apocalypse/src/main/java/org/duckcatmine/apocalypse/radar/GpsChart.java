@@ -70,17 +70,20 @@ final class GpsChart {
                 dot(u, v, pin.icon().color);
             }
         }
-        if (!handheld) return; // The rotating dial uses the pack's round glyphs.
-        RadarMath.draw(Math.floorMod((int) Math.round((gps.yaw() + 180) * 64 / 360.0), 64), centre, 2,
-                (u, v) -> dot(u, v, WHITE));
-        dot(centre, centre, WHITE);
-        // Ink all outlines first so nearby contacts cannot paint over one another.
+        if (handheld) {
+            RadarMath.draw(Math.floorMod((int) Math.round((gps.yaw() + 180) * 64 / 360.0), 64), centre, 2,
+                    (u, v) -> dot(u, v, WHITE));
+            dot(centre, centre, WHITE);
+        }
+        // Both views use opaque map cells. Paint every outline before filling the 3×3 centres
+        // so a nearby contact cannot erase its neighbour with the dark rim.
         for (int radius = 2; radius >= 1; radius--) for (Pin pin : gps.pins()) {
             if (pin.icon() != Icon.INFECTE) continue;
             int u = column(pin.dx(), pin.dz()), v = row(pin.dx(), pin.dz());
-            if (u < 2 || u > 125 || v < 13 || v > 114) continue;
+            if (handheld ? u < 2 || u > 125 || v < 13 || v > 114
+                    : Math.hypot(u - centre, v - centre) > centre - 2) continue;
             for (int dy = -radius; dy <= radius; dy++) for (int dx = -radius; dx <= radius; dx++)
-                if (dx * dx + dy * dy <= radius * radius)
+                if (Math.abs(dx) + Math.abs(dy) <= 3)
                     dot(u + dx, v + dy, radius == 2 ? INK : Icon.INFECTE.color);
         }
     }

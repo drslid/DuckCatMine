@@ -186,6 +186,7 @@ public final class RadarService implements Listener {
                 Text.info(player, "Guidage désactivé.");
             }
             case "" -> {
+                player.sendMessage(plugin.hudRadar().directions(player));
                 Text.info(player, "Orange · lit    Bleu · survivants    Points rouges · infectés en vue");
                 Text.info(player, "Discrétion · ! un pas peut alerter. BRUIT · entendu. PISTE · reste caché. VU · coupe la vue. OK · fin de recherche.");
                 Text.info(player, "Suis la flèche jaune autour du cadran ou les pointillés sur la carte en main.");

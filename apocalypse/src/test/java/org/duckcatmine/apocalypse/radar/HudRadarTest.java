@@ -84,6 +84,41 @@ class HudRadarTest {
         assertEquals("GPS  ↓ Lit  ↑ Alice  ↑ Bob  ↓ Charlie  ↓→ Dani", flatten(gps.text(false)));
     }
 
+    /** Decode the actual font advances sent to the client. A tinted sprite alone is not a map cell. */
+    private static java.util.Set<Integer> redCells(Component title) {
+        int cursor = -2 * HudRadarService.OFFSET;
+        var cells = new java.util.HashSet<Integer>();
+        for (var child : title.children()) {
+            String text = flatten(child);
+            if (child.color() != null && child.color().value() == Gps.Icon.INFECTE.color) {
+                for (char c : text.toCharArray()) {
+                    int y = c - HudRadarService.row(0);
+                    if (y >= 0 && y < HudRadarService.DIAMETER) cells.add(y * HudRadarService.DIAMETER + cursor);
+                    cursor += advance(String.valueOf(c));
+                }
+            } else cursor += advance(text);
+        }
+        assertEquals(0, cursor);
+        return cells;
+    }
+
+    @Test void brightContactsSurviveOverlapWithTheViewerAndRimAndVanishOnTheNextScan() {
+        var chart = new GpsChart(57, 2, 180);
+        var pins = List.of(new Gps.Pin(Gps.Icon.INFECTE, "runner", 0, -.5),
+                new Gps.Pin(Gps.Icon.INFECTE, "walker", 0, -48));
+        var gps = new Gps(null, List.of(), pins, null, 180);
+        chart.draw(gps, 0, 0, (x,z) -> GpsTerrain.UNKNOWN);
+        var red = redCells(HudRadarService.dial(gps, false, 0, chart, Awareness.CALM));
+        int centre = 28 * 57 + 28;
+        assertFalse(red.contains(centre)); // the player's pixel stays white
+        assertEquals(17, red.size());
+        for (int offset : new int[]{-57, -1, 1, 57}) assertTrue(red.contains(centre + offset));
+        assertTrue(red.contains(3 * 57 + 28)); // contact overlaps a graduation
+        var clear = new Gps(null, List.of());
+        chart.draw(clear, 0, 0, (x,z) -> GpsTerrain.STREET);
+        assertTrue(redCells(HudRadarService.dial(clear, false, 0, chart, Awareness.CALM)).isEmpty());
+    }
+
     @Test void routeNorthAndPersonalSightingsFitThePackAndTextFallback() {
         Gps.Pin target = new Gps.Pin(Gps.Icon.ESSENCE, "Station", 0, -150);
         Gps gps = new Gps(null, List.of(), List.of(target,
@@ -94,8 +129,10 @@ class HudRadarTest {
         var compass = HudRadarService.dial(gps, false, 60, chart, new Awareness(Awareness.State.SEARCHING, 3125, .5, true));
         assertEquals(2 * HudRadarService.OFFSET, advance(flatten(compass)));
         assertTrue(flatten(compass).contains("\uE540"));
-        assertEquals(2, flatten(compass).chars().filter(c -> c == 0xE61E).count()); // survivor + nearby runner
-        assertTrue(flatten(compass).contains("\uE60C")); // stalker eighteen rows above
+        var red = redCells(compass);
+        assertEquals(18, red.size());
+        assertTrue(red.contains(28 * 57 + 30)); // nearby runner
+        assertTrue(red.contains(10 * 57 + 19)); // stalker eighteen rows above
         for (int rgb : new int[]{0x435566, Gps.GUIDE, Gps.Icon.INFECTE.color})
             assertTrue(hasColor(compass, rgb));
         assertEquals("GPS  ↑ Station 150 m  → 2 vus", flatten(gps.text(true)));

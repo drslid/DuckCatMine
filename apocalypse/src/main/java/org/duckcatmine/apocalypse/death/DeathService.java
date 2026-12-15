@@ -140,6 +140,14 @@ public final class DeathService implements Listener {
         return new Outcome(seq, deathId, bag);
     }
 
+    /** Paper may respawn before all neighbouring chunks arrive. Stop the old search before
+     * choosing a fallback so its late callbacks cannot reserve another bedroom or retry. */
+    static Location takeReadyBed(CompletableFuture<Location> lookup) {
+        if (lookup == null) return null;
+        if (!lookup.isDone()) lookup.complete(null);
+        return lookup.isCompletedExceptionally() ? null : lookup.getNow(null);
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
@@ -147,8 +155,7 @@ public final class DeathService implements Listener {
             if (!plugin.scenario().isEnabled()) return;
             UUID id = player.getUniqueId();
             var world = plugin.scenario().world();
-            var lookup = drops.remove(id);
-            Location at = lookup != null && !lookup.isCompletedExceptionally() ? lookup.getNow(null) : null;
+            Location at = takeReadyBed(drops.remove(id));
             if (!plugin.beds().valid(id, at)) {
                 // A saved bed in an unloaded chunk has priority over an unrelated room nearby.
                 var last = plugin.beds().marker(id, world);

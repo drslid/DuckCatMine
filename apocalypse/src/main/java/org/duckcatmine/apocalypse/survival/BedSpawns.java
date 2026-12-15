@@ -123,7 +123,7 @@ public final class BedSpawns implements Listener {
         var center = bounds.getCenter();
         var area = new Border(center.getBlockX(), center.getBlockZ(), half - margin);
         if (houses == null || !area.equals(border)) {
-            houses = new ResidentialBeds(CityLayout.of(world.getSeed()), area.x(), area.z(), area.radius());
+            houses = new ResidentialBeds(CityLayout.of(world), area.x(), area.z(), area.radius());
             border = area;
         }
         return houses;
@@ -375,7 +375,7 @@ public final class BedSpawns implements Listener {
                 for (var state : chunk.getTileEntities(b -> Tag.BEDS.isTagged(b.getType()), false)) {
                     var foot = coordinates(state.getLocation());
                     if (world.getGenerator() instanceof GroundZeroGenerator
-                            && !ResidentialBeds.homeAt(CityLayout.of(world.getSeed()), foot)) continue;
+                            && !ResidentialBeds.homeAt(CityLayout.of(world), foot)) continue;
                     Location at = choose(id, world, foot, true);
                     if (at != null) return at;
                 }

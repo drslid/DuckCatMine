@@ -128,7 +128,7 @@ public final class SpawnDirector {
     public int approachingCount(){return groups.stream().mapToInt(g->g.members.size()).sum();}
 
     private CityLayout layout(World world) {
-        return world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world.getSeed()) : null;
+        return world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world) : null;
     }
 
     public Sector sectorAt(Location location) {

@@ -72,7 +72,7 @@ public final class SearchService implements Listener {
         String stored = data.get(plugin.keys().searchPlace, PersistentDataType.STRING);
         if (stored != null) return PlaceType.byId(stored);
         if (!(block.getWorld().getGenerator() instanceof GroundZeroGenerator)) return null;
-        PlaceType planned = CityLayout.of(block.getWorld().getSeed()).placeAt(block.getX(), block.getY(), block.getZ());
+        PlaceType planned = CityLayout.of(block.getWorld()).placeAt(block.getX(), block.getY(), block.getZ());
         // An older city can have storage at the same coordinates without a generated sublevel.
         if (planned == PlaceType.SUBLEVEL && !CityLayout.sublevelShell(
                 block.getRelative(0, -1, 0).getType(), block.getRelative(0, 3, 0).getType())) return null;

@@ -433,7 +433,7 @@ public final class VehicleService implements Listener {
         if (revision != null && revision >= REVISION) return false;
         int cx = chunk.getX(), cz = chunk.getZ();
         try {
-            CityLayout layout = CityLayout.of(world.getSeed());
+            CityLayout layout = CityLayout.of(world);
             boolean old = revision == null || revision < 2;
             for (CityLayout.VehicleSpot spot : layout.vehicles(cx, cz)) {
                 if (old) convert(world, spot);
@@ -1315,7 +1315,7 @@ public final class VehicleService implements Listener {
             if (driver != null && vehicle.fuel <= 0) Text.warn(driver, "Panne sèche : le réservoir est vide.");
             stopEngine(vehicle);
         }
-        CityLayout layout = vehicle.world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(vehicle.world.getSeed()) : null;
+        CityLayout layout = vehicle.world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(vehicle.world) : null;
         boolean street = layout == null || layout.isStreet((int) Math.floor(vehicle.x), (int) Math.floor(vehicle.z));
         double max = (street || vehicle.model.offroad() ? rules.maxSpeedRoad() : rules.maxSpeedOffroad()) * vehicle.model.speedFactor();
         double speed = VehiclePhysics.speed(vehicle.speed, forward, backward, handbrake, vehicle.engineOn, max, clingers.count(vehicle));

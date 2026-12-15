@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.mobs;
 
 import java.util.Random;
 import org.bukkit.Location;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -31,9 +32,21 @@ class NemesisRouteTest {
         }
     }
 
+    @Test void districtLeadUsesTheRoundaboutRoadAndStaysIndependentOfPlayerMovement() {
+        var city = CityLayout.of(4242, true);
+        Location wave = at(-213, -165);
+        Location legacy = NemesisRoute.district(wave, CityLayout.of(4242));
+        assertEquals(at(-215.5, -167.5), legacy);
+        assertFalse(city.roadway(legacy.getBlockX(), legacy.getBlockZ()));
+        Location lead = NemesisRoute.district(wave, city);
+        assertTrue(city.roadway(lead.getBlockX(), lead.getBlockZ()));
+        assertEquals(lead, NemesisRoute.district(at(-211, -171), city));
+        assertTrue(Math.hypot(lead.getX() - legacy.getX(), lead.getZ() - legacy.getZ()) < 6);
+    }
+
     @Test void initialLeadIsAFixedStreetCornerAndShortStepsStayInsideTheLease() {
         Location wave = at(-1, 49);
-        Location district = NemesisRoute.district(wave);
+        Location district = NemesisRoute.district(wave, null);
         wave.add(90, 0, -180);
         assertEquals(at(-23.5,72.5), district);
         Location here = at(55, -29);

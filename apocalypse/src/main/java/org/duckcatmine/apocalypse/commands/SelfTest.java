@@ -569,7 +569,7 @@ final class SelfTest {
             return lines;
         }
         check(lines, "radio", () -> plugin.radio().selfTest(world));
-        CityLayout layout = CityLayout.of(world.getSeed());
+        CityLayout layout = CityLayout.of(world);
         check(lines, "bibliothèque de structures", () -> layout.verifyStructures(world));
         check(lines, "sous-sols et galeries techniques", () -> layout.verifyUnderground(world));
         check(lines, "réserve souterraine", () -> {

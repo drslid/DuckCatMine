@@ -5,17 +5,34 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.HashSet;
 import org.bukkit.Location;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.Streets.Axis;
 import org.junit.jupiter.api.Test;
 
 class MigrationTest {
-    @Test void allAvenuesAllowHordesInBothDirectionsIncludingTheCityCentre() {
-        var city = CityLayout.of(40122);
-        var routes = Axis.avenues();
+    @Test void historicalCitiesKeepAllAvenuesIncludingTheCityCentre() {
+        var city = CityLayout.of(40122, false);
+        var routes = Migration.avenues(city);
         assertEquals(4 * (Axis.LENGTH / CityLayout.CELL - 1), routes.size());
         assertEquals(routes, Axis.avenues());
         assertTrue(routes.contains(new Axis(true, -24, 1)));
         assertTrue(routes.contains(new Axis(false, 24, 1)));
+        verifyCrossings(city);
+    }
+
+    @Test void rebuiltCitiesKeepTheColumnOnContinuousArteriesInBothDirections() {
+        var city = CityLayout.of(40122, true);
+        var routes = Migration.avenues(city);
+        assertTrue(routes.size() < Axis.avenues().size());
+        assertTrue(routes.contains(new Axis(true, Metro.Z, 1)));
+        assertTrue(routes.contains(new Axis(true, 24, 1)));
+        assertTrue(routes.contains(new Axis(false, 24, 1)));
+        assertNotSame(routes.getFirst(), Migration.avenues(city).getFirst());
+        verifyCrossings(city);
+    }
+
+    private void verifyCrossings(CityLayout city) {
+        var routes = Migration.avenues(city);
         for (Axis axis : routes) {
             assertTrue(routes.contains(new Axis(axis.alongX(), axis.line(), -axis.direction())));
             assertEquals(2 * CityLayout.CITY_EDGE, Axis.LENGTH);
@@ -24,7 +41,7 @@ class MigrationTest {
                     int x = axis.x(step, lane), z = axis.z(step, lane);
                     assertEquals(step, axis.travelled(x, z));
                     assertEquals(Math.abs(lane), axis.lateral(x, z));
-                    assertTrue(city.isStreet(x, z));
+                    assertTrue(city.isStreet(x, z), () -> "No street at " + x + ", " + z + " on " + axis);
                 }
             }
         }

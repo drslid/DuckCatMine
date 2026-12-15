@@ -50,7 +50,7 @@ public final class AmbienceService {
                 || plugin.threat().migrating() || plugin.cold().busy() || player.getWorld().hasStorm()
                 || !plugin.threat().exposed(player)) return false;
         Location eye = player.getEyeLocation();
-        return streetLevel(CityLayout.of(player.getWorld().getSeed()), eye.getBlockX(), eye.getBlockY(),
+        return streetLevel(CityLayout.of(player.getWorld()), eye.getBlockX(), eye.getBlockY(),
                 eye.getBlockZ(), eye.getBlock().getLightFromSky());
     }
 
@@ -82,7 +82,7 @@ public final class AmbienceService {
         String id;
         if (plugin.infections().percent(player.getUniqueId()) >= 25 && random.nextBoolean()) {
             id = "fever";
-        } else if (CityLayout.of(at.getWorld().getSeed()).interiorAt(at.getBlockX(), at.getBlockY(), at.getBlockZ()) != null) {
+        } else if (CityLayout.of(at.getWorld()).interiorAt(at.getBlockX(), at.getBlockY(), at.getBlockZ()) != null) {
             id = "timber";
             at.add(random.nextInt(-3, 4), 2, random.nextInt(-3, 4));
         } else if (avenue && plugin.horrorModels().hasDusk() && random.nextInt(3) == 0) {

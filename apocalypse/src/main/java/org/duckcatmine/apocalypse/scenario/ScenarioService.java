@@ -1,6 +1,8 @@
 package org.duckcatmine.apocalypse.scenario;
 
 import java.io.File;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
@@ -21,6 +23,8 @@ import org.duckcatmine.apocalypse.persistence.Store;
 /** Binding between the scenario and its dedicated world. Never deletes, replaces or regenerates a world. */
 public final class ScenarioService {
     private static final Set<String> PROTECTED_WORLDS = Set.of("world", "world_nether", "world_the_end", "world_the_nether");
+    private static final String STREET_PLAN = "street_plan";
+    private static final String CURRENT_STREETS = "1";
 
     private final DuckCatApocalypse plugin;
     private World world;
@@ -70,6 +74,15 @@ public final class ScenarioService {
         world = null;
         enabled = false;
         if (name == null) return;
+        // Even a high epoch can belong to the old grid. Decide before Paper generates any missing chunks.
+        boolean bound = "bound".equals(origin);
+        boolean modern;
+        try {
+            modern = !bound && modernStreets(plugin.database().call(c -> Store.meta(c, STREET_PLAN)));
+        } catch (IllegalArgumentException ex) {
+            problem = ex.getMessage();
+            return;
+        }
         World loaded = Bukkit.getWorld(name);
         if (loaded == null) {
             if (!storageExists(name)) {
@@ -77,7 +90,7 @@ public final class ScenarioService {
                         + "/apocalypse admin world recreate confirm).";
                 return;
             }
-            loaded = ("bound".equals(origin) ? new WorldCreator(name) : creator(name)).createWorld();
+            loaded = (bound ? new WorldCreator(name) : creator(name, modern)).createWorld();
         }
         if (loaded == null) {
             problem = "Chargement du monde " + name + " impossible.";
@@ -86,6 +99,11 @@ public final class ScenarioService {
         String actualId = loaded.getPersistentDataContainer().get(plugin.keys().worldId, PersistentDataType.STRING);
         if (expectedId == null || !expectedId.equals(actualId)) {
             problem = "Le monde " + name + " ne correspond pas à la base du scénario (restauration partielle ?) : scénario suspendu.";
+            return;
+        }
+        if ("generated".equals(origin) && (!(loaded.getGenerator() instanceof GroundZeroGenerator generator)
+                || generator.modernStreets() != modern)) {
+            problem = "Le générateur chargé ne correspond pas au plan des rues de Ground Zero. Scénario suspendu.";
             return;
         }
         // Paper reuses the saved delegate on upgrades, ignoring WorldCreator.type().
@@ -132,7 +150,7 @@ public final class ScenarioService {
         String name = plugin.settings().scenario().world();
         if (Bukkit.getWorld(name) != null || storageExists(name))
             return "Le monde " + name + " existe déjà : rien n'a été modifié. Utilise /apocalypse admin world bind " + name + " confirm.";
-        World created = creator(name).createWorld();
+        World created = creator(name, true).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = mark(created);
         applyRules(created);
@@ -158,7 +176,7 @@ public final class ScenarioService {
         if (plugin.database().call(c -> !Store.activeBags(c).isEmpty())) return "Des sacs restent à récupérer.";
         String error = plugin.renderer().invalidate();
         if (error != null) return error;
-        World created = creator(name).createWorld();
+        World created = creator(name, true).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = mark(created);
         applyRules(created);
@@ -166,10 +184,9 @@ public final class ScenarioService {
         int next = epoch + 1;
         long now = plugin.clock().now();
         plugin.database().call(c -> {
-            Store.putMeta(c, "world_id", id);
             Store.putMeta(c, "world_epoch", Integer.toString(next));
-            Store.putMeta(c, "world_origin", "generated");
             Store.clearTerrain(c);
+            writeIdentity(c, id, true);
             Store.putMeta(c, "enabled", "false");
             Store.audit(c, now, "console", "world_recreate", name + " " + id + " epoch " + next);
             return null;
@@ -215,14 +232,26 @@ public final class ScenarioService {
         return id;
     }
 
+    static boolean modernStreets(String version) {
+        if (version == null) return false;
+        if (CURRENT_STREETS.equals(version)) return true;
+        throw new IllegalArgumentException("Version du plan des rues inconnue. Scénario suspendu.");
+    }
+
+    /** Commit the layout revision together with the new world's PDC identity, never on a normal load. */
+    static void writeIdentity(Connection c, String id, boolean generated) throws SQLException {
+        Store.putMeta(c, "world_id", id);
+        Store.putMeta(c, "world_origin", generated ? "generated" : "bound");
+        if (generated) Store.putMeta(c, STREET_PLAN, CURRENT_STREETS);
+    }
+
     private void bind(World target, String id, boolean generated) {
         String name = target.getName();
         long now = plugin.clock().now();
         plugin.database().call(c -> {
             if (!id.equals(Store.meta(c, "world_id"))) Store.clearNemesisDamage(c);
             Store.putMeta(c, "world", name);
-            Store.putMeta(c, "world_origin", generated ? "generated" : "bound");
-            Store.putMeta(c, "world_id", id);
+            writeIdentity(c, id, generated);
             Store.putMeta(c, "enabled", "false");
             Store.audit(c, now, "console", "world_bind", name + " " + id);
             return null;
@@ -288,13 +317,13 @@ public final class ScenarioService {
         border.setSize(plugin.settings().scenario().borderSize());
     }
 
-    private static WorldCreator creator(String name) {
+    private static WorldCreator creator(String name, boolean modernStreets) {
         return new WorldCreator(name)
                 .environment(World.Environment.NORMAL)
                 // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so
                 // our own surface pass exclusively owns the terrain, even in newly explored chunks.
                 .type(WorldType.FLAT)
-                .generator(new GroundZeroGenerator())
+                .generator(new GroundZeroGenerator(modernStreets))
                 .generateStructures(false);
     }
 

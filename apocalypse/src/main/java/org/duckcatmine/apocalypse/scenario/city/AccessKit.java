@@ -22,9 +22,20 @@ final class AccessKit {
         int u=entry(p);
         for(int step=1;step<=MARGIN;step++) {
             int v=-step;
+            if (layout.modernStreets()) {
+                // A diagonal pavement can touch the left or right edge of the path first.
+                for (int side = u - 1; side <= u + 1; side++) {
+                    int x = f.worldX(side, v), z = f.worldZ(side, v);
+                    var surface = layout.streets().at(x, z);
+                    if (surface != StreetPlan.Surface.LOT && surface != StreetPlan.Surface.VERGE) return;
+                }
+            }
             f.fill(u-1,p.floorY(),v,u+1,p.floorY(),v,B.of(Material.STONE_BRICKS));
             f.fill(u-1,p.floorY()+1,v,u+1,p.floorY()+2,v,B.AIR);
-            if(layout.isStreet(f.worldX(u,v),f.worldZ(u,v))) break;
+            // Stop at the public strip even when this block has a pedestrian path in place of a road.
+            int x = f.worldX(u, v), z = f.worldZ(u, v);
+            if (layout.isStreet(x, z) || Math.min(CityLayout.roadDistance(x), CityLayout.roadDistance(z))
+                    <= CityLayout.ROAD_HALF + 2) break;
         }
     }
 }

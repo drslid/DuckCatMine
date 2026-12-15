@@ -27,9 +27,9 @@ Les apparitions naturelles en extérieur réservent un tirage de loup infecté s
 
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
-## Carte et rues · alpha.48
+## Carte et rues · alpha.52
 
-Les nouveaux îlots gagnent des balcons, des auvents, des verrières, des cheminées et des réservoirs en toiture. Les bordures, les grilles d’évacuation, les feux et les lignes d’arrêt permettent de lire les intersections. La [ligne M1](../docs/ground-zero.md#la-ligne-m1) relie sept stations sur deux voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.
+Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet. La [ligne M1](../docs/ground-zero.md#la-ligne-m1) relie sept stations sur deux voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.
 
 Cherche les marquises turquoise. Utilise `/apoc metro` pour lire le sens des lignes. Sur le quai, clique sur un levier pour partir jusqu’à la station suivante. Chaque rame transporte un joueur. Accroupis-toi pour descendre en chemin. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
 

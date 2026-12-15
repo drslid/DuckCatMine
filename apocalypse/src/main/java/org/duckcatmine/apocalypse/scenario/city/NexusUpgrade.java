@@ -21,7 +21,7 @@ final class NexusUpgrade {
     private NexusUpgrade() {}
 
     static String run(DuckCatApocalypse plugin, World world, boolean apply) {
-        CityLayout layout = CityLayout.of(world.getSeed());
+        CityLayout layout = CityLayout.of(world);
         var lab = layout.placementsAt(CityLayout.LAB_X, CityLayout.LAB_Z).stream()
                 .filter(p -> p.kind() == Kind.LAB).findFirst().orElseThrow();
         BlueprintCanvas original = new BlueprintCanvas(), legacy = new BlueprintCanvas(), target = new BlueprintCanvas();

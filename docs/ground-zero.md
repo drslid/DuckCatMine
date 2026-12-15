@@ -152,6 +152,20 @@ Porte le jetpack sur le torse. La barre en haut de l’écran indique les litres
 
 ## Traverser la ville
 
+### Choisir son itinéraire
+
+Depuis l’alpha.52, les villes neuves ont un boulevard circulaire avec quatre giratoires. Leurs îlots plantés portent un petit monument en cuivre oxydé. Pour contourner le centre en voiture, suis les pointillés jaunes jusqu’au boulevard ou emprunte la rocade qui longe les champs. Les sept grandes avenues rectilignes restent les itinéraires des hordes migratoires. La ligne M1 passe sous l’une d’elles.
+
+Les rues résidentielles débouchent souvent sur un carrefour en T ou une impasse avec une aire de retournement. À pied, cherche les sentiers ocre sur le GPS pour rejoindre l’îlot voisin. Les dessertes et raccourcis varient avec la graine. Les grands axes, le métro et les services restent des points de repère fixes.
+
+| Ancienne ville | Ville neuve |
+| --- | --- |
+| [![Plan quadrillé de la ville avant reconstruction](screens/plan-rues-avant.png)](screens/plan-rues-avant.png) | [![Boulevard, giratoires, diagonales et rues résidentielles](screens/plan-rues.png)](screens/plan-rues.png) |
+
+Ces plans montrent la même zone de 1 201 blocs de côté, calculée avec la graine 4242. Le nord est en haut. Sur le plan de droite, les grands axes sont en jaune, les dessertes en gris clair et les sentiers en vert d’eau. Les parcelles traversées par les courbes ont été dégagées en entier pour éviter les bâtiments coupés en deux.
+
+### Repères en surface
+
 Les carrefours gardent leurs passages piétons et leurs lampadaires. Les feux tricolores d’origine encore intacts disparaissent à l’approche d’un joueur, hors des zones protégées et des bases. Les appartements et les maisons ont désormais des pièces aménagées selon les anciens occupants. Pour actualiser un quartier existant sans réinitialiser la progression, suis [la procédure de rénovation](structures.md).
 
 La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Halles, la Bourse, Saint-Roch, les Jardins et les Forges. **Services et ravitaillement** signale notamment les deux casernes et les stations-service. **M1 · Accès** pointe vers les escaliers en surface.
@@ -220,6 +234,8 @@ Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde ég
 ## Redessiner le terrain
 
 Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
+
+Pour obtenir [le nouveau tracé des rues](#choisir-son-itinéraire) dans une partie existante, choisis **Ville neuve**. Une mise à jour du plugin, un rendu de la carte ou une rénovation conservent le plan de ta ville, y compris dans les secteurs encore inexplorés.
 
 - **Carte 2D** actualise l’image de surface, du métro ou d’une hauteur libre. Elle conserve les bâtiments et peut générer des tronçons inexplorés. Prévois un moment calme pour couvrir les 1 280 blocs de la ville.
 - **Actualiser les rues existantes** lance les travaux de rénovation avec leurs protections. Les nouveaux décors de façade et les tunnels complets apparaissent à la génération.

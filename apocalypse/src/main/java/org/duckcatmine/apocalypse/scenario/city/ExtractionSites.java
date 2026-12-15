@@ -49,7 +49,7 @@ public final class ExtractionSites {
     public List<Site> all(World world) {
         if (!plugin.scenario().isScenarioWorld(world) || !(world.getGenerator() instanceof GroundZeroGenerator))
             return List.of();
-        return CityLayout.of(world.getSeed()).extractionSites();
+        return CityLayout.of(world).extractionSites();
     }
 
     /** Unloaded sites may guide a survivor. Only a loaded and freshly checked site may host an extraction. */
@@ -108,7 +108,7 @@ public final class ExtractionSites {
     public String selfTest(World world) {
         var sites = all(world);
         if (sites.size() != 3) throw new IllegalStateException("Plan des extractions incomplet");
-        var layout = CityLayout.of(world.getSeed());
+        var layout = CityLayout.of(world);
         for (Site site : sites) {
             int edge = site.y == Terrain.CITY_Y + 1 ? 2 : 5;
             for (int dx : new int[]{-1, 0, 1}) for (int dz : new int[]{-1, 0, 1}) {

@@ -15,9 +15,19 @@ public final class CityPopulator extends BlockPopulator {
     private static final Material[] ORES = {Material.COAL_ORE, Material.COAL_ORE, Material.IRON_ORE, Material.IRON_ORE,
             Material.COPPER_ORE, Material.REDSTONE_ORE, Material.GOLD_ORE};
 
+    private final boolean modernStreets;
+
+    public CityPopulator() {
+        this(false);
+    }
+
+    public CityPopulator(boolean modernStreets) {
+        this.modernStreets = modernStreets;
+    }
+
     @Override
     public void populate(WorldInfo info, Random random, int chunkX, int chunkZ, LimitedRegion region) {
-        CityLayout layout = CityLayout.of(info.getSeed());
+        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets);
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         if (z0 <= Metro.Z + 5 && z0 + 15 >= Metro.Z - 6) {

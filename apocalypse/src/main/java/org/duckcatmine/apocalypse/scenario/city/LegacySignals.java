@@ -22,6 +22,7 @@ final class LegacySignals {
     void reset() { checked.clear(); }
 
     void visit(DuckCatApocalypse plugin, World world, CityLayout city) {
+        if (city.modernStreets()) return;
         int step = CityLayout.CELL;
         var players = world.getPlayers();
         for (var player : players) {

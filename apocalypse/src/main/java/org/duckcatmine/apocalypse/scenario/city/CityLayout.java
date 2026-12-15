@@ -6,12 +6,14 @@ import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.generator.ChunkGenerator;
+import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 
 /**
- * Deterministic city plan of Ground Zero for one world seed. A connected road grid of 48-block cells around the
+ * Deterministic city plan of Ground Zero for one world seed. Parcels of 48 blocks around the
  * central square (cell 0,0), staggered neighbourhoods, then countryside with farms, cabins, checkpoints and the NEXUS
  * complex. Generation and loot identification replay the same plan, so they always agree.
  */
@@ -27,7 +29,8 @@ public final class CityLayout {
     public static final int LAB_Z = -960;
     static final int LAB_SIZE = 64;
 
-    private static final Map<Long, CityLayout> LAYOUTS = new ConcurrentHashMap<>();
+    private record Plan(long seed, boolean modernStreets) {}
+    private static final Map<Plan, CityLayout> LAYOUTS = new ConcurrentHashMap<>();
 
     enum Kind {
         HOUSE_SMALL, HOUSE_LARGE, FARMHOUSE, APARTMENT, SHOP, SUPERMARKET, PHARMACY, HOSPITAL, POLICE, GARAGE,
@@ -59,19 +62,42 @@ public final class CityLayout {
     private final Map<Long, Cell> cells = new ConcurrentHashMap<>();
     private final Map<Long, List<Placement>> regions = new ConcurrentHashMap<>();
 
-    private CityLayout(long seed) {
+    private final StreetPlan streets;
+
+    private CityLayout(long seed, boolean modernStreets) {
         this.seed = seed;
         this.terrain = new Terrain(seed, CITY_EDGE);
+        streets = modernStreets ? new StreetPlan(seed) : null;
         network = new ServiceNetwork(this);
     }
 
     public static CityLayout of(long seed) {
-        return LAYOUTS.computeIfAbsent(seed, CityLayout::new);
+        return of(seed, false);
+    }
+
+    public static CityLayout of(long seed, boolean modernStreets) {
+        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets), key -> new CityLayout(seed, modernStreets));
+    }
+
+    public static CityLayout of(World world) {
+        return of(world.getSeed(), world.getGenerator() instanceof GroundZeroGenerator gen && gen.modernStreets());
+    }
+
+    public boolean modernStreets() { return streets != null; }
+
+    StreetPlan streets() { return streets; }
+
+    public boolean throughAvenue(boolean alongX, int line) {
+        return streets == null || StreetPlan.through(alongX, line);
+    }
+
+    public boolean footpath(int x, int z) {
+        return streets != null && streets.at(x, z) == StreetPlan.Surface.PATH;
     }
 
     /** Uncached instance, for determinism tests. */
     static CityLayout fresh(long seed) {
-        return new CityLayout(seed);
+        return new CityLayout(seed, false);
     }
 
     public Terrain terrain() {
@@ -128,6 +154,8 @@ public final class CityLayout {
             Structures.render(placement, probe, this);
             if (probe.found() != null) return probe.found();
         }
+        // Old revisions never existed on parcels given over to the belt road.
+        if (streets != null && urban(x, z)) return null;
         List<Placement> previous = urban(x, z)
                 ? planCell(cellOf(x), cellOf(z), false).placements() : placementsAt(x, z);
         for (var placement : previous) {
@@ -309,11 +337,10 @@ public final class CityLayout {
         return surface != null && surface.atLevel(y) ? surface : null;
     }
 
-    /** Check the walk graph and the actual chunk writer, without loading or editing the live city. */
     /** Compare final chunk buffers against the loot plan, including seams and the second decor pass. */
     public String verifyStructures(org.bukkit.World world) {
         String report = StructureLibrary.verify();
-        var sample = CityLayout.of(4242);
+        var sample = CityLayout.of(4242, modernStreets());
         int count = 0;
         for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-7, 0}, {1, 0}}) {
             var chunks = new java.util.HashMap<Long, ChunkGenerator.ChunkData>();
@@ -335,9 +362,41 @@ public final class CityLayout {
                 count++;
             }
         }
-        return report + ", " + count + " conteneurs vérifiés dans les chunks";
+        return report + ", " + count + " conteneurs vérifiés dans les chunks, "
+                + CityLayout.of(4242, true).verifyStreets(world) + " colonnes de voirie vérifiées";
     }
 
+    /** Exercise both sides of chunk seams, including a roundabout, diagonal roads and an M1 station. */
+    private int verifyStreets(World world) {
+        int road = 0, monuments = 0, paths = 0;
+        for (int[] point : new int[][]{{-216,-168}, {216,-168}, {-216,168}, {216,120}, {-133,-224},
+                {-133,-225}, {-71,-76}, {177,73}, {0,Metro.Z}, {-24,72}, {120,-72}, {-312,120}}) {
+            var chunk = org.bukkit.Bukkit.createChunkData(world);
+            int cx = point[0] >> 4, cz = point[1] >> 4;
+            generate(chunk, cx, cz);
+            int y = Terrain.CITY_Y;
+            for (int dx = 0; dx < 16; dx++) for (int dz = 0; dz < 16; dz++) {
+                int x = (cx << 4) + dx, z = (cz << 4) + dz;
+                var type = streets.at(x, z);
+                if (type == StreetPlan.Surface.CENTRE) {
+                    if (chunk.getType(dx, y + 1, dz) != Material.POLISHED_GRANITE)
+                        throw new IllegalStateException("Îlot absent en " + x + ", " + z);
+                    monuments++;
+                }
+                if (!type.drive() && type != StreetPlan.Surface.PATH) continue;
+                if (type.drive()) road++;
+                else paths++;
+                int noise = (int) (mix(seed, x, z) & 1023);
+                if (chunk.getType(dx, y, dz) != StreetFinish.paving(type, noise).getMaterial()
+                        || !chunk.getType(dx, y + 1, dz).isAir() || !chunk.getType(dx, y + 2, dz).isAir())
+                    throw new IllegalStateException("Voie obstruée ou altérée en " + x + ", " + z + " · " + type);
+            }
+        }
+        if (monuments != 4 || paths == 0 || road == 0) throw new IllegalStateException("Échantillon de voirie incomplet");
+        return road + paths;
+    }
+
+    /** Check the walk graph and the actual chunk writer, without loading or editing the live city. */
     public String verifyUnderground(org.bukkit.World world) {
         String report = network.verify(this);
         for (var entry : network.entries())
@@ -399,9 +458,16 @@ public final class CityLayout {
         return urban(x, z) ? Terrain.CITY_Y : terrainTop;
     }
 
+    /** Bare roadway, excluding street furniture, pavements and the islands of roundabouts. */
+    public boolean roadway(int x, int z) {
+        if (!urban(x, z)) return countryRoad(x, z);
+        return streets == null ? Math.min(roadDistance(x), roadDistance(z)) <= ROAD_HALF : streets.at(x, z).drive();
+    }
+
     /** True when the column belongs to a public street or path, where infected may roam. */
     public boolean isStreet(int x, int z) {
-        if (urban(x, z)) return roadDistance(x) <= ROAD_HALF + 2 || roadDistance(z) <= ROAD_HALF + 2;
+        if (urban(x, z)) return streets == null ? roadDistance(x) <= ROAD_HALF + 2 || roadDistance(z) <= ROAD_HALF + 2
+                : streets.at(x, z).street();
         return countryRoad(x, z);
     }
 
@@ -455,7 +521,21 @@ public final class CityLayout {
     }
 
     private Cell planCell(int i, int j) {
-        return planCell(i, j, true);
+        Cell original = planCell(i, j, true);
+        if (streets == null || special(i, j) != null || (i == -3 && j == 0)) return original;
+        // The garden and its house form one plot. A curved avenue reserves both before any blocks are drawn.
+        var kept = new ArrayList<Placement>();
+        var plots = original.placements();
+        for (int k = 0; k < plots.size(); k++) {
+            Placement plot = plots.get(k);
+            if (streets.intersects(plot)) {
+                if (plot.kind() == Kind.YARD) k++;
+                continue;
+            }
+            kept.add(plot);
+        }
+        if (kept.size() == plots.size()) return original;
+        return new Cell(Ground.GRASS, original.sector(), List.copyOf(kept));
     }
 
     /** Renovations may compare revisions only on the same plot, including its type and orientation. */
@@ -884,12 +964,7 @@ public final class CityLayout {
         long hash = mix(seed, x, z);
         int noise = (int) (hash & 1023);
         if (urban(x, z)) {
-            int rx = roadDistance(x), rz = roadDistance(z);
-            BlockData top;
-            if (rx <= ROAD_HALF || rz <= ROAD_HALF) top = Streets.road(x, z, rx, rz, noise);
-            else if (rx <= ROAD_HALF + 2 || rz <= ROAD_HALF + 2) top = Streets.sidewalk(noise);
-            else top = lot(cell(cellOf(x), cellOf(z)).ground(), noise);
-            data.setBlock(dx, h, dz, top);
+            data.setBlock(dx, h, dz, urbanSurface(x, z, noise));
             return;
         }
         if (countryRoad(x, z)) {
@@ -917,7 +992,15 @@ public final class CityLayout {
         if(!urban(x,z)) return null;
         if(y>Terrain.CITY_Y) return B.AIR;
         if(y<Terrain.CITY_Y) return B.DIRT;
-        int noise=(int)(mix(seed,x,z)&1023),rx=roadDistance(x),rz=roadDistance(z);
+        return urbanSurface(x, z, (int) (mix(seed, x, z) & 1023));
+    }
+
+    private BlockData urbanSurface(int x, int z, int noise) {
+        if (streets != null) {
+            var surface = StreetFinish.paving(streets.at(x, z), noise);
+            return surface != null ? surface : lot(cell(cellOf(x), cellOf(z)).ground(), noise);
+        }
+        int rx=roadDistance(x),rz=roadDistance(z);
         if(rx<=ROAD_HALF || rz<=ROAD_HALF) return Streets.road(x,z,rx,rz,noise);
         if(rx<=ROAD_HALF+2 || rz<=ROAD_HALF+2) return Streets.sidewalk(noise);
         return lot(cell(cellOf(x),cellOf(z)).ground(),noise);

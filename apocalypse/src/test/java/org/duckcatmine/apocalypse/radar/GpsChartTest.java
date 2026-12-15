@@ -4,11 +4,29 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.radar.Gps.Pin;
 import org.junit.jupiter.api.Test;
 
 class GpsChartTest {
+    @Test void shortcutsRemainContinuousAcrossDifferentSurfacesWithoutTurningPotholesIntoPaths() {
+        for (Material surface : List.of(Material.GRAVEL, Material.DIRT_PATH, Material.COARSE_DIRT,
+                Material.MUD_BRICKS, Material.COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.POLISHED_ANDESITE)) {
+            assertEquals(GpsTerrain.FOOTPATH, GpsTerrain.paving(surface, true));
+            assertNotEquals(GpsTerrain.FOOTPATH, GpsTerrain.paving(surface, false));
+        }
+        assertEquals(GpsTerrain.STREET, GpsTerrain.paving(Material.GRAVEL, false));
+        assertEquals(GpsTerrain.CURB, GpsTerrain.paving(Material.POLISHED_ANDESITE, false));
+        for (Material ground : List.of(Material.GRASS_BLOCK, Material.MOSS_BLOCK, Material.ROOTED_DIRT))
+            assertEquals(GpsTerrain.GREEN, GpsTerrain.paving(ground, false));
+        for (Material marking : List.of(Material.WHITE_CONCRETE, Material.YELLOW_CONCRETE)) {
+            int painted = GpsTerrain.paving(marking, false);
+            assertNotEquals(GpsTerrain.STREET, painted);
+            assertEquals(painted, GpsTerrain.paving(marking, true));
+        }
+    }
+
     @Test void worldToScreenAndTerrainAgreeAtNegativeCoordinatesAndAtEachHeading() {
         for (int yaw : new int[]{0, 90, 180, -90, 45, -135}) {
             GpsChart chart = new GpsChart(57, 2, yaw);

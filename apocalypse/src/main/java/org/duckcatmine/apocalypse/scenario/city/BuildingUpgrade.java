@@ -57,7 +57,7 @@ final class BuildingUpgrade {
      * replacements stay as they are. Validate the entire batch before charging for a level.
      */
     static String fortify(DuckCatApocalypse plugin, World world, CityLayout.Placement p, UUID owner) {
-        var layout = CityLayout.of(world.getSeed());
+        var layout = CityLayout.of(world);
         int revision = previousFacade(world, p, layout) ? 3 : Structures.CURRENT;
         BlueprintCanvas plan = reference(p, layout, revision);
         var face = BuildingPower.envelope(p, revision);

@@ -57,7 +57,7 @@ public final class SiteService implements Listener {
     }
 
     private static CityLayout layout(World world) {
-        return world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world.getSeed()) : null;
+        return world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(world) : null;
     }
 
     /** Deterministic sites: one prison north-west of the city, five bunkers around the countryside. */

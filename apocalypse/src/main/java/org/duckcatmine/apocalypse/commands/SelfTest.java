@@ -13,6 +13,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
 import org.bukkit.block.Container;
 import org.bukkit.entity.Cow;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Wolf;
 import org.bukkit.entity.Zombie;
 import org.bukkit.event.entity.EntityCombustEvent;
@@ -206,8 +207,10 @@ final class SelfTest {
             Location at = street(plugin, world);
             List<String> done = new ArrayList<>();
             for (ApocalypseConfig.Archetype archetype : plugin.settings().archetypes().values()) {
-                Appearance appearance = Appearance.byId(archetype.appearances().getFirst());
-                Zombie mob = plugin.mobs().spawn(archetype.id(), appearance, at);
+                LivingEntity mob = FaunaService.isAnimalKind(archetype.id())
+                        ? plugin.fauna().spawnInfected(at, archetype.id())
+                        : plugin.mobs().spawn(archetype.id(), Appearance.byId(archetype.appearances().getFirst()), at);
+                if (mob == null) throw new IllegalStateException(archetype.id() + " : apparition refusée");
                 try {
                     if (!archetype.id().equals(plugin.mobs().archetypeOf(mob))) throw new IllegalStateException(archetype.id() + " : archétype absent");
                     if (Math.abs(mob.getAttribute(Attribute.ARMOR).getValue() - archetype.armor()) > 1e-6)
@@ -378,6 +381,31 @@ final class SelfTest {
             } finally {
                 wolf.remove();
                 plugin.mobs().forget(wolf.getUniqueId());
+            }
+        });
+        check(lines, "reprise du loup noir infecté", () -> {
+            LivingEntity spawned = plugin.fauna().spawnInfected(street(plugin, world), FaunaService.BLACK_WOLF);
+            if (spawned == null) throw new IllegalStateException("Apparition du loup noir refusée");
+            try {
+                if (!(spawned instanceof Wolf wolf) || !Wolf.Variant.BLACK.equals(wolf.getVariant()))
+                    throw new IllegalStateException("Pelage noir absent à l’apparition");
+                var speed = wolf.getAttribute(Attribute.MOVEMENT_SPEED);
+                double configured = plugin.settings().archetype(FaunaService.BLACK_WOLF).speed();
+                wolf.setHealth(wolf.getHealth() / 2);
+                double injured = wolf.getHealth();
+                plugin.mobs().forget(wolf.getUniqueId());
+                wolf.setVariant(Wolf.Variant.PALE);
+                speed.setBaseValue(0.1);
+                plugin.fauna().onLoad(new EntitiesLoadEvent(wolf.getChunk(), List.of(wolf)));
+                if (!plugin.mobs().tracks(wolf) || !plugin.fauna().isInfectedAnimal(wolf)
+                        || !FaunaService.BLACK_WOLF.equals(plugin.mobs().archetypeOf(wolf))
+                        || !Wolf.Variant.BLACK.equals(wolf.getVariant()) || Math.abs(speed.getBaseValue() - configured) > 1e-6
+                        || Math.abs(wolf.getHealth() - injured) > .001)
+                    throw new IllegalStateException("Reprise incorrecte du loup noir blessé");
+                return "pelage noir et vitesse restaurés, blessure conservée";
+            } finally {
+                spawned.remove();
+                plugin.mobs().forget(spawned.getUniqueId());
             }
         });
         check(lines, "arrivée groupée et téléportation sûre", () -> {

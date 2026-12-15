@@ -476,6 +476,28 @@ archetypes:
       - {item: apocalypse:cloth, weight: 60}
       - {item: apocalypse:syringe, weight: 30}
       - {item: apocalypse:inhibitor, weight: 10}
+  # Un quart des loups infectés générés en extérieur, sous réserve des plafonds.
+  # Son pelage noir signale un prédateur capable de dépasser un joueur au sprint.
+  infected_black_wolf:
+    max-alive: 4
+    scale: 1
+    armor: 0
+    name: Loup noir infecté
+    health: 18
+    damage: 4.0
+    speed: 0.44
+    follow-range: 28
+    bite-chance: 0.4
+    memory-seconds: 12
+    siege-power: 1
+    points: 45
+    guaranteed-loot:
+      - {item: minecraft:leather, weight: 50}
+      - {item: minecraft:bone, weight: 50, amount: 2}
+    bonus-loot:
+      - {item: apocalypse:cloth, weight: 60}
+      - {item: apocalypse:syringe, weight: 30}
+      - {item: apocalypse:inhibitor, weight: 10}
   infected_livestock:
     max-alive: 0
     scale: 1

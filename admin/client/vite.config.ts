@@ -39,6 +39,8 @@ export default defineConfig(({ mode }) => ({
     },
   ],
   build: { outDir: '../public/v2', emptyOutDir: true, sourcemap: false },
+  // Serve the demo's bundled portraits locally even when the panel API is offline.
+  preview: mode === 'demo' ? { proxy: {} } : undefined,
   server: {
     proxy: {
       '/api': 'http://127.0.0.1:3000',

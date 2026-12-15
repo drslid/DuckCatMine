@@ -34,6 +34,8 @@ final class Vehicle {
     UUID interaction;
     final UUID[] seats = new UUID[SEATS];
     final UUID[] riders = new UUID[SEATS];
+    // Only NPC seats have a leader. A player can escort passengers from any seat.
+    final UUID[] leaders = new UUID[SEATS];
     final List<int[]> barriers = new ArrayList<>();
     final Map<UUID, Long> hits = new HashMap<>();
     long ticks;
@@ -85,6 +87,13 @@ final class Vehicle {
     boolean occupied() {
         for (UUID rider : riders) if (rider != null) return true;
         return false;
+    }
+
+    int freeSeat(boolean passengerOnly) {
+        if (!model.drivable() || burning) return -1;
+        for (int i = passengerOnly ? 1 : 0; i < model.seatCount(); i++)
+            if (riders[i] == null) return i;
+        return -1;
     }
 
     int seatOf(UUID player) {

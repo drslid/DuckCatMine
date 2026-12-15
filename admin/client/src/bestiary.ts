@@ -194,6 +194,15 @@ export const monsters: Record<string, FieldNotes> = {
     noise: 'Suit une piste sonore avant de chercher du bétail.',
     light: shadow,
   },
+  infected_black_wolf: {
+    name: 'Loup noir infecté',
+    role: 'La poursuite',
+    model: true,
+    note: 'Sur terrain plat, il te rattrape même au sprint. Son pelage noir et ses yeux rouges le distinguent des autres loups.',
+    weakness: 'Tourne à l’angle d’un bâtiment, puis éloigne-toi en silence.',
+    noise: 'Un sprint peut le remettre sur ta piste après une perte de vue.',
+    light: shadow,
+  },
   infected_livestock: {
     name: 'Bête infectée',
     role: 'La contamination',

@@ -34,7 +34,6 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityEnterLoveModeEvent;
 import org.bukkit.event.entity.EntityTameEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
-import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -48,8 +47,9 @@ import org.duckcatmine.apocalypse.scenario.ProtectionListener;
  * breed, cannot be tamed, count in the global caps and survive restarts (state in the entity's data).
  */
 public final class FaunaService implements Listener {
-    public static final String WOLF = "infected_wolf";
-    public static final String LIVESTOCK = "infected_livestock";
+    public static final String WOLF = ApocalypseConfig.INFECTED_WOLF;
+    public static final String BLACK_WOLF = ApocalypseConfig.INFECTED_BLACK_WOLF;
+    public static final String LIVESTOCK = ApocalypseConfig.INFECTED_LIVESTOCK;
     private static final long WINDOW_MS = 600_000;
     private static final double SPREAD_RADIUS = 12;
     private static final double PREY_RADIUS = 16;
@@ -77,21 +77,31 @@ public final class FaunaService implements Listener {
         return entity != null && entity.getPersistentDataContainer().has(plugin.keys().spawned);
     }
 
-    /** An already contaminated animal at a spawn spot; null when fauna is off or its budget is used. */
-    public LivingEntity spawnInfected(Location at, boolean wolf) {
+    public static boolean isAnimalKind(String kind) {
+        return WOLF.equals(kind) || BLACK_WOLF.equals(kind) || LIVESTOCK.equals(kind);
+    }
+
+    static int infectedCount(Map<String, Integer> alive, int incubating) {
+        return alive.getOrDefault(WOLF, 0) + alive.getOrDefault(BLACK_WOLF, 0)
+                + alive.getOrDefault(LIVESTOCK, 0) + incubating;
+    }
+
+    /** Natural appearances and bestiary tests share the same species and population limits. */
+    public LivingEntity spawnInfected(Location at, String kind) {
         ApocalypseConfig.Fauna rules = rules();
-        if (!rules.enabled()) return null;
+        if (!rules.enabled() || !isAnimalKind(kind)) return null;
+        var archetype = plugin.settings().archetype(kind);
+        if (archetype == null || !LIVESTOCK.equals(kind) && !rules.species().contains("wolf")) return null;
         Map<String, Integer> alive = plugin.mobs().countByArchetype();
-        var archetype=plugin.settings().archetype(wolf?WOLF:LIVESTOCK);
-        if(archetype!=null&&archetype.maxAlive()>0&&alive.getOrDefault(wolf?WOLF:LIVESTOCK,0)>=archetype.maxAlive())return null;
-        if (alive.getOrDefault(WOLF, 0) + alive.getOrDefault(LIVESTOCK, 0) + incubating.size() >= rules.maxInfected()) return null;
-        Class<? extends Animals> type = wolf ? Wolf.class : livestock(rules);
+        if (archetype.maxAlive() > 0 && alive.getOrDefault(kind, 0) >= archetype.maxAlive()) return null;
+        if (infectedCount(alive, incubating.size()) >= rules.maxInfected()) return null;
+        Class<? extends Animals> type = LIVESTOCK.equals(kind) ? livestock(rules) : Wolf.class;
         if (type == null) return null;
         Animals animal = at.getWorld().spawn(at, type, spawned -> {
             spawned.getPersistentDataContainer().set(plugin.keys().spawned, PersistentDataType.BYTE, (byte) 1);
             spawned.setAdult();
         });
-        transform(animal);
+        transform(animal, archetype);
         animal.setPersistent(false);
         animal.setRemoveWhenFarAway(true);
         return animal;
@@ -126,8 +136,7 @@ public final class FaunaService implements Listener {
     }
 
     public boolean isInfectedAnimal(Entity entity) {
-        String archetype = plugin.mobs().archetypeOf(entity);
-        return WOLF.equals(archetype) || LIVESTOCK.equals(archetype);
+        return isAnimalKind(plugin.mobs().archetypeOf(entity));
     }
 
     private boolean healthy(Entity entity) {
@@ -182,7 +191,7 @@ public final class FaunaService implements Listener {
         while (!recent.isEmpty() && now - recent.peekFirst() > WINDOW_MS) recent.removeFirst();
         if (recent.size() >= rules().maxPerTenMinutes()) return false;
         Map<String, Integer> alive = plugin.mobs().countByArchetype();
-        int infected = alive.getOrDefault(WOLF, 0) + alive.getOrDefault(LIVESTOCK, 0) + incubating.size();
+        int infected = infectedCount(alive, incubating.size());
         return infected < rules().maxInfected() && plugin.mobs().count() < plugin.settings().spawning().globalCap();
     }
 
@@ -234,40 +243,44 @@ public final class FaunaService implements Listener {
 
     /** The animal becomes an infected one: hostile, sick-looking, under the scenario's rules. */
     public void transform(Animals animal) {
-        String archetypeId = animal instanceof Wolf ? WOLF : LIVESTOCK;
-        ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
-        PersistentDataContainer data = animal.getPersistentDataContainer();
-        data.remove(plugin.keys().incubation);
+        transform(animal, plugin.settings().archetype(animal instanceof Wolf ? WOLF : LIVESTOCK));
+    }
+
+    private void transform(Animals animal, ApocalypseConfig.Archetype archetype) {
+        animal.getPersistentDataContainer().remove(plugin.keys().incubation);
         if (archetype == null) return;
         animal.removePotionEffect(PotionEffectType.SLOWNESS);
         animal.setBreed(false);
         animal.setPersistent(true);
         animal.setRemoveWhenFarAway(false);
-        configureAi(animal);
-        // MobService.adopt applies the current wave's health and strength after the wolf owner reset.
-        base(animal, Attribute.MOVEMENT_SPEED, archetype.speed());
-        base(animal, Attribute.FOLLOW_RANGE, archetype.followRange());
-        base(animal, Attribute.ARMOR, archetype.armor());
-        base(animal, Attribute.KNOCKBACK_RESISTANCE, archetype.knockbackResistance());
-        animal.customName(Component.text(archetype.name(), NamedTextColor.DARK_GREEN));
-        animal.setCustomNameVisible(false);
-        plugin.mobs().adopt(animal, archetypeId);
+        configure(animal, archetype);
         Location at = animal.getLocation();
         animal.getWorld().playSound(at, Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1f, 0.6f);
         animal.getWorld().spawnParticle(Particle.DUST, at.add(0, 0.6, 0), 20, 0.4, 0.4, 0.4,
                 new Particle.DustOptions(Color.fromRGB(50, 80, 30), 1.4f));
     }
 
-    /** Vanilla goals are not saved: livestock loses its grazing and panicking on every load. */
-    private void configureAi(Mob animal) {
+    /** Restore the variant, native goals and current rules even after a chunk reload. */
+    private void configure(Animals animal, ApocalypseConfig.Archetype archetype) {
         if (animal instanceof Wolf wolf) {
             // Paper also resets a wolf's maximum health to 8 when clearing its owner.
             if (wolf.isTamed() || wolf.getOwnerUniqueId() != null) wolf.setOwner(null);
             wolf.setSitting(false);
+            if (BLACK_WOLF.equals(archetype.id())) wolf.setVariant(Wolf.Variant.BLACK);
+            else if (wolf.getVariant() == Wolf.Variant.BLACK) wolf.setVariant(Wolf.Variant.PALE);
             wolf.setAngry(true);
         } else {
             Bukkit.getMobGoals().removeAllGoals(animal);
         }
+        base(animal, Attribute.MOVEMENT_SPEED, archetype.speed());
+        base(animal, Attribute.FOLLOW_RANGE, archetype.followRange());
+        base(animal, Attribute.ARMOR, archetype.armor());
+        base(animal, Attribute.KNOCKBACK_RESISTANCE, archetype.knockbackResistance());
+        base(animal, Attribute.SCALE, archetype.scale());
+        animal.customName(Component.text(archetype.name(), NamedTextColor.DARK_GREEN));
+        animal.setCustomNameVisible(false);
+        // Reconcile old wave stats after the owner reset, retaining any wounds on reload.
+        plugin.mobs().adopt(animal, archetype.id());
     }
 
     private static void base(LivingEntity entity, Attribute attribute, double value) {
@@ -374,10 +387,9 @@ public final class FaunaService implements Listener {
             return;
         }
         String archetype = plugin.mobs().archetypeOf(animal);
-        if ((WOLF.equals(archetype) || LIVESTOCK.equals(archetype)) && !plugin.mobs().tracks(animal)) {
-            configureAi(animal);
-            // Reconcile wounded animals saved at an earlier wave, including legacy wolves with only 8 HP.
-            plugin.mobs().adopt(animal, archetype);
+        if (isAnimalKind(archetype) && !plugin.mobs().tracks(animal)) {
+            var type = plugin.settings().archetype(archetype);
+            if (type != null) configure(animal, type);
         }
     }
 

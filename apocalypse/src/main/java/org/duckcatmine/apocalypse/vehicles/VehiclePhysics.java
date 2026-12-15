@@ -13,6 +13,11 @@ final class VehiclePhysics {
     private VehiclePhysics() {
     }
 
+    /** A flush wooden deck is a floor, but even a short stump must stop a 4x4. */
+    static boolean canClimb(double rise, double climb, boolean log) {
+        return rise <= (log ? 0 : climb) + 1e-6;
+    }
+
     /** Next speed: the engine pulls less near top speed, a car above the ground's limit slows down. */
     static double speed(double speed, boolean forward, boolean backward, boolean handbrake, boolean engine, double max) {
         return speed(speed, forward, backward, handbrake, engine, max, 0);

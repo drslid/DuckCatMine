@@ -221,6 +221,8 @@ Le [guide du panneau](../docs/ground-zero.md#événements-atmosphériques) décr
 
 ## Expéditions en véhicule · alpha.34
 
+En voiture, à moto, en camionnette ou en 4×4, tu peux traverser les haies, les buissons et les feuilles sans les casser. Les roues restent au sol. Méfie-toi des troncs et des souches cachés dans le feuillage, même en marche arrière.
+
 Utilise `/apoc guide` pour repérer la station-service la plus proche. La pompe propose le nombre de litres que tes billets permettent d’acheter. Vérifie le prix avant de confirmer. Une panne de courant bloque la vente dans le quartier. À pied, tiens ton jerrican en main. Au volant, arrête-toi à la pompe pour remplir directement le réservoir.
 
 | Action sur un véhicule vide à l’arrêt | Geste |

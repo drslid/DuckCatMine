@@ -25,6 +25,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
@@ -1379,10 +1380,12 @@ public final class VehicleService implements Listener {
                         throw new IllegalStateException("PNJ sans siège persistant");
                 } else if (npc.isInsideVehicle()) throw new IllegalStateException("PNJ embarqué à tort");
             }
+            Block hedge = testHedge(vehicle, base, built);
             double startZ = vehicle.z, top = 0;
             int ticks = 0;
             while (ticks < 200 && (ticks < 5 || vehicle.speed > 0)) {
                 drive(vehicle, new Controls(true, false, false, false, false, false), null, true);
+                if (vehicle.y != base.getBlockY()) throw new IllegalStateException("Le véhicule a grimpé sur la haie");
                 if (ticks == 0) {
                     verifyDisplays(vehicle, true);
                     verifyReloadedLights(vehicle);
@@ -1391,6 +1394,7 @@ public final class VehicleService implements Listener {
                 ticks++;
             }
             double travelled = vehicle.z - startZ;
+            if (hedge.getType() != Material.AZALEA_LEAVES) throw new IllegalStateException("Haie détruite au passage");
             if (travelled < 8) throw new IllegalStateException("n'a roulé que " + Math.round(travelled) + " blocs");
             if (vehicle.z > base.getZ() + 16 - model.halfLength()) throw new IllegalStateException("a traversé le mur (z " + vehicle.z + ")");
             if (vehicle.health >= 100 - travelled / 200 - .01) throw new IllegalStateException("choc sans dégât");
@@ -1436,7 +1440,7 @@ public final class VehicleService implements Listener {
             body.remove();
             if (positions(world).stream().anyMatch(p -> p.id().equals(id)))
                 throw new IllegalStateException("Véhicule retiré encore publié");
-            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, arrêtée par le mur (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager, embarquement et sortie des PNJ et carte vérifiés",
+            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, haie traversée, souche et mur bloquants (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager, embarquement et sortie des PNJ et carte vérifiés",
                     parts, barriers, travelled, VehiclePhysics.kmh(top), afterImpact, consumed);
         } finally {
             if (passenger != null) {
@@ -1449,6 +1453,34 @@ public final class VehicleService implements Listener {
             if (vehicle != null) remove(vehicle);
             for (Block block : built) block.setType(Material.AIR, false);
         }
+    }
+
+    /** Probe both bumpers against a single stump, then drive through the same hedge without it. */
+    private Block testHedge(Vehicle vehicle, Location base, List<Block> built) {
+        Block centre = base.getBlock().getRelative(0, 0, 6);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = 0; dy <= 2; dy++) {
+                Block block = centre.getRelative(dx, dy, 0);
+                if (!block.getType().isAir()) throw new IllegalStateException("Emplacement de la haie occupé");
+                built.add(block);
+                block.setType(dy == 0 ? Material.AZALEA_LEAVES : Material.DARK_OAK_LEAVES, false);
+            }
+        }
+        for (Material plant : List.of(Material.MOSS_CARPET, Material.AZALEA, Material.BAMBOO)) {
+            centre.setType(plant, false);
+            if (support(vehicle, vehicle.x, centre.getZ() + .5) != vehicle.y)
+                throw new IllegalStateException("Sol masqué par " + plant);
+        }
+        for (int direction : new int[]{1, -1}) {
+            double z = centre.getZ() + .5 - direction * vehicle.model.halfLength();
+            centre.setType(Material.OAK_LOG, false);
+            if (!Double.isNaN(probe(vehicle, vehicle.x, z, 0, direction)))
+                throw new IllegalStateException("Souche franchie dans la haie");
+            centre.setType(Material.AZALEA_LEAVES, false);
+            if (probe(vehicle, vehicle.x, z, 0, direction) != vehicle.y)
+                throw new IllegalStateException("Feuillage bloquant dans le sens " + direction);
+        }
+        return centre;
     }
 
     private void remove(Vehicle vehicle) {
@@ -1496,17 +1528,28 @@ public final class VehicleService implements Listener {
         int bx = (int) Math.floor(px), bz = (int) Math.floor(pz);
         if (!world.isChunkLoaded(bx >> 4, bz >> 4) || !world.getWorldBorder().isInside(new Location(world, px, vehicle.y, pz)))
             return Double.NaN;
-        double limit = vehicle.y + vehicle.model.climb();
-        int top = (int) Math.floor(limit + 0.6), bottom = (int) Math.floor(vehicle.y) - 3;
+        double climb = vehicle.model.climb();
+        int top = (int) Math.floor(vehicle.y + climb + 0.6), bottom = (int) Math.floor(vehicle.y) - 3;
         for (int by = top; by >= bottom; by--) {
             Block block = world.getBlockAt(bx, by, bz);
             if (block.isLiquid()) return Double.NaN;
             if (block.isPassable()) continue;
+            // Keep looking below the foliage: it must neither lift the wheels nor hide a stump or water.
+            Material type = block.getType();
+            if (softVegetation(type)) continue;
             double surface = block.getBoundingBox().getMaxY();
-            if (surface > limit + 1e-6) return Double.NaN;
+            double rise = surface - vehicle.y;
+            if (rise > 0 && !VehiclePhysics.canClimb(rise, climb, Tag.LOGS.isTagged(type))) return Double.NaN;
             return surface;
         }
         return vehicle.y - 3.5;
+    }
+
+    private static boolean softVegetation(Material type) {
+        return switch (type) {
+            case AZALEA, FLOWERING_AZALEA, MOSS_CARPET, PALE_MOSS_CARPET, BAMBOO -> true;
+            default -> Tag.LEAVES.isTagged(type);
+        };
     }
 
     private void crash(Vehicle vehicle, double speed, Player driver) {

@@ -84,7 +84,9 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 ## Éclairage et effets visuels
 
-Avec le [pack Ground Zero 1.9.0](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
+Les [profils Iris et Sodium](../resource-pack/README.md#profils-de-shaders-facultatifs) permettent de jouer avec les ombres et les reflets de Complementary Reimagined. Chaque joueur installe son profil sur son PC. Le panneau ne demande aucune extension supplémentaire.
+
+Avec le [pack Ground Zero 1.9.1](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
 
 | Sans filtre | Avec le filtre du pack |
 | --- | --- |

@@ -33,6 +33,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
@@ -321,7 +322,7 @@ public final class NemesisService implements Listener, AutoCloseable {
             lastMovedAt = now;
         }
         if (visible != null) {
-            hunt.see(visible.getLocation(), now, memoryMs());
+            hunt.see(visible.getLocation(), now, memoryMs(), Awareness.Source.of(plugin, visible));
             if (mob.getTarget() != visible) mob.setTarget(visible);
         } else {
             if (mob.getTarget() != null) {

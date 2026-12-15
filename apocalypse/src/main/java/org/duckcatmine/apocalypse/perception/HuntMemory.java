@@ -11,12 +11,30 @@ public final class HuntMemory<P> {
     private boolean confirmed;
     // Kept after reaching a point so the same echo cannot restart a search.
     private long evidenceAt = Long.MIN_VALUE;
+    private Awareness.Source source;
+    private long lifetime;
+
+    private void attribute(Awareness.Source source, long lifetime) {
+        this.source = source;
+        this.lifetime = lifetime;
+    }
+
+    /** Read the real deadline without refreshing, expiring or otherwise modifying the AI. */
+    public void report(Awareness.Scan scan, long now) {
+        if (source != null && point != null && now < until)
+            scan.observe(source, until - now, lifetime, now < alertUntil);
+    }
 
     public void see(P point, long now, long durationMs) {
+        see(point, now, durationMs, null);
+    }
+
+    public void see(P point, long now, long durationMs, Awareness.Source source) {
         if (diverted(now)) return;
         this.point = point;
         evidenceAt = now;
         until = now + durationMs;
+        attribute(source, durationMs);
         alertUntil = 0;
         confirmed = true;
     }
@@ -26,6 +44,7 @@ public final class HuntMemory<P> {
         if (expiresAt <= now || expiresAt <= divertedUntil) return false;
         this.point = point;
         until = divertedUntil = expiresAt;
+        attribute(null, 0);
         alertUntil = now + STARTLE_MS;
         confirmed = false;
         // After the last beep, do not replay evidence heard before or during this diversion.
@@ -43,23 +62,33 @@ public final class HuntMemory<P> {
 
     /** A historical sound expires relative to its emission. Only fresh evidence can redirect this hunt. */
     public boolean followTrace(P point, long emittedAt, long expiresAt, long now) {
+        return followTrace(point, emittedAt, expiresAt, now, null);
+    }
+
+    public boolean followTrace(P point, long emittedAt, long expiresAt, long now, Awareness.Source source) {
         if (emittedAt <= evidenceAt || emittedAt > now || expiresAt <= now) return false;
         // A running engine updates the destination without replaying the startle every second.
         if (now >= until || alertUntil == 0) alertUntil = now + STARTLE_MS;
         this.point = point;
         evidenceAt = emittedAt;
         until = expiresAt;
+        attribute(source, expiresAt - emittedAt);
         confirmed = false;
         return true;
     }
 
     /** Infected pounding and screaming may attract idle neighbours, but cannot perpetuate an existing hunt. */
     public boolean hear(P point, long now, long durationMs, boolean refreshActive) {
+        return hear(point, now, durationMs, refreshActive, null);
+    }
+
+    public boolean hear(P point, long now, long durationMs, boolean refreshActive, Awareness.Source source) {
         if (diverted(now)) return false;
         boolean active = goal(now) != null;
         if (active && !refreshActive) return false;
         this.point = point;
         until = now + durationMs;
+        attribute(source, durationMs);
         alertUntil = now + STARTLE_MS;
         if (!active) confirmed = false;
         return true;
@@ -67,9 +96,14 @@ public final class HuntMemory<P> {
 
     /** A reported position or a lure is a lead, never visual evidence for a siege. */
     public void investigate(P point, long now, long durationMs, boolean heard) {
+        investigate(point, now, durationMs, heard, null);
+    }
+
+    public void investigate(P point, long now, long durationMs, boolean heard, Awareness.Source source) {
         if (diverted(now)) return;
         this.point = point;
         until = now + durationMs;
+        attribute(source, durationMs);
         alertUntil = heard ? now + STARTLE_MS : 0;
         confirmed = false;
     }
@@ -91,5 +125,5 @@ public final class HuntMemory<P> {
 
     public boolean confirmed(long now) { return goal(now) != null && confirmed; }
 
-    public void clear() { point = null; until = 0; alertUntil = 0; divertedUntil = 0; confirmed = false; }
+    public void clear() { source = null; point = null; until = 0; alertUntil = 0; divertedUntil = 0; confirmed = false; }
 }

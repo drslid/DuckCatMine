@@ -37,6 +37,12 @@ Le GPS s’affiche automatiquement. Le haut du cadran correspond à la direction
 
 - Le **rouge** indique un infecté que vous avez repéré. Si vous le perdez de vue, une trace grise reste cinq secondes à sa dernière position. Les murs et la fumée cachent les infectés. La nuit et l’éclipse raccourcissent la portée.
 
+### Savoir quand sortir de sa cachette
+
+La jauge sous le radar avertit avec un **!** si un pas peut alerter un infecté. **BRUIT** indique qu’un infecté vous a entendu. Si **VU** apparaît, cachez-vous derrière un mur. Pendant **PISTE**, restez silencieux. Le compteur suit le temps restant avant que le dernier poursuivant abandonne la recherche. Une toux peut relancer le décompte. À **OK**, repartez accroupi si le **!** est encore visible.
+
+Sans pack, le GPS affiche ces informations en texte avec une barre colorée. La jauge ne révèle aucun emplacement et les autres joueurs ne voient pas votre état.
+
 ### Trouver une pharmacie ou une station
 
 Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **essence** ou **metro**. Les pointillés jaunes indiquent la direction du service le plus proche à vol d’oiseau. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.

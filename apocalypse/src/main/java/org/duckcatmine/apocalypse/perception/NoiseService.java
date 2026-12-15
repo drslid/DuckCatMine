@@ -115,11 +115,15 @@ public final class NoiseService implements Listener {
 
     /** Nearby individuals can investigate hooves. No motor signal, stealth penalty or migration alert. */
     public void hooves(Location at, double horizontalSquared, boolean grounded) {
+        hooves(at, horizontalSquared, grounded, null);
+    }
+
+    private void hooves(Location at, double horizontalSquared, boolean grounded, Player rider) {
         double radius = Footsteps.hooves(horizontalSquared, grounded, plugin.settings().play().noise().walk());
         if (radius <= 0 || !plugin.clock().running() || !plugin.scenario().isEnabled()
                 || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
-        plugin.mobs().hear(at, radius, true);
+        plugin.mobs().hear(at, radius, true, Awareness.Source.of(plugin, rider));
     }
 
     /** Called only when the hunter has lost sight. A trace is a snapshot, never a tracked player. */
@@ -130,7 +134,7 @@ public final class NoiseService implements Listener {
         var trace = trail.newest(world.getUID(), plugin.scenario().epoch(), now, here.getX(), here.getY(), here.getZ());
         if (trace == null) return false;
         Location at = new Location(world, trace.x(), trace.y(), trace.z());
-        return hunt.followTrace(at, trace.emittedAt(), trace.expiresAt(), now);
+        return hunt.followTrace(at, trace.emittedAt(), trace.expiresAt(), now, trace.source());
     }
 
     private void emit(Location at, double radius, Player source, Sound sound) {
@@ -145,6 +149,7 @@ public final class NoiseService implements Listener {
                 zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, at.getBlockX(), at.getBlockY(),
                         at.getBlockZ(), radius, sound == Sound.SHOT);
         }
+        var origin = Awareness.Source.of(plugin, source);
         boolean leavesTrace = switch (sound) {
             case SHOT, VEHICLE, ALARM -> source == null || survivor;
             case NOISE -> survivor && loud;
@@ -154,15 +159,15 @@ public final class NoiseService implements Listener {
             var boss = plugin.settings().archetype(NemesisService.NEMESIS);
             if (boss != null)
                 trail.add(at.getWorld().getUID(), plugin.scenario().epoch(), now, (long) (boss.memorySeconds() * 1000),
-                        at.getX(), at.getY(), at.getZ(), radius);
+                        at.getX(), at.getY(), at.getZ(), radius, origin);
         }
         // A column reacts to a fixed sound, not to the hidden survivor who made it.
         if (plugin.threat().migrating() && (source == null || plugin.threat().exposed(source)))
             plugin.threat().hear(at, radius);
         if (sound == Sound.ALARM) plugin.mobs().alarm(at, radius);
-        else if (sound == Sound.VEHICLE) plugin.mobs().hearVehicle(at, radius);
-        else if (sound == Sound.STEP) plugin.mobs().hearStep(at, radius);
-        else plugin.mobs().hear(at, radius, true);
+        else if (sound == Sound.VEHICLE) plugin.mobs().hearVehicle(at, radius, origin);
+        else if (sound == Sound.STEP) plugin.mobs().hearStep(at, radius, origin);
+        else plugin.mobs().hear(at, radius, true, origin);
         if (loud && sound != Sound.STEP) plugin.threat().loudNoise();
     }
 
@@ -220,6 +225,19 @@ public final class NoiseService implements Listener {
         return Math.max(block.getLightFromBlocks(), sky);
     }
 
+    // Sample just below the feet so half slabs, stairs and carpets work too.
+    private static boolean muffled(Location at) {
+        Material floor = at.clone().subtract(0, .01, 0).getBlock().getType();
+        return Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor);
+    }
+
+    /** What a regular step would sound like here if the survivor stood up. Never emits a sound. */
+    public double stepReach(Player player) {
+        if (player.isInsideVehicle() || !player.isOnGround() || muffled(player.getLocation())) return 0;
+        var noise = plugin.settings().play().noise();
+        return player.isSprinting() && !sneaking(player) ? noise.sprint() : noise.walk();
+    }
+
     /** Once per second, compare ground positions. Camera rotation and a held sprint key are silent. */
     public void tick() {
         var world = plugin.scenario().world();
@@ -241,14 +259,12 @@ public final class NoiseService implements Listener {
                     || !java.util.Objects.equals(previous.mount(), mount)) continue;
             double dx = at.getX() - previous.at().getX(), dz = at.getZ() - previous.at().getZ();
             if (vehicle instanceof Horse horse) {
-                if (horse.isTamed() && plugin.threat().exposed(player)) hooves(at, dx*dx + dz*dz, horse.isOnGround());
+                if (horse.isTamed() && plugin.threat().exposed(player)) hooves(at, dx*dx + dz*dz, horse.isOnGround(), player);
                 continue;
             }
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
             if (sound == Footsteps.Sound.NONE) continue;
-            // Sample just below the feet so half slabs, stairs and carpets work too.
-            Material floor = at.clone().subtract(0, .01, 0).getBlock().getType();
-            if (Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor)) continue;
+            if (muffled(at)) continue;
             emit(at, sound == Footsteps.Sound.SPRINT ? rules.sprint() : rules.walk(), player, Sound.STEP);
         }
         footsteps.keySet().retainAll(present);

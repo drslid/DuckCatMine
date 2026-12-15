@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 import com.google.gson.Gson;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
-import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
@@ -110,12 +110,14 @@ public final class BlueMapHook {
         int start = input.indexOf(BEGIN), end = input.indexOf(END);
         if ((start >= 0) != (end >= 0) || end < start || start != input.lastIndexOf(BEGIN) || end != input.lastIndexOf(END))
             throw new IllegalArgumentException("section de repères modifiée");
-        var stations = Metro.STATIONS.stream()
-                .map(s -> new CityLayout.Landmark("m1", "M1 · " + s.name(), s.entryX(), s.entryZ())).toList();
+        var stations = MetroNetwork.STOPS.stream()
+                .filter(s -> !s.line().equals("M2") || !s.sharedEntry())
+                .map(s -> new CityLayout.Landmark(s.line().toLowerCase(java.util.Locale.ROOT), s.accessLabel(),
+                        s.entryX(), s.entryZ())).toList();
         var sets = new LinkedHashMap<String, Object>();
         sets.put("gz-districts", group("Quartiers", layout, layout.districts(), 30));
         sets.put("gz-sites", group("Services et ravitaillement", layout, layout.landmarks(), 18));
-        sets.put("gz-metro", group("M1 · Accès", layout, stations, 5));
+        sets.put("gz-metro", group("Métro · Accès prévus", layout, stations, 5));
         String generated = BEGIN + "\nmarker-sets: " + new Gson().toJson(sets) + "\n" + END;
         if (start < 0) return input + "\n" + generated + "\n";
         return input.substring(0, start) + generated + input.substring(end + END.length());

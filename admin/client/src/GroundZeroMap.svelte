@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cityCenter } from './ground-zero-atlas';
-  import { entrance, type Metro } from './metro';
+  import { entrance, metroPins, type Metro } from './metro';
   import { onMount, untrack } from 'svelte';
   import Icon from './Icon.svelte';
   let {
@@ -110,7 +110,9 @@
         survivors:
           !showRescue || status.stale ? [] : bounded(status.survivorNpcs, 64),
         sites: [
-          ...(metro?.stations.map((s, i) => ({ ...entrance(s, world, metro.line), id: 'metro-' + i })) ?? []),
+          ...(metro ? metroPins(metro).map(({ station, line }, i) => ({
+            ...entrance(station, world, line), id: 'metro-' + i,
+          })) : []),
           ...(showPlaces ? [
               ...bounded(status.sites, 64),
               ...bounded(status.landmarks, 64).map((p: any, i: number) => ({

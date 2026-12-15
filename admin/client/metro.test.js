@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entrance, mapIntent, metroPlan, metroView, rebuildIssue } from './src/metro.ts';
+import { entrance, mapIntent, metroPins, metroPlan, metroRoutes, metroView, rebuildIssue } from './src/metro.ts';
+import { demoMetro } from './src/metro-demo.ts';
 
 const status = {
   world: 'ground_zero', generatedCity: true, capabilities: ['metro', 'terrain-rebuild'],
@@ -19,6 +20,37 @@ test('metro plans are bounded, optional and specific to generated cities', () =>
       { metro: { ...status.metro, y: 5000 } }, { metro: { ...status.metro, stations: [null, null] } },
       { metro: { ...status.metro, stations: Array(33).fill(status.metro.stations[0]) } }])
     assert.equal(metroPlan({ ...status, ...patch }), null);
+});
+
+test('M2 closes through all its corners and shares the République entrance with M1', () => {
+  const plan = metroPlan({ ...status, metro: demoMetro });
+  assert.deepEqual(plan, demoMetro);
+  const [main, loop, transfer] = metroRoutes(plan);
+  assert.equal(main.points.length, 7);
+  assert.equal(loop.points.length, 9);
+  assert.deepEqual(loop.points.at(-1), loop.points[0]);
+  for (const [i, a] of loop.points.slice(0, -1).entries()) {
+    const b = loop.points[i + 1];
+    assert.ok(a.x === b.x || a.z === b.z);
+  }
+  assert.deepEqual(transfer.points.map(p => [p.x, p.z]), [[0, -120], [0, -96]]);
+  const pins = metroPins(plan);
+  assert.equal(pins.length, 14);
+  assert.equal(metroPins(plan, true).length, 15);
+  const shared = pins.find(p => p.station.name === 'République');
+  assert.deepEqual(entrance(shared.station, status.world, shared.line),
+    { world: 'ground_zero', x: -10, z: -116, label: 'M1 / M2 · République' });
+});
+
+test('a malformed or diagonal M2 route never hides the legacy M1 view', () => {
+  const loop = demoMetro.loop;
+  for (const override of [{ line: 'M3' }, { stations: [null, null] },
+    { corners: [null, ...loop.corners] }, { corners: Array(33).fill({ x: 0, z: 0 }) },
+    { corners: loop.corners.slice(1) }]) {
+    const plan = metroPlan({ ...status, metro: { ...status.metro, loop: { ...loop, ...override } } });
+    assert.deepEqual(plan, status.metro);
+    assert.equal(metroRoutes(plan).length, 1);
+  }
 });
 
 test('metro view removes surface markers without touching sonar data', () => {

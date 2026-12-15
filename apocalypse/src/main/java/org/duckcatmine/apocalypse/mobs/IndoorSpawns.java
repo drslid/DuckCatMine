@@ -51,7 +51,7 @@ public final class IndoorSpawns {
     /** The light beam works throughout the tunnels, including tracks where ambushes are forbidden. */
     public static boolean inTunnel(Location feet) {
         int y = feet.getBlockY();
-        if (y < Metro.FLOOR + 1 || y > CityLayout.SUBLEVEL_Y + 3 || feet.getWorld() == null) return false;
+        if (y < Metro.UNDERPASS + 1 || y > CityLayout.SUBLEVEL_Y + 3 || feet.getWorld() == null) return false;
         return inTunnel(CityLayout.of(feet.getWorld()), feet.getBlockX(), y, feet.getBlockZ());
     }
 

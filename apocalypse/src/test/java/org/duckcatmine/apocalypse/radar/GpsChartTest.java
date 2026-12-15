@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.radar;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -10,6 +11,18 @@ import org.duckcatmine.apocalypse.radar.Gps.Pin;
 import org.junit.jupiter.api.Test;
 
 class GpsChartTest {
+    @Test void metroSharesTheStreetEntranceButGuidesToEachPlatformBelowGround() {
+        var street = new ArrayList<Pin>();
+        Gps.metroPins(street, -9.5, -115.5, false);
+        assertEquals(14, street.size());
+        assertEquals(new Pin(Icon.METRO, "M1 / M2 · République", 0, 0), Gps.nearest(street, Icon.METRO));
+        var platforms = new ArrayList<Pin>();
+        Gps.metroPins(platforms, .5, -95.5, true);
+        assertEquals(15, platforms.size());
+        assertEquals(new Pin(Icon.METRO, "M2 · République", 0, 0), Gps.nearest(platforms, Icon.METRO));
+        assertTrue(platforms.contains(new Pin(Icon.METRO, "M1 · République", 0, -24)));
+    }
+
     @Test void shortcutsRemainContinuousAcrossDifferentSurfacesWithoutTurningPotholesIntoPaths() {
         for (Material surface : List.of(Material.GRAVEL, Material.DIRT_PATH, Material.COARSE_DIRT,
                 Material.MUD_BRICKS, Material.COBBLESTONE, Material.MOSSY_COBBLESTONE, Material.POLISHED_ANDESITE)) {

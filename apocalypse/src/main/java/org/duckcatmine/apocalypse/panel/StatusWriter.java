@@ -31,6 +31,7 @@ import org.duckcatmine.apocalypse.scenario.BlueMapHook;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
 import org.duckcatmine.apocalypse.session.ProfileCodec;
 import org.duckcatmine.apocalypse.survival.JetpackService;
@@ -202,9 +203,10 @@ public final class StatusWriter {
         root.addProperty("epoch", scenario.epoch());
         root.addProperty("generatedCity", scenario.generatedCity());
         root.addProperty("mapRendering", plugin.renderer().running());
-        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(Map.of("line", "M1",
-                "y", Metro.FLOOR + 2, "stations", Metro.STATIONS.stream().map(s -> Map.of(
-                        "name", s.name(), "x", s.x(), "z", s.z(), "entryX", s.entryX(), "entryZ", s.entryZ())).toList())));
+        // Keep the M1 fields readable by older panels. The loop needs its bends, not just its station centres.
+        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(Map.of(
+                "line", "M1", "y", Metro.FLOOR + 2, "stations", MetroNetwork.M1,
+                "loop", Map.of("line", "M2", "stations", MetroNetwork.M2, "corners", MetroNetwork.M2_CORNERS))));
         root.addProperty("problem", scenario.problem());
         root.addProperty("configProblem", plugin.configProblem());
         root.addProperty("database", plugin.database().healthy());

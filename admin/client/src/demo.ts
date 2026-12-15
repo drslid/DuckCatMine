@@ -1,4 +1,5 @@
 import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
+import { demoMetro as metro } from './metro-demo';
 import { lastWave, rewards, threatLevel, waveHealth, wavePreview } from './threat';
 import { validateBroadcast, type RadioEvent } from './emergency-radio';
 import { valid, type Setting } from './ground-zero-settings';
@@ -233,14 +234,6 @@ let cityEpoch = 2;
 let freshCity = false;
 let renderedAt = Date.now() - 3600000;
 let mapSlice: number | null = null;
-const metro = {
-  line: 'M1', y: 46,
-  stations: ['Les Docks', 'Briqueterie', 'Halles', 'République', 'Hôpital', 'Fonderie', 'Terminus Est']
-    .map((name, i) => {
-      const x = [-480, -288, -96, 0, 144, 288, 480][i];
-      return { name, x, z: -120, entryX: x - 10, entryZ: -116 };
-    }),
-};
 const evacuated = new Set<string>();
 let weather: { kind: keyof typeof forecasts, start: number, duration: number, marching?: boolean, announced?: boolean } | null = null;
 const crewAt = { Alex: { x: -124, z: 172 }, Sam: { x: 126, z: -58 }, Mia: { x: 2, z: 4 } };

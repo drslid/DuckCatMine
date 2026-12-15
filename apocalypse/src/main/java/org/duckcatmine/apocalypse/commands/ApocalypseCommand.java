@@ -26,7 +26,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.MapRenderer;
-import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.duckcatmine.apocalypse.survival.SurvivalJournal;
 
 public final class ApocalypseCommand implements TabExecutor {
@@ -106,13 +106,15 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "metro" -> {
                 if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().generatedCity()) {
-                    Text.info(player, "La M1 dessert la ville générée de Ground Zero.");
+                    Text.info(player, "Le métro dessert la ville générée de Ground Zero.");
                     break;
                 }
-                Text.info(player, "M1 · Cherche les marquises turquoise des entrées du métro.");
-                Text.info(player, "Ouest ← " + String.join(" · ", Metro.STATIONS.stream().map(Metro.Station::name).toList()) + " → Est");
-                Text.info(player, "Clique sur le levier bleu vers l’ouest ou orange vers l’est. La rame s’arrête au prochain quai et attire les infectés.");
-                Text.info(player, "Anciennes rues sans station ? Le métro apparaît dans les nouveaux secteurs ou après reconstruction.");
+                Text.info(player, "M1 · Ouest ← " + String.join(" · ", MetroNetwork.M1.stream().map(MetroNetwork.Stop::name).toList()) + " → Est");
+                Text.info(player, "M2 · Boucle ↔ " + String.join(" · ", MetroNetwork.M2.stream().map(MetroNetwork.Stop::name).toList()) + " ↔ Atelier");
+                Text.info(player, "Correspondance à République. Suis les panneaux et emprunte le passage sous les voies.");
+                Text.info(player, "Attends le prochain métro. Pendant les 10 s d’ouverture, clic droit sur une porte libre. Une place par voiture.");
+                Text.info(player, "Reste à bord pour continuer. Accroupis-toi à l’arrêt pour descendre. Attention au bruit de la rame !");
+                Text.info(player, "Une ancienne ville peut n’avoir que la M1 ou des tunnels incomplets.");
             }
             case "carnet" -> SurvivalJournal.open(plugin, player);
             case "alertes" -> alerts(player, args);
@@ -153,7 +155,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apocalypse guide — règles, fouille, antidotes et voitures");
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
-        Text.info(sender, "/apoc metro — reconnaître les stations de la M1");
+        Text.info(sender, "/apoc metro — lignes M1 et M2, correspondance et embarquement");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
         Text.info(sender, "/apoc effets [on|off] — ciel rouge et effets visuels d’infection et d’éclipse");

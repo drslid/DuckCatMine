@@ -1,6 +1,6 @@
 <script lang="ts">
   import { demo } from './api';
-  import { entrance, mapIntent, type Metro } from './metro';
+  import { entrance, mapIntent, metroPins, type Metro } from './metro';
 
   let {
     plan, world, cut, disabled, showMetro = $bindable(), ask, choosePoint,
@@ -13,29 +13,40 @@
     ask: (intent: ReturnType<typeof mapIntent>) => void;
     choosePoint: (point: ReturnType<typeof entrance>) => void;
   } = $props();
+  const lines = $derived(plan.loop ? [plan, plan.loop] : [plan]);
 </script>
 
 <section class="metro-strip" aria-label="Métro de Ground Zero">
   <button class="route" aria-pressed={showMetro} onclick={() => (showMetro = !showMetro)}>
-    <b>{plan.line}</b> Métro
+    <b>M1</b>{#if plan.loop}<b class="loop">M2</b>{/if} Métro
   </button>
-  <span>Tracé prévu · {plan.stations.length} stations</span>
+  <span>{metroPins(plan).length} stations prévues</span>
   <button class="secondary" {disabled}
     onclick={() => ask(mapIntent(demo && cut ? 320 : 640, cut ? undefined : plan.y))}
     >{cut ? 'Revenir en surface' : 'Coupe Y ' + plan.y}</button>
   {#if showMetro}
     <details>
-      <summary>{plan.stations[0].name} → {plan.stations.at(-1)?.name}</summary>
-      <p>Les anciens quartiers peuvent encore être dépourvus de métro. Sélectionne une station pour repérer son entrée en surface.</p>
-      <p>En jeu, <strong>/apoc metro</strong> indique la marquise la plus proche.
-        Au quai, actionne le levier bleu vers l’ouest ou orange vers l’est. La rame attire les infectés.</p>
-      <div class="stations">
-        {#each plan.stations as station}
-          <button class="quiet" onclick={() => choosePoint(entrance(station, world, plan.line))}>
-            {station.name} <span>X {station.entryX} · Z {station.entryZ}</span>
-          </button>
-        {/each}
-      </div>
+      <summary>Plan et accès{plan.loop ? ' · Correspondance à République' : ''}</summary>
+      <p>Choisis une station pour repérer son entrée en surface. Les anciens quartiers peuvent encore manquer de voies ou de quais.</p>
+      {#each lines as route}
+        <div class="line" class:loop={route.line === 'M2'}>
+          <strong><b>{route.line}</b>
+            {route.line === 'M2' ? 'Boucle dans les deux sens' : route.stations[0].name + ' ↔ ' + route.stations.at(-1)?.name}
+          </strong>
+          <ol class="stations">
+            {#each route.stations as station}
+              <li><button class="quiet" onclick={() => choosePoint(entrance(station, world, route.line))}>
+                {station.name} <span>X {station.entryX} · Z {station.entryZ}</span>
+              </button></li>
+            {/each}
+          </ol>
+        </div>
+      {/each}
+      {#if plan.loop}
+        <p>Le panneau du quai indique le prochain passage et sa direction. À l’ouverture des portes, tu as <strong>10 secondes</strong>
+          pour monter avec un clic droit sur une porte libre. Accroupis-toi à l’arrêt pour descendre.</p>
+      {/if}
+      <p>En jeu, <strong>/apoc metro</strong> donne les indications du réseau. Le bruit des rames attire les infectés.</p>
     </details>
   {/if}
 </section>
@@ -49,6 +60,7 @@
     margin-bottom: 12px;
     font-size: 12px;
     color: var(--muted);
+    --line: var(--metro-m1);
   }
   .metro-strip button {
     padding: 6px 9px;
@@ -65,8 +77,9 @@
     border-color: #88d5ff70;
     background: #88d5ff10;
   }
-  .route b {
-    background: #88d5ff;
+  .loop { --line: var(--metro-m2); }
+  b {
+    background: var(--line);
     color: #102435;
     padding: 2px 6px;
     border-radius: 999px;
@@ -76,6 +89,7 @@
   }
   .metro-strip details {
     flex-basis: 100%;
+    min-width: 0;
   }
   .metro-strip summary {
     color: #88d5ff;
@@ -84,14 +98,20 @@
   }
   .stations {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr));
     gap: 5px;
+    margin: 8px 0 14px;
+    padding: 0;
+    list-style: none;
   }
+  .line strong { color: var(--line); }
   .stations button {
     flex-direction: column;
+    width: 100%;
     padding-inline: 4px;
     gap: 3px;
-    color: #88d5ff;
+    color: var(--line);
+    border-top: 2px solid var(--line);
     background: var(--input);
   }
   .stations span { color: var(--muted); font-size: 11px; }

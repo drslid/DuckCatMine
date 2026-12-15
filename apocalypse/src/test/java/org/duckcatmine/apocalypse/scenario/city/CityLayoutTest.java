@@ -32,12 +32,62 @@ class CityLayoutTest {
                 int next = i + d;
                 assertEquals(next >= 0 && next < Metro.STATIONS.size() ? Metro.STATIONS.get(next) : null, Metro.next(station, d));
                 assertFalse(Metro.entrance(station.entryX(), Metro.track(d)));
-                assertTrue(Math.abs(station.switchX(d)) < Metro.END);
+                assertEquals(station.name(), MetroNetwork.track(station.x(), Metro.track(d)).stop().name());
             }
             assertNull(Metro.next(station, 0));
         }
         assertTrue(layout.undergroundSites().stream().anyMatch(site -> site.contains(Metro.LINK, Metro.LINK_Z - 1)));
         assertTrue(Metro.LANDING_Z > Metro.LINK_Z && Metro.LANDING_Z <= Metro.Z - 5);
+    }
+
+    @Test
+    void bothLinesUsePavementsAndShareOneStreetEntranceAtRepublique() {
+        var access = new HashSet<MetroNetwork.Point>();
+        for (var s : MetroNetwork.STOPS) {
+            var point = new MetroNetwork.Point(s.entryX(), s.entryZ());
+            assertEquals(Metro.streetAccess(s), access.add(point), s::accessLabel);
+            assertTrue(Metro.entrance(point.x(), point.z()));
+            if (!Metro.streetAccess(s)) {
+                assertTrue(s.sharedEntry());
+                assertEquals("République", s.name());
+                continue;
+            }
+            var frame = Metro.frame(null, s);
+            assertEquals(point.x(), frame.worldX(-10, 4));
+            assertEquals(point.z(), frame.worldZ(-10, 4));
+            for (long seed : new long[]{SEED, -74, 0, 1999}) {
+                var layout = CityLayout.of(seed, true);
+                for (int u = -13; u <= 11; u++) for (int v : new int[]{4, 5}) {
+                    int x = frame.worldX(u, v), z = frame.worldZ(u, v);
+                    assertTrue(Metro.entrance(x, z), s::accessLabel);
+                    assertTrue(layout.isStreet(x, z), s::accessLabel);
+                    assertFalse(layout.streets().at(x, z).drive(), s::accessLabel);
+                }
+            }
+        }
+        assertEquals(14, access.size());
+    }
+
+    @Test
+    void recessedRailsAndPedestrianLinksShareTheTunnelLayerButNeverAnAmbush() {
+        var city = CityLayout.fresh(SEED);
+        for (var route : MetroNetwork.ROUTES) for (var t : route.tracks()) {
+            assertTrue(Metro.inTunnel(t.x(), Metro.FLOOR, t.z()));
+            assertTrue(Metro.inTunnel(t.x(), Metro.FLOOR + 2, t.z()));
+            assertNull(city.interiorAt(t.x(), Metro.FLOOR + 1, t.z()));
+        }
+        for (var s : MetroNetwork.STOPS) {
+            var frame = Metro.frame(null, s);
+            for (int v = -4; v <= 6; v++) {
+                int x = frame.worldX(-12, v), z = frame.worldZ(-12, v);
+                assertTrue(Metro.inTunnel(x, Metro.UNDERPASS + 1, z), s::accessLabel);
+                assertFalse(Metro.inTunnel(x, Metro.UNDERPASS, z));
+                assertNull(city.interiorAt(x, Metro.UNDERPASS + 1, z));
+            }
+        }
+        for (int z = Metro.Z; z <= Metro.TRANSFER_Z; z++)
+            assertTrue(Metro.inTunnel(3, Metro.FLOOR + 1, z));
+        assertFalse(Metro.inTunnel(6, Metro.FLOOR + 1, Metro.Z + 12));
     }
 
     @Test

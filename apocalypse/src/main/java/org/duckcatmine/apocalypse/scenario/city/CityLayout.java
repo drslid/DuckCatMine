@@ -414,7 +414,10 @@ public final class CityLayout {
         record Section(int x, int z) {}
         var sections = new java.util.HashMap<Section, List<BlueprintCanvas.Pos>>();
         for (var at : plan.blocks.keySet()) {
-            if (at.z() < Metro.LINK_Z - 1 || at.z() > Metro.Z + 8) continue;
+            // Include the entire two-line network, its lowered track beds, street stairs and transfer.
+            if (at.y() > Metro.FLOOR + 6 && !Metro.entrance(at.x(), at.z())
+                    && !(Math.abs(at.x() - Metro.LINK) <= 2 && at.z() >= Metro.LINK_Z - 1 && at.z() <= Metro.Z - 4))
+                continue;
             var section = new Section(at.x() >> 4, at.z() >> 4);
             sections.computeIfAbsent(section, ignored -> new ArrayList<>()).add(at);
         }
@@ -427,11 +430,12 @@ public final class CityLayout {
                 if (chunk.getType(x, at.y(), z) != expected.getMaterial()
                         || ((expected instanceof org.bukkit.block.data.Rail || expected instanceof org.bukkit.block.data.type.Stairs)
                         && !chunk.getBlockData(x, at.y(), z).equals(expected)))
-                    throw new IllegalStateException("Plan M1 différent du chunk généré " + at + " attendu " + expected);
+                    throw new IllegalStateException("Plan du métro différent du chunk généré " + at + " attendu " + expected);
             }
         }
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
-                + Metro.RECESSES.size() + " renfoncements, deux voies continues et correspondance";
+                + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
+                + " stations, voies en contrebas, passages sous les rails et correspondance à République";
     }
 
     private void verifyGenerated(org.bukkit.World world, int x, int y, int z, Material expected) {

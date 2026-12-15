@@ -15,6 +15,10 @@ layout(location = 0) out vec4 fragColor;
 // Both supported clients use reversed depth, a 0.05 near plane and zero for
 // clear sky. Use soft bands rather than assuming any particular render distance.
 vec3 dusk(vec3 source, float depth, float drift) {
+    // Both eclipse chains (with and without a light) occlude the sky.
+    // Do not dim geometry or change the light level of the player's torch.
+    if (Exposure.y > 0.0) return depth == 0.0 ? vec3(0.0) : source;
+
     float distanceZ = 0.05 / max(depth, 0.0001);
     float street = smoothstep(4.0, 30.0, distanceZ);
     float haze = smoothstep(16.0, 124.0, distanceZ);
@@ -34,9 +38,7 @@ vec3 dusk(vec3 source, float depth, float drift) {
     vec3 horizon = mix(vec3(0.42, 0.15, 0.33), vec3(1.25, 0.16, 0.23), chroma);
     horizon = mix(horizon, vec3(1.0, 0.52, 0.31), smoothstep(0.77, 1.0, light));
     horizon *= light * (1.35 - 0.35 * light);
-    vec3 sunset = mix(streetColor, horizon, sky * 0.94);
-    // Cold eclipse takes precedence, including when a flashlight is on.
-    return mix(sunset, source, smoothstep(0.0, 0.34, Exposure.y));
+    return mix(streetColor, horizon, sky * 0.94);
 }
 
 void main() {

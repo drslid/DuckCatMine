@@ -10,6 +10,19 @@ import org.junit.jupiter.api.Test;
 
 class HandLightTest {
     @Test
+    void eclipseAlwaysShowsNewMoonAtMidnightEvenAcrossWorldDayChanges() {
+        for (long day = 0; day < 16; day++) {
+            for (long tick : new long[]{0, 6_000, 18_000, 23_999}) {
+                long worldTime = day * 24_000 + tick;
+                long offset = HandLight.eclipseOffset(worldTime);
+                long personalTime = worldTime - worldTime % 24_000 + offset;
+                assertEquals(18_000, personalTime % 24_000);
+                assertEquals(4, personalTime / 24_000 % 8);
+            }
+        }
+    }
+
+    @Test
     void rangeFollowsTheHeldLight() {
         assertEquals(12, HandLight.range(HandLight.level(Material.TORCH)));
         assertEquals(12, HandLight.range(HandLight.level(Material.LANTERN)));

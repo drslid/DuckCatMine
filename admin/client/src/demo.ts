@@ -1,11 +1,12 @@
 import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
 import { lastWave, rewards, threatLevel, waveHealth, wavePreview } from './threat';
 import { validateBroadcast, type RadioEvent } from './emergency-radio';
+import { valid, type Setting } from './ground-zero-settings';
 import type { WeaponLab } from './weapon-lab';
 // This adapter runs entirely in the browser. It never contacts a game server.
 import {
   gzSettings, gzCatalog, gzPresets, gzItems, demoArchetypes,
-  demoVehicles, demoEncounters, demoCanMarch, demoSpawn, demoRefuge,
+  demoVehicles, demoEncounters, demoCanMarch, demoSpawn,
   forecasts, migrationDuration, migrationSize,
 } from './ground-zero-demo';
 declare const __DEMO_WEAPON_LAB__: WeaponLab;
@@ -245,8 +246,7 @@ let weather: { kind: keyof typeof forecasts, start: number, duration: number, ma
 const crewAt = { Alex: { x: -124, z: 172 }, Sam: { x: 126, z: -58 }, Mia: { x: 2, z: 4 } };
 function canMarch(encounters: ReturnType<typeof demoEncounters>) {
   return apocalypseEnabled && Date.now() >= gzFlightEnd && demoCanMarch(encounters) &&
-    Object.entries(crewAt).some(([name, at]) => !evacuated.has(name) &&
-      !demoRefuge.contains(gzRelocated.get(name) ?? at));
+    Object.keys(crewAt).some(name => !evacuated.has(name));
 }
 function demoAtmosphere() {
   const age = weather ? Math.floor((Date.now() - weather.start) / 1000) - 20 : 0;
@@ -320,7 +320,7 @@ function signal(type: RadioEvent['signal'], kind: string, text: string, age = 0)
 }
 const gzEvents: { at: number; kind: string; text: string; id?: string; signal?: RadioEvent['signal'] }[] = [
   signal('siege', 'siege', 'L’avant-poste des Corbeaux est attaqué. Boutique est, X 89 · Z −66.', 3),
-  signal('zombie', 'carrier', 'Le Revenant de Lea porte son sac à l’est du Refuge.', 7),
+  signal('zombie', 'carrier', 'Le Revenant de Lea porte son sac dans le quartier est.', 7),
   signal('extraction', 'extraction', 'Balise activée sur le parvis du commissariat ouest. Deux survivants à évacuer.', 12),
   signal('alarm', 'alarm', 'Une alarme retentit près de l’hôpital. X 162 · Z −6.', 18),
   signal('drop', 'drop', 'La caisse de ravitaillement a touché le sol. X −65 · Z −207.', 24),
@@ -339,7 +339,7 @@ const gzEvents: { at: number; kind: string; text: string; id?: string; signal?: 
 let gzDeparture = {
   members: ['Noah', 'Lea'],
   phase: 'waiting',
-  target: 'point commun dans la ville',
+  target: 'chambres séparées',
 };
 let gzDepartureEnd = 0;
 const gzRelocated = new Map<string, { x: number; z: number }>();
@@ -370,6 +370,10 @@ let cured = false;
 const coverStart = Date.now();
 function demoApocalypse() {
   if (gzDepartureEnd && Date.now() >= gzDepartureEnd) {
+    gzEvents.unshift({
+      at: gzDepartureEnd, kind: 'departure',
+      text: gzDeparture.members.join(' et ') + ' se réveillent dans des maisons différentes.',
+    });
     gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
     gzDepartureEnd = 0;
   }
@@ -396,7 +400,7 @@ function demoApocalypse() {
       'mouse-driving',
       'infected-map',
       'map-teleport',
-      'radar',
+      'bed-spawns', 'survivor-gps',
       'city-renovation',
       'radar-100',
       'horror-v1',
@@ -493,8 +497,7 @@ function demoApocalypse() {
     ]
       .map(s => {
         const at = gzRelocated.get(s.name) ?? s;
-        const inRefuge = demoRefuge.contains(at);
-        return { ...s, x: at.x, z: at.z, inRefuge, sector: inRefuge ? 'Refuge' : 'Centre-ville' };
+        return { ...s, x: at.x, z: at.z, inRefuge: false, sector: 'Centre-ville' };
       })
       .map((s) => ({
         skills: { vitality: s.name === 'Alex' ? 1 : 0, strength: s.name === 'Sam' ? 1 : 0 },
@@ -503,16 +506,14 @@ function demoApocalypse() {
         jetpack: { equipped: s.name !== 'Mia', active: false, fuelLitres: s.name === 'Sam' ? 8.5 : 0 },
         ...s, powerOff: gzOutages.has(s.name),
         rainExposure: atmosphere.kind === 'rain' && atmosphere.phase === 'active'
-          ? (s.name === 'Sam' && !s.inRefuge ? 100 : 0) : undefined,
+          ? (s.name === 'Sam' ? 100 : 0) : undefined,
         cold: cold.phase !== 'active' ? undefined
-          : s.inRefuge ? { exposure: 0, protection: 'Refuge' }
           : s.name === 'Alex' ? { exposure: 0, protection: 'Cuir' }
           : { exposure: Math.min(100, Math.floor(coldElapsed * 100 / 45)), protection: '' },
       }))
       .filter((s) => apocalypseEnabled && !evacuated.has(s.name)),
     teams: freshCity ? [] : [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
     classicProfilesHeld: 0,
-    refuge: demoRefuge.area,
     borderSize: 3072,
     map: mapSlice === metro.y
       ? { minX: -640, minZ: -640, size: 1280, sliceY: mapSlice }
@@ -657,7 +658,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       const { player, kind } = data.action === 'spawn' ? data.value ?? {} : { player: data.value, kind: 'nemesis' };
       const blocked = spawnBlock(current, kind);
       if (blocked) throw new Error(blocked);
-      if (!spawnPlayers(current).includes(player)) throw new Error('Choisis un joueur hors refuge.');
+      if (!spawnPlayers(current).includes(player)) throw new Error('Choisis un survivant disponible.');
       const target = current.survivors.find(s => s.name === player);
       const mob = current.archetypes.find(m => m.id === kind);
       demoSpawn(kind, target, current);
@@ -668,7 +669,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     }
     if(['drop','survivor'].includes(data.action)){
       const target = demoApocalypse().survivors.find(s=>s.name===data.value);
-      if(!target || target.inRefuge) throw new Error('Choisis un joueur hors refuge.');
+      if(!target || !target.canAssist) throw new Error('Choisis un survivant disponible.');
       const point={x:target.x+52,y:65,z:target.z+54};
       if(data.action==='drop') gzCrates.push({...point,id:'drop-'+gzCrates.length,landed:false,secondsLeft:420});
       if(data.action==='survivor') gzHelp.push({...point,name:'Indra',role:'scientist',state:'waiting'});
@@ -677,7 +678,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     if (data.action === 'departure-start') {
       gzDeparture.phase = 'countdown';
       gzDepartureEnd = Date.now() + 5000;
-      return { result: 'Démonstration : départ groupé dans 5 secondes.' };
+      return { result: 'Dans 5 secondes, chaque joueur se réveillera dans une chambre différente.' };
     }
     if (data.action === 'departure-cancel') {
       gzDeparture.members = [];
@@ -707,7 +708,9 @@ export async function request(url: string, method = 'GET', data: any = {}) {
       apocalypseEnabled = data.action === 'enable';
     }
     if (data.action === 'set') {
-      gzSettings[data.value.key] = data.value.value;
+      const field = gzCatalog.find(f => f.key === data.value?.key) as Setting | undefined;
+      if (!field || !valid(field, data.value.value)) throw new Error('Réglage invalide.');
+      gzSettings[field.key] = data.value.value;
       if (coldPhase === 'idle' && data.value.key === 'cold-front')
         setColdPhase('idle');
     }
@@ -755,7 +758,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
           'OK  objets du scénario : 27 objets authentifiés',
           'OK  siège en situation : porte en bois enfoncée par un errant en 14 coups, roche intacte',
           'OK  faune contaminée : vache convertie en bétail infecté',
-          'OK  largage : 40 tirages hors refuge, dont 31 en ville',
+          'OK  réveil dans un lit intact, mains vides ou un seul outil',
           'Autotest réussi.',
         ].join('\n'),
       };

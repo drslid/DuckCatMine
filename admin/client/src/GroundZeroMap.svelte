@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cityCenter } from './ground-zero-atlas';
   import { entrance, type Metro } from './metro';
   import { onMount, untrack } from 'svelte';
   import Icon from './Icon.svelte';
@@ -41,12 +42,11 @@
   );
   let waitTimer: ReturnType<typeof setTimeout>;
   let valid = $derived(/^[a-z0-9_-]{1,48}$/i.test(world));
-  // An updated snapshot, even one temporarily missing the refuge, must not move the camera.
+  const landmark = $derived(cityCenter(status.map, status.refuge));
+  const player = $derived(status.survivors?.find((p: any) => p.name === selected));
+  // Only a new world should reset the current camera.
   let src = $derived.by(() => {
-    const [x, z] = untrack(() => [
-      status.refuge?.x || 0,
-      status.refuge?.z || 0,
-    ]);
+    const { x, z } = untrack(() => landmark);
     return `/map-picker-view/?scenario=${encodeURIComponent(world)}&v=3#${world}:${x}:80:${z}:900:0:0.5:0:0:perspective`;
   });
 
@@ -75,17 +75,11 @@
     }
   });
   function center() {
-    const player = status.survivors?.find((p: any) => p.name === selected);
     send(
       'focus',
       player
         ? { x: player.x, y: player.y ?? 80, z: player.z, distance: 240 }
-        : {
-            x: status.refuge?.x || 0,
-            y: 80,
-            z: status.refuge?.z || 0,
-            distance: 900,
-          },
+        : { ...landmark, y: 80, distance: 900 },
     );
   }
   $effect(() => {
@@ -189,9 +183,9 @@
   <span class="live-dot" class:ready></span><strong>Carte interactive</strong>
   <div class="spacer"></div>
   <button class="secondary" disabled={!ready} onclick={center}
-    ><Icon name="pin" size={15} />{selected
+    ><Icon name="pin" size={15} />{player
       ? 'Voir ce joueur'
-      : 'Refuge'}</button
+      : status.refuge ? 'Refuge' : 'Centre-ville'}</button
   >
 </div>
 <div class="map-frame">

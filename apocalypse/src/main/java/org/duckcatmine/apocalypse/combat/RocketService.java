@@ -26,7 +26,7 @@ public final class RocketService implements AutoCloseable {
     public int count(){return shots.size();}
     public Location lastImpact(){return lastImpact==null?null:lastImpact.clone();}
     public boolean launch(Player player){
-        if(!plugin.sessions().isSurvivor(player)||player.isDead()||plugin.scenario().inRefuge(player.getLocation()))return false;
+        if(!plugin.sessions().isSurvivor(player)||player.isDead())return false;
         return launch(player.getEyeLocation(),player.getEyeLocation().getDirection(),player.getUniqueId(),false);
     }
     public boolean trial(Location at,Vector direction){

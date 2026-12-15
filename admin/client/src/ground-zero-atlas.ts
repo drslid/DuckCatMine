@@ -1,6 +1,15 @@
 export type Point = { x: number; z: number };
 export type Bounds = { minX: number; minZ: number; size: number };
 
+// The legacy refuge can be away from the origin. New cities use the rendered terrain bounds.
+export function cityCenter(map?: Bounds, refuge?: Point): Point {
+  if (refuge && Number.isFinite(refuge.x) && Number.isFinite(refuge.z))
+    return { x: refuge.x, z: refuge.z };
+  if (!map || ![map.minX, map.minZ, map.size].every(Number.isFinite) || map.size <= 0)
+    return { x: 0, z: 0 };
+  return { x: map.minX + map.size / 2, z: map.minZ + map.size / 2 };
+}
+
 export function contains(map: Bounds, point?: Point) {
   return (
     !!point &&

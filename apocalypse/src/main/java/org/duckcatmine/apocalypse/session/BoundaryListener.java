@@ -59,6 +59,45 @@ public final class BoundaryListener implements Listener {
         guard(event, event.getPlayer(), event.getFrom().getWorld(), event.getTo().getWorld());
     }
 
+    /** A fast respawn can precede the bedroom chunk. Until the handoff the player cannot
+     * loot their old bag, move or be hit where Paper had to retain the body. */
+    private boolean waiting(Player player) {
+        return plugin.sessions().isJoining(player) && plugin.sessions().isSurvivor(player)
+                && !plugin.sessions().isTransitioning(player);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPreparing(org.bukkit.event.player.PlayerMoveEvent event) {
+        if (event.hasChangedPosition() && waiting(event.getPlayer())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPreparing(org.bukkit.event.entity.EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player p && waiting(p)) event.setCancelled(true);
+        if (event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent hit
+                && hit.getDamager() instanceof Player p && waiting(p)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onPreparing(org.bukkit.event.player.PlayerInteractEvent event) {
+        if (waiting(event.getPlayer())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPreparing(org.bukkit.event.player.PlayerInteractEntityEvent event) {
+        if (waiting(event.getPlayer())) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPreparing(org.bukkit.event.entity.EntityPickupItemEvent event) {
+        if (event.getEntity() instanceof Player p && waiting(p)) event.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onPreparing(InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player p && waiting(p)) event.setCancelled(true);
+    }
+
     /** A departure in progress stops when the survivor is hurt or attacks. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHurt(org.bukkit.event.entity.EntityDamageEvent event) {
@@ -87,7 +126,7 @@ public final class BoundaryListener implements Listener {
         if (fromScenario != toScenario) {
             event.setCancelled(true);
             Text.error(player, toScenario ? "Entre dans Ground Zero avec /apocalypse join."
-                    : "Pour quitter Ground Zero, rejoins le refuge puis tape /apocalypse leave.");
+                    : "Pour quitter Ground Zero, tape /apocalypse leave.");
             return;
         }
         switch (event.getCause()) {

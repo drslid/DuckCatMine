@@ -325,7 +325,7 @@ public final class BagService implements Listener {
             expire(bag);
             return;
         }
-        Location drop = plugin.safePositions().usable(at) && !plugin.scenario().inRefuge(at)
+        Location drop = plugin.safePositions().usable(at)
                 ? SafePositions.centered(at) : new Location(Bukkit.getWorld(bag.world), bag.x, bag.y, bag.z);
         double x = drop.getX(), y = drop.getY(), z = drop.getZ();
         try {

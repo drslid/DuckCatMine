@@ -61,6 +61,11 @@ public final class Store {
         update(c, "INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", key, value);
     }
 
+    /** A late notification for a broken bed must never erase a new home. */
+    public static void forgetBed(Connection c, UUID player, String expected) throws SQLException {
+        update(c, "DELETE FROM meta WHERE key=? AND value=?", "bed:" + player, expected);
+    }
+
     public static void ensurePlayer(Connection c, UUID id, String name, long minimumSeq) throws SQLException {
         update(c, "INSERT INTO players(uuid, name, op_seq) VALUES(?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET"
                 + " name = excluded.name, op_seq = MAX(players.op_seq, excluded.op_seq)", id.toString(), name, minimumSeq);

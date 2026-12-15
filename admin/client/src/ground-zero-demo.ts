@@ -50,15 +50,6 @@ const definitions: [
     600,
   ],
   [
-    'protection-seconds',
-    'integer',
-    0.0,
-    120.0,
-    'Protection au largage et au retour (s)',
-    'Mort',
-    30,
-  ],
-  [
     'density',
     'decimal',
     0.25,
@@ -167,24 +158,6 @@ const definitions: [
     0.5,
   ],
   [
-    'city-chance',
-    'decimal',
-    0.0,
-    1.0,
-    'Part des largages en ville',
-    'Monde',
-    0.65,
-  ],
-  [
-    'leave-seconds',
-    'integer',
-    0.0,
-    120.0,
-    'Délai pour quitter hors du refuge (s)',
-    'Monde',
-    10,
-  ],
-  [
     'intro',
     'boolean',
     0.0,
@@ -228,15 +201,6 @@ const definitions: [
     'Soif : minutes de jeu pour vider la jauge',
     'Survie',
     35,
-  ],
-  [
-    'bed-respawn',
-    'boolean',
-    0.0,
-    1.0,
-    'Réapparaître au dernier lit utilisé',
-    'Survie',
-    true,
   ],
   [
     'supply-drops',
@@ -451,7 +415,7 @@ const demoItems: [string, string, string, number?][] = [
   ['shotgun', 'Fusil à pompe', 'crossbow', 1],
   ['smg', 'Mitraillette', 'crossbow', 1],
   ['rocket_launcher', 'Lance-roquettes', 'crossbow', 1],
-  ['radar', 'Sonar de survie', 'filled_map'],
+  ['radar', 'GPS de survie', 'filled_map', 1],
   ['ammo', 'Balles', 'copper_nugget', 64],
   ['rocket', 'Roquette', 'firework_rocket', 16],
   ['decoy', 'Leurre de poche', 'note_block', 8],
@@ -529,12 +493,6 @@ export const forecasts = {
 };
 
 type Position = { x: number; z: number };
-export const demoRefuge = {
-  area: { x: 0, z: 0, radius: 12 },
-  contains(p: Position) {
-    return Math.max(Math.abs(p.x - this.area.x), Math.abs(p.z - this.area.z)) <= this.area.radius;
-  },
-};
 function marker(index: number, type: string, x: number, z: number) {
   return {
     id: '00000000-0000-4000-8000-' + String(index).padStart(12, '0'),
@@ -591,8 +549,7 @@ export function demoSpawn(kind: string, target: Position, current: ReturnType<ty
   const radius = kind === 'nemesis' ? 100 : 18;
   const dx = Math.round(radius * Math.cos(angle));
   const dz = Math.round(radius * Math.sin(angle));
-  const sign = demoRefuge.contains({ x: target.x + dx, z: target.z + dz }) ? -1 : 1;
-  const x = target.x + sign * dx, z = target.z + sign * dz;
+  const x = target.x + dx, z = target.z + dz;
   if (kind === 'nemesis') {
     boss = { x, z, arrives: Date.now() + 3000 };
   } else {

@@ -23,9 +23,9 @@ public final class RadioMission {
             new Message("supermarket", "06 h 29 · Caisse quatre",
                     "La caissière a laissé son tablier sur le tapis. Dans la poche, un ticket de bus plié en bateau. Le petit en a un pareil. Prochain arrêt, la station-service."),
             new Message("gas_station", "06 h 51 · Deux coups courts",
-                    "Le réservoir est vide. J’ai donné mon sifflet au petit. Deux coups courts. Quelqu’un vient de répondre derrière les pompes. Refuge, vous me recevez ?"),
-            new Message("refuge", "07 h 38 · Terminus",
-                    "Ici le refuge. Jeanne, on les a retrouvés. Mère et fils sont entrés à pied, chacun avec son bateau en papier. On garde le portail ouvert pour toi."));
+                    "Le réservoir est vide. J’ai donné mon sifflet au petit. Deux coups courts. Quelqu’un vient de répondre derrière les pompes. Terminus, vous me recevez ?"),
+            new Message("terminus", "07 h 38 · Terminus",
+                    "Jeanne, on les a retrouvés au terminus. Deux bateaux en papier sur le banc. Évite la place, ils ont franchi les grilles."));
 
     public static final int STEPS = STORY.size();
 
@@ -35,7 +35,7 @@ public final class RadioMission {
         var stops = new ArrayList<Landmark>();
         int x = homeX, z = homeZ;
         for (Message message : STORY) {
-            Landmark stop = message.kind().equals("refuge") ? new Landmark("refuge", "Refuge", homeX, homeZ)
+            Landmark stop = message.kind().equals("terminus") ? new Landmark("terminus", "Place du terminus", homeX, homeZ)
                     : layout.nearest(message.kind(), x, z);
             if (stop == null) return List.of();
             stops.add(stop);

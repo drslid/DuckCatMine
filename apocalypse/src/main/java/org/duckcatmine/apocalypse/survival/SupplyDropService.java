@@ -84,7 +84,7 @@ public final class SupplyDropService implements Listener {
         nextAt = now + (long) ((min + random.nextDouble() * (max - min)) * 60_000);
     }
 
-    /** Seconds before the next radio call (only counts down while someone plays outside the refuge). */
+    /** Seconds before the next radio call (only counts down while someone plays). */
     public long secondsToNext() {
         return nextAt == 0 ? -1 : Math.max(0, (nextAt - plugin.clock().now()) / 1000);
     }
@@ -106,7 +106,7 @@ public final class SupplyDropService implements Listener {
         if (!rules.supplyDrops()) return;
         List<Player> active = new ArrayList<>();
         for (Player p : world.getPlayers())
-            if (plugin.sessions().isSurvivor(p) && !p.isDead() && !plugin.scenario().inRefuge(p.getLocation())) active.add(p);
+            if (plugin.sessions().isSurvivor(p) && !p.isDead()) active.add(p);
         if (nextAt == 0) schedule(now);
         if (active.isEmpty()) { nextAt += 1000; return; }
         if (now < nextAt || preparing || drops.size() >= MAX_ACTIVE) return;

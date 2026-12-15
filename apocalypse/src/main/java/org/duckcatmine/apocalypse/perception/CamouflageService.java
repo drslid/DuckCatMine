@@ -42,8 +42,7 @@ public final class CamouflageService implements Listener {
     private boolean eligible(Player player) {
         return plugin.scenario().isEnabled() && plugin.clock().running() && player.isOnline() && !player.isDead()
                 && player.getGameMode() == GameMode.SURVIVAL && plugin.sessions().isSurvivor(player)
-                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
-                && !plugin.scenario().inRefuge(player.getLocation()) && plugin.sessions().runOf(player) != null;
+                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player) && plugin.sessions().runOf(player) != null;
     }
 
     private Camouflage current(Player player) {

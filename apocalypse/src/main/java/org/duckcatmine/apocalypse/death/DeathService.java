@@ -6,10 +6,8 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
@@ -53,7 +51,7 @@ public final class DeathService implements Listener {
     private final DuckCatApocalypse plugin;
     private final Map<UUID, Long> awaitingRespawn = new HashMap<>();
     private final Map<UUID, CompletableFuture<Location>> drops = new HashMap<>();
-    private final Set<UUID> dropped = new HashSet<>();
+    private final Map<UUID, Location> bedrooms = new HashMap<>();
 
     public DeathService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
@@ -112,8 +110,7 @@ public final class DeathService implements Listener {
         if (outcome.bag() != null) plugin.bags().register(outcome.bag(), items);
         awaitingRespawn.put(id, outcome.seq());
         var world = player.getWorld();
-        drops.put(id, plugin.beds().respawnPoint(player, world)
-                .thenCompose(bed -> bed != null ? CompletableFuture.completedFuture(bed) : plugin.drops().pick(world)));
+        drops.put(id, plugin.beds().find(id, world, true));
         plugin.infections().end(id);
         plugin.protection().clear(id);
         plugin.progress().endLife(player);
@@ -143,18 +140,34 @@ public final class DeathService implements Listener {
         return new Outcome(seq, deathId, bag);
     }
 
+    /** Paper may respawn before all neighbouring chunks arrive. Stop the old search before
+     * choosing a fallback so its late callbacks cannot reserve another bedroom or retry. */
+    static Location takeReadyBed(CompletableFuture<Location> lookup) {
+        if (lookup == null) return null;
+        if (!lookup.isDone()) lookup.complete(null);
+        return lookup.isCompletedExceptionally() ? null : lookup.getNow(null);
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onRespawn(PlayerRespawnEvent event) {
         Player player = event.getPlayer();
         if (plugin.sessions().profile(player) == SessionService.Profile.APOCALYPSE) {
             if (!plugin.scenario().isEnabled()) return;
-            CompletableFuture<Location> drop = drops.remove(player.getUniqueId());
-            Location at = drop != null && drop.isDone() && !drop.isCompletedExceptionally() ? drop.join() : null;
-            if (at != null && plugin.scenario().isScenarioWorld(at.getWorld())) {
+            UUID id = player.getUniqueId();
+            var world = plugin.scenario().world();
+            Location at = takeReadyBed(drops.remove(id));
+            if (!plugin.beds().valid(id, at)) {
+                // A saved bed in an unloaded chunk has priority over an unrelated room nearby.
+                var last = plugin.beds().marker(id, world);
+                at = last != null && !last.isChunkLoaded() ? null : plugin.beds().emergency(id, world);
+            }
+            if (at != null) {
+                bedrooms.put(id, at);
                 event.setRespawnLocation(at);
-                dropped.add(player.getUniqueId());
             } else {
-                event.setRespawnLocation(plugin.scenario().refugeSpawn());
+                // Paper requires an immediate location. Keep the profile inside its own world, still
+                // asleep, until enforce() has verified a real bed. Never use a shared point or classic bed.
+                event.setRespawnLocation(player.getLocation());
             }
         } else if (plugin.scenario().isScenarioWorld(event.getRespawnLocation().getWorld())) {
             event.setRespawnLocation(plugin.scenario().fallbackExit());
@@ -238,23 +251,30 @@ public final class DeathService implements Listener {
             return;
         }
         ProfileCodec.resetForNewLife(player);
-        plugin.sessions().stampEpoch(player);
-        if (plugin.scenario().isEnabled() && !dropped.remove(id)) {
-            plugin.drops().pick(plugin.scenario().world()).thenAccept(at -> {
-                if (player.isOnline() && !player.isDead() && plugin.sessions().isSurvivor(player)) plugin.sessions().teleport(player, at);
-            });
-        }
+        Location room = bedrooms.remove(id);
+        boolean awake = room != null && player.getWorld() == room.getWorld()
+                && player.getLocation().distanceSquared(room) < 1 && plugin.beds().commit(id, room);
+        if (awake) plugin.sessions().stampEpoch(player);
+        plugin.sessions().pendingBed(player, !awake);
+        if (!run.equals(previousRun)) plugin.drops().start(player, run);
         plugin.sessions().markApplied(player, SessionService.Profile.APOCALYPSE, run, seq);
         plugin.progress().startLife(player);
-        Text.info(player, plugin.progress().waveBonus());
         plugin.database().submit(c -> {
             Store.setOpState(c, id, seq, OpState.DONE);
             return null;
         });
-        plugin.protection().start(player);
-        Text.warn(player, "Nouvelle vie. Consulte /apoc bag pour retrouver tes affaires.");
-        if (!run.equals(previousRun)) plugin.drops().giveKit(player, previousRun);
-        plugin.bags().remind(player);
+        if (awake) {
+            plugin.protection().start(player);
+            plugin.intro().wake(player);
+        }
+    }
+
+    @EventHandler
+    public void forget(org.bukkit.event.player.PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        drops.remove(id);
+        bedrooms.remove(id);
+        awaitingRespawn.remove(id); // pendingDeath retrieves the durable operation on reconnect.
     }
 
     /** Replays a death whose in-game half never reached the player file. */
@@ -354,7 +374,6 @@ public final class DeathService implements Listener {
     private Location bagLocation(Location death, Location lastSafe, boolean guarded) {
         for (Location point : new Location[]{death, lastSafe}) {
             if (point == null || !plugin.scenario().isScenarioWorld(point.getWorld())) continue;
-            if (guarded && plugin.scenario().inRefuge(point)) continue;
             // Keep the anchor of a disconnected survivor. The loaded chunk is checked before spawning.
             if (guarded && !point.getWorld().isChunkLoaded(point.getBlockX() >> 4, point.getBlockZ() >> 4)
                     && point.getY() >= point.getWorld().getMinHeight() && point.getY() < point.getWorld().getMaxHeight() - 1

@@ -8,14 +8,14 @@ import org.junit.jupiter.api.Test;
 
 class RadioMissionTest {
     @Test
-    void theBusLineVisitsThreeGeneratedLandmarksAndReturnsToTheConfiguredRefuge() {
+    void theBusLineVisitsThreeGeneratedLandmarksAndReturnsToTheExposedBusTerminus() {
         for (long seed : new long[] {1, -72235, Long.MAX_VALUE}) {
             CityLayout layout = CityLayout.of(seed);
             var route = RadioMission.route(layout, -2, 4);
-            assertEquals(List.of("pharmacy", "supermarket", "gas_station", "refuge"),
+            assertEquals(List.of("pharmacy", "supermarket", "gas_station", "terminus"),
                     route.stream().map(CityLayout.Landmark::kind).toList());
             assertEquals(route, RadioMission.route(layout, -2, 4));
-            assertEquals(new CityLayout.Landmark("refuge", "Refuge", -2, 4), route.getLast());
+            assertEquals(new CityLayout.Landmark("terminus", "Place du terminus", -2, 4), route.getLast());
             int x = -2, z = 4;
             for (var stop : route.subList(0, 3)) {
                 assertTrue(layout.landmarks().contains(stop));

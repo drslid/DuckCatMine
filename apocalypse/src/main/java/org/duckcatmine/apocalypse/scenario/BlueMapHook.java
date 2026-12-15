@@ -34,14 +34,14 @@ public final class BlueMapHook {
         File file = new File(maps, world.getName() + ".conf");
         boolean created = false;
         if (!file.exists()) {
-            var refuge = plugin.settings().refuge();
+            var center = world.getWorldBorder().getCenter();
             String conf = String.join("\n",
                     "# Ground Zero (DuckCatApocalypse), écrit une fois par le plugin ; modifiable.",
                     "world: \"" + Bukkit.getWorlds().getFirst().getName() + "\"",
                     "dimension: \"" + world.getKey().asString() + "\"",
                     "name: \"Ground Zero\"",
                     "sorting: 50",
-                    "start-pos: { x: " + refuge.centerX() + ", z: " + refuge.centerZ() + " }",
+                    "start-pos: { x: " + center.getBlockX() + ", z: " + center.getBlockZ() + " }",
                     "sky-color: \"#8e98a4\"",
                     "void-color: \"#000000\"",
                     "sky-light: 1",

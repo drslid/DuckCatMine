@@ -47,7 +47,7 @@ public final class MobListener implements Listener {
         if (plugin.mobs().isScenarioMob(event.getEntity())) event.setCancelled(true);
     }
 
-    /** Cold walkers keep the melee role. No native projectile can follow a player into the refuge. */
+    /** Cold walkers keep the melee role. */
     @EventHandler(ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
         if (event.getEntity().getShooter() instanceof Entity source && plugin.mobs().isFrostbite(source))
@@ -56,9 +56,8 @@ public final class MobListener implements Listener {
 
     private boolean protectedFromCold(Entity target) {
         if (!plugin.cold().active() || !plugin.scenario().isScenarioWorld(target.getWorld())) return true;
-        if (target instanceof Player player)
-            return !plugin.horror().eligible(player) || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player);
-        return plugin.scenario().inRefuge(target.getLocation());
+        return target instanceof Player player && (!plugin.horror().eligible(player)
+                || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -88,7 +87,7 @@ public final class MobListener implements Listener {
             return;
         }
         // Retaliation and scripted targeting obey the same line of sight as ordinary acquisition.
-        if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())
+        if (!plugin.sessions().isSurvivor(player)
                 || plugin.protection().isProtected(player) || !plugin.mobs().canSee(mob, player)) {
             event.setCancelled(true);
         }

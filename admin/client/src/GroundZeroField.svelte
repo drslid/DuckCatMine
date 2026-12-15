@@ -65,6 +65,10 @@
     <div class="description">
       <label for={id}>{field.label}</label>
       <small id={id + '-hint'} class:invalid={!legal && changed}>
+        {#if key === 'tool-chance'}
+          Chaque nouvelle vie commence les mains vides ou avec un seul objet tiré au sort parmi la pelle, la pioche, la hache et le couteau.
+          <br />
+        {/if}
         {#if !legal && changed}Valeur attendue {field.kind === 'integer'
             ? '(entier)'
             : percent

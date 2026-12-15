@@ -4,8 +4,9 @@ import java.util.Locale;
 
 /** Danger zones of Ground Zero; config.yml sets their local caps and infected mix. */
 public enum Sector {
-    REFUGE("Refuge"),
-    STARTER("Quartier du refuge"),
+    // Old configuration and parcel types only. Neither appears as a live danger zone.
+    REFUGE("Place centrale"),
+    STARTER("Quartier historique"),
     RESIDENTIAL("Quartiers résidentiels"),
     DOWNTOWN("Centre-ville"),
     INDUSTRIAL("Zone industrielle"),

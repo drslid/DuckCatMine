@@ -47,8 +47,7 @@ final class VehicleClingers {
     }
 
     private void update(Vehicle v, boolean handbrake) {
-        if (handbrake || !v.engineOn || !v.model.drivable() || Math.abs(v.speed) < .05
-                || plugin.scenario().refugeArea().near((int) Math.floor(v.x), (int) Math.floor(v.z), 3)) {
+        if (handbrake || !v.engineOn || !v.model.drivable() || Math.abs(v.speed) < .05) {
             release(v);
             return;
         }
@@ -123,8 +122,7 @@ final class VehicleClingers {
 
     /** Check the swept volume before moving the mount. Never pull a zombie through a wall or load the next chunk. */
     private boolean clearPath(Mob mob, Location at) {
-        if (mob.getLocation().distanceSquared(at) > 6.25 || !at.getWorld().getWorldBorder().isInside(at)
-                || plugin.scenario().inRefuge(at) || plugin.scenario().inRefuge(mob.getLocation())) return false;
+        if (mob.getLocation().distanceSquared(at) > 6.25 || !at.getWorld().getWorldBorder().isInside(at)) return false;
         double r = mob.getWidth() * .5;
         BoundingBox swept = new BoundingBox(at.getX() - r, at.getY(), at.getZ() - r,
                 at.getX() + r, at.getY() + mob.getHeight(), at.getZ() + r).union(mob.getBoundingBox());

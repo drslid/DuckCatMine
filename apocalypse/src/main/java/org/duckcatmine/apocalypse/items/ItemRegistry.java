@@ -52,7 +52,7 @@ public final class ItemRegistry {
             List.of("Rapport de police", "Armurerie forcée, barreaux sciés.", "Il reste peut-être des douilles", "dans les caisses du fond."),
             List.of("Note d'infirmière", "Le stock de l'hôpital est au fond", "du rez-de-chaussée, aile arrière.", "Ne traîne pas dans les couloirs."),
             List.of("Carte postale", "Bisous de Ground Zero !", "Il fait beau, les rues sont calmes.", "(cachet du 2 juin)"),
-            List.of("Avis d'évacuation", "Rejoignez le refuge de la place centrale.", "Barrages militaires sur les quatre", "routes de sortie de la ville."),
+            List.of("Avis d'évacuation", "Évacuation annulée. La place est tombée.", "Barrages militaires sur les quatre", "routes de sortie de la ville."),
             List.of("Fiche d'atelier", "Ressorts et ruban : les garages.", "Pièces d'arme : police et barrages.", "Douilles : armureries."),
             List.of("Dossier NEXUS, page 12", "Sujet 7 : croissance anormale.", "Masse supérieure à 200 kg.", "Confinement perdu."),
             List.of("Mot d'enfant", "Papa a dit de pas ouvrir la porte.", "Dehors, quelqu'un court très vite", "et puis il s'arrête pour souffler."),
@@ -166,8 +166,8 @@ public final class ItemRegistry {
                 List.of("Maintiens le clic droit : tir automatique.", "Une balle par tir · F : recharger · réparable à l'atelier.")));
         definitions.put(ROCKET_LAUNCHER,new Definition("Lance-roquettes",NamedTextColor.LIGHT_PURPLE,"minecraft:crossbow",1,
                 List.of("Clic droit : roquette explosive, longue portée.","F : recharger avec tes roquettes (20 au plus).","Explosion puissante sur 6 blocs · attention à la proximité !","Aucun dégât aux constructions · règles de PvP respectées.")));
-        definitions.put(RADAR, new Definition("Sonar de survie", NamedTextColor.AQUA, Material.FILLED_MAP, null, 1,
-                List.of("Tiens-le en seconde main (F) : radar sur 100 blocs.", "Accroupi + clic droit : zoom 50 / 100 blocs.", "Bleu : survivants · rouge : infectés.", "Les points extérieurs indiquent les joueurs éloignés.")));
+        definitions.put(RADAR, new Definition("GPS de survie", NamedTextColor.AQUA, Material.FILLED_MAP, null, 1,
+                List.of("Flèche orange · ton dernier lit", "Flèches bleues · survivants connectés", "/apoc gps · identifier les signaux")));
         definitions.put(AMMO, new Definition("Balles", NamedTextColor.WHITE, "minecraft:copper_nugget", 64,
                 List.of("Pistolet, fusil à pompe et mitraillette.", "Arme en main, F pour recharger.")));
         definitions.put(ROCKET, new Definition("Roquette", NamedTextColor.LIGHT_PURPLE, "minecraft:firework_rocket", 16,
@@ -192,9 +192,9 @@ public final class ItemRegistry {
         definitions.put(BARRICADE_REINFORCED, new Definition("Barricade renforcée", NamedTextColor.YELLOW,
                 Material.WAXED_WEATHERED_COPPER_GRATE, null, 16, List.of("Résiste longtemps aux coups des infectés.")));
         definitions.put(SPIKE_TRAP, new Definition("Piège à pointes", NamedTextColor.WHITE, Material.POINTED_DRIPSTONE, null, 8,
-                List.of("Blesse les infectés qui marchent dessus.", "Charges limitées ; jamais dans le refuge.")));
+                List.of("Blesse les infectés qui marchent dessus.", "Charges limitées.")));
         definitions.put(AUTO_TURRET, new Definition("Mini-arbalète automatique", NamedTextColor.AQUA, Material.DISPENSER, "minecraft:crossbow", 1,
-                List.of("À poser sur un sol solide, hors du refuge.", "Infectés à 8 blocs · un tir / 1,25 s · sans munitions.",
+                List.of("À poser sur un sol solide.", "Infectés à 8 blocs · un tir / 1,25 s · sans munitions.",
                         "Clic droit main vide : activer / mettre en pause.", "Casse-la pour la récupérer (propriétaire ou équipe).")));
         definitions.put(LASER_TURRET, new Definition("Tourelle laser d'argent", NamedTextColor.AQUA, Material.IRON_BLOCK, null, 1,
                 List.of("Rayon laser bleu sur les infectés à 16 blocs.", "Munitions infinies · un tir / 0,9 s.",
@@ -210,7 +210,7 @@ public final class ItemRegistry {
                 List.of("Revendique ta base (rayon 12) pour toi et ton équipe.", "Pas de siège quand vous êtes tous absents.")));
         definitions.put(GENERATOR, new Definition("Générateur de bâtiment", NamedTextColor.GOLD,
                 Material.BARREL, "minecraft:blast_furnace", 1,
-                List.of("Pose-le dans un bâtiment hors du Refuge", "pour le revendiquer avec ton équipe.",
+                List.of("Pose-le dans un bâtiment libre", "pour le revendiquer avec ton équipe.",
                         "Clic droit avec un jerrican pour faire le plein.", "1 L dure 2 min. Capacité de 20 L.",
                         "En marche, il éclaire le bâtiment et empêche", "les apparitions à l’intérieur. Son bruit attire les Errants.")));
         definitions.put(FORTIFY_KIT, new Definition("Kit de barricadage (I)", NamedTextColor.YELLOW, "minecraft:oak_trapdoor", 1,
@@ -551,10 +551,6 @@ public final class ItemRegistry {
             check(errors, "archetypes." + archetype.id() + ".bonus-loot", archetype.bonus());
         }
         for (ApocalypseConfig.Place place : config.places().values()) check(errors, "places." + place.id() + ".loot", place.loot());
-        check(errors, "start-kit.loot", config.play().kit().loot());
-        config.play().kit().weaponKits().forEach((kit, stacks) -> stacks.forEach(stack -> {
-            if (resolve(stack.item(), stack.amount()) == null) errors.add("start-kit.weapon-kits." + kit + " : objet inconnu " + stack.item() + ".");
-        }));
         for (ApocalypseConfig.Recipe recipe : config.play().recipes().values()) {
             if (resolve(recipe.result().item(), recipe.result().amount()) == null)
                 errors.add("recipes." + recipe.id() + ".result : objet inconnu " + recipe.result().item() + ".");

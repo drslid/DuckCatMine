@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.nio.ByteBuffer;
 import java.util.UUID;
 import org.bukkit.event.inventory.InventoryAction;
-import org.duckcatmine.apocalypse.scenario.RefugeArea;
 import org.junit.jupiter.api.Test;
 
 class VehicleHoldTest {
@@ -30,11 +29,9 @@ class VehicleHoldTest {
         }
     }
 
-    @Test void parkedMeansStationaryWithNoEngineOrPassengersEvenAtTheRefuge() {
+    @Test void parkedMeansStationaryWithNoEngineOrPassengersAnywhere() {
         var van = car(VehicleModel.VAN);
-        RefugeArea refuge = new RefugeArea(0, 23, 10);
-        assertTrue(VehicleHold.unloading(van, refuge));
-        assertFalse(refuge.contains(-16, 23));
+        van.x = van.z = 0;
         assertTrue(van.stationary());
         van.speed = -.01;
         assertFalse(van.stationary());
@@ -50,8 +47,8 @@ class VehicleHoldTest {
         van.fall = 0;
         van.riders[3] = UUID.randomUUID();
         assertFalse(van.stationary());
-        van.x = -16.01;
-        assertFalse(VehicleHold.unloading(van, refuge));
+        van.riders[3] = null;
+        assertTrue(van.stationary());
     }
 
     @Test void wrecksPermitTakingItemsAndPreventDepositsIncludingSwaps() {

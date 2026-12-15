@@ -325,7 +325,7 @@ public final class SurvivorService implements Listener {
         if (!rules.survivors()) return;
         List<Player> active = new ArrayList<>();
         for (Player p : world.getPlayers())
-            if (plugin.sessions().isSurvivor(p) && !p.isDead() && !plugin.scenario().inRefuge(p.getLocation())) active.add(p);
+            if (plugin.sessions().isSurvivor(p) && !p.isDead()) active.add(p);
         if (nextCall == 0) nextCall = now + (long) (rules.survivorMinutes() * 60_000 * (0.5 + random.nextDouble()));
         if (active.isEmpty()) { nextCall += 1000; return; }
         if (now < nextCall) return;

@@ -207,9 +207,9 @@ public final class PlacedBlocks implements Listener {
         if (id == null || !ItemRegistry.PLACEABLE.contains(id) || ItemRegistry.GENERATOR.equals(id)) return;
         Player player = event.getPlayer();
         Block block = event.getBlockPlaced();
-        if (!plugin.sessions().isSurvivor(player) || plugin.scenario().refugeArea().near(block.getX(), block.getZ(), 2)) {
+        if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().isScenarioWorld(block.getWorld())) {
             event.setCancelled(true);
-            Text.warn(player, "Impossible ici : seulement dans Ground Zero, hors du refuge.");
+            Text.warn(player, "Cet objet se pose uniquement dans Ground Zero.");
             return;
         }
         if (ItemRegistry.TURRETS.contains(id)) {

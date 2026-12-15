@@ -18,7 +18,6 @@ class BlackWolfSpawnTest {
                 if (kind != null) counts.merge(kind, 1, Integer::sum);
             }
             int wolves = switch (sector) {
-                case STARTER, REFUGE -> 0;
                 case COUNTRYSIDE -> 840;
                 case OUTSKIRTS -> 1440;
                 default -> 1200;

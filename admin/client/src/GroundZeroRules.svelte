@@ -308,7 +308,7 @@
         >
       </div>
     </form>
-    {#each [{ key: 'pvp', label: 'Combat entre joueurs', icon: 'users', note: 'Toujours interdit au refuge et entre coéquipiers.' }, { key: 'destruction', label: 'Destruction par les infectés', icon: 'build', note: 'Les infectés peuvent enfoncer portes, vitres et murs construits.' }] as rule}
+    {#each [{ key: 'pvp', label: 'Combat entre joueurs', icon: 'users', note: status.refuge ? 'Toujours interdit au refuge et entre coéquipiers.' : 'Les coéquipiers ne peuvent pas se blesser.' }, { key: 'destruction', label: 'Destruction par les infectés', icon: 'build', note: 'Les infectés peuvent enfoncer portes, vitres et murs construits.' }] as rule}
       <div class="rule">
         <div>
           <strong><Icon name={rule.icon} size={16} />{rule.label}</strong>
@@ -339,7 +339,7 @@
   {#if status.weaponModels}
     <details class="card bestiary"><summary><Icon name="shield" size={18}/><strong>L’arsenal de survie</strong><span>4 armes</span></summary>
       <div class="bestiary-grid arsenal">{#each weapons as weapon}<article><img src={asset(`weapons/${weapon.id}.svg`)} alt={weapon.name} width="84" height="84" loading="lazy"/><div><strong>{weapon.name}</strong><p>{weapon.note}</p><p>{status.items?.find((i:any)=>i.id===weapon.id)?.maxShots || weapon.shots} tirs · atelier mécanique</p></div></article>{/each}</div>
-      <p class="muted">Les tirs font monter la visée, surtout au fusil à pompe et au lance-roquettes. S’accroupir réduit le recul. Les modèles nécessitent le pack proposé à la connexion, sans mod. Les armes déjà possédées changent d’apparence en conservant leur usure. Les règles de PvP et du refuge restent applicables.</p>
+      <p class="muted">Les tirs font monter la visée, surtout au fusil à pompe et au lance-roquettes. S’accroupir réduit le recul. Les modèles nécessitent le pack proposé à la connexion, sans mod. Les armes déjà possédées changent d’apparence en conservant leur usure. Les règles de PvP restent applicables.</p>
     </details>
   {/if}
   <article class="card detailed">

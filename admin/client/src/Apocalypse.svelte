@@ -59,6 +59,7 @@
     teleportAt = 0;
   let lightMap = $state(true);
   let showMetro = $state(true);
+  const beds = $derived(status?.capabilities?.includes('bed-spawns'));
   const plan = $derived(metroPlan(status));
   const metro = $derived(showMetro ? plan : null);
   const rebuildKey = 'duckcatmine.groundzero.rebuild';
@@ -856,7 +857,7 @@
         {#if status.capabilities?.includes('departure')}
           <article class="card departure-card">
             <div>
-              <h2><Icon name="users" size={18} />Départ ensemble</h2>
+              <h2><Icon name="users" size={18} />{beds ? 'Départ simultané' : 'Départ ensemble'}</h2>
               <p class="muted small">
                 {status.departure?.members?.length
                   ? status.departure.members.join(' · ')
@@ -867,7 +868,7 @@
                   'waiting'
                     ? 'En attente'
                     : status.departure.phase === 'preparing'
-                      ? 'Préparation du point de départ…'
+                      ? (beds ? 'Recherche de chambres libres…' : 'Préparation du point de départ…')
                       : 'Compte à rebours commun en cours'}
                 </p>{/if}
             </div>
@@ -881,7 +882,7 @@
                     ask({
                       action: 'departure-start',
                       title: 'Lancer le groupe',
-                      description: `Départ de ${status.departure.members.join(', ')} après un compte à rebours commun de 5 secondes. Les inventaires habituels sont conservés à part.`,
+                      description: `Départ de ${status.departure.members.join(', ')} après un compte à rebours commun de 5 secondes.${beds ? ' Les joueurs se réveilleront dans des chambres séparées et pourront se retrouver au GPS.' : ''} Les inventaires habituels sont conservés à part.`,
                     })}><Icon name="arrow" size={16} />Départ · 5 s</button
                 >
                 <button
@@ -1330,7 +1331,7 @@
                 : status.nextSupplyDropSeconds >= 0
                   ? 'Prochain largage dans ' +
                     remaining(status.nextSupplyDropSeconds)
-                  : 'En attente de joueurs hors du refuge'}
+                  : 'En attente de survivants'}
             </p>
           </section>
         {/if}

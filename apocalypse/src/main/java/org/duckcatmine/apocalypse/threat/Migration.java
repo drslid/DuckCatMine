@@ -76,7 +76,7 @@ public final class Migration {
         if (active() || city == null || !(city.getGenerator() instanceof GroundZeroGenerator)
                 || !plugin.scenario().isScenarioWorld(city) || !plugin.scenario().isEnabled()
                 || !plugin.settings().spawning().enabled() || !room(SIZE)) return null;
-        List<Axis> avenues = Axis.avenues(plugin.scenario().refugeArea());
+        List<Axis> avenues = Axis.avenues();
         Axis chosen = null;
         long best = Long.MAX_VALUE;
         for (Player player : survivors) {
@@ -282,7 +282,7 @@ public final class Migration {
         if (!world.isChunkLoaded(next.getBlockX() >> 4, next.getBlockZ() >> 4)) return;
         var path = navigator.findPath(next);
         if (path == null || path.getPoints().stream().anyMatch(at -> !lease.contains(at.getBlockX() >> 4, at.getBlockZ() >> 4)
-                || plugin.scenario().inRefuge(at) || axis.lateral(at.getBlockX(), at.getBlockZ()) > 5)) return;
+                || axis.lateral(at.getBlockX(), at.getBlockZ()) > 5)) return;
         navigator.moveTo(path, travelled < expected - 2 ? 1.4 : 1.1);
     }
 
@@ -308,7 +308,7 @@ public final class Migration {
 
     /** Called only for an audible player signal. Investigating a fixed sound cannot authorize a siege. */
     public void hear(Location at, double radius) {
-        if (!active() || ranks.isEmpty() || !world.equals(at.getWorld()) || plugin.scenario().inRefuge(at)) return;
+        if (!active() || ranks.isEmpty() || !world.equals(at.getWorld())) return;
         for (UUID id : List.copyOf(ranks.keySet())) {
             Mob mob = walker(id);
             if (mob == null || !within(mob.getLocation(), at, radius)) continue;

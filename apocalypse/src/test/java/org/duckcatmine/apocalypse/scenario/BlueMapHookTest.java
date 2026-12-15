@@ -13,6 +13,7 @@ class BlueMapHookTest {
         String manual = "marker-sets: { custom: {} }\n";
         String result = BlueMapHook.markers(manual, layout);
         assertTrue(result.startsWith(manual));
+        assertFalse(result.contains("Refuge"));
         assertEquals(result, BlueMapHook.markers(result, layout));
         for (var place : layout.landmarks()) assertTrue(result.contains(place.label()));
         for (var district : layout.districts()) assertTrue(result.contains(district.label()));

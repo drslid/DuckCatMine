@@ -60,7 +60,7 @@ public final class AmbienceService {
         if (world == null || !plugin.scenario().isEnabled()) return;
         long now = plugin.clock().now();
         for (Player player : world.getPlayers()) {
-            if (!plugin.sessions().isSurvivor(player) || plugin.scenario().inRefuge(player.getLocation())) continue;
+            if (!plugin.sessions().isSurvivor(player)) continue;
             boolean avenue = openStreet(player);
             if (avenue && plugin.handLight().effectsEnabled(player) && random.nextInt(3) == 0) {
                 Particle fleck = random.nextInt(4) == 0 ? Particle.CRIMSON_SPORE : Particle.ASH;

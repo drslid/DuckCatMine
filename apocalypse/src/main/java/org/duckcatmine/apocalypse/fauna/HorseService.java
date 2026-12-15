@@ -94,14 +94,14 @@ public final class HorseService implements Listener {
                 && (last == null || now - last >= COOL_DOWN_MS);
     }
 
-    /** A short rear with the rider still seated. Never affect protected players, the refuge or another world. */
+    /** A short rear with the rider still seated. Never affect protected players or another world. */
     public void frighten(Location at, double radius) {
         World world = at.getWorld();
         if (world == null || !Double.isFinite(radius) || radius <= 0 || !plugin.clock().running()
-                || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world) || plugin.scenario().inRefuge(at)) return;
+                || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(world)) return;
         long now = plugin.clock().now();
         for (Horse horse : world.getNearbyEntitiesByType(Horse.class, at, radius)) {
-            if (!horse.isTamed() || !horse.isAdult() || !healthy(horse) || plugin.scenario().inRefuge(horse.getLocation())
+            if (!horse.isTamed() || !horse.isAdult() || !healthy(horse)
                     || !reacts(at.distanceSquared(horse.getLocation()), radius, scares.get(horse.getUniqueId()), now)) continue;
             if (horse.getPassengers().stream().anyMatch(passenger -> passenger instanceof Player rider
                     && !plugin.threat().exposed(rider))) continue;

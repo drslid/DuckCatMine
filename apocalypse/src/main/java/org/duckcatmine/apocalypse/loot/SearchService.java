@@ -121,8 +121,7 @@ public final class SearchService implements Listener {
 
     private boolean available(Player owner, Location target) {
         World world = target.getWorld();
-        if (!world.isChunkLoaded(target.getBlockX() >> 4, target.getBlockZ() >> 4)
-                || plugin.scenario().inRefuge(target) || !world.getWorldBorder().isInside(target)) return false;
+        if (!world.isChunkLoaded(target.getBlockX() >> 4, target.getBlockZ() >> 4) || !world.getWorldBorder().isInside(target)) return false;
         Block block = target.getBlock();
         if (!candidate(block) || !(block.getState(false) instanceof Container tile) || tile.isLocked()) return false;
         var data = tile.getPersistentDataContainer();

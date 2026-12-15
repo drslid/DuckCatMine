@@ -82,6 +82,10 @@ export function buildDemoBestiary(config: Record<string, ConfiguredMob>) {
 // SettingsService paths used by the demo simulation. Only scalar values from
 // this list cross the build boundary, including the driver's tank capacity.
 const environmentFields: [string, string, Setting['kind'], number, number, string, string][] = [
+  ['tool-chance', 'spawn.tool-chance', 'decimal', 0, 1, 'Chance de se réveiller avec un outil', 'Survie'],
+  ['city-chance', 'spawn.city-chance', 'decimal', 0, 1, 'Part des réveils en ville', 'Monde'],
+  ['protection-seconds', 'respawn.protection-seconds', 'integer', 0, 120, 'Protection au réveil (s)', 'Mort'],
+  ['leave-seconds', 'session.leave-seconds', 'integer', 0, 120, 'Délai pour quitter Ground Zero (s)', 'Monde'],
   ['spawning', 'spawning.enabled', 'boolean', 0, 1, 'Apparition des infectés', 'Infectés'],
   ['global-cap', 'spawning.global-cap', 'integer', 0, 400, 'Plafond d’infectés dans tout le monde', 'Infectés'],
   ['fauna', 'fauna.enabled', 'boolean', 0, 1, 'Animaux contaminés', 'Faune'],
@@ -103,8 +107,8 @@ export function buildDemoEnvironment(config: Record<string, unknown>) {
     const value = path.split('.').reduce<unknown>((parent, field) =>
       (parent as Record<string, unknown>)?.[field], config);
     if (kind === 'boolean' && typeof value === 'boolean') settings[key] = value;
-    else if (kind === 'integer' && typeof value === 'number' &&
-      Number.isInteger(value) && value >= min && value <= max) settings[key] = value;
+    else if (kind !== 'boolean' && typeof value === 'number' && Number.isFinite(value) &&
+      (kind === 'decimal' || Number.isInteger(value)) && value >= min && value <= max) settings[key] = value;
     else throw new Error('Invalid ' + path);
     return { key, kind, min, max, label, group };
   });

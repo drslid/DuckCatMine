@@ -127,7 +127,7 @@
           · Variante Frostbite disponible{/if}
       </p>
       <p>
-        Le refuge, un toit, une pièce d’armure en cuir ou un feu de camp allumé
+        Un toit, une pièce d’armure en cuir ou un feu de camp allumé
         à 3 blocs ou moins protègent du froid. À 100 % d’exposition, les
         claquements de dents attirent les infectés.
       </p>
@@ -136,7 +136,7 @@
         </p>{/if}
     </div>
   {:else}
-    <p class="advice">Cherche un toit, un feu ou le refuge.</p>
+    <p class="advice">Cherche un toit ou un feu de camp.</p>
     <button class="quiet" aria-label="Gérer la vague de froid" onclick={manage}>
       Gérer <Icon name="chevron" size={15} />
     </button>

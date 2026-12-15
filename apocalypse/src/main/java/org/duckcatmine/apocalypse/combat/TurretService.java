@@ -123,7 +123,7 @@ public final class TurretService implements Listener {
             String kind = turret.placed.kind();
             if (block.getType() != base(kind) || !isTurret(block)) { plugin.placed().remove(block); continue; }
             if (turret.model == null || !turret.model.isValid()) turret.model = model(pos.muzzle(), kind);
-            if (turret.placed.data() != 0 || now < turret.nextShot || plugin.scenario().inRefuge(pos.muzzle())
+            if (turret.placed.data() != 0 || now < turret.nextShot
                     || !plugin.generators().supplied(block, turret.placed.owner())) continue;
             LivingEntity target = target(pos.muzzle(), range(kind));
             if (target == null) continue;
@@ -136,8 +136,7 @@ public final class TurretService implements Listener {
         LivingEntity best = null;
         double nearest = range * range;
         for (Entity entity : origin.getWorld().getNearbyEntities(origin, range, range, range)) {
-            if (!(entity instanceof LivingEntity living) || living.isDead() || !plugin.mobs().isScenarioMob(living)
-                    || plugin.scenario().inRefuge(living.getLocation())) continue;
+            if (!(entity instanceof LivingEntity living) || living.isDead() || !plugin.mobs().isScenarioMob(living)) continue;
             Location aim = aim(living);
             double distance = aim.distanceSquared(origin);
             if (distance > nearest || distance < .01 || !loadedRay(origin,aim)) continue;
@@ -238,7 +237,7 @@ public final class TurretService implements Listener {
         if (shot != null) { shot.turret().hits++; shot.turret().outcome=event.getEntity().getType()+" cancelled="+event.isCancelled(); }
         if (shot == null || !(event.getEntity() instanceof LivingEntity target) || !plugin.mobs().isScenarioMob(target)
                 || !target.getWorld().equals(shot.origin().getWorld()) || aim(target).distanceSquared(shot.origin()) > RANGE * RANGE
-                || plugin.scenario().inRefuge(target.getLocation()) || !plugin.scenario().isEnabled()) {
+                || !plugin.scenario().isEnabled()) {
             event.setCancelled(true); arrow.remove(); return;
         }
         if (!event.isCancelled()) event.setDamage(DAMAGE);

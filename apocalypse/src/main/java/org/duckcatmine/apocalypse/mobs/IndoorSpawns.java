@@ -137,7 +137,7 @@ public final class IndoorSpawns {
         return true;
     }
     public Location spot(World world,int x,int z,CityLayout.InteriorSite site){
-        if(site==null||!site.contains(x,z)||!world.isChunkLoaded(x>>4,z>>4)||plugin.scenario().refugeArea().near(x,z,16)
+        if(site==null||!site.contains(x,z)||!world.isChunkLoaded(x>>4,z>>4)
                 || plugin.generators().shelters(world,site))return null;
         int y=site.floorY()+1;
         if (site.underground()) {

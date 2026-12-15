@@ -8,9 +8,35 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 
 - **Carte** affiche la vue 2D et permet de basculer vers BlueMap 3D quand elle est disponible. Les calques Infectés, Secours et Lieux permettent de retrouver les appels, les caisses, les sacs et les bâtiments utiles. Dans la vue 2D, zoome sur une sélection ou déplace la carte agrandie. Les repères ne couvrent que le terrain rendu. Passe par Gestion pour actualiser son étendue.
 - **L’alerte d’infection** ouvre la fiche du joueur le plus urgent. Donner un antidote demande confirmation. Le joueur doit ensuite le boire avant la fin du compte à rebours. Le serveur reste la référence pour les échéances.
-- **Survivants** affiche la santé, l’eau et le secteur. La fiche donne accès au sonar, aux objets, aux téléportations et aux événements. Les commandes de quartier concernent la position du joueur au moment de la confirmation. Le refuge est protégé.
+- **Survivants** affiche la santé, l’eau et le secteur. La fiche donne accès au sonar, aux objets, aux téléportations et aux événements. Les commandes de quartier concernent la position du joueur au moment de la confirmation.
 - **Journal** filtre les événements par type ou par texte. Le classement peut être trié et les joueurs présents peuvent être retrouvés sur la carte.
-- Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour voir ta priorité et retrouver les lieux utiles. La partie continue pendant la lecture.
+- Dans le jeu, entre avec `/apoc join` et ouvre `/apoc carnet` pour consulter tes réserves, ta priorité et ton GPS. La partie continue pendant la lecture.
+
+## Régler le réveil
+
+Chaque nouveau survivant se réveille dans le lit d’une maison. Sur une ancienne carte, la place du terminus conserve ses murs. La pancarte d’entrée d’origine indique maintenant **ÉVACUÉ**. Les panneaux personnalisés restent en place. Les infectés peuvent entrer et poursuivre les joueurs jusque dans la chambre.
+
+Dans **Ground Zero → Règles**, modifie la ligne voulue puis valide la valeur. Les pourcentages s’affichent de 0 à 100 dans le panneau.
+
+| Groupe | Réglage | Par défaut | Effet |
+| --- | --- | --- | --- |
+| Survie | Chance de se réveiller avec un outil | 50 % | À chaque nouvelle vie, une chance sur deux de recevoir un seul objet tiré au hasard parmi la pelle, la pioche, la hache et le couteau de cuisine. Sinon, le joueur commence les mains vides. |
+| Monde | Part des réveils en ville | 65 % | Détermine si la recherche d’un nouveau lit commence en ville ou à la campagne. Un lit déjà mémorisé et disponible reste prioritaire. |
+| Mort | Protection au réveil (s) | 30 s | Protège le joueur pendant ses premiers pas. La première attaque du joueur met fin à la protection. |
+| Monde | Introduction à la première entrée | Activée | Le réveil dure six secondes. Chaque joueur peut le passer avec `/apoc intro skip`. |
+| Monde | Délai pour quitter Ground Zero (s) | 10 s | Le joueur doit rester immobile et hors combat après `/apoc leave`. Une infection bloque le départ. |
+
+[Réglage sur ordinateur](screens/ground-zero-wake.png) · [Réglage sur téléphone](screens/ground-zero-wake-mobile.png)
+
+Règle **Chance de se réveiller avec un outil** à **0 %** pour que les joueurs commencent chaque vie les mains vides. À **100 %**, le joueur reçoit un seul outil. Il doit fouiller les maisons et les commerces pour trouver des armes. Une reconnexion ou la reprise d’une vie sauvegardée ne donne aucun objet supplémentaire.
+
+### Organiser un départ simultané
+
+1. Demande à chaque joueur de choisir **Attendre le groupe** dans `/apoc join` ou de taper `/apoc group`. Pour partir seul, utilise `/apoc join solo`.
+2. Dans **Carte**, vérifie les noms sous **Départ simultané** puis clique sur **Départ · 5 s**. Un participant peut aussi taper `/apoc start`. Le compte à rebours est commun. Chaque nouveau joueur se réveille dans une chambre séparée.
+3. Pour retrouver le groupe, consulte le GPS qui s’affiche automatiquement. Les **flèches bleues** pointent vers les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. La **flèche orange** indique ton dernier lit. Tape `/apoc gps` pour associer les noms aux directions. Sans le pack, les flèches restent lisibles en mode texte.
+
+Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre le prochain point de réveil. Après un décès ou une extraction réussie, le joueur se réveille à ce lit ou dans une nouvelle chambre si le lit est inutilisable. Une sortie ordinaire avec `/apoc leave` conserve sa position en ville et son équipement pour la prochaine entrée.
 
 ## Les 200 vagues
 
@@ -22,7 +48,7 @@ Ouvre **Ground Zero → Règles → Menace**. Choisis une vague pour prévisuali
 
 ### Survivre plus longtemps
 
-À chaque pic de horde ou tombée de la nuit, la ville tente de lancer une vague. Les survivants doivent être actifs hors du Refuge. Une alerte simultanée compte une seule fois. L’extraction et la migration suspendent le départ des vagues ordinaires. La première vague utilise les statistiques de départ. Après la vague 200, les renforts continuent avec la difficulté maximale.
+À chaque pic de horde ou tombée de la nuit, la ville tente de lancer une vague. Il faut au moins un survivant actif. Une alerte simultanée compte une seule fois. L’extraction et la migration suspendent le départ des vagues ordinaires. La première vague utilise les statistiques de départ. Après la vague 200, les renforts continuent avec la difficulté maximale.
 
 Par défaut, tous les survivants gagnent **2 PV maximum et 10 % de dégâts contre les infectés toutes les 20 vagues**. Les nouveaux arrivants et les joueurs qui reviennent après une mort reçoivent le même bonus collectif. Voici les valeurs de départ, avant armure et compétences personnelles.
 
@@ -99,7 +125,7 @@ Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. A
 
 ## La ligne M1
 
-Dans les secteurs générés avec l’alpha.48, les marquises turquoise signalent les entrées de métro. Repère la plus proche avec `/apoc metro` ou le carnet. Depuis le refuge, rejoins **République** à **X −10, Z −116**. Descends jusqu’au quai à **Y 45**. Les panneaux indiquent la prochaine station.
+Dans les secteurs générés avec l’alpha.48, les marquises turquoise signalent les entrées de métro. Tape `/apoc metro` pour consulter l’ordre des stations et les commandes de la rame. Comme `/apoc guide`, cette commande ne donne aucune coordonnée. Descends jusqu’au quai. Les panneaux indiquent la prochaine station.
 
 | Direction | Levier | Trajet depuis République |
 | --- | --- | --- |
@@ -129,12 +155,12 @@ Le bouton **Nouvelle partie** se trouve en haut de chaque mode. Vérifie le nom 
 | Bouton | Effet | Confirmation |
 | --- | --- | --- |
 | **Val d’Aube → Nouvelle partie** | Recrée le Val, le Nether et l’End. Remet à zéro les constructions, les tours, les inventaires, les coffres personnels, les maisons, les destinations, les progrès et les statistiques du Val. La graine change si elle est laissée vide dans la configuration. | `EFFACER VAL` |
-| **Ground Zero → Nouvelle partie** | Recrée la ville, le Refuge, les sous-sols et les sept stations de la ligne M1. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
+| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les sept stations de la ligne M1. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
 | **Ground Zero → Gestion → Carte et rues → Ville neuve** | Remplace seulement la ville. Les vies, les objets portés et la progression sont conservés. Le scénario reste fermé. | `RECONSTRUIRE` |
 | **Gestion → Réinitialiser les vies uniquement** | Garde la ville et les constructions. Termine les vies et remet à zéro leurs inventaires et sacs. | `RECOMMENCER` |
 
 1. Demande à tous les survivants de revenir au Val avec `/apoc leave`. Un joueur qui a quitté la partie en ville doit se reconnecter pour récupérer son inventaire classique et terminer toute opération en attente. Laisse ensuite le serveur vide.
-2. Choisis le mode, clique sur **Nouvelle partie**, saisis ton mot de passe du panneau et la confirmation indiquée. Clique sur **Effacer et reconstruire**. Les réglages du serveur et les comptes du panneau sont conservés. Après une nouvelle partie du Val, un survivant de Ground Zero peut retrouver sa vie et son équipement au Refuge.
+2. Choisis le mode, clique sur **Nouvelle partie**, saisis ton mot de passe du panneau et la confirmation indiquée. Clique sur **Effacer et reconstruire**. Les réglages du serveur et les comptes du panneau sont conservés. Une nouvelle partie du Val conserve les vies et l’équipement de Ground Zero.
 3. Attends le résultat dans le panneau. Le serveur partagé redémarre, ce qui interrompt brièvement les deux modes. Sur Ground Zero, rejoins la ville avec `/apoc join`. Pour vérifier les voies, choisis **Carte → Métro M1 → Coupe Y 46** ou demande la **Carte 2D** au niveau **Métro M1**, zone **Ville**.
 
 Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde également les anciens fichiers dans le dossier `backups/val-…` ou `backups/ground-zero-…` indiqué dans le résultat. Ces dossiers sont à conserver tant que la nouvelle partie n’est pas validée. Une restauration complète depuis **Sauvegardes → Serveur** ramène **les deux modes** à la date de l’archive. Si le redémarrage ou la confirmation échoue, vérifie la génération et le journal avant de relancer. Ne remplace jamais isolément la dimension ou la base de données du scénario.
@@ -145,7 +171,7 @@ Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
 
 - **Carte 2D** actualise l’image de surface, du métro ou d’une hauteur libre. Elle conserve les bâtiments et peut générer des tronçons inexplorés. Prévois un moment calme pour couvrir les 1 280 blocs de la ville.
 - **Actualiser les rues existantes** lance les travaux de rénovation avec leurs protections. Les nouveaux décors de façade et les tunnels complets apparaissent à la génération.
-- **Ville neuve** reconstruit toute la dimension Ground Zero et redémarre Minecraft. Les autres dimensions restent en place. Les constructions, les véhicules, les coffres, les lits, les compagnons et les PNJ laissés sur place restent dans l’ancienne ville. Les joueurs conservent leur vie, leur équipement porté, leur progression et leurs équipes. La partie reprend au refuge.
+- **Ville neuve** reconstruit toute la dimension Ground Zero et redémarre Minecraft. Les autres dimensions restent en place. Les constructions, les véhicules, les coffres, les lits, les compagnons et les PNJ laissés sur place restent dans l’ancienne ville. Les joueurs conservent leur vie, leur équipement porté, leur progression et leurs équipes. À la réouverture, chaque survivant reprend sa partie dans le lit d’une nouvelle maison.
 
 ### Créer une ville neuve
 
@@ -158,7 +184,7 @@ Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
 
 ## Carte et sonar en direct
 
-Dans **Carte**, sélectionne un joueur et ouvre **Sonar et position**. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.
+La carte et le sonar sont des outils d’administration. Les repères de bruit, d’infectés et de secours restent absents du GPS en jeu. Dans **Carte**, utilise **Réinitialiser la carte** pour retrouver la vue 2D initiale. Sur BlueMap 3D, **Centre-ville** se transforme en **Voir ce joueur** quand tu sélectionnes un survivant. Ouvre **Sonar et position** dans sa fiche. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.
 
 Les boutons au-dessus de la carte commandent aussi le sonar. Leur compteur couvre la ville chargée, y compris les points hors du cadre actuel.
 
@@ -200,7 +226,7 @@ Sous le profil, **Localiser le cadavre/sac** ouvre la carte sur le sac choisi, m
 
 Dans la fiche du survivant, ouvre **Donner un objet** et cherche **Voile macabre**. Une pile comprend au maximum quatre voiles. En jeu, un clic droit en applique un pendant 60 secondes. Les joueurs peuvent aussi se camoufler en restant accroupis 5 secondes dans l’ombre. Le [guide d’infiltration](../apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41) détaille les limites de l’effet.
 
-Le cœur sur le radar en jeu avertit uniquement le joueur concerné. Le battement n’ajoute aucune zone de bruit sur la carte d’administration et le voile ne masque pas les déplacements des joueurs sur cette carte.
+Le cœur sur le GPS en jeu avertit uniquement le joueur concerné, sans indiquer la direction du danger. Le battement n’ajoute aucune zone de bruit sur la carte d’administration et le voile ne masque pas les déplacements des joueurs sur cette carte.
 
 [Catalogue sur ordinateur](screens/ground-zero-veil-desktop.png) · [Catalogue sur téléphone](screens/ground-zero-veil-mobile.png)
 
@@ -208,7 +234,7 @@ Le cœur sur le radar en jeu avertit uniquement le joueur concerné. Le battemen
 
 Active **Secours** pour suivre le vol et **Bruit** pour voir la portée de l’alarme. Les joueurs lancent l’appel dans Ground Zero depuis l’héliport ou un parvis. Pendant les deux minutes de défense, le journal signale le lancement, les renforts et le résultat. Un joueur hors du cercle perd sa place, même s’il y retourne. À l’arrivée, le nombre de joueurs évacués peut être inférieur au dernier effectif observé si une infection persiste.
 
-Pour guider un groupe, indique `/apoc extraction` en jeu. La [procédure d’extraction](../apocalypse/README.md#extraction--alpha40) explique les inscriptions, le retour au Refuge et les deux schémas de l’atelier.
+Pour guider un groupe, indique `/apoc extraction` en jeu. Les joueurs évacués reviennent au Val d’Aube. Au prochain `/apoc join`, ils retrouvent leur butin au réveil dans leur dernier lit valide. La [procédure d’extraction](../apocalypse/README.md#extraction--alpha40) explique les inscriptions et les deux schémas de l’atelier.
 
 [Balise sur ordinateur](screens/ground-zero-extraction-desktop.png) · [Carte sur téléphone](screens/ground-zero-extraction-mobile.png) · [Vol sur le sonar](screens/ground-zero-extraction-sonar.png)
 
@@ -244,7 +270,7 @@ Si une alerte apparaît, conseille au conducteur de freiner avec **Saut**. Pour 
 
 ## La traque de Némésis
 
-Depuis la fiche d’un survivant hors du refuge, clique sur **Némésis** et confirme. Le panneau indique la préparation de son arrivée puis ses PV et, à partir de la deuxième rencontre avec dégâts, sa résistance. Le boss apparaît à 80–120 blocs. Les vagues automatiques gardent leur réglage dans **Règles → Survie**.
+Depuis la fiche d’un survivant, clique sur **Némésis** et confirme. Le panneau indique la préparation de son arrivée puis ses PV et, à partir de la deuxième rencontre avec dégâts, sa résistance. Le boss apparaît à 80–120 blocs. Les vagues automatiques gardent leur réglage dans **Règles → Survie**.
 
 | Résistance affichée | Indice près du boss |
 | --- | --- |
@@ -266,7 +292,7 @@ Le retour du seul terrain de Ground Zero vérifie que les dégâts enregistrés 
 
 ## Les voix de la ligne 7
 
-Avec l’alpha.28, la conductrice du dernier bus a laissé une piste radio dans la ville. Après l’introduction, ouvre **Radio · Ligne 7** dans le carnet ou lance `/apoc radio suivre`. Suis le cap jusqu’à ce que la barre devienne verte, puis reste accroupi trois secondes à pied. Après les trois messages en ville, rejoins le refuge pour le dernier enregistrement et les 150 points de compétence. La récompense est limitée à une par vie.
+Avec l’alpha.28, la conductrice du dernier bus a laissé une piste radio dans la ville. Après l’introduction, ouvre **Radio · Ligne 7** dans le carnet ou lance `/apoc radio suivre`. Suis le cap jusqu’à ce que la barre devienne verte, puis reste accroupi trois secondes à pied. Après les trois messages en ville, rejoins la **place du terminus** pour le dernier enregistrement et les 150 points de compétence. La récompense est limitée à une par vie.
 
 Le signal est personnel. Il utilise les commerces déjà présents sans remplacer les constructions. `/apoc radio pause` coupe le guidage et `/apoc radio` affiche les messages retrouvés. Le [guide de la ligne 7](../site/src/content/docs/guides/ground-zero.md) explique aussi comment revenir au Val d’Aube.
 
@@ -308,7 +334,7 @@ Dans **Ground Zero → Gestion**, clique sur **Lancer la vague** et confirme. La
 
 Un redémarrage remet le cycle à zéro. Le Val d’Aube garde sa météo. Le froid ambiant attire les infectés sans dégâts directs. Après environ 45 secondes à découvert, un bruit porte à 16 blocs toutes les 12 secondes. Le [guide de survie](../site/src/content/docs/guides/ground-zero.md#survivre-à-une-vague-de-froid) détaille les protections.
 
-Les nouveaux campements et les pas amortis par la laine utilisent les ajouts de [Wilderness Bound, Java 26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3). Les cabanes déjà générées restent intactes. Sur un serveur [Deep Freeze, Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4), chaque marcheur ordinaire admissible en extérieur a une chance sur huit d’être un **Frostbite** pendant la vague. Cette variante conserve la place du marcheur dans les plafonds. Le refuge, le secteur de départ, les hordes et les renforts sont exclus. Un client 26.4 connecté à un serveur 26.3 garde les marcheurs ordinaires.
+Les nouveaux campements et les pas amortis par la laine utilisent les ajouts de [Wilderness Bound, Java 26.3](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-3). Les cabanes déjà générées restent intactes. Sur un serveur [Deep Freeze, Java 26.4](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4), chaque marcheur ordinaire admissible en extérieur a une chance sur huit d’être un **Frostbite** pendant la vague. Cette variante conserve la place du marcheur dans les plafonds. Les hordes et les renforts sont exclus. Un client 26.4 connecté à un serveur 26.3 garde les marcheurs ordinaires.
 
 ### Chambre froide NEXUS
 
@@ -322,11 +348,11 @@ Au rez-de-chaussée du laboratoire, vers X 960 et Z −963, les quatre vitrines 
 
 Dans **Ground Zero → Bestiaire**, cherche une créature par son nom ou son rôle. Chaque fiche présente son comportement, un point faible et ses réactions au bruit et à la lumière. La fiche de Némésis distingue son absence, son approche et sa présence. Pendant la traque, tu vois ses PV restants et sa résistance actuelle.
 
-Le **loup noir infecté** se reconnaît à son pelage noir et à ses yeux rouges. Sur terrain plat, il rattrape un joueur au sprint. Coupe sa ligne de vue à l’angle d’un bâtiment, puis déplace-toi accroupi pour qu’il perde ta trace. Il apparaît naturellement en extérieur, hors du Refuge et du secteur de départ.
+Le **loup noir infecté** se reconnaît à son pelage noir et à ses yeux rouges. Sur terrain plat, il rattrape un joueur au sprint. Coupe sa ligne de vue à l’angle d’un bâtiment, puis déplace-toi accroupi pour qu’il perde ta trace. Il apparaît naturellement en extérieur.
 
-**Essayer une rencontre.** Dans la [démo](https://drslid.github.io/DuckCatMine/demo/#apocalypse), sélectionne Némésis et choisis Sam. Clique sur **Spawner près d’un joueur**. Au relevé suivant son arrivée, la fiche indique sa résistance fictive de 30 % aux balles. La carte et le radar reprennent les mêmes positions que le bestiaire. Recharge la page pour réinitialiser la démo.
+**Essayer une rencontre.** Dans la [démo](https://drslid.github.io/DuckCatMine/demo/#apocalypse), sélectionne Némésis et choisis Sam. Clique sur **Spawner près d’un joueur**. Au relevé suivant son arrivée, la fiche indique sa résistance fictive de 30 % aux balles. La carte et le sonar du panneau reprennent les mêmes positions que le bestiaire. Recharge la page pour réinitialiser la démo.
 
-**Sur un serveur, ce bouton crée une vraie rencontre.** Utilise une copie de test. L’administration doit choisir un survivant disponible hors du Refuge. Paper revérifie les protections et les plafonds. Une créature ordinaire nécessite un emplacement libre à l’extérieur entre 12 et 28 blocs. Némésis reste unique et cherche un point d’arrivée entre 80 et 120 blocs. L’action est journalisée.
+**Sur un serveur, ce bouton crée une vraie rencontre.** Utilise une copie de test. L’administration doit choisir un survivant disponible. Paper revérifie les protections et les plafonds. Une créature ordinaire nécessite un emplacement libre à l’extérieur entre 12 et 28 blocs. Némésis reste unique et cherche un point d’arrivée entre 80 et 120 blocs. L’action est journalisée.
 
 **Comparer les armes** ouvre la simulation sur la créature sélectionnée. Tu peux aussi partir de **Joueurs → Objets** ou du catalogue de dons de Ground Zero. Choisis deux armes, une cible et le nombre d’attaques. Pour le tir groupé, ajuste les impacts qui touchent à chaque tir. La barre représente les PV restants. La case de posture change le recul affiché. Les recettes indiquent le poste de fabrication, les quantités et les munitions.
 
@@ -361,5 +387,5 @@ La sauvegarde automatique du jeu ne remplace pas une copie à froid de l’insta
 ## Choix de conception de l’alpha.27
 
 - [Project Zomboid 42.20](https://projectzomboid.com/blog/features-overview-build-42-20/) renforce le rôle des zones urbaines dans la répartition des infectés. Dans Ground Zero, compare le calque des infectés à celui des lieux utiles pour estimer le risque entre un appel de secours et la pharmacie la plus proche. La carte montre les entités signalées par le serveur. Une rue sans repère peut encore présenter un danger.
-- Les [dialogues natifs de Paper](https://docs.papermc.io/paper/dev/dialogs/) permettent au carnet de regrouper priorité, réserves et directions sans installation côté joueur. Les données sont relevées à l’ouverture. Le bouton **Actualiser** recalcule les distances après un déplacement.
+- Les [dialogues natifs de Paper](https://docs.papermc.io/paper/dev/dialogs/) permettent au carnet de regrouper priorité, réserves et directions sans installation côté joueur. Les données sont relevées à l’ouverture. Le bouton **Actualiser** actualise les flèches du GPS après un déplacement.
 - Les [données persistantes de Paper](https://docs.papermc.io/paper/dev/pdc/) identifient chaque génération de la ville. Après une reconstruction, deux mondes peuvent s’appeler `ground_zero`. L’identifiant empêche de valider une sauvegarde qui associerait les profils d’une partie au terrain de l’autre.

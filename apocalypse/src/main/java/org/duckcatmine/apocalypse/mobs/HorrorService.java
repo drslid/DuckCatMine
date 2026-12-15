@@ -42,8 +42,7 @@ public final class HorrorService implements Listener,AutoCloseable {
         if("stalker".equals(id))mob.setSilent(true);
     }
     public boolean eligible(Player p){return p.isValid()&&!p.isDead()&&plugin.sessions().isSurvivor(p)
-            &&p.getGameMode()!=GameMode.CREATIVE&&p.getGameMode()!=GameMode.SPECTATOR
-            &&!plugin.scenario().inRefuge(p.getLocation())&&!plugin.protection().isProtected(p);}
+            &&p.getGameMode()!=GameMode.CREATIVE&&p.getGameMode()!=GameMode.SPECTATOR&&!plugin.protection().isProtected(p);}
     public void tick(){
         long now=plugin.clock().now();frames++;
         for(var e:new ArrayList<>(shots.entrySet())){
@@ -128,7 +127,7 @@ public final class HorrorService implements Listener,AutoCloseable {
         pool(at,1.7,2,3000,shot.source(),false);
     }
     public void pool(Location at,double radius,double damage,long duration,UUID source,boolean gas){
-        if(pools.size()>=MAX_POOLS||plugin.scenario().inRefuge(at))return;
+        if(pools.size()>=MAX_POOLS||!plugin.scenario().isScenarioWorld(at.getWorld()))return;
         pools.add(new Pool(at.clone(),Math.min(4,Math.max(.5,radius)),Math.min(10,Math.max(0,damage)),plugin.clock().now()+Math.min(8000,duration),source,gas));
     }
     private void hurt(Player target,double amount,UUID owner,Entity direct,long now){

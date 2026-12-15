@@ -149,7 +149,7 @@ final class ContaminatedRain {
 
     /** Test the water column, independently of whether the person holding the bottle stands indoors. */
     private boolean exposedColumn(Block block) {
-        return !plugin.scenario().inRefuge(block.getLocation()) && !IndoorSpawns.sheltered(block.getLocation());
+        return plugin.scenario().isScenarioWorld(block.getWorld()) && !IndoorSpawns.sheltered(block.getLocation());
     }
 
     private boolean contaminatedSource(Block block, boolean rain) {

@@ -522,10 +522,15 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal(gzRefused.status, 409, 'a plugin refusal must not become a success toast');
     assert.match((await gzRefused.json()).error, /Configuration refusée/);
     const currentGroundZero = JSON.parse(fs.readFileSync(path.join(apocalypseDir,'status.json')));
-    currentGroundZero.capabilities.push('biometrics', 'bestiary-spawn');
+    const setTool = value => post('/api/apocalypse/action', { action: 'set', value: { key: 'tool-chance', value } }, gzHeaders);
+    assert.equal((await setTool(0.75)).status, 409);
+    currentGroundZero.capabilities.push('biometrics', 'bestiary-spawn', 'bed-spawns', 'survivor-gps');
     currentGroundZero.archetypes = [{ id: 'walker' }, { id: 'smiler' }];
     for (const p of currentGroundZero.survivors) Object.assign(p, { team: 'Aube', canAssist: true, inRefuge: p.name === 'Sam', infectionSeconds: 30 });
     fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
+    assert.equal((await setTool(0.75)).status, 200);
+    assert(rconCommands.includes('apocalypse admin set tool-chance 0.75'));
+    assert.equal((await setTool(1.1)).status, 400);
     const spawnCreature = (player, kind, headers = gzHeaders) =>
       post('/api/apocalypse/action', { action: 'spawn', value: { player, kind } }, headers);
     const beforeSpawns = rconCommands.length;

@@ -453,6 +453,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (beds != null) beds.stop();
         if (saddlebags != null) saddlebags.closeAll();
         metro.stop();
         if (dogs != null) dogs.stop();

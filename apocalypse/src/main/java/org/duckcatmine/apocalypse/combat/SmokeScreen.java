@@ -47,7 +47,7 @@ final class SmokeScreen {
     private boolean available(Location at) {
         World world = plugin.scenario().world();
         return world != null && at.isWorldLoaded() && world.equals(at.getWorld())
-                && world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4) && !plugin.scenario().inRefuge(at);
+                && world.isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4);
     }
 
     void start(Location impact, long now) {
@@ -132,7 +132,7 @@ final class SmokeScreen {
             if (cloud.exposed.contains(id) || mob.isDead() || !plugin.mobs().tracks(mob)
                     || !NemesisService.SMILER.equals(plugin.mobs().archetypeOf(mob))) continue;
             Location feet = mob.getLocation();
-            if (feet.distanceSquared(center) > RADIUS * RADIUS || plugin.scenario().inRefuge(feet)) continue;
+            if (feet.distanceSquared(center) > RADIUS * RADIUS) continue;
             // The light must reach the eyes. Even a diagonal ray must stay in loaded terrain.
             if (!world.isChunkLoaded(center.getBlockX() >> 4, feet.getBlockZ() >> 4)
                     || !world.isChunkLoaded(feet.getBlockX() >> 4, center.getBlockZ() >> 4)

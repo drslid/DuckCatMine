@@ -72,7 +72,7 @@ public final class GeneratorNoise {
         World world = core.getWorld();
         Location origin = core.getLocation().add(.5, .5, .5);
         if (!plugin.scenario().isEnabled() || !plugin.clock().running() || !plugin.scenario().isScenarioWorld(world)
-                || !origin.isChunkLoaded() || plugin.scenario().inRefuge(origin)) {
+                || !origin.isChunkLoaded()) {
             stop(core);
             return;
         }
@@ -160,14 +160,14 @@ public final class GeneratorNoise {
         Location feet = outside.getLocation().add(.5, 0, .5);
         if (board.getY() - outside.getY() > 1 || !outside.isPassable() || outside.isLiquid()
                 || !outside.getRelative(BlockFace.UP).isPassable() || !outside.getRelative(BlockFace.DOWN).isSolid()
-                || plugin.scenario().inRefuge(feet) || !world.getWorldBorder().isInside(feet)) return;
+                || !world.getWorldBorder().isInside(feet)) return;
         windows.add(new Window(board, feet));
     }
 
     public String selfTest(Location base) {
         World world = base.getWorld();
-        if (!world.getPlayers().isEmpty() || !plugin.scenario().isScenarioWorld(world) || !base.isChunkLoaded()
-                || plugin.scenario().inRefuge(base)) throw new IllegalStateException("Rue de test du générateur indisponible");
+        if (!world.getPlayers().isEmpty() || !plugin.scenario().isScenarioWorld(world) || !base.isChunkLoaded())
+            throw new IllegalStateException("Rue de test du générateur indisponible");
         int x = base.getBlockX(), y = base.getBlockY(), z = base.getBlockZ();
         var site = new InteriorSite("shop", x - 2, z - 2, x + 2, z + 2, y);
         Block board = world.getBlockAt(x, y + 2, z + 2);

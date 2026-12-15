@@ -4,29 +4,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
 import org.bukkit.Location;
-import org.duckcatmine.apocalypse.scenario.RefugeArea;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Streets.Axis;
 import org.junit.jupiter.api.Test;
 
 class MigrationTest {
-    @Test void bothDirectionsStayOnARealRoadAndClearEvenAMovedRefuge() {
+    @Test void allAvenuesAllowHordesInBothDirectionsIncludingTheCityCentre() {
         var city = CityLayout.of(40122);
-        for (var refuge : new RefugeArea[]{new RefugeArea(0, 0, 12), new RefugeArea(25, -72, 32)}) {
-            var routes = Axis.avenues(refuge);
-            assertFalse(routes.isEmpty());
-            assertEquals(routes, Axis.avenues(refuge));
-            for (Axis axis : routes) {
-                assertTrue(routes.contains(new Axis(axis.alongX(), axis.line(), -axis.direction())));
-                assertEquals(2 * CityLayout.CITY_EDGE, Axis.LENGTH);
-                for (int step = 0; step <= Axis.LENGTH; step++) {
-                    for (int lane = -3; lane <= 3; lane++) {
-                        int x = axis.x(step, lane), z = axis.z(step, lane);
-                        assertEquals(step, axis.travelled(x, z));
-                        assertEquals(Math.abs(lane), axis.lateral(x, z));
-                        assertTrue(city.isStreet(x, z));
-                        assertFalse(refuge.near(x, z, 8));
-                    }
+        var routes = Axis.avenues();
+        assertEquals(4 * (Axis.LENGTH / CityLayout.CELL - 1), routes.size());
+        assertEquals(routes, Axis.avenues());
+        assertTrue(routes.contains(new Axis(true, -24, 1)));
+        assertTrue(routes.contains(new Axis(false, 24, 1)));
+        for (Axis axis : routes) {
+            assertTrue(routes.contains(new Axis(axis.alongX(), axis.line(), -axis.direction())));
+            assertEquals(2 * CityLayout.CITY_EDGE, Axis.LENGTH);
+            for (int step = 0; step <= Axis.LENGTH; step++) {
+                for (int lane = -3; lane <= 3; lane++) {
+                    int x = axis.x(step, lane), z = axis.z(step, lane);
+                    assertEquals(step, axis.travelled(x, z));
+                    assertEquals(Math.abs(lane), axis.lateral(x, z));
+                    assertTrue(city.isStreet(x, z));
                 }
             }
         }

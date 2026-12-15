@@ -26,6 +26,8 @@ test('presets list only changed keys and leave current and draft settings untouc
   assert.equal(values['fauna-share'], 0.15);
   assert.equal(displayValue('bite-multiplier', 1.25), '1,25');
   assert.equal(displayValue('mob-walker-bite-chance', 0.304), '30,4 %');
+  assert.equal(displayValue('tool-chance', 0.5), '50 %');
+  assert.equal(displayValue('city-chance', 0.65), '65 %');
   assert.equal(displayValue('spawning', false), 'Désactivé');
 });
 

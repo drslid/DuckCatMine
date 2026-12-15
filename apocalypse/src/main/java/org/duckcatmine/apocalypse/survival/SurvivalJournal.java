@@ -16,11 +16,8 @@ import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
-import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
-import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
-import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 
 /** Opt-in field notes, drawn from the survivor's current life and the city plan. Never loads a destination chunk. */
 public final class SurvivalJournal {
@@ -47,7 +44,7 @@ public final class SurvivalJournal {
 
     public static Component link() {
         Component journal = Component.text("[Carnet de survie]", NamedTextColor.AQUA)
-                .hoverEvent(Component.text("Objectif, réserves et directions · /apoc carnet"))
+                .hoverEvent(Component.text("Objectif, réserves et GPS · /apoc carnet"))
                 .clickEvent(ClickEvent.runCommand("/apocalypse carnet"));
         Component radio = Component.text("[Radio · Ligne 7]", NamedTextColor.GOLD)
                 .hoverEvent(Component.text("Retrouve les voix du dernier bus · /apoc radio"))
@@ -98,35 +95,12 @@ public final class SurvivalJournal {
         if (forecast.automatic() || !forecast.phase().equals("idle"))
             body.add(line(plugin.cold().summary(), NamedTextColor.AQUA));
         if (!forecast.phase().equals("idle"))
-            body.add(line("À 100 % de froid, tes dents claquent. Mets du cuir ou cherche un toit, le refuge ou un feu de camp.", NamedTextColor.WHITE));
+            body.add(line("À 100 % de froid, tes dents claquent. Mets du cuir ou cherche un toit ou un feu de camp.", NamedTextColor.WHITE));
         if (economy.enabled()) body.add(line("Distributeurs · Eau " + economy.waterPrice() + " $ · Ration "
                 + economy.rationPrice() + " $", NamedTextColor.GRAY));
-        var refuge = plugin.settings().refuge();
-        var points = new ArrayList<Bearing>();
-        points.add(new Bearing("Refuge", refuge.centerX(), refuge.centerZ()));
-        if (plugin.scenario().generatedCity()) {
-            var station = Metro.closestEntrance(x);
-            points.add(new Bearing("M1 · " + station.name() + " · /apoc metro", station.entryX(), station.entryZ()));
-            body.add(line("Accroupi et hors de vue, tes pas restent silencieux. Change de cachette avant la fin des recherches.", NamedTextColor.GRAY));
-        }
-        if (player.getWorld().getGenerator() instanceof GroundZeroGenerator) {
-            var layout = CityLayout.of(player.getWorld().getSeed());
-            for (String kind : List.of("pharmacy", "supermarket", "gas_station")) {
-                var place = layout.nearest(kind, x, z);
-                if (place != null) points.add(new Bearing(place.label(), place.x(), place.z()));
-            }
-        }
-        for (var point : points) body.add(line(point.from(x, z), NamedTextColor.WHITE));
-        if (rescue != null) {
-            String name = rescue.name() + ("infected".equals(rescue.state()) ? " · infection" : " · SOS");
-            body.add(line(new Bearing(name, rescue.x(), rescue.z()).from(x, z), NamedTextColor.GOLD));
-        }
-        var drop = plugin.supplyDrops().nearest(x, z);
-        if (drop != null) {
-            String name = "Largage · " + Durations.clock(drop.expiresAt - plugin.clock().now());
-            body.add(line(new Bearing(name, drop.x, drop.z).from(x, z), NamedTextColor.GREEN));
-        }
-        body.add(line("Le jeu continue. Actualise pour revoir les distances et délais.", NamedTextColor.GRAY));
+        body.add(DialogBody.plainMessage(plugin.hudRadar().directions(player), 300));
+        body.add(line("Repère un lit à couvert et fais un clic droit pour changer de point de réveil.", NamedTextColor.GRAY));
+        body.add(line("Fouille en silence. Marche accroupi et reste hors de vue pour semer les infectés.", NamedTextColor.GRAY));
         player.showDialog(dialog(body));
     }
 

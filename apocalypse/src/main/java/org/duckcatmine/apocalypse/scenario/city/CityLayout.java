@@ -12,7 +12,7 @@ import org.bukkit.generator.ChunkGenerator;
 
 /**
  * Deterministic city plan of Ground Zero for one world seed. A connected road grid of 48-block cells around the
- * refuge (cell 0,0), staggered neighbourhoods, then countryside with farms, cabins, checkpoints and the NEXUS
+ * central square (cell 0,0), staggered neighbourhoods, then countryside with farms, cabins, checkpoints and the NEXUS
  * complex. Generation and loot identification replay the same plan, so they always agree.
  */
 public final class CityLayout {
@@ -112,7 +112,11 @@ public final class CityLayout {
     public Sector sectorAt(int x, int z) {
         if (Math.abs(x - LAB_X) <= LAB_SIZE && Math.abs(z - LAB_Z) <= LAB_SIZE) return Sector.LAB;
         if (!urban(x, z)) return Sector.COUNTRYSIDE;
-        return cell(cellOf(x), cellOf(z)).sector();
+        int i = cellOf(x), j = cellOf(z);
+        // Keep the historical building plans and street furniture while applying normal threat rules.
+        Sector district = cell(i, j).sector();
+        if (district != Sector.STARTER) return district;
+        return i == 0 && j == 0 ? Sector.DOWNTOWN : Sector.RESIDENTIAL;
     }
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */

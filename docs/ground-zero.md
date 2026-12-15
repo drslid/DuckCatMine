@@ -41,6 +41,24 @@ Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre 
 
 ## Lire le GPS
 
+### Savoir quand repartir
+
+![Jauge sous le radar, du premier risque de bruit au retour au calme](screens/gps-discretion.png)
+
+La jauge de discrétion apparaît automatiquement sous le radar, dès la fin de l’introduction. Sans le pack, lis le texte et la barre colorée du GPS.
+
+| Indication | Signification et geste conseillé |
+| --- | --- |
+| **!** orange | Un infecté peut entendre tes pas ici si tu te redresses et marches. La portée tient compte du sol et du sprint. Avance accroupi. |
+| **BRUIT** orange | Un infecté vient de réagir à un bruit qui t’est attribué. Arrête-toi ou éloigne-toi en silence. |
+| **VU** rouge | Un infecté te voit. Mets un mur entre vous pour couper la vue. Rester immobile devant lui ne suffit pas. |
+| **PISTE** jaune | Au moins un infecté cherche encore à ta dernière position connue. La jauge se vide et le nombre indique les secondes restantes. |
+| **OK** vert | Aucun infecté suivi ne te cible ou ne recherche encore ta piste. Si **!** reste allumé, repars accroupi. |
+
+Le décompte suit la recherche la plus longue. Il peut raccourcir après inspection d’un lieu vide ou repartir après un nouveau bruit, par exemple une toux. Un leurre peut détourner les poursuivants. La jauge reste personnelle, même si deux joueurs se trouvent côte à côte. Elle ne donne aucune direction ni position. Les points rouges sur la carte indiquent les infectés que **tu vois**. La jauge indique **si tu as été repéré**.
+
+### Lire la carte en main
+
 Avec le pack, le radar tourne avec ton regard. Le **N** indique le nord. Tu vois environ 56 blocs autour de toi. Sur la carte en main, le nord reste en haut et la flèche blanche suit ton regard. Les routes, les trottoirs, les toits, l’eau et la végétation se dessinent progressivement dans les secteurs chargés. En descendant sous la ville, tu passes au plan des galeries puis à celui du métro. Les rails apparaissent en turquoise.
 
 | Vers la station République | Sur le quai de la ligne M1 |

@@ -166,6 +166,7 @@ public final class RadarService implements Listener {
             }
             case "" -> {
                 Text.info(player, "Orange · lit    Bleu · survivants    Rouge · vu    Gris · dernière trace (5 s)");
+                Text.info(player, "Discrétion · ! un pas peut alerter. BRUIT · entendu. PISTE · reste caché. VU · coupe la vue. OK · fin de recherche.");
                 Text.info(player, "Choisis le service le plus proche. Suis les pointillés jaunes à vol d’oiseau.");
                 var buttons = Component.text();
                 for (String name : COMMANDS) {

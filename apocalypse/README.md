@@ -90,6 +90,8 @@ Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants pe
 
 **La course, un tir ou un pas sous la pluie dissipent aussitôt le camouflage.** La pluie contaminée compte aussi. À couvert, tu peux marcher. Le GPS affiche les secondes restantes. Le camouflage s’arrête à la mort, à la déconnexion ou en quittant le scénario.
 
+**Jauge de discrétion.** Sous le radar, **!** prévient que tes pas peuvent alerter un infecté. **BRUIT** indique qu’il t’a entendu. Si tu vois **VU**, coupe la ligne de vue. Attends en silence pendant **PISTE**. Le compteur estime le délai avant la fin de la dernière recherche. Quand **OK** revient, repars accroupi si **!** reste allumé. Le GPS sans pack indique les mêmes états en texte. [Lire la jauge](../docs/ground-zero.md#savoir-quand-repartir).
+
 **Écouter le cœur.** Un Némésis, un Traqueur ou une horde hors de vue à moins de **15 blocs** fait pulser un cœur sur le GPS. Le rythme s’accélère par paliers de trois blocs, d’un battement toutes les 1,5 s à un battement toutes les 0,5 s. Seul le joueur concerné l’entend. Les infectés ne le perçoivent pas. Le battement ne révèle ni la direction ni le nombre des infectés.
 
 Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et vérifie la vue sur la tête ou le torse. Un mur ou la fumée masquent le danger, une vitre permet de le voir. Repérer un membre de la horde proche suffit à faire taire son alerte. Une deuxième horde cachée ou un Traqueur dans ton dos peuvent toujours déclencher un battement. Sans pack, le GPS en mode texte affiche le cœur et le temps de camouflage.

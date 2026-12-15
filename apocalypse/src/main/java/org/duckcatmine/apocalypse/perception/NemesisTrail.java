@@ -9,7 +9,7 @@ final class NemesisTrail {
     private static final int LIMIT = 128;
     private static final double MAX_REACH = 128;
 
-    record Trace(double x, double y, double z, double reach, long emittedAt, long expiresAt) {
+    record Trace(double x, double y, double z, double reach, long emittedAt, long expiresAt, Awareness.Source source) {
         double distanceSquared(double x, double y, double z) {
             double dx = this.x - x, dy = this.y - y, dz = this.z - z;
             return dx * dx + dy * dy + dz * dz;
@@ -21,6 +21,11 @@ final class NemesisTrail {
     private int epoch;
 
     void add(UUID world, int epoch, long now, long lifetimeMs, double x, double y, double z, double radius) {
+        add(world, epoch, now, lifetimeMs, x, y, z, radius, null);
+    }
+
+    void add(UUID world, int epoch, long now, long lifetimeMs, double x, double y, double z, double radius,
+             Awareness.Source source) {
         if (lifetimeMs <= 0 || !Double.isFinite(radius) || radius <= 0) return;
         if (!world.equals(this.world) || epoch != this.epoch) {
             traces.clear();
@@ -31,7 +36,7 @@ final class NemesisTrail {
         // Repeated bells and bursts at the same spot must not evict an entire route.
         traces.removeIf(t -> t.expiresAt <= now || (t.reach == reach && t.distanceSquared(x, y, z) <= 1));
         if (traces.size() == LIMIT) traces.removeFirst();
-        traces.add(new Trace(x, y, z, reach, now, now + lifetimeMs));
+        traces.add(new Trace(x, y, z, reach, now, now + lifetimeMs, source));
     }
 
     /** A distant, newer sound can become audible after the hunter reaches the next street. */

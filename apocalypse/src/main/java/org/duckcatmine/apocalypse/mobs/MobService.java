@@ -40,6 +40,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 
 /**
@@ -563,17 +564,21 @@ public final class MobService {
     }
 
     /** Footsteps and fleeting sightings use species memory. A stronger lead can start a full investigation. */
-    public void hearStep(Location at, double radius) {
-        signal(at, radius, Signal.STEP, null);
+    public void hearStep(Location at, double radius, Awareness.Source source) {
+        signal(at, radius, Signal.STEP, null, source);
     }
 
     /** A sound supplies its position, never the hidden survivor's current position. */
     public void hear(Location at, double radius, boolean refreshActive) {
-        signal(at, radius, refreshActive ? Signal.NOISE : Signal.INFECTED, null);
+        hear(at, radius, refreshActive, null);
     }
 
-    public void hearVehicle(Location at, double radius) {
-        signal(at, radius, Signal.VEHICLE, null);
+    public void hear(Location at, double radius, boolean refreshActive, Awareness.Source source) {
+        signal(at, radius, refreshActive ? Signal.NOISE : Signal.INFECTED, null, source);
+    }
+
+    public void hearVehicle(Location at, double radius, Awareness.Source source) {
+        signal(at, radius, Signal.VEHICLE, null, source);
     }
 
     /** Only an agile infected that heard a vehicle in the last two seconds can catch one passing by. */
@@ -590,7 +595,7 @@ public final class MobService {
 
     /** The pack follows the device, never its owner. Other creatures still hear the original sound. */
     public void alarm(Location at, double audibleRadius) {
-        signal(at, audibleRadius, Signal.PACK, at);
+        signal(at, audibleRadius, Signal.PACK, at, null);
     }
 
     /** Redirect only existing infected. A bag guardian must stay near its bag. */
@@ -625,8 +630,13 @@ public final class MobService {
 
     private enum Signal { STEP, NOISE, INFECTED, VEHICLE, PACK }
 
+    private boolean listening(Mob mob, Tracked state, long now) {
+        return !plugin.director().approaching(mob) && !plugin.threat().marching(mob)
+                && now >= state.fleeUntil && !state.hunt.diverted(now) && !plugin.throwables().stunned(mob);
+    }
+
     /** One pass over loaded infected. The hearing radius and the rally point need not coincide. */
-    private void signal(Location at, double radius, Signal signal, Location rally) {
+    private void signal(Location at, double radius, Signal signal, Location rally, Awareness.Source source) {
         if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         double pack = plugin.settings().play().perception().packRadius();
         if (radius <= 0 && (rally == null || pack <= 0)) return;
@@ -640,16 +650,15 @@ public final class MobService {
             if (reach <= 0 || !(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()
                     || !mob.getWorld().equals(at.getWorld())) continue;
             Location here = mob.getLocation();
-            if (here.distanceSquared(at) > reach * reach || plugin.director().approaching(mob) || plugin.threat().marching(mob)
-                    || now < state.fleeUntil || state.hunt.diverted(now) || plugin.throwables().stunned(mob)) continue;
+            if (here.distanceSquared(at) > reach * reach || !listening(mob, state, now)) continue;
             if (signal == Signal.VEHICLE && ("runner".equals(state.archetype) || "jumper".equals(state.archetype)))
                 state.vehicleHeardUntil = now + 2000;
             Player target = target(mob);
             if (target != null && canSee(mob, target)) continue;
             if (signal == Signal.PACK || signal == Signal.VEHICLE) {
-                state.hunt.investigate((rally != null ? rally : at).clone(), now, duration, true);
+                state.hunt.investigate((rally != null ? rally : at).clone(), now, duration, true, source);
             } else if (!state.hunt.hear(at.clone(), now, signal == Signal.STEP ? contactMs(state) : duration,
-                    signal != Signal.INFECTED)) {
+                    signal != Signal.INFECTED, source)) {
                 continue;
             }
             // Turn the native field of view too, even without the pack. Movement controls yaw in motion.
@@ -676,20 +685,30 @@ public final class MobService {
         return state == null ? HuntMemory.State.PATROL : state.hunt.state(now);
     }
 
-    /** How many infected are onto a survivor: seeing it counts fully, investigating a noise nearby counts partly. */
-    public double awareness(Player player) {
+    /** A search belongs to the survivor who caused it, regardless of who happens to stand near the goal now. */
+    public Awareness awareness(Player player) {
+        Awareness.Source viewer = Awareness.Source.of(plugin, player);
+        if (viewer == null || !plugin.clock().running() || !plugin.scenario().isEnabled()) return Awareness.CALM;
+        var scan = new Awareness.Scan(viewer);
         long now = plugin.clock().now();
-        double score = 0;
-        Location at = player.getLocation();
-        for (Map.Entry<UUID, Tracked> entry : tracked.entrySet()) {
-            if (!(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.getWorld().equals(at.getWorld())
-                    || mob.getLocation().distanceSquared(at) > 96 * 96) continue;
-            if (mob.getTarget() == player) { score += NemesisService.NEMESIS.equals(entry.getValue().archetype) ? 3 : 1; continue; }
-            Location goal = entry.getValue().hunt.goal(now);
-            if (goal != null && goal.getWorld().equals(at.getWorld()) && goal.distanceSquared(at) < 20 * 20)
-                score += entry.getValue().hunt.confirmed(now) ? 0.7 : 0.4;
+        Location here = player.getLocation();
+        double reach = plugin.noise().stepReach(player);
+        boolean risk = false;
+        for (var entry : tracked.entrySet()) {
+            if (!(here.getWorld().getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()) continue;
+            Tracked state = entry.getValue();
+            if (now < state.fleeUntil || state.hunt.diverted(now) || plugin.throwables().stunned(mob)) continue;
+            // Direct contact is independent of the archetype's memory, which may be zero.
+            Player target = target(mob);
+            if (target == player && canSee(mob, player)) return scan.result(true, false);
+            state.hunt.report(scan, now);
+            if (risk || reach <= 0 || NemesisService.NEMESIS.equals(state.archetype)
+                    || mob.getLocation().distanceSquared(here) > reach * reach) continue;
+            // An audible step can break a migration rank before the normal hearing pass.
+            risk = plugin.threat().marching(mob) ? plugin.threat().exposed(player)
+                    : listening(mob, state, now) && (target == null || !canSee(mob, target));
         }
-        return score;
+        return scan.result(false, risk);
     }
 
     /** Read-only snapshot for administration and the Paper self-test. */
@@ -727,7 +746,7 @@ public final class MobService {
             signal.add(3, 0, 0);
             if (count() != before) throw new IllegalStateException("Le leurre a créé un infecté");
             alarm(origin, 16);
-            hearVehicle(origin, 16);
+            hearVehicle(origin, 16, null);
             for (Mob mob : hunters) {
                 HuntMemory<Location> hunt = tracked.get(mob.getUniqueId()).hunt;
                 if (mob.getTarget() != null || !impact.equals(searchGoal(mob)) || hunt.confirmed(now) || !distracted(mob)
@@ -775,7 +794,7 @@ public final class MobService {
         Player target = target(mob);
         if (target != null && plugin.sessions().isSurvivor(target) && !plugin.protection().isProtected(target)
                 && canSee(mob, target)) {
-            sighting(mob, state, target.getUniqueId(), target.getLocation(), now);
+            sighting(mob, state, target.getUniqueId(), target.getLocation(), now, Awareness.Source.of(plugin, target));
             return;
         }
         state.seenPlayer = null;
@@ -811,10 +830,14 @@ public final class MobService {
 
     /** A new sighting shares one snapshot. Neither continued vision nor an echo rebroadcasts it. */
     private void sighting(Mob mob, Tracked state, UUID player, Location at, long now) {
-        state.hunt.see(at.clone(), now, contactMs(state));
+        sighting(mob, state, player, at, now, null);
+    }
+
+    private void sighting(Mob mob, Tracked state, UUID player, Location at, long now, Awareness.Source source) {
+        state.hunt.see(at.clone(), now, contactMs(state), source);
         state.navigatingSearch = true;
         if ("howler".equals(state.archetype) && !player.equals(state.seenPlayer) && now >= state.nextCall) {
-            signal(mob.getLocation(), 0, Signal.PACK, state.hunt.goal(now));
+            signal(mob.getLocation(), 0, Signal.PACK, state.hunt.goal(now), source);
             state.nextCall = now + 2_000;
             state.seenPlayer = player;
         }
@@ -839,16 +862,26 @@ public final class MobService {
             hidden.add(2, 0, 0);
             if ((duration > 0 && !last.equals(state.hunt.goal(now + duration - 1))) || state.hunt.goal(now + duration) != null)
                 throw new IllegalStateException("Position cachée suivie ou délai de mémoire incorrect");
-            hearStep(last, 5);
+            var author = new Awareness.Source(UUID.randomUUID(), "stealth-test", plugin.scenario().epoch());
+            hearStep(last, 5, author);
             long afterStep = plugin.clock().now();
+            var active = new Awareness.Scan(author);
+            var neighbour = new Awareness.Scan(new Awareness.Source(UUID.randomUUID(), "other", author.epoch()));
+            state.hunt.report(active, afterStep);
+            state.hunt.report(neighbour, afterStep);
+            if ((duration >= 1000 && active.result(false, false).state() != Awareness.State.HEARD)
+                    || neighbour.result(false, false).state() != Awareness.State.CALM)
+                throw new IllegalStateException("Jauge de bruit absente ou attribuée à un autre survivant");
             if ((duration > 0 && !last.equals(state.hunt.goal(now))) || state.hunt.confirmed(now)
                     || state.hunt.goal(afterStep + duration) != null)
                 throw new IllegalStateException("Un pas révèle le joueur ou prolonge sa piste");
-            sighting(walker, state, UUID.randomUUID(), origin, now);
+            sighting(walker, state, author.player(), origin, now, author);
             perceive(walker, state, type, now);
-            if (state.hunt.goal(now + 2_000) != null)
+            var quiet = new Awareness.Scan(author);
+            state.hunt.report(quiet, now + 2_000);
+            if (quiet.result(false, false).state() != Awareness.State.CALM || state.hunt.goal(now + 2_000) != null)
                 throw new IllegalStateException("Le lieu vide est encore surveillé");
-            return "Regard automatique supprimé, piste fixe de " + duration / 1000 + " s, départ après inspection.";
+            return "Regard automatique supprimé, piste fixe de " + duration / 1000 + " s, jauge personnelle et fin de recherche après inspection.";
         } finally {
             forget(walker.getUniqueId());
             walker.remove();

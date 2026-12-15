@@ -25,10 +25,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
+import org.duckcatmine.apocalypse.perception.Awareness;
 
 /** Private GPS in a transparent boss bar with the pack and a directional text strip without it. */
 public final class HudRadarService {
-    static final int DIAMETER = 57, RADIUS = DIAMETER / 2, ROWS = DIAMETER;
+    static final int DIAMETER = 57, RADIUS = DIAMETER / 2, ROWS = DetectionGauge.TOP + DetectionGauge.HEIGHT;
     static final int RED = 0xFF3B30, WHITE = 0xFFFFFF, RIM = 0x497783;
     static final char ARROW = 0xE500, SELF = 0xE6F0;
     static final int RING_X = -10, RING_ADVANCE = 79;
@@ -132,7 +133,7 @@ public final class HudRadarService {
 
     public Component directions(Player player) {
         if (!plugin.sessions().canAssist(player)) return Component.text("GPS indisponible.", NamedTextColor.GRAY);
-        return plugin.radar().read(player).text(false);
+        return DetectionGauge.text(plugin.mobs().awareness(player)).append(Component.text("  ")).append(plugin.radar().read(player).text(false));
     }
 
     /** Four updates per second. Only personally observed contacts enter the dial. */
@@ -156,22 +157,27 @@ public final class HudRadarService {
             boolean beat = heartbeat(player, now);
             long camouflage = Math.ceilDiv(plugin.camouflage().remaining(player), 1000L);
             boolean pack = plugin.horrorModels().ready(player.getUniqueId());
-            Component title = pack ? dial(gps, beat, camouflage, plugin.radar().chart(player, gps, false)) : fallback(gps, beat, camouflage);
-            BossBar.Color color = pack ? BossBar.Color.PINK : BossBar.Color.BLUE;
+            Awareness detection = plugin.mobs().awareness(player);
+            Component title = pack ? dial(gps, beat, camouflage, plugin.radar().chart(player, gps, false), detection)
+                    : fallback(gps, beat, camouflage, detection);
+            // The pack's pink background is transparent. Its native progress must remain empty.
+            BossBar.Color color = pack ? BossBar.Color.PINK : DetectionGauge.bar(detection);
+            float progress = pack ? 0f : (float) detection.fraction();
             BossBar bar = bars.get(player.getUniqueId());
             if (bar == null) {
-                bar = BossBar.bossBar(title, 0f, color, BossBar.Overlay.PROGRESS);
+                bar = BossBar.bossBar(title, progress, color, BossBar.Overlay.PROGRESS);
                 bars.put(player.getUniqueId(), bar);
                 player.showBossBar(bar);
             } else {
+                bar.progress(progress);
                 bar.color(color);
                 bar.name(title);
             }
         }
     }
 
-    static Component fallback(Gps gps, boolean beat, long camouflage) {
-        Component title = gps.text(true);
+    static Component fallback(Gps gps, boolean beat, long camouflage, Awareness detection) {
+        Component title = DetectionGauge.text(detection).append(Component.text("  ")).append(gps.text(true));
         if (camouflage > 0) title = title.append(Component.text("  " + camouflage + " s", NamedTextColor.AQUA));
         if (beat) title = Component.text("♥  ", NamedTextColor.RED).append(title);
         return title;
@@ -191,15 +197,11 @@ public final class HudRadarService {
     }
 
     /** Separate rings ensure a survivor in the direction of the bed never hides its marker. */
-    static Component dial(Gps gps, boolean beat, long camouflage) {
-        return dial(gps, beat, camouflage, null);
-    }
-
-    static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart) {
+    static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart, Awareness detection) {
         Integer[][] pixels = new Integer[ROWS][];
         for (int y = 0; y < ROWS; y++) {
             pixels[y] = DIAL[y].clone();
-            if (chart != null) for (int x = 0; x < DIAMETER; x++)
+            if (chart != null && y < DIAMETER) for (int x = 0; x < DIAMETER; x++)
                 if (chart.pixels[y][x] != 0 && Integer.valueOf(0x0C1C24).equals(pixels[y][x]))
                     pixels[y][x] = chart.pixels[y][x];
         }
@@ -235,6 +237,7 @@ public final class HudRadarService {
             int x = chart.column(pin.dx(), pin.dz()), y = chart.row(pin.dx(), pin.dz());
             marks.add(new Mark(x - 1, (char) (0xE600 + y + 2), 4, RED));
         }
+        DetectionGauge.paint(pixels, detection);
         if (beat) paintBeat(pixels);
         return compose(pixels, marks, camouflage);
     }

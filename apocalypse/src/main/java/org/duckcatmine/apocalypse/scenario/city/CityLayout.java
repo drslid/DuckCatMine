@@ -160,7 +160,7 @@ public final class CityLayout {
     }
 
     /** Searchable containers of the city block (i, j) as the generator leaves them (needs a running server). */
-    public List<ContainerSpot> containers(int i, int j) { return containers(i,j,4); }
+    public List<ContainerSpot> containers(int i, int j) { return containers(i, j, Structures.CURRENT); }
     public List<ContainerSpot> containers(int i,int j,int revision) {
         CollectCanvas canvas = new CollectCanvas();
         var planned = revision >= 4 ? cell(i, j) : planCell(i, j, false);
@@ -851,7 +851,7 @@ public final class CityLayout {
                 if (Math.max(Math.abs(i), Math.abs(j)) > CITY_CELLS) continue;
                 for (Placement placement : cell(i, j).placements()) {
                     if (canvas.touches(placement.minX() - 1, placement.minZ() - 1, placement.maxX() + 1, placement.maxZ() + 1)) {
-                        if (!Structures.renderRevision(placement, canvas, this, 4))
+                        if (!Structures.renderRevision(placement, canvas, this, Structures.CURRENT))
                             UrbanDetails.decorate(placement, canvas);
                     } else if(canvas.touches(placement.minX()-AccessKit.MARGIN,placement.minZ()-AccessKit.MARGIN,placement.maxX()+AccessKit.MARGIN,placement.maxZ()+AccessKit.MARGIN))
                         AccessKit.approach(placement,canvas,this);

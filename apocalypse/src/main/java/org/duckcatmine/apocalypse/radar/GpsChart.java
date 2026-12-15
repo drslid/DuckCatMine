@@ -1,0 +1,99 @@
+package org.duckcatmine.apocalypse.radar;
+
+import org.duckcatmine.apocalypse.radar.Gps.Icon;
+import org.duckcatmine.apocalypse.radar.Gps.Pin;
+
+/** A rotating, two-block dial and a north-up chart share the same world-to-pixel transform. */
+final class GpsChart {
+    interface Surface { int color(int x, int z); }
+    private static final int INK = 0x09161E, WHITE = 0xF5FCFF;
+    private final int centre;
+    private final double cos, sin, units;
+    private final boolean handheld;
+    final int[][] pixels;
+
+    GpsChart(int size, double units, float yaw) {
+        this.units = units;
+        centre = size / 2;
+        handheld = size == 128;
+        cos = Math.cos(Math.toRadians(yaw));
+        sin = Math.sin(Math.toRadians(yaw));
+        pixels = new int[size][size];
+    }
+
+    int column(double dx, double dz) { return centre + (int) Math.round((-dx * cos - dz * sin) / units); }
+    int row(double dx, double dz) { return centre + (int) Math.round((dx * sin - dz * cos) / units); }
+
+    void draw(Gps gps, double x, double z, Surface terrain) {
+        for (int v = 0; v < pixels.length; v++) for (int u = 0; u < pixels.length; u++) {
+            double right = u - centre, down = v - centre;
+            if (!handheld && right * right + down * down > (centre - 1) * (centre - 1)) continue;
+            int wx = (int) Math.floor(x + units * (-right * cos + down * sin));
+            int wz = (int) Math.floor(z + units * (-right * sin - down * cos));
+            int color = terrain.color(wx, wz);
+            if (handheld && GpsTerrain.roof(color)) {
+                // Bevel silhouettes at the chart resolution, using the cached tile only.
+                int step = (int) Math.ceil(units);
+                if (!GpsTerrain.roof(terrain.color(wx - step, wz)) || !GpsTerrain.roof(terrain.color(wx, wz - step)))
+                    color = 0xAFBBC4;
+                else if (!GpsTerrain.roof(terrain.color(wx + step, wz)) || !GpsTerrain.roof(terrain.color(wx, wz + step)))
+                    color = INK;
+            }
+            pixels[v][u] = color;
+        }
+        if (gps.target() != null) {
+            Pin p = gps.target();
+            int dx = column(p.dx(), p.dz()) - centre, dy = row(p.dx(), p.dz()) - centre;
+            double length = Math.hypot(dx, dy);
+            for (double d = 6; d < Math.min(centre - 2, length - 3); d += 4)
+                dot(centre + (int) Math.round(dx * d / length), centre + (int) Math.round(dy * d / length), Gps.GUIDE);
+        }
+        for (Pin pin : gps.pins()) {
+            int u = column(pin.dx(), pin.dz()), v = row(pin.dx(), pin.dz());
+            boolean personal = pin.icon() == Icon.LIT || pin.icon() == Icon.ALLIE;
+            if (handheld && (personal || pin == gps.target()) && (u < 4 || u > 123 || v < 15 || v > 112)) {
+                RadarMath.draw(pin.direction(180), centre, pin.icon() == Icon.LIT ? 42 : 46,
+                        (a, b) -> dot(a, b, pin == gps.target() ? Gps.GUIDE : pin.icon().color));
+                continue;
+            }
+            if (!handheld && personal) continue; // the dial has two separate rings for these
+            if (handheld ? u < 3 || u > 124 || v < 14 || v > 113 : Math.hypot(u - centre, v - centre) > centre - 4)
+                continue;
+            if (pin.icon() == Icon.INFECTE || pin.icon() == Icon.TRACE) continue;
+            if (handheld || pin == gps.target()) icon(u, v, pin.icon());
+            else {
+                dot(u - 1, v, INK); dot(u + 1, v, INK); dot(u, v - 1, INK); dot(u, v + 1, INK);
+                dot(u, v, pin.icon().color);
+            }
+        }
+        if (handheld) {
+            RadarMath.draw(Math.floorMod((int) Math.round((gps.yaw() + 180) * 64 / 360.0), 64), centre, 2,
+                    (u, v) -> dot(u, v, WHITE));
+            dot(centre, centre, WHITE);
+        }
+        // Never feed an entity position into the renderer. These coordinates are per-life observations.
+        for (Pin pin : gps.pins()) {
+            if (pin.icon() != Icon.INFECTE && pin.icon() != Icon.TRACE) continue;
+            int u = column(pin.dx(), pin.dz()), v = row(pin.dx(), pin.dz());
+            if (handheld ? u < 2 || u > 125 || v < 13 || v > 114 : Math.hypot(u - centre, v - centre) > centre - 2)
+                continue;
+            if (pin.icon() == Icon.TRACE || handheld) icon(u, v, pin.icon());
+            else {
+                dot(u - 1, v, pin.icon().color); dot(u + 1, v, pin.icon().color);
+                dot(u, v - 1, pin.icon().color); dot(u, v + 1, pin.icon().color);
+                dot(u, v, 0xFFAEA2);
+            }
+        }
+    }
+
+    void icon(int u, int v, Icon icon) {
+        for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++)
+            if (Math.abs(x) + Math.abs(y) < 6) dot(u + x, v + y, INK);
+        for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++)
+            if ((icon.rows[y] & (16 >> x)) != 0) dot(u + x - 2, v + y - 2, icon.color);
+    }
+
+    private void dot(int x, int y, int color) {
+        if (x >= 0 && x < pixels.length && y >= 0 && y < pixels.length) pixels[y][x] = color;
+    }
+}

@@ -39,6 +39,33 @@ Règle **Chance de se réveiller avec un outil** à **0 %** pour que les joueurs
 
 Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre le prochain point de réveil. Après un décès ou une extraction réussie, le joueur se réveille à ce lit ou dans une nouvelle chambre si le lit est inutilisable. Une sortie ordinaire avec `/apoc leave` conserve sa position en ville et son équipement pour la prochaine entrée.
 
+## Lire le GPS
+
+Avec le pack, le radar tourne avec ton regard. Le **N** indique le nord. Tu vois environ 56 blocs autour de toi. Sur la carte en main, le nord reste en haut et la flèche blanche suit ton regard. Les routes, les trottoirs, les toits, l’eau et la végétation se dessinent progressivement dans les secteurs chargés. En descendant sous la ville, tu passes au plan des galeries puis à celui du métro. Les rails apparaissent en turquoise.
+
+| Vers la station République | Sur le quai de la ligne M1 |
+| --- | --- |
+| ![GPS de surface, rues du centre et accès au métro](screens/gps-ville.png) | ![Carte souterraine, station et rails du métro](screens/gps-metro.png) |
+
+Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. Chaque pixel de la carte est agrandi quatre fois.
+
+| Besoin | Commande |
+| --- | --- |
+| Afficher les survivants et choisir une destination | `/apoc gps` ouvre les raccourcis cliquables. |
+| Obtenir une carte, même sans pack | `/apoc gps carte` la place dans ta main secondaire si elle est libre, sinon dans ton inventaire. Tiens-la en main pour la lire. |
+| Voir une rue ou le quartier entier | `/apoc gps zoom` alterne entre 64, 256 et 128 blocs de largeur. La carte commence à 128. |
+| Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
+| Rejoindre une station ou un service public | `/apoc gps metro`, `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
+| Rentrer ou retrouver son équipement | `/apoc gps lit` ou `/apoc gps sac`. Un sac porté par un Revenant reste masqué. |
+| Suivre un signal en cours | `/apoc gps largage` ou `/apoc gps extraction` |
+| Couper le guidage | `/apoc gps stop` |
+
+La ligne jaune indique le cap et la distance horizontale du signal le plus proche. Elle traverse les murs sur le plan. À toi de trouver les entrées. Les icônes de service indiquent les adresses prévues par le plan de la ville. Les véhicules libres à moins de 24 blocs apparaissent sur la carte en main.
+
+**Rouge** signifie que tu vois actuellement un infecté. Le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse est visible. Les vitres laissent passer le regard. Les murs, la fumée, l’obscurité et l’éclipse limitent la détection. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
+
+**Gris** marque le dernier endroit où tu l’as vu. La trace reste immobile et disparaît au bout de cinq secondes. Tes coéquipiers ont leurs propres observations. Sans pack, la barre de texte indique le nombre de contacts et la direction du plus proche de chaque groupe.
+
 ## Les 200 vagues
 
 Ouvre **Ground Zero → Règles → Menace**. Choisis une vague pour prévisualiser les effets sur les infectés, les survivants et le butin. **Appliquer** ajuste immédiatement les créatures en vie et le décompte de Némésis. Les infectés blessés gardent la même proportion de PV. Le réglage ne fait pas apparaître de horde. Un serveur plus ancien garde sa limite de 50.
@@ -104,6 +131,8 @@ Pour couper les filtres et les cendres, tape `/apoc effets off`. Ton choix persi
 Porte le jetpack sur le torse. La barre en haut de l’écran indique les litres disponibles dans tes jerricans et ton autonomie, même sans décoller. Avec 20 L, tu disposes de **2 min 30 s** de poussée à 20 ticks par seconde. La barre devient jaune pour les 30 dernières secondes puis rouge pour les 10 dernières. Elle reste visible à sec et disparaît quand tu retires le jetpack. Les jauges de soif et d’infection restent indépendantes.
 
 ## Traverser la ville
+
+Les carrefours gardent leurs passages piétons et leurs lampadaires. Les feux tricolores d’origine encore intacts disparaissent à l’approche d’un joueur, hors des zones protégées et des bases. Les appartements et les maisons ont désormais des pièces aménagées selon les anciens occupants. Pour actualiser un quartier existant sans réinitialiser la progression, suis [la procédure de rénovation](structures.md).
 
 La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Halles, la Bourse, Saint-Roch, les Jardins et les Forges. **Services et ravitaillement** signale notamment les deux casernes et les stations-service. **M1 · Accès** pointe vers les escaliers en surface.
 
@@ -187,7 +216,7 @@ Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
 
 ## Carte et sonar en direct
 
-La carte et le sonar sont des outils d’administration. Les repères de bruit, d’infectés et de secours restent absents du GPS en jeu. Dans **Carte**, utilise **Réinitialiser la carte** pour retrouver la vue 2D initiale. Sur BlueMap 3D, **Centre-ville** se transforme en **Voir ce joueur** quand tu sélectionnes un survivant. Ouvre **Sonar et position** dans sa fiche. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.
+La carte et le sonar sont des outils d’administration. Le sonar peut situer les infectés hors de vue. Le GPS personnel montre les contacts observés par le joueur et les signaux publics. Les zones de bruit restent réservées au panneau. Dans **Carte**, utilise **Réinitialiser la carte** pour retrouver la vue 2D initiale. Sur BlueMap 3D, **Centre-ville** se transforme en **Voir ce joueur** quand tu sélectionnes un survivant. Ouvre **Sonar et position** dans sa fiche. Le haut du sonar suit le regard du joueur. Passe de 100 à 50 blocs pour distinguer les signaux proches. Un son émis hors du cercle reste visible si sa portée traverse la zone surveillée. Seuls les joueurs éloignés apparaissent sur la couronne extérieure.
 
 Les boutons au-dessus de la carte commandent aussi le sonar. Leur compteur couvre la ville chargée, y compris les points hors du cadre actuel.
 

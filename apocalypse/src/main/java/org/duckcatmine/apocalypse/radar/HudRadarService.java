@@ -12,7 +12,6 @@ import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -23,7 +22,6 @@ import org.bukkit.entity.Cow;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
@@ -125,45 +123,19 @@ public final class HudRadarService {
             String horde = plugin.director().hordeOf(mob);
             String kind = plugin.mobs().archetypeOf(mob);
             if (scan.needed(kind, horde))
-                scan.observe(kind, horde, squared, visible(observer, mob, eye, direction));
+                scan.observe(kind, horde, squared, plugin.sightings().visible(observer, mob, eye, direction));
         }
         return scan.nearest();
-    }
-
-    private boolean visible(LivingEntity observer, Mob mob, Location eye, Vector direction) {
-        // A rig hides its vanilla body, while its display entities remain visible to the player.
-        if (observer instanceof Player player && !player.canSee(mob)
-                || mob.hasPotionEffect(PotionEffectType.INVISIBILITY)
-                || mob.isInvisible() && !plugin.horrorModels().active(mob)
-                || plugin.throwables().obscured(observer, mob)) return false;
-        return clear(eye, direction, mob.getEyeLocation())
-                || clear(eye, direction, mob.getLocation().add(0, mob.getHeight() * .5, 0));
-    }
-
-    private static boolean clear(Location eye, Vector direction, Location point) {
-        Vector delta = point.toVector().subtract(eye.toVector());
-        if (!Heartbeat.inView(direction, delta)) return false;
-        if (delta.lengthSquared() < .0001) return true;
-        World world = eye.getWorld();
-        // Endpoints are loaded. At less than 15 blocks the ray can only cross these two other chunks.
-        int x = eye.getBlockX() >> 4, z = eye.getBlockZ() >> 4;
-        int tx = point.getBlockX() >> 4, tz = point.getBlockZ() >> 4;
-        if (x != tx && z != tz && (!world.isChunkLoaded(x, tz) || !world.isChunkLoaded(tx, z))) return false;
-        double distance = delta.length();
-        return world.rayTraceBlocks(eye, delta.normalize(), distance, FluidCollisionMode.NEVER, true, block -> {
-            String material = block.getType().name();
-            return !material.endsWith("GLASS") && !material.endsWith("GLASS_PANE");
-        }) == null;
     }
 
     // ------------------------------------------------------------------ rendering
 
     public Component directions(Player player) {
         if (!plugin.sessions().canAssist(player)) return Component.text("GPS indisponible.", NamedTextColor.GRAY);
-        return Gps.read(plugin, player).text(false);
+        return plugin.radar().read(player).text(false);
     }
 
-    /** Four updates per second. No terrain, loot, infected positions or supply-drop snapshots enter the GPS. */
+    /** Four updates per second. Only personally observed contacts enter the dial. */
     public void tick() {
         World world = plugin.scenario().world();
         if (world == null || !plugin.scenario().isEnabled() || !plugin.clock().running()) {
@@ -180,11 +152,11 @@ public final class HudRadarService {
         pulse.expire(now);
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().canAssist(player)) continue;
-            Gps gps = Gps.read(plugin, player);
+            Gps gps = plugin.radar().read(player);
             boolean beat = heartbeat(player, now);
             long camouflage = Math.ceilDiv(plugin.camouflage().remaining(player), 1000L);
             boolean pack = plugin.horrorModels().ready(player.getUniqueId());
-            Component title = pack ? dial(gps, beat, camouflage) : fallback(gps, beat, camouflage);
+            Component title = pack ? dial(gps, beat, camouflage, plugin.radar().chart(player, gps, false)) : fallback(gps, beat, camouflage);
             BossBar.Color color = pack ? BossBar.Color.PINK : BossBar.Color.BLUE;
             BossBar bar = bars.get(player.getUniqueId());
             if (bar == null) {
@@ -220,11 +192,31 @@ public final class HudRadarService {
 
     /** Separate rings ensure a survivor in the direction of the bed never hides its marker. */
     static Component dial(Gps gps, boolean beat, long camouflage) {
+        return dial(gps, beat, camouflage, null);
+    }
+
+    static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart) {
         Integer[][] pixels = new Integer[ROWS][];
-        for (int y = 0; y < ROWS; y++) pixels[y] = DIAL[y].clone();
+        for (int y = 0; y < ROWS; y++) {
+            pixels[y] = DIAL[y].clone();
+            if (chart != null) for (int x = 0; x < DIAMETER; x++)
+                if (chart.pixels[y][x] != 0 && Integer.valueOf(0x0C1C24).equals(pixels[y][x]))
+                    pixels[y][x] = chart.pixels[y][x];
+        }
         if (gps.bed() != null)
             RadarMath.draw(gps.bed(), RADIUS, 18, (x, y) -> pixels[y][x] = Gps.ORANGE);
         List<Mark> marks = new ArrayList<>();
+        marks.add(new Mark(RING_X, (char) (0xE540 + RadarMath.bearing(0, -1, gps.yaw())), RING_ADVANCE, WHITE));
+        if (gps.target() != null) {
+            RadarMath.draw(gps.target().direction(gps.yaw()), RADIUS, 23, (x, y) -> pixels[y][x] = Gps.GUIDE);
+            String distance = Long.toString(gps.target().metres());
+            int start = RADIUS - (distance.length() + 1) * 2;
+            for (char digit : distance.toCharArray()) {
+                marks.add(new Mark(start, (char) (0xE400 + digit - '0'), 4, Gps.GUIDE));
+                start += 4;
+            }
+            marks.add(new Mark(start, (char) 0xE40B, 4, Gps.GUIDE));
+        }
         long bearings = 0;
         boolean together = false;
         for (Gps.Contact contact : gps.players()) {
@@ -237,6 +229,12 @@ public final class HudRadarService {
             }
         }
         marks.add(new Mark(RADIUS - 4, SELF, 10, together ? Gps.BLUE : WHITE));
+        // The self arrow covers nine pixels. Keep an infected at arm’s length visible over it.
+        if (chart != null) for (Gps.Pin pin : gps.pins()) {
+            if (pin.icon() != Gps.Icon.INFECTE || pin.squared() > 100) continue;
+            int x = chart.column(pin.dx(), pin.dz()), y = chart.row(pin.dx(), pin.dz());
+            marks.add(new Mark(x - 1, (char) (0xE600 + y + 2), 4, RED));
+        }
         if (beat) paintBeat(pixels);
         return compose(pixels, marks, camouflage);
     }

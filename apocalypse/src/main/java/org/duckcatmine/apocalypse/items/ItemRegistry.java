@@ -167,7 +167,8 @@ public final class ItemRegistry {
         definitions.put(ROCKET_LAUNCHER,new Definition("Lance-roquettes",NamedTextColor.LIGHT_PURPLE,"minecraft:crossbow",1,
                 List.of("Clic droit : roquette explosive, longue portée.","F : recharger avec tes roquettes (20 au plus).","Explosion puissante sur 6 blocs · attention à la proximité !","Aucun dégât aux constructions · règles de PvP respectées.")));
         definitions.put(RADAR, new Definition("GPS de survie", NamedTextColor.AQUA, Material.FILLED_MAP, null, 1,
-                List.of("Flèche orange · ton dernier lit", "Flèches bleues · survivants connectés", "/apoc gps · identifier les signaux")));
+                List.of("Nord en haut · orange lit · bleu survivants", "Rouge · infecté vu · gris · dernière trace",
+                        "/apoc gps · destinations · /apoc gps zoom")));
         definitions.put(AMMO, new Definition("Balles", NamedTextColor.WHITE, "minecraft:copper_nugget", 64,
                 List.of("Pistolet, fusil à pompe et mitraillette.", "Arme en main, F pour recharger.")));
         definitions.put(ROCKET, new Definition("Roquette", NamedTextColor.LIGHT_PURPLE, "minecraft:firework_rocket", 16,

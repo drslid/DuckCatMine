@@ -125,6 +125,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.survival.TreasureService treasures;
     private org.duckcatmine.apocalypse.scenario.city.SiteService sites;
     private org.duckcatmine.apocalypse.radar.HudRadarService hudRadar;
+    private org.duckcatmine.apocalypse.radar.Sightings sightings;
     private org.duckcatmine.apocalypse.survival.HandLight handLight;
     private org.duckcatmine.apocalypse.survival.JetpackService jetpacks;
     private org.duckcatmine.apocalypse.fauna.DogService dogs;
@@ -221,6 +222,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             survivors = new org.duckcatmine.apocalypse.survivors.SurvivorService(this);
             treasures = new org.duckcatmine.apocalypse.survival.TreasureService(this);
             sites = new org.duckcatmine.apocalypse.scenario.city.SiteService(this);
+            sightings = new org.duckcatmine.apocalypse.radar.Sightings(this);
             hudRadar = new org.duckcatmine.apocalypse.radar.HudRadarService(this);
             handLight = new org.duckcatmine.apocalypse.survival.HandLight(this);
             dogs = new org.duckcatmine.apocalypse.fauna.DogService(this);
@@ -273,6 +275,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(turrets, this);
         placed.resumeLoaded();
         events.registerEvents(radar, this);
+        events.registerEvents(sightings, this);
         radar.restore();
         events.registerEvents(throwables, this);
         events.registerEvents(vehicles, this);
@@ -383,6 +386,8 @@ public final class DuckCatApocalypse extends JavaPlugin {
             turrets.tick();
             alarms.tick();
             extraction.tick();
+            sightings.tick();
+            radar.tick();
             hudRadar.tick();
             handLight.tick();
             bags.animate();
@@ -472,6 +477,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if(survivors!=null)survivors.stop();
         if (camouflage != null) camouflage.clear();
         if(hudRadar!=null)hudRadar.stop();
+        if (sightings != null) sightings.clear();
         if(handLight!=null)handLight.stop();
         if (jetpacks != null) jetpacks.stop();
         if (renovator != null) renovator.close();
@@ -591,6 +597,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
 
     public CamouflageService camouflage() { return camouflage; }
 
+    public org.duckcatmine.apocalypse.radar.Sightings sightings() { return sightings; }
     public org.duckcatmine.apocalypse.radar.HudRadarService hudRadar() { return hudRadar; }
 
     public NoiseService noise() {

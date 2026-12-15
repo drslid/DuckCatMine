@@ -20,22 +20,27 @@
  import org.bukkit.Material;
 -import org.bukkit.Sound;
  import org.bukkit.attribute.Attribute;
-@@ -323,3 +322,3 @@
+@@ -331,3 +330,3 @@
+                     .consumeSeconds(1.2f).animation(ItemUseAnimation.BRUSH)
+-                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER).hasConsumeParticles(false)
++                    .sound(Key.key("minecraft:item.armor.equip_leather")).hasConsumeParticles(false)
+                     .addEffect(ConsumeEffect.applyStatusEffects(List.of(new PotionEffect(PotionEffectType.SPEED, 400, 0)), 1.0f))
+@@ -339,3 +338,3 @@
                      .animation(ItemUseAnimation.BRUSH)
 -                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER)
 +                    .sound(Key.key("minecraft:item.armor.equip_leather"))
                      .hasConsumeParticles(false)
-@@ -333,3 +332,3 @@
+@@ -349,3 +348,3 @@
                      .animation(ItemUseAnimation.DRINK)
 -                    .sound(Sound.ENTITY_GENERIC_DRINK)
 +                    .sound(Key.key("minecraft:entity.generic.drink"))
                      .hasConsumeParticles(false)
-@@ -354,3 +353,3 @@
+@@ -370,3 +369,3 @@
              stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(3600f)
 -                    .animation(ItemUseAnimation.NONE).sound(Sound.create(Key.key("minecraft:intentionally_empty"), null)).hasConsumeParticles(false).build());
 +                    .animation(ItemUseAnimation.NONE).sound(Key.key("minecraft:intentionally_empty")).hasConsumeParticles(false).build());
              stack.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().canSprint(true).speedMultiplier(1f).build());
-@@ -368,3 +367,3 @@
+@@ -384,3 +383,3 @@
              stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
 -                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
 +                    .sound(Key.key("minecraft:entity.generic.drink")).hasConsumeParticles(false).build());

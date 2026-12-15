@@ -1,0 +1,59 @@
+package org.duckcatmine.apocalypse.radar;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.util.List;
+import org.bukkit.Location;
+import org.duckcatmine.apocalypse.radar.Gps.Icon;
+import org.duckcatmine.apocalypse.radar.Gps.Pin;
+import org.junit.jupiter.api.Test;
+
+class GpsChartTest {
+    @Test void worldToScreenAndTerrainAgreeAtNegativeCoordinatesAndAtEachHeading() {
+        for (int yaw : new int[]{0, 90, 180, -90, 45, -135}) {
+            GpsChart chart = new GpsChart(57, 2, yaw);
+            chart.draw(new Gps(null, List.of()), -100.5, -33.5, (x, z) -> x * 1000 + z);
+            for (int v = 13; v <= 43; v++) for (int u = 13; u <= 43; u++) {
+                int value = chart.pixels[v][u];
+                int x = Math.round(value / 1000f), z = value - x * 1000;
+                assertEquals(u, chart.column(x + 101, z + 34));
+                assertEquals(v, chart.row(x + 101, z + 34));
+            }
+        }
+        GpsChart west = new GpsChart(57, 2, 90);
+        assertEquals(18, west.row(-20, 0));
+        assertEquals(38, west.column(0, -20));
+    }
+
+    @Test void handheldKeepsNorthAtTheTopAndScalesPositionsAndSymbolsTogether() {
+        for (double units : List.of(.5, 1., 2.)) {
+            var chart = new GpsChart(128, units, 180);
+            Pin seen = new Pin(Icon.INFECTE, "runner", -18, -20);
+            Pin hospital = new Pin(Icon.SOINS, "Hôpital", 16, 0);
+            chart.draw(new Gps(null, List.of(), List.of(seen, hospital), hospital, 90), 0, 0, (x, z) -> 0x112211);
+            assertEquals(Icon.INFECTE.color, chart.pixels[64 - (int) (20 / units)][64 - (int) (18 / units)]);
+            assertEquals(Icon.SOINS.color, chart.pixels[64][64 + (int) (16 / units)]);
+            assertEquals(0x112211, chart.pixels[30][53]);
+        }
+    }
+
+    @Test void targetsUseTheNearestMatchingSignalAndNeverAnInfectedContact() {
+        var near = new Pin(Icon.METRO, "Halles", -3, 4);
+        var pins = List.of(new Pin(Icon.INFECTE, "runner", 0, 1), new Pin(Icon.METRO, "Docks", 80, 0), near);
+        assertSame(near, Gps.nearest(pins, Icon.METRO));
+        assertEquals(5, near.metres());
+        assertNull(Gps.nearest(pins, Icon.SAC));
+        assertFalse(RadarService.COMMANDS.contains("infecte"));
+        assertFalse(RadarService.COMMANDS.contains("trace"));
+        for (String action : RadarService.COMMANDS) if (!List.of("carte", "stop", "zoom").contains(action))
+            assertNotNull(Icon.valueOf(action.toUpperCase(java.util.Locale.ROOT)));
+    }
+
+    @Test void floorFollowsTheViewerOnlyInTheGeneratedCity() {
+        assertEquals(GpsTerrain.Level.METRO, GpsTerrain.Level.at(new Location(null, -96, 45, -120), true));
+        assertEquals(GpsTerrain.Level.TUNNELS, GpsTerrain.Level.at(new Location(null, 0, 56, 0), true));
+        assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(new Location(null, 0, 65, 0), true));
+        assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(new Location(null, 670, 56, 0), true));
+        assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(new Location(null, 0, 56, 0), false));
+    }
+}

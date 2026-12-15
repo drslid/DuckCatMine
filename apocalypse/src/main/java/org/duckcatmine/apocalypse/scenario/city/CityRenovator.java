@@ -419,6 +419,15 @@ public final class CityRenovator {
                 AccessAudit.verify(p, plan);
                 checked++;
             }
+            for (var kind : List.of(Kind.APARTMENT, Kind.HOUSE_SMALL, Kind.HOUSE_LARGE)) {
+                for (int seed : new int[]{-7, 42}) {
+                    int width = kind == Kind.APARTMENT ? 15 : seed < 0 ? 12 : 13;
+                    int depth = kind == Kind.APARTMENT || seed < 0 ? 15 : 16;
+                    var p = new Placement(kind, -17, -19, width, depth, front, seed, Terrain.CITY_Y);
+                    verifyFurniture(layout, p);
+                    checked++;
+                }
+            }
             for(int width:new int[]{7,8,9}) for(int depth:new int[]{8,9,10}) for(int seed:new int[]{7,81}) {
                 var p=new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL,0,0,width,depth,front,seed,70);
                 BlueprintCanvas canvas=new BlueprintCanvas();Structures.render(p,canvas,layout);AccessAudit.verify(p,canvas);checked++;
@@ -434,6 +443,29 @@ public final class CityRenovator {
             checked++;
         }
         return checked + " plans : accès, pièces, lits, coffres, escaliers et portes préservés après brèches en façade";
+    }
+
+    private static void verifyFurniture(CityLayout layout, Placement p) {
+        var old = BuildingUpgrade.reference(p, layout, 4);
+        var next = BuildingUpgrade.reference(p, layout, Structures.CURRENT);
+        if (!old.containers.equals(next.containers) || next.blocks.equals(old.blocks))
+            throw new IllegalStateException("Rénovation sans mobilier ou fouilles déplacées " + p);
+        if (BuildingUpgrade.closestRevision(List.of(old, next), old.blocks::get) != 1
+                || BuildingUpgrade.closestRevision(List.of(old, next), next.blocks::get) != 2)
+            throw new IllegalStateException("Génération du mobilier ambiguë " + p);
+        AccessAudit.verify(p, next);
+        for (var entry : old.blocks.entrySet()) {
+            var at = entry.getKey();
+            var data = entry.getValue();
+            boolean bed = data instanceof org.bukkit.block.data.type.Bed;
+            if (bed || data.getMaterial() == Material.STONE_BRICK_STAIRS || at.y() < p.floorY()) {
+                if (!data.equals(next.blocks.get(at))) throw new IllegalStateException("Lit, escalier ou cave modifié " + at);
+            }
+            if (bed) for (int dy = 1; dy <= 2; dy++) {
+                if (!next.blocks.getOrDefault(new Pos(at.x(), at.y() + dy, at.z()), B.AIR).getMaterial().isAir())
+                    throw new IllegalStateException("Réveil obstrué " + at);
+            }
+        }
     }
 
     private static void verifyWindows(Placement p, Map<Pos, BlockData> shell, Material type) {

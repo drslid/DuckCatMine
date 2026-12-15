@@ -61,6 +61,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.equal(initial.threat.maxLevel, 200);
   assert.ok(initial.capabilities.includes('bed-spawns'));
   assert.ok(initial.capabilities.includes('survivor-gps'));
+  assert.ok(initial.capabilities.includes('visual-gps'));
   assert.equal(initial.refuge, undefined);
   assert.ok(initial.survivors.every(p => p.inRefuge === false));
   assert.equal(initial.departure.target, 'chambres séparées');

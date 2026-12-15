@@ -75,7 +75,7 @@ final class SelfTest {
                     + antidote.getData(DataComponentTypes.CONSUMABLE).consumeSeconds() + " s";
         });
         check(lines, "poches au réveil", () -> plugin.drops().trial());
-        check(lines, "bâtiments praticables v4", () -> {
+        check(lines, "bâtiments praticables v5", () -> {
             org.duckcatmine.apocalypse.scenario.city.CityRenovator.writePreview(plugin.getDataFolder().toPath().resolve("building-preview.json"));
             return org.duckcatmine.apocalypse.scenario.city.CityRenovator.verifyBlueprints();
         });
@@ -461,6 +461,9 @@ final class SelfTest {
         check(lines, "ronronnement du générateur", () -> plugin.generators().noiseTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "camouflage macabre", () -> plugin.camouflage().selfTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "pouls du radar", () -> plugin.hudRadar().heartbeatTest(street(plugin, world).add(0, 200, 0)));
+        check(lines, "repérage visuel", () -> plugin.sightings().selfTest(street(plugin, world).add(0, 200, 0)));
+        check(lines, "relief GPS", () -> plugin.radar().selfTest(street(plugin, world)));
+        check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
         check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "pression d’extraction", () -> plugin.threat().extractionTest(street(plugin, world).add(0, 200, 0)));

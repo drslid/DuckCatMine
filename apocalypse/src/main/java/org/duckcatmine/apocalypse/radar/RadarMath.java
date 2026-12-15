@@ -4,7 +4,7 @@ import java.util.function.BiConsumer;
 
 /** Minecraft yaw zero faces +Z. Position zero on the dial is straight ahead. */
 public final class RadarMath {
-    /** Range of the admin panel's sonar. The player's GPS has no distance information. */
+    /** Range of the admin panel's sonar, independent of the personal GPS. */
     public static final int RANGE = 100;
     static final int STEPS = 64, HERE = -1;
     private static final double STEP = 2 * Math.PI / STEPS;

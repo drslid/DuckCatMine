@@ -4,9 +4,16 @@ import java.awt.Color;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
+import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -18,10 +25,14 @@ import org.bukkit.map.MapCanvas;
 import org.bukkit.map.MapPalette;
 import org.bukkit.map.MapRenderer;
 import org.bukkit.map.MapView;
+import org.bukkit.map.MinecraftFont;
+import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.radar.Gps.Icon;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
-/** Legacy handheld maps draw the same private GPS as the HUD. */
+/** One contextual map ID. No private marks are saved on the world map. */
 @SuppressWarnings("deprecation")
 public final class RadarService implements Listener {
     private final DuckCatApocalypse plugin;
@@ -47,7 +58,7 @@ public final class RadarService implements Listener {
     }
 
     @EventHandler public void onMap(MapInitializeEvent event) { if (event.getMap().getId() == mapId) bind(event.getMap()); }
-    @EventHandler public void onQuit(PlayerQuitEvent event) { renderer.states.remove(event.getPlayer().getUniqueId()); }
+    @EventHandler public void onQuit(PlayerQuitEvent event) { renderer.states.remove(event.getPlayer().getUniqueId()); settings.remove(event.getPlayer().getUniqueId()); }
 
     /** Maps can have been loaded with the world before listeners were registered. Rebind them on startup too. */
     public void restore() {
@@ -68,34 +79,143 @@ public final class RadarService implements Listener {
         if (view != null && item.getItemMeta() instanceof MapMeta meta) { meta.setMapView(view); item.setItemMeta(meta); }
     }
 
-    public void give(Player player) {
-        if (!plugin.sessions().isSurvivor(player)) return;
-        for (int slot = 0; slot < player.getInventory().getSize(); slot++) {
-            ItemStack item = player.getInventory().getItem(slot);
-            if (plugin.items().is(item, ItemRegistry.RADAR)) { configure(item); player.getInventory().setItem(slot,item); return; }
-        }
-        ItemStack radar = plugin.items().create(ItemRegistry.RADAR, 1);
-        if (player.getInventory().getItemInOffHand().isEmpty()) player.getInventory().setItemInOffHand(radar);
-        else player.getInventory().addItem(radar).values().forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "essence", "metro",
+            "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "stop");
+    private static final class Settings {
+        final String run;
+        Icon goal;
+        double scale = 1;
+        long issued = -60_000;
+        Settings(String run) { this.run = run; }
+    }
+    private final Map<UUID, Settings> settings = new HashMap<>();
+    private final GpsTerrain terrain = new GpsTerrain();
+
+    private Settings settings(Player player) {
+        String run = plugin.sessions().runOf(player);
+        return settings.compute(player.getUniqueId(), (id, old) ->
+                old != null && old.run.equals(run) ? old : new Settings(run));
     }
 
-    private static byte color(int rgb) { return MapPalette.matchColor(new Color(rgb)); }
-    private static final byte BG = color(0x091c26), GRID = color(0x254b59), RING = color(0x3c827e), BLUE = color(Gps.BLUE), ORANGE = color(Gps.ORANGE), WHITE = color(0xe7f4f6);
-    private static final byte[] BACKGROUND = background();
-    private static byte[] background() {
-        byte[] data = new byte[128 * 128];
-        java.util.Arrays.fill(data, BG);
-        for (int x = 0; x < 128; x++) for (int y = 0; y < 128; y++) {
-            double radius = Math.hypot(x - 64, y - 64);
-            if (radius <= 48 && (x == 64 || y == 64 || Math.abs(radius - 24) < .5 || Math.abs(radius - 12) < .5)) data[y * 128 + x] = GRID;
-            if (Math.abs(radius - 49) < .8) data[y * 128 + x] = RING;
+    public void tick() {
+        World world = plugin.scenario().isEnabled() && plugin.clock().running() ? plugin.scenario().world() : null;
+        terrain.begin(world, plugin.scenario().epoch(), plugin.clock().now(), world == null ? 0 : world.getPlayers().size());
+        if (world == null) settings.clear();
+    }
+
+    Gps read(Player player) { return Gps.read(plugin, player, settings(player).goal, false); }
+
+    GpsChart chart(Player player, Gps gps, boolean handheld) {
+        Location at = player.getLocation();
+        CityLayout city = plugin.scenario().generatedCity() ? CityLayout.of(at.getWorld().getSeed()) : null;
+        var level = GpsTerrain.Level.at(at, city != null);
+        double scale = handheld ? settings(player).scale : 2;
+        var chart = new GpsChart(handheld ? 128 : HudRadarService.DIAMETER, scale, handheld ? 180 : gps.yaw());
+        chart.draw(gps, at.getX(), at.getZ(), terrain.window(at, level, handheld ? (int) (64 * scale) : 56, city));
+        if (handheld) {
+            var sector = city == null ? null : city.sectorAt(at.getBlockX(), at.getBlockZ());
+            String bottom = gps.target() == null ? "X " + at.getBlockX() + "  Z " + at.getBlockZ()
+                    : gps.target().metres() + "m " + gps.target().name();
+            String shortName = sector == null || level != GpsTerrain.Level.SURFACE ? level.label : switch (sector) {
+                case RESIDENTIAL -> "Residences";
+                case INDUSTRIAL -> "Industrie";
+                case MEDICAL -> "Hopital";
+                case LAB -> "NEXUS";
+                default -> sector.label();
+            };
+            strip(chart, 0, "N  " + (int) (128 * scale) + "m  " + shortName, 0xb8ede7);
+            strip(chart, 117, bottom, gps.target() == null ? 0xc3e6ee : Gps.GUIDE);
+            if (gps.target() != null) chart.icon(121, 122, gps.target().icon());
         }
-        return data;
+        return chart;
     }
-    private static void dot(byte[] data, int x, int y, byte color, int size) {
-        for (int dx = -size; dx <= size; dx++) for (int dy = -size; dy <= size; dy++)
-            if (x + dx >= 0 && x + dx < 128 && y + dy >= 0 && y + dy < 128) data[(y + dy) * 128 + x + dx] = color;
+
+    private static void strip(GpsChart chart, int top, String label, int color) {
+        for (int i = top; i < top + 11; i++) java.util.Arrays.fill(chart.pixels[i], 0x09161E);
+        int start = 3;
+        // MinecraftFont indexes its built-in bitmap by byte. Accented Unicode can render as unrelated symbols.
+        String plain = java.text.Normalizer.normalize(label, java.text.Normalizer.Form.NFD);
+        for (char c : plain.toCharArray()) {
+            if (c < 32 || c > 126) continue;
+            var glyph = MinecraftFont.Font.getChar(c);
+            if (glyph == null) continue;
+            if (start + glyph.getWidth() > 116) break;
+            for (int y = 0; y < Math.min(9, glyph.getHeight()); y++)
+                for (int x = 0; x < glyph.getWidth(); x++)
+                    if (glyph.get(y, x)) chart.pixels[top + y + 1][start + x] = color;
+            start += glyph.getWidth() + 1;
+        }
     }
+
+    public void command(Player player, String option) {
+        if (!plugin.sessions().canAssist(player)) {
+            Text.error(player, "GPS indisponible pendant cette transition.");
+            return;
+        }
+        Settings pref = settings(player);
+        String action = option.toLowerCase(Locale.ROOT);
+        switch (action) {
+            case "carte" -> give(player, pref);
+            case "zoom" -> {
+                pref.scale = pref.scale == 1 ? .5 : pref.scale == .5 ? 2 : 1;
+                Text.info(player, "Carte en main · largeur " + (int) (128 * pref.scale) + " m · nord en haut.");
+            }
+            case "stop" -> {
+                pref.goal = null;
+                Text.info(player, "Guidage désactivé.");
+            }
+            case "" -> {
+                Text.info(player, "Orange · lit    Bleu · survivants    Rouge · vu    Gris · dernière trace (5 s)");
+                Text.info(player, "Choisis le service le plus proche. Suis les pointillés jaunes à vol d’oiseau.");
+                var buttons = Component.text();
+                for (String name : COMMANDS) {
+                    var color = switch (name) {
+                        case "carte", "zoom" -> NamedTextColor.AQUA;
+                        case "stop" -> NamedTextColor.GRAY;
+                        default -> NamedTextColor.YELLOW;
+                    };
+                    buttons.append(Component.text("[" + name + "] ", color)
+                            .clickEvent(ClickEvent.runCommand("/apoc gps " + name)));
+                }
+                player.sendMessage(buttons.build());
+            }
+            default -> {
+                if (!COMMANDS.contains(action)) { Text.error(player, "Ouvre /apoc gps pour choisir une destination."); return; }
+                Icon goal = Icon.valueOf(action.toUpperCase(Locale.ROOT));
+                Gps gps = Gps.read(plugin, player, goal, false);
+                if (gps.target() == null) { Text.info(player, "Aucun signal disponible pour cette destination."); return; }
+                pref.goal = goal;
+                player.sendMessage(gps.text(false));
+                return;
+            }
+        }
+        player.sendMessage(read(player).text(false));
+    }
+
+    private void give(Player player, Settings pref) {
+        var inv = player.getInventory();
+        for (int slot = 0; slot < inv.getSize(); slot++) {
+            ItemStack item = inv.getItem(slot);
+            if (plugin.items().is(item, ItemRegistry.RADAR)) {
+                configure(item);
+                inv.setItem(slot, item);
+                Text.info(player, "Ta carte est déjà dans ton inventaire. Tiens-la en main pour la lire.");
+                return;
+            }
+        }
+        boolean freeHand = inv.getItemInOffHand().isEmpty();
+        if (!freeHand && inv.firstEmpty() < 0) { Text.error(player, "Libère une case pour la carte."); return; }
+        long now = plugin.clock().now();
+        if (now - pref.issued < 60_000) { Text.info(player, "Attends une minute entre deux cartes."); return; }
+        ItemStack radar = plugin.items().create(ItemRegistry.RADAR, 1);
+        if (freeHand) inv.setItemInOffHand(radar);
+        else inv.setItem(inv.firstEmpty(), radar);
+        pref.issued = now;
+        Text.info(player, "Carte GPS reçue · tiens-la en main. /apoc gps zoom change l’échelle.");
+    }
+
+    private static final Map<Integer, Byte> PALETTE = new HashMap<>();
+    private static byte color(int rgb) { return PALETTE.computeIfAbsent(rgb, value -> MapPalette.matchColor(new Color(value))); }
     private static final class State { long at; byte[] last; }
     private final class Renderer extends MapRenderer {
         final Map<UUID, State> states = new HashMap<>();
@@ -104,23 +224,36 @@ public final class RadarService implements Listener {
             boolean active = plugin.sessions().canAssist(viewer);
             State state = states.computeIfAbsent(viewer.getUniqueId(), ignored -> new State());
             long now = System.currentTimeMillis();
-            if (active && now - state.at < 500) return;
+            if (active && now - state.at < 500 || !active && state.last != null && state.at == 0) return;
             state.at = active ? now : 0;
-            byte[] pixels = BACKGROUND.clone();
+            byte[] pixels = new byte[128 * 128];
             if (active) {
-                Gps gps = Gps.read(plugin, viewer);
-                boolean together = false;
-                for (Gps.Contact contact : gps.players()) {
-                    if (contact.direction() == RadarMath.HERE) together = true;
-                    else RadarMath.draw(contact.direction(), 64, 55, (x, y) -> pixels[y * 128 + x] = BLUE);
-                }
-                if (gps.bed() != null)
-                    RadarMath.draw(gps.bed(), 64, 36, (x, y) -> pixels[y * 128 + x] = ORANGE);
-                dot(pixels, 64, 64, together ? BLUE : WHITE, 1);
-                dot(pixels, 64, 61, WHITE, 0);
-            }
-            for (int i = 0; i < pixels.length; i++) if (state.last == null || state.last[i] != pixels[i]) canvas.setPixel(i % 128, i / 128, pixels[i]);
+                Gps gps = Gps.read(plugin, viewer, settings(viewer).goal, true);
+                GpsChart chart = chart(viewer, gps, true);
+                for (int i = 0; i < pixels.length; i++) pixels[i] = color(chart.pixels[i / 128][i % 128]);
+            } else java.util.Arrays.fill(pixels, color(GpsTerrain.UNKNOWN));
+            for (int i = 0; i < pixels.length; i++)
+                if (state.last == null || state.last[i] != pixels[i]) canvas.setPixel(i % 128, i / 128, pixels[i]);
             state.last = pixels;
         }
+    }
+
+    public String selfTest(Location street) {
+        World world = street.getWorld();
+        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
+            throw new IllegalStateException("Test GPS réservé à une ville vide");
+        var test = new GpsTerrain();
+        test.begin(world, plugin.scenario().epoch(), 1, 1);
+        CityLayout city = CityLayout.of(world.getSeed());
+        int count = world.getLoadedChunks().length;
+        var surface = test.window(street, GpsTerrain.Level.SURFACE, 128, city);
+        int x = street.getBlockX(), z = street.getBlockZ();
+        if (surface.color(x, z) == GpsTerrain.UNKNOWN || surface.color(x + 512, z) != GpsTerrain.UNKNOWN
+                || world.getLoadedChunks().length != count) throw new IllegalStateException("Relevé de surface GPS incorrect");
+        var chart = new GpsChart(128, 1, 180);
+        chart.draw(new Gps(null, List.of()), x + .5, z + .5, surface);
+        strip(chart, 0, "N  128m  Métro", 0xb8ede7);
+        if (color(chart.pixels[64][64]) == color(GpsTerrain.UNKNOWN)) throw new IllegalStateException("Position GPS absente");
+        return "surface, carte en main et palette vérifiées sans charger de chunk";
     }
 }

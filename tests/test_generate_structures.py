@@ -77,6 +77,34 @@ class GeneratedStructuresTests(unittest.TestCase):
                         for dy in (1, 2, 3):
                             self.assertEqual(blocks[x, y + dy, z], 'air')
 
+    def test_residents_have_distinct_workspaces_without_moving_wake_or_loot_points(self):
+        for name, signature in (('orchard', 'composter'), ('lockdown', 'cartography_table'),
+                                ('heath', 'loom'), ('hill', 'note_block')):
+            with self.subTest(house=name):
+                blocks, loot = read(STRUCTURES / 'houses' / (name + '.nbt'))
+                # Compare the same rooms on either side of the mirrored façades.
+                if name in ('lockdown', 'hill'):
+                    blocks = {(14 - x, y, z): value for (x, y, z), value in blocks.items()}
+                    loot = {(14 - x, y, z): value for (x, y, z), value in loot.items()}
+                room = {b for (x, y, z), b in blocks.items() if 2 <= x <= 5 and 1 <= y <= 4 and 3 <= z <= 6}
+                self.assertIn(signature, room)
+                self.assertEqual(loot[2, 1, 8], 'kitchen')
+                self.assertEqual(loot[4, 6, 3], 'bedroom')
+                self.assertEqual(loot[8, 6, 5], 'bathroom')
+                self.assertEqual(loot[10, 1, 6], 'garage')
+                self.assertEqual(loot[3, -4, 11], 'survivor' if name == 'lockdown' else 'cellar')
+                beds = {(2, 6, 3), (2, 6, 4)}
+                if name in ('heath', 'hill'):
+                    beds.update({(12, 6, 6), (12, 6, 7)})
+                    self.assertEqual(loot[10, 6, 6], 'bedroom')
+                self.assertEqual({pos for pos, b in blocks.items() if b.endswith('_bed')}, beds)
+                for x, y, z in beds:
+                    for dy in (1, 2):
+                        self.assertEqual(blocks.get((x, y + dy, z), 'air'), 'air')
+                for x in range(3, 8):
+                    for y in (1, 2):
+                        self.assertIn(blocks.get((x, y, 6), 'air'), ('air', 'red_carpet'))
+
     def test_service_pumps_and_secured_wings(self):
         blocks, _ = read(STRUCTURES / 'gasstation/forecourt.nbt')
         pumps = {(x, y, z) for (x, y, z), name in blocks.items() if name == 'iron_block'

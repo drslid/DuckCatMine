@@ -30,7 +30,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         LARGAGE(0xf8ff87, 14,31,10,14,14), EXTRACTION(0x75ffbe, 4,14,21,4,31),
         SAC(0xee92ff, 14,10,31,21,31), AUTO(0x8ddcef, 14,17,31,21,17),
         LIT(ORANGE, 16,24,23,31,17), ALLIE(BLUE, 4,14,4,14,31),
-        TRACE(0xc0ad9c, 0,10,0,10,0), INFECTE(0xff3b30, 0,14,14,14,0);
+        INFECTE(0xff3b30, 0,14,14,14,0);
 
         final int color;
         final int[] rows;
@@ -112,7 +112,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
             contacts.add(new Contact(other.getName(), pin.direction(at.getYaw())));
         }
         for (var seen : plugin.sightings().snapshot(viewer))
-            pins.add(new Pin(seen.visible() ? Icon.INFECTE : Icon.TRACE, seen.kind(), seen.x() - x, seen.z() - z));
+            pins.add(new Pin(Icon.INFECTE, seen.kind(), seen.x() - x, seen.z() - z));
         contacts.sort(Comparator.comparing(Contact::name));
         return new Gps(bed == null ? null : RadarMath.bearing(bed.getX() - x, bed.getZ() - z, at.getYaw()),
                 contacts, pins, nearest(pins, goal), at.getYaw());
@@ -130,12 +130,11 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         }
         if (target != null) line.append(Component.text("  " + RadarMath.symbol(target.direction(yaw)) + " "
                 + target.name + " " + target.metres() + " m", TextColor.color(GUIDE)));
-        for (Icon icon : List.of(Icon.INFECTE, Icon.TRACE)) {
-            Pin nearest = nearest(pins, icon);
-            if (nearest == null) continue;
-            long count = pins.stream().filter(pin -> pin.icon == icon).count();
-            line.append(Component.text("  " + RadarMath.symbol(nearest.direction(yaw)) + " " + count
-                    + (icon == Icon.INFECTE ? " vu" : " trace") + (count > 1 ? "s" : ""), TextColor.color(icon.color)));
+        Pin infected = nearest(pins, Icon.INFECTE);
+        if (infected != null) {
+            long count = pins.stream().filter(pin -> pin.icon == Icon.INFECTE).count();
+            line.append(Component.text("  " + RadarMath.symbol(infected.direction(yaw)) + " " + count
+                    + (count > 1 ? " vus" : " vu"), TextColor.color(Icon.INFECTE.color)));
         }
         return line.build();
     }

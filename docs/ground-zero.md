@@ -41,6 +41,10 @@ Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre 
 
 ## Lire le GPS
 
+Avec le pack, le point central indique ta position et le haut du cadran suit ton regard. Le **N** indique le nord. Tu vois environ 56 blocs autour de toi. Toutes les flèches restent à l’extérieur du cercle. La **flèche orange** pointe vers ton lit, les **flèches bleues** vers les autres survivants et la **flèche jaune** vers ta destination. Pour suivre un cap, tourne-toi jusqu’à placer la flèche correspondante en haut du cadran. Avec `/apoc gps lit`, garde la flèche orange en haut et lis la distance sous la jauge.
+
+Sur le radar et la carte en main, chaque **point rouge** représente un infecté que tu vois. Il disparaît dès que tu le perds de vue, même si un coéquipier le voit encore. Sans pack, la barre de texte indique le nombre d’infectés visibles et la direction du plus proche.
+
 ### Savoir quand repartir
 
 ![Jauge sous le radar, du premier risque de bruit au retour au calme](screens/gps-discretion.png)
@@ -59,7 +63,7 @@ Le décompte suit la recherche la plus longue. Il peut raccourcir après inspect
 
 ### Lire la carte en main
 
-Avec le pack, le radar tourne avec ton regard. Le **N** indique le nord. Tu vois environ 56 blocs autour de toi. Sur la carte en main, le nord reste en haut et la flèche blanche suit ton regard. Les routes, les trottoirs, les toits, l’eau et la végétation se dessinent progressivement dans les secteurs chargés. En descendant sous la ville, tu passes au plan des galeries puis à celui du métro. Les rails apparaissent en turquoise.
+Sur la carte en main, le nord reste en haut et la flèche blanche suit ton regard. Les routes, les trottoirs, les toits, l’eau et la végétation se dessinent progressivement dans les secteurs chargés. En descendant sous la ville, tu passes au plan des galeries puis à celui du métro. Les rails apparaissent en turquoise.
 
 | Vers la station République | Sur le quai de la ligne M1 |
 | --- | --- |
@@ -79,11 +83,9 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Suivre un signal en cours | `/apoc gps largage` ou `/apoc gps extraction` |
 | Couper le guidage | `/apoc gps stop` |
 
-La ligne jaune indique le cap et la distance horizontale du signal le plus proche. Elle traverse les murs sur le plan. À toi de trouver les entrées. Les icônes de service indiquent les adresses prévues par le plan de la ville. Les véhicules libres à moins de 24 blocs apparaissent sur la carte en main.
+Les pointillés jaunes apparaissent uniquement sur la carte en main. Ils indiquent le cap vers le signal le plus proche à vol d’oiseau. À toi de trouver les entrées. Les icônes de service indiquent les adresses prévues par le plan de la ville. Les véhicules libres à moins de 24 blocs apparaissent sur la carte en main.
 
-**Rouge** signifie que tu vois actuellement un infecté. Le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse est visible. Les vitres laissent passer le regard. Les murs, la fumée, l’obscurité et l’éclipse limitent la détection. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
-
-**Gris** marque le dernier endroit où tu l’as vu. La trace reste immobile et disparaît au bout de cinq secondes. Tes coéquipiers ont leurs propres observations. Sans pack, la barre de texte indique le nombre de contacts et la direction du plus proche de chaque groupe.
+Pour afficher un point rouge, le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse de l’infecté est visible. Les vitres laissent passer le regard. Les murs, la fumée, l’obscurité et l’éclipse limitent la détection. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
 
 [Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
 

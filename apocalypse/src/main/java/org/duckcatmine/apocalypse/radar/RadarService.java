@@ -102,6 +102,7 @@ public final class RadarService implements Listener {
     public void tick() {
         World world = plugin.scenario().isEnabled() && plugin.clock().running() ? plugin.scenario().world() : null;
         terrain.begin(world, plugin.scenario().epoch(), plugin.clock().now(), world == null ? 0 : world.getPlayers().size());
+        renderer.frame++;
         if (world == null) settings.clear();
     }
 
@@ -185,9 +186,9 @@ public final class RadarService implements Listener {
                 Text.info(player, "Guidage désactivé.");
             }
             case "" -> {
-                Text.info(player, "Orange · lit    Bleu · survivants    Rouge · vu    Gris · dernière trace (5 s)");
+                Text.info(player, "Orange · lit    Bleu · survivants    Points rouges · infectés en vue");
                 Text.info(player, "Discrétion · ! un pas peut alerter. BRUIT · entendu. PISTE · reste caché. VU · coupe la vue. OK · fin de recherche.");
-                Text.info(player, "Choisis le service le plus proche. Suis les pointillés jaunes à vol d’oiseau.");
+                Text.info(player, "Suis la flèche jaune autour du cadran ou les pointillés sur la carte en main.");
                 var buttons = Component.text();
                 for (String name : COMMANDS) {
                     var color = switch (name) {
@@ -246,19 +247,25 @@ public final class RadarService implements Listener {
 
     private static final Map<Integer, Byte> PALETTE = new HashMap<>();
     private static byte color(int rgb) { return PALETTE.computeIfAbsent(rgb, value -> MapPalette.matchColor(new Color(value))); }
-    private static final class State { long at; byte[] last; }
+    private static final class State { long frame = -1; boolean contacts; byte[] last; }
     private final class Renderer extends MapRenderer {
         final Map<UUID, State> states = new HashMap<>();
+        private long frame;
         Renderer() { super(true); }
         @Override public void render(MapView map, MapCanvas canvas, Player viewer) {
             boolean active = plugin.sessions().canAssist(viewer);
             State state = states.computeIfAbsent(viewer.getUniqueId(), ignored -> new State());
-            long now = System.currentTimeMillis();
-            if (active && now - state.at < 500 || !active && state.last != null && state.at == 0) return;
-            state.at = active ? now : 0;
+            if (!active && state.frame < 0 && state.last != null) return;
+            if (active && state.frame >= 0) {
+                if (state.frame == frame) return;
+                // Keep the ten-tick terrain cadence in quiet areas. Show or erase contacts on the next scan.
+                if (frame == state.frame + 1 && !state.contacts && plugin.sightings().snapshot(viewer).isEmpty()) return;
+            }
+            state.frame = active ? frame : -1;
             byte[] pixels = new byte[128 * 128];
             if (active) {
                 Gps gps = read(viewer, null, true);
+                state.contacts = gps.pins().stream().anyMatch(pin -> pin.icon() == Icon.INFECTE);
                 GpsChart chart = chart(viewer, gps, true);
                 for (int i = 0; i < pixels.length; i++) pixels[i] = color(chart.pixels[i / 128][i % 128]);
             } else java.util.Arrays.fill(pixels, color(GpsTerrain.UNKNOWN));

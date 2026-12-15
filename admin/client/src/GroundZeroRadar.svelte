@@ -183,8 +183,9 @@
     <small class="gps">
       En jeu, le GPS indique <strong>le lit</strong> en orange et <strong>les survivants</strong> en bleu.
       {#if status.capabilities.includes('visual-gps')}
-        Chaque joueur voit en rouge les infectés qu’il a repérés. Leur dernière position reste en gris
-        pendant 5 s. <code>/apoc gps carte</code> donne la carte à tenir en main.
+        Toutes les flèches restent à l’extérieur du cadran, y compris la flèche jaune de guidage.
+        Un point rouge disparaît dès que le joueur perd l’infecté de vue.
+        <code>/apoc gps carte</code> donne la carte à tenir en main.
       {:else}
         <code>/apoc gps</code> affiche les noms.
       {/if}

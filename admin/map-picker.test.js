@@ -66,6 +66,29 @@ test('changing maps returns a Ground Zero embed to its scenario',()=>{
   assert.equal(b.messages.at(-1).message.world,'ground_zero');
 });
 
+test('Ground Zero low resolution clicks use the surface, even when BlueMap returns a flat Y=0 plane',()=>{
+  const b=bridge();
+  for (const y of [0,80,undefined]) {
+    b.events.bluemapMapInteraction({detail:{lowresHits:[null,{point:{x:-320.4,y,z:-322.8}}]}});
+    const p=b.messages.at(-1).message;
+    assert.deepEqual([p.type,p.world,p.x,p.y,p.z],['point','ground_zero',-321,null,-323]);
+  }
+});
+
+test('precise hits take priority and preserve real floors at zero or below sea level',()=>{
+  const b=bridge();
+  for (const y of [0,-15,64]) {
+    b.events.bluemapMapInteraction({detail:{
+      hiresHit:{point:{x:-1.6,y:y+.2,z:5}},lowresHits:[{point:{x:1,y:0,z:2}}],
+    }});
+    const p=b.messages.at(-1).message;
+    assert.deepEqual([p.x,p.y,p.z],[-2,y,5]);
+  }
+  const classic=bridge(false);
+  classic.events.bluemapMapInteraction({detail:{lowresHits:[{point:{x:2,y:0,z:3}}]}});
+  assert.equal(classic.messages.at(-1).message.y,0);
+});
+
 test('the original World picker retains point selection and clear messages',()=>{
   const b=bridge(false);
   b.events.bluemapMapInteraction({detail:{hiresHit:{point:{x:3.9,y:65.4,z:-2.2}}}});

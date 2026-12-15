@@ -12,6 +12,7 @@
     project,
     reserveExtraction,
     unproject,
+    terrainPoint,
     viewport,
     type Bounds,
     type Point,
@@ -243,7 +244,7 @@
   });
 
   function pick(p: Point) {
-    if (contains(map, p)) onPoint({ world: status.world, x: p.x, z: p.z });
+    if (contains(map, p)) onPoint(terrainPoint(status.world, p, status.map.sliceY));
   }
   function size(next: number) {
     const center = cursor || (contains(map, target) ? target : null);

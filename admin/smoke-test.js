@@ -590,6 +590,12 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal(mapTp.status,200);
     assert.equal((await mapTp.json()).pending,'00000000-0000-4000-8000-000000000001');
     assert(rconCommands.includes('apocalypse admin teleport-point Alex 10 64 15'));
+    const surface = await post('/api/apocalypse/action', {
+      action:'teleport-point', value:{world:'ground_zero',x:-321,y:null,z:-323},
+    },gzHeaders);
+    assert.equal(surface.status,200);
+    assert.equal((await surface.json()).pending,'00000000-0000-4000-8000-000000000001');
+    assert.equal(rconCommands.at(-1),'apocalypse admin teleport-point Alex -321 surface -323');
     assert.equal((await post('/api/apocalypse/action',{action:'teleport-point',value:{world:'ground_zero',x:10,y:64,z:15}},{Cookie:cookie})).status,403);
     assert.equal((await post('/api/apocalypse/action',{action:'renovate',value:{x:0,z:0,radius:128},confirmation:'RENOVER'},gzHeaders)).status,409);
     currentGroundZero.survivors=[];

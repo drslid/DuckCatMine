@@ -10,6 +10,11 @@ export function cityCenter(map?: Bounds, refuge?: Point): Point {
   return { x: map.minX + map.size / 2, z: map.minZ + map.size / 2 };
 }
 
+// Only a cut through the map supplies an explicit level. Zero is a valid cut.
+export function terrainPoint(world: string, point: Point, sliceY?: number | null) {
+  return { world, x: point.x, y: sliceY ?? null, z: point.z };
+}
+
 export function contains(map: Bounds, point?: Point) {
   return (
     !!point &&

@@ -15,7 +15,6 @@ import org.bukkit.Sound;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.util.BoundingBox;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.mobs.HorrorRig;
@@ -69,8 +68,8 @@ final class VehicleClingers {
                     || !plugin.mobs().canGrip(mob) || plugin.director().approaching(mob)) continue;
             int side = contact(v, plugin.mobs().archetypeOf(mob), mob.getLocation());
             if (side == 0 || grips.getOrDefault(v.id, List.of()).stream().anyMatch(g -> g.side() == side)) continue;
-            Location at = anchor(v, side);
-            if (!clearPath(mob, at)) continue;
+            Location at = anchor(v, side, mob.getWidth());
+            if (!VehicleHull.clearPath(mob, at)) continue;
             ItemDisplay mount = v.world.spawn(at, ItemDisplay.class, seat -> {
                 seat.setPersistent(false);
                 seat.setTeleportDuration(2);
@@ -105,7 +104,13 @@ final class VehicleClingers {
     }
 
     static Location anchor(Vehicle v, int side) {
-        double rad = Math.toRadians(v.yaw), offset = side * (v.model.halfWidth() + .35);
+        return anchor(v, side, .6);
+    }
+
+    private static Location anchor(Vehicle v, int side, double width) {
+        double rad = Math.toRadians(v.yaw);
+        double offset = side * (VehicleHull.of(v.model).side() + .05
+                + VehicleHull.radius(width, Math.cos(rad), Math.sin(rad)));
         return new Location(v.world, v.x + Math.cos(rad) * offset, v.y + .35, v.z + Math.sin(rad) * offset,
                 v.yaw + side * 90, 0);
     }
@@ -114,22 +119,10 @@ final class VehicleClingers {
         if (!(Bukkit.getEntity(grip.mount()) instanceof ItemDisplay mount) || !mount.isValid()
                 || !(Bukkit.getEntity(grip.mob()) instanceof Mob mob) || !mob.isValid() || mob.isDead()
                 || mob.getVehicle() != mount || !plugin.mobs().tracks(mob) || !v.world.equals(mob.getWorld())) return false;
-        Location at = anchor(v, grip.side());
-        if (!clearPath(mob, at) || !mount.teleport(at, TeleportFlag.EntityState.RETAIN_PASSENGERS)) return false;
+        Location at = anchor(v, grip.side(), mob.getWidth());
+        if (!VehicleHull.clearPath(mob, at) || !mount.teleport(at, TeleportFlag.EntityState.RETAIN_PASSENGERS)) return false;
         mob.setBodyYaw(at.getYaw());
         return true;
-    }
-
-    /** Check the swept volume before moving the mount. Never pull a zombie through a wall or load the next chunk. */
-    private boolean clearPath(Mob mob, Location at) {
-        if (mob.getLocation().distanceSquared(at) > 6.25 || !at.getWorld().getWorldBorder().isInside(at)) return false;
-        double r = mob.getWidth() * .5;
-        BoundingBox swept = new BoundingBox(at.getX() - r, at.getY(), at.getZ() - r,
-                at.getX() + r, at.getY() + mob.getHeight(), at.getZ() + r).union(mob.getBoundingBox());
-        for (int x = (int) Math.floor(swept.getMinX()) >> 4; x <= (int) Math.floor(swept.getMaxX()) >> 4; x++)
-            for (int z = (int) Math.floor(swept.getMinZ()) >> 4; z <= (int) Math.floor(swept.getMaxZ()) >> 4; z++)
-                if (!at.getWorld().isChunkLoaded(x, z)) return false;
-        return !mob.wouldCollideUsing(swept);
     }
 
     private void detach(Grip grip) {

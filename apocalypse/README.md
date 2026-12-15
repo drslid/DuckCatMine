@@ -239,6 +239,8 @@ Un **kit de réparation** se fabrique à l’atelier avec deux ferrailles, un ru
 
 Le moteur perd un point tous les 200 blocs parcourus, en plus des dégâts de collision. La consommation suit la distance et le modèle. La barre du conducteur indique vitesse, essence et état moteur. Les accélérations et les dégâts augmentent la portée du bruit. Le réglage `vehicles.engine-noise` fixe le rayon de base en blocs, avec un plafond de 160 après modulation. Zéro coupe le signal du moteur. Le klaxon reste indépendant.
 
+Les infectés restent à l’extérieur du véhicule, même à l’arrêt ou en marche arrière. Ils peuvent longer les portières et continuer à te poursuivre. Un infecté coincé entre la carrosserie et un mur peut bloquer la manœuvre. Sur la moto, tu restes exposé.
+
 Les **Sprinteurs** et les **Bondisseurs** peuvent s’accrocher au passage sur les flancs pendant six secondes si un véhicule a attiré leur attention dans les deux dernières secondes. Chaque prise réduit l’accélération et la vitesse maximale de 20 %, avec une prise par côté et une seule sur la moto. **Saut** actionne le frein à main et les décroche. Ils lâchent aussi prise à l’arrêt.
 
 Le coffre a 9 cases sur la voiture, 18 sur le 4×4 et 27 sur la camionnette. La moto n’en a pas. Les équipiers accèdent au même inventaire. **Tout survivant** peut y accéder depuis l’arrière. S’éloigner ferme la vue et monter ferme le coffre pour tous. Après un incendie, récupère le contenu à l’arrière de l’épave, en retrait uniquement.

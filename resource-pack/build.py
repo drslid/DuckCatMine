@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.9.1"
+VERSION = "1.9.2"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {

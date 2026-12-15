@@ -35,6 +35,7 @@ public final class HandLight implements Listener {
     private static final int VIEW = 64 * 64;
     private static final double COS_HALF_ANGLE = Math.cos(Math.toRadians(25));
     private static final long MIDNIGHT = 18_000;
+    private static final long DAY = 24_000;
     private final DuckCatApocalypse plugin;
     private final Map<UUID, Night> nights = new HashMap<>();
     private Map<Location, Integer> lit = Map.of();
@@ -95,26 +96,43 @@ public final class HandLight implements Listener {
         };
     }
 
+    // Paper adds a fixed personal time to the start of the current world day.
+    // Midnight alone would keep today's moon phase, even during an eclipse.
+    static long eclipseOffset(long fullTime) {
+        long daysToNewMoon = Math.floorMod(4L - fullTime / DAY, 8L);
+        return daysToNewMoon * DAY + MIDNIGHT;
+    }
+
     private static final class Night {
         final long offset;
         final boolean relative;
+        long applied;
         PotionEffectType mask;
 
         Night(Player player) {
             offset = player.getPlayerTimeOffset();
             relative = player.isPlayerTimeRelative();
-            player.setPlayerTime(MIDNIGHT, false);
+            applied = eclipseOffset(player.getWorld().getFullTime());
+            player.setPlayerTime(applied, false);
+        }
+
+        private boolean ownsTime(Player player) {
+            return !player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == applied;
         }
 
         void fog(Player player, boolean holding, boolean refresh) {
-            PotionEffectType fog = holding ? PotionEffectType.DARKNESS : PotionEffectType.BLINDNESS;
-            if (mask != fog) unmask(player);
-            if (player.hasPotionEffect(fog)) {
-                mask = null; // the real effect now owns the client slot
-            } else if (mask == null || refresh) {
-                player.sendPotionEffectChange(player, new PotionEffect(fog, 60, 0, false, false, false));
-                mask = fog;
+            long next = eclipseOffset(player.getWorld().getFullTime());
+            if (next != applied && ownsTime(player)) {
+                applied = next;
+                player.setPlayerTime(applied, false);
             }
+            PotionEffectType fog = holding ? PotionEffectType.DARKNESS : PotionEffectType.BLINDNESS;
+            boolean real = player.hasPotionEffect(fog);
+            // Cover the sky with the new effect before removing the old one.
+            if (!real && (mask != fog || refresh))
+                player.sendPotionEffectChange(player, new PotionEffect(fog, 60, 0, false, false, false));
+            if (mask != fog) unmask(player);
+            mask = real ? null : fog;
         }
 
         void unmask(Player player) {
@@ -127,8 +145,7 @@ public final class HandLight implements Listener {
 
         void restore(Player player) {
             unmask(player);
-            if (!player.isPlayerTimeRelative() && player.getPlayerTimeOffset() == MIDNIGHT)
-                player.setPlayerTime(offset, relative);
+            if (ownsTime(player)) player.setPlayerTime(offset, relative);
         }
     }
 

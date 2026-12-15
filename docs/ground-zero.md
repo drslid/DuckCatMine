@@ -146,7 +146,7 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 Les [profils Iris et Sodium](../resource-pack/README.md#profils-de-shaders-facultatifs) permettent de jouer avec les ombres et les reflets de Complementary Reimagined. Chaque joueur installe son profil sur son PC. Le panneau ne demande aucune extension supplémentaire.
 
-Avec le [pack Ground Zero 1.9.1](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
+Avec le [pack Ground Zero 1.9.2](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
 
 | Sans filtre | Avec le filtre du pack |
 | --- | --- |
@@ -154,7 +154,7 @@ Avec le [pack Ground Zero 1.9.1](../resource-pack/README.md), le ciel devient é
 
 *Aperçu technique hors écran. Les blocs proviennent du générateur sur Paper 26.4. Le ciel de départ, les textures et l’éclairage sont simulés. Le filtre de droite est celui du pack. Le rendu en jeu varie avec l’heure et les réglages graphiques.*
 
-Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Pendant une éclipse, une lumière en main réduit le voile bleu. Le centre du viseur reste net.
+Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Pendant une éclipse, le ciel devient noir et la lune disparaît. Une torche ou une lanterne en main réduit le voile bleu sans dévoiler la lune. Le ciel reprend son cycle normal dès la fin de l’événement. Le centre du viseur reste net.
 
 Pour couper les filtres et les cendres, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
 

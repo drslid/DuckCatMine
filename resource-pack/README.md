@@ -4,7 +4,7 @@ Neuf silhouettes de créatures articulées (cracheur, bondisseur, rampant, traqu
 
 Le pack prêt à servir se trouve dans `admin/public/packs/`, avec son manifeste SHA-1. Chaque créature possède six articulations (torse, tête, bras et jambes), pour la marche, la course et les attaques. Les pivots partagés avec le plugin sont définis dans `apocalypse/src/main/resources/horror-rigs.json`. Les miniatures du panneau sont calculées à partir des mêmes modèles et textures.
 
-Le pack 1.9.1 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
+Le pack 1.9.2 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
 
 La version 1.5.2 garde les cheveux et le couvre-chef de chaque survivant après une morsure. Le teint, les yeux et les traces de sang signalent toujours l’infection.
 
@@ -33,13 +33,13 @@ Avec [Iris](https://shaders.properties/current/how-to/pbr_standards/), vérifie 
 
 ## Son de la ville
 
-Le pack 1.9.1 contient cinq ambiances mono originales générées par Python. Dans la rue, on entend parfois une sirène lointaine ou une radio qui grésille. Sur les avenues à ciel ouvert, des câbles grincent au vent et quelques cendres dérivent par temps sec. Les poutres craquent à l’intérieur. Dès la fièvre, le souffle du personnage peut devenir audible. Ces sons locaux ne créent aucune piste pour les infectés. La horde migratoire a la priorité.
+Le pack 1.9.2 contient cinq ambiances mono originales générées par Python. Dans la rue, on entend parfois une sirène lointaine ou une radio qui grésille. Sur les avenues à ciel ouvert, des câbles grincent au vent et quelques cendres dérivent par temps sec. Les poutres craquent à l’intérieur. Dès la fièvre, le souffle du personnage peut devenir audible. Ces sons locaux ne créent aucune piste pour les infectés. La horde migratoire a la priorité.
 
 Les cinq événements `minecraft:duckcatmine.city.*` sont déclarés dans `assets/minecraft/sounds.json`. Les fichiers Vorbis et les sous-titres français et anglais restent dans `assets/duckcatmine/`. Les treize sons existants conservent leurs identifiants. Sans le pack, le scénario utilise ses cris Minecraft habituels.
 
 ## Effets d’écran
 
-Le plugin utilise les [effets par joueur de Paper 26.4](https://jd.papermc.io/paper/26.4/io/papermc/paper/entity/PlayerPostEffects.html). Ils fonctionnent aussi avec le client standard. Après chargement du pack, une seule chaîne combine le ciel rouge, les stades d’infection et l’éclipse. Le filtre utilise la profondeur de la scène pour garder les couleurs proches et concentrer la brume sur les silhouettes éloignées. Les nuages, les astres et la luminosité évoluent avec l’heure du jeu. L’éclipse reprend la priorité avec sa palette froide.
+Le plugin utilise les [effets par joueur de Paper 26.4](https://jd.papermc.io/paper/26.4/io/papermc/paper/entity/PlayerPostEffects.html). Ils fonctionnent aussi avec le client standard. Après chargement du pack, une seule chaîne combine le ciel rouge, les stades d’infection et l’éclipse. Le filtre utilise la profondeur de la scène pour garder les couleurs proches et concentrer la brume sur les silhouettes éloignées. En temps normal, les nuages, les astres et la luminosité suivent le cycle du monde. Pendant l’éclipse, le filtre masque les pixels du ciel à profondeur nulle, même avec une torche. Le serveur fixe aussi l’heure personnelle des survivants exposés à minuit en phase de nouvelle lune. La météo et l’heure du monde continuent de suivre leur cycle.
 
 La fièvre teinte les bords de vert à 25 %. À 50 %, un liseré rouge apparaît et la déformation augmente. À 80 %, les couleurs se dédoublent en périphérie. Le centre du viseur reste net. Pendant l’éclipse, le brouillard sombre ondule et s’atténue avec une lumière en main.
 
@@ -70,12 +70,14 @@ python3 resource-pack/build.py --out admin/public/packs
 python3 resource-pack/test_pack.py
 ```
 
+Pour vérifier le ciel hors écran sur une machine avec EGL et le module Python `moderngl`, exécute `python3 resource-pack/test_eclipse.py`. Le test compare un disque lumineux dans le ciel et un mur éclairé à trois blocs dans les douze variantes du filtre.
+
 L’installation utilise les fichiers fournis et ne nécessite pas FFmpeg. La génération écrit aussi des miniatures dans `admin/public/horror/`. `preview.json` sert à la revue locale de la géométrie et n’est pas exposé par le serveur HTTP.
 
-L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.9.1 fourni.
+L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.9.2 fourni.
 
 ```json
-{"url":"https://votre-domaine.example/packs/duckcatmine-horror-02a7784dd90873fd.zip","sha1":"02a7784dd90873fd35082a20ecf267b9fd077d36","postEffects":true,"dusk":true}
+{"url":"https://votre-domaine.example/packs/duckcatmine-horror-3915431f017b0f49.zip","sha1":"3915431f017b0f49adcc17977aac61b79ffb6e07","postEffects":true,"dusk":true}
 ```
 
 Pour une installation existante, sauvegarde le monde et la configuration. Déploie d’abord le panneau avec la nouvelle archive. Dans `resource-pack.json`, garde ton domaine HTTPS et remplace le chemin et le SHA-1 par les valeurs `path` et `sha1` de `admin/public/packs/manifest.json`. Vérifie que la nouvelle URL HTTPS sert le bon ZIP et que son empreinte correspond. Recopie aussi les booléens `postEffects` et `dusk` du manifeste dans `resource-pack.json`. Redémarre ensuite le serveur Minecraft. Lors d’un retour à une ancienne archive, retire chaque champ absent de son manifeste. En particulier, le pack 1.8.0 conserve `postEffects` mais ne connaît ni la chaîne `dusk` ni le son des câbles. Les anciennes archives vérifiées restent accessibles à leurs URL immuables pendant la transition.

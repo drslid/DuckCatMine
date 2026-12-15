@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.vehicles;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.entity.TeleportFlag;
+import io.papermc.paper.event.entity.EntityMoveEvent;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -39,6 +40,7 @@ import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mannequin;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -99,6 +101,7 @@ public final class VehicleService implements Listener {
     private final Map<UUID, Long> lastClick = new HashMap<>();
     private final VehicleHold holds;
     private final VehicleClingers clingers;
+    private final BodyContacts contacts = new BodyContacts();
     private BukkitTask task;
     private long ticks;
     private int converted;
@@ -142,6 +145,7 @@ public final class VehicleService implements Listener {
             park(vehicle);
         }
         active.clear();
+        contacts.listen(false);
     }
 
     /** What a pump needs to know about a car: where it is, how fast, litres in the tank and the tank's size. */
@@ -1194,11 +1198,68 @@ public final class VehicleService implements Listener {
 
     // ------------------------------------------------------------------ driving
 
+    /** Displays have no physical surface once the parking barriers are removed. */
+    private final class BodyContacts implements Listener {
+        private boolean listening;
+
+        // A registered move handler makes Paper build events for moving mobs in every world.
+        void listen(boolean enable) {
+            if (listening == enable) return;
+            if (enable) plugin.getServer().getPluginManager().registerEvents(this, plugin);
+            else EntityMoveEvent.getHandlerList().unregister(this);
+            listening = enable;
+        }
+
+        private boolean infected(Mob mob) {
+            return mob.isValid() && !mob.isDead() && !mob.isInsideVehicle()
+                    && !clingers.attached(mob.getUniqueId()) && plugin.mobs().isScenarioMob(mob);
+        }
+
+        /** Clip native movement before the position is sent. Leave pathfinding and the target intact. */
+        @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+        public void onMove(EntityMoveEvent event) {
+            if (!(event.getEntity() instanceof Mob mob) || !event.hasChangedPosition()
+                    || !scenarioWorld(mob.getWorld()) || !infected(mob)) return;
+            for (UUID id : active) {
+                Vehicle car = vehicles.get(id);
+                if (car == null || !car.occupied() || car.world != mob.getWorld()) continue;
+                var hit = VehicleHull.of(car.model).contact(event.getTo(), mob.getWidth(), mob.getHeight(),
+                        car.x, car.y, car.z, car.yaw);
+                if (hit == null) continue;
+                Location outside = hit.outside(event.getTo());
+                if (VehicleHull.clearPath(mob, outside)) event.setTo(outside);
+                else event.setCancelled(true);
+                mob.setVelocity(hit.slide(mob.getVelocity()));
+                return;
+            }
+        }
+
+        /** Also handle the inverse case: a turn or a slow manoeuvre moves a door onto a stationary mob. */
+        boolean makeRoom(Vehicle car, double x, double y, double z, float yaw) {
+            VehicleHull hull = VehicleHull.of(car.model);
+            Location center = new Location(car.world, x, y + hull.roof() / 2, z);
+            double reach = Math.hypot(hull.side(), Math.max(hull.front(), hull.rear()));
+            for (Mob mob : car.world.getNearbyEntitiesByType(Mob.class, center, reach, hull.roof() / 2, reach)) {
+                if (!infected(mob)) continue;
+                Location at = mob.getLocation();
+                var hit = hull.contact(at, mob.getWidth(), mob.getHeight(), x, y, z, yaw);
+                if (hit == null) continue;
+                Location outside = hit.outside(at);
+                Vector velocity = hit.slide(mob.getVelocity());
+                if (!VehicleHull.clearPath(mob, outside)
+                        || !mob.teleport(outside, TeleportFlag.EntityState.RETAIN_PASSENGERS)) return false;
+                mob.setVelocity(velocity);
+            }
+            return true;
+        }
+    }
+
     private void tick() {
         ticks++;
         upgradePending();
         if (!legacyBodies.isEmpty()) PendingWork.drain(legacyBodies, 2, 8, this::upgradeBody);
         holds.tick();
+        contacts.listen(!active.isEmpty() && plugin.scenario().isEnabled());
         if (active.isEmpty()) return;
         for (UUID id : List.copyOf(active)) {
             Vehicle vehicle = vehicles.get(id);
@@ -1292,6 +1353,15 @@ public final class VehicleService implements Listener {
             y = Math.max(ground, y - vehicle.fall);
             if (y <= ground + 0.001) land(vehicle);
         }
+        // An infected pinned against masonry cannot be swept through it. Keep the bumper impact below.
+        boolean pinned = vehicle.occupied() && plugin.scenario().isEnabled()
+                && !contacts.makeRoom(vehicle, nx, y, nz, yaw);
+        if (pinned) {
+            nx = vehicle.x;
+            nz = vehicle.z;
+            yaw = vehicle.yaw;
+            y = vehicle.y;
+        }
         double moved = Math.hypot(nx - vehicle.x, nz - vehicle.z);
         boolean changed = moved > 0 || yaw != vehicle.yaw || y != vehicle.y;
         vehicle.x = nx;
@@ -1305,6 +1375,7 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn && vehicle.ticks % 4 == 0) lights(vehicle);
         clingers.tick(vehicle, driver, handbrake);
         if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, fx, fz);
+        if (pinned) vehicle.speed = 0;
         effects(vehicle, driver, horn, rules);
         if (driver != null && vehicle.ticks % 5 == 0) gauge(driver, vehicle);
         if (vehicle.ticks % 100 == 0) {
@@ -1363,6 +1434,7 @@ public final class VehicleService implements Listener {
             passenger.setRotation(63f,17f);
             if (!mount(vehicle, 0, passenger, null)) throw new IllegalStateException("Passager de test refusé");
             var testSeat = passenger.getVehicle();
+            testBodyContacts(vehicle);
             UUID leader = passenger.getUniqueId();
             // One too many followers, plus a closer stranger who belongs to another player.
             for (int i = 0; i < model.seatCount(); i++)
@@ -1440,7 +1512,7 @@ public final class VehicleService implements Listener {
             body.remove();
             if (positions(world).stream().anyMatch(p -> p.id().equals(id)))
                 throw new IllegalStateException("Véhicule retiré encore publié");
-            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, haie traversée, souche et mur bloquants (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager, embarquement et sortie des PNJ et carte vérifiés",
+            return String.format(java.util.Locale.ROOT, "%d pièces, %d blocs barrière garée, %.0f blocs parcourus jusqu'à %d km/h, infecté maintenu dehors à l’arrêt et en manœuvre, haie traversée, souche et mur bloquants (état %.0f %%, %.2f L consommés), réparation, plein, rechargement, regard du passager, embarquement et sortie des PNJ et carte vérifiés",
                     parts, barriers, travelled, VehiclePhysics.kmh(top), afterImpact, consumed);
         } finally {
             if (passenger != null) {
@@ -1452,6 +1524,41 @@ public final class VehicleService implements Listener {
             for (Mannequin follower : followers) follower.remove();
             if (vehicle != null) remove(vehicle);
             for (Block block : built) block.setType(Material.AIR, false);
+        }
+    }
+
+    /** A real occupied seat with no engine, then a manoeuvre below the normal impact threshold. */
+    private void testBodyContacts(Vehicle car) {
+        VehicleHull hull = VehicleHull.of(car.model);
+        Mob walker = plugin.mobs().spawnWalker(local(car, hull.side() + .15, 0, 0));
+        if (walker == null) throw new IllegalStateException("Rôdeur d’essai absent");
+        active.add(car.id);
+        try {
+            Location at = walker.getLocation();
+            EntityMoveEvent move = new EntityMoveEvent(walker, at.clone().add(.5, 0, 0), at);
+            contacts.onMove(move);
+            double edge = car.x + hull.side() + walker.getWidth() / 2;
+            if (move.isCancelled() || move.getTo().getX() < edge)
+                throw new IllegalStateException("Portière traversée à l’arrêt");
+            Controls idle = new Controls(false, false, false, false, false, false);
+            drive(car, idle, null, true);
+            if (walker.getX() < edge || car.engineOn) throw new IllegalStateException("Habitacle occupé moteur coupé");
+            for (int sign : new int[]{1, -1}) {
+                double offset = (sign > 0 ? hull.front() : hull.rear()) + walker.getWidth() / 2;
+                if (!walker.teleport(local(car, 0, 0, sign * offset), TeleportFlag.EntityState.RETAIN_PASSENGERS))
+                    throw new IllegalStateException("Positionnement au pare-chocs impossible");
+                double before = car.z;
+                car.speed = sign * .015;
+                drive(car, idle, null, true);
+                if (sign * (car.z - before) <= 0 || sign * (walker.getZ() - car.z) < offset
+                        || !walker.hasAI() || walker.isInsideVehicle())
+                    throw new IllegalStateException("Infecté dans la carrosserie en manœuvre " + sign);
+            }
+            car.speed = 0;
+        } finally {
+            active.remove(car.id);
+            plugin.mobs().forget(walker.getUniqueId());
+            walker.remove();
         }
     }
 

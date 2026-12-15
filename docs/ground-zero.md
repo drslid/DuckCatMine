@@ -66,6 +66,8 @@ La ligne jaune indique le cap et la distance horizontale du signal le plus proch
 
 **Gris** marque le dernier endroit où tu l’as vu. La trace reste immobile et disparaît au bout de cinq secondes. Tes coéquipiers ont leurs propres observations. Sans pack, la barre de texte indique le nombre de contacts et la direction du plus proche de chaque groupe.
 
+[Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
+
 ## Les 200 vagues
 
 Ouvre **Ground Zero → Règles → Menace**. Choisis une vague pour prévisualiser les effets sur les infectés, les survivants et le butin. **Appliquer** ajuste immédiatement les créatures en vie et le décompte de Némésis. Les infectés blessés gardent la même proportion de PV. Le réglage ne fait pas apparaître de horde. Un serveur plus ancien garde sa limite de 50.

@@ -295,4 +295,26 @@ class SurvivalUpgradeTest {
             assertEquals(config.economy().waterPrice(), cash.getFirst().amount());
         }
     }
+
+    @Test void neighbourhoodTablesAreAddedOnceAndRespectLocalLoot() throws Exception {
+        var config = defaults();
+        config.set("survival-content-version", 17);
+        var added = List.of("bar", "salon", "repair_shop", "clothing", "restaurant", "school", "town_hall", "bank", "church", "stockpile");
+        for (String id : added) config.set("places." + id, null);
+        config.set("places.cafe.rolls-min", 1);
+        config.set("places.shop.loot", List.of(Map.of("item", "apocalypse:water", "weight", 6)));
+        assertTrue(SurvivalUpgrade.migrate(config, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(config.saveToString());
+        assertEquals(18, saved.getInt("survival-content-version"));
+        assertEquals(1, saved.getInt("places.cafe.rolls-min"));
+        assertEquals(6, saved.getMapList("places.shop.loot").getFirst().get("weight"));
+        for (String id : added) {
+            var loot = saved.getMapList("places." + id + ".loot");
+            assertFalse(loot.isEmpty(), id);
+            assertTrue(loot.stream().noneMatch(entry -> "apocalypse:water".equals(entry.get("item"))), id);
+        }
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+        ApocalypseConfig.parse(saved);
+    }
 }

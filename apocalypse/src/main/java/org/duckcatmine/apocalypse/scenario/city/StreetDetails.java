@@ -97,6 +97,8 @@ final class StreetDetails {
             // Folded arm above pedestrian head height, within its owning chunk.
             int tx = alongX ? x + ((x & 15) > 8 ? -1 : 1) : x;
             int tz = alongX ? z : z + ((z & 15) > 8 ? -1 : 1);
+            // A folded arm may be above the neighbouring doorway even when its post is clear.
+            if (canvas instanceof ChunkCanvas && doorstep(layout, tx, tz)) return;
             canvas.set(tx, y + 2, tz, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
             canvas.set(tx, y + 3, tz, B.of(Material.BLACK_STAINED_GLASS));
         }

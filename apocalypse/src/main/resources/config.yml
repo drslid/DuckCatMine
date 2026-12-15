@@ -1,4 +1,4 @@
-survival-content-version: 17
+survival-content-version: 18
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -702,6 +702,123 @@ places:
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:timer, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 1}
+  # Réserves supplémentaires dans une partie des caves. L'eau potable reste rare.
+  stockpile:
+    rolls-min: 4
+    rolls-max: 6
+    loot:
+      - {item: apocalypse:ration, weight: 9, amount: 2}
+      - {item: apocalypse:bandage, weight: 7, amount: 2}
+      - {item: apocalypse:cloth, weight: 6, amount: 3}
+      - {item: apocalypse:tape, weight: 5, amount: 2}
+      - {item: apocalypse:scrap, weight: 7, amount: 4}
+      - {item: minecraft:torch, weight: 5, amount: 6}
+      - {item: minecraft:iron_ingot, weight: 4, amount: 3}
+      - {item: apocalypse:repair_kit, weight: 2}
+      - {item: apocalypse:inhibitor, weight: 2}
+      - {item: apocalypse:treasure_fragment, weight: 1}
+  # Commerces et services de quartier. Les armureries utilisent la table armory existante.
+  cafe:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:cookie, weight: 8, amount: 3}
+      - {item: minecraft:cocoa_beans, weight: 4, amount: 2}
+      - {item: minecraft:sugar, weight: 4}
+      - {item: minecraft:honey_bottle, weight: 2}
+      - {item: apocalypse:cash, weight: 6, amount: 2}
+      - {item: minecraft:bread, weight: 4}
+  bar:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:alcohol, weight: 11}
+      - {item: minecraft:glass_bottle, weight: 6, amount: 2}
+      - {item: apocalypse:cash, weight: 7, amount: 3}
+      - {item: minecraft:dried_kelp, weight: 3, amount: 3}
+      - {item: apocalypse:note, weight: 2}
+      - {item: minecraft:music_disc_13, weight: 0.5}
+  salon:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:shears, weight: 5}
+      - {item: apocalypse:cloth, weight: 8, amount: 2}
+      - {item: apocalypse:alcohol, weight: 5}
+      - {item: apocalypse:bandage, weight: 4}
+      - {item: minecraft:black_dye, weight: 2}
+      - {item: apocalypse:cash, weight: 3, amount: 2}
+  repair_shop:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:repair_kit, weight: 5}
+      - {item: apocalypse:tape, weight: 8, amount: 2}
+      - {item: apocalypse:scrap, weight: 10, amount: 4}
+      - {item: apocalypse:spring, weight: 6, amount: 2}
+      - {item: minecraft:iron_ingot, weight: 5, amount: 2}
+      - {item: apocalypse:jerrycan, weight: 2}
+  clothing:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:cloth, weight: 9, amount: 3}
+      - {item: minecraft:leather_boots, weight: 5}
+      - {item: minecraft:leather_leggings, weight: 4}
+      - {item: minecraft:leather_chestplate, weight: 4}
+      - {item: minecraft:string, weight: 5, amount: 3}
+      - {item: apocalypse:outfit_scout, weight: 1}
+      - {item: apocalypse:outfit_rescuer, weight: 1}
+  restaurant:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:cooked_chicken, weight: 7}
+      - {item: minecraft:cooked_cod, weight: 5}
+      - {item: minecraft:baked_potato, weight: 8, amount: 2}
+      - {item: minecraft:mushroom_stew, weight: 5}
+      - {item: apocalypse:ration, weight: 4}
+      - {item: apocalypse:cash, weight: 3, amount: 3}
+  school:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:book, weight: 7, amount: 2}
+      - {item: minecraft:paper, weight: 7, amount: 4}
+      - {item: minecraft:apple, weight: 6}
+      - {item: minecraft:compass, weight: 2}
+      - {item: apocalypse:bandage, weight: 4}
+      - {item: apocalypse:note, weight: 4}
+  town_hall:
+    rolls-min: 3
+    rolls-max: 5
+    loot:
+      - {item: apocalypse:note, weight: 6}
+      - {item: minecraft:paper, weight: 6, amount: 3}
+      - {item: minecraft:map, weight: 3}
+      - {item: apocalypse:radio, weight: 3}
+      - {item: apocalypse:cash, weight: 5, amount: 5}
+      - {item: apocalypse:treasure_fragment, weight: 2}
+  bank:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:cash, weight: 16, amount: 8}
+      - {item: minecraft:gold_nugget, weight: 7, amount: 5}
+      - {item: minecraft:gold_ingot, weight: 3}
+      - {item: minecraft:emerald, weight: 2}
+      - {item: minecraft:paper, weight: 4, amount: 3}
+      - {item: apocalypse:treasure_fragment, weight: 2}
+  church:
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:candle, weight: 6, amount: 3}
+      - {item: minecraft:book, weight: 5}
+      - {item: minecraft:bread, weight: 7, amount: 2}
+      - {item: apocalypse:bandage, weight: 7}
+      - {item: apocalypse:cloth, weight: 5, amount: 2}
+      - {item: apocalypse:note, weight: 3}
   shop:
     rolls-min: 5
     rolls-max: 9

@@ -189,6 +189,28 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 - Certains immeubles montent jusqu’à huit étages. Suis les escaliers jusqu’aux campements sur les toits. Les passages en planches relient des terrasses de même hauteur.
 - À la Bourse, rejoins la cave de l’immeuble près de **X −142, Z −10**. L’escalier débouche sur les caillebotis des égouts. Garde une lampe à portée de main. L’eau du canal reste contaminée même par temps sec.
 
+### Où fouiller dans les nouveaux quartiers
+
+Repère les enseignes au-dessus des portes. La mairie est proche du centre et les commerces courants se retrouvent dans plusieurs quartiers. Les trouvailles varient à chaque fouille.
+
+| Lieu | Repère | Butin possible |
+| --- | --- | --- |
+| Café | Auvent vert, comptoir et bibliothèque | Biscuits, cacao, miel et billets |
+| Bar | Banquettes et juke-box | Bouteilles vides, alcool, billets et disque rare |
+| Salon de coiffure | Colonne tricolore, miroirs et fauteuils | Cisailles, tissu, teinture et bandages |
+| Atelier de réparation | Portique orange, marquage au sol | Pièces, ruban, kits de réparation et jerrycans |
+| Boutique de vêtements | Portants et cabines | Tenues, bottes, fil et tissu |
+| Armurerie | Façade grise et comptoir grillagé | Une réserve d’équipement au fond |
+| Restaurant | Salle et cuisine carrelée | Poulet, poisson, pommes de terre et rations |
+| École | Tableau et pupitres | Livres, pommes, boussoles et notes |
+| Mairie | Accueil et archives | Radios, cartes, billets et fragments de trésor |
+| Banque | Guichets et salle des coffres | Billets, or et émeraudes |
+| Église catholique | Croix, bancs et autel | Bougies, livres, pain et pansements |
+
+Descends à la cave des pavillons et des maisons en rangée. Environ une maison sur cinq abrite **quatre tonneaux supplémentaires**. Chacun donne quatre à six tirages avec les réglages par défaut. Tu peux y trouver des provisions, des soins, du matériel de réparation et parfois un fragment de trésor. Prévois de la place dans le coffre du véhicule. L’eau potable reste rare.
+
+Les barrages de rue ont trois silhouettes. Une croix indique le triage, les bandes orange annoncent des travaux et un portique jaune et noir signale une brèche. Les quatre contrôles militaires à la sortie de la ville ont des postes de guet et un couloir de circulation de cinq blocs de large. Utilise `/apoc gps barrage` pour rejoindre l’un de ces contrôles.
+
 Pour installer tes propres bâtiments, consulte le [guide des structures](structures.md). Les constructions déjà générées restent en place. Une nouvelle partie Ground Zero après sauvegarde permet de parcourir la ville entière avec le même catalogue.
 
 ## Emmener un survivant en véhicule

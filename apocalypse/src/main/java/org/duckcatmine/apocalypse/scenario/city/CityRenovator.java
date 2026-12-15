@@ -56,7 +56,7 @@ public final class CityRenovator {
                 BlueprintCanvas plan = new BlueprintCanvas();
                 Structures.render(p, plan, layout);
                 Map<Pos, BlockData> previous = Map.of();
-                if (!facadeOf(p).equals(facadeOf(p, 3)) && layout.unchangedPlot(p)) {
+                if (p.kind() == Kind.SHOP || !facadeOf(p).equals(facadeOf(p, 3)) && layout.unchangedPlot(p)) {
                     previous = facadeBlocks(p, BuildingUpgrade.reference(p, layout, 3), 3);
                 }
                 shell = new Shell(facadeBlocks(p, plan), previous);
@@ -449,7 +449,7 @@ public final class CityRenovator {
 
     private static void verifyFurniture(CityLayout layout, Placement p) {
         var old = BuildingUpgrade.reference(p, layout, 4);
-        var next = BuildingUpgrade.reference(p, layout, Structures.CURRENT);
+        var next = BuildingUpgrade.reference(p, layout, 5);
         if (!old.containers.equals(next.containers) || next.blocks.equals(old.blocks))
             throw new IllegalStateException("Rénovation sans mobilier ou fouilles déplacées " + p);
         if (BuildingUpgrade.closestRevision(List.of(old, next), old.blocks::get) != 1
@@ -457,6 +457,15 @@ public final class CityRenovator {
             throw new IllegalStateException("Génération du mobilier ambiguë " + p);
         AccessAudit.verify(p, next);
         AccessAudit.verifyHomeDoors(p, next, at -> next.blocks.getOrDefault(at, B.AIR));
+        var current = BuildingUpgrade.reference(p, layout, Structures.CURRENT);
+        AccessAudit.verify(p, current);
+        AccessAudit.verifyHomeDoors(p, current, at -> current.blocks.getOrDefault(at, B.AIR));
+        for (int x = p.minX(); x <= p.maxX(); x++) for (int z = p.minZ(); z <= p.maxZ(); z++) {
+            if (x != p.minX() && x != p.maxX() && z != p.minZ() && z != p.maxZ()) continue;
+            Pos at = new Pos(x, p.floorY() + 1, z);
+            if (current.blocks.getOrDefault(at, B.AIR).getMaterial().isAir())
+                throw new IllegalStateException("Mur extérieur ouvert au niveau du sol " + at);
+        }
         for (var entry : old.blocks.entrySet()) {
             var at = entry.getKey();
             var data = entry.getValue();

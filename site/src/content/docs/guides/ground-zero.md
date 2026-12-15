@@ -60,6 +60,10 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 [Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
 
+Lisez l’enseigne au-dessus des portes. Les ateliers ont des pièces et des kits, les boutiques de vêtements des tenues et les salons de coiffure des cisailles et des bandages. Cherchez à manger au café ou au restaurant. Les bars et les banques contiennent souvent des billets. Les écoles et la mairie renferment des documents, les églises des bougies et des soins. Dans les armureries, fouillez la réserve du fond.
+
+**Descendez à la cave.** Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux supplémentaires. Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
+
 **Gardez 3 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet affiche votre solde et le tarif du serveur. Tapez `/apoc gps eau` pour rejoindre le distributeur rouge en service le plus proche. La goutte cyan signale une machine avec de l’eau en stock, dans les secteurs chargés à 128 blocs maximum.
 
 Une bouteille achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum. Les bouteilles sont rares en cuisine. Cherchez-y surtout à manger.

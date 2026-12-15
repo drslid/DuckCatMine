@@ -28,9 +28,11 @@ public final class RuralDetails {
     }
 
     static void decorate(Placement p, Canvas out) {
-        if (p.kind() != Kind.CABIN && p.kind() != Kind.LAB) return;
+        if (p.kind() != Kind.CABIN && p.kind() != Kind.LAB && p.kind() != Kind.CHECKPOINT) return;
         Frame f = new Frame(out, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
-        if (p.kind() == Kind.CABIN) {
+        if (p.kind() == Kind.CHECKPOINT) {
+            if (StructureLibrary.bundledMilitary()) Roadblock.checkpoint(f, p.floorY(), p.seed());
+        } else if (p.kind() == Kind.CABIN) {
             camp(f, p.floorY(), p.seed());
         } else {
             // The campus spans dozens of chunks. Only build block data in chunks touched by the cold room.
@@ -127,7 +129,25 @@ public final class RuralDetails {
             BlockData fire = camp.blocks.get(new Pos(frame.worldX(1, 1), cabin.floorY() + 1, frame.worldZ(1, 1)));
             if (!(fire instanceof Lightable flame) || flame.isLit()) throw new IllegalStateException("Foyer du camp altéré");
         }
-        return "4 orientations de camp, accès libres, coffres préservés, NEXUS · " + BRICKS + " et " + crystals + " " + CRYSTAL;
+        int checkpoints = 0;
+        if (StructureLibrary.bundledMilitary()) {
+            for (var marker : layout.landmarks()) {
+                if (!marker.kind().equals("checkpoint")) continue;
+                var checkpoint = layout.placementsAt(marker.x(), marker.z()).stream()
+                        .filter(p -> p.kind() == Kind.CHECKPOINT).findFirst().orElseThrow();
+                BlueprintCanvas post = checkedPlan(layout, checkpoint);
+                AccessAudit.verifyTemplate("military", checkpoint, post);
+                Frame gate = new Frame(post, checkpoint.minX(), checkpoint.minZ(), 21, 21, checkpoint.front());
+                for (int u = 8; u <= 12; u++) for (int v = 0; v <= 20; v++) {
+                    checkPassage(post, gate, u, checkpoint.floorY(), v, 3);
+                }
+                for (int u = 4; u <= 16; u++) checkPassage(post, gate, u, checkpoint.floorY(), 4);
+                checkpoints++;
+            }
+            if (checkpoints != 4) throw new IllegalStateException("Barrages de campagne incomplets");
+        }
+        return "4 orientations de camp, " + checkpoints + " barrages, accès libres, coffres préservés, NEXUS · "
+                + BRICKS + " et " + crystals + " " + CRYSTAL;
     }
 
     private static BlueprintCanvas checkedPlan(CityLayout layout, Placement placement) {
@@ -140,7 +160,11 @@ public final class RuralDetails {
     }
 
     private static void checkPassage(BlueprintCanvas plan, Frame f, int u, int floor, int v) {
-        for (int h = 1; h <= 2; h++) {
+        checkPassage(plan, f, u, floor, v, 2);
+    }
+
+    private static void checkPassage(BlueprintCanvas plan, Frame f, int u, int floor, int v, int height) {
+        for (int h = 1; h <= height; h++) {
             Pos pos = new Pos(f.worldX(u, v), floor + h, f.worldZ(u, v));
             if (!plan.blocks.getOrDefault(pos, B.AIR).getMaterial().isAir())
                 throw new IllegalStateException("Passage obstrué en " + pos);

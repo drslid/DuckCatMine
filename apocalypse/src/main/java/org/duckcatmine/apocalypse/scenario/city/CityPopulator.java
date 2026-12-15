@@ -31,6 +31,18 @@ public final class CityPopulator extends BlockPopulator {
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0);
+        for (int i = CityLayout.cellOf(x0); i <= CityLayout.cellOf(x0 + 15); i++) {
+            for (int j = CityLayout.cellOf(z0); j <= CityLayout.cellOf(z0 + 15); j++) {
+                if (Math.max(Math.abs(i), Math.abs(j)) > CityLayout.CITY_CELLS) continue;
+                for (var p : layout.cell(i, j).placements()) {
+                    if (p.kind() != CityLayout.Kind.SHOP) continue;
+                    Frame f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                    int mid = p.width() / 2;
+                    label(region, x0, z0, f.worldX(mid, -1), p.floorY() + 3, f.worldZ(mid, -1),
+                            Venues.sign(layout.venues().get(p), p.seed()));
+                }
+            }
+        }
         for (int k = 0; k < 7; k++) {
             int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16), y = info.getMinHeight() + 8 + random.nextInt(100);
             Material ore = ORES[random.nextInt(ORES.length)];

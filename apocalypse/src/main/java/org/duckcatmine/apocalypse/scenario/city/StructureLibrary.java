@@ -131,6 +131,11 @@ public final class StructureLibrary {
         return !library.external.containsKey("houses") && library.builtin.getOrDefault("houses", List.of()).size() == 4;
     }
 
+    static boolean bundledMilitary() {
+        var library = active;
+        return !library.external.containsKey("military") && library.builtin.getOrDefault("military", List.of()).size() == 1;
+    }
+
     static StructureTemplate originalHouse(long seed) {
         return variant(active.builtin.get("houses"), seed);
     }

@@ -288,7 +288,8 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     p.stairs(11, -5, 10, 'north', block='polished_andesite_stairs')
     p.fill(11, 0, 7, 12, 0, 10, 'air')
     p.fill(10, 1, 7, 10, 1, 10, RAIL)
-    p.fill(10, 1, 11, 12, 1, 11, BARS)
+    p.put(10, 1, 11, 'iron_bars[north=true,east=true]')
+    p.fill(11, 1, 11, 12, 1, 11, BARS)
     front_room(p, resident)
     # A coat rack and shoe cabinet just inside the front door.
     p.put(8, 1, 3, 'spruce_slab')
@@ -307,8 +308,17 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     p.put(6, 1, 8, 'oak_fence')
     p.put(6, 2, 8, 'oak_pressure_plate')
     p.put(6, 1, 9, 'oak_stairs[facing=south]')
-    p.stairs(8, 0, 10, 'west', block='spruce_stairs')
-    p.fill(5, 6, 9, 7, 6, 9, 'spruce_fence[east=true,west=true]')
+    # Leave a full landing at both ends. Starting at x=8 forced a sideways
+    # jump onto the first tread because the garage wall occupies x=9.
+    p.fill(8, 0, 9, 8, 0, 11, 'polished_andesite')
+    p.fill(2, 5, 9, 2, 5, 11, 'spruce_planks')
+    p.stairs(7, 0, 10, 'west', block='spruce_stairs')
+    # Support the back stringer and leave the kitchen aisle at x=3 clear.
+    for x in range(4, 7):
+        p.fill(x, 1, 11, x, 7 - x, 11, 'stripped_spruce_log')
+    p.fill(4, 6, 9, 6, 6, 9, 'spruce_fence[east=true,west=true]')
+    p.put(7, 6, 9, 'spruce_fence[south=true,west=true]')
+    p.fill(7, 6, 10, 7, 6, 11, 'spruce_fence[north=true,south=true]')
     # Upstairs landing with separate bedroom and tiled bathroom.
     p.fill(2, 6, 7, 8, 9, 7, 'birch_planks')
     p.fill(5, 6, 3, 5, 9, 6, 'birch_planks')

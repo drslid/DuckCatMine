@@ -1,11 +1,17 @@
 """Offline checks for the public Iris imports. No game, account or network required."""
+import importlib.util
 import io
 import json
 import unittest
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
 
-from scripts import build_shaders as profiles
+# CI discovers these tests from admin/, while local runs usually start at the repository root.
+SCRIPT = Path(__file__).resolve().parents[1] / 'scripts/build_shaders.py'
+spec = importlib.util.spec_from_file_location('build_shaders', SCRIPT)
+profiles = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(profiles)
 
 
 class ShaderProfilesTest(unittest.TestCase):

@@ -219,8 +219,10 @@ public final class CityLayout {
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
         if (revision >= 3) {
-            for (var station : Metro.STATIONS) {
-                int x = station.x() + 10, z = station.z() - 6;
+            for (var station : revision >= Structures.CURRENT ? MetroNetwork.STOPS : MetroNetwork.M1) {
+                var frame = Metro.frame(null, station);
+                int x = frame.worldX(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V);
+                int z = frame.worldZ(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V);
                 if (cellOf(x) == i && cellOf(z) == j) spots.add(new ContainerSpot(x, Metro.FLOOR + 1, z, PlaceType.SUBLEVEL));
             }
             for (var chest : network.chests()) {
@@ -481,7 +483,7 @@ public final class CityLayout {
         }
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
                 + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
-                + " stations, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
+                + " stations, 90 places et 15 distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
                 + AccessAudit.verifyCollectors(this, world);
     }
 

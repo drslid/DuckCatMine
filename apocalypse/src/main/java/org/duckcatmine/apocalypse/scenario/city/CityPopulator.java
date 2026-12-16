@@ -71,6 +71,8 @@ public final class CityPopulator extends BlockPopulator {
         for (var s : MetroNetwork.STOPS) {
             if (s.x() < x0 - 15 || s.x() > x0 + 30 || s.z() < z0 - 15 || s.z() > z0 + 30) continue;
             var frame = Metro.frame(null, s);
+            label(region, x0, z0, frame.worldX(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V + 1),
+                    Metro.FLOOR + 2, frame.worldZ(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V + 1), MetroFurniture.label(s));
             if (Metro.streetAccess(s))
                 label(region, x0, z0, frame.worldX(-12, 4), Terrain.CITY_Y + 4, frame.worldZ(-12, 4),
                         "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(), "Quais · Y 45");
@@ -127,12 +129,16 @@ public final class CityPopulator extends BlockPopulator {
     private static void label(LimitedRegion region, int x0, int z0, int x, int y, int z, String... lines) {
         if (x < x0 || z < z0 || x >= x0 + 16 || z >= z0 + 16 || !region.isInRegion(x, y, z)
                 || !(region.getBlockState(x, y, z) instanceof org.bukkit.block.Sign sign)) return;
+        writeLabel(sign, lines);
+        region.setBlockState(x, y, z, sign);
+    }
+
+    static void writeLabel(org.bukkit.block.Sign sign, String... lines) {
         var front = sign.getSide(org.bukkit.block.sign.Side.FRONT);
         front.setColor(org.bukkit.DyeColor.WHITE);
         front.setGlowingText(true);
         for (int i = 0; i < lines.length; i++) front.line(i, net.kyori.adventure.text.Component.text(lines[i]));
         sign.setWaxed(true);
-        region.setBlockState(x, y, z, sign);
     }
 
     /** Livestock around farms and in meadows, wolf packs in forests: the fauna that infected can contaminate. */

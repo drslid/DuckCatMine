@@ -23,6 +23,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.fauna.FaunaService;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.loot.MetroDispenser;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
@@ -575,6 +576,31 @@ final class SelfTest {
         check(lines, "commerces, édifices et caves", () ->
                 org.duckcatmine.apocalypse.scenario.city.VenueAudit.verify(world));
         check(lines, "sous-sols et galeries techniques", () -> layout.verifyUnderground(world));
+        check(lines, "distributeur du métro", () -> withTestContainer(plugin, world, Material.DISPENSER, PlaceType.SUBLEVEL, tile -> {
+            var service = new MetroDispenser(plugin);
+            var bag = Bukkit.createInventory(null, 9);
+            for (int i = 0; i < bag.getSize(); i++) bag.setItem(i, ItemStack.of(Material.STONE, 64));
+            Block machine = tile.getBlock();
+            var full = service.dispense(machine, bag);
+            var table = plugin.settings().place(PlaceType.SUBLEVEL.id());
+            if (full.status() != MetroDispenser.Status.FULL || full.remaining() < table.rollsMin()
+                    || full.remaining() > table.rollsMax()) throw new IllegalStateException("stock initial ou refus incorrect");
+            for (int left = full.remaining() - 1; left >= 0; left--) {
+                bag.clear();
+                var lot = service.dispense(machine, bag);
+                if (lot.status() != MetroDispenser.Status.OK || lot.remaining() != left || !lot.item().equals(bag.getItem(0))
+                        || !ApocalypseConfig.RARE_ITEMS.contains("apocalypse:" + plugin.items().idOf(lot.item())))
+                    throw new IllegalStateException("lot rare non livré");
+            }
+            bag.clear();
+            var empty = service.dispense(machine, bag);
+            if (empty.status() != MetroDispenser.Status.EMPTY || !bag.isEmpty() || empty.refillInMs() <= 0)
+                throw new IllegalStateException("stock épuisé non respecté");
+            plugin.search().age(machine, plugin.settings().search().refillMs() + 1);
+            if (service.dispense(machine, bag).status() != MetroDispenser.Status.OK)
+                throw new IllegalStateException("réassort absent");
+            return full.remaining() + " lots rares, sac plein, épuisement et réassort";
+        }));
         check(lines, "réserve souterraine", () -> {
             var sample = layout.containers(3, -3).stream().filter(s -> s.place() == PlaceType.SUBLEVEL).findFirst().orElseThrow();
             return withTestBarrel(plugin, world, sample, barrel -> {
@@ -616,7 +642,7 @@ final class SelfTest {
                 for(int revision:new int[]{7,6,5,4,3,2,1}) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
                 for(var spot:candidates.values()) {
                     var block=world.getBlockAt(spot.x(),spot.y(),spot.z());Material type=block.getType();
-                    if(type!=Material.CHEST && type!=Material.BARREL) continue; // Destroyed loot containers are a supported player action.
+                    if(type!=Material.CHEST && type!=Material.BARREL && type!=Material.DISPENSER) continue; // Destroyed loot containers are a supported player action.
                     if(((org.bukkit.block.TileState)block.getState(false)).getPersistentDataContainer().has(plugin.keys().playerPlaced)) continue;
                     if(layout.placeAt(spot.x(),spot.y(),spot.z())!=spot.place()) throw new IllegalStateException("identification incohérente en "+spot);
                     spots.add(spot);
@@ -776,16 +802,21 @@ final class SelfTest {
     /** Reproduce the generated place type without ever resetting a real loot chest or a player's deposits. */
     private static String withTestBarrel(DuckCatApocalypse plugin, World world, CityLayout.ContainerSpot spot,
                                          java.util.function.Function<Container, String> test) {
+        return withTestContainer(plugin, world, Material.BARREL, spot.place(), test);
+    }
+
+    private static String withTestContainer(DuckCatApocalypse plugin, World world, Material type, PlaceType place,
+                                            java.util.function.Function<Container, String> test) {
         Block block = street(plugin, world).add(12, 180, 0).getBlock();
         if (!block.getType().isAir()) throw new IllegalStateException("emplacement de test occupé");
-        block.setType(Material.BARREL, false);
+        block.setType(type, false);
         try {
-            Container barrel = (Container) block.getState();
-            barrel.getPersistentDataContainer().set(plugin.keys().searchPlace, org.bukkit.persistence.PersistentDataType.STRING, spot.place().id());
-            if (!barrel.update(false, false)) throw new IllegalStateException("marquage du tonneau refusé");
+            Container tile = (Container) block.getState();
+            tile.getPersistentDataContainer().set(plugin.keys().searchPlace, org.bukkit.persistence.PersistentDataType.STRING, place.id());
+            if (!tile.update(false, false)) throw new IllegalStateException("marquage du conteneur refusé");
             return test.apply((Container) block.getState(false));
         } finally {
-            if (block.getType() == Material.BARREL) {
+            if (block.getType() == type) {
                 ((Container) block.getState(false)).getInventory().clear();
                 block.setType(Material.AIR, false);
             }

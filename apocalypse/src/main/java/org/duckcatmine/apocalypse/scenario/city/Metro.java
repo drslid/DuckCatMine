@@ -103,8 +103,13 @@ public final class Metro {
         return null;
     }
 
-    static boolean cache(int x, int z) {
-        return z == Z - 6 && nearest(x).x + 10 == x;
+    public static boolean cache(int x, int z) {
+        for (var stop : MetroNetwork.STOPS) {
+            int u = stop.vertical() ? z - stop.z() : x - stop.x();
+            int v = stop.vertical() ? stop.x() - x : z - stop.z();
+            if (u == MetroFurniture.MACHINE_U && v == MetroFurniture.MACHINE_V) return true;
+        }
+        return false;
     }
 
     /** Carve the union of straight runs after placing the shells. A turn must never seal the next run. */
@@ -185,7 +190,7 @@ public final class Metro {
         for (var s : MetroNetwork.STOPS) {
             if (out instanceof ChunkCanvas c && !c.touches(s.x() - 15, s.z() - 15, s.x() + 15, s.z() + 15)) continue;
             var frame = frame(out, s);
-            station(frame, s);
+            station(frame, s, false);
             if (streetAccess(s)) shopSigns(out, frame, city);
         }
         if (!(out instanceof ChunkCanvas c) || c.touches(LINK - 2, LINK_Z, LINK + 2, Z - 4)) interchange(out);
@@ -237,7 +242,7 @@ public final class Metro {
         return stop.z() != TRANSFER_Z;
     }
 
-    private static void station(Frame out, MetroNetwork.Stop s) {
+    static void station(Frame out, MetroNetwork.Stop s, boolean legacyFurniture) {
         int y = FLOOR;
         var white = B.of(Material.WHITE_CONCRETE);
         var beam = B.of(Material.POLISHED_DEEPSLATE);
@@ -270,25 +275,26 @@ public final class Metro {
             out.set(5, y + 4, d, B.facing(Material.WARPED_WALL_SIGN, BlockFace.WEST));
             for (int u : new int[]{-2, 2}) out.set(u, y, d, accent);
         }
-        out.fill(-10, y + 1, -7, -8, y + 1, -7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
+        if (legacyFurniture) out.fill(-10, y + 1, -7, -8, y + 1, -7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
         out.set(0, y + 2, -6, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
         boolean derailed = m1 && nearest(s.x()).derailed();
         ticketOffice(out, derailed);
-        if (m1) {
+        boolean wreck = derailed && carriage(out, nearest(s.x()));
+        if (m1 && legacyFurniture) {
             // Keep the historical M1 loot coordinates, including the overturned carriages.
-            boolean wreck = derailed && carriage(out, nearest(s.x()));
             out.set(10, y, -6, B.of(Material.POLISHED_DEEPSLATE));
             if (wreck) out.set(10, y + 4, -6, B.of(Material.DEEPSLATE_BRICKS));
             else {
                 out.fill(10, y + 4, -6, 10, y + 5, -6, lamp);
                 out.container(10, y + 1, -6, B.facing(Material.BARREL, BlockFace.SOUTH), PlaceType.SUBLEVEL);
             }
-        } else {
+        } else if (legacyFurniture) {
             // A second waiting room with illuminated route colours and a row of seats.
             out.fill(5, y + 1, -7, 11, y + 1, -7, B.stairs(Material.SPRUCE_STAIRS, BlockFace.NORTH, false));
             out.fill(5, y + 3, -7, 11, y + 3, -7, accent);
             out.set(8, y + 3, -7, lamp);
         }
+        if (!legacyFurniture) MetroFurniture.render(out, s, wreck);
         if (streetAccess(s)) stairs(out, m1, false);
         underpass(out);
     }

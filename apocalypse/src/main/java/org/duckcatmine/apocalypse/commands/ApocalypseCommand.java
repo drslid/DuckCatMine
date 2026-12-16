@@ -114,6 +114,8 @@ public final class ApocalypseCommand implements TabExecutor {
                 Text.info(player, "Correspondance à République. Suis les panneaux et emprunte le passage sous les voies.");
                 Text.info(player, "Attends sur le quai extérieur de ta voie. Vérifie le quai sur l’afficheur. Tu as 10 s pour monter ou descendre à pied.");
                 Text.info(player, "Deux signaux annoncent la fermeture. Tu peux marcher dans ta voiture pendant le trajet.");
+                Text.info(player, "Banc · Clic droit à main vide depuis l’allée pour t’asseoir. Accroupis-toi pour te lever.");
+                Text.info(player, "Distributeur SECOURS · Clic droit pour retirer un lot rare gratuit. Le stock est partagé.");
                 Text.info(player, "Les deux voitures sont séparées. Aux terminus de la M1, tout le monde descend. Le bruit attire les infectés.");
                 Text.info(player, "Une ancienne ville peut n’avoir que la M1 ou des tunnels incomplets.");
             }
@@ -310,18 +312,19 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "world" -> world(sender, args);
             case "give" -> give(sender, args, actor);
-            case "metro-entrance" -> {
+            case "metro-entrance", "metro-furniture" -> {
                 if (!(sender instanceof org.bukkit.command.ConsoleCommandSender
                         || sender instanceof org.bukkit.command.RemoteConsoleCommandSender)
                         || args.length != 5 || !List.of("preview", "confirm").contains(args[2])) {
-                    Text.error(sender, "Console uniquement · apocalypse admin metro-entrance preview|confirm <x> <z>");
+                    Text.error(sender, "Console uniquement · apocalypse admin " + action + " preview|confirm <x> <z>");
                     return;
                 }
                 try {
                     boolean apply = args[2].equals("confirm");
                     int x = Integer.parseInt(args[3]), z = Integer.parseInt(args[4]);
-                    String report = plugin.renovator().metroEntrance(x, z, apply);
-                    if (apply) audit(actor, "admin_metro_entrance", report);
+                    String report = action.equals("metro-furniture") ? plugin.renovator().metroFurniture(x, z, apply)
+                            : plugin.renovator().metroEntrance(x, z, apply);
+                    if (apply) audit(actor, "admin_" + action.replace('-', '_'), report);
                     Text.good(sender, report);
                 } catch (NumberFormatException ex) {
                     Text.error(sender, "Coordonnées entières attendues.");

@@ -43,7 +43,7 @@
     <button class="route" aria-pressed={showMetro} onclick={() => (showMetro = !showMetro)}>
       <b>M1</b>{#if plan.loop}<b class="loop">M2</b>{/if} Tracé du métro
     </button>
-    <span>{metroPins(plan).length} stations prévues</span>
+    <span>{metroPins(plan).length} entrées · {metroPins(plan, true).length} stations prévues</span>
   {/if}
   {#if sliceY !== SEWER_Y && showMetro}
     <details>
@@ -66,6 +66,10 @@
       {#if plan.loop}
         <p>L’escalier mène à un <strong>quai extérieur</strong>. Passe sous les voies pour rejoindre l’autre.
           Si l’ancien escalier gêne l’accès, l’afficheur indique le <strong>quai central</strong>.</p>
+        <p>Sur les quais neufs ou rénovés, deux bancs offrent trois places chacun. Depuis l’allée, fais un
+          <strong>clic droit à main vide</strong> pour t’asseoir. Accroupis-toi pour te lever.</p>
+        <p>Sur la coupe du métro, repère en magenta le distributeur <strong>BUTIN RARE</strong> de chaque station.
+          Un clic droit retire un lot gratuit. Les deux ou trois lots sont partagés entre les survivants.</p>
         <p>Les portes des deux voitures s’ouvrent uniquement du côté indiqué. Tu as <strong>10 secondes</strong> pour monter
           ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.</p>
         <p>Tu peux marcher dans ta voiture pendant le trajet. Les deux voitures sont séparées.

@@ -197,6 +197,8 @@ class CityLayoutTest {
         for (var site : layout.undergroundSites()) {
             assertTrue(keys.add(site.key()));
             assertEquals(CityLayout.SUBLEVEL_Y, site.floorY());
+            // These are short encounter zones on the new collectors, not contiguous service rooms.
+            if (site.kind().equals("sewer")) continue;
             for (int x = site.minX(); x <= site.maxX(); x++) for (int z = site.minZ(); z <= site.maxZ(); z++) {
                 assertTrue(remaining.add(new Point(x, z)), "overlapping service rooms");
                 assertTrue(Math.max(Math.abs(x), Math.abs(z)) > CityLayout.CELL * 1.5);

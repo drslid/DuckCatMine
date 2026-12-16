@@ -74,7 +74,7 @@ class IndoorSitesTest {
             assertEquals(Map.of("stalker", 2d, "crawler", 5d), IndoorSpawns.mix(site, mix));
             assertTrue(IndoorSpawns.mix(site, Map.of("walker", 1d)).isEmpty());
         }
-        assertEquals(Set.of("basement", "gallery"), kinds);
+        assertEquals(Set.of("basement", "gallery", "sewer"), kinds);
         assertNull(IndoorSpawns.ambush(layout, 1400, 1400, 110, 190, rng));
         assertEquals(mix, IndoorSpawns.mix(layout.interiorAt(-96, -144), mix));
     }

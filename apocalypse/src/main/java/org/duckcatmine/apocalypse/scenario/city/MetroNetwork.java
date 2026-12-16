@@ -48,6 +48,24 @@ public final class MetroNetwork {
 
     public static Track track(int x, int z) { return TRACKS.get(new Point(x, z)); }
 
+    /** Nearest scheduled train in motion, or null. No rendered cart, loaded chunk or ticket required. */
+    public static Track passingTrain(int x, int z, long tick, int radius) {
+        if (radius < 0) return null;
+        Track nearest = null;
+        double limit = (double) radius * radius;
+        for (var line : MetroTimetable.LINES) for (var run : line.runs) {
+            var state = run.at(tick);
+            if (state.stopped()) continue;
+            var track = line.route.at((int) Math.round(state.position()));
+            double dx = track.x() - (double) x, dz = track.z() - (double) z;
+            double distance = dx * dx + dz * dz;
+            if (distance > limit) continue;
+            nearest = track;
+            limit = distance;
+        }
+        return nearest;
+    }
+
     private static Stop station(String name, int x, int z, boolean vertical) {
         return new Stop("M2", name, x, z, x - (vertical ? 4 : 10), z + (vertical ? -10 : 4), vertical);
     }

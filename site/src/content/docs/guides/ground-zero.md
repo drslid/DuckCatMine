@@ -72,6 +72,16 @@ Pour les soins, fouillez la salle de bains ou le service des urgences. Les rése
 
 Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées du commissariat et de l’hôpital au clic droit. Préparez une sortie avant de faire du bruit. Dans le quartier financier, cherchez les passerelles entre les toits ou descendez vers les égouts par la cave d’un immeuble de la Bourse. L’eau du canal présente un risque d’infection même par temps sec.
 
+## Descendre dans les égouts
+
+Tapez `/apoc gps egout` pour rejoindre la trappe intacte la plus proche dans les secteurs chargés. Sur le trottoir, cherchez la plaque vert-de-gris entre la marque jaune et la lampe en cuivre. Faites un clic droit pour ouvrir et descendez le long de l’échelle.
+
+Dans les galeries, gardez les pieds au sec et suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande **orange** vers la M1 ou **cyan** vers la M2. Neuf passages rejoignent les stations. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
+
+Les salles de pompage abritent parfois du butin rare. Gardez une issue en vue. Certains passages font le tour des pompes et permettent de semer un infecté. La carte en main distingue les canaux des passerelles. Dans le panneau, choisissez **Carte → Égouts · Y 56** pour repérer les échelles en jaune et les réserves en rose.
+
+Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour remplacer toute la ville, consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero).
+
 ## Prendre le métro ou disparaître à pied
 
 La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de la ville dans les deux sens. Changez de ligne par le couloir de **République**. Tapez `/apoc gps metro` pour rejoindre une entrée, puis `/apoc metro` pour lire la liste des arrêts.

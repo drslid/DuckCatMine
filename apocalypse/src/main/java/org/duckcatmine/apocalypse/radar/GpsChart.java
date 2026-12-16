@@ -28,9 +28,19 @@ final class GpsChart {
         for (int v = 0; v < pixels.length; v++) for (int u = 0; u < pixels.length; u++) {
             double right = u - centre, down = v - centre;
             if (!handheld && right * right + down * down > (centre - 1) * (centre - 1)) continue;
-            int wx = (int) Math.floor(x + units * (-right * cos + down * sin));
-            int wz = (int) Math.floor(z + units * (-right * sin - down * cos));
+            double sx = x + units * (-right * cos + down * sin);
+            double sz = z + units * (-right * sin - down * cos);
+            int wx = (int) Math.floor(sx), wz = (int) Math.floor(sz);
             int color = terrain.color(wx, wz);
+            // At two blocks per pixel an entire one-block stripe can fall between samples.
+            // Only widen markings onto a known walkway, never into walls or uncharted chunks.
+            if (units == 2 && (color == GpsTerrain.FLOOR || color == GpsTerrain.GRATE)) {
+                int nx = wx + (sx - wx < .5 ? -1 : 1), nz = wz + (sz - wz < .5 ? -1 : 1);
+                int beside = terrain.color(nx, wz), ahead = terrain.color(wx, nz);
+                if (GpsTerrain.stripe(beside)) color = beside;
+                else if (GpsTerrain.stripe(ahead)) color = ahead;
+                else if (terrain.color(nx, nz) == GpsTerrain.LADDER) color = GpsTerrain.LADDER;
+            }
             if (handheld && GpsTerrain.roof(color)) {
                 // Bevel silhouettes at the chart resolution, using the cached tile only.
                 int step = (int) Math.ceil(units);

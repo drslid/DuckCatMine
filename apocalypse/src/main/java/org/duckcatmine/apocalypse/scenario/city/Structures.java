@@ -8,7 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
-    static final int CURRENT = 6;
+    static final int CURRENT = 7;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {

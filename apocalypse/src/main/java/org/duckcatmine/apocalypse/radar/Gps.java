@@ -3,15 +3,19 @@ package org.duckcatmine.apocalypse.radar;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
+import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
 /** Private bearings and chart features, in world blocks relative to the viewer. */
 record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw) {
@@ -27,6 +31,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         ESSENCE(0xffc448, 28,21,31,23,28), POLICE(0x829aff, 31,21,17,14,4),
         CASERNE(0xff8050, 4,6,21,31,14), BARRAGE(0xf5c097, 17,31,21,31,17),
         LABO(0xc69eff, 14,4,10,17,31), METRO(0x3ceae2, 17,27,21,17,17),
+        EGOUT(GpsTerrain.LADDER, 31,17,31,17,31),
         LARGAGE(0xf8ff87, 14,31,10,14,14), EXTRACTION(0x75ffbe, 4,14,21,4,31),
         SAC(0xee92ff, 14,10,31,21,31), AUTO(0x8ddcef, 14,17,31,21,17),
         LIT(ORANGE, 16,24,23,31,17), ALLIE(BLUE, 4,14,4,14,31),
@@ -66,6 +71,28 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         return pin.squared() <= WATER_RADIUS * WATER_RADIUS ? pin : null;
     }
 
+    /** A planned shaft can be absent in an older city or have lost its cover or ladder. */
+    static Pin sewerPin(Location at, CityLayout city) {
+        var world = at.getWorld();
+        return sewerPin(at, city.sewerEntries(), e -> {
+            if (!world.isChunkLoaded(e.x() >> 4, e.z() >> 4)
+                    || !CityLayout.sewerCover(world.getType(e.x(), Terrain.CITY_Y, e.z()))) return false;
+            for (int y = Terrain.CITY_Y - 1; y > CityLayout.SUBLEVEL_Y; y--)
+                if (world.getType(e.x(), y, e.z()) != Material.LADDER) return false;
+            return true;
+        });
+    }
+
+    static Pin sewerPin(Location at, List<SublevelEntry> entries, Predicate<SublevelEntry> accessible) {
+        Pin nearest = null;
+        for (var entry : entries) {
+            double dx = entry.x() + .5 - at.getX(), dz = entry.z() + .5 - at.getZ();
+            if (nearest != null && dx * dx + dz * dz >= nearest.squared()) continue;
+            if (accessible.test(entry)) nearest = new Pin(Icon.EGOUT, "Bouche d'égout", dx, dz);
+        }
+        return nearest;
+    }
+
     static Gps read(DuckCatApocalypse plugin, Player viewer, Icon goal, boolean handheld, Location machine) {
         Location at = viewer.getLocation();
         Location bed = plugin.beds().marker(viewer.getUniqueId(), at.getWorld());
@@ -77,6 +104,10 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         if (plugin.scenario().generatedCity()) {
             CityLayout city = CityLayout.of(at.getWorld());
             boolean underground = GpsTerrain.Level.at(at, true) != GpsTerrain.Level.SURFACE;
+            if (goal == Icon.EGOUT) {
+                Pin sewer = sewerPin(at, city);
+                if (sewer != null) pins.add(sewer);
+            }
             for (var landmark : city.landmarks()) {
                 Icon icon = Icon.landmark(landmark.kind());
                 if (icon == null || icon != goal && (underground || Math.abs(landmark.x() - x) > 132

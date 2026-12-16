@@ -612,7 +612,7 @@ final class SelfTest {
             int[][] cells = {{0, 1}, {1, 0}, {-1, -1}, {1, 1}, {3, -3}, {-3, 2}, {2, 1}, {-2, -3}};
             for (int[] cell : cells) {
                 var candidates=new java.util.LinkedHashMap<String,CityLayout.ContainerSpot>();
-                for(int revision:new int[]{6,5,4,3,2,1}) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
+                for(int revision:new int[]{7,6,5,4,3,2,1}) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
                 for(var spot:candidates.values()) {
                     var block=world.getBlockAt(spot.x(),spot.y(),spot.z());Material type=block.getType();
                     if(type!=Material.CHEST && type!=Material.BARREL) continue; // Destroyed loot containers are a supported player action.

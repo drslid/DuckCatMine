@@ -223,6 +223,22 @@ Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. A
 
 À l’arrivée, descends avec **Maj**. Les PNJ qui ont voyagé avec toi descendent, gardent le contenu de leur sac et reprennent le suivi à pied.
 
+## Traverser la ville par les égouts
+
+À partir de l’alpha.60, tape `/apoc gps egout` pour trouver la bouche d’égout la plus proche dans les secteurs chargés. Si le GPS ne trouve rien, avance de quelques rues. Il vérifie la trappe et chaque barreau. Sur le trottoir, cherche une **plaque vert-de-gris** entre une bande jaune et une ampoule en cuivre. Ouvre-la au clic droit, descends le long de l’échelle et referme derrière toi.
+
+Sous la rue, suis la passerelle ou la bande de pierre sombre. L’eau reste contaminée. À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. La ligne de métro indique la prochaine direction à suivre jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
+
+| Repère | Destination |
+| --- | --- |
+| Jaune | Passerelle sèche et échelle vers la rue |
+| Orange | M1 par Les Docks, Briqueterie, Fonderie ou Terminus Est |
+| Cyan | M2 par Atelier, Archives, Verrerie, Gare du Sud ou Marché Sud |
+
+Les salles de pompage peuvent contenir un tonneau de butin rare. Les Rampants et les Traqueurs décharnés peuvent surgir des tronçons obscurs. Pour couper la ligne de vue, passe derrière les pompes et ressors par l’autre ouverture. Les gouttes résonnent et tu peux entendre une rame passer sous tes pieds. Ces sons d’ambiance ne révèlent pas ta position.
+
+Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démonstration](../admin/client/public/ground-zero-sewers.png) correspond à la graine 4242. En jeu, le panneau utilise les blocs de ta ville. Les secteurs déjà générés gardent leur ancien plan. Pour obtenir le réseau entier, consulte [Redessiner le terrain](#redessiner-le-terrain) avant toute reconstruction.
+
 ## Le métro automatique
 
 À partir de l’alpha.57, les rames circulent dans les deux sens, même à vide. Tape `/apoc gps metro` pour rejoindre une bouche de métro et `/apoc metro` pour lire l’ordre des arrêts. Le réseau complet comporte 14 entrées en surface. **République** dessert les deux lignes.

@@ -14,9 +14,15 @@ import org.duckcatmine.apocalypse.scenario.city.Terrain;
 final class GpsTerrain {
     static final int UNKNOWN = 0x0C1C24, WALL = 0x182732, STREET = 0x243440, RAIL = 0x4DDDC5;
     static final int CURB = 0x54676B, FOOTPATH = 0xA57758, GREEN = 0x385F49;
+    static final int FLOOR = 0x657D87, WATER = 0x335ED8, GRATE = 0x598D70;
+    static final int LADDER = 0xFFF990, EXIT = 0xDAB32F, M1 = 0xF08D36, M2 = 0x18B6C4;
     private static final int LOW = 0x576B7F, MID = 0x7D879E, HIGH = 0x987D79;
 
     static boolean roof(int color) { return color == LOW || color == MID || color == HIGH; }
+
+    static boolean stripe(int color) {
+        return color == LADDER || color == EXIT || color == WATER || color == M1 || color == M2;
+    }
 
     enum Level {
         SURFACE(0, "Surface"), TUNNELS(CityLayout.SUBLEVEL_Y, "Galeries"), METRO(Metro.FLOOR, "Métro");
@@ -86,13 +92,16 @@ final class GpsTerrain {
     private static int sample(World world, int x, int z, Level level, CityLayout city) {
         if (level != Level.SURFACE) {
             Material feet = world.getType(x, level.floor + 1, z);
-            if (feet == Material.RAIL || feet == Material.POWERED_RAIL || feet == Material.DETECTOR_RAIL) return RAIL;
-            if (feet == Material.LADDER || feet.name().endsWith("_STAIRS")) return 0xF9BA65;
-            if (feet == Material.WATER) return 0x215F92;
+            if (feet == Material.LADDER) return LADDER;
+            if (feet.name().endsWith("_STAIRS")) return 0xF9BA65;
             if (feet.isSolid() || world.getType(x, level.floor + 2, z).isSolid()) return WALL;
+            int marker = undergroundMarker(feet);
+            if (marker != 0) return marker;
+            // The drainage channel and recessed rails occupy the floor itself, one below the walkway.
             Material floor = world.getType(x, level.floor, z);
-            if (level == Level.METRO && floor == Material.RAIL) return RAIL;
-            return floor.isSolid() ? 0x657D87 : UNKNOWN;
+            marker = undergroundMarker(floor);
+            if (marker != 0) return marker;
+            return floor.isSolid() ? FLOOR : UNKNOWN;
         }
         if (city != null) {
             if (city.isStreet(x, z)) {
@@ -114,6 +123,19 @@ final class GpsTerrain {
                 if (height <= 2) yield 0x46555D;
                 yield height >= 14 ? HIGH : height >= 8 ? MID : LOW;
             }
+        };
+    }
+
+    static int undergroundMarker(Material block) {
+        return switch (block) {
+            case RAIL, POWERED_RAIL, DETECTOR_RAIL -> RAIL;
+            case LADDER -> LADDER;
+            case YELLOW_TERRACOTTA -> EXIT;
+            case WATER -> WATER;
+            case ORANGE_CONCRETE -> M1;
+            case CYAN_CONCRETE -> M2;
+            case WAXED_WEATHERED_COPPER_GRATE, WAXED_CUT_COPPER -> GRATE;
+            default -> 0;
         };
     }
 

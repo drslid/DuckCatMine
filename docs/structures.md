@@ -16,6 +16,12 @@ Pour conserver les vies, les inventaires et la progression, sauvegarde le serveu
 
 La rénovation actualise les appartements et les maisons en rangée sur les parcelles inchangées déjà générées. Elle conserve les conteneurs, les ajouts des joueurs et les dégâts de siège, et évite les bases revendiquées et les zones protégées. Les pavillons de 15 × 14, dont les anciennes parcelles ont changé de dimensions, reçoivent leurs nouveaux intérieurs uniquement à la génération. Pour les retrouver dans toute la ville, consulte les conséquences de [Ville neuve](ground-zero.md#redessiner-le-terrain) sur les constructions et les objets laissés sur place.
 
+## Égouts de la version 0.1.0-alpha.60
+
+Le plan V7 réserve les collecteurs entre les îlots. Les trappes affleurent à Y 64, les passerelles sont à Y 55 et la carte du panneau montre les pieds à Y 56. Les dérivations et les passages qui s’avancent sous les parcelles s’arrêtent à Y 58 pour conserver le sol des caves. Gardez les encadrements des échelles dégagés. Les postes de pompage ont leurs propres réserves de type `sublevel`, distinctes des coffres des structures.
+
+Les plans des versions antérieures restent disponibles pour identifier le butin. Une rénovation d’immeuble laisse les collecteurs et leurs réserves en place. Pour obtenir un réseau sans discontinuité dans une ville ancienne, [reconstruis le terrain après sauvegarde](ground-zero.md#redessiner-le-terrain).
+
 ## Quartiers de la version 0.1.0-alpha.59
 
 Les quatre pavillons ont des paliers dégagés, les maisons en rangée ont des garde-corps autour des trémies et les étages des immeubles sont repérables au sol. Le [guide de fouille](ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) décrit les onze activités de quartier et les nouveaux barrages.

@@ -56,7 +56,7 @@ public final class IndoorSpawns {
     }
 
     public static boolean inTunnel(CityLayout layout, int x, int y, int z) {
-        if (Metro.inTunnel(x, y, z)) return true;
+        if (Metro.inTunnel(x, y, z) || layout.inSewer(x, y, z)) return true;
         if (y < CityLayout.SUBLEVEL_Y || y > CityLayout.SUBLEVEL_Y + 3) return false;
         var site = layout.interiorAt(x, CityLayout.SUBLEVEL_Y + 1, z);
         return site != null && site.underground();

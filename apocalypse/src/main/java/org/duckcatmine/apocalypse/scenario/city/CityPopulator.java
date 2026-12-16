@@ -31,6 +31,10 @@ public final class CityPopulator extends BlockPopulator {
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0);
+        if (CityLayout.urban(x0, z0)) {
+            for (var s : SewerTransfers.signs()) label(region, x0, z0, s.x(), s.y(), s.z(), s.lines());
+            for (var s : layout.sewers().signs()) label(region, x0, z0, s.x(), s.y(), s.z(), s.lines());
+        }
         for (int i = CityLayout.cellOf(x0); i <= CityLayout.cellOf(x0 + 15); i++) {
             for (int j = CityLayout.cellOf(z0); j <= CityLayout.cellOf(z0 + 15); j++) {
                 if (Math.max(Math.abs(i), Math.abs(j)) > CityLayout.CITY_CELLS) continue;

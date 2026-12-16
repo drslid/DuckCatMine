@@ -338,6 +338,9 @@ public final class Metro {
                 }
             }
         }
+        // The yellow strip alone leaves exactly 0.60 m between the stair support and a
+        // stopped carriage. Open a cross-passage under the flight, keeping the lintel.
+        if (!legacy) out.fill(-4, FLOOR + 1, 4, 4, FLOOR + 3, 5, B.AIR);
         out.fill(start - 2, street, 4, start - 1, street, legacy ? 4 : 5, B.of(Material.YELLOW_CONCRETE));
         out.fill(start - 2, street + 1, 4, start - 1, street + 3, legacy ? 4 : 5, B.AIR);
         // A glass and copper canopy with an illuminated line marker.

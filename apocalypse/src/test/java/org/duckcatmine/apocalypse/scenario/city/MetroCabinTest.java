@@ -6,17 +6,21 @@ import java.util.HashSet;
 import org.junit.jupiter.api.Test;
 
 class MetroCabinTest {
-    @Test void bothCarsFaceTheIslandAndCanBeCrossedOnFootOnEveryPlatform() {
+    @Test void bothCarsOpenAwayFromTheIslandOnBothTracksOfEveryStation() {
         var platforms = new HashSet<MetroNetwork.Track>();
         for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
             var rail = leg.platform();
             platforms.add(rail);
-            int side = MetroCabin.platformSide(rail);
+            int side = MetroCabin.boardingSide(rail, (x, z) -> true);
             assertEquals(1, Math.abs(side));
             for (int offset : new int[]{-2, 2}) {
                 var pose = table.carPose(leg.departure() + offset);
                 var island = MetroCabin.local(pose, rail.stop().x() + .5, rail.stop().z() + .5);
-                assertEquals(2, island.x() * side, 1e-8);
+                assertEquals(-2, island.x() * side, 1e-8);
+                var exit = new MetroCabin(1.55 * side, 0);
+                var stop = rail.stop();
+                double across = stop.vertical() ? exit.worldX(pose) - stop.x() - .5 : exit.worldZ(pose) - stop.z() - .5;
+                assertEquals(3.55, Math.abs(across), 1e-8);
                 var platform = new MetroCabin(1.35 * side, 0);
                 var step = new MetroCabin(1.15 * side, 0);
                 assertTrue(platform.hits(step));
@@ -30,6 +34,20 @@ class MetroCabinTest {
             }
         }
         assertEquals(30, platforms.size());
+    }
+
+    @Test void anObstructionAtEitherCarSelectsTheSameSafeSideForTheWholeTrain() {
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            var rail = leg.platform();
+            var stop = rail.stop();
+            int outer = MetroCabin.platformSide(rail);
+            for (int offset : new int[]{-2, 2}) {
+                int wallX = 2 * rail.x() - stop.x() + offset * rail.dx();
+                int wallZ = 2 * rail.z() - stop.z() + offset * rail.dz();
+                assertEquals(-outer, MetroCabin.boardingSide(rail, (x, z) -> x != wallX || z != wallZ));
+            }
+            assertEquals(0, MetroCabin.boardingSide(rail, (x, z) -> false));
+        }
     }
 
     @Test void collisionCoversWindowsEndsAndStepsThatSkipOverTheWholeCar() {

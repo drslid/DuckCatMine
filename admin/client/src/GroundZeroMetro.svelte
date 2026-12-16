@@ -64,7 +64,9 @@
         </div>
       {/each}
       {#if plan.loop}
-        <p>Seules les portes côté <strong>quai central</strong> s’ouvrent. Tu as <strong>10 secondes</strong> pour monter
+        <p>L’escalier mène à un <strong>quai extérieur</strong>. Passe sous les voies pour rejoindre l’autre.
+          Si l’ancien escalier gêne l’accès, l’afficheur indique le <strong>quai central</strong>.</p>
+        <p>Les portes des deux voitures s’ouvrent uniquement du côté indiqué. Tu as <strong>10 secondes</strong> pour monter
           ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.</p>
         <p>Tu peux marcher dans ta voiture pendant le trajet. Les deux voitures sont séparées.
           Aux terminus de la M1, tout le monde descend.</p>

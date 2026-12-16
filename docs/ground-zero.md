@@ -267,7 +267,7 @@ Les horaires suivent l’horloge du scénario. Les wagons et les portes apparais
 <details>
 <summary>Administration · Élargir une entrée existante sans reconstruire la ville</summary>
 
-Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés et que les rénovations soient terminées. Utilise la console ou RCON. Les coordonnées X Z désignent la première marche en surface.
+Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés et que les rénovations soient terminées. Utilise la console ou RCON. Les coordonnées X Z désignent la première marche en surface. Depuis l’alpha.64, une enseigne de commerce prévue au-dessus du palier reste en place avec son texte. Les exclusions de quartier restent prioritaires.
 
 | M1 | X Z | M2 | X Z |
 | --- | --- | --- | --- |

@@ -126,7 +126,7 @@ final class MetroCar {
         for (var lamp : lamps) if (!Objects.equals(lamp.getBrightness(), light)) lamp.setBrightness(light);
     }
 
-    /** Signed opening in [-1, 1]. Only the side facing the island slides, never the outer doors. */
+    /** Signed opening in [-1, 1]. Only the doors facing the selected platform slide. */
     void update(Location at, double dx, double dz, double open) {
         if (parts.isEmpty()) return;
         if (!at.isWorldLoaded() || !at.isChunkLoaded() || at.getWorld() != pose.getWorld()) {

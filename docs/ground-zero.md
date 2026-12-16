@@ -268,9 +268,9 @@ Avec le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu en
 | M1 orange | Les Docks → Briqueterie → Halles → République → Hôpital → Fonderie → Terminus Est |
 | M2 cyan | Atelier → République → Archives → Jardin Est → Verrerie → Gare du Sud → Marché Sud → Université → Atelier |
 
-1. Descends sous la marquise et suis les panneaux **Quai central**. Le passage piéton permet de traverser sous les voies. Les rails sont un bloc plus bas que le quai.
-2. Repère la prochaine station et le temps d’attente au-dessus de chaque voie. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
-3. Choisis l’une des deux voitures. Seules les portes côté **quai central** s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Traverse le seuil à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
+1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Pour aller sur le quai d’en face, emprunte le passage sous les voies. Les rails sont un bloc plus bas que le quai.
+2. L’afficheur au-dessus de chaque voie indique la prochaine station, le temps d’attente et le quai desservi. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
+3. Choisis l’une des deux voitures. Dans les deux sens, seules les portes côté **quai extérieur** s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Traverse le seuil à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
 5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 
@@ -278,10 +278,10 @@ Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, 
 
 Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
 
-**Depuis l’alpha.61, tu peux monter à pied sur les lignes existantes sans reconstruire la carte.** Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Les quartiers déjà construits gardent leur géométrie. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
+**Sur une ligne existante**, tu peux monter à pied sans reconstruire la carte. Depuis l’alpha.67, si le support de l’ancien escalier laisse trop peu de place sur le quai extérieur, l’afficheur indique **quai central** pour la voie concernée. Rejoins-le par le passage sous les voies. Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
 
 <details>
-<summary>Administration · Élargir une entrée existante sans reconstruire la ville</summary>
+<summary>Administration · Élargir une entrée et dégager le quai sans reconstruire la ville</summary>
 
 Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés et que les rénovations soient terminées. Utilise la console ou RCON. Les coordonnées X Z désignent la première marche en surface. Depuis l’alpha.64, une enseigne de commerce prévue au-dessus du palier reste en place avec son texte. Les exclusions de quartier restent prioritaires.
 
@@ -295,7 +295,7 @@ Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés
 | Fonderie | `278 -116` | Marché Sud | `-106 268` |
 | Terminus Est | `470 -116` | Université | `-172 130` |
 
-1. À République, lance `apocalypse admin metro-entrance preview -10 -116`. Une ancienne entrée intacte indique `METRO_READY` et 26 blocs. Avec `METRO_CURRENT`, elle est déjà à jour.
+1. À République, lance `apocalypse admin metro-entrance preview -10 -116`. Le résultat `METRO_READY` indique le nombre de blocs à modifier. Sur une entrée déjà élargie en alpha.63 ou alpha.64, la rénovation dégage **54 blocs** sous l’escalier (9 × 2 × 3). Compte jusqu’à **80 blocs** si les marches doivent aussi être élargies. Avec `METRO_CURRENT`, l’entrée est déjà à jour.
 2. Si le relevé correspond à l’entrée attendue, lance `apocalypse admin metro-entrance confirm -10 -116`. Le serveur revérifie l’escalier avant d’appliquer les changements. Un conflit avec un bloc modifié, une protection ou un emplacement occupé interrompt l’opération pour toute la bouche.
 3. Après `METRO_APPLIED`, enregistre avec `save-all flush` et vérifie que la prévisualisation indique `METRO_CURRENT`. Les autres entrées se traitent séparément. République ne demande qu’une seule intervention.
 

@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
+import java.util.List;
 import java.util.Random;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -74,10 +75,10 @@ public final class CityPopulator extends BlockPopulator {
                 label(region, x0, z0, frame.worldX(-12, 4), Terrain.CITY_Y + 4, frame.worldZ(-12, 4),
                         "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(), "Quais · Y 45");
             label(region, x0, z0, frame.worldX(0, -6), Metro.FLOOR + 2, frame.worldZ(0, -6),
-                    s.line(), s.name(), "Quai central", "par le passage");
+                    s.line(), s.name(), "Quai indiqué", "sur l’afficheur");
             for (int v : new int[]{-4, 0, 6})
                 label(region, x0, z0, frame.worldX(-5, v), Metro.FLOOR + 4, frame.worldZ(-5, v),
-                        s.line(), v == 0 ? "Sortie" : "Quai central", "↓ Passage ↓");
+                        s.line(), v == 0 ? "Quais / Sortie" : "Autre quai", "↓ Passage ↓");
             for (var service : MetroTimetable.LINES) for (var leg : service.legs) {
                 if (!leg.platform().stop().equals(s)) continue;
                 int side = s.vertical() ? leg.platform().dz() : leg.platform().dx();
@@ -92,22 +93,34 @@ public final class CityPopulator extends BlockPopulator {
 
     /** Only replace the exact old generated wording. Leave custom and damaged signs alone. */
     static void updatePlatformSign(org.bukkit.World world, MetroTimetable.Leg leg) {
-        if (leg.terminus()) return;
         var station = leg.platform().stop();
         int side = station.vertical() ? leg.platform().dz() : leg.platform().dx();
         var frame = Metro.frame(null, station);
-        int x = frame.worldX(5, side), z = frame.worldZ(5, side);
+        replaceLabel(world, frame, 0, 2, -6,
+                List.of(station.line(), station.name(), "Quai central", "par le passage"),
+                List.of(station.line(), station.name(), "Quai indiqué", "sur l’afficheur"));
+        for (int v : new int[]{-4, 0, 6})
+            replaceLabel(world, frame, -5, 4, v,
+                    List.of(station.line(), v == 0 ? "Sortie" : "Quai central", "↓ Passage ↓", ""),
+                    List.of(station.line(), v == 0 ? "Quais / Sortie" : "Autre quai", "↓ Passage ↓", ""));
+        if (!leg.terminus()) replaceLabel(world, frame, 5, 4, side,
+                List.of(station.line(), leg.direction(), "Portes · 10 s", "Clic droit"),
+                List.of(station.line(), leg.direction(), "Portes · 10 s", "Entrée à pied"));
+    }
+
+    private static void replaceLabel(org.bukkit.World world, Frame frame, int u, int height, int v,
+                                     List<String> previous, List<String> current) {
+        int x = frame.worldX(u, v), z = frame.worldZ(u, v);
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
-        var block = world.getBlockAt(x, Metro.FLOOR + 4, z);
+        var block = world.getBlockAt(x, Metro.FLOOR + height, z);
         if (block.getType() != Material.WARPED_WALL_SIGN
                 || !(block.getState() instanceof org.bukkit.block.Sign sign) || !sign.isWaxed()) return;
         var front = sign.getSide(org.bukkit.block.sign.Side.FRONT);
         var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
-        if (!plain.serialize(front.line(0)).equals(station.line())
-                || !plain.serialize(front.line(1)).equals(leg.direction())
-                || !plain.serialize(front.line(2)).equals("Portes · 10 s")
-                || !plain.serialize(front.line(3)).equals("Clic droit")) return;
-        front.line(3, net.kyori.adventure.text.Component.text("Entrée à pied"));
+        if (!front.lines().stream().map(plain::serialize).toList().equals(previous)) return;
+        for (int i = 0; i < current.size(); i++)
+            if (!previous.get(i).equals(current.get(i)))
+                front.line(i, net.kyori.adventure.text.Component.text(current.get(i)));
         sign.update(false, false);
     }
 

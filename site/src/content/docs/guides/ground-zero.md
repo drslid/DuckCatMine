@@ -88,15 +88,15 @@ La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de
 
 Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovées font deux blocs de large dès le trottoir. Vous pouvez vous croiser sur les 20 marches éclairées.
 
-Au bas des escaliers, suivez le passage sous les rails jusqu’au **quai central**. Les panneaux indiquent la prochaine station et le temps d’attente. Les rames passent même à vide.
+L’escalier débouche sur un **quai extérieur**. Pour rejoindre le quai d’en face, empruntez le passage sous les voies. Vérifiez le quai, la prochaine station et le temps d’attente sur l’afficheur. Les rames passent même à vide.
 
 Avec le pack 1.10.0, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
 
-1. **Montez à pied.** Seules les portes côté quai central s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.
+1. **Montez à pied.** Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.
 2. **Circulez dans votre voiture**, même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passez par le quai à l’arrêt suivant.
 3. **Descendez à pied.** Attendez que la porte s’ouvre puis marchez vers le quai. À chaque terminus de la M1, tout le monde descend avant le retour de la rame.
 
-L’embarquement à pied fonctionne sur les lignes existantes sans reconstruire la carte.
+Si un ancien escalier laisse trop peu de place sur le quai extérieur, l’afficheur indique **quai central**. Rejoignez-le par le passage sous les voies. L’administration peut dégager le quai extérieur sans reconstruire la carte.
 
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 

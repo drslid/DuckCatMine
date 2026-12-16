@@ -125,6 +125,15 @@ public final class MetroService {
                 && world.getBlockAt(x, Metro.FLOOR + 2, z).isPassable();
     }
 
+    private static int boardingSide(World world, Track rail) {
+        return MetroCabin.boardingSide(rail, (x, z) -> headroom(world, x, z)
+                && world.getBlockAt(x, Metro.FLOOR, z).isSolid());
+    }
+
+    private static String platformName(Track rail, int side) {
+        return side == MetroCabin.platformSide(rail) ? "Quai extérieur" : "Quai central";
+    }
+
     private static boolean clear(World world, Track track, int y) {
         int x = track.x(), z = track.z();
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;
@@ -155,15 +164,19 @@ public final class MetroService {
             CityPopulator.updatePlatformSign(world, leg);
         }
         int wait = table.waitTicks(leg, tick);
+        int side = boardingSide(world, platform);
         String status = "Prochain passage · " + Math.ceilDiv(wait, 20) + " s";
         if (wait == 0) {
             status = "Service interrompu";
             for (Run run : table.runs) {
                 var state = run.at(tick);
                 if (state.leg() != leg || !state.open() || !trains.containsKey(run)) continue;
+                side = trains.get(run).front.platformSide();
                 status = (leg.terminus() ? "Descente" : "Entrée à pied") + " · " + state.seconds() + " s";
             }
         }
+        if (side == 0) status = "Quais indisponibles";
+        else status = platformName(platform, side) + "\n" + status;
         var text = Component.text(station.line() + "  " + station.name() + "  " + leg.direction(),
                 station.line().equals("M1") ? NamedTextColor.GOLD : NamedTextColor.AQUA)
                 .append(Component.newline()).append(Component.text(status, NamedTextColor.WHITE));
@@ -190,7 +203,14 @@ public final class MetroService {
 
         boolean move(World world, Run run, State state) {
             var line = run.timetable();
-            if (!clear(world, line, state.position(), front.y) || !front.move(state) || !rear.move(state)) return false;
+            if (!clear(world, line, state.position(), front.y)) return false;
+            // Latch the side once on arrival, including when a train appears partway through a stop.
+            if (state.stopped() && (last == null || last.leg() != state.leg() || !last.stopped())) {
+                int side = boardingSide(world, state.leg().platform());
+                if (side == 0) return false;
+                front.side = rear.side = side;
+            }
+            if (!front.move(state) || !rear.move(state)) return false;
             Location at = front.location();
             String sound = trainSound(last, state);
             if (sound != null) {
@@ -206,7 +226,8 @@ public final class MetroService {
                     var stop = state.leg().platform().stop();
                     for (Player p : walking.riders(front, rear))
                         Text.info(p, stop.line() + " · " + stop.name() + (stop.sharedEntry() ? " · Correspondance M1 / M2" : "")
-                                + (state.leg().terminus() ? " · Terminus, descente obligatoire." : " · Sors à pied côté quai."));
+                                + " · " + platformName(state.leg().platform(), front.platformSide())
+                                + (state.leg().terminus() ? " · Terminus, descente obligatoire." : " · Sors à pied."));
                 }
             }
             if (state.open() && state.seconds() <= 2 && last != null && state.seconds() != last.seconds())
@@ -233,6 +254,7 @@ public final class MetroService {
         final MetroTimetable line;
         final int y, offset;
         final MetroCar model;
+        private int side;
         State state;
         Pose previous, pose;
 
@@ -241,6 +263,7 @@ public final class MetroService {
             this.line = line;
             this.y = y;
             this.offset = offset;
+            side = MetroCabin.platformSide(state.leg().platform());
             pose = line.carPose(state.position() + offset);
             model = new MetroCar(location(), line.route.line(), offset > 0);
         }
@@ -260,7 +283,7 @@ public final class MetroService {
             return model.valid();
         }
 
-        int platformSide() { return MetroCabin.platformSide(state.leg().platform()); }
+        int platformSide() { return side; }
         int door() { return state.open() ? platformSide() : 0; }
 
         MetroCabin local(Location at) { return MetroCabin.local(pose, at.getX(), at.getZ()); }

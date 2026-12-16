@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
+import java.util.function.BiPredicate;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Track;
 import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.Pose;
 
@@ -21,9 +22,27 @@ record MetroCabin(double x, double z) {
     double worldX(Pose pose) { return pose.x() + x * pose.dz() + z * pose.dx(); }
     double worldZ(Pose pose) { return pose.z() - x * pose.dx() + z * pose.dz(); }
 
+    /** Local X pointing away from the island, towards this track's lateral platform. */
     static int platformSide(Track rail) {
         var stop = rail.stop();
-        return Integer.signum((stop.x() - rail.x()) * rail.dz() - (stop.z() - rail.z()) * rail.dx());
+        return Integer.signum((rail.x() - stop.x()) * rail.dz() - (rail.z() - stop.z()) * rail.dx());
+    }
+
+    /** Both cars must serve the same platform. The old staircase can block the outer landing. */
+    static int boardingSide(Track rail, BiPredicate<Integer, Integer> walkable) {
+        int outer = platformSide(rail);
+        for (int side : new int[]{outer, -outer}) {
+            boolean clear = true;
+            for (int car : new int[]{-2, 2}) {
+                for (int step = 1; step <= 2; step++) {
+                    int x = rail.x() + car * rail.dx() + side * step * rail.dz();
+                    int z = rail.z() + car * rail.dz() - side * step * rail.dx();
+                    if (!walkable.test(x, z)) clear = false;
+                }
+            }
+            if (clear) return side;
+        }
+        return 0;
     }
 
     boolean overlaps() { return Math.abs(x) < SIDE && Math.abs(z) < END; }

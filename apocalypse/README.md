@@ -60,7 +60,7 @@ Consulte le [guide des vagues et des bottes](../docs/ground-zero.md#les-200-vagu
 
 Le [catalogue de bâtiments](../docs/structures.md) charge les plans NBT et Sponge au démarrage. Les créateurs peuvent ajouter des variantes dans `plugins/DuckCatApocalypse/structures/`. Les contrôles portent sur les quatre orientations, les coffres, les lits, les escaliers, le métro et l’héliport.
 
-Avec le [pack 1.9.2](../resource-pack/README.md), le ciel rougit et la brume se concentre au loin. Les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
+Avec le [pack 1.10.0](../resource-pack/README.md), le ciel rougit et la brume se concentre au loin. Les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
 
 La nuit sans lune et le brouillard de l’éclipse ne touchent que l’extérieur. Tu retrouves la visibilité habituelle dans les maisons, les autres bâtiments et le métro. Garde une torche ou une lanterne pour les tunnels non éclairés.
 
@@ -235,6 +235,8 @@ Le [guide du panneau](../docs/ground-zero.md#événements-atmosphériques) décr
 
 ## Expéditions en véhicule · alpha.34
 
+Avec le [pack 1.10.0](../resource-pack/README.md#sons-des-véhicules), tu peux reconnaître le moteur de chaque modèle dès le démarrage. Monte au volant et avance ou recule pour démarrer. Freine avec **Saut** et reste au volant pour entendre le ralenti. **Sprint** actionne le klaxon. Descendre coupe le moteur. Ces sons fonctionnent dans une ville existante sans reconstruction.
+
 En voiture, à moto, en camionnette ou en 4×4, tu peux traverser les haies, les buissons et les feuilles sans les casser. Les roues restent au sol. Méfie-toi des troncs et des souches cachés dans le feuillage, même en marche arrière.
 
 Utilise `/apoc guide` pour repérer la station-service la plus proche. La pompe propose le nombre de litres que tes billets permettent d’acheter. Vérifie le prix avant de confirmer. Une panne de courant bloque la vente dans le quartier. À pied, tiens ton jerrican en main. Au volant, arrête-toi à la pompe pour remplir directement le réservoir.
@@ -249,7 +251,7 @@ Utilise `/apoc guide` pour repérer la station-service la plus proche. La pompe 
 
 Un **kit de réparation** se fabrique à l’atelier avec deux ferrailles, un ruban adhésif et un ressort. Les garages et les stations-service peuvent aussi en contenir. Une intervention réussie consomme un seul objet et le moteur reste plafonné à 100 %. Une épave reste irréparable.
 
-Le moteur perd un point tous les 200 blocs parcourus, en plus des dégâts de collision. La consommation suit la distance et le modèle. La barre du conducteur indique vitesse, essence et état moteur. Les accélérations et les dégâts augmentent la portée du bruit. Le réglage `vehicles.engine-noise` fixe le rayon de base en blocs, avec un plafond de 160 après modulation. Zéro coupe le signal du moteur. Le klaxon reste indépendant.
+Le moteur perd un point tous les 200 blocs parcourus, en plus des dégâts de collision. La consommation suit la distance et le modèle. La barre du conducteur indique vitesse, essence et état moteur. Les accélérations et les dégâts augmentent la portée du bruit. Le réglage `vehicles.engine-noise` fixe le rayon de base en blocs, avec un plafond de 160 après modulation. À zéro, le bruit du moteur cesse d’attirer les infectés. Les joueurs entendent toujours le moteur. Le klaxon reste indépendant.
 
 Les infectés restent à l’extérieur du véhicule, même à l’arrêt ou en marche arrière. Ils peuvent longer les portières et continuer à te poursuivre. Un infecté coincé entre la carrosserie et un mur peut bloquer la manœuvre. Sur la moto, tu restes exposé.
 

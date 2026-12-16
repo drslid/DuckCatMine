@@ -52,6 +52,41 @@ class MetroTimetableTest {
     }
 
     @Test
+    void trainAudioCoversBothDirectionsWithoutDuplicatingTransitions() {
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            int starts = 0, brakes = 0, lastClip = -1;
+            var previous = table.state(leg.start() - 1);
+            for (int tick = leg.start(); tick <= leg.end(); tick++) {
+                var state = table.state(tick);
+                assertNull(MetroService.trainSound(null, state));
+                assertNull(MetroService.trainSound(state, state));
+                String sound = MetroService.trainSound(previous, state);
+                previous = state;
+                if (tick == leg.start() || tick == leg.end()) assertEquals("idle", sound);
+                if (sound == null) continue;
+                if (lastClip >= 0) assertTrue(tick - lastClip >= 11 && tick - lastClip <= 13);
+                lastClip = tick;
+                assertEquals(state.stopped(), sound.equals("idle"));
+                switch (sound) {
+                    case "start" -> {
+                        assertEquals(MetroTimetable.STOP, state.age());
+                        assertEquals(0, state.door());
+                        starts++;
+                    }
+                    case "stop" -> {
+                        assertTrue(leg.end() - tick >= 11 && leg.end() - tick <= 13);
+                        brakes++;
+                    }
+                    case "idle", "drive" -> { }
+                    default -> fail(sound);
+                }
+            }
+            assertEquals(1, starts);
+            assertEquals(1, brakes);
+        }
+    }
+
+    @Test
     void nextTrainArrivesWithoutCallingItEvenWhenNoOneIsRiding() {
         for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
             for (long tick = 0; tick < table.period; tick += 13) {

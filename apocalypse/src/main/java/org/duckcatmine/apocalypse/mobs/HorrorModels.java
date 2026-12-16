@@ -50,7 +50,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private final Map<UUID,Rig> rigs=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>(),requested=new HashSet<>();
     private String url,sha1,problem;
-    private boolean postEffects, dusk;
+    private boolean postEffects, dusk, vehicleSounds;
     private long frames;
     private org.bukkit.scheduler.BukkitTask animator;
     public HorrorModels(DuckCatApocalypse plugin){
@@ -66,6 +66,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
                 throw new IllegalArgumentException("URL HTTPS et SHA-1 du pack attendus");
             postEffects = supportsPostEffects(value);
             dusk = supportsDusk(value);
+            vehicleSounds = supportsVehicleSounds(value);
             url=candidate;sha1=hash;
         }catch(Exception e){problem=e.getMessage();plugin.getLogger().warning("Pack visuel indisponible : "+problem);}
     }
@@ -78,6 +79,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
     }
     static boolean supportsPostEffects(JsonObject manifest) { return advertised(manifest, "postEffects"); }
     static boolean supportsDusk(JsonObject manifest) { return supportsPostEffects(manifest) && advertised(manifest, "dusk"); }
+    static boolean supportsVehicleSounds(JsonObject manifest) { return advertised(manifest, "vehicleSounds"); }
+    public boolean vehicleSoundsReady(UUID id) { return vehicleSounds && ready(id); }
     public boolean hasDusk() { return dusk; }
     public boolean postEffectsReady(UUID id) { return postEffects && ready(id); }
     public String problem(){return problem;}

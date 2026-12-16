@@ -4,6 +4,7 @@ import base64,hashlib,json,tempfile,unittest,zipfile,zlib
 
 import blockbench
 import build
+import motors
 import vehicles
 from test_labpbr import LabPBRTest  # Include sidecar tests in the existing CI entry point.
 
@@ -232,8 +233,48 @@ class PackTest(unittest.TestCase):
                     self.assertIn(event["subtitle"], json.loads(z.read(f"assets/duckcatmine/lang/{lang}.json")))
                 path = event["sounds"][0]["name"].removeprefix("duckcatmine:")
                 self.assertTrue(z.read(f"assets/duckcatmine/sounds/{path}.ogg").startswith(b"OggS"))
-            sounds=json.loads(z.read('assets/duckcatmine/sounds.json'));self.assertEqual(len(sounds),13)
+            sounds=json.loads(z.read('assets/duckcatmine/sounds.json'))
+            self.assertEqual(len([s for s in sounds if s.startswith('horror.')]), 13)
             for sound in sounds.values():
                 self.assertTrue(z.read('assets/duckcatmine/sounds/'+sound['sounds'][0]['name'].split(':')[1]+'.ogg').startswith(b'OggS'))
+
+    def test_vehicle_bank_matches_paper_events_and_mono_playback_intervals(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text())
+        self.assertIs(manifest['vehicleSounds'], True)
+        expected = {f'vehicle.{model}.{action}' for model in ('sedan', 'motorbike', 'van', 'jeep')
+                    for action in ('start', 'idle', 'drive', 'rev', 'stop', 'horn')}
+        expected.update('vehicle.metro.' + action for action in ('start', 'idle', 'drive', 'stop'))
+        with zipfile.ZipFile(root / manifest['filename']) as pack:
+            events = json.loads(pack.read('assets/duckcatmine/sounds.json'))
+            self.assertEqual({k for k in events if k.startswith('vehicle.')}, expected)
+            langs = [json.loads(pack.read(f'assets/duckcatmine/lang/{code}.json')) for code in ('fr_fr', 'en_us')]
+            payloads = set()
+            for key in expected:
+                event = events[key]
+                for lang in langs:
+                    self.assertTrue(lang[event['subtitle']].strip())
+                sound, = event['sounds']
+                path = key.replace('.', '/')
+                self.assertEqual(sound['name'], 'duckcatmine:' + path)
+                self.assertEqual(sound['attenuation_distance'], 64 if key.endswith('.horn') else
+                                 24 if key.endswith('.idle') or '.metro.' in key else 40)
+                data = pack.read(f'assets/duckcatmine/sounds/{path}.ogg')
+                header = data.index(b'\x01vorbis')
+                self.assertEqual(data[header + 11], 1, key)
+                self.assertEqual(int.from_bytes(data[header + 12:header + 16], 'little'), 22050)
+                last = data.rindex(b'OggS')
+                frames = int.from_bytes(data[last + 6:last + 14], 'little')
+                self.assertEqual(frames, round(22050 * (.46 if key.endswith('.horn') else .72)), key)
+                payloads.add(hashlib.sha256(data[last:]).digest())
+            self.assertEqual(len(payloads), 28)
+
+    def test_engine_fades_and_sample_levels(self):
+        self.assertEqual(motors.STEP * 20, 12)
+        for model, action, _ in motors.events():
+            buf = list(motors.samples(model, action))
+            self.assertEqual((buf[0], buf[-1]), (0, 0))
+            self.assertLess(max(map(abs, buf)), 26000)
+            self.assertGreater(sum(x*x for x in buf) / len(buf), 3000**2)
 
 if __name__=='__main__':unittest.main()

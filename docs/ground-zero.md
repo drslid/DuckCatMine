@@ -146,7 +146,7 @@ Dans **Chat → Notifications**, abonne-toi aux largages et choisis les sièges 
 
 Les [profils Iris et Sodium](../resource-pack/README.md#profils-de-shaders-facultatifs) permettent de jouer avec les ombres et les reflets de Complementary Reimagined. Chaque joueur installe son profil sur son PC. Le panneau ne demande aucune extension supplémentaire.
 
-Avec le [pack Ground Zero 1.9.2](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
+Avec le [pack Ground Zero 1.10.0](../resource-pack/README.md), le ciel devient écarlate et une brume rosée s’installe entre les tours. Les objets à portée de main gardent leurs couleurs. Le cycle jour et nuit continue. Dehors, tu peux voir des cendres dériver dans les avenues et entendre un câble grincer au vent.
 
 | Sans filtre | Avec le filtre du pack |
 | --- | --- |
@@ -215,6 +215,14 @@ Les barrages de rue ont trois silhouettes. Une croix indique le triage, les band
 
 Pour installer tes propres bâtiments, consulte le [guide des structures](structures.md). Les constructions déjà générées restent en place. Une nouvelle partie Ground Zero après sauvegarde permet de parcourir la ville entière avec le même catalogue.
 
+## Reconnaître un moteur
+
+Avec le [pack 1.10.0](../resource-pack/README.md#sons-des-véhicules), écoute le véhicule à l’arrêt. La berline essence ronronne, le bicylindre de la moto bat par à-coups, le diesel de la camionnette claque et le V8 du 4×4 gronde dans les graves.
+
+Le moteur démarre au premier mouvement en avant ou en arrière. Freine avec **Saut** et reste au volant pour entendre le ralenti. Utilise **Sprint** pour klaxonner. Descends pour couper le moteur. Une épave reste silencieuse.
+
+Le réglage du volume et le choix d’accepter le pack sont personnels. Les infectés entendent toujours les mêmes signaux. Une accélération ou un moteur endommagé les attire de plus loin.
+
 ## Emmener un survivant en véhicule
 
 Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. Approche-toi du véhicule avec lui et monte par le côté. Même si tu es passager, tes survivants montent avec toi dans les places libres. Tu peux aussi recruter un PNJ depuis ton siège à l’arrêt.
@@ -246,6 +254,8 @@ Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démon
 À partir de l’alpha.57, les rames circulent dans les deux sens, même à vide. Tape `/apoc gps metro` pour rejoindre une bouche de métro et `/apoc metro` pour lire l’ordre des arrêts. Le réseau complet comporte 14 entrées en surface. **République** dessert les deux lignes.
 
 Depuis l’alpha.63, tu peux croiser un autre survivant dès le palier jaune. Sur les entrées neuves ou rénovées, l’escalier fait **deux blocs de large** sur les 20 marches. Les lanternes encastrées laissent trois blocs libres au-dessus des marches.
+
+Avec le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu entends la ventilation. Au départ, le moteur électrique monte en régime puis le roulement des roues sur les rails prend le relais.
 
 | Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
 | --- | --- |

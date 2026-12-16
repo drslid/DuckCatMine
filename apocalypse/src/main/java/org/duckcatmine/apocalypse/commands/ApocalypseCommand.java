@@ -112,8 +112,9 @@ public final class ApocalypseCommand implements TabExecutor {
                 Text.info(player, "M1 · Ouest ← " + String.join(" · ", MetroNetwork.M1.stream().map(MetroNetwork.Stop::name).toList()) + " → Est");
                 Text.info(player, "M2 · Boucle ↔ " + String.join(" · ", MetroNetwork.M2.stream().map(MetroNetwork.Stop::name).toList()) + " ↔ Atelier");
                 Text.info(player, "Correspondance à République. Suis les panneaux et emprunte le passage sous les voies.");
-                Text.info(player, "Attends le prochain métro. Pendant les 10 s d’ouverture, clic droit sur une porte libre. Une place par voiture.");
-                Text.info(player, "Reste à bord pour continuer. Accroupis-toi à l’arrêt pour descendre. Attention au bruit de la rame !");
+                Text.info(player, "Seules les portes côté quai central s’ouvrent. Tu as 10 s pour monter ou descendre à pied, sans cliquer.");
+                Text.info(player, "Deux signaux annoncent la fermeture. Tu peux marcher dans ta voiture pendant le trajet.");
+                Text.info(player, "Les deux voitures sont séparées. Aux terminus de la M1, tout le monde descend. Le bruit attire les infectés.");
                 Text.info(player, "Une ancienne ville peut n’avoir que la M1 ou des tunnels incomplets.");
             }
             case "carnet" -> SurvivalJournal.open(plugin, player);
@@ -185,7 +186,8 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "GPS · La flèche orange pointe vers ton lit. Choisis un autre lit à couvert avec un clic droit."
                 + " Les flèches bleues suivent les survivants connectés. Les points rouges indiquent les infectés que tu vois. /apoc gps carte pour la carte en main.");
         Text.info(player, "Fouille les maisons et les commerces pour t’équiper. Marche accroupi derrière les murs pour les semer.");
-        Text.info(player, "Clic droit sur le côté pour monter. Souris pour tourner, Sprint pour klaxonner, Maj pour descendre."
+        Text.info(player, "Métro · Monte et descends à pied côté quai central. Tape /apoc metro pour les lignes et les arrêts.");
+        Text.info(player, "Véhicules routiers · Clic droit sur le côté pour monter. Souris pour tourner, Sprint pour klaxonner, Maj pour descendre."
                 + " Accélération et moteur abîmé attirent les infectés. Appuie sur Saut pour les décrocher.");
         Text.info(player, "À pied, remplis ton jerrican à la pompe. Sur le véhicule garé, Maj + clic droit pour siphonner, clic droit pour remplir."
                 + " Répare le moteur avec un kit (+50) ou de la ferraille (+15).");

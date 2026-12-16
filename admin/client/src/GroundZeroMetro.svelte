@@ -64,8 +64,10 @@
         </div>
       {/each}
       {#if plan.loop}
-        <p>Le panneau du quai indique le prochain passage et sa direction. À l’ouverture des portes, tu as <strong>10 secondes</strong>
-          pour monter avec un clic droit sur une porte libre. Accroupis-toi à l’arrêt pour descendre.</p>
+        <p>Seules les portes côté <strong>quai central</strong> s’ouvrent. Tu as <strong>10 secondes</strong> pour monter
+          ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.</p>
+        <p>Tu peux marcher dans ta voiture pendant le trajet. Les deux voitures sont séparées.
+          Aux terminus de la M1, tout le monde descend.</p>
       {/if}
       <p>En jeu, <strong>/apoc metro</strong> donne les indications du réseau. Le bruit des rames attire les infectés.</p>
     </details>

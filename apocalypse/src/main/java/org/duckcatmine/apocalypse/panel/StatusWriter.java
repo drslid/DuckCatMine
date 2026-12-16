@@ -320,7 +320,7 @@ public final class StatusWriter {
                 survivor.addProperty("camouflageSeconds", Math.ceilDiv(plugin.camouflage().remaining(player), 1000));
                 heldItem(survivor, "mainHand", player.getInventory().getItemInMainHand());
                 heldItem(survivor, "offHand", player.getInventory().getItemInOffHand());
-                survivor.add("jetpack", gson.toJsonTree(JetpackService.gauge(player, plugin.items())));
+                survivor.add("jetpack", gson.toJsonTree(JetpackService.gauge(player, plugin)));
                 Long remaining = plugin.infections().remaining(player.getUniqueId());
                 survivor.addProperty("infectionSeconds", remaining == null ? null : Math.ceilDiv(remaining, 1000));
                 if (remaining != null) {

@@ -83,11 +83,32 @@ public final class CityPopulator extends BlockPopulator {
                 int side = s.vertical() ? leg.platform().dz() : leg.platform().dx();
                 label(region, x0, z0, frame.worldX(5, side), Metro.FLOOR + 4, frame.worldZ(5, side),
                         s.line(), leg.direction(), leg.terminus() ? "Descente" : "Portes · 10 s",
-                        leg.terminus() ? "obligatoire" : "Clic droit");
+                        leg.terminus() ? "obligatoire" : "Entrée à pied");
             }
         }
         label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.Z + 7, "République", "↓ Vers M2");
         label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.TRANSFER_Z - 7, "République", "↓ Vers M1", "et sortie");
+    }
+
+    /** Only replace the exact old generated wording. Leave custom and damaged signs alone. */
+    static void updatePlatformSign(org.bukkit.World world, MetroTimetable.Leg leg) {
+        if (leg.terminus()) return;
+        var station = leg.platform().stop();
+        int side = station.vertical() ? leg.platform().dz() : leg.platform().dx();
+        var frame = Metro.frame(null, station);
+        int x = frame.worldX(5, side), z = frame.worldZ(5, side);
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
+        var block = world.getBlockAt(x, Metro.FLOOR + 4, z);
+        if (block.getType() != Material.WARPED_WALL_SIGN
+                || !(block.getState() instanceof org.bukkit.block.Sign sign) || !sign.isWaxed()) return;
+        var front = sign.getSide(org.bukkit.block.sign.Side.FRONT);
+        var plain = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText();
+        if (!plain.serialize(front.line(0)).equals(station.line())
+                || !plain.serialize(front.line(1)).equals(leg.direction())
+                || !plain.serialize(front.line(2)).equals("Portes · 10 s")
+                || !plain.serialize(front.line(3)).equals("Clic droit")) return;
+        front.line(3, net.kyori.adventure.text.Component.text("Entrée à pied"));
+        sign.update(false, false);
     }
 
     private static void label(LimitedRegion region, int x0, int z0, int x, int y, int z, String... lines) {

@@ -59,6 +59,16 @@ public final class CityLayout {
     private final long seed;
     private final Terrain terrain;
     private final ServiceNetwork network;
+    private volatile SewerGrid sewers;
+
+    SewerGrid sewers() {
+        var grid = sewers;
+        if (grid != null) return grid;
+        synchronized (this) {
+            if (sewers == null) sewers = new SewerGrid(this, network.sites());
+            return sewers;
+        }
+    }
     private final Map<Long, Cell> cells = new ConcurrentHashMap<>();
     private final Map<Long, List<Placement>> regions = new ConcurrentHashMap<>();
 
@@ -155,7 +165,8 @@ public final class CityLayout {
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
         if (y == Metro.FLOOR + 1 && Metro.cache(x, z)) return PlaceType.SUBLEVEL;
-        if (y == SUBLEVEL_Y + 1 && network.hasChest(x, z)) return PlaceType.SUBLEVEL;
+        if (y == SUBLEVEL_Y + 1 && (network.hasChest(x, z)
+                || sewers().lockers().stream().anyMatch(c -> c.x() == x && c.z() == z))) return PlaceType.SUBLEVEL;
         for (Placement placement : placementsAt(x, z)) {
             ProbeCanvas probe = new ProbeCanvas(x, y, z);
             Structures.render(placement, probe, this);
@@ -216,6 +227,8 @@ public final class CityLayout {
                 if (cellOf(chest.x()) == i && cellOf(chest.z()) == j) spots.add(chest);
             }
         }
+        if (revision >= 7) for (var locker : sewers().lockers())
+            if (cellOf(locker.x()) == i && cellOf(locker.z()) == j) spots.add(locker);
         return spots;
     }
 
@@ -321,9 +334,9 @@ public final class CityLayout {
     }
 
     public record InteriorSite(String kind,int minX,int minZ,int maxX,int maxZ,int floorY) {
-        public boolean underground() { return kind.equals("basement") || kind.equals("gallery") || kind.equals("metro"); }
+        public boolean underground() { return kind.equals("basement") || kind.equals("gallery") || kind.equals("metro") || kind.equals("sewer"); }
         public boolean atLevel(int feetY) { return feetY > floorY && (!underground() || feetY <= floorY + 2); }
-        public String key() { return (kind.equals("metro") ? "metro_" : underground() ? "sub_" : "") + minX + "_" + minZ; }
+        public String key() { return (kind.equals("metro") ? "metro_" : kind.equals("sewer") ? "sewer_" : underground() ? "sub_" : "") + minX + "_" + minZ; }
         public boolean contains(int x, int z) {
             int margin = underground() ? 0 : 2; // The service network already excludes the surrounding walls.
             return x >= minX + margin && x <= maxX - margin && z >= minZ + margin && z <= maxZ - margin;
@@ -333,7 +346,16 @@ public final class CityLayout {
     /** Coordinates of the uppermost stair block at street level. Old chunks may have no stairs. */
     public record SublevelEntry(String kind, int x, int z) {}
     public List<SublevelEntry> sublevelEntries() { return network.entries(); }
-    public List<InteriorSite> undergroundSites() { return network.sites(); }
+    public List<InteriorSite> undergroundSites() { return sewers().sites(); }
+    public List<SublevelEntry> sewerEntries() { return sewers().entries(); }
+    public static boolean sewerCover(Material material) { return material == Manholes.COVER; }
+
+    public boolean inSewer(int x, int y, int z) {
+        if (SewerTransfers.contains(x, y, z)) return true;
+        if (y < SUBLEVEL_Y || y > SUBLEVEL_Y + 3 || !urban(x, z)) return false;
+        for (var s : network.sites()) if (s.kind().equals("gallery") && s.contains(x, z)) return true;
+        return sewers().contains(x, z);
+    }
     public static boolean sublevelShell(Material floor, Material roof) {
         return (floor == Material.DEEPSLATE_TILES || floor == Material.POLISHED_DEEPSLATE)
                 && (roof == Material.DEEPSLATE_BRICKS || roof == Material.SEA_LANTERN);
@@ -343,7 +365,7 @@ public final class CityLayout {
     public InteriorSite interiorAt(int x, int y, int z) {
         if (y > Metro.FLOOR && y <= Metro.FLOOR + 2) return Metro.recess(x, z);
         if (y > SUBLEVEL_Y && y <= SUBLEVEL_Y + 2 && urban(x, z)) {
-            for (InteriorSite site : network.sites()) if (site.contains(x, z)) return site;
+            for (InteriorSite site : undergroundSites()) if (site.contains(x, z)) return site;
         }
         InteriorSite surface = interiorAt(x, z);
         return surface != null && surface.atLevel(y) ? surface : null;
@@ -429,6 +451,9 @@ public final class CityLayout {
         BlueprintCanvas plan = new BlueprintCanvas();
         network.render(plan);
         Metro.render(plan);
+        SewerWorks.branches(plan);
+        SewerTransfers.render(plan);
+        SewerTransfers.verify(plan);
         AccessAudit.verifyMetro(plan, network.sites());
 
         // Compare the joined plan against real, disposable Paper chunk buffers, including every chunk seam.
@@ -436,7 +461,7 @@ public final class CityLayout {
         var sections = new java.util.HashMap<Section, List<BlueprintCanvas.Pos>>();
         for (var at : plan.blocks.keySet()) {
             // Include the entire two-line network, its lowered track beds, street stairs and transfer.
-            if (at.y() > Metro.FLOOR + 6 && !Metro.entrance(at.x(), at.z())
+            if (at.y() > Metro.FLOOR + 6 && !Metro.entrance(at.x(), at.z()) && !SewerTransfers.footprint(at.x(), at.z())
                     && !(Math.abs(at.x() - Metro.LINK) <= 2 && at.z() >= Metro.LINK_Z - 1 && at.z() <= Metro.Z - 4))
                 continue;
             var section = new Section(at.x() >> 4, at.z() >> 4);
@@ -456,7 +481,8 @@ public final class CityLayout {
         }
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
                 + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
-                + " stations, voies en contrebas, passages sous les rails et correspondance à République";
+                + " stations, voies en contrebas, passages sous les rails et correspondance à République, "
+                + AccessAudit.verifyCollectors(this, world);
     }
 
     private void verifyGenerated(org.bukkit.World world, int x, int y, int z, Material expected) {
@@ -969,6 +995,7 @@ public final class CityLayout {
         // Generation only. Replaying a plan for vehicles, pumps or renovations must not open old streets.
         network.render(canvas);
         Metro.render(canvas);
+        if (canvas.touches(-560, -560, 560, 560)) sewers().render(canvas);
         int ra1 = Math.floorDiv(x0 - LAB_SIZE, REGION), ra2 = Math.floorDiv(x0 + 15 + LAB_SIZE, REGION);
         int rb1 = Math.floorDiv(z0 - LAB_SIZE, REGION), rb2 = Math.floorDiv(z0 + 15 + LAB_SIZE, REGION);
         for (int a = ra1; a <= ra2; a++) {

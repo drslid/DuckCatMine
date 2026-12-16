@@ -22,7 +22,7 @@
   import { infectionLabel, locateBag, mapView } from './ground-zero-live';
   import NewGame from './NewGame.svelte';
   import GroundZeroMetro from './GroundZeroMetro.svelte';
-  import { metroPlan, metroView, rebuildIssue } from './metro';
+  import { metroPlan, metroView, rebuildIssue, SEWER_Y, sewerPoint } from './metro';
   let {
     toast,
     username = '',
@@ -61,7 +61,9 @@
   let showMetro = $state(true);
   const beds = $derived(status?.capabilities?.includes('bed-spawns'));
   const plan = $derived(metroPlan(status));
-  const metro = $derived(showMetro ? plan : null);
+  const sliceY = $derived(lightMap && status?.mapRenderedAt ? status.map?.sliceY ?? null : undefined);
+  const sewerCut = $derived(status?.generatedCity && sliceY === SEWER_Y);
+  const metro = $derived(showMetro && !sewerCut ? plan : null);
   const rebuildKey = 'duckcatmine.groundzero.rebuild';
   let rebuildJob = $state('');
   let rebuildMessage = $state('');
@@ -788,7 +790,7 @@
               {ask}
               {choosePoint}
               world={status.world}
-              cut={map?.sliceY === plan.y}
+              {sliceY}
               disabled={!!busy || status.stale || status.mapRendering}
             />
           {/if}
@@ -796,7 +798,8 @@
             <p class="notice" role="status">Calcul de la carte 2D en cours…</p>
           {:else if lightMap && map?.sliceY != null}
             <p class="slice">Coupe Y {map.sliceY}{demo ? ' · démonstration' : ''}
-              {#if plan?.y === map.sliceY} · Repères à ±3 blocs · {demo ? 'Tracé théorique' : 'Rails orange · Accès prévus'}{/if}</p>
+              {#if sewerCut} · Repères de Y 55 à 58
+              {:else if plan?.y === map.sliceY} · Repères à ±3 blocs · {demo ? 'Tracé théorique' : 'Rails orange · Accès prévus'}{/if}</p>
           {/if}
           {#if status.blueMap?.available && !lightMap && !demo}
             {#key status.epoch}
@@ -824,7 +827,7 @@
               {showSieges}
               {showVehicles}
               {selected}
-              {pickedPoint}
+              pickedPoint={sewerCut && !sewerPoint(pickedPoint) ? null : pickedPoint}
               {showInfected}
               {showPlaces}
               {showRescue}

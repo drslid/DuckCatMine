@@ -28,7 +28,8 @@ public final class Sewers {
     public static boolean contaminated(Block block) {
         if (block.getY() != CityLayout.SUBLEVEL_Y || block.getType() != Material.WATER) return false;
         int x = block.getX(), y = block.getY(), z = block.getZ();
-        return channel(CityLayout.of(block.getWorld()).interiorAt(x, y + 1, z), x, z)
+        var city = CityLayout.of(block.getWorld());
+        return (channel(city.interiorAt(x, y + 1, z), x, z) || city.sewers().water(x, z))
                 && block.getRelative(0, -1, 0).getType() == Material.MOSSY_STONE_BRICKS
                 && block.getRelative(0, 4, 0).getType() == Material.DEEPSLATE_BRICKS;
     }

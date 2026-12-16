@@ -79,7 +79,7 @@ public final class RadarService implements Listener {
         if (view != null && item.getItemMeta() instanceof MapMeta meta) { meta.setMapView(view); item.setItemMeta(meta); }
     }
 
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "essence", "metro",
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "stop");
     private static final class Settings {
         final String run;
@@ -144,6 +144,8 @@ public final class RadarService implements Listener {
                 case LAB -> "NEXUS";
                 default -> sector.label();
             };
+            if (city != null && level != GpsTerrain.Level.SURFACE
+                    && city.inSewer(at.getBlockX(), at.getBlockY(), at.getBlockZ())) shortName = "Égouts";
             strip(chart, 0, "N  " + (int) (128 * scale) + "m  " + shortName, 0xb8ede7);
             strip(chart, 117, bottom, gps.target() == null ? 0xc3e6ee : Gps.GUIDE);
             if (gps.target() != null) chart.icon(121, 122, gps.target().icon());
@@ -168,13 +170,21 @@ public final class RadarService implements Listener {
         }
     }
 
+    static String action(String option) {
+        String key = option.toLowerCase(Locale.ROOT);
+        return switch (key) {
+            case "égout", "egouts", "égouts" -> "egout";
+            default -> key;
+        };
+    }
+
     public void command(Player player, String option) {
         if (!plugin.sessions().canAssist(player)) {
             Text.error(player, "GPS indisponible pendant cette transition.");
             return;
         }
         Settings pref = settings(player);
-        String action = option.toLowerCase(Locale.ROOT);
+        String action = action(option);
         switch (action) {
             case "carte" -> give(player, pref);
             case "zoom" -> {
@@ -190,6 +200,7 @@ public final class RadarService implements Listener {
                 Text.info(player, "Orange · lit    Bleu · survivants    Points rouges · infectés en vue");
                 Text.info(player, "Discrétion · ! un pas peut alerter. BRUIT · entendu. PISTE · reste caché. VU · coupe la vue. OK · fin de recherche.");
                 Text.info(player, "Suis la flèche jaune autour du cadran ou les pointillés sur la carte en main.");
+                Text.info(player, "Égouts · jaune pour les accès, bleu pour les canaux, orange vers M1 et cyan vers M2.");
                 var buttons = Component.text();
                 for (String name : COMMANDS) {
                     var color = switch (name) {
@@ -211,9 +222,11 @@ public final class RadarService implements Listener {
                 }
                 Gps gps = read(player, goal, false);
                 if (gps.target() == null) {
-                    Text.info(player, goal == Icon.EAU
-                            ? "Aucun distributeur d’eau disponible dans un rayon de " + Gps.WATER_RADIUS + " m. Essaie dans une autre rue."
-                            : "Aucun signal disponible pour cette destination.");
+                    Text.info(player, switch (goal) {
+                        case EAU -> "Aucun distributeur d’eau disponible dans un rayon de " + Gps.WATER_RADIUS + " m. Essaie dans une autre rue.";
+                        case EGOUT -> "Aucune bouche d’égout accessible dans les secteurs chargés. Essaie dans une autre rue.";
+                        default -> "Aucun signal disponible pour cette destination.";
+                    });
                     return;
                 }
                 pref.goal = goal;
@@ -284,6 +297,7 @@ public final class RadarService implements Listener {
         test.begin(world, plugin.scenario().epoch(), 1, 1);
         CityLayout city = CityLayout.of(world);
         int count = world.getLoadedChunks().length;
+        Gps.sewerPin(street, city);
         var surface = test.window(street, GpsTerrain.Level.SURFACE, 128, city);
         int x = street.getBlockX(), z = street.getBlockZ();
         if (surface.color(x, z) == GpsTerrain.UNKNOWN || surface.color(x + 512, z) != GpsTerrain.UNKNOWN
@@ -295,6 +309,9 @@ public final class RadarService implements Listener {
         if (java.util.stream.IntStream.of(GpsTerrain.STREET, GpsTerrain.CURB, GpsTerrain.FOOTPATH, GpsTerrain.GREEN)
                 .map(rgb -> color(rgb)).distinct().count() != 4)
             throw new IllegalStateException("Sol, trottoir, sentier et verdure confondus sur la carte en main");
-        return "surface, carte en main et palette des rues vérifiées sans charger de chunk";
+        if (java.util.stream.IntStream.of(GpsTerrain.FLOOR, GpsTerrain.WATER, GpsTerrain.LADDER, GpsTerrain.EXIT,
+                GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.GRATE, GpsTerrain.RAIL).map(rgb -> color(rgb)).distinct().count() != 8)
+            throw new IllegalStateException("Repères des égouts confondus sur la carte en main");
+        return "surface, égouts, carte en main et palette des rues vérifiées sans charger de chunk";
     }
 }

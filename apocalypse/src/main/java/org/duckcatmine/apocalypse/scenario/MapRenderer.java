@@ -97,6 +97,7 @@ public final class MapRenderer {
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             String message;
             try {
+                if (sliceY != null && sliceY == SewerMap.LEVEL) SewerMap.markExits(image);
                 File temp = new File(target.getParentFile(), "map.png.tmp");
                 ImageIO.write(image, "png", temp);
                 if (!temp.renameTo(target)) throw new IOException("renommage impossible");
@@ -127,6 +128,11 @@ public final class MapRenderer {
                 int px = baseX + dx - minX, pz = baseZ + dz - minZ;
                 if (px < 0 || pz < 0 || px >= size || pz >= size) continue;
                 if (sliceY != null) {
+                    if (sliceY == SewerMap.LEVEL) {
+                        image.setRGB(px, pz, SewerMap.colour(snapshot.getBlockType(dx, sliceY, dz),
+                                snapshot.getBlockType(dx, sliceY - 1, dz)));
+                        continue;
+                    }
                     BlockData data = snapshot.getBlockData(dx, sliceY, dz);
                     Material material = data.getMaterial();
                     int rgb = material == Material.CHEST ? 0xFF2020 : material == Material.BARREL ? 0xFF00FF

@@ -96,8 +96,8 @@ public final class MetroService implements Listener {
         return false;
     }
 
-    // Existing M1 stations have rails one level higher. Do not repair or lower player terrain here.
-    private static int railLevel(World world, Track track) {
+    /** Level of a usable rail in a loaded chunk, or -1. Existing M1 stations can be one block higher. */
+    public static int railLevel(World world, Track track) {
         if (clear(world, track, Metro.FLOOR)) return Metro.FLOOR;
         if (Math.abs(track.z() - Metro.Z) == 2 && clear(world, track, Metro.FLOOR + 1)) return Metro.FLOOR + 1;
         return -1;

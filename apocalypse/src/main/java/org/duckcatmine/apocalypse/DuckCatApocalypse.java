@@ -127,6 +127,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.radar.HudRadarService hudRadar;
     private org.duckcatmine.apocalypse.radar.Sightings sightings;
     private org.duckcatmine.apocalypse.survival.HandLight handLight;
+    private org.duckcatmine.apocalypse.survival.SewerAmbience sewerAmbience;
     private org.duckcatmine.apocalypse.survival.JetpackService jetpacks;
     private org.duckcatmine.apocalypse.fauna.DogService dogs;
     private org.duckcatmine.apocalypse.economy.FixtureService fixtures;
@@ -225,6 +226,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             sightings = new org.duckcatmine.apocalypse.radar.Sightings(this);
             hudRadar = new org.duckcatmine.apocalypse.radar.HudRadarService(this);
             handLight = new org.duckcatmine.apocalypse.survival.HandLight(this);
+            sewerAmbience = new org.duckcatmine.apocalypse.survival.SewerAmbience(this);
             dogs = new org.duckcatmine.apocalypse.fauna.DogService(this);
             saddlebags = new Saddlebags(this);
             fixtures = new org.duckcatmine.apocalypse.economy.FixtureService(this);
@@ -389,6 +391,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             sightings.tick();
             radar.tick();
             handLight.tick();
+            sewerAmbience.tick();
             bags.animate();
             dogs.guideTick();
             horses.tickFright();

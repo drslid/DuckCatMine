@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { entrance, mapIntent, metroPins, metroPlan, metroRoutes, metroView, rebuildIssue } from './src/metro.ts';
+import { demoMap, entrance, mapIntent, metroPins, metroPlan, metroRoutes, metroView, rebuildIssue, SEWER_Y, sewerPoint } from './src/metro.ts';
 import { demoMetro } from './src/metro-demo.ts';
 
 const status = {
@@ -66,11 +66,46 @@ test('metro view removes surface markers without touching sonar data', () => {
   assert.equal(metroView(status, status.metro), status);
 });
 
-test('both render choices are the image command, independent of rebuilding', () => {
+test('sewer cut keeps water and both gallery levels without moving the sonar or exposing cellars', () => {
+  const rows = [{ y: 45 }, { y: 54 }, { y: 55 }, { y: 56 }, { y: 57 }, { y: 58 }, { y: 59 },
+    { y: 65 }, {}, { y: '56' }, null];
+  const layers = ['survivors', 'infectedPositions', 'vehiclePositions', 'activeSieges', 'noiseZones',
+    'sites', 'landmarks', 'bags', 'survivorNpcs', 'supplyDrops', 'extractions'];
+  const live = { ...status, map: { sliceY: 56 }, nemesis: { y: 59 }, refuge: { y: 65 },
+    ...Object.fromEntries(layers.map(key => [key, rows])) };
+  const view = metroView(live, live.metro);
+  for (const layer of layers) {
+    assert.deepEqual(view[layer], rows.slice(2, 6), layer);
+    assert.equal(live[layer], rows);
+  }
+  assert.equal(view.refuge, null);
+  assert.equal(view.nemesis, null);
+  assert.deepEqual(metroView({ ...live, nemesis: { y: 55 } }, live.metro).nemesis, { y: 55 });
+  assert.equal(sewerPoint(entrance(live.metro.stations[0], live.world, 'M1')), false);
+  assert.equal(sewerPoint({ y: 56 }), true);
+  for (const other of [{ ...live, generatedCity: false }, { ...live, map: { sliceY: 57 } }])
+    assert.equal(metroView(other, other.metro), other);
+});
+
+test('demo uses the dedicated sewer image at full city scale and returns to the centre at street level', () => {
+  assert.deepEqual(demoMap(SEWER_Y, demoMetro.y), {
+    image: 'ground-zero-sewers.png', bounds: { minX: -640, minZ: -640, size: 1280, sliceY: 56 }
+  });
+  assert.deepEqual(demoMap(demoMetro.y, demoMetro.y), {
+    image: 'ground-zero-metro.png', bounds: { minX: -640, minZ: -640, size: 1280, sliceY: 46 }
+  });
+  assert.deepEqual(demoMap(null, demoMetro.y), {
+    image: 'ground-zero-map.png', bounds: { minX: -320, minZ: -320, size: 640, sliceY: null }
+  });
+});
+
+test('all render choices are the image command, independent of rebuilding', () => {
   assert.equal(mapIntent(640).action, 'map');
   assert.deepEqual(mapIntent(640).value, { radius: 640 });
   assert.equal(mapIntent(640, 46).action, 'map');
   assert.deepEqual(mapIntent(640, 46).value, { radius: 640, slice: 46 });
+  assert.equal(mapIntent(640, SEWER_Y).action, 'map');
+  assert.deepEqual(mapIntent(640, SEWER_Y).value, { radius: 640, slice: 56 });
   assert.deepEqual(mapIntent(320, 0).value, { radius: 320, slice: 0 });
 });
 

@@ -8,9 +8,60 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.radar.Gps.Pin;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
 import org.junit.jupiter.api.Test;
 
 class GpsChartTest {
+    @Test void sewerGuidanceSkipsUnavailableShaftsWithoutLookingBeyondTheNearestUsableOne() {
+        assertTrue(RadarService.COMMANDS.contains("egout"));
+        for (String alias : List.of("egout", "Égout", "égouts", "EGOUTS"))
+            assertEquals("egout", RadarService.action(alias));
+        assertEquals("metro", RadarService.action("METRO"));
+        var here = new Location(null, -16.5, 65, -32.5);
+        var absent = new SublevelEntry("sewer", -17, -33);
+        var far = new SublevelEntry("sewer", -55, -34);
+        var near = new SublevelEntry("sewer", -20, -29);
+        var entries = List.of(far, absent, near, new SublevelEntry("sewer", 31, 52));
+        assertNull(Gps.sewerPin(here, entries, e -> false));
+        var checked = new ArrayList<SublevelEntry>();
+        Pin pin = Gps.sewerPin(here, entries, e -> {
+            checked.add(e);
+            return e != absent;
+        });
+        assertEquals(List.of(far, absent, near), checked);
+        assertEquals(Icon.EGOUT, pin.icon());
+        assertEquals(5, pin.metres());
+        assertEquals(-3, pin.dx());
+        assertEquals(4, pin.dz());
+        assertEquals(pin, Gps.sewerPin(here.clone().subtract(0, 9, 0), entries, e -> e == near));
+    }
+
+    @Test void undergroundWaterAccessAndLineMarkersStayDistinctFromFloorsAndRails() {
+        assertEquals(GpsTerrain.EXIT, GpsTerrain.undergroundMarker(Material.YELLOW_TERRACOTTA));
+        assertEquals(GpsTerrain.LADDER, GpsTerrain.undergroundMarker(Material.LADDER));
+        assertEquals(GpsTerrain.M1, GpsTerrain.undergroundMarker(Material.ORANGE_CONCRETE));
+        assertEquals(GpsTerrain.M2, GpsTerrain.undergroundMarker(Material.CYAN_CONCRETE));
+        assertEquals(GpsTerrain.WATER, GpsTerrain.undergroundMarker(Material.WATER));
+        assertEquals(GpsTerrain.GRATE, GpsTerrain.undergroundMarker(Material.WAXED_WEATHERED_COPPER_GRATE));
+        assertEquals(GpsTerrain.RAIL, GpsTerrain.undergroundMarker(Material.RAIL));
+        assertEquals(0, GpsTerrain.undergroundMarker(Material.AIR));
+        assertEquals(9, java.util.stream.IntStream.of(GpsTerrain.LADDER, GpsTerrain.EXIT, GpsTerrain.WATER, GpsTerrain.GRATE,
+                GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.RAIL, GpsTerrain.WALL, GpsTerrain.FLOOR).distinct().count());
+    }
+
+    @Test void aSingleBlockBandIsVisibleBetweenSamplesOnTheDialAndTheWideMap() {
+        for (int size : new int[]{57, 128}) for (int mark : new int[]{GpsTerrain.WATER, GpsTerrain.LADDER,
+                GpsTerrain.EXIT, GpsTerrain.M1, GpsTerrain.M2}) {
+            var chart = new GpsChart(size, 2, 180);
+            chart.draw(new Gps(null, List.of()), .25, .25, (x, z) -> x == -9 ? mark
+                    : z == 8 ? GpsTerrain.UNKNOWN : z == 10 ? GpsTerrain.WALL : GpsTerrain.FLOOR);
+            int mid = size / 2;
+            assertEquals(mark, chart.pixels[mid][mid - 4]);
+            assertEquals(GpsTerrain.UNKNOWN, chart.pixels[mid + 4][mid - 4]);
+            assertEquals(GpsTerrain.WALL, chart.pixels[mid + 5][mid - 4]);
+        }
+    }
+
     @Test void metroSharesTheStreetEntranceButGuidesToEachPlatformBelowGround() {
         var street = new ArrayList<Pin>();
         Gps.metroPins(street, -9.5, -115.5, false);

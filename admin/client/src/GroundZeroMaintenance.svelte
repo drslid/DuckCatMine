@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { metroPins, metroPlan, mapIntent, rebuildIssue } from './metro';
+  import { metroPins, metroPlan, mapIntent, rebuildIssue, SEWER_Y } from './metro';
   import { demo } from './api';
   let { status, busy, report, act, ask, openMaintenance }: any = $props();
   let radius = $state(640),
@@ -15,6 +15,8 @@
   const issue = $derived(rebuildIssue(status));
   let operation = $state('image');
   let view = $state('surface');
+  const imageRadius = $derived(demo ? (view === 'surface' ? 320 : 640) : radius);
+  const imageY = $derived(view === 'egouts' ? SEWER_Y : view === 'metro' ? metro?.y : view === 'custom' ? slice : undefined);
   let unavailable = $derived(!status.world);
   let renovationBlocked = $derived(!!status.survivors?.length && status.renovationBlocked !== false);
 </script>
@@ -38,16 +40,15 @@
       <p class="muted">
         Actualise l’image et conserve les rues et les constructions. Les secteurs inexplorés peuvent être générés.
       </p>
-      {#if demo}<p class="muted small">La démo utilise deux rendus fixes de la surface et du métro.</p>{/if}
+      {#if demo}<p class="muted small">La démo utilise trois images fixes pour la surface, les égouts et le métro.</p>{/if}
       <form onsubmit={(e) => {
         e.preventDefault();
-        ask(mapIntent(demo ? (view === 'metro' ? 640 : 320) : radius,
-          view === 'metro' ? metro?.y : view === 'custom' ? slice : undefined));
+        ask(mapIntent(imageRadius, imageY));
       }}>
         <div class="form-grid">
           <label>Zone
             {#if demo}
-              <select disabled><option>{view === 'metro' ? 'Ville · 1 280 blocs' : 'Centre · 640 blocs'}</option></select>
+              <select disabled><option>{imageRadius === 640 ? 'Ville · 1 280 blocs' : 'Centre · 640 blocs'}</option></select>
             {:else}
             <select bind:value={radius}>
               <option value={320}>Centre · 640 blocs</option>
@@ -61,6 +62,7 @@
           <label>Niveau
             <select bind:value={view}>
               <option value="surface">Surface</option>
+              {#if status.generatedCity}<option value="egouts">Égouts · Y {SEWER_Y}</option>{/if}
               {#if metro}<option value="metro">Métro {metro.loop ? 'M1 et M2' : 'M1'} · Y {metro.y}</option>{/if}
               <option value="custom" disabled={demo}>Coupe libre</option>
             </select>
@@ -69,7 +71,11 @@
             <label>Hauteur Y<input type="number" min="-2048" max="2048" required bind:value={slice} /></label>
           {/if}
         </div>
-        {#if view === 'metro' && metro}
+        {#if view === 'egouts'}
+          <p class="notice">Repère les sorties, les réserves et les accès au métro. {imageRadius < 640
+            ? 'Choisis la zone Ville pour couvrir tout le réseau.'
+            : 'Les anciens quartiers peuvent encore manquer de galeries.'}</p>
+        {:else if view === 'metro' && metro}
           <p class="notice">{metroPins(metro).length} stations prévues. {radius < 640
             ? 'Choisis la zone Ville pour couvrir tout le réseau.'
             : 'Les anciens quartiers peuvent encore être dépourvus de métro.'}</p>

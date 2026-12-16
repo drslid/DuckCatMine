@@ -1,30 +1,51 @@
 <script lang="ts">
   import { demo } from './api';
-  import { entrance, mapIntent, metroPins, type Metro } from './metro';
+  import { entrance, mapIntent, metroPins, SEWER_Y, type Metro } from './metro';
 
   let {
-    plan, world, cut, disabled, showMetro = $bindable(), ask, choosePoint,
+    plan, world, sliceY, disabled, showMetro = $bindable(), ask, choosePoint,
   }: {
     plan: Metro;
     world: string;
-    cut: boolean;
+    sliceY: number | null | undefined;
     disabled: boolean;
     showMetro: boolean;
     ask: (intent: ReturnType<typeof mapIntent>) => void;
     choosePoint: (point: ReturnType<typeof entrance>) => void;
   } = $props();
   const lines = $derived(plan.loop ? [plan, plan.loop] : [plan]);
+  const levels = $derived([
+    { name: 'Surface', y: null },
+    { name: 'Égouts', y: SEWER_Y },
+    { name: 'Métro', y: plan.y },
+  ]);
 </script>
 
-<section class="metro-strip" aria-label="Métro de Ground Zero">
-  <button class="route" aria-pressed={showMetro} onclick={() => (showMetro = !showMetro)}>
-    <b>M1</b>{#if plan.loop}<b class="loop">M2</b>{/if} Métro
-  </button>
-  <span>{metroPins(plan).length} stations prévues</span>
-  <button class="secondary" {disabled}
-    onclick={() => ask(mapIntent(demo && cut ? 320 : 640, cut ? undefined : plan.y))}
-    >{cut ? 'Revenir en surface' : 'Coupe Y ' + plan.y}</button>
-  {#if showMetro}
+<section class="metro-strip" aria-label="Niveaux et accès souterrains de Ground Zero">
+  <div class="levels" role="group" aria-label="Niveau de la carte 2D">
+    {#each levels as level}
+      <button aria-pressed={sliceY === level.y} disabled={disabled || sliceY === level.y}
+        onclick={() => ask(mapIntent(demo && level.y === null ? 320 : 640, level.y ?? undefined))}>
+        {level.name}{#if level.y !== null}<span>Y {level.y}</span>{/if}
+      </button>
+    {/each}
+  </div>
+  {#if sliceY === SEWER_Y}
+    <ul class="sewer-key" aria-label="Légende des égouts">
+      <li style:--swatch="#318eff">Eau</li>
+      <li style:--swatch="#ffe377">Échelles et sorties</li>
+      <li style:--swatch="#ff8225">Accès M1</li>
+      {#if plan.loop}<li style:--swatch="#16f4f4">Accès M2</li>{/if}
+      <li style:--swatch="#ff87cc">Réserves</li>
+    </ul>
+    <span>En jeu, <strong>/apoc gps egout</strong> indique la bouche d’égout la plus proche.</span>
+  {:else}
+    <button class="route" aria-pressed={showMetro} onclick={() => (showMetro = !showMetro)}>
+      <b>M1</b>{#if plan.loop}<b class="loop">M2</b>{/if} Tracé du métro
+    </button>
+    <span>{metroPins(plan).length} stations prévues</span>
+  {/if}
+  {#if sliceY !== SEWER_Y && showMetro}
     <details>
       <summary>Plan et accès{plan.loop ? ' · Correspondance à République' : ''}</summary>
       <p>Choisis une station pour repérer son entrée en surface. Les anciens quartiers peuvent encore manquer de voies ou de quais.</p>
@@ -67,15 +88,62 @@
     font-size: 12px;
     min-height: 34px;
   }
-  .metro-strip .route {
+  .levels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex-basis: 100%;
+    gap: 4px;
+  }
+  .levels button, .metro-strip .route {
     background: var(--input);
     color: var(--muted);
     border: 1px solid var(--border);
   }
-  .metro-strip .route[aria-pressed='true'] {
+  .levels button {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 2px 6px;
+    padding-inline: 3px;
+  }
+  .levels span {
+    white-space: nowrap;
+    font-weight: 500;
+    font-size: 11px;
+  }
+  .levels button[aria-pressed='true'], .metro-strip .route[aria-pressed='true'] {
     color: #88d5ff;
     border-color: #88d5ff70;
     background: #88d5ff10;
+    opacity: 1;
+    cursor: default;
+  }
+  .metro-strip .route[aria-pressed='true'] { cursor: pointer; }
+  .sewer-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 14px;
+    flex-basis: 100%;
+    margin: 3px 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sewer-key li {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .sewer-key li::before {
+    content: '';
+    width: 9px;
+    height: 9px;
+    background: var(--swatch);
+    box-shadow: inset 0 -2px #0003;
+  }
+  @media (max-width: 540px) {
+    .levels button {
+      flex-direction: column;
+      min-height: 44px;
+    }
   }
   .loop { --line: var(--metro-m2); }
   b {
@@ -83,9 +151,6 @@
     color: #102435;
     padding: 2px 6px;
     border-radius: 999px;
-  }
-  .metro-strip .secondary {
-    margin-left: auto;
   }
   .metro-strip details {
     flex-basis: 100%;

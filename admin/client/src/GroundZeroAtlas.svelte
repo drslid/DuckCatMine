@@ -4,7 +4,7 @@
   import { demo, asset } from './api';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
-  import { entrance, metroPins, metroRoutes, type Metro } from './metro';
+  import { demoMap, entrance, metroPins, metroRoutes, SEWER_Y, type Metro } from './metro';
   import { bagLabel, dropLabel, extractionLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
     contains,
@@ -49,10 +49,11 @@
   } = $props();
 
   let map = $derived<Bounds>(status.map);
+  const sewerCut = $derived(status.generatedCity && status.map.sliceY === SEWER_Y);
   const metroCut = $derived(status.metro && status.map.sliceY === status.metro.y);
   let src = $derived(
     demo
-      ? asset(metroCut ? 'ground-zero-metro.png' : 'ground-zero-map.png')
+      ? asset(demoMap(status.map.sliceY, status.metro?.y).image)
       : '/api/apocalypse/map.png?v=' + Math.round(status.mapRenderedAt),
   );
   let failed = $state('');
@@ -349,7 +350,7 @@
 </script>
 
 <div class="atlas">
-  <div class="scene" class:cut={metroCut} class:dense={width / view.size < .27} bind:clientWidth={width} style:height={strip ? strip.height + "px" : undefined}>
+  <div class="scene" class:cut={metroCut || sewerCut} class:dense={width / view.size < .27} bind:clientWidth={width} style:height={strip ? strip.height + "px" : undefined}>
     <div class="plane" style:top={strip ? -strip.top + 'px' : '0'}>
     <button
       class="terrain"

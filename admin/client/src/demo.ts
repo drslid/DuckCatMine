@@ -1,5 +1,6 @@
 import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
 import { demoMetro as metro } from './metro-demo';
+import { demoMap } from './metro';
 import { lastWave, rewards, threatLevel, waveHealth, wavePreview } from './threat';
 import { validateBroadcast, type RadioEvent } from './emergency-radio';
 import { valid, type Setting } from './ground-zero-settings';
@@ -508,9 +509,7 @@ function demoApocalypse() {
     teams: freshCity ? [] : [{ name: 'Corbeaux', members: ['Alex', 'Sam'] }],
     classicProfilesHeld: 0,
     borderSize: 3072,
-    map: mapSlice === metro.y
-      ? { minX: -640, minZ: -640, size: 1280, sliceY: mapSlice }
-      : { minX: -320, minZ: -320, size: 640, sliceY: mapSlice },
+    map: demoMap(mapSlice, metro.y).bounds,
     mapRenderedAt: renderedAt,
     settings: gzSettings,
     settingsCatalog: gzCatalog,

@@ -2,6 +2,7 @@ type Point = { x: number; z: number };
 export type Station = Point & { entryX: number; entryZ: number; name: string; vertical?: boolean };
 type Loop = { line: 'M2'; stations: Station[]; corners: Point[] };
 export type Metro = { line: 'M1'; y: number; stations: Station[]; loop?: Loop };
+export const SEWER_Y = 56;
 
 const coordinate = (n: number) => Number.isInteger(n) && Math.abs(n) <= 30000000;
 const validStations = (stops: Station[]) => Array.isArray(stops) && stops.length >= 2 && stops.length <= 32 &&
@@ -58,16 +59,30 @@ export function entrance(s: Station, world: string, line: string) {
   return { world, x: s.entryX, z: s.entryZ, label: line + ' · ' + s.name };
 }
 
-// Keep the full live feed for the sonar and player actions. In the metro cut
-// the surface would hide the tunnels and their occupants on a phone.
+export function sewerPoint(p: any) {
+  return Number.isFinite(p?.y) && p.y >= SEWER_Y - 1 && p.y <= SEWER_Y + 2;
+}
+
+// Keep the full live feed for the sonar and player actions. In the sewers the
+// water is at Y 55 and cellar floors start at Y 59.
 export function metroView(status: any, plan: Metro | null) {
-  if (!plan || status?.map?.sliceY !== plan.y) return status;
-  const inside = (p: any) => Number.isFinite(p?.y) && Math.abs(p.y - plan.y) <= 3;
+  const y = status?.map?.sliceY;
+  const sewer = status?.generatedCity === true && y === SEWER_Y;
+  if (!sewer && (!plan || y !== plan.y)) return status;
+  const inside = sewer ? sewerPoint : (p: any) => Number.isFinite(p?.y) && Math.abs(p.y - y) <= 3;
   const cut = { ...status, refuge: null, nemesis: inside(status.nemesis) ? status.nemesis : null };
   for (const key of ['survivors', 'infectedPositions', 'vehiclePositions', 'activeSieges', 'noiseZones',
     'sites', 'landmarks', 'bags', 'survivorNpcs', 'supplyDrops', 'extractions'])
     cut[key] = (status[key] ?? []).filter(inside);
   return cut;
+}
+
+// Keep the image and its coordinate system together when changing floors in the demo.
+export function demoMap(sliceY: number | null, metroY: number) {
+  const image = sliceY === SEWER_Y ? 'ground-zero-sewers.png'
+    : sliceY === metroY ? 'ground-zero-metro.png' : 'ground-zero-map.png';
+  const radius = sliceY === SEWER_Y || sliceY === metroY ? 640 : 320;
+  return { image, bounds: { minX: -radius, minZ: -radius, size: radius * 2, sliceY } };
 }
 
 export function mapIntent(radius: number, slice?: number) {

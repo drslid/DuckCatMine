@@ -15,12 +15,20 @@ import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** One visual carriage. All parts pivot about the minecart, with local +Z forward. */
+/** A walk-in carriage. Local +Z follows the line and +X is (dz, -dx) in world coordinates. */
 final class MetroCar {
-    private static final float SILL = .9375f; // Rail surface is 1/16 above the rail block.
-    private static final float HALF_DOOR = .90f;
-    private static final float ROOF = SILL + 2 * HALF_DOOR;
-    private final List<BlockDisplay> parts = new ArrayList<>(26);
+    // Shared with the walkable envelope. The pivot sits 1/16 above the rail block.
+    static final float SILL = .9375f;
+    static final float HALF_WIDTH = .90f, HALF_LENGTH = 1.68f;
+    static final float INNER_X = .80f, INNER_Z = 1.58f;
+    static final float HALF_OPENING = .72f, HEADROOM = 1.90f;
+    // Lift just the rendered surface off the overlapping platform tiles to avoid flicker.
+    private static final float DECK = SILL + 1f / 512;
+    private static final float ROOF = DECK + HEADROOM;
+    private static final float HALF_DOOR = HEADROOM / 2;
+    private static final float LEAF_SCALE = .32f;
+    private static final float LEAF_INNER = HALF_WIDTH - LEAF_SCALE * 3 / 16;
+    private final List<BlockDisplay> parts = new ArrayList<>(30);
     private final List<Slider> doors = new ArrayList<>(8);
     private final List<BlockDisplay> lamps = new ArrayList<>(2);
     private final int lampLevel;
@@ -42,27 +50,31 @@ final class MetroCar {
     }
 
     private void build(Material stripe, boolean front) {
-        // Recessed running gear and a step level with the platform. Keep the roof under
-        // the three-block clearance in older tunnels and the aisle clear for a rider.
-        box(Material.POLISHED_BLACKSTONE, -.51f, .03f, -1.53f, 1.02f, .55f, 3.06f);
-        box(Material.LIGHT_GRAY_CONCRETE, -.87f, .58f, -1.66f, 1.74f, SILL - .58f, 3.32f);
-        box(stripe, -.92f, ROOF, -1.68f, 1.84f, .10f, 3.36f);
-        box(Material.IRON_BLOCK, -.84f, ROOF + .10f, -1.60f, 1.68f, .08f, 3.20f);
+        // The entire running gear fits in the lowered track. Neither end has a raised step.
+        box(Material.POLISHED_BLACKSTONE, -.47f, .03f, -1.49f, .94f, .73f, 2.98f);
+        box(Material.SMOOTH_STONE, -HALF_WIDTH, .76f, -HALF_LENGTH, 2 * HALF_WIDTH, DECK - .76f, 2 * HALF_LENGTH);
+        box(stripe, -HALF_WIDTH, ROOF + .02f, -HALF_LENGTH, 2 * HALF_WIDTH, .06f, 2 * HALF_LENGTH);
+        box(Material.SEA_LANTERN, -.16f, ROOF, -1.40f, .32f, .02f, 2.80f);
+        float waist = .52f, glazing = HEADROOM - waist;
+        float grip = .06f, bay = INNER_Z - HALF_OPENING - grip;
         for (int end : new int[]{-1, 1}) {
-            float z = end < 0 ? -1.64f : .64f;
-            box(stripe, -.84f, SILL, z, 1.68f, .14f, 1f);
-            box(Material.GRAY_STAINED_GLASS, -.73f, SILL + .14f, end < 0 ? -1.63f : 1.59f,
-                    1.46f, 1.66f, .04f);
+            float z = end < 0 ? -INNER_Z - .06f : INNER_Z;
+            box(stripe, -.84f, DECK, z, 1.68f, waist, .06f);
+            box(Material.GRAY_STAINED_GLASS, -.84f, DECK + waist, z, 1.68f, glazing, .06f);
             for (int side : new int[]{-1, 1}) {
-                box(Material.WHITE_CONCRETE, side < 0 ? -.84f : .73f, SILL + .14f, end < 0 ? -1.64f : 1.53f,
-                        .11f, 1.66f, .11f);
-                box(Material.LIGHT_BLUE_STAINED_GLASS, side < 0 ? -.83f : .79f, SILL + .14f,
-                        end < 0 ? -1.53f : .64f, .04f, 1.66f, .89f);
+                // Slim grab rails flank the opening. The leaves slide outside the windows.
+                float x = side < 0 ? -.835f : INNER_X;
+                float panel = end < 0 ? -INNER_Z : HALF_OPENING + grip;
+                box(Material.YELLOW_CONCRETE, x, DECK, end < 0 ? -HALF_OPENING - grip : HALF_OPENING,
+                        .035f, HEADROOM, grip);
+                box(Material.WHITE_CONCRETE, x, DECK, panel, .035f, waist, bay);
+                box(Material.LIGHT_BLUE_STAINED_GLASS, x, DECK + waist, panel, .035f, glazing, bay);
                 door(side, end, false);
                 door(side, end, true);
                 if (end == (front ? 1 : -1))
                     lamps.add(box(front ? Material.SEA_LANTERN : Material.RED_CONCRETE,
-                            side < 0 ? -.73f : .43f, SILL + .01f, front ? 1.64f : -1.70f, .30f, .12f, .06f));
+                            side < 0 ? -.73f : .43f, DECK + .23f, front ? INNER_Z + .06f : -HALF_LENGTH,
+                            .30f, .14f, .04f));
             }
         }
     }
@@ -71,14 +83,14 @@ final class MetroCar {
         Door leaf = (Door) B.door(Material.IRON_DOOR, side < 0 ? BlockFace.WEST : BlockFace.EAST, upper, false);
         leaf.setHinge(side * end < 0 ? Door.Hinge.LEFT : Door.Hinge.RIGHT);
         // The 3/16 thick door occupies opposite edges of its unit cube when flipped.
-        var closed = shape(side < 0 ? -1.25f : .85f, SILL + (upper ? HALF_DOOR : 0), end < 0 ? -.64f : 0,
-                .4f, HALF_DOOR, .64f);
+        var closed = shape(side < 0 ? -LEAF_INNER - LEAF_SCALE : LEAF_INNER,
+                DECK + (upper ? HALF_DOOR : 0), end < 0 ? -HALF_OPENING : 0, LEAF_SCALE, HALF_DOOR, HALF_OPENING);
         var display = part(leaf, closed);
-        display.setInterpolationDuration(2);
-        doors.add(new Slider(display, closed, end * .64f));
+        display.setInterpolationDuration(1);
+        doors.add(new Slider(display, closed, side, end * HALF_OPENING));
     }
 
-    private record Slider(BlockDisplay display, Transformation closed, float travel) {
+    private record Slider(BlockDisplay display, Transformation closed, int side, float travel) {
         void slide(float fraction) {
             var offset = new Vector3f(closed.getTranslation()).add(0, 0, fraction * travel);
             display.setTransformation(new Transformation(offset, closed.getLeftRotation(),
@@ -99,7 +111,7 @@ final class MetroCar {
         var display = pose.getWorld().spawn(pose, BlockDisplay.class, entity -> {
             entity.setPersistent(false);
             entity.setGravity(false);
-            entity.setTeleportDuration(2);
+            entity.setTeleportDuration(1);
             entity.setViewRange(.75f);
             entity.setBlock(block);
             entity.setTransformation(shape);
@@ -114,6 +126,7 @@ final class MetroCar {
         for (var lamp : lamps) if (!Objects.equals(lamp.getBrightness(), light)) lamp.setBrightness(light);
     }
 
+    /** Signed opening in [-1, 1]. Only the side facing the island slides, never the outer doors. */
     void update(Location at, double dx, double dz, double open) {
         if (parts.isEmpty()) return;
         if (!at.isWorldLoaded() || !at.isChunkLoaded() || at.getWorld() != pose.getWorld()) {
@@ -132,11 +145,15 @@ final class MetroCar {
             }
             if (moved) lightLamps();
         }
-        float fraction = (float) Math.clamp(open, 0, 1);
+        float fraction = (float) Math.clamp(open, -1, 1);
         if (opening == fraction) return;
+        float amount = Math.abs(fraction);
+        float eased = amount * amount * (3 - 2 * amount);
+        for (var door : doors) {
+            if (door.side * fraction > 0) door.slide(eased);
+            else if (door.side * opening > 0) door.slide(0);
+        }
         opening = fraction;
-        float eased = fraction * fraction * (3 - 2 * fraction);
-        for (var door : doors) door.slide(eased);
     }
 
     boolean valid() {

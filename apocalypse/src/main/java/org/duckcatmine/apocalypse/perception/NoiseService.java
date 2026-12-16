@@ -233,7 +233,7 @@ public final class NoiseService implements Listener {
 
     /** What a regular step would sound like here if the survivor stood up. Never emits a sound. */
     public double stepReach(Player player) {
-        if (player.isInsideVehicle() || !player.isOnGround() || muffled(player.getLocation())) return 0;
+        if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround() || muffled(player.getLocation())) return 0;
         var noise = plugin.settings().play().noise();
         return player.isSprinting() && !sneaking(player) ? noise.sprint() : noise.walk();
     }
@@ -248,7 +248,7 @@ public final class NoiseService implements Listener {
             if (!plugin.sessions().isSurvivor(player)) continue;
             present.add(player.getUniqueId());
             var vehicle = player.getVehicle();
-            if (vehicle != null && !(vehicle instanceof Horse)) {
+            if (plugin.metro().aboard(player) || vehicle != null && !(vehicle instanceof Horse)) {
                 footsteps.remove(player.getUniqueId());
                 continue;
             }

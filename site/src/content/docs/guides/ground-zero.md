@@ -86,7 +86,13 @@ Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour rempl
 
 La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de la ville dans les deux sens. Changez de ligne par le couloir de **République**. Tapez `/apoc gps metro` pour rejoindre une entrée, puis `/apoc metro` pour lire la liste des arrêts.
 
-Au bas des escaliers, suivez le passage sous les rails jusqu’au quai central. Les panneaux indiquent la prochaine station et le temps d’attente. Les rames passent même à vide. Vous avez **10 secondes** pour monter en faisant un clic droit sur une porte libre. Chaque rame a deux voitures et accueille deux survivants. Restez à bord pour continuer, ou accroupissez-vous à l’arrêt pour descendre. À chaque terminus de la M1, tous les passagers descendent avant le retour de la rame.
+Au bas des escaliers, suivez le passage sous les rails jusqu’au **quai central**. Les panneaux indiquent la prochaine station et le temps d’attente. Les rames passent même à vide.
+
+1. **Montez à pied.** Seules les portes côté quai central s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.
+2. **Circulez dans votre voiture**, même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passez par le quai à l’arrêt suivant.
+3. **Descendez à pied.** Attendez que la porte s’ouvre puis marchez vers le quai. À chaque terminus de la M1, tout le monde descend avant le retour de la rame.
+
+L’embarquement à pied fonctionne sur les lignes existantes sans reconstruire la carte.
 
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
@@ -272,6 +278,6 @@ Si vous mourez avant 100 %, cherchez votre sac au sol. À **100 %**, un Revenant
 
 Dans **Ground Zero → Règles → Survie**, ajustez la **Chance de se réveiller avec un outil**. À 0 %, chaque nouvelle vie commence les mains vides. À 100 %, elle commence avec un seul outil au hasard. Le groupe **Monde** règle la part des réveils en ville et le groupe **Mort** la durée de protection.
 
-Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant et ouvrez **Sonar et position**. La carte et le sonar sont réservés à l’administration. Chaque survivant dispose de ses propres repères GPS. Le sonar du panneau montre également les infectés hors de vue. Sur BlueMap, les calques **Quartiers**, **Services et ravitaillement** et **M1 · Accès** situent les lieux utiles.
+Sur la [carte de Ground Zero](/DuckCatMine/demo/#apocalypse), sélectionnez un survivant et ouvrez **Sonar et position**. La carte et le sonar sont réservés à l’administration. Chaque survivant dispose de ses propres repères GPS. Le sonar du panneau montre également les infectés hors de vue. Sur BlueMap, les calques **Quartiers**, **Services et ravitaillement** et **Métro · Accès prévus** situent les lieux utiles.
 
 Le bouton **Sauvegardes** ouvre les copies du terrain de Ground Zero. Restaurer la ville conserve les profils, les inventaires et la progression radio actuels. Consultez le [guide des sauvegardes](/DuckCatMine/guides/sauvegardes-et-maintenance/) pour choisir la bonne catégorie.

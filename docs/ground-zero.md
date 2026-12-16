@@ -250,12 +250,15 @@ Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démon
 
 1. Descends sous la marquise et suis les panneaux **Quai central**. Le passage piéton permet de traverser sous les voies. Les rails sont un bloc plus bas que le quai.
 2. Repère la prochaine station et le temps d’attente au-dessus de chaque voie. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
-3. Attends l’ouverture des portes. Tu as **10 secondes** pour faire un clic droit sur une porte libre. Chaque rame comprend deux voitures, avec une place chacune. Deux signaux annoncent la fermeture.
-4. Reste à bord pour poursuivre le trajet. Pour descendre, accroupis-toi à l’arrêt. À République, suis le couloir vers l’autre ligne. La M2 boucle dans les deux sens. La M1 fait descendre ses passagers aux terminus avant de repartir sur l’autre voie.
+3. Choisis l’une des deux voitures. Seules les portes côté **quai central** s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Traverse le seuil à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
+4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
+5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 
 Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des réserves se cachent au fond des quais de la M1 et des embuscades peuvent surgir des renfoncements.
 
-Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité. Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Les quartiers déjà construits gardent leur géométrie. Pour disposer du réseau complet dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
+Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
+
+**Depuis l’alpha.61, tu peux monter à pied sur les lignes existantes sans reconstruire la carte.** Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Les quartiers déjà construits gardent leur géométrie. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
 
 Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange et les réserves en magenta. La couleur cyan permet de suivre le tracé de la M2 sur le plan.
 

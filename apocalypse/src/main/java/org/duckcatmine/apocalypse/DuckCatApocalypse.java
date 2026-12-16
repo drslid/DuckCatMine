@@ -281,7 +281,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         radar.restore();
         events.registerEvents(throwables, this);
         events.registerEvents(vehicles, this);
-        events.registerEvents(metro, this);
+        events.registerEvents(metro.listener(), this);
         events.registerEvents(siege, this);
         events.registerEvents(fauna, this);
         events.registerEvents(teams, this);

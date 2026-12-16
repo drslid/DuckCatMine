@@ -15,6 +15,12 @@ final class MetroTimetable {
     private static final double SPEED = .32;
     static final List<MetroTimetable> LINES = MetroNetwork.ROUTES.stream().map(MetroTimetable::new).toList();
 
+    /** A few milliseconds of scheduler jitter would otherwise alternate a standstill and double speed.
+     * Stay within one tick of the scenario clock and resynchronise after longer pauses. */
+    static long frame(long previous, long now) {
+        return previous >= 0 && Math.abs(now - previous - 1) <= 1 ? previous + 1 : now;
+    }
+
     record Leg(int departure, int distance, int start, int travel, Track platform, Stop next) {
         int end() { return start + STOP + travel; }
         boolean terminus() { return platform.stop().equals(next); }
@@ -89,6 +95,16 @@ final class MetroTimetable {
         double length = Math.hypot(dx, dz);
         return new Pose(track, track.x() + .5 + (dx * t - before.dx()) * .5,
                 track.z() + .5 + (dz * t - before.dz()) * .5, dx / length, dz / length);
+    }
+
+    /** Use the chord between the two bogies so a passenger doesn't snap through 45° at a rail edge. */
+    Pose carPose(double position) {
+        var centre = pose(position);
+        var front = pose(position + 1.15);
+        var rear = pose(position - 1.15);
+        double dx = front.x() - rear.x(), dz = front.z() - rear.z();
+        double length = Math.hypot(dx, dz);
+        return new Pose(centre.track(), centre.x(), centre.z(), dx / length, dz / length);
     }
 
     /** Time to the next opening, or zero while boarding is possible. */

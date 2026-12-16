@@ -410,7 +410,7 @@ public final class SpawnDirector {
         // Use an ordinary interior slot, not a second spawn budget. A gallery is too narrow for random radial probes.
         if (preferIndoor && encounter == Encounter.ORDINARY && layout != null && (below || random.nextBoolean())) {
             double heading = player.getVehicle() instanceof org.bukkit.entity.Minecart train
-                    ? train.getVelocity().getX() : goal.getDirection().getX();
+                    ? train.getVelocity().getX() : plugin.metro().headingX(player);
             var ambush = metro ? IndoorSpawns.metroAmbush(goal.getX(), goal.getZ(), min, max, heading, random)
                     : IndoorSpawns.ambush(layout, goal.getX(), goal.getZ(), min, max, random);
             if (ambush != null) {

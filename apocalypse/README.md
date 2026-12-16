@@ -33,15 +33,17 @@ Fouille les chambres et les rayons du marché pour trouver des billets. Garde **
 
 Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
-## Métro automatique, carte et rues · alpha.57
+## Métro automatique, carte et rues · alpha.61
 
 Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet. La [M1 et la M2](../docs/ground-zero.md#le-métro-automatique) partagent une correspondance à République. La M1 dessert sept stations et la M2 en dessert huit en boucle. Les galeries de service rejoignent le tunnel entre République et Hôpital.
 
-Suis `/apoc gps metro` et rejoins le quai central par le passage sous les voies. Utilise `/apoc metro` pour lire le sens des lignes. Les rames circulent automatiquement dans les deux sens. Attends le prochain passage et clique avec le bouton droit sur une porte libre pendant les dix secondes d’ouverture. Chaque voiture transporte une personne. Reste à bord pour continuer ou accroupis-toi à l’arrêt pour descendre. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
+Suis `/apoc gps metro` et rejoins le quai central par le passage sous les voies. Utilise `/apoc metro` pour lire le sens des lignes. Les rames circulent automatiquement dans les deux sens. Seules les portes côté quai central s’ouvrent. Tu as **10 secondes** pour monter ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
+
+Tu peux marcher dans ta voiture même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passe par le quai à l’arrêt suivant. Aux terminus de la M1, tout le monde descend. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
 
 À pied, passe derrière un obstacle opaque et change de cachette accroupi. Une patrouille cherche autour de la dernière position observée puis repart si elle ne retrouve aucune piste. Une lampe allumée, la toux ou un moteur peuvent te trahir.
 
-Les constructions existantes restent en place lors de la mise à jour. Pour repartir avec un réseau complet, consulte [Redessiner le terrain](../docs/ground-zero.md#redessiner-le-terrain).
+L’embarquement à pied fonctionne sur les lignes existantes sans reconstruire la carte. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](../docs/ground-zero.md#redessiner-le-terrain).
 
 ## 200 vagues · alpha.47
 

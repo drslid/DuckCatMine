@@ -20,7 +20,6 @@ import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
-import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /** Chest-mounted jetpack. Fuel stays in the inventory's jerrycans, including between short bursts. */
 public final class JetpackService implements Listener {
@@ -104,16 +103,18 @@ public final class JetpackService implements Listener {
     }
 
     /** Same usable cans and controls as flight, without consuming fuel or reporting the rest of the inventory. */
-    public static Gauge gauge(Player player, ItemRegistry items) {
+    public static Gauge gauge(Player player, DuckCatApocalypse plugin) {
+        var items = plugin.items();
         var inventory = player.getInventory();
         if (!items.is(inventory.getChestplate(), ID)) return new Gauge(false, false, 0);
         Reserve reserve = new Reserve();
         for (ItemStack stack : inventory.getContents()) if (items.singleCan(stack)) reserve.add(items.fuel(stack));
-        return reserve.gauge(requestingThrust(player));
+        return reserve.gauge(requestingThrust(player, plugin));
     }
 
-    private static boolean requestingThrust(Player player) {
-        return !player.isDead() && !player.isInsideVehicle() && player.getCurrentInput().isJump();
+    private static boolean requestingThrust(Player player, DuckCatApocalypse plugin) {
+        return !player.isDead() && !player.isInsideVehicle() && !plugin.metro().aboard(player)
+                && player.getCurrentInput().isJump();
     }
 
     /** Detect equipment changes every tick. Refresh idle reserves at 4 Hz, independently of thrust. */
@@ -132,7 +133,7 @@ public final class JetpackService implements Listener {
             }
             Display display = displays.computeIfAbsent(player.getUniqueId(), id -> new Display());
             boolean refresh = display.last == null || ticks % 5 == 0;
-            boolean requested = requestingThrust(player);
+            boolean requested = requestingThrust(player, plugin);
             if (!requested && !refresh) continue;
 
             boolean fired = false;

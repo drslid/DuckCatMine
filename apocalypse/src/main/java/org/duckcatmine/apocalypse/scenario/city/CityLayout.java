@@ -481,7 +481,7 @@ public final class CityLayout {
         }
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
                 + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
-                + " stations, voies en contrebas, passages sous les rails et correspondance à République, "
+                + " stations, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
                 + AccessAudit.verifyCollectors(this, world);
     }
 

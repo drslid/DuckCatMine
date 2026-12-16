@@ -310,6 +310,25 @@ public final class ApocalypseCommand implements TabExecutor {
             }
             case "world" -> world(sender, args);
             case "give" -> give(sender, args, actor);
+            case "metro-entrance" -> {
+                if (!(sender instanceof org.bukkit.command.ConsoleCommandSender
+                        || sender instanceof org.bukkit.command.RemoteConsoleCommandSender)
+                        || args.length != 5 || !List.of("preview", "confirm").contains(args[2])) {
+                    Text.error(sender, "Console uniquement · apocalypse admin metro-entrance preview|confirm <x> <z>");
+                    return;
+                }
+                try {
+                    boolean apply = args[2].equals("confirm");
+                    int x = Integer.parseInt(args[3]), z = Integer.parseInt(args[4]);
+                    String report = plugin.renovator().metroEntrance(x, z, apply);
+                    if (apply) audit(actor, "admin_metro_entrance", report);
+                    Text.good(sender, report);
+                } catch (NumberFormatException ex) {
+                    Text.error(sender, "Coordonnées entières attendues.");
+                } catch (IllegalStateException | IllegalArgumentException ex) {
+                    Text.error(sender, ex.getMessage());
+                }
+            }
             case "nexus" -> {
                 if (!(sender instanceof org.bukkit.command.ConsoleCommandSender
                         || sender instanceof org.bukkit.command.RemoteConsoleCommandSender)

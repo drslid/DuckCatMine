@@ -33,7 +33,9 @@ Fouille les chambres et les rayons du marché pour trouver des billets. Garde **
 
 Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
-## Métro automatique, carte et rues · alpha.61
+## Métro automatique, carte et rues · alpha.63
+
+Les 14 bouches ont un palier jaune et deux files de marches éclairées dès le trottoir. Sur une ville existante, la [procédure de rénovation](../docs/ground-zero.md#le-métro-automatique) permet d’élargir chaque escalier séparément en conservant la partie.
 
 Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet. La [M1 et la M2](../docs/ground-zero.md#le-métro-automatique) partagent une correspondance à République. La M1 dessert sept stations et la M2 en dessert huit en boucle. Les galeries de service rejoignent le tunnel entre République et Hôpital.
 

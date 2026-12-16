@@ -86,6 +86,8 @@ Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour rempl
 
 La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de la ville dans les deux sens. Changez de ligne par le couloir de **République**. Tapez `/apoc gps metro` pour rejoindre une entrée, puis `/apoc metro` pour lire la liste des arrêts.
 
+Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovées font deux blocs de large dès le trottoir. Vous pouvez vous croiser sur les 20 marches éclairées.
+
 Au bas des escaliers, suivez le passage sous les rails jusqu’au **quai central**. Les panneaux indiquent la prochaine station et le temps d’attente. Les rames passent même à vide.
 
 1. **Montez à pied.** Seules les portes côté quai central s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.

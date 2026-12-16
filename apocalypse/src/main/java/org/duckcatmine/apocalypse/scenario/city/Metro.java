@@ -273,7 +273,7 @@ public final class Metro {
             out.fill(5, y + 3, -7, 11, y + 3, -7, accent);
             out.set(8, y + 3, -7, lamp);
         }
-        if (streetAccess(s)) stairs(out, m1);
+        if (streetAccess(s)) stairs(out, m1, false);
         underpass(out);
     }
 
@@ -302,29 +302,39 @@ public final class Metro {
         }
     }
 
-    private static void stairs(Frame out, boolean m1) {
+    /** The old profile is read only by the console upgrade to identify unmodified entrances. */
+    static void stairs(Frame out, boolean m1, boolean legacy) {
         var tread = B.stairs(Material.STONE_BRICK_STAIRS, BlockFace.WEST, false);
         var support = B.of(Material.DEEPSLATE_BRICKS);
         int start = -10, street = Terrain.CITY_Y;
         for (int i = 0; i < street - FLOOR; i++) {
             int x = start + i, y = street - i;
-            // Keep the outside pavement passable. Widen to two lanes below its slab.
-            int width = i < 4 ? 0 : 1;
-            if (y > FLOOR + 1) out.fill(x, FLOOR + 1, 4, x, y - 1, 4 + width, support);
-            out.fill(x, y, 4, x, y, 4 + width, tread);
-            out.fill(x, y + 1, 4, x, y + 3, 4 + width, B.AIR);
+            // The pavement already supports the four outer treads. Keep the hall below them open.
+            if (y > FLOOR + 1) out.fill(x, FLOOR + 1, 4, x, y - 1, i < 4 ? 4 : 5, support);
+            int edge = legacy && i < 4 ? 4 : 5;
+            out.fill(x, y, 4, x, y, edge, tread);
+            out.fill(x, y + 1, 4, x, y + 3, edge, B.AIR);
             if (i >= 4 && i <= 16) {
                 out.fill(x, y + 4, 4, x, y + 4, 5, support);
-                if (i % 5 == 0) out.set(x, y + 3, 5, B.of(Material.SEA_LANTERN));
+                if (i % 5 == 0) {
+                    if (legacy) out.set(x, y + 3, 5, B.of(Material.SEA_LANTERN));
+                    else out.fill(x, y + 4, 4, x, y + 4, 5, B.of(Material.SEA_LANTERN));
+                }
             }
         }
-        out.fill(start - 2, street, 4, start - 1, street, 4, B.of(Material.YELLOW_CONCRETE));
-        out.fill(start - 2, street + 1, 4, start - 1, street + 3, 4, B.AIR);
-        // A glass and copper canopy with an illuminated line marker. The outer pavement stays open.
+        out.fill(start - 2, street, 4, start - 1, street, legacy ? 4 : 5, B.of(Material.YELLOW_CONCRETE));
+        out.fill(start - 2, street + 1, 4, start - 1, street + 3, legacy ? 4 : 5, B.AIR);
+        // A glass and copper canopy with an illuminated line marker.
         var colour = B.of(m1 ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
         out.fill(start - 1, street + 4, 4, start + 5, street + 4, 5, colour);
         out.fill(start, street + 4, 4, start + 3, street + 4, 4, B.of(Material.LIGHT_BLUE_STAINED_GLASS));
         out.fill(start, street + 4, 5, start + 3, street + 4, 5, B.of(Material.WAXED_WEATHERED_CUT_COPPER));
+        if (!legacy) {
+            out.fill(start + 1, street + 4, 5, start + 2, street + 4, 5, B.of(Material.LIGHT_BLUE_STAINED_GLASS));
+            // Guard the drop for pedestrians approaching from behind the canopy.
+            out.fill(start + 4, street + 1, 5, start + 4, street + 2, 5, B.of(Material.LIGHT_BLUE_STAINED_GLASS));
+            out.set(start + 4, street + 3, 5, colour);
+        }
         out.fill(start + 4, street + 1, 4, start + 4, street + 3, 4, B.of(Material.POLISHED_DEEPSLATE));
         out.fill(start + 5, street + 1, 4, start + 5, street + 3, 4, B.pane(Material.IRON_BARS, true));
         out.set(start + 4, street + 3, 4, B.of(Material.SEA_LANTERN));

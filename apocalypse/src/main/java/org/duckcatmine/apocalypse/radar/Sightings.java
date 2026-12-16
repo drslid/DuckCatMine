@@ -181,7 +181,7 @@ public final class Sightings implements Listener {
         if (!(observer instanceof Player player)) return new Vision(false, false, false, false, 0);
         return new Vision(player.hasPotionEffect(PotionEffectType.BLINDNESS),
                 player.hasPotionEffect(PotionEffectType.DARKNESS),
-                plugin.threat().eclipse() && plugin.threat().exposed(player),
+                plugin.threat().eclipseFor(player),
                 player.hasPotionEffect(PotionEffectType.NIGHT_VISION), HandLight.level(player));
     }
 

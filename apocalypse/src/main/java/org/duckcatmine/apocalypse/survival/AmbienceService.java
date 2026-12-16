@@ -46,7 +46,7 @@ public final class AmbienceService {
 
     /** One local particle packet at most, in dry air on the avenues. */
     private boolean openStreet(Player player) {
-        if (!plugin.scenario().generatedCity() || plugin.threat().raining() || plugin.threat().eclipse()
+        if (!plugin.scenario().generatedCity() || plugin.threat().raining() || plugin.threat().eclipseFor(player)
                 || plugin.threat().migrating() || plugin.cold().busy() || player.getWorld().hasStorm()
                 || !plugin.threat().exposed(player)) return false;
         Location eye = player.getEyeLocation();

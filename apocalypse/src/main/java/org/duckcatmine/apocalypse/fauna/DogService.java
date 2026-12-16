@@ -73,15 +73,20 @@ public final class DogService implements Listener {
     }
 
     private boolean danger(Wolf wolf) {
-        boolean night = !wolf.getWorld().isDayTime() || plugin.threat().eclipse();
+        boolean night = !wolf.getWorld().isDayTime();
         Location here = wolf.getLocation();
         for (Entity near : wolf.getNearbyEntities(20, 20, 20)) {
             if (!(near instanceof Mob mob) || mob.isDead()) continue;
             String kind = plugin.mobs().archetypeOf(mob);
             if (!("stalker".equals(kind) || "smiler".equals(kind)) || plugin.mobs().repelled(mob)) continue;
+            Location at = mob.getLocation();
+            double distance = here.distanceSquared(at);
+            if (distance >= 20 * 20) continue;
             boolean hidden = mob.hasPotionEffect(PotionEffectType.INVISIBILITY)
                     || mob.isInvisible() && !plugin.horrorModels().active(mob);
-            if (warning(kind, here.distanceSquared(mob.getLocation()), night, hidden)) return true;
+            // Match the Smiler's own cover, even when the dog is on the other side of a doorway.
+            boolean dark = night || "smiler".equals(kind) && !hidden && plugin.threat().eclipseAt(at);
+            if (warning(kind, distance, dark, hidden)) return true;
         }
         return false;
     }

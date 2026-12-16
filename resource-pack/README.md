@@ -39,9 +39,11 @@ Les cinq événements `minecraft:duckcatmine.city.*` sont déclarés dans `asset
 
 ## Effets d’écran
 
-Le plugin utilise les [effets par joueur de Paper 26.4](https://jd.papermc.io/paper/26.4/io/papermc/paper/entity/PlayerPostEffects.html). Ils fonctionnent aussi avec le client standard. Après chargement du pack, une seule chaîne combine le ciel rouge, les stades d’infection et l’éclipse. Le filtre utilise la profondeur de la scène pour garder les couleurs proches et concentrer la brume sur les silhouettes éloignées. En temps normal, les nuages, les astres et la luminosité suivent le cycle du monde. Pendant l’éclipse, le filtre masque les pixels du ciel à profondeur nulle, même avec une torche. Le serveur fixe aussi l’heure personnelle des survivants exposés à minuit en phase de nouvelle lune. La météo et l’heure du monde continuent de suivre leur cycle.
+Le plugin utilise les [effets par joueur de Paper 26.4](https://jd.papermc.io/paper/26.4/io/papermc/paper/entity/PlayerPostEffects.html). Ils fonctionnent aussi avec le client standard. Après chargement du pack, une seule chaîne combine le ciel rouge, les stades d’infection et l’éclipse. Le filtre utilise la profondeur de la scène pour garder les couleurs proches et concentrer la brume sur les silhouettes éloignées.
 
-La fièvre teinte les bords de vert à 25 %. À 50 %, un liseré rouge apparaît et la déformation augmente. À 80 %, les couleurs se dédoublent en périphérie. Le centre du viseur reste net. Pendant l’éclipse, le brouillard sombre ondule et s’atténue avec une lumière en main.
+Pendant l’éclipse, seuls les survivants à l’extérieur voient la nuit et le brouillard sombre. Le serveur fixe leur heure personnelle à minuit en phase de nouvelle lune. Une torche atténue le brouillard, mais le filtre continue de masquer les pixels du ciel à profondeur nulle. Dans les bâtiments et le métro, l’heure et la visibilité habituelles reviennent. La météo et l’heure du monde poursuivent leur cycle.
+
+La fièvre teinte les bords de vert à 25 %. À 50 %, un liseré rouge apparaît et la déformation augmente. À 80 %, les couleurs se dédoublent en périphérie. Le centre du viseur reste net.
 
 Tape `/apoc effets off` pour désactiver le ciel rouge, les cendres, le vignettage et la distorsion, ou `/apoc effets on` pour les rétablir. Cette préférence personnelle persiste après déconnexion. Les effets des autres extensions restent intacts.
 

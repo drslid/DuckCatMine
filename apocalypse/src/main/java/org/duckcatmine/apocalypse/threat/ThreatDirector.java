@@ -25,6 +25,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.Durations;
+import org.duckcatmine.apocalypse.mobs.IndoorSpawns;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.threat.Atmosphere.Event;
@@ -128,6 +129,17 @@ public final class ThreatDirector {
 
     public boolean busy() { return sky.busy(); }
     public boolean eclipse() { return sky.active(Event.ECLIPSE); }
+
+    /** Local effect of the event. Never use shelter to suppress infection, noise or migration. */
+    public boolean eclipseAt(Location feet) {
+        return eclipse() && plugin.scenario().isScenarioWorld(feet.getWorld()) && feet.isChunkLoaded()
+                && !IndoorSpawns.eclipseShelter(feet, plugin.scenario().generatedCity());
+    }
+
+    public boolean eclipseFor(Player player) {
+        return eclipse() && exposed(player) && !plugin.metro().aboard(player) && eclipseAt(player.getLocation());
+    }
+
     public boolean raining() { return sky.active(Event.RAIN); }
     /** Reserve capacity as early as the warning, before the next approach request. */
     public boolean migrating() { return sky.event() == Event.MIGRATION; }

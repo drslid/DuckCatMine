@@ -10,7 +10,7 @@ final class Atmosphere {
     static final int NOTICE_SECONDS = 20;
 
     enum Event {
-        ECLIPSE("Nuit d’éclipse", "Tiens une torche ou une lanterne et vise les Traqueurs et les Souriants."),
+        ECLIPSE("Nuit d’éclipse", "Dehors, vise les Traqueurs et les Souriants avec ta lampe. Entre dans un bâtiment ou le métro pour échapper au brouillard."),
         RAIN("Pluie contaminée", "Mets-toi sous un toit. Purifie l’eau suspecte sur un feu de camp allumé."),
         MIGRATION("Horde migratoire", "Éteins ta lumière, accroupis-toi et laisse passer la colonne.");
 

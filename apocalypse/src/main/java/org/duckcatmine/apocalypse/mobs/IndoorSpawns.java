@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.mobs;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 import java.util.random.RandomGenerator;
 import org.bukkit.*;
 import org.bukkit.block.BlockFace;
@@ -65,12 +66,31 @@ public final class IndoorSpawns {
     /** Shelter follows the actual roof, even in a cleared room, a player base or a basement.
      * A breach in the roof immediately exposes that column. Leaves and open water offer no protection. */
     public static boolean sheltered(Location at) {
-        World world = at.getWorld();
-        int x = at.getBlockX(), z = at.getBlockZ();
+        return covered(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
+    }
+
+    /** A tunnel stays indoors even below a shaft. In a damaged room, a narrow hole between
+     * two surviving roof sections lets rain through without turning the room into a street. */
+    public static boolean eclipseShelter(Location feet, boolean generatedCity) {
+        World world = feet.getWorld();
+        if (world == null) return false;
+        int y = feet.getBlockY();
+        return eclipseShelter(generatedCity ? CityLayout.of(world) : null, feet.getBlockX(), y, feet.getBlockZ(),
+                (x, z) -> covered(world, x, y + 1, z));
+    }
+
+    static boolean eclipseShelter(CityLayout city, int x, int y, int z, BiPredicate<Integer, Integer> roof) {
+        if (city != null && inTunnel(city, x, y, z)) return true;
+        if (roof.test(x, z)) return true;
+        if (city == null || city.interiorAt(x, y, z) == null) return false;
+        return roof.test(x - 1, z) && roof.test(x + 1, z) || roof.test(x, z - 1) && roof.test(x, z + 1);
+    }
+
+    private static boolean covered(World world, int x, int height, int z) {
         if (world == null || !world.isChunkLoaded(x >> 4, z >> 4)) return false;
         int top = world.getHighestBlockYAt(x, z, HeightMap.MOTION_BLOCKING_NO_LEAVES);
         // A railing or a puddle on top of a roof must not invalidate the solid cover below it.
-        for (int y = top; y > at.getBlockY(); y--) {
+        for (int y = top; y > height; y--) {
             var roof = world.getBlockAt(x, y, z);
             if (roof.isLiquid() || roof.isPassable() || Tag.LEAVES.isTagged(roof.getType())) continue;
             var bounds = roof.getBoundingBox();

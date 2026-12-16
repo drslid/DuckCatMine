@@ -1087,13 +1087,28 @@ public final class FixtureService implements Listener {
             return;
         }
         long now = System.currentTimeMillis();
-        boolean outages = plugin.scenario().isEnabled() && eco().enabled() && eco().outages() && power.active(now) > 0;
+        boolean outages = outagesActive(now);
         if (!eclipse && !outages && darkened.isEmpty()) return;
         for (Player player : world.getPlayers()) {
-            boolean night = eclipse && plugin.threat().exposed(player);
-            boolean district = outages && plugin.sessions().isSurvivor(player);
-            if (night || district || darkened.containsKey(player.getUniqueId())) streetLights(player, new StreetLighting(now, night, district));
+            boolean night = eclipse && plugin.threat().eclipseFor(player);
+            refreshStreetLights(player, now, night, outages);
         }
+    }
+
+    private boolean outagesActive(long now) {
+        return plugin.scenario().isEnabled() && eco().enabled() && eco().outages() && power.active(now) > 0;
+    }
+
+    /** Cross a doorway on the same tick as the client's fog, without rescanning other players. */
+    public void refreshStreetLights(Player player, boolean eclipse) {
+        long now = System.currentTimeMillis();
+        refreshStreetLights(player, now, eclipse, outagesActive(now));
+    }
+
+    private void refreshStreetLights(Player player, long now, boolean eclipse, boolean outages) {
+        boolean district = outages && plugin.sessions().isSurvivor(player);
+        if (eclipse || district || darkened.containsKey(player.getUniqueId()))
+            streetLights(player, new StreetLighting(now, eclipse, district));
     }
 
     record StreetLighting(long now, boolean eclipse, boolean outages) {

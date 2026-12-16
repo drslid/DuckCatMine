@@ -58,7 +58,9 @@ Consulte le [guide des vagues et des bottes](../docs/ground-zero.md#les-200-vagu
 
 Le [catalogue de bâtiments](../docs/structures.md) charge les plans NBT et Sponge au démarrage. Les créateurs peuvent ajouter des variantes dans `plugins/DuckCatApocalypse/structures/`. Les contrôles portent sur les quatre orientations, les coffres, les lits, les escaliers, le métro et l’héliport.
 
-Avec le [pack 1.9.2](../resource-pack/README.md), le ciel rougit et la brume se concentre au loin. Les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Pendant une éclipse, la lune disparaît. Tenir une torche ou une lanterne atténue le voile froid. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
+Avec le [pack 1.9.2](../resource-pack/README.md), le ciel rougit et la brume se concentre au loin. Les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
+
+La nuit sans lune et le brouillard de l’éclipse ne touchent que l’extérieur. Tu retrouves la visibilité habituelle dans les maisons, les autres bâtiments et le métro. Garde une torche ou une lanterne pour les tunnels non éclairés.
 
 Les créatures et les carrosseries suivent la lumière du décor. Seuls les feux des véhicules en marche reçoivent un éclairage supplémentaire. Les anciennes carrosseries compatibles sont converties à l’arrêt, au rythme maximal de deux par tick. La conversion conserve le contenu du coffre.
 
@@ -221,7 +223,7 @@ Une cloche, une barre et une consigne donnent **20 secondes** pour réagir. Reli
 
 | Alerte | Effet et parade |
 | --- | --- |
-| Nuit d’éclipse | Minuit et brouillard côté client, lampadaires éteints. Le poids d’apparition des Traqueurs et Souriants est multiplié par cinq dans les secteurs qui les autorisent, avec les plafonds habituels. Une torche ou une lanterne dans une main les repousse dans un cône de 50° sur 12 blocs. Le cuivre porte à 11 blocs, les âmes à 8 et la redstone à 5. Un mur coupe le faisceau. |
+| Nuit d’éclipse | Minuit et brouillard en extérieur, lampadaires éteints. Le poids d’apparition des Traqueurs et Souriants est multiplié par cinq dans les secteurs qui les autorisent, avec les plafonds habituels. Une torche ou une lanterne dans une main les repousse dans un cône de 50° sur 12 blocs. Le cuivre porte à 11 blocs, les âmes à 8 et la redstone à 5. Un mur coupe le faisceau. |
 | Pluie contaminée | À ciel ouvert, la jauge atteint 100 % en 15 s, puis la pluie retire 1 PV toutes les 5 s à partir de ce seuil. Un toit coupe les dégâts et vide la jauge deux fois plus vite. Le risque d’infection d’une bouteille marquée vaut 35 % multiplié par le réglage de morsure et plafonné à 100 %. La purification supprime le risque. Le plafond de secours s’applique aussi à l’eau purifiée. |
 | Horde migratoire | Huit rangs de quatre Errants suivent un axe de 1 200 blocs. Le grondement porte à 320 blocs. Les membres qui voient une lampe à 32 blocs au plus ou entendent un bruit quittent la colonne. Les autres poursuivent leur route sans cibler les joueurs ni attaquer les barricades. |
 

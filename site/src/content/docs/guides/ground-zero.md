@@ -36,7 +36,7 @@ Le GPS s’affiche automatiquement. Le point central marque votre position. Tout
 - La **flèche orange** indique votre dernier lit. Faites un clic droit sur un autre lit entier, sous un toit et dégagé, pour y fixer votre point de réveil. Attendez la confirmation **Lit mémorisé**. Après une mort, vous vous réveillez dans ce lit. Si le lit est détruit ou bloqué, le jeu cherche une autre chambre.
 - La **flèche jaune** indique la destination choisie avec `/apoc gps`. Si vous choisissez votre lit, suivez la flèche orange.
 
-Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infecté sort de votre champ de vision ou passe derrière un mur ou un écran de fumée, son point disparaît. La nuit et l’éclipse raccourcissent la portée.
+Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infecté sort de votre champ de vision ou passe derrière un mur ou un écran de fumée, son point disparaît. L’obscurité réduit la portée, tout comme l’éclipse en extérieur.
 
 ### Savoir quand sortir de sa cachette
 
@@ -110,9 +110,9 @@ Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou f
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.
 
-Avec le pack 1.9.2, le ciel de Ground Zero rougit et la brume colore les bâtiments lointains. Pendant une éclipse, la lune disparaît. Une torche ou une lanterne vous aide à voir sans éclaircir le ciel. Dans les nouveaux quartiers, cherchez la croix lumineuse de l’hôpital parmi les immeubles éventrés et les balcons envahis de végétation. Le long des avenues, des câbles grincent dans le vent.
+Avec le pack 1.9.2, le ciel de Ground Zero rougit et la brume colore les bâtiments lointains. Dans les nouveaux quartiers, cherchez la croix lumineuse de l’hôpital parmi les immeubles éventrés et les balcons envahis de végétation. Le long des avenues, des câbles grincent dans le vent.
 
-Les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et se déforment davantage à 80 %. Pendant une éclipse, tenez une lumière pour atténuer le voile bleu. Utilisez `/apoc effets off` pour désactiver les filtres et les cendres ou `/apoc effets on` pour les rétablir.
+Les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et se déforment davantage à 80 %. Utilisez `/apoc effets off` pour désactiver les filtres et les cendres ou `/apoc effets on` pour les rétablir.
 
 ## Semer la meute
 
@@ -224,7 +224,9 @@ Une cloche retentit et une barre apparaît en haut de l’écran. Vous avez **20
 
 ### Nuit d’éclipse
 
-Les lampadaires s’éteignent et la brume envahit les rues. Gardez une torche ou une lanterne dans une main et tournez-vous vers le Traqueur ou le Souriant. Le faisceau d’une torche ordinaire les repousse jusqu’à **12 blocs**. Un mur arrête la lumière. Ces créatures sont plus nombreuses pendant l’éclipse.
+Les lampadaires s’éteignent. **La nuit sans lune et le brouillard de l’éclipse ne touchent que l’extérieur.** Entrez dans une maison, un autre bâtiment ou le métro pour retrouver la visibilité habituelle. Gardez une lampe à portée de main pour les souterrains non éclairés.
+
+Dehors, une torche ou une lanterne atténue le voile bleu. Visez les Traqueurs et les Souriants, plus nombreux pendant l’éclipse. Une torche ordinaire les repousse jusqu’à **12 blocs**. Un mur arrête le faisceau.
 
 ### Pluie contaminée
 

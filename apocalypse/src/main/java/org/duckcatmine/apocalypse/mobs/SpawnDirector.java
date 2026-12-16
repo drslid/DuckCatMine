@@ -145,16 +145,20 @@ public final class SpawnDirector {
         if (!plugin.scenario().isEnabled() || !spawning.enabled()) return;
         int available = availableSlots();
         if (available == 0) return;
-        boolean night = !world.isDayTime() || plugin.threat().eclipse();
+        boolean night = !world.isDayTime();
         for (Player player : world.getPlayers()) {
             if (player.isDead() || !plugin.sessions().isSurvivor(player)) continue;
             Sector sector = sectorAt(player.getLocation());
             ApocalypseConfig.SectorRule rule = settings.sector(sector.id());
             if (rule == null || rule.mix().isEmpty()) continue;
-            int cap = plugin.threat().localCap(localCap(rule, spawning) + (night ? spawning.nightBonus() : 0));
-            int near = plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS)+reserved;
-            int count=Math.min(spawning.perTick(),Math.min(cap-near,available));
-            if(count>0&&enqueue(player,count,Encounter.ORDINARY)>0)return; // one bounded async preparation at a time
+            int base = localCap(rule, spawning);
+            int near = plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS) + reserved;
+            int regular = plugin.threat().localCap(base + (night ? spawning.nightBonus() : 0)) - near;
+            int limit = Math.min(spawning.perTick(), available);
+            int capacity = regular < limit && !night && spawning.nightBonus() > 0 && plugin.threat().eclipseFor(player)
+                    ? plugin.threat().localCap(base + spawning.nightBonus()) - near : regular;
+            int count = Math.min(limit, capacity);
+            if (count > 0 && enqueue(player, count, Encounter.ORDINARY, Math.max(0, regular)) > 0) return;
         }
     }
 
@@ -208,7 +212,7 @@ public final class SpawnDirector {
         Sector sector = sectorAt(player.getLocation());
         var rule = plugin.settings().sector(sector.id());
         if (rule == null || rule.localCap() == 0 || rule.mix().getOrDefault(ApocalypseConfig.WALKER, 0d) <= 0) return null;
-        boolean night = !world.isDayTime() || plugin.threat().eclipse();
+        boolean night = !world.isDayTime() || plugin.threat().eclipseFor(player);
         int cap = plugin.threat().localCap(localCap(rule, rules) + (night ? rules.nightBonus() : 0));
         if (plugin.mobs().countNear(player.getLocation(), LOCAL_RADIUS) + reserved >= cap) return null;
         int min = Math.max(SpawnDistance.MINIMUM, rules.minDistance());
@@ -271,7 +275,7 @@ public final class SpawnDirector {
         var rule = plugin.settings().sector(sector.id());
         if (rule == null || rule.localCap() == 0) return 0;
         var rules = plugin.settings().spawning();
-        boolean night = !center.getWorld().isDayTime() || plugin.threat().eclipse();
+        boolean night = !center.getWorld().isDayTime() || plugin.threat().eclipseAt(center);
         int cap = plugin.threat().localCap(localCap(rule, rules) + (night ? rules.nightBonus() : 0));
         return Math.min(rules.perTick(), cap - plugin.mobs().countNear(center, 32));
     }
@@ -389,14 +393,24 @@ public final class SpawnDirector {
         return cold && encounter == Encounter.ORDINARY && outdoors && ApocalypseConfig.WALKER.equals(id);
     }
 
+    private int enqueue(Player player, int requested, Encounter encounter) {
+        return enqueue(player, requested, encounter, requested);
+    }
+
+    /** Eclipse-only slots require an outdoor patrol. Natural night and explicit calls keep their usual budget. */
+    static int encounterSlots(int requested, int regular, boolean allowsBonus) {
+        return allowsBonus ? requested : Math.min(requested, regular);
+    }
+
     /** Returns reserved capacity, not an invented synchronous spawn count. Each individual is rechecked after loading. */
-    private int enqueue(Player player,int requested,Encounter encounter){
+    private int enqueue(Player player, int requested, Encounter encounter, int regular) {
         boolean walkersOnly = encounter == Encounter.REINFORCEMENT;
         var rules=plugin.settings().spawning();World world=player.getWorld();
         if(closed||chunks.busy()||groups.size()>=groupLimit()||!plugin.scenario().isEnabled()||!rules.enabled()
                 ||!plugin.sessions().isSurvivor(player)||!plugin.scenario().isScenarioWorld(world))return 0;
         if (walkersOnly && !allowed(ApocalypseConfig.WALKER, plugin.mobs().countByArchetype())) return 0;
-        int count=Math.min(20,Math.min(requested,availableSlots()));if(count<=0)return 0;
+        int limit = Math.min(20, Math.min(requested, availableSlots()));
+        if (limit <= 0) return 0;
         Location goal=player.getLocation().clone();
         int min=Math.max(SpawnDistance.MINIMUM,rules.minDistance()),max=Math.min(199,Math.max(min+1,rules.maxDistance()));
         int[] candidate=null;
@@ -406,7 +420,7 @@ public final class SpawnDirector {
                 && Math.abs(goal.getZ() - Metro.Z) <= 9 && Math.abs(goal.getX()) <= Metro.END + 1;
         boolean below = metro || goal.getY() > CityLayout.SUBLEVEL_Y && goal.getY() < CityLayout.SUBLEVEL_Y + 4;
         double chance = below && encounter == Encounter.ORDINARY ? Math.min(1, rules.indoorChance() * 2) : rules.indoorChance();
-        boolean preferIndoor = !walkersOnly && groups.stream().noneMatch(g -> g.interior != null) && random.nextDouble() < chance;
+        boolean preferIndoor = regular > 0 && !walkersOnly && groups.stream().noneMatch(g -> g.interior != null) && random.nextDouble() < chance;
         // Use an ordinary interior slot, not a second spawn budget. A gallery is too narrow for random radial probes.
         if (preferIndoor && encounter == Encounter.ORDINARY && layout != null && (below || random.nextBoolean())) {
             double heading = player.getVehicle() instanceof org.bukkit.entity.Minecart train
@@ -434,6 +448,7 @@ public final class SpawnDirector {
             candidate=new int[]{x,z};interior=site;break;
         }
         if(candidate==null)return 0;
+        int count = encounterSlots(limit, regular, interior == null);
         int x=candidate[0],z=candidate[1];var site=interior;UUID requester=player.getUniqueId();reserved+=count;
         boolean accepted=chunks.acquire(world,x>>4,z>>4,lease->{
             reserved-=count;if(lease==null)return;
@@ -460,6 +475,8 @@ public final class SpawnDirector {
             if (underground && (rule == null || rule.localCap() == 0 || mix.isEmpty())) { lease.close(); return; }
             String horde = encounter == Encounter.HORDE ? UUID.randomUUID().toString() : null;
             var occupied = new java.util.HashSet<Integer>();
+            // The survivor may have reached cover or the eclipse ended while the chunks were loading.
+            boolean eclipse = site == null && !walkersOnly && plugin.threat().eclipseFor(current);
             for(int n=0;n<(underground ? Math.min(count, 3) : count)&&availableSlots()>0;n++){
                 int sx, sz;
                 if (underground) {
@@ -475,7 +492,9 @@ public final class SpawnDirector {
                 if (underground && SpawnDistance.outside(spot.getX(), spot.getZ(), current.getX(), current.getZ(),
                         plugin.settings().spawning().maxDistance())) continue;
                 if(world.getPlayers().stream().noneMatch(p->!SpawnDistance.outside(spot.getX(),spot.getZ(),p.getX(),p.getZ(),SpawnDistance.MAXIMUM)))continue;
-                String id=walkersOnly?ApocalypseConfig.WALKER:pickArchetype(mix);if(id==null)continue;
+                boolean boosted = eclipse && plugin.threat().eclipseAt(spot);
+                if (group.members.size() >= encounterSlots(count, regular, boosted)) continue;
+                String id=walkersOnly?ApocalypseConfig.WALKER:pickArchetype(mix, boosted);if(id==null)continue;
                 if(walkersOnly&&!allowed(id,plugin.mobs().countByArchetype()))continue;
                 LivingEntity entity = site == null && !walkersOnly ? outdoorAnimal(spot, id) : null;
                 if (entity == null && !FaunaService.isAnimalKind(id)) {
@@ -571,26 +590,26 @@ public final class SpawnDirector {
         return spot;
     }
 
-    private String pickArchetype(Map<String, Double> mix) {
+    private String pickArchetype(Map<String, Double> mix, boolean eclipse) {
         Map<String, Integer> alive = plugin.mobs().countByArchetype();
         double boost = plugin.threat().specialBoost();
         double total = 0;
-        for (Map.Entry<String, Double> entry : mix.entrySet()) if (allowed(entry.getKey(), alive)) total += weight(entry, boost);
+        for (Map.Entry<String, Double> entry : mix.entrySet()) if (allowed(entry.getKey(), alive)) total += weight(entry, boost, eclipse);
         if (total <= 0) return null;
         double roll = random.nextDouble() * total;
         for (Map.Entry<String, Double> entry : mix.entrySet()) {
             if (!allowed(entry.getKey(), alive)) continue;
-            roll -= weight(entry, boost);
+            roll -= weight(entry, boost, eclipse);
             if (roll < 0) return entry.getKey();
         }
         return null;
     }
 
     /** Special infected become more common as the threat rises. */
-    private double weight(Map.Entry<String, Double> entry, double boost) {
+    private double weight(Map.Entry<String, Double> entry, double boost, boolean eclipse) {
         String kind = entry.getKey();
         double weight = entry.getValue() * (ApocalypseConfig.WALKER.equals(kind) ? 1 : boost);
-        return eclipseWeight(kind, weight, plugin.threat().eclipse()) * plugin.settings().archetype(kind).ability("spawn-weight", 1);
+        return eclipseWeight(kind, weight, eclipse) * plugin.settings().archetype(kind).ability("spawn-weight", 1);
     }
 
     static double eclipseWeight(String kind, double weight, boolean eclipse) {

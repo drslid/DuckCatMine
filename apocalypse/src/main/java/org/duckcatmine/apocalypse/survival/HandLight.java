@@ -66,7 +66,7 @@ public final class HandLight implements Listener {
     public void refreshEffects(Player player) {
         boolean eligible = eligible(player);
         // A stage change or pack response can precede the first personal-night tick.
-        boolean exposed = eligible && plugin.threat().eclipse() && plugin.threat().exposed(player);
+        boolean exposed = eligible && plugin.threat().eclipseFor(player);
         syncEffects(player, eligible, exposed, exposed && level(player) > 0);
     }
 
@@ -175,12 +175,13 @@ public final class HandLight implements Listener {
     public void tick() {
         ticks++;
         World world = plugin.scenario().world();
-        boolean eclipse = plugin.threat().eclipse();
         Map<Location, Integer> next = new HashMap<>();
         if (world != null) for (Player player : world.getPlayers()) {
             boolean eligible = eligible(player);
-            boolean exposed = eligible && eclipse && plugin.threat().exposed(player);
+            boolean exposed = eligible && plugin.threat().eclipseFor(player);
             int level = eligible ? level(player) : 0;
+            if (exposed != nights.containsKey(player.getUniqueId()))
+                plugin.fixtures().refreshStreetLights(player, exposed);
             if (exposed) nights.computeIfAbsent(player.getUniqueId(), id -> new Night(player)).fog(player, level > 0, ticks % 4 == 0);
             else restoreNight(player);
             syncEffects(player, eligible, exposed, level > 0);
@@ -282,6 +283,21 @@ public final class HandLight implements Listener {
     /** Disposable Paper instance only. Test a real collision ray and the hunt/rig transition without a connected client. */
     public String eclipseTest(Location base) {
         Location at = base.getBlock().getLocation().add(.5, 0, .5);
+        Block ceiling = at.clone().add(0, 3, 0).getBlock();
+        if (!ceiling.isEmpty() || IndoorSpawns.eclipseShelter(at, true))
+            throw new IllegalStateException("Rue d’essai couverte");
+        var saved = ceiling.getBlockData();
+        try {
+            ceiling.setType(Material.GLASS, false);
+            if (!IndoorSpawns.eclipseShelter(at, true) || !IndoorSpawns.eclipseShelter(at, false)
+                    || IndoorSpawns.eclipseShelter(at.clone().add(0, 4, 0), true))
+                throw new IllegalStateException("Intérieur et toit non distingués");
+            ceiling.setType(Material.OAK_LEAVES, false);
+            if (IndoorSpawns.eclipseShelter(at, true)) throw new IllegalStateException("Feuillage pris pour un toit");
+        } finally {
+            ceiling.setBlockData(saved, false);
+        }
+        if (IndoorSpawns.eclipseShelter(at, true)) throw new IllegalStateException("Retour dans la rue ignoré");
         // Fit both ends in the same loaded chunk regardless of the test position.
         double sign = Math.floorMod(at.getBlockZ(), 16) >= 7 ? 1 : -1;
         for (String kind : new String[]{"stalker", "smiler", "walker"}) {
@@ -311,6 +327,6 @@ public final class HandLight implements Listener {
                 mob.remove();
             }
         }
-        return "Traqueur et Souriant en fuite, marcheur indifférent, faisceau bloqué par un mur";
+        return "Rue, toit vitré, feuillage et retour dehors vérifiés, Traqueur et Souriant en fuite, marcheur indifférent, faisceau bloqué par un mur";
     }
 }

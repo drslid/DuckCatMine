@@ -500,17 +500,20 @@ public final class NemesisService implements Listener, AutoCloseable {
     public void smilers() {
         World world = plugin.scenario().world();
         if (world == null) return;
-        boolean night = !world.isDayTime() || plugin.threat().eclipse();
+        boolean night = !world.isDayTime();
         for (UUID id : plugin.mobs().trackedIds()) {
-            if (!(plugin.getServer().getEntity(id) instanceof Mob mob) || !SMILER.equals(plugin.mobs().archetypeOf(mob))) continue;
+            if (!(plugin.getServer().getEntity(id) instanceof Mob mob) || mob.getWorld() != world
+                    || !SMILER.equals(plugin.mobs().archetypeOf(mob))) continue;
+            Location at = mob.getLocation();
             if (!plugin.horrorModels().active(mob)) {
-                if (night) mob.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 40, 0, false, false, false));
+                if (night || plugin.threat().eclipseAt(at))
+                    mob.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, 40, 0, false, false, false));
                 else mob.removePotionEffect(PotionEffectType.INVISIBILITY);
             }
             if (random.nextInt(6) == 0)
                 for (Player player : world.getPlayers())
-                    if (player.getLocation().distanceSquared(mob.getLocation()) < 20 * 20) {
-                        world.playSound(mob.getLocation(), Sound.ENTITY_WITCH_CELEBRATE, SoundCategory.HOSTILE, 1f, 0.55f);
+                    if (player.getLocation().distanceSquared(at) < 20 * 20) {
+                        world.playSound(at, Sound.ENTITY_WITCH_CELEBRATE, SoundCategory.HOSTILE, 1f, 0.55f);
                         break;
                     }
         }

@@ -68,8 +68,8 @@ final class InfectionSymptoms {
         if (state.coughDue(now, exposed, random)) cough(player.getLocation(), player);
         if (stage != Stage.HALLUCINATIONS) return;
         speed(player, true);
-        // HandLight owns the client's darkness/blindness slots for the full eclipse.
-        if (plugin.threat().eclipse() && exposed) unmask(player, state);
+        // Only the outdoor fog takes precedence over hallucinations.
+        if (plugin.threat().eclipseFor(player)) unmask(player, state);
         else if (now >= state.nextDarkness) {
             if (!player.hasPotionEffect(PotionEffectType.DARKNESS)) {
                 player.sendPotionEffectChange(player, new PotionEffect(PotionEffectType.DARKNESS, 60, 0, false, false, false));

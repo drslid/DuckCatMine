@@ -85,7 +85,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 
 Les pointillés jaunes apparaissent uniquement sur la carte en main. Ils indiquent le cap vers le signal le plus proche à vol d’oiseau. À toi de trouver les entrées. Les icônes de service indiquent les adresses prévues par le plan de la ville. Les véhicules libres à moins de 24 blocs apparaissent sur la carte en main.
 
-Pour afficher un point rouge, le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse de l’infecté est visible. Les vitres laissent passer le regard. Les murs, la fumée, l’obscurité et l’éclipse limitent la détection. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
+Pour afficher un point rouge, le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse de l’infecté est visible. Les vitres laissent passer le regard. Les murs, la fumée et l’obscurité limitent la détection. L’éclipse réduit aussi la portée en extérieur. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
 
 [Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
 
@@ -154,7 +154,9 @@ Avec le [pack Ground Zero 1.9.2](../resource-pack/README.md), le ciel devient é
 
 *Aperçu technique hors écran. Les blocs proviennent du générateur sur Paper 26.4. Le ciel de départ, les textures et l’éclairage sont simulés. Le filtre de droite est celui du pack. Le rendu en jeu varie avec l’heure et les réglages graphiques.*
 
-Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Pendant une éclipse, le ciel devient noir et la lune disparaît. Une torche ou une lanterne en main réduit le voile bleu sans dévoiler la lune. Le ciel reprend son cycle normal dès la fin de l’événement. Le centre du viseur reste net.
+Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Le centre du viseur reste net.
+
+**La nuit et le brouillard de l’éclipse ne s’appliquent qu’à l’extérieur.** Dehors, une torche ou une lanterne atténue le voile bleu sans dévoiler la lune. Entre dans une maison, un autre bâtiment ou le métro pour retrouver la visibilité habituelle. Garde ta lampe pour les souterrains sombres. Si tu ressors avant la fin de l’éclipse, le brouillard revient.
 
 Pour couper les filtres et les cendres, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
 

@@ -15,7 +15,7 @@
   const warning = $derived(sky.phase === 'warning');
   const occupied = $derived(status.cold && status.cold.phase !== 'idle');
   const events = [
-    { id: 'eclipse', label: 'Nuit d’éclipse', detail: 'Brouillard épais. Les torches repoussent les Traqueurs et les Souriants.' },
+    { id: 'eclipse', label: 'Nuit d’éclipse', detail: 'Nuit et brouillard dehors. Visibilité normale dans les bâtiments et le métro. Garde une lampe pour les tunnels sombres.' },
     { id: 'rain', label: 'Pluie contaminée', detail: 'L’eau à ciel ouvert devient dangereuse. Il faut trouver un toit.' },
     { id: 'migration', label: 'Horde migratoire', detail: '32 Errants traversent la ville. Le bruit et la lumière les attirent.' },
   ];
@@ -33,7 +33,7 @@
         : warning ? 'L’alerte disparaîtra immédiatement.'
           : march ? 'La colonne disparaîtra. Les Errants déjà sortis des rangs resteront en ville.'
           : sky.kind === 'rain' ? 'La pluie cessera. L’eau déjà prélevée devra toujours être purifiée.'
-          : 'La visibilité et les lampadaires reviendront à leur état normal.',
+          : 'La visibilité extérieure et les lampadaires reviendront à leur état normal.',
     });
   }
 </script>

@@ -202,7 +202,7 @@ public final class NoiseService implements Listener {
 
     private boolean ambientDarkness(Player player) {
         // An eclipse hides the ambient light on this client while Paper keeps its original light levels.
-        return plugin.threat().eclipse() && plugin.threat().exposed(player)
+        return plugin.threat().eclipseFor(player)
                 || light(player.getLocation().getBlock()) <= plugin.settings().play().perception().darkLightLevel();
     }
 

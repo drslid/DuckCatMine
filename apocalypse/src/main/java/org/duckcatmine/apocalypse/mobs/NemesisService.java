@@ -16,7 +16,6 @@ import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Entity;
@@ -31,7 +30,6 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
-import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
@@ -254,17 +252,12 @@ public final class NemesisService implements Listener, AutoCloseable {
             player.showTitle(Title.title(Component.text("NÉMÉSIS", NamedTextColor.DARK_RED, TextDecoration.BOLD),
                     Component.text("Il suit les bruits. Perds-le de vue.", NamedTextColor.RED),
                     Title.Times.times(java.time.Duration.ofMillis(300), java.time.Duration.ofSeconds(4), java.time.Duration.ofSeconds(1))));
-            Vector toward = at.toVector().subtract(player.getLocation().toVector()).setY(0);
-            Location from = player.getLocation().add(toward.lengthSquared() > 1 ? toward.normalize().multiply(12) : new Vector());
-            roarSound(player, from);
+            roarSound(player, at);
         }
     }
 
-    private void roarSound(Player listener, Location from) {
-        listener.playSound(from, Sound.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 2f, 0.45f);
-        listener.playSound(from, Sound.ENTITY_WARDEN_ROAR, SoundCategory.HOSTILE, 2f, 0.55f);
-        listener.playSound(from, Sound.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE, 1.2f, 0.5f);
-        listener.playSound(from, "duckcatmine:horror.nemesis_roar", SoundCategory.HOSTILE, 2f, 1f);
+    private void roarSound(Player listener, Location at) {
+        InfectedAudio.ROAR.cue(plugin, listener, at, "nemesis_roar", Sound.ENTITY_RAVAGER_ROAR, 1f, .45f);
     }
 
     /** Every five ticks. Navigation, chunk changes and player cues have independent lower rates. */
@@ -399,7 +392,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         nextRoar = now + (long) ((archetype == null ? 25 : archetype.ability("roar-cooldown-seconds", 25)) * 1000);
         Location at = mob.getEyeLocation();
         for (Player player : mob.getWorld().getPlayers())
-            if (player.getLocation().distanceSquared(at) < 160 * 160) roarSound(player, at);
+            roarSound(player, at);
         mob.getWorld().spawnParticle(Particle.SONIC_BOOM, at, 3, 0.5, 0.3, 0.5, 0);
         mob.getWorld().spawnParticle(Particle.LARGE_SMOKE, at, 20, 0.6, 0.4, 0.6, 0.02);
         plugin.noise().emitInfected(mob.getLocation(), radius);
@@ -475,7 +468,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         for (var modifier : List.of(EntityDamageEvent.DamageModifier.ARMOR, EntityDamageEvent.DamageModifier.MAGIC, EntityDamageEvent.DamageModifier.RESISTANCE,
                 EntityDamageEvent.DamageModifier.BLOCKING, EntityDamageEvent.DamageModifier.ABSORPTION))
             if (event.isApplicable(modifier)) event.setDamage(modifier, 0);
-        if (NEMESIS.equals(kind)) player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1.5f, 0.5f);
+        if (NEMESIS.equals(kind)) InfectedAudio.VOICE.play(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
     }
 
     static double piercingBlow(boolean nemesis, double scaledDamage, double health) {
@@ -511,11 +504,7 @@ public final class NemesisService implements Listener, AutoCloseable {
                 else mob.removePotionEffect(PotionEffectType.INVISIBILITY);
             }
             if (random.nextInt(6) == 0)
-                for (Player player : world.getPlayers())
-                    if (player.getLocation().distanceSquared(at) < 20 * 20) {
-                        world.playSound(at, Sound.ENTITY_WITCH_CELEBRATE, SoundCategory.HOSTILE, 1f, 0.55f);
-                        break;
-                    }
+                InfectedAudio.VOICE.cue(plugin, mob.getEyeLocation(), "smiler_laugh", Sound.ENTITY_WITCH_CELEBRATE, 1f, .55f);
         }
     }
 

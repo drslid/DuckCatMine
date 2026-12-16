@@ -38,6 +38,7 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 
@@ -225,7 +226,7 @@ public final class FaunaService implements Listener {
     private void signs(Animals animal, long remaining) {
         Location eye = animal.getEyeLocation();
         animal.getWorld().spawnParticle(Particle.DUST, eye, 3, 0.2, 0.2, 0.2, new Particle.DustOptions(Color.fromRGB(70, 110, 40), 1.0f));
-        if (random.nextInt(4) == 0) animal.getWorld().playSound(eye, sickSound(animal), 0.7f, 0.5f);
+        if (random.nextInt(4) == 0) InfectedAudio.VOICE.play(eye, sickSound(animal), 0.7f, 0.5f);
         if (!animal.hasPotionEffect(PotionEffectType.SLOWNESS))
             animal.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, (int) Math.min(remaining / 50, 1200), 1, false, false));
         if (random.nextInt(6) == 0) animal.getWorld().spawnParticle(Particle.SNEEZE, eye, 2, 0.1, 0.1, 0.1, 0.01);
@@ -255,7 +256,7 @@ public final class FaunaService implements Listener {
         animal.setRemoveWhenFarAway(false);
         configure(animal, archetype);
         Location at = animal.getLocation();
-        animal.getWorld().playSound(at, Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1f, 0.6f);
+        InfectedAudio.VOICE.play(at, Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1f, 0.6f);
         animal.getWorld().spawnParticle(Particle.DUST, at.add(0, 0.6, 0), 20, 0.4, 0.4, 0.4,
                 new Particle.DustOptions(Color.fromRGB(50, 80, 30), 1.4f));
     }
@@ -317,7 +318,7 @@ public final class FaunaService implements Listener {
         if (nextAttack.getOrDefault(mob.getUniqueId(), 0L) > now) return;
         nextAttack.put(mob.getUniqueId(), now + 1200);
         mob.lookAt(target);
-        mob.getWorld().playSound(mob.getLocation(), sickSound(mob), 1f, 0.5f);
+        InfectedAudio.VOICE.play(mob.getEyeLocation(), sickSound(mob), 1f, 0.5f);
         DamageSource source = DamageSource.builder(DamageType.MOB_ATTACK).withCausingEntity(mob).withDirectEntity(mob).build();
         // Livestock lack a native melee attack. Wolves use the scaled ATTACK_DAMAGE attribute above.
         target.damage(archetype.damage() * plugin.threat().damageMultiplier(), source);

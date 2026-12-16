@@ -7,6 +7,7 @@ import java.util.Random;
 import java.util.UUID;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
+import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -505,8 +506,11 @@ public final class SpawnDirector {
                     entity = frostbite ? plugin.mobs().spawnFrostbite(look, spot) : plugin.mobs().spawn(id, look, spot);
                 }
                 if (entity != null) {
-                    if (horde != null)
+                    if (horde != null) {
                         entity.getPersistentDataContainer().set(plugin.keys().horde, PersistentDataType.STRING, horde);
+                        if (group.members.isEmpty())
+                            InfectedAudio.ROAR.play(current, entity.getEyeLocation(), Sound.ENTITY_ZOMBIE_AMBIENT, .9f, .5f);
+                    }
                     entity.setRemoveWhenFarAway(false);
                     group.members.add(entity.getUniqueId());
                 }

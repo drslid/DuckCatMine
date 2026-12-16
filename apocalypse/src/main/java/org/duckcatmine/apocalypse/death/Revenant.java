@@ -10,6 +10,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Zombie;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 
 /** Disposable guard of one locked SQLite bag. The zombie itself never owns inventory. */
 final class Revenant {
@@ -85,7 +86,7 @@ final class Revenant {
         appearance = CarrierAppearance.attach(plugin, mob, bag.owner, visual);
         if (!announced) {
             announced = true;
-            world.playSound(point, Sound.ENTITY_ZOMBIE_INFECT, .8f, .65f);
+            InfectedAudio.VOICE.play(point, Sound.ENTITY_ZOMBIE_INFECT, .8f, .65f);
         }
     }
 

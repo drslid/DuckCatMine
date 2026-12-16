@@ -77,6 +77,12 @@ After the empty-world checks, use a test survivor outside the Refuge with no spa
 2. Repeat by crouching in an unlit room for five seconds. Turning in place is allowed. A step halfway through must restart the timer. Verify that sprinting, a successful shot and stepping into open rain each remove the effect. Compare walking under a roof and walking outdoors during contaminated rain.
 3. Face a Stalker within fifteen blocks, turn away, then approach. Check the heartbeat with a clear view, glass, opaque cover and smoke. Verify that a second player cannot hear the cue and no sound marker appears on the web map. Repeat for Némésis and two separate hordes. Check that the normal detection gauge still works.
 
+## Infected sounds on a Java client
+
+1. In a disposable city, place two listeners 2 and 16 blocks from the same walker. Keep the **Hostile Creatures** slider identical. Swap positions, then compare the same distances vertically. Groans should be loud nearby, faint at 16 blocks and absent at 24. Footsteps end at 12 blocks and stop when the walker stands still.
+2. Accept the pack on one client and decline it on the other. Compare a charging Jumper, a dying Bloated and a Smiler. Listen for a single cue per action. Check the Stalker's quiet breathing with the pack and its silent movement on both clients.
+3. Listen for a Howler, a migrating horde and Némésis at increasing distance. Turn around and check the direction of the distant sound. Verify that a wave never produces a full-volume zombie at the listener’s feet. Changing sound volume must leave the hearing gauge and infected reactions unchanged.
+
 ## Vehicle sounds on a Java client
 
 Use an isolated city and the [HTTPS pack setup](../resource-pack/README.md#construire-et-installer-le-pack). The local HTTP installer does not offer a pack. Run the empty-world checks before connecting players. Test each supported client against its matching Paper version.

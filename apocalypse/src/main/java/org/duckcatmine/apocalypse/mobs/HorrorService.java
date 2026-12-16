@@ -76,8 +76,8 @@ public final class HorrorService implements Listener,AutoCloseable {
             double d=mob.getLocation().distanceSquared(target.getLocation()),range=config.ability("spitter".equals(kind)?"acid-range":"jump-range", "spitter".equals(kind)?20:14);
             if(d>range*range||d<9||("jumper".equals(kind)&&!mob.isOnGround()))continue;
             state.target=target.getUniqueId();state.launch=now+(long)(config.ability("spitter".equals(kind)?"acid-windup-seconds":"jump-windup-seconds","spitter".equals(kind)?.8:.6)*1000);
-            mob.getWorld().playSound(mob.getLocation(),"spitter".equals(kind)?Sound.ENTITY_SLIME_SQUISH:Sound.ENTITY_FOX_SCREECH,1f,.6f);
-            sound(mob.getLocation(),"charge",.7f);
+            InfectedAudio.VOICE.cue(plugin, mob.getEyeLocation(), "charge",
+                    "spitter".equals(kind) ? Sound.ENTITY_SLIME_SQUISH : Sound.ENTITY_FOX_SCREECH, 1f, .6f);
         }
         pools.removeIf(p->now>=p.until()||!p.at().getWorld().isChunkLoaded(p.at().getBlockX()>>4,p.at().getBlockZ()>>4));
         for(Pool p:new ArrayList<>(pools)){
@@ -102,15 +102,16 @@ public final class HorrorService implements Listener,AutoCloseable {
         });
         shots.put(ball.getUniqueId(),new Shot(source.getUniqueId(),plugin.clock().now()+2500,Math.min(20,Math.max(0,damage))));
         plugin.horrorModels().play(source, HorrorRig.Action.SPIT);
-        source.getWorld().playSound(origin,Sound.ENTITY_LLAMA_SPIT,1f,.65f);sound(origin,"spit",.8f);return true;
+        InfectedAudio.VOICE.cue(plugin, origin, "spit", Sound.ENTITY_LLAMA_SPIT, 1f, .65f);
+        return true;
     }
     public void jump(Mob mob,Location target){
         Vector direction=target.toVector().subtract(mob.getLocation().toVector()).setY(0);
         if(direction.lengthSquared()>.001)direction.normalize().multiply(.48);
-        mob.setVelocity(direction.setY(JUMP_VELOCITY));mob.getWorld().playSound(mob.getLocation(),Sound.ENTITY_GOAT_LONG_JUMP,1f,.7f);sound(mob.getLocation(),"jump",.6f);
+        mob.setVelocity(direction.setY(JUMP_VELOCITY));
+        InfectedAudio.VOICE.cue(plugin, mob.getEyeLocation(), "jump", Sound.ENTITY_GOAT_LONG_JUMP, 1f, .7f);
         plugin.horrorModels().play(mob, HorrorRig.Action.LEAP);
     }
-    private void sound(Location at,String sound,float volume){if(plugin.horrorModels()!=null)plugin.horrorModels().sound(at,sound,volume);}
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)public void onProjectileDamage(EntityDamageByEntityEvent e){if(!applying&&shots.containsKey(e.getDamager().getUniqueId()))e.setCancelled(true);}
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)public void onHit(ProjectileHitEvent event){
         Shot shot=shots.remove(event.getEntity().getUniqueId());if(shot==null)return;
@@ -147,7 +148,7 @@ public final class HorrorService implements Listener,AutoCloseable {
         var config=plugin.settings().archetype(id);if(config==null)return;
         Location at=event.getEntity().getLocation();
         pool(at,config.ability("gas-radius",3),config.ability("gas-damage",3),(long)(config.ability("gas-seconds",4)*1000),event.getEntity().getUniqueId(),true);
-        at.getWorld().playSound(at,Sound.ENTITY_SLIME_DEATH,1f,.5f);sound(at,"burst",.8f);
+        InfectedAudio.VOICE.cue(plugin, at, "burst", Sound.ENTITY_SLIME_DEATH, 1f, .5f);
     }
     @Override public void close(){for(UUID id:new ArrayList<>(shots.keySet())){Entity e=Bukkit.getEntity(id);if(e!=null)e.remove();}shots.clear();pools.clear();abilities.clear();nextDamage.clear();}
 }

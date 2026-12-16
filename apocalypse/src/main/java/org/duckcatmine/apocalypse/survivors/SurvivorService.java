@@ -56,6 +56,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.combat.FirearmService;
 import org.duckcatmine.apocalypse.combat.Gun;
@@ -555,7 +556,7 @@ public final class SurvivorService implements Listener {
         plugin.events().add("survivor", label(m) + " s'est transformé en infecté");
         registry.remove(m.getUniqueId().toString());
         m.remove();
-        at.getWorld().playSound(at, Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1f, 0.7f);
+        InfectedAudio.VOICE.play(at, Sound.ENTITY_ZOMBIE_VILLAGER_CONVERTED, 1f, 0.7f);
         if (kind != null) plugin.mobs().spawn(ApocalypseConfig.WALKER, kind.infectedLook(), at);
     }
 

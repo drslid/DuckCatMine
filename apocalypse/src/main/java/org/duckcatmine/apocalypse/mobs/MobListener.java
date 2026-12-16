@@ -104,7 +104,13 @@ public final class MobListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDamaged(EntityDamageEvent event) {
-        if (event.getFinalDamage() > 0 && plugin.mobs().isScenarioMob(event.getEntity())) plugin.mobs().damaged(event.getEntity());
+        if (event.getFinalDamage() <= 0 || !plugin.mobs().isScenarioMob(event.getEntity())) return;
+        plugin.mobs().damaged(event.getEntity());
+        if (event.getEntity() instanceof Mob mob && plugin.mobs().voices(mob) && event.getFinalDamage() < mob.getHealth()) {
+            if (plugin.mobs().windingUp(mob) && "howler".equals(plugin.mobs().archetypeOf(mob))) return;
+            var sound = mob.getHurtSound(event.getDamageSource());
+            if (sound != null) InfectedAudio.VOICE.play(mob.getEyeLocation(), sound, .9f, mob.getSoundPitch());
+        }
     }
 
     /** A cold walker may freeze an eligible target. A cosmetic husk never inflicts hunger. */
@@ -119,6 +125,13 @@ public final class MobListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDeath(EntityDeathEvent event) {
         if (!plugin.mobs().isScenarioMob(event.getEntity())) return;
+        LivingEntity mob = event.getEntity();
+        if (plugin.mobs().voices(mob)) {
+            event.setShouldPlayDeathSound(false);
+            var sound = mob.getDeathSound();
+            if (sound != null && !"bloated".equals(plugin.mobs().archetypeOf(mob)))
+                InfectedAudio.VOICE.play(mob.getEyeLocation(), sound, 1f, mob.getSoundPitch());
+        }
         event.getDrops().clear();
         event.setDroppedExp(0);
         // The revenant only releases its existing bag. It has no ordinary loot or repeatable kill reward.

@@ -11,6 +11,7 @@ import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
@@ -101,8 +102,7 @@ public final class AmbienceService {
         double distance = close ? 16 + random.nextDouble() * 14 : 70 + random.nextDouble() * 70, angle = random.nextDouble() * Math.PI * 2;
         Location at = player.getLocation().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
         Sound[] pool = human ? Pool.HUMAN : Pool.INFECTED;
-        // A close cry is muffled (low and quiet, as if behind walls); a far one is loud at the source and thin on arrival.
-        float volume = close ? 0.7f : 6f, pitch = close ? 0.6f + random.nextFloat() * 0.2f : (human ? 0.9f : 0.55f) + random.nextFloat() * 0.3f;
-        player.playSound(at, pool[random.nextInt(pool.length)], SoundCategory.AMBIENT, volume, pitch);
+        float pitch = close ? 0.6f + random.nextFloat() * 0.2f : (human ? 0.9f : 0.55f) + random.nextFloat() * 0.3f;
+        InfectedAudio.ROAR.play(player, at, pool[random.nextInt(pool.length)], SoundCategory.AMBIENT, .55f, pitch);
     }
 }

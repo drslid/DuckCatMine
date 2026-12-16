@@ -594,6 +594,7 @@ final class SelfTest {
         });
         check(lines, "rues et façades", () -> org.duckcatmine.apocalypse.scenario.city.UrbanDetails.selfTest(layout));
         check(lines, "campement et chambre froide", () -> org.duckcatmine.apocalypse.scenario.city.RuralDetails.selfTest(layout));
+        check(lines, "sons des infectés", () -> plugin.mobs().selfTestVoice(street(plugin, world)));
         check(lines, "marcheur givré", () -> plugin.mobs().selfTestFrostbite(street(plugin, world)));
         check(lines, "abri et laine", () -> org.duckcatmine.apocalypse.survival.ColdService.selfTest(street(plugin, world)));
         check(lines, "réveil dans un logement", () -> plugin.beds().trial(world));

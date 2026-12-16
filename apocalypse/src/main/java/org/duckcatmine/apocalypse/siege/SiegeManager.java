@@ -43,6 +43,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
@@ -322,7 +323,7 @@ public final class SiegeManager implements Listener {
         mob.swingMainHand();
         World world = block.getWorld();
         Location center = block.getLocation().add(0.5, 0.5, 0.5);
-        world.playSound(center, switch (state.category) {
+        InfectedAudio.VOICE.play(center, switch (state.category) {
             case "wood", "barricade" -> Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR;
             case "metal", "reinforced" -> Sound.ENTITY_ZOMBIE_ATTACK_IRON_DOOR;
             case "glass" -> Sound.BLOCK_GLASS_HIT;

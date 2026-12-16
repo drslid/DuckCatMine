@@ -9,13 +9,13 @@ import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.mobs.ApproachChunks;
 import org.duckcatmine.apocalypse.mobs.SpawnDistance;
@@ -167,14 +167,8 @@ public final class Migration {
     }
 
     private void rumble(Player player, Location at) {
-        Location here = player.getLocation();
-        double distance = here.distance(at);
-        if (distance > 320) return;
-        // A short directional source remains audible even beyond the vanilla sound attenuation distance.
-        Location from = distance < 12 ? at : here.clone().add(at.toVector().subtract(here.toVector()).multiply(12 / distance));
-        float volume = (float) (1.1 + (320 - distance) / 160);
-        player.playSound(from, Sound.ENTITY_RAVAGER_STEP, SoundCategory.HOSTILE, volume, .5f);
-        if (distance < 96) player.playSound(from, Sound.ENTITY_ZOMBIE_AMBIENT, SoundCategory.HOSTILE, volume, .6f);
+        InfectedAudio.COLUMN.play(player, at, Sound.ENTITY_RAVAGER_STEP, 1f, .5f);
+        InfectedAudio.CRY.play(player, at, Sound.ENTITY_ZOMBIE_AMBIENT, .65f, .6f);
     }
 
     private void acquire(int x, int z) {

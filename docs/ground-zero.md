@@ -215,6 +215,12 @@ Les barrages de rue ont trois silhouettes. Une croix indique le triage, les band
 
 Pour installer tes propres bâtiments, consulte le [guide des structures](structures.md). Les constructions déjà générées restent en place. Une nouvelle partie Ground Zero après sauvegarde permet de parcourir la ville entière avec le même catalogue.
 
+## Repérer un infecté à l’oreille
+
+Les pas d’un marcheur s’effacent à 12 blocs. Son grognement reste bien présent à deux ou trois blocs, devient discret à l’autre bout d’une pièce et disparaît à 24 blocs. La hauteur compte aussi. Dans une cave, tu entends donc plus fort un infecté dans l’escalier qu’un autre plusieurs étages au-dessus.
+
+Les cris des Hurleurs portent plus loin. Le rugissement de Némésis et le grondement d’une horde en marche restent des indices de direction à grande distance. Chaque joueur entend le son depuis sa propre position, avec ou sans le pack. Le curseur **Créatures hostiles** règle les voix des infectés. Il ne change rien aux bruits que tu fais en jeu ni à la distance à laquelle les infectés te repèrent.
+
 ## Reconnaître un moteur
 
 Avec le [pack 1.10.0](../resource-pack/README.md#sons-des-véhicules), écoute le véhicule à l’arrêt. La berline essence ronronne, le bicylindre de la moto bat par à-coups, le diesel de la camionnette claque et le V8 du 4×4 gronde dans les graves.

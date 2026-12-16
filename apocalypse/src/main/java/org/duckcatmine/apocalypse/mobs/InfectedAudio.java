@@ -1,0 +1,73 @@
+package org.duckcatmine.apocalypse.mobs;
+
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.entity.Player;
+import org.duckcatmine.apocalypse.DuckCatApocalypse;
+
+/** Listener-side mix only. AI hearing, alarms and horde recruitment use NoiseService independently. */
+public enum InfectedAudio {
+    STEP(12, 3), VOICE(24, 5), CRY(64, 10), ROAR(160, 19), COLUMN(320, 38);
+
+    private final double range;
+    private final double halfDistance;
+
+    InfectedAudio(double range, double halfDistance) {
+        this.range = range;
+        this.halfDistance = halfDistance;
+    }
+
+    /** Full level within three blocks, half after another halfDistance, smooth cutoff at the edge. */
+    float gain(double distance) {
+        if (!Double.isFinite(distance) || distance < 0 || distance >= range) return 0;
+        double falloff = Math.max(0, distance - 3) / halfDistance;
+        return (float) (Math.min(1, 4 * (1 - distance / range)) / (1 + falloff * falloff));
+    }
+
+    record Mix(Location at, float volume) {}
+
+    Mix mix(Location listener, Location origin, float peak) {
+        if (listener.getWorld() != origin.getWorld() || !(peak > 0)) return null;
+        double dx = origin.getX() - listener.getX();
+        double dy = origin.getY() - listener.getY();
+        double dz = origin.getZ() - listener.getZ();
+        double squared = dx * dx + dy * dy + dz * dz;
+        if (squared >= range * range) return null;
+        double distance = Math.sqrt(squared);
+        float volume = Math.min(1, peak) * gain(distance);
+        if (!(volume > 0)) return null;
+        // Beyond eight blocks keep the bearing (including elevation) inside the client's
+        // linear rolloff. The real distance above still determines the level of every cue.
+        Location source = distance <= 8 ? origin : listener.clone().add(
+                dx * 8 / distance, dy * 8 / distance, dz * 8 / distance);
+        return new Mix(source, volume);
+    }
+
+    public void play(Location origin, Sound sound, float peak, float pitch) {
+        for (Player listener : origin.getWorld().getPlayers()) play(listener, origin, sound, peak, pitch);
+    }
+
+    public void play(Player listener, Location origin, Sound sound, float peak, float pitch) {
+        play(listener, origin, sound, SoundCategory.HOSTILE, peak, pitch);
+    }
+
+    public void play(Player listener, Location origin, Sound sound, SoundCategory category, float peak, float pitch) {
+        Mix mix = mix(listener.getEyeLocation(), origin, peak);
+        if (mix != null) listener.playSound(mix.at(), sound, category, mix.volume(), pitch);
+    }
+
+    /** Use one cue per listener even when some players declined the optional resource pack. */
+    void cue(DuckCatApocalypse plugin, Location origin, String name, Sound fallback, float peak, float pitch) {
+        for (Player listener : origin.getWorld().getPlayers()) cue(plugin, listener, origin, name, fallback, peak, pitch);
+    }
+
+    void cue(DuckCatApocalypse plugin, Player listener, Location origin, String name, Sound fallback, float peak, float pitch) {
+        Mix mix = mix(listener.getEyeLocation(), origin, peak);
+        if (mix == null) return;
+        if (plugin.horrorModels().ready(listener.getUniqueId()))
+            listener.playSound(mix.at(), "duckcatmine:horror." + name, SoundCategory.HOSTILE, mix.volume(), 1f);
+        else if (fallback != null)
+            listener.playSound(mix.at(), fallback, SoundCategory.HOSTILE, mix.volume(), pitch);
+    }
+}

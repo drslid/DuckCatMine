@@ -22,6 +22,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.Durations;
@@ -503,8 +504,8 @@ public final class ThreatDirector {
         Location at = player.getLocation();
         double angle = random.nextDouble() * Math.PI * 2;
         Location far = at.clone().add(Math.cos(angle) * 14, 0, Math.sin(angle) * 14);
-        player.playSound(far, random.nextBoolean() ? Sound.ENTITY_ZOMBIE_AMBIENT : Sound.ENTITY_ZOMBIE_VILLAGER_AMBIENT,
-                SoundCategory.HOSTILE, 0.6f, 0.6f + random.nextFloat() * 0.2f);
+        InfectedAudio.CRY.play(player, far, random.nextBoolean() ? Sound.ENTITY_ZOMBIE_AMBIENT : Sound.ENTITY_ZOMBIE_VILLAGER_AMBIENT,
+                0.38f, 0.6f + random.nextFloat() * 0.2f);
     }
 
     /** A group spawned out of sight that walks to where the survivor is now, never homing in on them afterwards. */
@@ -515,7 +516,6 @@ public final class ThreatDirector {
                 * Math.max(0.5, plugin.settings().spawning().density() / 1.5));
         int spawned = plugin.director().horde(player, size);
         if (spawned > 0) plugin.events().add("horde", "Horde en préparation : jusqu’à " + spawned + " infectés vers " + player.getName());
-        if (spawned > 0) player.playSound(player.getLocation(), Sound.ENTITY_ZOMBIE_AMBIENT, SoundCategory.HOSTILE, 1f, 0.5f);
         return spawned > 0;
     }
 

@@ -72,6 +72,7 @@ public final class MobService {
         long nextGrip;
         Location lastPosition;
         long lastMovedAt;
+        InfectedVoice voice;
 
         Tracked(String archetype) {
             this.archetype = archetype;
@@ -160,7 +161,7 @@ public final class MobService {
                 mob -> configure(mob, archetype, appearance, type == frostbiteClass));
         tracked.put(zombie.getUniqueId(), new Tracked(archetype.id()));
         if ("abomination".equals(archetype.id()))
-            location.getWorld().playSound(location, Sound.ENTITY_RAVAGER_ROAR, 3f, 0.5f);
+            InfectedAudio.CRY.play(location, Sound.ENTITY_RAVAGER_ROAR, 1f, 0.5f);
         return zombie;
     }
 
@@ -336,7 +337,45 @@ public final class MobService {
     }
 
     public void forget(UUID id) {
-        tracked.remove(id);
+        Tracked state = tracked.remove(id);
+        if (state != null && state.voice != null && state.voice.replacesNative()
+                && Bukkit.getEntity(id) instanceof Mob mob && mob.isValid() && !mob.isDead()) mob.setSilent(false);
+    }
+
+    private void updateVoice(Mob mob, Tracked state, long now) {
+        if (state.voice == null) state.voice = new InfectedVoice(mob, now);
+        state.voice.tick(plugin, mob, state.archetype, now);
+    }
+
+    boolean voices(Entity entity) {
+        Tracked state = tracked.get(entity.getUniqueId());
+        return state != null && state.voice != null && state.voice.replacesNative();
+    }
+
+    public String selfTestVoice(Location at) {
+        if (!plugin.scenario().isScenarioWorld(at.getWorld())) throw new IllegalArgumentException("Hors scénario");
+        Zombie walker = spawnWalker(at);
+        if (walker == null) throw new IllegalStateException("Marcheur indisponible");
+        try {
+            Tracked state = tracked.get(walker.getUniqueId());
+            long now = plugin.clock().now();
+            updateVoice(walker, state, now);
+            updateVoice(walker, state, now + 6000);
+            if (!voices(walker) || !walker.isSilent() || walker.getAmbientSound() == null
+                    || walker.getDeathSound() == null || walker.getHurtSound() == null)
+                throw new IllegalStateException("Sons du marcheur indisponibles");
+            Location origin = walker.getEyeLocation();
+            var near = InfectedAudio.VOICE.mix(origin.clone().add(2, 0, 0), origin, 1);
+            var far = InfectedAudio.VOICE.mix(origin.clone().add(0, 16, 0), origin, 1);
+            if (near.volume() <= far.volume() * 7 || InfectedAudio.VOICE.mix(at, origin.clone().add(30, 0, 0), 1) != null)
+                throw new IllegalStateException("Atténuation des infectés incorrecte");
+            forget(walker.getUniqueId());
+            if (walker.isSilent()) throw new IllegalStateException("Voix native non restaurée");
+            return "voix proche, étage distant et silence hors portée";
+        } finally {
+            forget(walker.getUniqueId());
+            walker.remove();
+        }
     }
 
     /** Retire cold walkers after the event without granting rewards. */
@@ -372,6 +411,7 @@ public final class MobService {
             Tracked state = entry.getValue();
             ApocalypseConfig.Archetype archetype = plugin.settings().archetype(state.archetype);
             if (archetype == null) continue;
+            updateVoice(mob, state, now);
             if (plugin.throwables().stunned(mob)) {
                 state.hunt.clear();
                 state.navigatingSearch = false;
@@ -412,7 +452,9 @@ public final class MobService {
         var type = plugin.settings().archetype(archetype);
         if (type != null) applyThreat(entity, type, !isScenarioMob(entity));
         entity.getPersistentDataContainer().set(plugin.keys().archetype, PersistentDataType.STRING, archetype);
-        tracked.put(entity.getUniqueId(), new Tracked(archetype));
+        Tracked state = new Tracked(archetype);
+        Tracked previous = tracked.put(entity.getUniqueId(), state);
+        if (previous != null) state.voice = previous.voice;
     }
 
     public boolean tracks(Entity entity) {
@@ -995,7 +1037,7 @@ public final class MobService {
                 double range = archetype.ability("sprint-range", 14);
                 double distance = mob.getLocation().distanceSquared(target.getLocation());
                 if (distance > range * range || distance < 9 || !canSee(mob, target)) return;
-                mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_FOX_SCREECH, 1.4f, 0.55f);
+                InfectedAudio.VOICE.play(mob.getEyeLocation(), Sound.ENTITY_FOX_SCREECH, 1f, 0.55f);
                 state.phase = Phase.WIND_UP;
                 state.phaseUntil = now + 500;
             }
@@ -1014,7 +1056,7 @@ public final class MobService {
             }
             case RECOVERY -> {
                 if ((now / 250) % 3 == 0) {
-                    mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_WOLF_PANT, 0.7f, 0.6f);
+                    InfectedAudio.VOICE.play(mob.getEyeLocation(), Sound.ENTITY_WOLF_PANT, 0.85f, 0.6f);
                     mob.getWorld().spawnParticle(Particle.CLOUD, mob.getEyeLocation(), 2, 0.1, 0.1, 0.1, 0.01);
                 }
                 if (now < state.phaseUntil) return;
@@ -1037,7 +1079,7 @@ public final class MobService {
                 state.interrupted = false;
                 state.phaseUntil = now + (long) (archetype.ability("charge-seconds", 2) * 1000);
                 speed(mob, plugin.keys().slowed, 0);
-                mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_WARDEN_SONIC_CHARGE, 1.2f, 1.6f);
+                InfectedAudio.CRY.play(mob.getEyeLocation(), Sound.ENTITY_WARDEN_SONIC_CHARGE, 1f, 1.6f);
             }
             case WIND_UP -> {
                 mob.getWorld().spawnParticle(Particle.ANGRY_VILLAGER, mob.getEyeLocation().add(0, 0.4, 0), 1, 0.2, 0.1, 0.2, 0);
@@ -1045,7 +1087,7 @@ public final class MobService {
                     clearSpeed(mob, plugin.keys().slowed);
                     state.phase = Phase.IDLE;
                     state.cooldownUntil = now + 10_000;
-                    mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_HURT, 1f, 0.7f);
+                    InfectedAudio.VOICE.play(mob.getEyeLocation(), Sound.ENTITY_ZOMBIE_VILLAGER_HURT, 1f, 0.7f);
                     return;
                 }
                 if (now < state.phaseUntil) return;
@@ -1065,21 +1107,21 @@ public final class MobService {
         int kind = random.nextInt(3);
         switch (kind) {
             case 0 -> {
-                howler.getWorld().playSound(origin, Sound.ENTITY_GHAST_SCREAM, 4f, 0.5f);
+                InfectedAudio.CRY.play(origin, Sound.ENTITY_GHAST_SCREAM, 1f, 0.5f);
                 howler.getWorld().spawnParticle(Particle.SONIC_BOOM, howler.getEyeLocation(), 1);
                 plugin.noise().howl(origin, radius);
                 if (reinforcements > 0 && target != null) plugin.director().reinforce(target, reinforcements);
             }
             case 1 -> {
-                howler.getWorld().playSound(origin, Sound.ENTITY_ENDER_DRAGON_GROWL, 5f, 1.5f);
-                howler.getWorld().playSound(origin, Sound.ENTITY_WARDEN_ROAR, 3f, 1.3f);
+                InfectedAudio.CRY.play(origin, Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 1.5f);
+                InfectedAudio.CRY.play(origin, Sound.ENTITY_WARDEN_ROAR, 0.30f, 1.3f);
                 howler.getWorld().spawnParticle(Particle.SONIC_BOOM, howler.getEyeLocation().add(0, 0.6, 0), 3, 0.6, 0.3, 0.6, 0);
                 plugin.noise().howl(origin, radius * 2);
                 plugin.threat().loudNoise();
             }
             default -> {
-                howler.getWorld().playSound(origin, Sound.ENTITY_GHAST_HURT, 4f, 1.8f);
-                howler.getWorld().playSound(origin, Sound.ENTITY_VEX_CHARGE, 3f, 0.6f);
+                InfectedAudio.CRY.play(origin, Sound.ENTITY_GHAST_HURT, 1f, 1.8f);
+                InfectedAudio.CRY.play(origin, Sound.ENTITY_VEX_CHARGE, 0.30f, 0.6f);
                 plugin.noise().howl(origin, radius * 0.75);
                 for (Player player : howler.getWorld().getPlayers()) {
                     if (!plugin.sessions().isSurvivor(player) || player.getLocation().distanceSquared(origin) > 144 || plugin.protection().isProtected(player)) continue;
@@ -1106,7 +1148,7 @@ public final class MobService {
                 state.phase = Phase.WIND_UP;
                 state.phaseUntil = now + (long) (archetype.ability("slam-wind-up-seconds", 1.5) * 1000);
                 speed(mob, plugin.keys().slowed, 0);
-                mob.getWorld().playSound(mob.getLocation(), Sound.ENTITY_RAVAGER_ROAR, 1.5f, 0.6f);
+                InfectedAudio.CRY.play(mob.getEyeLocation(), Sound.ENTITY_RAVAGER_ROAR, 1f, 0.6f);
             }
             case WIND_UP -> {
                 mob.getWorld().spawnParticle(Particle.LARGE_SMOKE, mob.getLocation().add(0, 0.2, 0), 6, 1.2, 0.1, 1.2, 0.01);
@@ -1130,7 +1172,7 @@ public final class MobService {
         Location center = mob.getLocation();
         double radius = archetype.ability("slam-radius", 4);
         double damage = archetype.ability("slam-damage", 10) * plugin.threat().damageMultiplier();
-        mob.getWorld().playSound(center, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
+        InfectedAudio.CRY.play(center, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.6f);
         mob.getWorld().spawnParticle(Particle.EXPLOSION, center, 3, 1.5, 0.2, 1.5, 0);
         DamageSource source = DamageSource.builder(DamageType.MOB_ATTACK_NO_AGGRO).withCausingEntity(mob).withDirectEntity(mob).build();
         for (Player player : mob.getWorld().getPlayers()) {

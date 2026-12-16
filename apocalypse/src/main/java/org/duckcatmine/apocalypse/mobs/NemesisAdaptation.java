@@ -4,7 +4,6 @@ import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.SoundCategory;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
@@ -72,7 +71,7 @@ public final class NemesisAdaptation implements Listener {
 
     private static void cue(Location at, Particle particle, Sound sound) {
         at.getWorld().spawnParticle(particle, at, 16, .6, .45, .6, .03);
-        at.getWorld().playSound(at, sound, SoundCategory.HOSTILE, 1.4f, .55f);
+        InfectedAudio.VOICE.play(at, sound, 1f, .55f);
     }
 
     static NemesisDamage classify(String type, boolean bullet) {

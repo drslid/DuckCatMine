@@ -168,10 +168,6 @@ public final class HorrorModels implements Listener,AutoCloseable {
                 for(Rig moving:new ArrayList<>(rigs.values()))if(moving.mob().isValid()&&!moving.mob().isDead())animate(moving);
             },2,2);
         }
-        if(frames%40==0)for(Rig rig:rigs.values()){
-            if("stalker".equals(rig.kind()))sound(rig.mob().getLocation(),"breath",.5f);
-            if("breaker".equals(rig.kind())&&frames%80==0)sound(rig.mob().getLocation(),"growl",.7f);
-        }
     }
     public boolean active(Entity mob){return rigs.containsKey(mob.getUniqueId());}
     /** Offline integration check: attach real rigs, then restore the native creature and its equipment. */

@@ -168,7 +168,7 @@ final class AccessAudit {
                         int floor = u < 0 ? Terrain.CITY_Y : y;
                         int x = frame.worldX(u, v), lane = frame.worldZ(u, v);
                         if (!reachable.contains(new Pos(x, floor + 1, lane))
-                                || !data(plan.blocks, x, floor + 3, lane).getMaterial().isAir())
+                                || !metroHeadroom(data(plan.blocks, x, floor + 3, lane), floor))
                             throw new IllegalStateException("Palier impraticable " + s.accessLabel() + " " + u + "/" + v);
                     }
                 }
@@ -204,10 +204,14 @@ final class AccessAudit {
         }
     }
 
+    private static boolean metroHeadroom(BlockData block, int floor) {
+        return block.getMaterial().isAir() || (floor == Terrain.CITY_Y && block.getMaterial() == Material.DARK_OAK_WALL_SIGN);
+    }
+
     private static void flight(BlueprintCanvas plan, Set<Pos> reachable, int x, int top, int z, BlockFace uphill, int bottom) {
         for (int y = top; y > bottom; y--, x -= uphill.getModX(), z -= uphill.getModZ()) {
             if (!(data(plan.blocks, x, y, z) instanceof Stairs step) || step.getFacing() != uphill
-                    || !reachable.contains(new Pos(x, y + 1, z)) || !data(plan.blocks, x, y + 3, z).getMaterial().isAir())
+                    || !reachable.contains(new Pos(x, y + 1, z)) || !metroHeadroom(data(plan.blocks, x, y + 3, z), y))
                 throw new IllegalStateException("Escalier du métro impraticable " + x + ", " + y + ", " + z);
         }
     }

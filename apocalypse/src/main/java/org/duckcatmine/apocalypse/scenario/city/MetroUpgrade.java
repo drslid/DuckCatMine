@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.TileState;
@@ -51,6 +52,7 @@ final class MetroUpgrade {
         var city = CityLayout.of(world);
         var previous = plan(stop, true);
         var target = plan(stop, false);
+        Metro.shopSigns(target, Metro.frame(null, stop), city);
         Map<Block, BlockData> before = new LinkedHashMap<>(), after = new LinkedHashMap<>();
         for (var entry : target.blocks.entrySet()) {
             var pos = entry.getKey();
@@ -70,7 +72,8 @@ final class MetroUpgrade {
                     || plugin.placed().get(block) != null || plugin.placed().unreadable(block)
                     || !plugin.placed().claimsAt(block.getLocation()).isEmpty() || plugin.siege().hasDamage(block))
                 throw new IllegalStateException("Accès modifié ou revendiqué " + pos + " · " + actual.getMaterial());
-            if (actual.equals(desired)) continue;
+            // Older chunks may lack the shop sign. Never create an empty tile or replace its text.
+            if (actual.equals(desired) || desired.getMaterial() == Material.DARK_OAK_WALL_SIGN) continue;
             if (block.getState(false) instanceof TileState || !world.getNearbyEntities(BoundingBox.of(block)).isEmpty())
                 throw new IllegalStateException("Emplacement occupé " + pos);
             before.put(block, actual);

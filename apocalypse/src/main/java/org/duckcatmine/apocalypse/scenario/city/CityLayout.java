@@ -450,7 +450,7 @@ public final class CityLayout {
             verifyGenerated(world, chest.x(), chest.y(), chest.z(), Material.CHEST);
         BlueprintCanvas plan = new BlueprintCanvas();
         network.render(plan);
-        Metro.render(plan);
+        Metro.render(plan, this);
         SewerWorks.branches(plan);
         SewerTransfers.render(plan);
         SewerTransfers.verify(plan);
@@ -994,7 +994,7 @@ public final class CityLayout {
         if (Math.max(Math.abs(x0), Math.abs(z0)) <= CITY_EDGE + CELL) Streets.furnish(canvas, this, x0, z0);
         // Generation only. Replaying a plan for vehicles, pumps or renovations must not open old streets.
         network.render(canvas);
-        Metro.render(canvas);
+        Metro.render(canvas, this);
         if (canvas.touches(-560, -560, 560, 560)) sewers().render(canvas);
         int ra1 = Math.floorDiv(x0 - LAB_SIZE, REGION), ra2 = Math.floorDiv(x0 + 15 + LAB_SIZE, REGION);
         int rb1 = Math.floorDiv(z0 - LAB_SIZE, REGION), rb2 = Math.floorDiv(z0 + 15 + LAB_SIZE, REGION);

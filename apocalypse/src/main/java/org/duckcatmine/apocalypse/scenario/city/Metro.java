@@ -162,7 +162,7 @@ public final class Metro {
         }
     }
 
-    static void render(Canvas out) {
+    static void render(Canvas out, CityLayout city) {
         boolean onLine = false;
         for (var tube : Tunnels.ALL) if (tube.touches(out)) {
             tube.shell(out);
@@ -184,11 +184,27 @@ public final class Metro {
         }
         for (var s : MetroNetwork.STOPS) {
             if (out instanceof ChunkCanvas c && !c.touches(s.x() - 15, s.z() - 15, s.x() + 15, s.z() + 15)) continue;
-            station(frame(out, s), s);
+            var frame = frame(out, s);
+            station(frame, s);
+            if (streetAccess(s)) shopSigns(out, frame, city);
         }
         if (!(out instanceof ChunkCanvas c) || c.touches(LINK - 2, LINK_Z, LINK + 2, Z - 4)) interchange(out);
         if (!(out instanceof ChunkCanvas c) || c.touches(1, Z + 7, 5, TRANSFER_Z - 7)) transfer(out);
         if (onLine) rails(out);
+    }
+
+    /** A storefront can project over the outside landing. Keep the original facing for CityPopulator. */
+    static void shopSigns(Canvas out, Frame stairs, CityLayout city) {
+        for (int u = -12; u <= -10; u++) {
+            int x = stairs.worldX(u, 5), z = stairs.worldZ(u, 5);
+            for (var p : city.placementsAt(x, z)) {
+                if (p.kind() != CityLayout.Kind.SHOP) continue;
+                var shop = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                int mid = p.width() / 2;
+                if (shop.worldX(mid, -1) == x && shop.worldZ(mid, -1) == z)
+                    out.set(x, p.floorY() + 3, z, B.facing(Material.DARK_OAK_WALL_SIGN, p.front()));
+            }
+        }
     }
 
     /** Draw exactly the rail shapes used by train control. Keep the two channels one block below the island. */

@@ -28,6 +28,11 @@ public final class VenueAudit {
         var corner = grid.placementsAt(228, -163).stream()
                 .filter(p -> p.kind() == Kind.SHOP && p.minX() == 222 && p.minZ() == -162).findFirst().orElseThrow();
         verifyGenerated(world, grid, corner, grid.venues().get(corner));
+        // The République shop sign projects over the second lane of the surface landing.
+        var republic = CityLayout.of(1, true);
+        var aboveLanding = republic.placementsAt(-12, -115).stream()
+                .filter(p -> p.kind() == Kind.SHOP && p.minX() == -18 && p.minZ() == -114).findFirst().orElseThrow();
+        verifyGenerated(world, republic, aboveLanding, republic.venues().get(aboveLanding));
         var types = EnumSet.range(PlaceType.CAFE, PlaceType.CHURCH);
         types.add(PlaceType.ARMORY);
         int plans = 0;
@@ -65,7 +70,7 @@ public final class VenueAudit {
         }
         if (cellars.size() != 2) throw new IllegalStateException("Deux caves approvisionnées requises");
         for (var p : cellars) verifyGenerated(world, city, p, PlaceType.STOCKPILE);
-        return plans + " plans, " + types.size() + " activités, 12 enseignes et 2 caves vérifiées dans les chunks, butin V4 préservé";
+        return plans + " plans, " + types.size() + " activités, 13 enseignes et 2 caves vérifiées dans les chunks, butin V4 préservé";
     }
 
     private static Frame frame(Placement p, BlueprintCanvas plan) {

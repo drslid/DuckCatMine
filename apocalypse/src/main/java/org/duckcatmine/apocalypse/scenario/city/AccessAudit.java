@@ -161,9 +161,17 @@ final class AccessAudit {
         for (var s : MetroNetwork.STOPS) {
             var frame = Metro.frame(null, s);
             if (Metro.streetAccess(s)) {
-                flight(plan, reachable, s.entryX(), Terrain.CITY_Y, s.entryZ(), s.vertical() ? BlockFace.NORTH : BlockFace.WEST, y);
-                if (!reachable.contains(new Pos(frame.worldX(-12, 4), Terrain.CITY_Y + 1, frame.worldZ(-12, 4))))
-                    throw new IllegalStateException("Sortie impraticable " + s.accessLabel());
+                for (int v = 4; v <= 5; v++) {
+                    flight(plan, reachable, frame.worldX(-10, v), Terrain.CITY_Y, frame.worldZ(-10, v),
+                            s.vertical() ? BlockFace.NORTH : BlockFace.WEST, y);
+                    for (int u : new int[]{-12, -11, 10, 11}) {
+                        int floor = u < 0 ? Terrain.CITY_Y : y;
+                        int x = frame.worldX(u, v), lane = frame.worldZ(u, v);
+                        if (!reachable.contains(new Pos(x, floor + 1, lane))
+                                || !data(plan.blocks, x, floor + 3, lane).getMaterial().isAir())
+                            throw new IllegalStateException("Palier impraticable " + s.accessLabel() + " " + u + "/" + v);
+                    }
+                }
             }
             for (int v : new int[]{-4, 0, 6}) {
                 flight(plan, reachable, frame.worldX(-6, v), y, frame.worldZ(-6, v),

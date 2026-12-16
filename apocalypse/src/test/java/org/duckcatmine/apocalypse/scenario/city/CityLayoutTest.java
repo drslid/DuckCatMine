@@ -3,6 +3,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayDeque;
@@ -100,6 +101,24 @@ class CityLayoutTest {
             }
         }
         assertEquals(14, access.size());
+    }
+
+    @Test
+    void metroUpgradeAcceptsOnlyTheFourteenStreetCoordinatesAndResolvesTheSharedEntranceOnce() {
+        var targets = new HashSet<MetroNetwork.Stop>();
+        for (var s : MetroNetwork.STOPS) {
+            var entrance = MetroUpgrade.entrance(s.entryX(), s.entryZ());
+            if (Metro.streetAccess(s)) assertEquals(s, entrance);
+            else {
+                assertEquals("République", entrance.name());
+                assertEquals("M1", entrance.line());
+            }
+            targets.add(entrance);
+            assertThrows(IllegalArgumentException.class, () -> MetroUpgrade.entrance(s.x(), s.z()));
+            assertThrows(IllegalArgumentException.class, () -> MetroUpgrade.entrance(s.entryX() + 1, s.entryZ()));
+        }
+        assertEquals(14, targets.size());
+        assertEquals(2, targets.stream().filter(MetroNetwork.Stop::vertical).count());
     }
 
     @Test

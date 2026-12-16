@@ -245,6 +245,8 @@ Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démon
 
 À partir de l’alpha.57, les rames circulent dans les deux sens, même à vide. Tape `/apoc gps metro` pour rejoindre une bouche de métro et `/apoc metro` pour lire l’ordre des arrêts. Le réseau complet comporte 14 entrées en surface. **République** dessert les deux lignes.
 
+Depuis l’alpha.63, tu peux croiser un autre survivant dès le palier jaune. Sur les entrées neuves ou rénovées, l’escalier fait **deux blocs de large** sur les 20 marches. Les lanternes encastrées laissent trois blocs libres au-dessus des marches.
+
 | Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
 | --- | --- |
 | M1 orange | Les Docks → Briqueterie → Halles → République → Hôpital → Fonderie → Terminus Est |
@@ -261,6 +263,27 @@ Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, 
 Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
 
 **Depuis l’alpha.61, tu peux monter à pied sur les lignes existantes sans reconstruire la carte.** Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Les quartiers déjà construits gardent leur géométrie. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
+
+<details>
+<summary>Administration · Élargir une entrée existante sans reconstruire la ville</summary>
+
+Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés et que les rénovations soient terminées. Utilise la console ou RCON. Les coordonnées X Z désignent la première marche en surface.
+
+| M1 | X Z | M2 | X Z |
+| --- | --- | --- | --- |
+| Les Docks | `-490 -116` | Atelier | `-106 28` |
+| Briqueterie | `-298 -116` | Archives | `86 28` |
+| Halles | `-106 -116` | Jardin Est | `260 142` |
+| République (M1 et M2) | `-10 -116` | Verrerie | `182 268` |
+| Hôpital | `134 -116` | Gare du Sud | `38 268` |
+| Fonderie | `278 -116` | Marché Sud | `-106 268` |
+| Terminus Est | `470 -116` | Université | `-172 130` |
+
+1. À République, lance `apocalypse admin metro-entrance preview -10 -116`. Une ancienne entrée intacte indique `METRO_READY` et 26 blocs. Avec `METRO_CURRENT`, elle est déjà à jour.
+2. Si le relevé correspond à l’entrée attendue, lance `apocalypse admin metro-entrance confirm -10 -116`. Le serveur revérifie l’escalier avant d’appliquer les changements. Un conflit avec un bloc modifié, une protection ou un emplacement occupé interrompt l’opération pour toute la bouche.
+3. Après `METRO_APPLIED`, enregistre avec `save-all flush` et vérifie que la prévisualisation indique `METRO_CURRENT`. Les autres entrées se traitent séparément. République ne demande qu’une seule intervention.
+
+</details>
 
 Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange et les réserves en magenta. La couleur cyan permet de suivre le tracé de la M2 sur le plan.
 

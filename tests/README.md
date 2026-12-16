@@ -56,6 +56,8 @@ For a client playtest, use two teammates and a third player outside their team. 
 
 ## Ground Zero streets and automatic metro
 
+On a disposable copy with all 14 entrances generated before alpha.63, follow the [entrance upgrade procedure](../docs/ground-zero.md#le-métro-automatique). Check that a changed block near the bottom or a player marker on the first step rejects the entire operation, leaving the other steps untouched. Restore the original blocks and markers. Expect 26 changes per intact entrance, including a single shared entrance at République. Save and restart. All previews should return `METRO_CURRENT`. Check both lanes of 20 steps with three blocks of headroom and both 2 × 2 landings. Verify the round trip from each lane to the central platform without crossing the rails, including Jardin Est and Université.
+
 Use an isolated, generated city with the current DuckCatApocalypse build. Run `tests/ground-zero.sh`, `scripts/apocalypse-test.sh selftest` and the matching `horror-selftest` job in [AGENTS.md](../AGENTS.md). Check the log for all four façade rotations, the utility junction, 15 stops, the République transfer and 33 reachable bays.
 
 1. Request `apocalypse admin map 640 46` from the test console. Wait for the PNG and JSON timestamp to change. In a pristine city the 1,280 × 1,280 image should contain 5,156 orange rail pixels. Check the two M2 directions through all eight corners.

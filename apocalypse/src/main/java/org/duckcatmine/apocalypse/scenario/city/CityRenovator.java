@@ -182,6 +182,14 @@ public final class CityRenovator {
     public Progress snapshot() { return progress; }
     public boolean running() { return task != null; }
     public String coldRoom(boolean apply) {
+        return NexusUpgrade.run(plugin, maintenanceWorld(), apply);
+    }
+
+    public String metroEntrance(int x, int z, boolean apply) {
+        return MetroUpgrade.run(plugin, maintenanceWorld(), MetroUpgrade.entrance(x, z), apply);
+    }
+
+    private World maintenanceWorld() {
         World world = plugin.scenario().world();
         if (world == null || !(world.getGenerator() instanceof GroundZeroGenerator))
             throw new IllegalStateException("Générateur Ground Zero requis.");
@@ -189,7 +197,7 @@ public final class CityRenovator {
             throw new IllegalStateException("Attendre la fin des rénovations et la déconnexion de tous les joueurs.");
         reloadExclusions();
         if (protectionProblem != null) throw new IllegalStateException(protectionProblem);
-        return NexusUpgrade.run(plugin, world, apply);
+        return world;
     }
     /** Work may continue while every player stays inside an entirely excluded district. */
     public boolean blockedByPlayers() {

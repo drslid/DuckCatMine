@@ -90,6 +90,8 @@ Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovée
 
 Au bas des escaliers, suivez le passage sous les rails jusqu’au **quai central**. Les panneaux indiquent la prochaine station et le temps d’attente. Les rames passent même à vide.
 
+Avec le pack 1.10.0, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
+
 1. **Montez à pied.** Seules les portes côté quai central s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.
 2. **Circulez dans votre voiture**, même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passez par le quai à l’arrêt suivant.
 3. **Descendez à pied.** Attendez que la porte s’ouvre puis marchez vers le quai. À chaque terminus de la M1, tout le monde descend avant le retour de la rame.
@@ -112,7 +114,7 @@ Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou f
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.
 
-Avec le pack 1.9.2, le ciel de Ground Zero rougit et la brume colore les bâtiments lointains. Dans les nouveaux quartiers, cherchez la croix lumineuse de l’hôpital parmi les immeubles éventrés et les balcons envahis de végétation. Le long des avenues, des câbles grincent dans le vent.
+Avec le pack 1.10.0, le ciel de Ground Zero rougit et la brume colore les bâtiments lointains. Dans les nouveaux quartiers, cherchez la croix lumineuse de l’hôpital parmi les immeubles éventrés et les balcons envahis de végétation. Le long des avenues, des câbles grincent dans le vent.
 
 Les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et se déforment davantage à 80 %. Utilisez `/apoc effets off` pour désactiver les filtres et les cendres ou `/apoc effets on` pour les rétablir.
 
@@ -186,6 +188,16 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 2. À l’arrêt, faites descendre tous les occupants. Un clic droit avec une ferraille rend 15 points de moteur. Un kit de réparation en rend 50. Fabriquez-le à l’atelier avec deux ferrailles, un ruban adhésif et un ressort ou fouillez les garages et les stations.
 3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un moteur abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
 4. Garez-vous à couvert et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
+
+### Reconnaître un véhicule à l’oreille
+
+Avec le pack 1.10.0, vous pouvez distinguer le quatre-cylindres essence de la berline, le bicylindre de la moto, le diesel de la camionnette et le V8 du 4×4. Pour écouter le ralenti, avancez ou reculez une première fois, puis immobilisez le véhicule avec **Saut**. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
+
+<audio controls preload="none" aria-label="Moteurs de Ground Zero, extrait de 30 secondes" src="/DuckCatMine/audio/moteurs-ground-zero.mp3" style="width:100%;max-width:34rem"></audio>
+
+**Dans cet extrait** · 0:00 berline · 0:06 moto · 0:12 camionnette · 0:18 4×4 · 0:24 métro.
+
+Même si vous baissez le volume ou refusez le pack, les infectés peuvent toujours entendre le véhicule.
 
 ### Voyager avec les survivants secourus
 

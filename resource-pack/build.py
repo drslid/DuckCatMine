@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.9.2"
+VERSION = "1.10.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -270,7 +270,11 @@ def sound(path: Path, name: str, ffmpeg: str, work: Path):
             value=(math.sin(2*math.pi*f*t)+.4*math.sin(2*math.pi*f*2*t)+.15*noise)*max(0,1-beat*2.2)*.8
         value *= envelope * (.55+.25*math.sin(t*31)**2)
         samples.append(int(max(-.92,min(.92,value))*32767))
-    wav = work/(name+".wav")
+    encode(path, samples, rate, ffmpeg, work)
+
+
+def encode(path, samples, rate, ffmpeg, work):
+    wav = work / (path.stem + ".wav")
     with wave.open(str(wav), "wb") as f:
         f.setparams((1, 2, rate, 0, "NONE", "not compressed")); f.writeframes(struct.pack("<"+"h"*len(samples), *samples))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -474,6 +478,16 @@ def build(output: Path, ffmpeg: str):
         for name in ["charge","spit","jump","breath","burst","growl","pistol","shotgun","smg","rocket_launch","rocket_impact","nemesis_roar","smiler_laugh"]:
             sound(assets/"sounds/horror"/(name+".ogg"),name,ffmpeg,work)
             sounds["horror."+name]={"subtitle":"duckcatmine.subtitle."+name,"sounds":[{"name":"duckcatmine:horror/"+name,"attenuation_distance":96 if name=="nemesis_roar" else 24}]}
+        import motors
+        motor_fr, motor_en = {}, {}
+        for model, action, (fr, en) in motors.events():
+            key = f"vehicle.{model}.{action}"
+            motor_fr[key], motor_en[key] = fr, en
+            name = f"vehicle/{model}/{action}"
+            encode(assets / "sounds" / (name + ".ogg"), list(motors.samples(model, action)), motors.RATE, ffmpeg, work)
+            distance = 64 if action == "horn" else 24 if action == "idle" or model == "metro" else 40
+            sounds[key] = {"subtitle": "duckcatmine.subtitle." + key,
+                           "sounds": [{"name": "duckcatmine:" + name, "attenuation_distance": distance}]}
         write_json(assets/"sounds.json",sounds)
         city = {}
         for name, (_, _, _, distance) in CITY_SOUNDS.items():
@@ -486,8 +500,9 @@ def build(output: Path, ffmpeg: str):
         labels={"charge":"Un infecté prépare une attaque","spit":"Crachat d’acide","jump":"Un infecté bondit","breath":"Une respiration inquiétante","burst":"Un nuage toxique se répand","growl":"Un briseur gronde"}
         labels.update(pistol='Tir de pistolet',shotgun='Tir de fusil à pompe',smg='Rafale de mitraillette',rocket_launch='Départ de roquette',rocket_impact='Explosion de roquette',nemesis_roar='Le Némésis rugit',smiler_laugh='Un rire dans le noir')
         labels.update({"city." + k: v[0] for k, v in CITY_SOUNDS.items()})
+        labels.update(motor_fr)
         write_json(assets/"lang/fr_fr.json",{"duckcatmine.subtitle."+k:v for k,v in labels.items()})
-        write_json(assets/"lang/en_us.json",{"duckcatmine.subtitle."+k:v for k,v in {**{"city." + n: e[1] for n, e in CITY_SOUNDS.items()}, "charge":"An infected prepares an attack","spit":"Acid spits","jump":"An infected leaps","breath":"Uneasy breathing","burst":"A toxic cloud spreads","growl":"A breaker growls","pistol":"Pistol shot","shotgun":"Shotgun blast","smg":"Submachine gun burst","rocket_launch":"Rocket launch","rocket_impact":"Rocket impact","nemesis_roar":"The Nemesis roars","smiler_laugh":"Laughter in the dark"}.items()})
+        write_json(assets/"lang/en_us.json",{"duckcatmine.subtitle."+k:v for k,v in {**motor_en, **{"city." + n: e[1] for n, e in CITY_SOUNDS.items()}, "charge":"An infected prepares an attack","spit":"Acid spits","jump":"An infected leaps","breath":"Uneasy breathing","burst":"A toxic cloud spreads","growl":"A breaker growls","pistol":"Pistol shot","shotgun":"Shotgun blast","smg":"Submachine gun burst","rocket_launch":"Rocket launch","rocket_impact":"Rocket impact","nemesis_roar":"The Nemesis roars","smiler_laugh":"Laughter in the dark"}.items()})
         temporary_zip=work/"pack.zip"
         with zipfile.ZipFile(temporary_zip,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for path in sorted(pack.rglob("*")):
@@ -497,7 +512,7 @@ def build(output: Path, ffmpeg: str):
         data=temporary_zip.read_bytes();sha1=hashlib.sha1(data).hexdigest();name="duckcatmine-horror-"+sha1[:16]+".zip"
         if len(data) >= 1024*1024: raise ValueError("Resource pack exceeds its lightweight budget")
         (output/name).write_bytes(data)
-        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
+        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"vehicleSounds":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
         print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)+len(city)},ensure_ascii=False))
 

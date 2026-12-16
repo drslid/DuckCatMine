@@ -21,6 +21,7 @@ import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.Leg;
 import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.Pose;
 import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.Run;
 import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.State;
+import org.duckcatmine.apocalypse.vehicles.VehicleAudio;
 
 /** The schedule runs even in unloaded tunnels. Only nearby trains have cars and walking decks. */
 public final class MetroService {
@@ -169,6 +170,20 @@ public final class MetroService {
         if (!text.equals(board.text())) board.text(text);
     }
 
+    /** Spread the 12-tick clips across each stop and trip, so a change of phase never doubles a beat. */
+    static String trainSound(State last, State state) {
+        if (last == null) return null; // Materialising halfway through a trip is not a departure.
+        int start = state.stopped() ? 0 : MetroTimetable.STOP;
+        int duration = state.stopped() ? MetroTimetable.STOP : state.leg().travel();
+        int clips = Math.round(duration / 12f);
+        int index = (state.age() - start) * clips / duration;
+        if (last.leg() == state.leg() && last.stopped() == state.stopped()
+                && (last.age() - start) * clips / duration >= index) return null;
+        if (state.stopped()) return "idle";
+        if (index == 0 && last.stopped()) return "start";
+        return index == clips - 1 ? "stop" : "drive";
+    }
+
     private final class Train {
         Car front, rear;
         State last;
@@ -177,6 +192,12 @@ public final class MetroService {
             var line = run.timetable();
             if (!clear(world, line, state.position(), front.y) || !front.move(state) || !rear.move(state)) return false;
             Location at = front.location();
+            String sound = trainSound(last, state);
+            if (sound != null) {
+                var source = new Location(world, (front.pose.x() + rear.pose.x()) / 2, MetroCabin.DECK,
+                        (front.pose.z() + rear.pose.z()) / 2);
+                VehicleAudio.metro(plugin, source, sound);
+            }
             if (state.stopped() && (last == null || !last.stopped()))
                 world.playSound(at, Sound.BLOCK_NOTE_BLOCK_CHIME, .8f, 1.4f);
             if (state.stopped() && last != null && state.open() != last.open()) {

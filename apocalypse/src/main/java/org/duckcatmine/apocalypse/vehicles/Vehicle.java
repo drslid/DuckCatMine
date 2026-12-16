@@ -40,6 +40,7 @@ final class Vehicle {
     final Map<UUID, Long> hits = new HashMap<>();
     long ticks;
     long lastHorn;
+    long nextEngineSound;
 
     Vehicle(UUID id, World world, VehicleModel model, Material paint, double x, double y, double z, float yaw, double fuel, double health) {
         this.id = id;

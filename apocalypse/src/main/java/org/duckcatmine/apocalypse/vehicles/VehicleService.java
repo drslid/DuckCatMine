@@ -1376,7 +1376,8 @@ public final class VehicleService implements Listener {
         clingers.tick(vehicle, driver, handbrake);
         if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, fx, fz);
         if (pinned) vehicle.speed = 0;
-        effects(vehicle, driver, horn, rules);
+        boolean pulling = !handbrake && (forward && vehicle.speed > 0 || backward && vehicle.speed < 0);
+        effects(vehicle, driver, horn, rules, pulling);
         if (driver != null && vehicle.ticks % 5 == 0) gauge(driver, vehicle);
         if (vehicle.ticks % 100 == 0) {
             save(vehicle);
@@ -1459,9 +1460,13 @@ public final class VehicleService implements Listener {
                 drive(vehicle, new Controls(true, false, false, false, false, false), null, true);
                 if (vehicle.y != base.getBlockY()) throw new IllegalStateException("Le véhicule a grimpé sur la haie");
                 if (ticks == 0) {
+                    if (vehicle.nextEngineSound != vehicle.ticks + VehicleAudio.START.ticks())
+                        throw new IllegalStateException("Démarrage et premier régime superposés");
                     verifyDisplays(vehicle, true);
                     verifyReloadedLights(vehicle);
                 }
+                if (vehicle.engineOn && vehicle.nextEngineSound <= vehicle.ticks)
+                    throw new IllegalStateException("Cadence sonore du moteur interrompue");
                 top = Math.max(top, vehicle.speed);
                 ticks++;
             }
@@ -1495,6 +1500,7 @@ public final class VehicleService implements Listener {
                 throw new IllegalStateException("Position du véhicule incorrecte sur la carte");
             double afterImpact = vehicle.health, consumed = 10 - vehicle.fuel;
             stopEngine(vehicle);
+            if (vehicle.nextEngineSound != 0) throw new IllegalStateException("Relance sonore après coupure");
             verifyDisplays(vehicle, false);
             vehicle.speed = 0;
             vehicle.health = 0;
@@ -1765,11 +1771,15 @@ public final class VehicleService implements Listener {
         }
     }
 
-    private void effects(Vehicle vehicle, Player driver, boolean horn, ApocalypseConfig.Vehicles rules) {
+    private void effects(Vehicle vehicle, Player driver, boolean horn, ApocalypseConfig.Vehicles rules, boolean pulling) {
         Location hood = local(vehicle, 0, 1.0, 1.4);
+        if (vehicle.engineOn && vehicle.ticks >= vehicle.nextEngineSound) {
+            double limit = rules.maxSpeedRoad() * vehicle.model.speedFactor();
+            var clip = VehicleAudio.engine(vehicle.speed, limit, pulling);
+            VehicleAudio.road(plugin, vehicle, hood, clip);
+            vehicle.nextEngineSound = vehicle.ticks + clip.ticks();
+        }
         if (vehicle.engineOn && vehicle.ticks % 20 == 0) {
-            float pace = (float) Math.abs(vehicle.speed);
-            vehicle.world.playSound(hood, Sound.ENTITY_MINECART_RIDING, 0.6f + pace * 0.5f, 0.5f + pace * 0.9f);
             vehicle.audibleRadius = vehicle.peakNoise;
             vehicle.peakNoise = 0;
             plugin.noise().vehicle(hood, vehicle.audibleRadius, driver);
@@ -1777,8 +1787,7 @@ public final class VehicleService implements Listener {
         }
         if (horn && driver != null && vehicle.ticks - vehicle.lastHorn > 20 && vehicle.model.drivable() && vehicle.health > 0) {
             vehicle.lastHorn = vehicle.ticks;
-            vehicle.world.playSound(hood, Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 3f, 1.25f);
-            vehicle.world.playSound(hood, Sound.BLOCK_NOTE_BLOCK_BASS, 3f, 0.9f);
+            VehicleAudio.road(plugin, vehicle, hood, VehicleAudio.HORN);
             plugin.noise().vehicle(hood, rules.hornNoise(), driver);
         }
         if (vehicle.model.drivable() && vehicle.health < 30 && vehicle.ticks % 10 == 0)
@@ -1810,8 +1819,8 @@ public final class VehicleService implements Listener {
     private void startEngine(Vehicle vehicle) {
         vehicle.engineOn = true;
         Location hood = local(vehicle, 0, 0.8, 1.4);
-        vehicle.world.playSound(hood, Sound.BLOCK_PISTON_EXTEND, 1f, 0.5f);
-        vehicle.world.playSound(hood, Sound.ENTITY_MINECART_RIDING, 1f, 0.6f);
+        VehicleAudio.road(plugin, vehicle, hood, VehicleAudio.START);
+        vehicle.nextEngineSound = vehicle.ticks + VehicleAudio.START.ticks();
         vehicle.audibleRadius = VehiclePhysics.engineNoise(plugin.settings().play().vehicles().engineNoise(), vehicle.health,
                 vehicle.speed, vehicle.speed);
         plugin.noise().vehicle(hood, vehicle.audibleRadius, rider(vehicle, 0));
@@ -1819,7 +1828,9 @@ public final class VehicleService implements Listener {
     }
 
     private void stopEngine(Vehicle vehicle) {
+        if (vehicle.engineOn) VehicleAudio.road(plugin, vehicle, local(vehicle, 0, .8, 1.4), VehicleAudio.STOP);
         vehicle.engineOn = false;
+        vehicle.nextEngineSound = 0;
         vehicle.peakNoise = vehicle.audibleRadius = 0;
         clingers.release(vehicle);
         lights(vehicle);

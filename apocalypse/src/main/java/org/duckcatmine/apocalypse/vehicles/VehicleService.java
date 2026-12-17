@@ -1302,6 +1302,28 @@ public final class VehicleService implements Listener {
         drive(vehicle, controls, driver, false);
     }
 
+    private record Motion(double x, double z, float yaw, double fx, double fz, double ground) {
+        boolean blocked() { return Double.isNaN(ground); }
+    }
+
+    private Motion preview(Vehicle vehicle, double speed, float steering) {
+        float yaw = vehicle.yaw + steering;
+        double rad = Math.toRadians(yaw), fx = -Math.sin(rad), fz = Math.cos(rad);
+        double x = vehicle.x + fx * speed, z = vehicle.z + fz * speed;
+        double ground = speed == 0 ? vehicle.y : probe(vehicle, x, z, yaw, speed);
+        return new Motion(x, z, yaw, fx, fz, ground);
+    }
+
+    /** While parking, unwind the steering only if the entire car can pass straight ahead. */
+    private Motion manoeuvre(Vehicle vehicle, double speed, float steering) {
+        var requested = preview(vehicle, speed, steering);
+        if (!requested.blocked() || steering == 0 || Math.abs(speed) >= .18) return requested;
+        var straight = preview(vehicle, speed, 0);
+        if (straight.blocked()) return requested;
+        var eased = preview(vehicle, speed, steering / 2);
+        return eased.blocked() ? straight : eased;
+    }
+
     private void drive(Vehicle vehicle, Controls controls, Player driver, boolean simulated) {
         vehicle.ticks++;
         ApocalypseConfig.Vehicles rules = plugin.settings().play().vehicles();
@@ -1318,30 +1340,26 @@ public final class VehicleService implements Listener {
         CityLayout layout = vehicle.world.getGenerator() instanceof GroundZeroGenerator ? CityLayout.of(vehicle.world) : null;
         boolean street = layout == null || layout.isStreet((int) Math.floor(vehicle.x), (int) Math.floor(vehicle.z));
         double max = (street || vehicle.model.offroad() ? rules.maxSpeedRoad() : rules.maxSpeedOffroad()) * vehicle.model.speedFactor();
+        float lookYaw = driver != null && left == right ? driver.getLocation().getYaw() : Float.NaN;
+        max = VehiclePhysics.cornerLimit(max, left, right, vehicle.yaw, lookYaw);
         double speed = VehiclePhysics.speed(vehicle.speed, forward, backward, handbrake, vehicle.engineOn, max, clingers.count(vehicle));
         if (vehicle.engineOn) {
             // Keep a brief acceleration audible even if the driver releases the key before the one-second pulse.
             vehicle.peakNoise = Math.max(vehicle.peakNoise, VehiclePhysics.engineNoise(rules.engineNoise(), vehicle.health, vehicle.speed, speed));
         }
         float steering = driver != null && left == right
-                ? VehiclePhysics.steerToward(speed, vehicle.yaw, driver.getLocation().getYaw())
+                ? VehiclePhysics.steerToward(speed, vehicle.yaw, lookYaw)
                 : VehiclePhysics.steer(speed, left, right);
-        float yaw = vehicle.yaw + steering;
-        double rad = Math.toRadians(yaw), fx = -Math.sin(rad), fz = Math.cos(rad);
-        double nx = vehicle.x + fx * speed, nz = vehicle.z + fz * speed;
-        double ground = vehicle.y;
-        boolean moving = speed != 0 || yaw != vehicle.yaw;
-        if (moving) {
-            double probe = probe(vehicle, nx, nz, yaw, speed);
-            if (Double.isNaN(probe)) {
-                crash(vehicle, speed, driver);
-                speed = vehicle.speed;
-                nx = vehicle.x;
-                nz = vehicle.z;
-                yaw = vehicle.yaw;
-            } else {
-                ground = probe;
-            }
+        var move = manoeuvre(vehicle, speed, steering);
+        float yaw = move.yaw();
+        double nx = move.x(), nz = move.z(), ground = move.ground();
+        if (move.blocked()) {
+            crash(vehicle, speed, driver);
+            speed = vehicle.speed;
+            nx = vehicle.x;
+            nz = vehicle.z;
+            yaw = vehicle.yaw;
+            ground = vehicle.y;
         }
         double y = vehicle.y;
         if (ground > y + 0.01) {
@@ -1375,7 +1393,7 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn && vehicle.health <= 0) engineDestroyed(vehicle);
         if (vehicle.engineOn && vehicle.ticks % 4 == 0) lights(vehicle);
         clingers.tick(vehicle, driver, handbrake);
-        if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, fx, fz);
+        if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, move.fx(), move.fz());
         if (pinned) vehicle.speed = 0;
         boolean pulling = !handbrake && (forward && vehicle.speed > 0 || backward && vehicle.speed < 0);
         effects(vehicle, driver, horn, rules, pulling, vehicle.speed > previousSpeed);
@@ -1415,6 +1433,7 @@ public final class VehicleService implements Listener {
                     built.add(wall);
                 }
             }
+            testManoeuvre(base, model);
             vehicle = spawn(world, base.getBlockX() + 0.5, base.getBlockY(), base.getBlockZ() + 0.5, 0f, model,
                     Material.RED_CONCRETE, 10, 100);
             int parts = vehicle.parts.size();
@@ -1536,10 +1555,42 @@ public final class VehicleService implements Listener {
         }
     }
 
+    /** A post just inside the turning bumper's arc. Check both ends of a car on the temporary test road. */
+    private void testManoeuvre(Location base, VehicleModel model) {
+        Block post = base.getBlock().getRelative(-1, 0, 5);
+        Block top = post.getRelative(0, 1, 0);
+        if (!post.getType().isAir() || !top.getType().isAir()) throw new IllegalStateException("Potelet d’essai occupé");
+        try {
+            post.setType(Material.STONE_BRICKS, false);
+            top.setType(Material.STONE_BRICKS, false);
+            for (int sign : new int[]{-1, 1}) {
+                double speed = sign * .1;
+                float steering = VehiclePhysics.steer(speed, false, true);
+                double reach = model.halfLength() + .25 + Math.abs(speed);
+                double margin = .65 * reach * Math.abs(Math.sin(Math.toRadians(steering)));
+                var test = new Vehicle(UUID.randomUUID(), base.getWorld(), model, Material.RED_CONCRETE,
+                        base.getBlockX() + model.halfWidth() + .15 + margin, base.getBlockY(),
+                        post.getZ() + .4 - sign * reach, 0, 0, 100);
+                var eased = manoeuvre(test, speed, steering);
+                if (!preview(test, speed, steering).blocked() || eased.blocked() || eased.yaw() != steering / 2
+                        || eased.ground() != test.y || sign * (eased.z() - test.z) <= 0)
+                    throw new IllegalStateException("Manœuvre au ras du potelet impossible " + sign);
+                if (!manoeuvre(test, sign * .3, VehiclePhysics.steer(sign * .3, false, true)).blocked())
+                    throw new IllegalStateException("Collision à vitesse normale évitée à tort " + sign);
+                test.x = post.getX() + .5;
+                if (!manoeuvre(test, speed, steering).blocked() || !manoeuvre(test, speed, 0).blocked())
+                    throw new IllegalStateException("Potelet traversé de face " + sign);
+            }
+        } finally {
+            top.setType(Material.AIR, false);
+            post.setType(Material.AIR, false);
+        }
+    }
+
     /** A real occupied seat with no engine, then a manoeuvre below the normal impact threshold. */
     private void testBodyContacts(Vehicle car) {
         VehicleHull hull = VehicleHull.of(car.model);
-        Mob walker = plugin.mobs().spawnWalker(local(car, hull.side() + .15, 0, 0));
+        Mob walker = plugin.mobs().trialPedestrian(ApocalypseConfig.WALKER, local(car, hull.side() + .15, 0, 0));
         if (walker == null) throw new IllegalStateException("Rôdeur d’essai absent");
         active.add(car.id);
         try {
@@ -1548,7 +1599,9 @@ public final class VehicleService implements Listener {
             contacts.onMove(move);
             double edge = car.x + hull.side() + walker.getWidth() / 2;
             if (move.isCancelled() || move.getTo().getX() < edge)
-                throw new IllegalStateException("Portière traversée à l’arrêt");
+                throw new IllegalStateException("Portière traversée à l’arrêt · " + car.model + " · annulé=" + move.isCancelled()
+                        + " · rôdeur=" + walker.getBoundingBox() + " · cible=" + move.getTo().toVector()
+                        + " · bord attendu=" + edge + " · valide=" + walker.isValid() + " · monté=" + walker.isInsideVehicle());
             Controls idle = new Controls(false, false, false, false, false, false);
             drive(car, idle, null, true);
             if (walker.getX() < edge || car.engineOn) throw new IllegalStateException("Habitacle occupé moteur coupé");

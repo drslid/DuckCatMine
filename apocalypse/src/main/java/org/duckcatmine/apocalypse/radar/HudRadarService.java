@@ -231,9 +231,10 @@ public final class HudRadarService {
         bearing(marks, ring, RadarMath.bearing(0, -1, gps.yaw()), true, WHITE);
         if (gps.bed() != null) bearing(marks, ring, gps.bed(), false, Gps.ORANGE);
         if (gps.target() != null) {
-            if (gps.target().icon() != Gps.Icon.LIT)
-                bearing(marks, ring, gps.target().direction(gps.yaw()), false, Gps.GUIDE);
-            String distance = Long.toString(gps.target().metres());
+            int guide = gps.direction(gps.yaw());
+            if (gps.target().icon() != Gps.Icon.LIT || gps.road() != null && !Integer.valueOf(guide).equals(gps.bed()))
+                bearing(marks, ring, guide, false, Gps.GUIDE);
+            String distance = Long.toString(gps.metres());
             int start = RADIUS - (distance.length() + 1) * 2;
             for (char digit : distance.toCharArray()) {
                 marks.add(new Mark(start, (char) (0xE400 + digit - '0'), 4, Gps.GUIDE));

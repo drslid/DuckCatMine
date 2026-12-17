@@ -51,7 +51,9 @@ final class GpsChart {
             }
             pixels[v][u] = color;
         }
-        if (handheld && gps.target() != null) {
+        if (gps.road() != null) {
+            road(gps.road(), x, z);
+        } else if (handheld && gps.target() != null) {
             Pin p = gps.target();
             int dx = column(p.dx(), p.dz()) - centre, dy = row(p.dx(), p.dz()) - centre;
             double length = Math.hypot(dx, dy);
@@ -63,11 +65,12 @@ final class GpsChart {
             boolean personal = pin.icon() == Icon.LIT || pin.icon() == Icon.ALLIE;
             if (handheld && (personal || pin == gps.target()) && (u < 4 || u > 123 || v < 15 || v > 112)) {
                 // Place off-map bearings at the actual edge of the usable rectangle, clear of the two text strips.
-                int step = pin.direction(180);
+                boolean guide = pin == gps.target() && !(gps.road() != null && pin.icon() == Icon.LIT);
+                int step = guide ? gps.direction(180) : pin.direction(180);
                 double angle = step * 2 * Math.PI / RadarMath.STEPS;
                 double edge = Math.min(58 / Math.abs(Math.sin(angle)), 47 / Math.abs(Math.cos(angle)));
                 RadarMath.draw(step, centre, (int) edge - (pin.icon() == Icon.LIT ? 7 : 0),
-                        (a, b) -> dot(a, b, pin == gps.target() ? Gps.GUIDE : pin.icon().color));
+                        (a, b) -> dot(a, b, guide ? Gps.GUIDE : pin.icon().color));
                 continue;
             }
             if (!handheld && personal) continue; // exterior bearings on the dial
@@ -95,6 +98,31 @@ final class GpsChart {
             for (int dy = -radius; dy <= radius; dy++) for (int dx = -radius; dx <= radius; dx++)
                 if (Math.abs(dx) + Math.abs(dy) <= 3)
                     dot(u + dx, v + dy, radius == 2 ? INK : Icon.INFECTE.color);
+        }
+    }
+
+    /** A single thin line behind every icon. Uncharted terrain and the outside of the dial stay blank. */
+    private void road(RoadGuide.Leg leg, double x, double z) {
+        var points = leg.points();
+        int u = 0, v = 0;
+        // Even the widest map shows less than 185 m from its centre to a corner.
+        for (int i = leg.first(); i < points.size() && i <= leg.first() + 96; i++) {
+            var point = points.get(i);
+            double dx = point.x() + .5 - x, dz = point.z() + .5 - z;
+            int a = column(dx, dz), b = row(dx, dz);
+            if (i > leg.first() && (u != a || v != b)) {
+                int span = Math.max(Math.abs(a - u), Math.abs(b - v));
+                for (int k = 0; k <= span; k++) {
+                    int px = u + (int) Math.round((a - u) * (double) k / span);
+                    int py = v + (int) Math.round((b - v) * (double) k / span);
+                    if (px < 0 || px >= pixels.length || py < 0 || py >= pixels.length) continue;
+                    if (pixels[py][px] == GpsTerrain.UNKNOWN || pixels[py][px] == 0) continue;
+                    if (!handheld && Math.hypot(px - centre, py - centre) > centre - 2) continue;
+                    dot(px, py, Gps.GUIDE);
+                }
+            }
+            u = a;
+            v = b;
         }
     }
 

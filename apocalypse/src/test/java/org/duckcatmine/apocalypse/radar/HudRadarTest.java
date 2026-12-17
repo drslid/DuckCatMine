@@ -177,6 +177,17 @@ class HudRadarTest {
         }
     }
 
+    @Test void roadToBedKeepsTheOrangeBearingAndAddsYellowOnlyWhenHeadingDiffers() {
+        var target = new Gps.Pin(Gps.Icon.LIT, "Lit", 0, -80);
+        var base = new Gps(0, List.of(), List.of(target), target, 180);
+        for (int east : new int[]{0, 9}) {
+            var gps = base.following(new RoadGuide.Leg(List.of(), 0, east, east == 0 ? -9 : 0, 112));
+            var screen = flatten(HudRadarService.dial(gps, false, 0, null, Awareness.CALM));
+            assertEquals(east == 0 ? 1 : 2, screen.chars().filter(c -> c >= 0xE500 && c < 0xE540).count());
+            assertEquals("GPS  ↑ Lit  " + (east == 0 ? "↑" : "→") + " Route · Lit 112 m", flatten(gps.text(false)));
+        }
+    }
+
     @Test void gaugeFitsBetweenTheCompassAndGuidanceAndUsesTheSameTimeWithoutPack() {
         var gps = new Gps(null, List.of());
         for (var state : Awareness.State.values()) {

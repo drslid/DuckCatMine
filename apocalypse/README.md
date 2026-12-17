@@ -43,6 +43,12 @@ Les [réserves de cave](../docs/ground-zero.md#fouiller-les-caves) reçoivent un
 
 Les objets supplémentaires varient à chaque tirage. Ils n’ajoutent ni eau, ni billets, ni équipement rare. Le bonus des immeubles reste inchangé. Sur la carte existante, le complément arrive à la première fouille ou au réassort normal après 25 minutes de scénario actif par défaut. Les dépôts sont conservés.
 
+## Se diriger en ville · alpha.96
+
+Fais un clic droit à main vide sur un lampadaire à plaque ou ouvre **Mon adresse** dans le carnet. Le raccourci `/apoc rue` donne tes coordonnées à copier, les prochains métros et cinq destinations GPS. Les plaques indiquent la station la plus proche à vol d’oiseau. En surface, les horaires sont prévisionnels. Vérifie les portes sur le quai.
+
+Le GPS suit les rues par défaut. Choisis `/apoc gps direct` pour couper par une ruelle et `/apoc gps route` pour reprendre la chaussée. Les quatre véhicules ralentissent en virage serré. Au pas, ils peuvent réduire le braquage pour longer un poteau si le passage est libre. Les barricades restent à éviter. Aucune reconstruction nécessaire.
+
 ## Quatre styles d’immeubles · alpha.95
 
 [Les Mansardes, les Jardins, les Forges et les Verrières](../docs/ground-zero.md#fouiller-les-immeubles) se reconnaissent à leurs façades, paliers et toits. Les étages habités gagnent jusqu’à **dix piles par niveau**. Chaque appartement reçoit deux piles dans sa cuisine, deux dans sa chambre et une dans sa salle de bains si la place le permet.

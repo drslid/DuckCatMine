@@ -34,7 +34,7 @@ Le GPS s’affiche automatiquement. Le point central marque votre position. Tout
 
 - Les **flèches bleues** indiquent les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. Tapez `/apoc gps` pour voir leurs noms et leurs directions.
 - La **flèche orange** indique votre dernier lit. Faites un clic droit sur un autre lit entier, sous un toit et dégagé, pour y fixer votre point de réveil. Attendez la confirmation **Lit mémorisé**. Après une mort, vous vous réveillez dans ce lit. Si le lit est détruit ou bloqué, le jeu cherche une autre chambre.
-- La **flèche jaune** indique la destination choisie avec `/apoc gps`. Si vous choisissez votre lit, suivez la flèche orange.
+- La **flèche jaune** indique la destination choisie avec `/apoc gps`. En surface, elle suit les virages. La flèche orange garde le cap direct vers le lit, même quand vous suivez la route pour rentrer.
 
 Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infecté sort de votre champ de vision ou passe derrière un mur ou un écran de fumée, son point disparaît. L’obscurité réduit la portée, tout comme l’éclipse en extérieur.
 
@@ -44,11 +44,23 @@ La jauge sous le radar avertit avec un **!** si un pas peut alerter un infecté.
 
 Sans pack, le GPS affiche ces informations en texte avec une barre colorée. La jauge ne révèle aucun emplacement et les autres joueurs ne voient pas votre état.
 
+### Donner rendez-vous dans la rue
+
+Faites un clic droit à main vide sur un lampadaire à plaque ou tapez **`/apoc rue`**. Dans le carnet, choisissez **Mon adresse**. Cliquez sur **Copier** pour transmettre vos coordonnées au groupe quand vous le souhaitez. Vous pouvez aussi lancer le GPS vers une station, de l’eau, des soins, de l’essence ou un Receleur.
+
+Chaque plaque indique le nom de la rue et le métro le plus proche. La distance est mesurée à vol d’oiseau. **NO** signifie nord-ouest. Les plaques sont bleues au centre, vertes dans les quartiers résidentiels, rouges près de l’hôpital, brunes dans la zone industrielle et grises en périphérie.
+
+Au-dessus de chaque entrée, lisez les passages prévus par direction. À République, vous verrez les quatre directions des deux lignes. Vérifiez l’arrivée de la rame et l’ouverture des portes sur le quai.
+
 ### Trouver une pharmacie ou une station
 
 Tapez `/apoc gps` puis choisissez **soins**, **vivres**, **eau**, **essence** ou **metro**. Suivez la flèche jaune vers le service le plus proche. Choisissez **stop** pour couper le guidage. Vous pouvez aussi retrouver votre lit, un sac libéré, une caisse de ravitaillement ou une extraction active.
 
-Avec `/apoc gps carte`, vous recevez une carte à tenir en main, même sans pack. Le nord reste en haut. Les pointillés jaunes apparaissent uniquement sur cette carte et indiquent le cap à vol d’oiseau. La commande `/apoc gps zoom` change la largeur de la carte entre 64, 128 et 256 blocs. En descendant sous la ville, vous voyez le plan des galeries, puis les voies du métro.
+Avec `/apoc gps carte`, vous recevez une carte à tenir en main, même sans pack. Le nord reste en haut. Le tracé jaune suit les rues connues, sur la carte et sur le cadran. Les pointillés sur la carte indiquent un cap direct. La commande `/apoc gps zoom` change la largeur de la carte entre 64, 128 et 256 blocs. En descendant sous la ville, vous voyez le plan des galeries, puis les voies du métro.
+
+Pour couper à pied, tapez `/apoc gps direct`. Pour reprendre les rues, tapez `/apoc gps route`. La mention **Route** indique une distance qui inclut les détours. À moins de 24 blocs, sous terre ou si aucun trajet n’est disponible, le GPS vous guide en ligne droite.
+
+Au volant, braquez franchement pour ralentir dans un giratoire. Dans une ruelle, avancez au pas pour que le véhicule redresse les roues s’il frôle un poteau. Surveillez les obstacles sur la chaussée, le GPS ne détecte pas les barricades.
 
 Dans les logements, cherchez le coin cuisine et l’atelier. Les appartements voisins ont des aménagements différents. Les meubles, outils et plantes donnent des indices sur les anciens occupants.
 

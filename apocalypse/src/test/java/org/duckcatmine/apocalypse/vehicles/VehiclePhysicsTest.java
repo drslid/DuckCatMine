@@ -10,6 +10,63 @@ class VehiclePhysicsTest {
     private static final double ROAD = 0.75;
 
     @Test
+    void normalBrakingTakesTightBendsAndRestoresCruisingSpeedOnExit() {
+        for (var model : VehicleModel.values()) {
+            if (!model.drivable()) continue;
+            double max = ROAD * model.speedFactor();
+            assertEquals(max, VehiclePhysics.cornerLimit(max, false, false, 0, Float.NaN));
+            assertEquals(max, VehiclePhysics.cornerLimit(max, false, false, -179, 179));
+            assertEquals(max, VehiclePhysics.cornerLimit(max, false, false, 0, 4));
+            double gentle = VehiclePhysics.cornerLimit(max, false, false, 0, 12);
+            assertTrue(gentle > VehiclePhysics.CORNER_SPEED && gentle < max);
+            double tight = VehiclePhysics.cornerLimit(max, true, false, 0, 0);
+            assertEquals(tight, VehiclePhysics.cornerLimit(max, false, false, 0, -45));
+            double speed = max;
+            for (int tick = 0; tick < 15; tick++) {
+                double next = VehiclePhysics.speed(speed, true, false, false, true, tight);
+                assertTrue(next <= speed && speed - next <= VehiclePhysics.BRAKING + 1e-9);
+                speed = next;
+            }
+            assertEquals(VehiclePhysics.CORNER_SPEED, speed);
+            for (int tick = 0; tick < 200; tick++)
+                speed = VehiclePhysics.speed(speed, true, false, false, true, max);
+            assertEquals(max, speed);
+        }
+        assertEquals(.42, VehiclePhysics.cornerLimit(.42, false, true, 0, 80));
+        assertTrue(Math.abs(VehiclePhysics.steer(.551, false, true) - VehiclePhysics.steer(.549, false, true)) < .02);
+    }
+
+    @Test
+    void fullLockStaysOnTheRoundaboutWithEitherControlInBothDirections() {
+        for (var model : VehicleModel.values()) {
+            if (!model.drivable()) continue;
+            double width = model.halfWidth() + .2, length = model.halfLength() + .25;
+            for (int sign : new int[]{-1, 1}) for (boolean mouse : new boolean[]{true, false}) {
+                boolean left = !mouse && sign < 0, right = !mouse && sign > 0;
+                double x = sign * 6.7, z = 0, speed = .49;
+                float yaw = 0;
+                for (int tick = 0; tick < 86; tick++) {
+                    float look = mouse ? yaw + 45 * sign : Float.NaN;
+                    double limit = VehiclePhysics.cornerLimit(ROAD * model.speedFactor(), left, right, yaw, look);
+                    speed = VehiclePhysics.speed(speed, true, false, false, true, limit);
+                    yaw += mouse ? VehiclePhysics.steerToward(speed, yaw, look) : VehiclePhysics.steer(speed, left, right);
+                    double sin = Math.sin(Math.toRadians(yaw)), cos = Math.cos(Math.toRadians(yaw));
+                    x -= sin * speed;
+                    z += cos * speed;
+                    // StreetPlan.circle paints the driveable ring between squared radii 16 and 90.
+                    for (double a : new double[]{-width, 0, width}) for (double b : new double[]{-length, 0, length}) {
+                        long bx = Math.round(x + a * cos - b * sin), bz = Math.round(z + a * sin + b * cos);
+                        long r2 = bx * bx + bz * bz;
+                        assertTrue(r2 > 16 && r2 <= 90, model::name);
+                    }
+                }
+                assertEquals(360 * sign, yaw, 2);
+                assertTrue(Math.hypot(x - sign * 6.7, z) < .2);
+            }
+        }
+    }
+
+    @Test
     void stumpsBlockEveryModelButFlushTimberAndNormalStepsStillWork() {
         for (VehicleModel model : VehicleModel.values()) {
             if (!model.drivable()) continue;

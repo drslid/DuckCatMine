@@ -136,6 +136,10 @@ public final class SurvivalJournal {
                     .clickEvent(ClickEvent.runCommand("/apoc gps marche")), 300));
         }
         body.add(DialogBody.plainMessage(plugin.hudRadar().directions(player), 300));
+        if (plugin.scenario().generatedCity()) {
+            body.add(DialogBody.plainMessage(Component.text("[Mon adresse et les prochains métros · /apoc rue]", NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/apoc rue")), 300));
+        }
         body.add(line("/apoc gps · destinations et carte en main. Points rouges · infectés en vue.", NamedTextColor.AQUA));
         body.add(line("Repère un lit à couvert et fais un clic droit pour changer de point de réveil.", NamedTextColor.GRAY));
         body.add(line("Discrétion · ! signale un pas risqué. Reste hors de vue jusqu’à OK. Avance accroupi ou marche en bottes silencieuses, sans sprinter.", NamedTextColor.GRAY));

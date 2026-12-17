@@ -16,7 +16,6 @@ import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
-import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.mobs.HorrorRig;
 
 /** Real infected hanging from the sides. Their temporary mounts never occupy a passenger seat or disable AI. */
@@ -150,7 +149,7 @@ final class VehicleClingers {
         List<Mob> fixtures = new ArrayList<>();
         try {
             for (int side : new int[]{1, -1}) {
-                Mob mob = plugin.mobs().spawn(side > 0 ? "runner" : "jumper", Appearance.CITIZEN, anchor(v, side));
+                Mob mob = plugin.mobs().trialPedestrian(side > 0 ? "runner" : "jumper", anchor(v, side));
                 if (mob == null) throw new IllegalStateException("Infecté d'essai indisponible");
                 fixtures.add(mob);
             }

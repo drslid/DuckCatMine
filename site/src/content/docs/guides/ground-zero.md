@@ -68,7 +68,7 @@ Cherchez à manger au café ou au restaurant, des tenues dans les boutiques de v
 
 **Descendez à la cave.** Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux supplémentaires. Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
 
-**Gardez 3 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet affiche votre solde et le tarif du serveur. Tapez `/apoc gps eau` pour rejoindre le distributeur rouge en service le plus proche. La goutte cyan signale une machine avec de l’eau en stock, dans les secteurs chargés à 128 blocs maximum.
+**Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde et le prix du distributeur rouge le plus proche. Tapez `/apoc gps eau` pour rejoindre cette machine quand elle est en service et qu’il reste des bouteilles.
 
 Une bouteille achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum. Les bouteilles sont rares en cuisine. Cherchez-y surtout à manger.
 
@@ -109,6 +109,21 @@ Si un ancien escalier laisse trop peu de place sur le quai extérieur, l’affic
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
 Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1 et M2** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
+
+## Comparer les distributeurs de rue
+
+Tapez **`/apoc gps marché`** ou ouvrez le carnet. Le GPS compare les produits disponibles dans les rues chargées à 128 blocs. Pour chaque produit, il montre le meilleur tarif et, si elle existe, une option plus proche et plus chère. **Cliquez sur le prix** pour suivre le guidage. Un même article peut coûter le double d’une rue à l’autre.
+
+| Couleur | Articles | Prix par défaut |
+| --- | --- | --- |
+| Rouge | Eau, ration | 2–4 $, 4–8 $ |
+| Cyan | Bandage, adrénaline, antidote | 5–9 $, 9–15 $, 30–46 $ |
+| Violet | Manuel, casque ou jambières | 18–30 $, 24–40 $ |
+| Or | Tourelle laser d’or, casque Bastion ou jambières Percée | 54–82 $, 72–108 $, 84–126 $ |
+
+La machine or propose une seule pièce NEXUS par livraison, en alternance. Le **casque Bastion** ajoute deux cœurs maximum, 4 d’armure et 25 % de résistance au recul. Les **jambières Percée** ajoutent 5 d’armure et 15 % de vitesse d’attaque. Elles permettent de franchir une marche d’un bloc sans sauter et de tomber de trois blocs supplémentaires sans dégâts.
+
+Faites un clic droit sur la machine, puis un clic gauche sur l’objet. Pour les offres violettes et or ou dès 30 $, vérifiez le solde restant et confirmez sur le bouton vert. Le stock est partagé. Les distributeurs de rue se renouvellent après une heure réelle par défaut. Le métro garde ses lots à 8 $.
 
 ## Tenir 200 vagues
 

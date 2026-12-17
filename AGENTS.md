@@ -65,6 +65,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Fouilles et distributeurs
 
+- Dans `FixtureService`, garder les anciens distributeurs rouges, leurs stocks et leur échéance. Le GPS consulte les offres accessibles sans réassort ni chargement de chunk. Revalider prix, article, livraison, solde, proximité et accès avant paiement. Vérifier `StreetMarketTest`, `StreetPlacementTest`, `GpsChartTest` et les quatre couleurs dans `SelfTest`. Les machines de rue et du métro ont des tarifs et horloges distincts.
+
 - Conserver l’identité de chaque manuel (`Keys.manualId`, UUID en chaîne) dans les sacs et les inventaires. Enregistrer `read_manuals` et le nouveau rang dans une transaction. Exclure uniquement les rangs lus du calcul de dépense. Vérifier la réutilisation, la nouvelle vie, le cumul avec les achats et les bonus de `FieldGear` après restauration du profil.
 
 - Dans `SearchService`, calculer les 25 minutes par conteneur sur l’horloge active. Tester le coffre ouvert par deux survivants et le premier accès après échéance. Conserver les dépôts et les anciennes signatures de stock. Ne pas charger de chunk pour le réassort.

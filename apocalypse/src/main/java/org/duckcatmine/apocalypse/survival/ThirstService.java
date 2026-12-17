@@ -32,6 +32,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.economy.StreetMarket;
 import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
@@ -124,7 +125,7 @@ public final class ThirstService implements Listener {
             if (now - warned.getOrDefault(player.getUniqueId(), 0L) > 30_000) {
                 warned.put(player.getUniqueId(), now);
                 String warning = level <= 0 ? "Déshydraté ! Bois vite." : "Tu as soif.";
-                if (vending()) warning += " Distributeur · " + plugin.settings().economy().waterPrice() + " $ · /apoc gps eau";
+                if (vending()) warning += " Eau · " + StreetMarket.range(plugin.settings().economy().waterPrice()) + " · /apoc gps eau";
                 player.sendActionBar(Component.text(warning, NamedTextColor.AQUA));
             }
         }

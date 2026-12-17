@@ -4,8 +4,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.duckcatmine.apocalypse.economy.FixtureService.Shop;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.radar.Gps.Pin;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
@@ -184,18 +187,57 @@ class GpsChartTest {
         assertTrue(RadarService.COMMANDS.contains("eau"));
         var here = new Location(null, -12.5, 65, -44.5);
         var machine = here.clone().add(128, 0, 0);
-        assertNull(Gps.waterPin(null, here, machine));
-        assertNull(Gps.waterPin(Icon.VIVRES, here, machine));
-        assertNull(Gps.waterPin(Icon.EAU, here, null));
-        Pin pin = Gps.waterPin(Icon.EAU, here, machine);
+        String price = "4 $ · Eau";
+        assertNull(Gps.shopPin(null, here, machine, price));
+        assertNull(Gps.shopPin(Icon.VIVRES, here, machine, price));
+        assertNull(Gps.shopPin(Icon.EAU, here, null, price));
+        Pin pin = Gps.shopPin(Icon.EAU, here, machine, price);
         assertEquals(128, pin.metres());
         assertEquals(Icon.EAU, pin.icon());
-        assertNull(Gps.waterPin(Icon.EAU, here.clone().add(-.1, 0, 0), machine));
-        Pin closer = Gps.waterPin(Icon.EAU, here.clone().add(108, 0, 0), machine);
+        assertEquals(price, pin.name());
+        assertNull(Gps.shopPin(Icon.EAU, here.clone().add(-.1, 0, 0), machine, price));
+        Pin closer = Gps.shopPin(Icon.EAU, here.clone().add(108, 0, 0), machine, price);
         for (int size : new int[]{57, 128}) {
             var chart = new GpsChart(size, 1, 180);
             chart.draw(new Gps(null, List.of(), List.of(closer), closer, 180), 0, 0, (x, z) -> 0);
             assertEquals(Icon.EAU.color, chart.pixels[size / 2][size / 2 + 20]);
         }
+    }
+
+    @Test void marketComparesEachProductAndBreaksPriceTiesByDistance() {
+        assertTrue(RadarService.COMMANDS.contains("marche"));
+        assertEquals("marche", RadarService.action("MARCHÉ"));
+        var empty = new Shop(new Location(null, 1, 65, 1), "Rouge", Material.RED_CONCRETE, Map.of(ItemRegistry.RATION, 5));
+        var close = new Shop(new Location(null, -12, 65, 1), "Rouge", Material.RED_CONCRETE, Map.of(ItemRegistry.WATER, 4));
+        var low = new Shop(new Location(null, -19, 65, 1), "Rouge", Material.RED_CONCRETE, Map.of(ItemRegistry.WATER, 2));
+        var far = new Shop(new Location(null, -60, 65, 1), "Rouge", Material.RED_CONCRETE, Map.of(ItemRegistry.WATER, 2));
+        var list = List.of(empty, close, low, far);
+        var rows = RadarService.compare(list);
+        assertEquals(2, rows.size());
+        var water = rows.stream().filter(r -> r.best().product().equals(ItemRegistry.WATER)).findFirst().orElseThrow();
+        assertEquals(4, water.nearest().price());
+        assertSame(close, water.nearest().shop());
+        assertSame(low, water.best().shop());
+        assertEquals(water.nearest(), RadarService.nearestWater(list));
+        assertNull(RadarService.nearestWater(List.of(empty)));
+    }
+
+    @Test void selectedOfferTracksOnlyThatProductOnThatMachine() {
+        var origin = new Location(null, 0, 65, 0);
+        var place = new Location(null, -47, 65, 8);
+        var shop = new Shop(place, "Violet", Material.PURPLE_CONCRETE, Map.of("manual_strength", 30));
+        var selected = RadarService.compare(List.of(shop)).getFirst().best();
+        assertEquals(selected, RadarService.find(List.of(shop), selected.key()));
+        assertNull(RadarService.find(List.of(), selected.key()));
+        var other = new Shop(origin, shop.name(), shop.color(), shop.prices());
+        var sold = new Shop(place, shop.name(), shop.color(), Map.of("manual_melee", 30));
+        assertNull(RadarService.find(List.of(other, sold), selected.key()));
+        var updated = new Shop(place, shop.name(), shop.color(), Map.of("manual_strength", 42));
+        assertEquals(42, RadarService.find(List.of(updated), selected.key()).price());
+        assertNull(RadarService.find(List.of(shop), "marche@impossible"));
+        assertNull(Gps.shopPin(Icon.MARCHE, origin, origin.clone().add(129, 0, 0), shop.name()));
+        var pin = Gps.shopPin(Icon.MARCHE, origin, place, shop.name());
+        assertEquals(48, pin.metres());
+        assertEquals(Icon.MARCHE, pin.icon());
     }
 }

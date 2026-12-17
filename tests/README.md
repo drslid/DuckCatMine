@@ -120,6 +120,10 @@ Use an isolated city and the [HTTPS pack setup](../resource-pack/README.md#const
 
 ## Ground Zero campaign
 
+On an isolated city with revision 1 street fixtures, record old hitboxes, stock and resupply deadlines. Revisit the same streets with revision 2, then restart. Check that the old machines survive both passes and new ones never block a door, claim, sewer hatch, roadway or metro entrance. Repeat on a new city.
+
+Use `/apoc gps marché` to compare prices for the same product at two addresses. Check that distances and prices match the label, menu and debit. Reject stale or forged links, empty stock and outages. Race two purchases of the last antidote. Check both NEXUS items across a resupply and cancel a gold purchase before confirming. Verify that only one buyer pays and receives each unique item.
+
 Use an isolated city. Run the empty-world checks from `AGENTS.md` before connecting a player. Repeat at `/apoc admin threat 200` and restart the disposable server to verify the saved wave. A new game must restore preparation and the full boss countdown.
 
 - In the panel, preview 50, 100, 150 and 200. Only **Appliquer** should change the wave. Check that the bestiary preserves editable base values and the actual health of a wounded boss. An old plugin should still cap the control at 50.

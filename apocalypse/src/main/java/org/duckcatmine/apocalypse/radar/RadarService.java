@@ -3,6 +3,7 @@ package org.duckcatmine.apocalypse.radar;
 import java.awt.Color;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -30,6 +31,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.economy.FixtureService.Shop;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /** One contextual map ID. No private marks are saved on the world map. */
@@ -79,13 +81,15 @@ public final class RadarService implements Listener {
         if (view != null && item.getItemMeta() instanceof MapMeta meta) { meta.setMapView(view); item.setItemMeta(meta); }
     }
 
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "essence", "metro", "egout",
+    public static final int SHOP_RADIUS = 128;
+    private static final int PAGE_SIZE = 6;
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "stop");
     private static final class Settings {
         final String run;
         Icon goal;
-        Location vending;
-        long nextWaterScan;
+        Offer vending;
+        long nextShopScan;
         double scale = 1;
         long issued = -60_000;
         Settings(String run) { this.run = run; }
@@ -112,18 +116,141 @@ public final class RadarService implements Listener {
     private Gps read(Player player, Icon requested, boolean handheld) {
         Settings pref = settings(player);
         Icon goal = requested == null ? pref.goal : requested;
-        Location machine = null;
-        if (goal == Icon.EAU && plugin.settings().economy().enabled()) {
+        Gps.Pin pin = null;
+        if ((goal == Icon.EAU || goal == Icon.MARCHE && pref.vending != null) && plugin.settings().economy().enabled()) {
             long now = plugin.clock().now();
-            if (requested != null || now >= pref.nextWaterScan) {
-                pref.vending = plugin.fixtures().nearestWater(player.getLocation(), Gps.WATER_RADIUS);
-                pref.nextWaterScan = now + 1000;
+            if (requested != null || now >= pref.nextShopScan) {
+                var shops = plugin.fixtures().shopsFor(player, SHOP_RADIUS);
+                Offer selected = goal == Icon.EAU ? nearestWater(shops) : find(shops, pref.vending.key());
+                if (requested != null && selected == null) return Gps.read(plugin, player, goal, handheld, null);
+                pref.vending = selected;
+                pref.nextShopScan = now + 1000;
+                if (goal == Icon.MARCHE && selected == null) {
+                    pref.goal = null;
+                    Text.info(player, "Offre indisponible ou hors de portée. Compare les distributeurs avec /apoc gps marché.");
+                }
             }
-            Location at = pref.vending;
-            if (at != null && at.getWorld() == player.getWorld()
-                    && player.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4)) machine = at;
+            if (pref.vending != null) {
+                Location at = pref.vending.shop().at();
+                if (at.getWorld() == player.getWorld() && player.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4))
+                    pin = Gps.shopPin(goal, player.getLocation(), at, pref.vending.price() + " $ · " + productName(pref.vending.product()));
+            }
         }
-        return Gps.read(plugin, player, goal, handheld, machine);
+        return Gps.read(plugin, player, goal, handheld, pin);
+    }
+
+    record Offer(Shop shop, String product) {
+        int price() { return shop.prices().get(product); }
+
+        String key() {
+            Location at = shop.at();
+            return "marche@" + product + ":" + at.getBlockX() + ":" + at.getBlockY() + ":" + at.getBlockZ();
+        }
+    }
+
+    record Comparison(Offer nearest, Offer best) {}
+
+    /** Input is ordered by distance. A price tie therefore always keeps the closer machine. */
+    static List<Comparison> compare(List<Shop> shops) {
+        var offers = new HashMap<String, Comparison>();
+        for (Shop shop : shops) for (String id : shop.prices().keySet()) {
+            var offer = new Offer(shop, id);
+            Comparison previous = offers.get(id);
+            if (previous == null) offers.put(id, new Comparison(offer, offer));
+            else if (offer.price() < previous.best().price()) offers.put(id, new Comparison(previous.nearest(), offer));
+        }
+        // Moving between pages must not reshuffle the same products as distances change.
+        return offers.values().stream().sorted(Comparator.comparingInt((Comparison c) -> switch (c.best().shop().color()) {
+            case RED_CONCRETE -> 0;
+            case CYAN_CONCRETE -> 1;
+            case PURPLE_CONCRETE -> 2;
+            default -> 3;
+        }).thenComparing(c -> c.best().product())).toList();
+    }
+
+    /** Never treat a link as coordinates to load. Resolve it against current, powered, stocked machines. */
+    static Offer find(List<Shop> shops, String key) {
+        for (Shop shop : shops) for (String id : shop.prices().keySet()) {
+            Offer offer = new Offer(shop, id);
+            if (offer.key().equals(key)) return offer;
+        }
+        return null;
+    }
+
+    static Offer nearestWater(List<Shop> shops) {
+        for (Shop shop : shops) if (shop.prices().containsKey(ItemRegistry.WATER)) return new Offer(shop, ItemRegistry.WATER);
+        return null;
+    }
+
+    private String productName(String product) {
+        return switch (product) {
+            case ItemRegistry.WATER -> "Eau";
+            case ItemRegistry.RATION -> "Ration";
+            default -> plugin.items().label(product);
+        };
+    }
+
+    private static Component route(Offer offer, Location origin) {
+        Shop shop = offer.shop();
+        long metres = Math.round(Math.hypot(shop.at().getX() - origin.getX(), shop.at().getZ() - origin.getZ()));
+        NamedTextColor color = switch (shop.color()) {
+            case RED_CONCRETE -> NamedTextColor.RED;
+            case CYAN_CONCRETE -> NamedTextColor.AQUA;
+            case PURPLE_CONCRETE -> NamedTextColor.LIGHT_PURPLE;
+            case YELLOW_CONCRETE -> NamedTextColor.GOLD;
+            default -> NamedTextColor.WHITE;
+        };
+        return Component.text(" [" + offer.price() + " $ · " + metres + " m]", color)
+                .hoverEvent(Component.text(shop.name() + " · Guider vers ce distributeur"))
+                .clickEvent(ClickEvent.runCommand("/apoc gps " + offer.key()));
+    }
+
+    private void market(Player player, Settings pref, String action) {
+        if (!plugin.settings().economy().enabled()) {
+            Text.info(player, "Les distributeurs sont désactivés.");
+            return;
+        }
+        Location at = player.getLocation();
+        var shops = plugin.fixtures().shopsFor(player, SHOP_RADIUS);
+        if (action.startsWith("marche@")) {
+            Offer offer = find(shops, action);
+            if (offer == null) {
+                Text.info(player, "Offre indisponible ou hors de portée. Relance /apoc gps marché.");
+                return;
+            }
+            pref.vending = offer;
+            pref.goal = Icon.MARCHE;
+            pref.nextShopScan = plugin.clock().now() + 1000;
+            player.sendMessage(read(player).text(false));
+            return;
+        }
+        var offers = compare(shops);
+        if (offers.isEmpty()) {
+            Text.info(player, "Aucun distributeur en service et en stock dans les " + SHOP_RADIUS + " m alentour.");
+            return;
+        }
+        int pages = Math.ceilDiv(offers.size(), PAGE_SIZE);
+        int page = 1;
+        if (action.startsWith("marche+")) {
+            try { page = Math.clamp(Integer.parseInt(action.substring(7)), 1, pages); }
+            catch (NumberFormatException ignored) { /* Default to the first page. */ }
+        }
+        Text.info(player, "Marché · " + SHOP_RADIUS + " m · " + plugin.fixtures().trade().balance(player.getInventory()) + " $ en poche");
+        Text.info(player, "Meilleur prix à gauche, offre plus proche à droite si disponible. Clique sur un prix pour le guidage.");
+        for (var row : offers.subList((page - 1) * PAGE_SIZE, Math.min(offers.size(), page * PAGE_SIZE))) {
+            Component line = Component.text(productName(row.best().product()), NamedTextColor.WHITE).append(route(row.best(), at));
+            if (row.nearest().price() > row.best().price()) line = line.append(route(row.nearest(), at));
+            player.sendMessage(line);
+        }
+        if (pages > 1) {
+            var nav = Component.text();
+            if (page > 1) nav.append(Component.text("[Précédent] ", NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/apoc gps marche+" + (page - 1))));
+            nav.append(Component.text(page + "/" + pages, NamedTextColor.GRAY));
+            if (page < pages) nav.append(Component.text(" [Suivant]", NamedTextColor.YELLOW)
+                    .clickEvent(ClickEvent.runCommand("/apoc gps marche+" + (page + 1))));
+            player.sendMessage(nav.build());
+        }
     }
 
     GpsChart chart(Player player, Gps gps, boolean handheld) {
@@ -174,6 +301,7 @@ public final class RadarService implements Listener {
         String key = option.toLowerCase(Locale.ROOT);
         return switch (key) {
             case "égout", "egouts", "égouts" -> "egout";
+            case "marché" -> "marche";
             default -> key;
         };
     }
@@ -185,6 +313,10 @@ public final class RadarService implements Listener {
         }
         Settings pref = settings(player);
         String action = action(option);
+        if (action.equals("marche") || action.startsWith("marche@") || action.startsWith("marche+")) {
+            market(player, pref, action);
+            return;
+        }
         switch (action) {
             case "carte" -> give(player, pref);
             case "zoom" -> {
@@ -193,6 +325,7 @@ public final class RadarService implements Listener {
             }
             case "stop" -> {
                 pref.goal = null;
+                pref.vending = null;
                 Text.info(player, "Guidage désactivé.");
             }
             case "" -> {
@@ -208,7 +341,7 @@ public final class RadarService implements Listener {
                         case "stop" -> NamedTextColor.GRAY;
                         default -> NamedTextColor.YELLOW;
                     };
-                    buttons.append(Component.text("[" + name + "] ", color)
+                    buttons.append(Component.text("[" + (name.equals("marche") ? "marché" : name) + "] ", color)
                             .clickEvent(ClickEvent.runCommand("/apoc gps " + name)));
                 }
                 player.sendMessage(buttons.build());
@@ -223,7 +356,7 @@ public final class RadarService implements Listener {
                 Gps gps = read(player, goal, false);
                 if (gps.target() == null) {
                     Text.info(player, switch (goal) {
-                        case EAU -> "Aucun distributeur d’eau disponible dans un rayon de " + Gps.WATER_RADIUS + " m. Essaie dans une autre rue.";
+                        case EAU -> "Aucun distributeur d’eau disponible dans un rayon de " + SHOP_RADIUS + " m. Essaie dans une autre rue.";
                         case EGOUT -> "Aucune bouche d’égout accessible dans les secteurs chargés. Essaie dans une autre rue.";
                         default -> "Aucun signal disponible pour cette destination.";
                     });

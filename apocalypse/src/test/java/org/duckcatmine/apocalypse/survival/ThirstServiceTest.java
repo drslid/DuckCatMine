@@ -29,5 +29,6 @@ class ThirstServiceTest {
         assertTrue(SurvivalJournal.waterTip(1, 3).contains("manque 2 $"));
         assertTrue(SurvivalJournal.waterTip(5, 5).contains("Eau 5 $"));
         assertFalse(SurvivalJournal.waterTip(0, 0).contains("manque"));
+        assertTrue(SurvivalJournal.waterTip(0, null).contains("Aucune bouteille"));
     }
 }

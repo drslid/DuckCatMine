@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 class FieldGearTest {
     @Test void storageIdsSelectDistinctEquipmentAndLeaveTheChestAndBootSlotsFree() {
         var expected = Map.of("impact_helmet", Material.LEATHER_HELMET, "medic_helmet", Material.LEATHER_HELMET,
-                "parkour_pants", Material.LEATHER_LEGGINGS, "combat_pants", Material.LEATHER_LEGGINGS);
+                "parkour_pants", Material.LEATHER_LEGGINGS, "combat_pants", Material.LEATHER_LEGGINGS,
+                "nexus_helmet", Material.LEATHER_HELMET, "nexus_pants", Material.LEATHER_LEGGINGS);
         var colors = new HashSet<Integer>();
         assertEquals(expected.size(), FieldGear.values().length);
         for (FieldGear gear : FieldGear.values()) {

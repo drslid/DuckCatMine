@@ -32,7 +32,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             "apocalypse:laser_turret_gold", "apocalypse:treasure_fragment", "apocalypse:treasure_map", "apocalypse:arsenal_fragment", "apocalypse:arsenal_map",
             "apocalypse:outfit_patrol", "apocalypse:outfit_handler", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer",
             "apocalypse:manual_vitality", "apocalypse:manual_strength", "apocalypse:manual_endurance", "apocalypse:manual_melee",
-            "apocalypse:manual_breath", "apocalypse:impact_helmet", "apocalypse:medic_helmet", "apocalypse:parkour_pants", "apocalypse:combat_pants");
+            "apocalypse:manual_breath", "apocalypse:impact_helmet", "apocalypse:medic_helmet", "apocalypse:parkour_pants", "apocalypse:combat_pants",
+            "apocalypse:nexus_helmet", "apocalypse:nexus_pants");
 
     /** Gameplay rules added after the core survival loop. {@code leaveSeconds}: countdown to leave anywhere in the scenario. */
     public record Play(Spawn spawn, Map<String, Recipe> recipes, Map<String, Weapon> weapons, Pistol pistol,

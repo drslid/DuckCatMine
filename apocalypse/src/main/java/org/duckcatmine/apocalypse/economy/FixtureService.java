@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.economy;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -33,6 +34,7 @@ import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -50,29 +52,34 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.PendingWork;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.economy.StreetMarket.Offer;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
 import org.duckcatmine.apocalypse.vehicles.VehicleService;
 
 /**
- * Street machines of Ground Zero: vending machines (rations, water), fuel pumps (cars and jerrycans) and the district
+ * Street machines of Ground Zero: four kinds of vendors, fuel pumps (cars and jerrycans) and the district
  * generators that bring them back after an outage. Each is a solid block column plus an invisible hitbox and a floating
- * label, placed once per chunk. Prices come from the configuration and are always shown before anything is paid.
+ * label. Each menu holds the displayed quote until the player accepts or a new shipment invalidates it.
  */
 public final class FixtureService implements Listener {
     public enum Kind { VENDING, PUMP, GENERATOR }
 
-    static final int REVISION = 1;
+    static final int REVISION = 2;
     private static final long POWER_CHECK_TICKS = 20;
     private static final java.util.Set<Material> SIDEWALK = java.util.Set.of(Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS,
             Material.MOSSY_STONE_BRICKS, Material.SMOOTH_STONE);
 
-    record Fixture(UUID id, World world, Kind kind, int x, int y, int z) {
+    record Fixture(UUID id, World world, Kind kind, int x, int y, int z, StreetMarket market) {
         Location at() {
             return new Location(world, x + 0.5, y, z + 0.5);
         }
     }
+
+    public record Shop(Location at, String name, Material color, Map<String, Integer> prices) {}
+
+    private record Shipment(List<Offer> offers, Map<String, Integer> stock, long next) {}
 
     private static final class Menu implements InventoryHolder {
         final Kind kind;
@@ -81,6 +88,9 @@ public final class FixtureService implements Listener {
         int canSlot = -1;
         int price;
         boolean confirming;
+        String run;
+        Shipment shipment;
+        Offer selected;
         int litres;
         Inventory inventory;
 
@@ -98,12 +108,13 @@ public final class FixtureService implements Listener {
     private final DuckCatApocalypse plugin;
     private final Trade trade;
     private final PowerGrid power = new PowerGrid();
-    private final NamespacedKey kindKey, stockKey, nextKey, labelKey, revKey;
+    private final NamespacedKey kindKey, stockKey, nextKey, labelKey, revKey, marketKey, cycleKey;
     private final Map<UUID, Fixture> loaded = new HashMap<>();
     private final Map<Long, UUID> byBlock = new HashMap<>();
     private final LinkedHashSet<Long> pending = new LinkedHashSet<>();
     private final Map<UUID, Long> lastClick = new HashMap<>();
     private final Map<UUID, UUID> served = new HashMap<>();
+    private final Map<UUID, Long> restockLabels = new HashMap<>();
     private long ticks;
     private long nextOutage;
 
@@ -115,6 +126,8 @@ public final class FixtureService implements Listener {
         nextKey = new NamespacedKey(plugin, "fixture_next");
         labelKey = new NamespacedKey(plugin, "fixture_label");
         revKey = new NamespacedKey(plugin, "fixture_rev");
+        marketKey = new NamespacedKey(plugin, "fixture_market");
+        cycleKey = new NamespacedKey(plugin, "fixture_cycle");
     }
 
     public Trade trade() {
@@ -140,6 +153,7 @@ public final class FixtureService implements Listener {
     public void stop() {
         loaded.clear();
         byBlock.clear();
+        restockLabels.clear();
         World world = plugin.scenario().world();
         if (world != null) for (Player player : world.getPlayers()) {
             if (darkened.containsKey(player.getUniqueId())) streetLights(player, new StreetLighting(0, false, false));
@@ -177,7 +191,17 @@ public final class FixtureService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onChunkLoad(ChunkLoadEvent event) {
-        consider(event.getChunk());
+        Chunk chunk = event.getChunk();
+        if (!scenarioWorld(chunk.getWorld())) return;
+        consider(chunk);
+        // A newly indexed beacon chunk can complete the neighbourhood of a deferred pavement.
+        // Only queue keys here. The normal bounded tick handles the checks outside chunk loading.
+        for (int cx = chunk.getX() - 1; cx <= chunk.getX() + 1; cx++) {
+            for (int cz = chunk.getZ() - 1; cz <= chunk.getZ() + 1; cz++) {
+                if (cx == chunk.getX() && cz == chunk.getZ()) continue;
+                if (StreetPlacement.urban(cx, cz) && chunk.getWorld().isChunkLoaded(cx, cz)) pending.add(key(cx, cz));
+            }
+        }
     }
 
     private boolean process(long chunkKey) {
@@ -188,14 +212,27 @@ public final class FixtureService implements Listener {
         Chunk chunk = world.getChunkAt(cx, cz);
         Integer rev = chunk.getPersistentDataContainer().get(revKey, PersistentDataType.INTEGER);
         if (rev != null && rev >= REVISION) return false;
+        boolean urban = StreetPlacement.urban(cx, cz);
+        if (urban && !StreetPlacement.ready(world, cx, cz)) return false;
         try {
             CityLayout layout = CityLayout.of(world);
-            for (int[] pump : layout.pumps(cx, cz)) placePump(world, pump[0], pump[1], pump[2]);
-            for (CityLayout.VehicleSpot spot : layout.vehicles(cx, cz)) placeStreet(world, layout, spot);
+            if (rev == null || rev < 1) {
+                for (int[] pump : layout.pumps(cx, cz)) placePump(world, pump[0], pump[1], pump[2]);
+                for (CityLayout.VehicleSpot spot : layout.vehicles(cx, cz)) placeStreet(world, layout, spot);
+                chunk.getPersistentDataContainer().set(revKey, PersistentDataType.INTEGER, 1);
+            }
+            if (urban) {
+                int y = StreetPlacement.Y;
+                var site = StreetPlacement.find(layout, world.getSeed(), cx, cz, candidate ->
+                        SIDEWALK.contains(world.getType(candidate.x(), y - 1, candidate.z()))
+                                && !near(world, candidate.x(), y, candidate.z(), 10)
+                                && StreetPlacement.clear(plugin, world, candidate));
+                if (site != null) spawnVendor(world, site.x(), y, site.z());
+            }
+            chunk.getPersistentDataContainer().set(revKey, PersistentDataType.INTEGER, REVISION);
         } catch (RuntimeException e) {
             plugin.getLogger().log(Level.WARNING, "Appareils du tronçon " + cx + "," + cz + " incomplets", e);
         }
-        chunk.getPersistentDataContainer().set(revKey, PersistentDataType.INTEGER, REVISION);
         return true;
     }
 
@@ -214,12 +251,11 @@ public final class FixtureService implements Listener {
             case RESIDENTIAL, OUTSKIRTS -> 7;
             default -> 0;
         };
-        boolean machine = every > 0 && Math.floorMod(h >>> 8, (long) every) == 0;
-        boolean generator = !machine && every > 0 && Math.floorMod(h >>> 24, 11L) == 0;
-        if (!machine && !generator) return;
+        // Keep the original generator lottery. Street vendors no longer depend on a parked car.
+        if (every == 0 || Math.floorMod(h >>> 8, (long) every) == 0 || Math.floorMod(h >>> 24, 11L) != 0) return;
         int[] at = sidewalk(world, layout, spot);
         if (at == null || near(world, at[0], at[1], at[2], 2.5)) return;
-        spawn(world, machine ? Kind.VENDING : Kind.GENERATOR, at[0], at[1], at[2], machine ? 2.0 : 1.5);
+        spawn(world, Kind.GENERATOR, at[0], at[1], at[2], 1.5);
     }
 
     /** The inner row of the pavement beside a parking spot: free air above a pavement block, two high. */
@@ -247,11 +283,23 @@ public final class FixtureService implements Listener {
         return false;
     }
 
-    /** Spawns a machine: blocks (except pumps, which are gas station blocks), hitbox and label. */
+    private void spawnVendor(World world, int x, int y, int z) {
+        spawnVendor(world, x, y, z, StreetMarket.at(world.getSeed(), x, z));
+    }
+
+    public Interaction spawnVendor(World world, int x, int y, int z, StreetMarket market) {
+        return spawn(world, Kind.VENDING, x, y, z, 2.0, market);
+    }
+
     public Interaction spawn(World world, Kind kind, int x, int y, int z, double height) {
+        return spawn(world, kind, x, y, z, height, StreetMarket.RED);
+    }
+
+    /** Spawns a machine: blocks (except pumps, which are gas station blocks), hitbox and label. */
+    private Interaction spawn(World world, Kind kind, int x, int y, int z, double height, StreetMarket market) {
         switch (kind) {
             case VENDING -> {
-                world.getBlockAt(x, y, z).setType(Material.RED_CONCRETE, false);
+                world.getBlockAt(x, y, z).setType(market.block, false);
                 world.getBlockAt(x, y + 1, z).setType(Material.SEA_LANTERN, false);
             }
             case GENERATOR -> {
@@ -266,10 +314,10 @@ public final class FixtureService implements Listener {
             e.setInteractionHeight((float) height);
             e.setResponsive(true);
             e.getPersistentDataContainer().set(kindKey, PersistentDataType.STRING, kind.name());
+            if (kind == Kind.VENDING) e.getPersistentDataContainer().set(marketKey, PersistentDataType.STRING, market.name());
         });
-        if (kind == Kind.VENDING) resetStock(hit, System.currentTimeMillis());
         register(hit);
-        refresh(loaded.get(hit.getUniqueId()));
+        if (kind == Kind.VENDING) freshShipment(hit);
         return hit;
     }
 
@@ -290,7 +338,15 @@ public final class FixtureService implements Listener {
         Kind kind = kindOf(entity);
         if (kind == null) return;
         Location at = entity.getLocation();
-        Fixture fixture = new Fixture(entity.getUniqueId(), entity.getWorld(), kind, at.getBlockX(), at.getBlockY(), at.getBlockZ());
+        StreetMarket market;
+        try {
+            // Legacy machines contain only a stock and a deadline. Keep both exactly as they are.
+            market = StreetMarket.valueOf(entity.getPersistentDataContainer()
+                    .getOrDefault(marketKey, PersistentDataType.STRING, StreetMarket.RED.name()));
+        } catch (IllegalArgumentException ex) {
+            return;
+        }
+        Fixture fixture = new Fixture(entity.getUniqueId(), entity.getWorld(), kind, at.getBlockX(), at.getBlockY(), at.getBlockZ(), market);
         loaded.put(fixture.id(), fixture);
         byBlock.put(pack(fixture.x(), fixture.y(), fixture.z()), fixture.id());
         byBlock.put(pack(fixture.x(), fixture.y() + 1, fixture.z()), fixture.id());
@@ -308,6 +364,7 @@ public final class FixtureService implements Listener {
         for (Entity entity : event.getEntities()) {
             Fixture fixture = loaded.remove(entity.getUniqueId());
             if (fixture == null) continue;
+            restockLabels.remove(fixture.id());
             byBlock.remove(pack(fixture.x(), fixture.y(), fixture.z()));
             byBlock.remove(pack(fixture.x(), fixture.y() + 1, fixture.z()));
         }
@@ -317,12 +374,25 @@ public final class FixtureService implements Listener {
         return eco().outages() && power.isOff(fixture.x(), fixture.z(), System.currentTimeMillis());
     }
 
-    private Component label(Fixture fixture, boolean off) {
+    private Component label(Fixture fixture, Entity hit, boolean off) {
         ApocalypseConfig.Economy eco = eco();
         Component dark = Component.text("HORS TENSION", NamedTextColor.RED);
         return switch (fixture.kind()) {
-            case VENDING -> Component.text("Distributeur", NamedTextColor.AQUA).appendNewline().append(off ? dark
-                    : Component.text("Ration " + eco.rationPrice() + " $ · Eau " + eco.waterPrice() + " $", NamedTextColor.WHITE));
+            case VENDING -> {
+                var heading = Component.text(fixture.market().title, fixture.market().color);
+                if (off) yield heading.appendNewline().append(dark);
+                long now = System.currentTimeMillis();
+                Shipment shipment = preview(fixture, hit, now);
+                if (shipment.next() > now) restockLabels.put(fixture.id(), shipment.next());
+                Component lines = heading;
+                for (Offer offer : shipment.offers()) {
+                    boolean sold = shipment.stock().getOrDefault(offer.id(), 0) <= 0;
+                    String name = offer.label() != null ? offer.label() : plugin.items().label(offer.id());
+                    lines = lines.appendNewline().append(Component.text(name + (sold ? " · épuisé" : " " + offer.price() + " $"),
+                            sold ? NamedTextColor.GRAY : NamedTextColor.WHITE));
+                }
+                yield lines;
+            }
             case PUMP -> Component.text("Pompe à essence", NamedTextColor.GOLD).appendNewline().append(off ? dark
                     : Component.text(eco.fuelPrice() + " $ le litre", NamedTextColor.WHITE).appendNewline()
                             .append(Component.text("Clic droit avec un jerrican", NamedTextColor.YELLOW)));
@@ -354,7 +424,7 @@ public final class FixtureService implements Listener {
             });
             hit.getPersistentDataContainer().set(labelKey, PersistentDataType.STRING, display.getUniqueId().toString());
         }
-        display.text(label(fixture, off));
+        display.text(label(fixture, hit, off));
         Block top = fixture.world().getBlockAt(fixture.x(), fixture.y() + 1, fixture.z());
         if (fixture.kind() == Kind.VENDING && (top.getType() == Material.SEA_LANTERN || top.getType() == Material.GRAY_CONCRETE))
             top.setType(off ? Material.GRAY_CONCRETE : Material.SEA_LANTERN, false);
@@ -365,7 +435,7 @@ public final class FixtureService implements Listener {
         }
     }
 
-    private void refreshAll() {
+    public void refreshAll() {
         for (Fixture fixture : List.copyOf(loaded.values())) refresh(fixture);
     }
 
@@ -373,7 +443,7 @@ public final class FixtureService implements Listener {
     private boolean intact(Fixture fixture, Interaction hit) {
         Material base = fixture.world().getBlockAt(fixture.x(), fixture.y(), fixture.z()).getType();
         boolean ok = switch (fixture.kind()) {
-            case VENDING -> base == Material.RED_CONCRETE;
+            case VENDING -> base == fixture.market().block && vendorTop(fixture);
             case PUMP -> base == Material.IRON_BLOCK && fixture.world().getBlockAt(fixture.x(), fixture.y() + 1, fixture.z()).getType() == Material.ANDESITE_WALL;
             case GENERATOR -> base == Material.ORANGE_CONCRETE || base == Material.GRAY_CONCRETE;
         };
@@ -383,14 +453,13 @@ public final class FixtureService implements Listener {
         if (label != null) label.remove();
         hit.remove();
         loaded.remove(fixture.id());
+        restockLabels.remove(fixture.id());
         byBlock.remove(pack(fixture.x(), fixture.y(), fixture.z()));
         byBlock.remove(pack(fixture.x(), fixture.y() + 1, fixture.z()));
         return false;
     }
 
     // ------------------------------------------------------------------ stock
-
-    private static final String[] PRODUCTS = {ItemRegistry.RATION, ItemRegistry.WATER};
 
     private Map<String, Integer> stockOf(Entity hit) {
         Map<String, Integer> stock = new HashMap<>();
@@ -410,49 +479,84 @@ public final class FixtureService implements Listener {
 
     private void saveStock(Entity hit, Map<String, Integer> stock) {
         StringBuilder out = new StringBuilder();
-        for (String product : PRODUCTS) out.append(out.isEmpty() ? "" : ";").append(product).append('=').append(stock.getOrDefault(product, 0));
+        stock.forEach((product, count) -> out.append(out.isEmpty() ? "" : ";").append(product).append('=').append(count));
         hit.getPersistentDataContainer().set(stockKey, PersistentDataType.STRING, out.toString());
     }
 
-    private void resetStock(Entity hit, long now) {
-        Map<String, Integer> stock = new HashMap<>();
-        for (String product : PRODUCTS) stock.put(product, eco().vendingStock());
-        saveStock(hit, stock);
-        hit.getPersistentDataContainer().set(nextKey, PersistentDataType.LONG, now + eco().restockMinutes() * 60_000L);
+    private boolean vendorTop(Fixture f) {
+        Material top = f.world().getType(f.x(), f.y() + 1, f.z());
+        return top == Material.SEA_LANTERN || top == Material.GRAY_CONCRETE;
     }
 
-    /** The hourly resupply: a machine whose delay has passed is full again the next time anyone looks. */
-    private Map<String, Integer> freshStock(Entity hit) {
+    private int cycle(Entity hit) {
+        return hit.getPersistentDataContainer().getOrDefault(cycleKey, PersistentDataType.INTEGER, 0);
+    }
+
+    /** Preview a due shipment without advancing the stock, the clock or its rotation. */
+    private Shipment preview(Fixture f, Entity hit, long now) {
+        var next = hit.getPersistentDataContainer().get(nextKey, PersistentDataType.LONG);
+        boolean due = next == null || next <= now;
+        int rotation = cycle(hit) + (due && next != null ? 1 : 0);
+        List<Offer> offers = f.market().offers(f.world().getSeed(), f.x(), f.z(), rotation, eco());
+        if (!due) return new Shipment(offers, stockOf(hit), next);
+        Map<String, Integer> stock = new LinkedHashMap<>();
+        for (Offer offer : offers) stock.put(offer.id(), offer.capacity());
+        return new Shipment(offers, stock, 0);
+    }
+
+    /** Only opening the menu commits a resupply. Existing machines retain their original deadline. */
+    private Shipment freshShipment(Interaction hit) {
+        var fixture = loaded.get(hit.getUniqueId());
         long now = System.currentTimeMillis();
-        Long next = hit.getPersistentDataContainer().get(nextKey, PersistentDataType.LONG);
-        if (next == null || now >= next) resetStock(hit, now);
-        return stockOf(hit);
+        Shipment result = preview(fixture, hit, now);
+        if (result.next() > now) return result;
+        var data = hit.getPersistentDataContainer();
+        if (data.has(nextKey, PersistentDataType.LONG)) data.set(cycleKey, PersistentDataType.INTEGER, cycle(hit) + 1);
+        saveStock(hit, result.stock());
+        long deadline = now + eco().restockMinutes() * 60_000L;
+        data.set(nextKey, PersistentDataType.LONG, deadline);
+        refresh(fixture);
+        return new Shipment(result.offers(), result.stock(), deadline);
     }
 
-    /** Read only already registered machines. A due delivery is available, but only opening the menu renews it. */
-    public Location nearestWater(Location origin, double radius) {
+    /** GPS only sees loaded, powered machines with stock. It never writes to the world. */
+    public List<Shop> nearbyShops(Location origin, double radius) {
         World world = origin.getWorld();
-        if (!eco().enabled() || !plugin.scenario().isEnabled() || !scenarioWorld(world)) return null;
-        double best = radius * radius;
-        Fixture nearest = null;
+        if (!eco().enabled() || !plugin.scenario().isEnabled() || !scenarioWorld(world)) return List.of();
+        List<Shop> shops = new ArrayList<>();
         long now = System.currentTimeMillis();
         for (Fixture f : loaded.values()) {
             if (f.kind() != Kind.VENDING || f.world() != world) continue;
             double dx = f.x() + .5 - origin.getX(), dz = f.z() + .5 - origin.getZ();
-            double distance = dx * dx + dz * dz;
-            if (distance > best || off(f) || !world.isChunkLoaded(f.x() >> 4, f.z() >> 4)) continue;
+            if (dx * dx + dz * dz > radius * radius || off(f) || !world.isChunkLoaded(f.x() >> 4, f.z() >> 4)) continue;
             if (!(Bukkit.getEntity(f.id()) instanceof Interaction hit) || !hit.isValid()
-                    || world.getType(f.x(), f.y(), f.z()) != Material.RED_CONCRETE) continue;
-            Long next = hit.getPersistentDataContainer().get(nextKey, PersistentDataType.LONG);
-            if (next != null && now < next && stockOf(hit).getOrDefault(ItemRegistry.WATER, 0) <= 0) continue;
-            nearest = f;
-            best = distance;
+                    || world.getType(f.x(), f.y(), f.z()) != f.market().block || !vendorTop(f)) continue;
+            Shipment shipment = preview(f, hit, now);
+            Map<String, Integer> prices = new LinkedHashMap<>();
+            for (Offer offer : shipment.offers()) {
+                if (shipment.stock().getOrDefault(offer.id(), 0) > 0) prices.put(offer.id(), offer.price());
+            }
+            if (!prices.isEmpty()) shops.add(new Shop(f.at(), f.market().title, f.market().block,
+                    java.util.Collections.unmodifiableMap(prices)));
         }
-        return nearest == null ? null : nearest.at();
+        shops.sort(java.util.Comparator.comparingDouble(s -> {
+            double dx = s.at().getX() - origin.getX(), dz = s.at().getZ() - origin.getZ();
+            return dx * dx + dz * dz;
+        }));
+        return shops;
     }
 
-    private int price(String product) {
-        return ItemRegistry.RATION.equals(product) ? eco().rationPrice() : eco().waterPrice();
+    public Location nearestWater(Location origin, double radius) {
+        for (Shop shop : nearbyShops(origin, radius)) {
+            if (shop.prices().containsKey(ItemRegistry.WATER)) return shop.at();
+        }
+        return null;
+    }
+
+    /** A team can later build a base around an existing machine. Avoid guiding outsiders into the claim. */
+    public List<Shop> shopsFor(Player player, double radius) {
+        return nearbyShops(player.getLocation(), radius).stream()
+                .filter(shop -> plugin.teams().mayAlterClaim(player, shop.at().getBlock())).toList();
     }
 
     // ------------------------------------------------------------------ interaction
@@ -503,7 +607,9 @@ public final class FixtureService implements Listener {
             player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.8f, 0.6f);
             return;
         }
-        if (fixture.kind() == Kind.VENDING) openVending(player, hit);
+        if (fixture.kind() == Kind.VENDING) {
+            if (canShop(player, fixture)) openVending(player, hit);
+        }
         else openPump(player, hit, null);
     }
 
@@ -549,67 +655,126 @@ public final class FixtureService implements Listener {
         return stack;
     }
 
+    private boolean canShop(Player player, Fixture f) {
+        if (!plugin.sessions().canAssist(player) || player.getGameMode() == GameMode.SPECTATOR
+                || player.getWorld() != f.world() || player.getLocation().distanceSquared(f.at()) > 36
+                || !f.world().isChunkLoaded(f.x() >> 4, f.z() >> 4)) return false;
+        if (!plugin.teams().mayAlterClaim(player, f.at().getBlock())) {
+            Text.warn(player, "Distributeur dans une base protégée.");
+            return false;
+        }
+        return true;
+    }
+
     private void openVending(Player player, Interaction hit) {
         Menu menu = new Menu(Kind.VENDING, hit.getUniqueId());
-        menu.inventory = Bukkit.createInventory(menu, 27, Component.text("Distributeur", NamedTextColor.DARK_AQUA));
-        renderVending(menu.inventory, hit, player);
+        menu.run = plugin.sessions().runOf(player);
+        StreetMarket market = loaded.get(menu.fixture).market();
+        menu.inventory = Bukkit.createInventory(menu, 27, Component.text(market.title, market.color));
+        renderVending(menu, hit, player);
         player.openInventory(menu.inventory);
     }
 
-    private void renderVending(Inventory inventory, Interaction hit, Player player) {
-        ItemStack filler = button(Material.GRAY_STAINED_GLASS_PANE, " ", NamedTextColor.GRAY, List.of());
-        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, filler);
-        Map<String, Integer> stock = freshStock(hit);
-        int[] slots = {11, 15};
-        for (int n = 0; n < PRODUCTS.length; n++) {
-            String product = PRODUCTS[n];
-            int left = stock.getOrDefault(product, 0);
-            ItemStack shown = plugin.items().create(product, 1);
-            ItemMeta meta = shown.getItemMeta();
-            var details = new ArrayList<Component>();
-            details.add(Component.text("Prix · " + price(product) + " $", left > 0 ? NamedTextColor.GREEN : NamedTextColor.RED));
-            details.add(Component.text(left > 0 ? "Stock · " + left : "ÉPUISÉ", NamedTextColor.GRAY));
-            if (ItemRegistry.WATER.equals(product)) details.add(Component.text("+50 points d’hydratation", NamedTextColor.AQUA));
-            meta.lore(details);
-            shown.setItemMeta(meta);
-            inventory.setItem(slots[n], shown);
-        }
-        inventory.setItem(22, button(Material.PAPER, "Tes billets : " + trade.balance(player.getInventory()) + " $", NamedTextColor.GREEN,
-                List.of("Clique sur un produit pour l'acheter.")));
+    private static int vendingSlot(int size, int i) {
+        return size == 3 ? 10 + i * 3 : 11 + i * 4;
     }
 
-    /** One sale out of a machine's real stock: nothing changes unless the whole purchase goes through. */
-    Trade.Result sell(Inventory buyer, Interaction hit, String product) {
-        return trade.buy(buyer, plugin.items().create(product, 1), price(product), () -> freshStock(hit).getOrDefault(product, 0), left -> {
-            Map<String, Integer> fresh = stockOf(hit);
-            fresh.put(product, left);
-            saveStock(hit, fresh);
+    private void renderVending(Menu menu, Interaction hit, Player player) {
+        StreetMarket market = loaded.get(menu.fixture).market();
+        menu.shipment = freshShipment(hit);
+        menu.selected = null;
+        Inventory inventory = menu.inventory;
+        int balance = trade.balance(player.getInventory());
+        var filler = button(Material.GRAY_STAINED_GLASS_PANE, " ", NamedTextColor.GRAY, List.of());
+        for (int slot = 0; slot < inventory.getSize(); slot++) inventory.setItem(slot, filler);
+        var offers = menu.shipment.offers();
+        for (int n = 0; n < offers.size(); n++) {
+            Offer offer = offers.get(n);
+            int left = menu.shipment.stock().getOrDefault(offer.id(), 0);
+            ItemStack shown = plugin.items().create(offer.id(), 1);
+            shown.editMeta(meta -> {
+                // A preview never carries the identity or serial number of the object delivered by Trade.
+                meta.getPersistentDataContainer().remove(plugin.keys().item);
+                meta.getPersistentDataContainer().remove(plugin.keys().manualId);
+                var details = new ArrayList<Component>();
+                details.add(Component.text("Prix · " + offer.price() + " $", market.color));
+                details.add(Component.text(left > 0 ? "En stock · " + left : "ÉPUISÉ",
+                        left > 0 ? NamedTextColor.WHITE : NamedTextColor.RED));
+                if (left > 0 && balance < offer.price())
+                    details.add(Component.text("Il te manque " + (offer.price() - balance) + " $", NamedTextColor.RED));
+                else if (left > 0) details.add(Component.text(confirmPurchase(market, offer)
+                        ? "Clic gauche pour sélectionner" : "Clic gauche pour acheter", NamedTextColor.GREEN));
+                if (ItemRegistry.WATER.equals(offer.id())) details.add(Component.text("+50 points d’hydratation", NamedTextColor.AQUA));
+                if (meta.hasLore()) details.addAll(meta.lore());
+                meta.lore(details);
+            });
+            inventory.setItem(vendingSlot(offers.size(), n), shown);
+        }
+        long minutes = Math.max(1, Math.ceilDiv(menu.shipment.next() - System.currentTimeMillis(), 60_000L));
+        inventory.setItem(22, button(Material.PAPER, "Tes billets · " + balance + " $", NamedTextColor.GREEN,
+                List.of("Prochain réassort dans " + minutes + " min.", "/apoc gps marché pour comparer.")));
+    }
+
+    private static boolean confirmPurchase(StreetMarket market, Offer offer) {
+        return market == StreetMarket.PURPLE || market == StreetMarket.GOLD || offer.price() >= 30;
+    }
+
+    /** Refuse an obsolete quote even when the new shipment happens to have the same item. */
+    private Trade.Result sell(Inventory buyer, Interaction hit, Shipment quoted, Offer offer) {
+        Fixture fixture = loaded.get(hit.getUniqueId());
+        if (fixture == null || fixture.kind() != Kind.VENDING || off(fixture)) return Trade.Result.SOLD_OUT;
+        Shipment current = preview(fixture, hit, System.currentTimeMillis());
+        if (current.next() == 0 || current.next() != quoted.next() || !current.offers().contains(offer)
+                || quoted.stock().getOrDefault(offer.id(), 0) <= 0) return Trade.Result.SOLD_OUT;
+        var stock = current.stock();
+        int left = stock.getOrDefault(offer.id(), 0);
+        if (left <= 0) return Trade.Result.SOLD_OUT;
+        return trade.buy(buyer, plugin.items().create(offer.id(), 1), offer.price(), () -> left, remaining -> {
+            stock.put(offer.id(), remaining);
+            saveStock(hit, stock);
+            refresh(fixture);
         });
     }
 
-    private void buy(Player player, Menu menu, int index) {
-        if (!(Bukkit.getEntity(menu.fixture) instanceof Interaction hit) || !loaded.containsKey(hit.getUniqueId())) {
+    private void buy(Player player, Menu menu, int slot) {
+        Fixture fixture = loaded.get(menu.fixture);
+        if (fixture == null || !canUse(player) || !menu.run.equals(plugin.sessions().runOf(player))
+                || !canShop(player, fixture) || !(Bukkit.getEntity(menu.fixture) instanceof Interaction hit)
+                || !hit.isValid() || !intact(fixture, hit)) {
             player.closeInventory();
             return;
         }
-        Fixture fixture = loaded.get(hit.getUniqueId());
         if (off(fixture)) {
-            Text.warn(player, "Panne de courant : le distributeur s'éteint.");
+            Text.warn(player, "Panne de courant. Aucun débit.");
             player.closeInventory();
             return;
         }
-        String product = PRODUCTS[index];
-        Trade.Result result = sell(player.getInventory(), hit, product);
+        Offer offer = slot == 22 ? menu.selected : null;
+        var offers = menu.shipment.offers();
+        for (int i = 0; i < offers.size(); i++) {
+            if (vendingSlot(offers.size(), i) == slot) offer = offers.get(i);
+        }
+        if (offer == null) return;
+        int balance = trade.balance(player.getInventory());
+        String name = plugin.items().label(offer.id());
+        if (slot != 22 && confirmPurchase(fixture.market(), offer)
+                && balance >= offer.price() && menu.shipment.stock().getOrDefault(offer.id(), 0) > 0) {
+            menu.selected = offer;
+            menu.inventory.setItem(22, button(Material.LIME_DYE, "Confirmer · " + offer.price() + " $", NamedTextColor.GREEN,
+                    List.of(name, "Solde après achat · " + (balance - offer.price()) + " $", "Clic gauche pour payer. Échap pour annuler.")));
+            return;
+        }
+        Trade.Result result = sell(player.getInventory(), hit, menu.shipment, offer);
         switch (result) {
             case OK -> {
-                Text.good(player, plugin.items().label(product) + " : " + price(product) + " $ payés. Il en reste " + stockOf(hit).getOrDefault(product, 0) + ".");
+                Text.good(player, name + " · " + offer.price() + " $ payés. Il en reste " + stockOf(hit).getOrDefault(offer.id(), 0) + ".");
                 player.playSound(player.getLocation(), Sound.BLOCK_DISPENSER_DISPENSE, 0.9f, 1.2f);
             }
-            case SOLD_OUT -> Text.warn(player, "Épuisé.");
-            case BROKE -> Text.warn(player, "Solde insuffisant : il te faut " + price(product) + " $, tu en as " + trade.balance(player.getInventory()) + ".");
-            case FULL -> Text.warn(player, "Ton inventaire est plein : rien n'a été débité.");
+            case SOLD_OUT -> Text.warn(player, "Offre épuisée ou renouvelée. Aucun débit.");
+            case BROKE -> Text.warn(player, "Solde insuffisant. Il te faut " + offer.price() + " $, tu en as " + balance + ".");
+            case FULL -> Text.warn(player, "Ton inventaire est plein. Aucun débit.");
         }
-        renderVending(menu.inventory, hit, player);
+        renderVending(menu, hit, player);
     }
 
     // ------------------------------------------------------------------ pump menu
@@ -757,8 +922,15 @@ public final class FixtureService implements Listener {
         if (event.getClickedInventory() != event.getInventory() || menu.confirming) return;
         int slot = event.getSlot();
         if (menu.kind == Kind.VENDING) {
-            if (slot == 11) buy(player, menu, 0);
-            else if (slot == 15) buy(player, menu, 1);
+            if (event.getClick() != ClickType.LEFT) return;
+            menu.confirming = true;
+            UUID id = player.getUniqueId();
+            Bukkit.getScheduler().runTask(plugin, () -> {
+                Player current = Bukkit.getPlayer(id);
+                if (current != player || current.getOpenInventory().getTopInventory().getHolder(false) != menu) return;
+                menu.confirming = false;
+                buy(current, menu, slot);
+            });
             return;
         }
         switch (slot) {
@@ -926,16 +1098,18 @@ public final class FixtureService implements Listener {
             Interaction machine = spawn(world, Kind.VENDING, x, y, z, 2.0);
             made.add(machine);
             Fixture vending = loaded.get(machine.getUniqueId());
+            Shipment red = freshShipment(machine);
+            Offer food = red.offers().getFirst(), water = red.offers().getLast();
             Inventory buyer = Bukkit.createInventory(null, 36);
-            trade.pay(buyer, 20);
-            if (sell(buyer, machine, ItemRegistry.RATION) != Trade.Result.OK || trade.balance(buyer) != 20 - eco().rationPrice()
-                    || freshStock(machine).get(ItemRegistry.RATION) != eco().vendingStock() - 1)
+            trade.pay(buyer, food.price() + 2);
+            if (sell(buyer, machine, red, food) != Trade.Result.OK || trade.balance(buyer) != 2
+                    || freshShipment(machine).stock().get(ItemRegistry.RATION) != eco().vendingStock() - 1)
                 throw new IllegalStateException("distributeur : achat, solde ou stock incorrects");
             Inventory thirsty = Bukkit.createInventory(null, 36);
-            trade.pay(thirsty, eco().waterPrice());
+            trade.pay(thirsty, water.price());
             int chunks = world.getLoadedChunks().length;
             if (nearestWater(vending.at(), 0) == null || nearestWater(vending.at().add(3, 0, 0), 2) != null
-                    || sell(thirsty, machine, ItemRegistry.WATER) != Trade.Result.OK || trade.balance(thirsty) != 0
+                    || sell(thirsty, machine, red, water) != Trade.Result.OK || trade.balance(thirsty) != 0
                     || java.util.Arrays.stream(thirsty.getContents()).noneMatch(stack -> items.is(stack, ItemRegistry.WATER))
                     || stockOf(machine).get(ItemRegistry.WATER) != eco().vendingStock() - 1
                     || stockOf(machine).get(ItemRegistry.RATION) != eco().vendingStock() - 1)
@@ -959,7 +1133,7 @@ public final class FixtureService implements Listener {
             Interaction generatorHit = spawn(world, Kind.GENERATOR, x + 6, y, z, 1.5);
             made.add(generatorHit);
             String lit = plainLabel(machine) + "|" + plainLabel(pumpHit) + "|" + plainLabel(generatorHit);
-            if (!lit.contains("Ration " + eco().rationPrice()) || !lit.contains(eco().fuelPrice() + " $ le litre") || !lit.contains("En marche"))
+            if (!lit.contains("Ration " + food.price()) || !lit.contains(eco().fuelPrice() + " $ le litre") || !lit.contains("En marche"))
                 throw new IllegalStateException("étiquettes allumées : " + lit);
             long district = PowerGrid.district(x, z);
             power.cut(district, System.currentTimeMillis() + 60_000);
@@ -973,13 +1147,22 @@ public final class FixtureService implements Listener {
             refreshAll();
             if (off(vending) || world.getBlockAt(x, y + 1, z).getType() != Material.SEA_LANTERN || !plainLabel(generatorHit).contains("En marche"))
                 throw new IllegalStateException("courant non rétabli");
-            return "achat d’eau, GPS, rupture et réassort, 3 achats refusés sans débit, " + pumps + " pompes sur plan, jerrican rempli et facturé une fois, kit vérifié, panne limitée au quartier";
+            int offset = 1;
+            for (StreetMarket market : List.of(StreetMarket.CYAN, StreetMarket.PURPLE, StreetMarket.GOLD)) {
+                if (offset == 3) offset++; // the pump already occupies this column
+                Interaction shop = spawnVendor(world, x + offset++, y, z, market);
+                made.add(shop);
+                verifyVendor(shop, market);
+            }
+            return "4 couleurs, GPS, prix par adresse, achat unique et refus des offres périmées, " + pumps
+                    + " pompes sur plan, jerrican rempli et facturé une fois, kit vérifié, panne limitée au quartier";
         } finally {
             for (Entity entity : made) {
                 String stored = entity.getPersistentDataContainer().get(labelKey, PersistentDataType.STRING);
                 Entity label = stored == null ? null : Bukkit.getEntity(UUID.fromString(stored));
                 if (label != null) label.remove();
                 Fixture fixture = loaded.remove(entity.getUniqueId());
+                restockLabels.remove(entity.getUniqueId());
                 if (fixture != null) {
                     byBlock.remove(pack(fixture.x(), fixture.y(), fixture.z()));
                     byBlock.remove(pack(fixture.x(), fixture.y() + 1, fixture.z()));
@@ -990,6 +1173,34 @@ public final class FixtureService implements Listener {
             }
             power.restore(PowerGrid.district(x, z));
         }
+    }
+
+    private void verifyVendor(Interaction hit, StreetMarket market) {
+        Fixture f = loaded.get(hit.getUniqueId());
+        Shipment shipment = freshShipment(hit);
+        var offers = nearbyShops(f.at(), 0);
+        if (nearestWater(f.at(), 0) != null || offers.size() != 1 || offers.getFirst().color() != market.block)
+            throw new IllegalStateException("Marché absent ou confondu avec l’eau");
+        for (Offer offer : shipment.offers()) {
+            if (offers.getFirst().prices().get(offer.id()) != offer.price()
+                    || !plainLabel(hit).contains(offer.price() + " $") || plugin.items().create(offer.id(), 1) == null)
+                throw new IllegalStateException("Offre incohérente pour " + offer.id());
+        }
+        Offer one = shipment.offers().getLast();
+        Inventory bag = Bukkit.createInventory(null, 9);
+        trade.pay(bag, one.price() * 2);
+        if (sell(bag, hit, shipment, one) != Trade.Result.OK
+                || sell(bag, hit, shipment, one) != Trade.Result.SOLD_OUT || trade.balance(bag) != one.price()
+                || java.util.Arrays.stream(bag.getContents()).noneMatch(stack -> plugin.items().is(stack, one.id())))
+            throw new IllegalStateException("Débit concurrent ou livraison erronée");
+        hit.getPersistentDataContainer().set(nextKey, PersistentDataType.LONG, 0L);
+        var expected = nearbyShops(f.at(), 0).getFirst().prices();
+        if (stockOf(hit).get(one.id()) != 0 || sell(bag, hit, shipment, shipment.offers().getFirst()) != Trade.Result.SOLD_OUT
+                || trade.balance(bag) != one.price()) throw new IllegalStateException("Offre expirée débitée");
+        Shipment next = freshShipment(hit);
+        if (!expected.equals(nearbyShops(f.at(), 0).getFirst().prices())
+                || (market != StreetMarket.CYAN && next.offers().getLast().id().equals(one.id())))
+            throw new IllegalStateException("Réassort imprévisible ou sans rotation");
     }
 
     private String plainLabel(Entity hit) {
@@ -1164,6 +1375,11 @@ public final class FixtureService implements Listener {
 
     private void outageTick() {
         long now = System.currentTimeMillis();
+        restockLabels.entrySet().removeIf(entry -> {
+            if (entry.getValue() > now) return false;
+            refresh(loaded.get(entry.getKey()));
+            return true;
+        });
         for (Long district : power.expired(now)) {
             refreshAll();
             tell(district, "Le courant est revenu dans le quartier.");

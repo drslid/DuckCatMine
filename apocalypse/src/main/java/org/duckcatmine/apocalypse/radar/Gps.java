@@ -20,7 +20,6 @@ import org.duckcatmine.apocalypse.scenario.city.Terrain;
 /** Private bearings and chart features, in world blocks relative to the viewer. */
 record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw) {
     static final int ORANGE = 0xffaa32, BLUE = 0x4fb4ff, GUIDE = 0xfff45a;
-    static final int WATER_RADIUS = 128;
     record Contact(String name, int direction) {}
 
     Gps(Integer bed, List<Contact> players) { this(bed, players, List.of(), null, 180); }
@@ -28,6 +27,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
     // Five rows of five pixels, also used for the legend on the handheld map.
     enum Icon {
         SOINS(0x64ffad, 4,4,31,4,4), VIVRES(0xaff674, 17,31,14,0,10), EAU(0x52d5ff, 4,14,31,23,14),
+        MARCHE(0xffda73, 31,21,31,17,31),
         ESSENCE(0xffc448, 28,21,31,23,28), POLICE(0x829aff, 31,21,17,14,4),
         CASERNE(0xff8050, 4,6,21,31,14), BARRAGE(0xf5c097, 17,31,21,31,17),
         LABO(0xc69eff, 14,4,10,17,31), METRO(0x3ceae2, 17,27,21,17,17),
@@ -65,10 +65,10 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         return pins.stream().filter(p -> p.icon == icon).min(Comparator.comparingDouble(Pin::squared)).orElse(null);
     }
 
-    static Pin waterPin(Icon goal, Location at, Location machine) {
-        if (goal != Icon.EAU || machine == null || machine.getWorld() != at.getWorld()) return null;
-        var pin = new Pin(Icon.EAU, "Eau · distributeur", machine.getX() - at.getX(), machine.getZ() - at.getZ());
-        return pin.squared() <= WATER_RADIUS * WATER_RADIUS ? pin : null;
+    static Pin shopPin(Icon goal, Location at, Location machine, String label) {
+        if ((goal != Icon.EAU && goal != Icon.MARCHE) || machine == null || machine.getWorld() != at.getWorld()) return null;
+        var pin = new Pin(goal, label, machine.getX() - at.getX(), machine.getZ() - at.getZ());
+        return pin.squared() <= RadarService.SHOP_RADIUS * RadarService.SHOP_RADIUS ? pin : null;
     }
 
     /** A planned shaft can be absent in an older city or have lost its cover or ladder. */
@@ -93,13 +93,12 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         return nearest;
     }
 
-    static Gps read(DuckCatApocalypse plugin, Player viewer, Icon goal, boolean handheld, Location machine) {
+    static Gps read(DuckCatApocalypse plugin, Player viewer, Icon goal, boolean handheld, Pin shop) {
         Location at = viewer.getLocation();
         Location bed = plugin.beds().marker(viewer.getUniqueId(), at.getWorld());
         List<Contact> contacts = new ArrayList<>();
         List<Pin> pins = new ArrayList<>();
-        Pin water = waterPin(goal, at, machine);
-        if (water != null) pins.add(water);
+        if (shop != null) pins.add(shop);
         double x = at.getX(), z = at.getZ();
         if (plugin.scenario().generatedCity()) {
             CityLayout city = CityLayout.of(at.getWorld());

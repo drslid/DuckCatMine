@@ -1669,8 +1669,9 @@ session:
   leave-seconds: 10
 
 # Économie de survie : l'argent est un objet (« billet ») trouvé en fouillant, dans le sac de mort ou en prime de sauvetage.
-# Les distributeurs vendent des rations et de l'eau, les pompes de l'essence au litre (voiture ou jerrican). Une panne de
-# courant coupe pompes et distributeurs d'un quartier ; le groupe électrogène du quartier repart avec un peu d'essence.
+# Les prix des vivres rouges varient selon l’adresse autour de la valeur de base (0 reste gratuit).
+# Les machines cyan, violettes et or ont leur propre catalogue. Le délai de rue est commun aux quatre couleurs.
+# En cas de panne, verse de l’essence dans le groupe électrogène du quartier pour rétablir les machines et les pompes.
 economy:
   enabled: true
   fuel-price: 2

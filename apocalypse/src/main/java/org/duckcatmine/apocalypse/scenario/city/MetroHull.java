@@ -18,6 +18,15 @@ record MetroHull(Pose pose, double side, double end, double bottom) {
         return Math.abs(point.x()) < side && Math.abs(point.z()) < end;
     }
 
+    /** A new contact on the rail bed. The wider collision box also brushes harmlessly past the platform. */
+    double impact(MetroHull previous, int railY, Location feet) {
+        if (feet.getY() < railY || feet.getY() > railY + 1 || !contains(feet) || previous.contains(feet)) return 0;
+        var rail = MetroNetwork.track(feet.getBlockX(), feet.getBlockZ());
+        if (rail == null || !rail.line().equals(pose.track().line())) return 0;
+        double travel = Math.hypot(pose.x() - previous.pose.x(), pose.z() - previous.pose.z());
+        return travel == 0 ? 0 : Math.clamp(24 * travel / MetroTimetable.SPEED, 2, 24);
+    }
+
     /** Test the entire native step, even when a leap or knockback ends beyond the opposite wall. */
     boolean hits(Location from, Location to) {
         if (Math.max(from.getY(), to.getY()) <= bottom || Math.min(from.getY(), to.getY()) >= MetroCar.TOP) return false;

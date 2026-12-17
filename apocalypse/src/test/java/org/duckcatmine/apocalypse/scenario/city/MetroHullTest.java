@@ -12,6 +12,49 @@ class MetroHullTest {
         return new Location(null, local.worldX(pose), y, local.worldZ(pose), 12, 14);
     }
 
+    @Test void onlyAnAdvancingTrainHitsAnInfectedOnTheRailBed() {
+        var m1 = MetroTimetable.LINES.getFirst();
+        var pose = m1.carPose(100);
+        var hull = MetroHull.of(pose, .60, 1.95);
+        var feet = at(pose, 0, hull.end() - .001, Metro.FLOOR);
+        assertEquals(0, hull.impact(hull, Metro.FLOOR, feet));
+        for (double speed : new double[]{.01, .18, .36, 1.25}) {
+            var before = MetroHull.of(m1.carPose(100 - speed), .60, 1.95);
+            double expected = Math.clamp(speed / .36 * 24, 2, 24);
+            assertEquals(expected, hull.impact(before, Metro.FLOOR, feet), 1e-8);
+            assertEquals(expected, hull.impact(before, Metro.FLOOR + 1, feet.clone().add(0, 1, 0)), 1e-8);
+            // The broad contact envelope reaches the platform, but only feet on the track take damage.
+            var platform = at(pose, 1, hull.end() - .001, MetroCabin.DECK);
+            assertTrue(hull.contains(platform));
+            assertEquals(0, hull.impact(before, Metro.FLOOR, platform));
+            assertEquals(0, hull.impact(before, Metro.FLOOR, feet.clone().add(0, 2, 0)));
+            assertEquals(0, hull.impact(before, Metro.FLOOR, feet.clone().subtract(0, 1, 0)));
+            assertEquals(0, hull.impact(before, Metro.FLOOR, at(pose, 0, hull.end() + .01, Metro.FLOOR)));
+        }
+    }
+
+    @Test void firstContactOnEveryCurveAndBothDirectionsIsAnImpact() {
+        for (var table : MetroTimetable.LINES) {
+            for (int i = 0; i < table.route.tracks().size(); i++) {
+                var rail = table.route.at(i);
+                var feet = new Location(null, rail.x() + .5, Metro.FLOOR, rail.z() + .5);
+                var previous = MetroHull.of(table.carPose(i - 5), .6, .88);
+                boolean hit = false;
+                for (double gap = 5 - MetroTimetable.SPEED; gap > -.5; gap -= MetroTimetable.SPEED) {
+                    var pose = table.carPose(i - gap);
+                    var hull = MetroHull.of(pose, .6, .88);
+                    if (hull.contains(feet)) {
+                        assertTrue(hull.impact(previous, Metro.FLOOR, feet) > 0, rail::toString);
+                        hit = true;
+                        break;
+                    }
+                    previous = hull;
+                }
+                assertTrue(hit, rail::toString);
+            }
+        }
+    }
+
     @Test void bothCarsStopInfectedFromEveryApproachEvenThroughAnOpenDoor() {
         for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
             for (int car : new int[]{-2, 2}) {

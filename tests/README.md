@@ -83,6 +83,7 @@ Check the full two-block doorway in both directions. Walk straight at 0.45, 0.55
 
 1. On a disposable city, board both cars with one survivor per car. Keep another survivor outside. Approach each open doorway, window and closing door with a walker or runner. Check that the infected stays outside. At melee distance, hits must hurt only the survivor on the platform. Repeat immediately after disembarking.
 2. Check both directions through a bend on each loop and at an M1 terminus. Place a stationary walker on the recessed rail ahead of a train, then a crawler in the path of the rear car. Check that both clear the train without going through a wall or losing the passengers. Try teleporting a walker into the car, then to the same horizontal coordinates on a different floor. Only the first teleport should fail.
+3. Check the first impact on real rails, including legacy raised M1 and a curve. Expect 2 raw damage just after departure and up to 24 at cruise. A surviving breaker pushed back between the cars should take one hit even across a station stop. Another train can hit it again. Check zero damage on initial appearance, at rest, on the platform, on a passive animal and on a protected bag carrier. Verify cancellation of the Paper damage event and safe displacement of survivors.
 
 ### Platform screens
 

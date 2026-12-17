@@ -3,7 +3,12 @@ package org.duckcatmine.apocalypse.scenario.city;
 import io.papermc.paper.entity.TeleportFlag;
 import io.papermc.paper.event.entity.EntityMoveEvent;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.damage.DamageSource;
+import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Mob;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -63,13 +68,25 @@ final class MetroContacts implements Listener {
     }
 
     /** Also handle a train advancing on a stationary infected, a bend, or a car appearing nearby. */
-    boolean makeRoom(Car car, List<Car> active) {
+    boolean makeRoom(Car car, List<Car> active, Set<UUID> struck) {
         double reach = Math.hypot(MetroCar.HALF_LENGTH, MetroCar.HALF_WIDTH);
         for (Mob mob : car.world.getNearbyEntitiesByType(Mob.class, car.location().add(0, 1.5, 0), reach, 1.5, reach)) {
             if (!infected(mob)) continue;
             var at = mob.getLocation();
             var hull = MetroHull.of(car.pose, mob.getWidth(), mob.getHeight());
             if (!hull.contains(at)) continue;
+            // The projected width changes in bends. Compare both car poses before displacing the mob.
+            var before = MetroHull.of(car.previous, mob.getWidth(), mob.getHeight());
+            double damage = hull.impact(before, car.y, at);
+            if (damage > 0 && at.isChunkLoaded()
+                    && car.world.getBlockAt(at.getBlockX(), car.y, at.getBlockZ()).getType() == Material.RAIL
+                    && struck.add(mob.getUniqueId())) {
+                // Environmental damage respects normal immunity, carrier protection and death handling.
+                mob.damage(damage, DamageSource.builder(DamageType.FLY_INTO_WALL).build());
+                if (!infected(mob) || mob.getWorld() != car.world) continue;
+                at = mob.getLocation();
+                if (!hull.contains(at)) continue;
+            }
             var local = car.local(at);
             int side = local.x() < 0 ? -1 : 1;
             if (displace(active, mob, hull.beside(at, side))) continue;

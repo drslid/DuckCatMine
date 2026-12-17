@@ -115,6 +115,8 @@ Depuis l’alpha.82, chaque porte s’ouvre sur **deux blocs de large**. Tu peux
 
 Tu peux marcher dans ta voiture même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passe par le quai à l’arrêt suivant. Aux terminus de la M1, tout le monde descend. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
 
+Quand la rame percute un infecté sur les rails, il subit de 2 à 24 points de dégâts avant protections, selon la vitesse. S’il survit, il est écarté et la seconde voiture ne le blesse pas à nouveau. Sur le quai ou à l’arrêt, le métro ne blesse personne.
+
 Les infectés restent à l’extérieur des deux voitures, même quand les portes s’ouvrent. Une fois à bord, tu es à l’abri de leurs coups et morsures. Sur le quai, ils peuvent toujours t’attaquer.
 
 À pied, passe derrière un obstacle opaque et change de cachette accroupi. Une patrouille cherche autour de la dernière position observée puis repart si elle ne retrouve aucune piste. Une lampe allumée, la toux ou un moteur peuvent te trahir.

@@ -13,7 +13,8 @@ class SurvivalJournalTest {
     }
 
     @Test void adviceTracksResourcesAndPendingCalls() {
-        assertTrue(SurvivalJournal.objective(null, false, 0.24, false, 6, true).contains("fiole"));
+        String refill = SurvivalJournal.objective(null, false, 0.24, false, 6, true);
+        assertTrue(refill.contains("fiole") && refill.contains("robinet") && refill.contains("lavabo"));
         assertTrue(SurvivalJournal.objective(null, false, 0.24, true, 6, true).contains("bouteille"));
         assertTrue(SurvivalJournal.objective(null, true, 0.25, false, 6, true).contains("Mange"));
         assertTrue(SurvivalJournal.objective(null, false, 1, false, 18, true).contains("pharmacie"));

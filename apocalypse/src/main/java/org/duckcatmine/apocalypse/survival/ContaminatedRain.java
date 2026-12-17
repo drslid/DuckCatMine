@@ -2,12 +2,14 @@ package org.duckcatmine.apocalypse.survival;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
+import io.papermc.paper.datacomponent.item.PotionContents;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -18,6 +20,7 @@ import org.bukkit.WeatherType;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Levelled;
 import org.bukkit.block.data.Waterlogged;
@@ -32,10 +35,12 @@ import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.PotionType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.IndoorSpawns;
+import org.duckcatmine.apocalypse.scenario.city.ResidentialTaps;
 import org.duckcatmine.apocalypse.scenario.city.Sewers;
 
 /** Personal weather and source sampling. No world-wide storm or scan of all water blocks. */
@@ -59,6 +64,7 @@ final class ContaminatedRain {
 
     private record State(WeatherType previous, Exposure exposure) {}
     private final Map<UUID, State> weather = new HashMap<>();
+    private final Map<UUID, Integer> lastTap = new HashMap<>();
     private final DuckCatApocalypse plugin;
 
     ContaminatedRain(DuckCatApocalypse plugin) { this.plugin = plugin; }
@@ -106,6 +112,7 @@ final class ContaminatedRain {
     }
 
     void leave(Player player) {
+        lastTap.remove(player.getUniqueId());
         State state = weather.remove(player.getUniqueId());
         if (state == null || player.getPlayerWeather() != WeatherType.DOWNFALL) return;
         if (state.previous == null) player.resetPlayerWeather();
@@ -128,6 +135,14 @@ final class ContaminatedRain {
 
     private ItemStack water(boolean bucket) {
         return bucket ? ItemStack.of(Material.WATER_BUCKET) : plugin.items().create(ItemRegistry.WATER, 1);
+    }
+
+    /** A normal water potion returns its glass on drinking and counts as a refill, even after a restart. */
+    private static ItemStack tapWater() {
+        ItemStack bottle = ItemStack.of(Material.POTION);
+        bottle.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents().potion(PotionType.WATER).build());
+        bottle.setData(DataComponentTypes.ITEM_NAME, Component.text("Eau du robinet", NamedTextColor.AQUA));
+        return bottle;
     }
 
     private ItemStack dirtyWater(boolean bucket) {
@@ -248,27 +263,55 @@ final class ContaminatedRain {
         if ((!bucket && hand.getType() != Material.GLASS_BOTTLE) || plugin.items().isScenarioItem(hand)) return;
         boolean rain = plugin.threat().raining();
         if (!rain && !plugin.scenario().generatedCity()) return;
-        // Water is usually RIGHT_CLICK_AIR. The clicked solid block may be several blocks behind the source.
-        var reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
-        var trace = player.rayTraceBlocks(reach == null ? 4.5 : Math.min(6, reach.getValue()), FluidCollisionMode.SOURCE_ONLY);
-        Block source = clicked != null && clicked.getType() == Material.WATER_CAULDRON
-                ? clicked : trace == null ? null : trace.getHitBlock();
-        if (!contaminatedSource(source, rain)) return;
-        event.setCancelled(true);
+        Block basin = !bucket && clicked != null && plugin.scenario().generatedCity()
+                ? ResidentialTaps.basin(plugin, clicked) : null;
+        Block source;
+        if (basin != null) {
+            // Draw from the plumbing, never from the cauldron's stored levels. Block vanilla's second use.
+            event.setCancelled(true);
+            // Both hands can send the same click. A material cooldown can let Paper drain a full cauldron.
+            Integer last = lastTap.get(player.getUniqueId());
+            if (last != null && Bukkit.getCurrentTick() - last < 3) return;
+            if (!plugin.sessions().canAssist(player)) return;
+            Block hook = basin.getRelative(BlockFace.UP);
+            if (!plugin.teams().mayAlterClaim(player, basin)
+                    || hook.getType() == Material.TRIPWIRE_HOOK && !plugin.teams().mayAlterClaim(player, hook)) {
+                Text.warn(player, "Ce robinet se trouve dans une base protégée.");
+                return;
+            }
+            source = basin;
+        } else {
+            // Water is usually RIGHT_CLICK_AIR. The clicked solid block may be several blocks behind the source.
+            var reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
+            var trace = player.rayTraceBlocks(reach == null ? 4.5 : Math.min(6, reach.getValue()), FluidCollisionMode.SOURCE_ONLY);
+            source = clicked != null && clicked.getType() == Material.WATER_CAULDRON
+                    ? clicked : trace == null ? null : trace.getHitBlock();
+            if (!contaminatedSource(source, rain)) return;
+            event.setCancelled(true);
+        }
         int slot = hand.getAmount() == 1 ? -1 : inventory.firstEmpty();
         if (slot < 0 && hand.getAmount() > 1) {
-            Text.warn(player, "Libère une case pour l’eau contaminée.");
+            Text.warn(player, "Libère une case pour le récipient rempli.");
             return;
         }
-        ItemStack filled = dirtyWater(bucket);
-        if (source.getType() == Material.WATER_CAULDRON && !drawCauldron(player, source, bucket)) return;
+        boolean dirty = basin == null || rain && exposedColumn(basin);
+        ItemStack filled = dirty ? dirtyWater(bucket) : tapWater();
+        if (basin == null && source.getType() == Material.WATER_CAULDRON && !drawCauldron(player, source, bucket)) return;
         if (slot < 0) inventory.setItem(event.getHand(), filled);
         else {
             inventory.setItem(event.getHand(), hand.asQuantity(hand.getAmount() - 1));
             inventory.setItem(slot, filled);
         }
+        if (basin != null) {
+            lastTap.put(player.getUniqueId(), Bukkit.getCurrentTick());
+            var stream = basin.getLocation().add(.5, 1.15, .5);
+            player.spawnParticle(Particle.FALLING_WATER, stream, 6, .035, .12, .035, 0);
+            player.spawnParticle(Particle.SPLASH, stream.subtract(0, .35, 0), 5, .12, .02, .12, .01);
+        }
         player.playSound(source.getLocation(), bucket ? Sound.ITEM_BUCKET_FILL : Sound.ITEM_BOTTLE_FILL, 1, .7f);
-        Text.warn(player, "Eau contaminée · Purifie cette eau sur un feu de camp allumé.");
+        if (dirty) Text.warn(player, "Eau contaminée · Purifie cette eau sur un feu de camp allumé.");
+        else player.sendActionBar(Component.text(plugin.thirst().vending()
+                ? "Eau du robinet · Fiole remplie · Hydratation jusqu’à 35 %" : "Eau du robinet · Fiole remplie", NamedTextColor.AQUA));
     }
 
     String selfTest(Location base) {
@@ -299,6 +342,12 @@ final class ContaminatedRain {
                     || !water(true).equals(cleanBucket) || contaminated(cleanBucket))
                 throw new IllegalStateException("Purification incorrecte");
             var thirst = plugin.thirst();
+            var tap = ItemStack.deserializeBytes(tapWater().serializeAsBytes());
+            var glass = tap.getData(DataComponentTypes.USE_REMAINDER);
+            if (thirst.drink(tap) != ThirstService.Drink.REFILL || contaminated(tap) || plugin.items().isScenarioItem(tap)
+                    || tap.getType() != Material.POTION || tap.getAmount() != 1
+                    || glass == null || glass.transformInto().getType() != Material.GLASS_BOTTLE)
+                throw new IllegalStateException("Fiole du robinet ou restitution du verre incorrecte");
             if (thirst.drink(clean) != ThirstService.Drink.PURIFIED || thirst.drink(dirty) != ThirstService.Drink.REFILL
                     || thirst.drink(water(false)) != ThirstService.Drink.SEALED
                     || thirst.drink(ItemStack.of(Material.MILK_BUCKET)) != ThirstService.Drink.MILK)

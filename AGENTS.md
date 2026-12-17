@@ -115,6 +115,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 - Garder les bouteilles scellées distinctes des fioles remplies, du lait et de l’eau purifiée (`Keys.purifiedWater` en `BYTE`). Le plafond de secours de 35 % ne doit jamais abaisser la jauge. Il s’applique uniquement dans une ville générée avec économie active. Le GPS eau lit les machines chargées sans déclencher le réassort. Tester le prix, les stocks indépendants, la panne et la purification dans `SelfTest`. Vérifier les chances par conteneur après tous les tirages dans `SurvivalUpgradeTest`.
 
+- `ResidentialTaps` rapproche la vasque réelle du plan du logement. Conserver les protections et l’eau du chaudron. Dans `ContaminatedRain`, bloquer le second clic de l’autre main côté serveur. Un délai appliqué à l’objet peut laisser Paper vider le chaudron. Vérifier les deux mains, le sac plein et la pluie avec et sans toit.
+
 - `threat/WaveProgress` conserve ensemble `threat_level` et `waves`. Garder la vague 0 de préparation, le plafond de 200 et le décompte de Némésis après ce plafond. Vérifier les blessures des infectés, la reprise des anciens mondes, le monde classique et les PV au-delà de 20 après restauration. Aligner le panneau, la démo et les tests de `admin/client/src/threat.ts` avec les multiplicateurs de `StatusWriter` et les paliers de `items/SpeedBoots`.
 
 - `threat/ThreatDirector` pilote `Atmosphere` sur l’horloge du scénario. Préserver le préavis, l’exclusion avec `ColdService` et la vérification de génération. Libérer les effets personnels, les barres et les tickets à la fermeture du scénario.

@@ -29,6 +29,7 @@ import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
+import org.duckcatmine.apocalypse.scenario.city.ResidentialTaps;
 import org.duckcatmine.apocalypse.siege.SiegeManager;
 
 /** Exercises the server APIs the scenario relies on, on the real Paper build, without any player. */
@@ -488,6 +489,7 @@ final class SelfTest {
         check(lines, "éclipse et faisceau", () -> plugin.handLight().eclipseTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "pluie et purification", () -> plugin.thirst().rainTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "boissons de bar", plugin.thirst()::verifyBarDrinks);
+        check(lines, "robinets des logements", () -> ResidentialTaps.verify(CityLayout.of(world)));
         check(lines, "migration", () -> plugin.threat().migrationTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "infectés sur les véhicules", () -> {
             // Keep both mounts inside the loaded street chunk even when the street itself runs along the chunk edge.

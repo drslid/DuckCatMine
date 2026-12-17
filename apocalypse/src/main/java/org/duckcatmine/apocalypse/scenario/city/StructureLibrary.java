@@ -162,10 +162,14 @@ public final class StructureLibrary {
         return variants == null ? null : variants.get(Math.floorMod(seed, variants.size()));
     }
 
-    static boolean render(String folder, Placement p, Frame f, PlaceType defaultPlace) {
+    static StructureTemplate selected(String folder, long seed) {
         var library = active;
+        return variant(library.external.getOrDefault(folder, library.builtin.get(folder)), seed);
+    }
+
+    static boolean render(String folder, Placement p, Frame f, PlaceType defaultPlace) {
         // All variants were checked against this folder's plot. A smaller legacy plot keeps its renderer.
-        var template = variant(library.external.getOrDefault(folder, library.builtin.get(folder)), p.seed());
+        var template = selected(folder, p.seed());
         if (template == null || template.width() > f.width() || template.depth() > f.depth()) return false;
         template.draw(f, p.floorY(), defaultPlace);
         return true;

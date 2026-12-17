@@ -134,7 +134,9 @@ Les prix restent stables à la même adresse tant que les réglages sont inchang
 
 **Commence par la cuisine.** Dans les maisons et les appartements, un même conteneur peut donner une fiole vide, une bouteille d’eau scellée ou les deux. Fouille aussi la salle de bains pour une fiole. Les cabanes et les fermes peuvent également contenir les deux types de bouteilles.
 
-Prends la fiole vide en main et fais un **clic droit sur une source d’eau**. Si la fiole est contaminée, fais un clic droit sur un feu de camp allumé pour purifier l’eau avant de boire.
+Prends une fiole vide en main et fais un **clic droit sur le robinet ou le lavabo** de la maison ou de l’appartement. Vise le petit crochet au-dessus de l’évier ou directement la vasque, même vide. Chaque clic remplit une fiole sans vider le lavabo. Si tu tiens plusieurs fioles, garde une case libre pour celle que tu remplis.
+
+Tu peux aussi remplir une fiole à une source d’eau. Si la pluie contaminée tombe directement dans un évier à ciel ouvert, l’eau recueillie est contaminée. Fais un clic droit sur un feu de camp allumé pour la purifier avant de boire.
 
 **Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 

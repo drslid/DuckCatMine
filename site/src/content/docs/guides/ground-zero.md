@@ -76,7 +76,9 @@ Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une
 
 **Fouillez la cuisine avant de sortir.** Dans les maisons et les appartements, vous pouvez trouver une fiole vide, une bouteille d’eau scellée ou les deux. Regardez aussi dans la salle de bains pour une fiole. Les cabanes et les fermes peuvent également fournir de l’eau et des fioles.
 
-Pour remplir une fiole vide, faites un **clic droit sur une source d’eau**. Si l’eau est contaminée, faites un clic droit sur un feu de camp allumé avec la fiole en main avant de boire.
+**Remplissez votre fiole au robinet.** Fiole vide en main, faites un clic droit sur le petit crochet au-dessus de l’évier ou directement sur le lavabo. La vasque peut être vide. Si vous tenez plusieurs fioles, prévoyez une case libre pour celle que vous remplissez.
+
+Les sources d’eau fonctionnent aussi. En cas de pluie contaminée, choisissez un lavabo à l’abri. Si l’eau est contaminée, faites un clic droit sur un feu de camp allumé avec la fiole en main avant de boire.
 
 **Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde. Tapez `/apoc gps eau` pour trouver une machine en service qui a encore des bouteilles. Cherchez les distributeurs rouges dans la rue et les machines bleu clair dans le métro.
 

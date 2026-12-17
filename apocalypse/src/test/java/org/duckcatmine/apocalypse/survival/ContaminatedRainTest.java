@@ -2,11 +2,40 @@ package org.duckcatmine.apocalypse.survival;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import org.bukkit.WeatherType;
 import org.junit.jupiter.api.Test;
 
 class ContaminatedRainTest {
+    @Test
+    void boardingAtTheDamageThresholdKeepsTheGaugeAndOnlyClearsTheRidersWeather() {
+        var rider = new ContaminatedRain.State(null, 0);
+        var outside = new ContaminatedRain.State(null, 0);
+        for (var state : new ContaminatedRain.State[]{rider, outside}) {
+            assertEquals(WeatherType.DOWNFALL, state.change(null, false));
+            for (long now = 1000; now < 15000; now += 1000) state.exposure.sample(now, false);
+        }
+        assertEquals(WeatherType.CLEAR, rider.change(WeatherType.DOWNFALL, true));
+        assertFalse(rider.exposure.sample(15000, true));
+        assertEquals(80, rider.exposure.percent());
+        assertTrue(outside.exposure.sample(15000, false));
+        assertNull(rider.change(WeatherType.CLEAR, true));
+        assertEquals(WeatherType.DOWNFALL, rider.change(WeatherType.CLEAR, false));
+        assertFalse(rider.exposure.sample(16000, false));
+        assertTrue(rider.exposure.sample(18000, false));
+    }
+
+    @Test
+    void stormCanStartWhileSeatedAndRespectsAnotherWeatherOverride() {
+        var rider = new ContaminatedRain.State(WeatherType.DOWNFALL, 0);
+        assertEquals(WeatherType.CLEAR, rider.change(WeatherType.DOWNFALL, true));
+        assertNull(rider.change(WeatherType.CLEAR, true));
+        assertNull(rider.change(null, false));
+        assertEquals(WeatherType.DOWNFALL, rider.previous);
+    }
+
     @Test
     void firstHitAfterFifteenSecondsThenEveryFiveSeconds() {
         var exposure = new ContaminatedRain.Exposure(0);

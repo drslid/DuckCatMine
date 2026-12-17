@@ -497,7 +497,7 @@ export const migrationSize = 32;
 export const migrationDuration = 300; // Time to cross the smaller, 640-block demo map.
 export const forecasts = {
   eclipse: ['Nuit d’éclipse', 'Dehors, vise les Traqueurs et les Souriants avec ta lampe. Entre dans un bâtiment ou le métro pour échapper au brouillard.'],
-  rain: ['Pluie contaminée', 'Mets-toi sous un toit. Purifie l’eau suspecte sur un feu de camp allumé.'],
+  rain: ['Pluie contaminée', 'Cherche un toit ou monte dans un véhicule. Purifie l’eau suspecte au feu de camp.'],
   migration: ['Horde migratoire', 'Éteins ta lumière, accroupis-toi et laisse passer la colonne.'],
 };
 

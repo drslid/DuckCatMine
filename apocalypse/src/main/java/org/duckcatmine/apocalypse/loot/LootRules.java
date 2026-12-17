@@ -10,20 +10,28 @@ public final class LootRules {
     private LootRules() {
     }
 
-    private static final String PISTOL = "apocalypse:pistol";
+    private static final LootTable HOME_WEAPONS = new LootTable(List.of(
+            new LootTable.Entry("apocalypse:pistol", 3, 1),
+            new LootTable.Entry("apocalypse:shotgun", 2, 1),
+            new LootTable.Entry("apocalypse:smg", 1, 1),
+            new LootTable.Entry("apocalypse:blade", 1, 1),
+            new LootTable.Entry("apocalypse:heavy_club", 1, 1)));
 
-    static String houseFind(RandomGenerator random) {
-        return random.nextInt(10) < 3 ? PISTOL : null;
+    /** One chest per house. Apartment buildings have several eligible bedrooms on each floor. */
+    static String houseFind(RandomGenerator random, boolean apartment) {
+        if (random.nextDouble() >= (apartment ? .40 : .80)) return null;
+        return HOME_WEAPONS.pick(random.nextDouble()).item();
     }
 
-    /** Reserve a slot before rolling. A full bedroom lot must not silently lower the 30% chance. */
+    /** Reserve a slot before rolling, leaving at least one for the local specialty. */
     static List<LootTable.Entry> search(ApocalypseConfig.Place place, int fixedRolls, int freeSlots,
                                         RandomGenerator random, String find) {
         int capacity = Math.min(freeSlots, place.rollsMax());
-        if (fixedRolls < 0 && PISTOL.equals(find) && capacity >= 2) {
+        if (fixedRolls < 0 && find != null && HOME_WEAPONS.entries().stream().anyMatch(e -> e.item().equals(find))) {
+            if (capacity < 2) return search(place, fixedRolls, freeSlots, random);
             var lot = search(place, fixedRolls, capacity - 1, random);
-            if (lot.stream().noneMatch(entry -> PISTOL.equals(entry.item())))
-                lot.add(new LootTable.Entry(PISTOL, 1, 1));
+            if (lot.stream().noneMatch(entry -> find.equals(entry.item())))
+                lot.add(new LootTable.Entry(find, 1, 1));
             return lot;
         }
         var lot = search(place, fixedRolls, freeSlots, random);

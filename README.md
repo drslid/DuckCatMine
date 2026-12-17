@@ -65,7 +65,7 @@ Each searchable chest or barrel restocks after **25 minutes of active play** by 
 
 **[Find water at home](docs/ground-zero.md#trouver-de-leau).** Kitchens can hold empty bottles, sealed water or both. Bathrooms sometimes have an empty bottle. Hold the bottle and right-click a tap or sink in a house or apartment, even when the basin is empty. Tap water restores hydration up to 35% with the city economy enabled. Purify contaminated water at a lit campfire before drinking.
 
-**Check the bedroom chest.** Each house has a **30% chance** of holding a loaded pistol when you first search that chest and again on each restock. Everyone shares the same draw. Extra bedrooms and barrels give no additional chances. Apartment buildings keep their own loot rules.
+**Check the bedroom chest.** On average, **8 in 10 houses** hold a weapon. Expect a pistol in 30%, a shotgun in 20%, an SMG in 10%, a blade in 10% and a reinforced club in 10%. Firearms come with 30–100 rounds. Cabins and farmhouses use the same odds. Everyone shares one draw per home at first search and on each restock. Each apartment bedroom chest has a 40% chance if it did not roll a rare floor bonus.
 
 **[Sell your loot](docs/ground-zero.md#revendre-au-receleur).** Follow `/apoc gps revente` to a green counter in a bank or one of the 15 metro stations. Right-click the counter. Left-click an item in your own inventory for one lot or right-click it for the largest complete lot selection. Review the price and click the emerald block to collect your bills. You keep any remainder.
 

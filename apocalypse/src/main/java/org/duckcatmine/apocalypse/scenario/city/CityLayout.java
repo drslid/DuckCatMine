@@ -197,20 +197,20 @@ public final class CityLayout {
 
     /** One shared chest per house. A second bedroom barrel, a cellar or an apartment never gets a second draw. */
     public boolean houseChest(int x, int y, int z, PlaceType place) {
-        if ((place != PlaceType.BEDROOM && place != PlaceType.HOUSE) || !urban(x, z)) return false;
+        if (place != PlaceType.BEDROOM && place != PlaceType.HOUSE) return false;
         var target = new CollectCanvas.Spot(x, y, z);
-        int i = cellOf(x), j = cellOf(z);
-        if (houseChest(cell(i, j), target, Structures.CURRENT)) return true;
+        if (houseChest(placementsAt(x, z), target, Structures.CURRENT)) return true;
         // V1–3 used smaller parcels and the generic HOUSE table. V2 and V3 share the same chests.
-        if (place != PlaceType.HOUSE || streets != null) return false;
-        var previous = planCell(i, j, false);
+        if (place != PlaceType.HOUSE) return false;
+        var previous = previousUrbanPlots(x, z);
         return houseChest(previous, target, 3) || houseChest(previous, target, 1);
     }
 
-    private boolean houseChest(Cell cell, CollectCanvas.Spot target, int revision) {
-        for (var p : cell.placements()) {
-            if ((p.kind() != Kind.HOUSE_SMALL && p.kind() != Kind.HOUSE_LARGE)
-                    || !p.contains(target.x(), target.z())) continue;
+    private boolean houseChest(List<Placement> plots, CollectCanvas.Spot target, int revision) {
+        for (var p : plots) {
+            if (p.kind() != Kind.HOUSE_SMALL && p.kind() != Kind.HOUSE_LARGE
+                    && p.kind() != Kind.CABIN && p.kind() != Kind.FARM) continue;
+            if (!p.contains(target.x(), target.z())) continue;
             var chests = new CollectCanvas(Material.CHEST);
             Structures.renderRevision(p, chests, this, revision);
             // Authored houses can contain several chests. Use stable plan order, never the order of visits.

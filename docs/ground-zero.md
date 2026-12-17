@@ -295,7 +295,9 @@ Les caves modernes restées intactes sont aménagées au passage des joueurs. Un
 
 ### Où fouiller dans les nouveaux quartiers
 
-Dans les pavillons et les maisons en rangée, ouvre le **coffre de la chambre**. En moyenne, **3 maisons sur 10** y cachent un pistolet chargé. Chaque maison a un seul tirage pour tous les joueurs, renouvelé avec le butin de ce coffre. Les tonneaux et les autres chambres ne multiplient pas les chances. Les immeubles conservent leurs propres tirages par étage.
+Ouvre le **coffre de la chambre**. En moyenne, **8 maisons sur 10** cachent une arme. Sur dix maisons, compte trois pistolets, deux fusils à pompe, une mitraillette, une lame de récupération et une massue renforcée. Les armes à feu contiennent déjà **30 à 100 balles**. Les cabanes et les habitations des fermes suivent les mêmes règles.
+
+Le tirage est commun à tous les joueurs et se renouvelle au réassort. Une maison donne une seule chance, même avec plusieurs chambres. Dans les immeubles, le bonus rare de l’étage passe en premier. Si le coffre d’une chambre ne reçoit pas ce bonus, il a **40 % de chances** de contenir une arme.
 
 Sur une carte antérieure à l’alpha.85, le jeu conserve les anciens objets qu’il ne peut plus distinguer d’un dépôt personnel. Si un coffre de fouille reste bloqué après 25 minutes de jeu actif, récupère tout son contenu, ferme-le et rouvre-le. Les nouveaux lots restent identifiables après redémarrage.
 

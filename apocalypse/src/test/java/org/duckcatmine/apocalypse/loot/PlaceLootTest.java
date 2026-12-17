@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
@@ -14,34 +15,71 @@ import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 import org.junit.jupiter.api.Test;
 
 class PlaceLootTest {
-    @Test void housePistolsUseOneSharedDrawAndKeepTheRoomSpecialty() throws Exception {
+    private static final Map<String, Double> HOUSE_ODDS = Map.of(
+            "apocalypse:pistol", .30, "apocalypse:shotgun", .20, "apocalypse:smg", .10,
+            "apocalypse:blade", .10, "apocalypse:heavy_club", .10);
+
+    @Test void residentialWeaponOddsKeepThePistolRateAndScaleDownInApartments() {
+        var rng = new Random(91);
+        for (boolean apartment : List.of(false, true)) {
+            var counts = new java.util.HashMap<String, Integer>();
+            int armed = 0;
+            for (int i = 0; i < 50_000; i++) {
+                String find = LootRules.houseFind(rng, apartment);
+                if (find == null) continue;
+                armed++;
+                counts.merge(find, 1, Integer::sum);
+            }
+            assertEquals(HOUSE_ODDS.keySet(), counts.keySet());
+            assertEquals(apartment ? .40 : .80, armed / 50_000.0, .01);
+            HOUSE_ODDS.forEach((item, rate) ->
+                    assertEquals(apartment ? rate / 2 : rate, counts.get(item) / 50_000.0, .01, item));
+        }
+    }
+
+    @Test void residentialWeaponsUseOneSharedDrawAndKeepTheRoomSpecialty() throws Exception {
         var config = config();
         var rng = new Random(85);
         for (String id : List.of("bedroom", "house")) {
             var table = config.place(id);
-            int armed = 0;
-            for (int i = 0; i < 10_000; i++) {
-                String find = LootRules.houseFind(rng);
-                if (find != null) armed++;
-                // A refill may retry the other items. It must keep the original pistol decision.
+            for (int i = 0; i < 2_000; i++) {
+                String find = LootRules.houseFind(rng, false);
+                // A refill may retry the other items. It must keep the original weapon decision.
                 for (int attempt = 0; attempt < 2; attempt++) {
                     int free = 2 + i % 26;
                     var lot = LootRules.search(table, -1, free, rng, find);
-                    assertEquals(find == null ? 0 : 1, lot.stream().filter(e -> e.item().equals("apocalypse:pistol"))
-                            .mapToInt(LootTable.Entry::amount).sum());
+                    var weapons = lot.stream().filter(e -> HOUSE_ODDS.containsKey(e.item())).toList();
+                    assertEquals(find == null ? List.of() : List.of(new LootTable.Entry(find, 1, 1)), weapons);
                     assertTrue(lot.stream().anyMatch(table.specialties().entries()::contains));
                     assertTrue(lot.size() <= Math.min(free, table.rollsMax()));
                 }
             }
-            assertEquals(.30, armed / 10_000.0, .015);
-            for (int free : List.of(0, 1)) {
-                var lot = LootRules.search(table, -1, free, rng, "apocalypse:pistol");
-                assertEquals(free, lot.size());
-                assertTrue(table.specialties().entries().containsAll(lot));
+            for (String find : HOUSE_ODDS.keySet()) {
+                for (int free : List.of(0, 1)) {
+                    var lot = LootRules.search(table, -1, free, rng, find);
+                    assertEquals(free, lot.size());
+                    assertTrue(table.specialties().entries().containsAll(lot));
+                }
+                assertFalse(LootRules.search(table, 3, 27, rng, find).stream()
+                        .anyMatch(e -> e.item().equals(find)));
             }
-            assertFalse(LootRules.search(table, 3, 27, rng, "apocalypse:pistol").stream()
-                    .anyMatch(e -> e.item().equals("apocalypse:pistol")));
         }
+    }
+
+    @Test void apartmentWeaponsRequireABedroomChestAndYieldToTheFloorBonus() {
+        var rng = new Random(491);
+        int weapons = 0;
+        for (int i = 0; i < 10_000; i++) {
+            assertNull(ApartmentLoot.roomFind(PlaceType.KITCHEN, 1, 0, true, rng));
+            assertNull(ApartmentLoot.roomFind(PlaceType.BEDROOM, -1, 0, true, rng));
+            assertNull(ApartmentLoot.roomFind(PlaceType.BEDROOM, 0, 0, false, rng));
+            String rare = ApartmentLoot.roomFind(PlaceType.BEDROOM, 7, 1, true, rng);
+            assertNotNull(rare);
+            assertFalse(HOUSE_ODDS.containsKey(rare));
+            String find = ApartmentLoot.roomFind(PlaceType.BEDROOM, 0, 0, true, rng);
+            if (find != null && HOUSE_ODDS.containsKey(find)) weapons++;
+        }
+        assertEquals(.40, weapons / 10_000.0, .015);
     }
 
     @Test void apartmentChancesRiseWithTheFloorAndTheCellarHasTheBestOdds() throws Exception {

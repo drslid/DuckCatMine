@@ -96,7 +96,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 - Les coordonnées historiques `refuge.*` servent encore à la bordure et à l’identification des anciennes villes. Conserver la provenance des mondes. Aucun périmètre central ne protège les joueurs. Pour les anciennes constructions, respecter les contrôles de `LegacyPlaza`.
 - `BedSpawns.find` prépare une chambre. Avant la téléportation, vérifier la session, la vie, l’époque et le lit réel. `commit` mémorise le pied du lit dans `meta` sous `bed:<UUID>`. Libérer les tickets après chaque recherche. Garder les anciennes clés du Val d’Aube indépendantes.
-- `SessionService` et `DeathService` utilisent `wake_pending` pour reprendre un réveil interrompu ou une extraction. Seule une nouvelle vie reçoit le tirage de `DropService`, sauvegardé avec `starter_kit_run_v2` et `applied_seq`. Tester le retour ordinaire, l’extraction, le décès et les départs simultanés sur une copie isolée.
+- `SessionService` et `DeathService` utilisent `wake_pending` pour reprendre un réveil interrompu ou une ancienne extraction vers le Val. Seule une nouvelle vie reçoit le tirage de `DropService`, sauvegardé avec `starter_kit_run_v2` et `applied_seq`. Tester le retour ordinaire, l’extraction, le décès et les départs simultanés sur une copie isolée.
 - `Gps` réserve les directions aux autres survivants visibles et au lit. Conserver ce filtrage avec et sans pack et sur les anciennes cartes tenues. Distinguer ces repères des données réservées au panneau.
 
 ### Infection et sacs
@@ -125,9 +125,11 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Extraction
 
-- Séparer l’arrivée en ville (`DepartureService` et `DropService`), les caisses de `SupplyDropService` et la sortie par `spawn/ExtractionService`. Conserver les emplacements de `scenario/city/ExtractionSites` compatibles avec les parvis déjà générés. Interdire le chargement de chunks pour le guidage.
+- Séparer l’arrivée en ville (`DepartureService` et `DropService`), les caisses de `SupplyDropService` et le retour au lit par `spawn/ExtractionService`. Conserver les emplacements de `scenario/city/ExtractionSites` compatibles avec les parvis déjà générés. Interdire le chargement de chunks pour le guidage.
 - Figer les participants consentants au lancement et vérifier la même vie, le monde, le cercle et l’infection à l’arrivée. Utiliser l’horloge active. Libérer les affichages et terminer la pression de `ThreatDirector` sur tous les chemins de sortie. Garder les quotas de `SpawnDirector` et le signal de `AlarmService`. Tester la mémoire dans `SelfTest` et la navigation native après un tick physique dans `HorrorSelfTest`.
-- Utiliser le journal `LEAVE` avec `Store.EXTRACTION` et la sauvegarde du profil vivant pour une reprise au dernier lit valide. Créditer la vie, la carrière et `players.extractions` dans une seule transaction après confirmation du marqueur joueur. Couvrir reprise, annulation et double confirmation dans `StoreTest`. Vérifier le verrou de fabrication sur le résultat de la recette avant tout prélèvement.
+- Après deux minutes, ramener chaque survivant éligible à son dernier lit dans Ground Zero. Si le lit est inutilisable, chercher une autre chambre sûre avec `BedSpawns`. Sans lit valide ou en cas de refus de téléportation, laisser le joueur sur place sans prime.
+- Journaliser `LEAVE` avec `Store.EXTRACTION` et une copie du profil vivant. Après la téléportation, sauvegarder `applied_seq` avec le profil `APOCALYPSE` et la même vie. Passer cette vie à `Store.confirmExtraction` pour conserver `CLASSIC`, supprimer uniquement la copie temporaire `APOCALYPSE` de cette opération et créditer la vie, la carrière et `players.extractions` dans une seule transaction.
+- À la reprise, réserver la confirmation sans identifiant de vie aux anciennes extractions qui ont appliqué `CLASSIC`. Elles gardent le profil de survie pour la prochaine entrée. Couvrir les deux modes, l’annulation, le changement de vie et la double confirmation dans `StoreTest`. Vérifier le verrou de fabrication sur le résultat de la recette avant tout prélèvement.
 - Dans le flux de carte, `extractions` contient uniquement le signal actif ou une liste vide. Tester le retrait en fin de vol et en cas de relevé périmé.
 
 ### Bâtiments revendiqués

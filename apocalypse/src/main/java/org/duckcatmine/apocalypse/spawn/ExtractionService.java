@@ -1,10 +1,12 @@
 package org.duckcatmine.apocalypse.spawn;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.logging.Level;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
@@ -77,10 +79,8 @@ public final class ExtractionService implements Listener {
     }
 
     private boolean eligible(Player player) {
-        return player.isOnline() && !player.isDead() && player.getGameMode() == GameMode.SURVIVAL
-                && player.hasPermission("duckcat.apocalypse.play") && plugin.sessions().isSurvivor(player)
-                && !plugin.sessions().isTransitioning(player) && !plugin.intro().playing(player)
-                && plugin.sessions().runOf(player) != null;
+        return plugin.sessions().canAssist(player) && player.getGameMode() == GameMode.SURVIVAL
+                && player.hasPermission("duckcat.apocalypse.play");
     }
 
     public void command(Player player, String action) {
@@ -157,7 +157,7 @@ public final class ExtractionService implements Listener {
                 + Math.round(Math.hypot(dx, dz)) + " m " + SupplyDropService.direction(dx, dz));
         Text.info(player, "Équipe · /apoc extraction pret près de la balise. Un seul lance le départ, les autres confirment avant.");
         Text.warn(player, "/apoc extraction lancer · Tiens 2 min dans le cercle, sans infection au départ du vol.");
-        Text.info(player, "Butin sauvegardé · +" + Store.EXTRACTION_POINTS + " points · Schémas de turbine puis de jetpack.");
+        Text.info(player, "Retour à ton lit avec ton butin · +" + Store.EXTRACTION_POINTS + " points · Schémas de turbine puis de jetpack.");
     }
 
     private void launch(Player caller, Site site, long now) {
@@ -224,7 +224,7 @@ public final class ExtractionService implements Listener {
         plugin.alarms().extraction(center, pulse, second);
         ExtractionBeacon.signal(center, pulse);
         if (!second) return;
-        bar.name(Component.text("Extraction · " + Durations.clock(remaining) + " · En zone " + passengers.size()));
+        bar.name(Component.text("Extraction vers ton lit · " + Durations.clock(remaining) + " · En zone " + passengers.size()));
         bar.progress((float) remaining / ExtractionWindow.DURATION_MS);
         plugin.threat().extraction(center, pulse / 2, passengers.values().stream().map(Passenger::player).toList());
         if (pulse / 2 % 10 == 0) for (Passenger p : passengers.values()) {
@@ -244,14 +244,22 @@ public final class ExtractionService implements Listener {
         var survivors = List.copyOf(passengers.values());
         center.getWorld().playSound(center, Sound.BLOCK_BEACON_ACTIVATE, 3f, 1.1f);
         center.getWorld().spawnParticle(Particle.END_ROD, center.clone().add(0, 3, 0), 120, 2, 3, 2, 0.08);
-        int rescued = 0;
+        ExtractionWindow departing = flight;
+        var transfers = new ArrayList<CompletableFuture<Boolean>>();
         try {
             for (Passenger p : survivors) {
                 if (!participating(p.player().getUniqueId()) || !valid(p)) continue;
                 passengers.remove(p.player().getUniqueId());
                 p.player().hideBossBar(bar);
                 try {
-                    if (plugin.sessions().extract(p.player(), p.run())) rescued++;
+                    transfers.add(plugin.sessions().extract(p.player(), p.run(), () -> {
+                        Location at = p.player().getLocation();
+                        return eligible(p.player()) && departing.epoch() == plugin.scenario().epoch()
+                                && at.getWorld() == center.getWorld() && departing.contains(at.getX(), at.getY(), at.getZ());
+                    }).exceptionally(error -> {
+                        plugin.getLogger().log(Level.SEVERE, "Retour au lit interrompu pour " + p.player().getUniqueId(), error);
+                        return false;
+                    }));
                 } catch (RuntimeException error) {
                     plugin.getLogger().log(Level.SEVERE, "Extraction interrompue pour " + p.player().getUniqueId(), error);
                     Text.error(p.player(), "Extraction interrompue. Reconnecte-toi pour vérifier la sauvegarde.");
@@ -260,7 +268,10 @@ public final class ExtractionService implements Listener {
         } finally {
             stop();
         }
-        plugin.events().add("extraction", "Vol terminé · " + rescued + " secouru(s)");
+        CompletableFuture.allOf(transfers.toArray(CompletableFuture[]::new)).thenRun(() -> {
+            long rescued = transfers.stream().filter(result -> result.join()).count();
+            plugin.events().add("extraction", "Vol terminé · " + rescued + " secouru(s)");
+        });
     }
 
     private void withdraw(Player player, String reason) {

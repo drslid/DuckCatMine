@@ -4,6 +4,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 import org.bukkit.GameMode;
 import org.bukkit.Location;
@@ -292,6 +294,7 @@ public final class SessionService {
     /** Leaving is possible anywhere after the quiet countdown, never during an active bite. */
     public void requestLeave(Player player) {
         UUID id = player.getUniqueId();
+        if (isJoining(player)) return;
         if (plugin.extraction().participating(id)) {
             Text.warn(player, "Pour renoncer à l’extraction, utilise /apoc extraction annuler.");
             return;
@@ -307,7 +310,7 @@ public final class SessionService {
         }
         int seconds = plugin.settings().play().leaveSeconds();
         if (seconds <= 0) {
-            leave(player, false, true, null, null);
+            leave(player, false, true);
             return;
         }
         if (leaving.containsKey(id)) {
@@ -349,7 +352,7 @@ public final class SessionService {
                 continue;
             }
             leaving.remove(entry.getKey());
-            leave(player, false, true, null, null);
+            leave(player, false, true);
         }
     }
 
@@ -357,21 +360,81 @@ public final class SessionService {
     public boolean evacuate(Player player) {
         if (profile(player) != Profile.APOCALYPSE || player.isDead()) return false;
         return leave(player, true, true,
-                "Un administrateur t'a ramené dans ta survie habituelle. Ta vie Ground Zero est sauvegardée pour ton retour.", null);
+                "Un administrateur t'a ramené dans ta survie habituelle. Ta vie Ground Zero est sauvegardée pour ton retour.");
     }
 
     private boolean leave(Player player, boolean forced, boolean move) {
-        return leave(player, forced, move, null, null);
+        return leave(player, forced, move, null);
     }
 
-    /** A successful extraction keeps the live profile and requests a bed check on its next entry. */
-    public boolean extract(Player player, String expectedRun) {
-        if (expectedRun == null || !expectedRun.equals(runOf(player)) || !isSurvivor(player)
-                || isTransitioning(player) || !player.isOnline() || !plugin.scenario().isEnabled()) return false;
-        return leave(player, false, true, "Extraction réussie. Tu retrouveras ton butin au réveil.", expectedRun);
+    /** Freeze only after the two minutes. Each passenger loads their own bedroom independently. */
+    public CompletableFuture<Boolean> extract(Player player, String run, BooleanSupplier stillInZone) {
+        UUID id = player.getUniqueId();
+        if (!canAssist(player) || !run.equals(runOf(player))) return CompletableFuture.completedFuture(false);
+        if (plugin.infections().isInfected(id)) {
+            Text.error(player, "Extraction manquée. Tu étais encore infecté au départ.");
+            return CompletableFuture.completedFuture(false);
+        }
+        player.closeInventory();
+        if (player.isInsideVehicle()) player.leaveVehicle();
+        var scenario = plugin.scenario();
+        var world = scenario.world();
+        int generation = scenario.epoch();
+        long applied = appliedSeq(player);
+        Location saved = plugin.beds().marker(id, world);
+        pendingJoins.add(id);
+        player.sendActionBar(net.kyori.adventure.text.Component.text("Retour au lit…"));
+        return plugin.beds().find(id, world, true).handleAsync((bed, error) -> {
+            Player current = plugin.getServer().getPlayer(id);
+            if (current != player || !pendingJoins.remove(id) || !canAssist(current)
+                    || world != scenario.world() || generation != scenario.epoch() || applied != appliedSeq(current)
+                    || !run.equals(runOf(current)) || !stillInZone.getAsBoolean()) return false;
+            if (error != null) plugin.getLogger().log(Level.WARNING, "Chambre d’extraction indisponible", error);
+            if (bed == null || !plugin.beds().valid(id, bed)) {
+                Text.error(current, "Aucun lit accessible. Tu restes sur place avec ton butin.");
+                return false;
+            }
+            if (!plugin.deaths().finishPendingDeath(current) || !run.equals(runOf(current))
+                    || plugin.infections().isInfected(id)) return false;
+            return returnToBed(current, run, bed, saved == null || saved.distanceSquared(bed) > 0);
+        }, plugin.getServer().getScheduler().getMainThreadExecutor(plugin));
     }
 
-    private boolean leave(Player player, boolean forced, boolean move, String farewell, String extractionRun) {
+    private boolean returnToBed(Player player, String run, Location bed, boolean replacement) {
+        UUID id = player.getUniqueId();
+        Exit exit = prepareExit(player, true);
+        if (exit == null) {
+            Text.error(player, "Extraction impossible. Sauvegarde indisponible.");
+            return false;
+        }
+        long seq = exit.seq();
+        try {
+            if (!teleport(player, bed) || player.getWorld() != bed.getWorld()
+                    || player.getLocation().distanceSquared(bed) > .01 || !plugin.beds().commit(id, bed)) {
+                if (!rollbackSwap(id, seq, SURVIVOR_KIND)) blockUnverifiedSurvivor(player);
+                Text.error(player, "Retour au lit impossible. Tu conserves ton équipement.");
+                return false;
+            }
+            stampEpoch(player);
+            pendingBed(player, false);
+            markApplied(player, Profile.APOCALYPSE, run, seq);
+            int count = plugin.database().call(c -> Store.confirmExtraction(c, id, seq, run));
+            plugin.progress().extracted(id);
+            Text.good(player, replacement ? "Lit indisponible. Tu as été extrait vers une autre chambre."
+                    : "Extraction réussie. Tu es de retour à ton lit avec ton butin.");
+            if (count > 0) Text.good(player, "+" + Store.EXTRACTION_POINTS + " points de progression"
+                    + (count == 1 ? " · Schéma débloqué — turbine de jetpack" : count == 2 ? " · Schéma débloqué — jetpack" : ""));
+        } catch (RuntimeException error) {
+            // No later exit or death may overwrite this flight's evidence before reconciliation.
+            blockUnverifiedSurvivor(player);
+            throw error;
+        }
+        plugin.protection().start(player);
+        plugin.intro().wake(player);
+        return true;
+    }
+
+    private boolean leave(Player player, boolean forced, boolean move, String farewell) {
         UUID id = player.getUniqueId();
         leaving.remove(id);
         if (profile(player) != Profile.APOCALYPSE) {
@@ -394,24 +457,8 @@ public final class SessionService {
         }
         player.closeInventory();
         if (player.isInsideVehicle()) player.leaveVehicle();
-        boolean extracting = extractionRun != null;
-        if (extracting && !extractionRun.equals(runOf(player))) return false;
-        ProfileSnapshot survivor = ProfileCodec.capture(player);
-        long now = plugin.clock().now();
-        long applied = appliedSeq(player);
-        String run = runOf(player);
-        String name = player.getName();
-        Exit exit;
-        try {
-            exit = plugin.database().call(c -> {
-                Store.ensurePlayer(c, id, name, applied);
-                long seq = Store.nextSeq(c, id);
-                Store.insertOp(c, id, seq, OpType.LEAVE, extracting ? Store.EXTRACTION : null, now);
-                Store.putLivingSurvivorProfile(c, id, run, survivor.encode(), now, seq);
-                return new Exit(seq, Store.profile(c, id, CLASSIC_KIND));
-            });
-        } catch (PersistenceException e) {
-            plugin.getLogger().log(Level.SEVERE, "Sortie de " + name + " impossible : écriture refusée", e);
+        Exit exit = prepareExit(player, false);
+        if (exit == null) {
             if (!forced) Text.error(player, "Sortie impossible : sauvegarde indisponible. Rien n'a changé.");
             return false;
         }
@@ -420,10 +467,7 @@ public final class SessionService {
             Location target = classic == null ? null : ProfileCodec.location(classic);
             if (target == null || plugin.scenario().isScenarioWorld(target.getWorld())) target = plugin.scenario().fallbackExit();
             if (!teleport(player, target)) {
-                if (!rollbackSwap(id, exit.seq(), SURVIVOR_KIND) && extracting) {
-                    blockUnverifiedSurvivor(player);
-                    return false;
-                }
+                rollbackSwap(id, exit.seq(), SURVIVOR_KIND);
                 if (!forced) Text.error(player, "Téléportation refusée : rien n'a changé.");
                 return false;
             }
@@ -432,23 +476,12 @@ public final class SessionService {
         if (classic != null) {
             ProfileCodec.apply(player, classic);
         } else {
-            plugin.getLogger().warning("Aucun profil classique enregistré pour " + name + " : inventaire classique vide.");
+            plugin.getLogger().warning("Aucun profil classique enregistré pour " + player.getName() + " : inventaire classique vide.");
             ProfileCodec.clearCarried(player);
         }
-        if (extracting) pendingBed(player, true);
         markApplied(player, Profile.CLASSIC, null, exit.seq());
         long seq = exit.seq();
-        if (extracting) {
-            plugin.progress().extracted(id);
-            try {
-                int count = plugin.database().call(c -> Store.confirmExtraction(c, id, seq));
-                if (count > 0) Text.good(player, "+" + Store.EXTRACTION_POINTS + " points de progression"
-                        + (count == 1 ? " · Schéma débloqué — turbine de jetpack" : count == 2 ? " · Schéma débloqué — jetpack" : ""));
-            } catch (PersistenceException e) {
-                plugin.getLogger().log(Level.SEVERE, "Confirmation différée de l’extraction " + seq + " de " + name, e);
-                Text.warn(player, "Ton butin est sauvegardé. La récompense sera vérifiée à la reconnexion.");
-            }
-        } else plugin.database().submit(c -> {
+        plugin.database().submit(c -> {
             Store.setOpState(c, id, seq, OpState.DONE);
             Store.deleteProfileBefore(c, id, CLASSIC_KIND, seq);
             return null;
@@ -460,6 +493,28 @@ public final class SessionService {
                 : forced ? "Ground Zero est fermé : tu as retrouvé ta survie habituelle. Ta vie Apocalypse est sauvegardée."
                 : "Tu as quitté Ground Zero. Ta vie y reste sauvegardée.");
         return true;
+    }
+
+    /** Only an ordinary exit will consume the stored classic inventory. */
+    private Exit prepareExit(Player player, boolean extracting) {
+        UUID id = player.getUniqueId();
+        ProfileSnapshot survivor = ProfileCodec.capture(player);
+        long now = plugin.clock().now();
+        long applied = appliedSeq(player);
+        String run = runOf(player);
+        String name = player.getName();
+        try {
+            return plugin.database().call(c -> {
+                Store.ensurePlayer(c, id, name, applied);
+                long seq = Store.nextSeq(c, id);
+                Store.insertOp(c, id, seq, OpType.LEAVE, extracting ? Store.EXTRACTION : null, now);
+                Store.putLivingSurvivorProfile(c, id, run, survivor.encode(), now, seq);
+                return new Exit(seq, extracting ? null : Store.profile(c, id, CLASSIC_KIND));
+            });
+        } catch (PersistenceException e) {
+            plugin.getLogger().log(Level.SEVERE, "Sortie de " + name + " impossible : écriture refusée", e);
+            return null;
+        }
     }
 
     /**
@@ -538,8 +593,8 @@ public final class SessionService {
             boolean confirmed = RecoveryPlanner.decide(op, applied) == RecoveryPlanner.Action.CONFIRM;
             try {
                 switch (op.type()) {
-                    case ENTER -> resolveSwap(op, confirmed, SURVIVOR_KIND, CLASSIC_KIND);
-                    case LEAVE -> resolveSwap(op, confirmed, CLASSIC_KIND, SURVIVOR_KIND);
+                    case ENTER -> resolveSwap(player, op, confirmed, SURVIVOR_KIND, CLASSIC_KIND);
+                    case LEAVE -> resolveSwap(player, op, confirmed, CLASSIC_KIND, SURVIVOR_KIND);
                     case BAG_TAKE -> plugin.bags().resolveTake(op, confirmed);
                     case DEATH, OFFLINE_DEATH -> {
                         if (confirmed) plugin.database().call(c -> {
@@ -566,9 +621,13 @@ public final class SessionService {
             player.kick(net.kyori.adventure.text.Component.text("Vérification du sac impossible. Reconnecte-toi dans un instant."));
     }
 
-    private void resolveSwap(PlayerOp op, boolean confirmed, String consumedKind, String writtenKind) {
+    private void resolveSwap(Player player, PlayerOp op, boolean confirmed, String consumedKind, String writtenKind) {
         if (confirmed && op.type() == OpType.LEAVE && Store.EXTRACTION.equals(op.payload())) {
-            plugin.database().call(c -> Store.confirmExtraction(c, op.player(), op.seq()));
+            // Older flights restored CLASSIC. New flights keep the survivor in Ground Zero.
+            String activeRun = profile(player) == Profile.APOCALYPSE ? runOf(player) : null;
+            if (profile(player) == Profile.APOCALYPSE && activeRun == null)
+                throw new PersistenceException("Vie du passager introuvable", null);
+            plugin.database().call(c -> Store.confirmExtraction(c, op.player(), op.seq(), activeRun));
             plugin.progress().extracted(op.player());
             return;
         }

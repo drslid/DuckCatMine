@@ -210,7 +210,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");
         Text.info(player, "Chantier · Ouvre Construction sur un établi. Consulte les plans avec /apoc recettes construction.");
         Text.info(player, "Armes : /apocalypse recipes (massues, hache, arc silencieux, pistolet, fusil à pompe, mitraillette, bombe artisanale, cocktail Molotov).");
-        Text.info(player, "/apoc extraction — défends le cercle 2 min pour sécuriser ton butin et obtenir des schémas.");
+        Text.info(player, "/apoc extraction — défends le cercle 2 min pour revenir à ton lit avec ton butin.");
         Text.info(player, "Partir : /apocalypse leave — après " + plugin.settings().play().leaveSeconds()
                 + " s immobile sans combattre. Ta vie t'attend pour ton retour.");
         if (plugin.sessions().isSurvivor(player)) player.sendMessage(SurvivalJournal.link());

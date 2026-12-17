@@ -46,13 +46,15 @@ Run the plugin checks from `AGENTS.md`, the Node HTTP smoke test and the Svelte 
 
 Use a disposable Ground Zero city with the default settings. Run the empty-world checks from `AGENTS.md` before connecting any clients. `SelfTest` verifies the generated pads, the temporary beacon, the siren, a late wave and the Némésis signal. `HorrorSelfTest` checks native navigation after the first physics ticks.
 
-For a client playtest, use two teammates and a third player outside their team. Record the contents of both inventories and the initial results of `/apoc stats` and `/apoc recipes jetpack`.
+For a client playtest, use two teammates and a third player outside their team. Give each teammate a different saved bed in Ground Zero and record its coordinates. Record the contents of both inventories and the initial results of `/apoc stats` and `/apoc recipes jetpack`.
 
 1. Find a pad with `/apoc extraction`. Check the helipad and a police forecourt. A player one floor below the helipad must be refused.
 2. Have the teammate and outsider right-click the beacon. Within 45 seconds the leader uses Shift + right-click. Only the two teammates should see the countdown. Confirm the red flare, alternating alarm and seven-block ring. Verify that the live rescue marker shows two passengers.
 3. At seven blocks the leader remains eligible. At eight the leader loses their place. Moving back, trying to register again and trying to launch a second flight must all leave one passenger. Check death and disconnect on separate attempts. With nobody left, the siren, marker and countdown must stop.
-4. Hold the circle for two minutes with the remaining player. Check the six wave times against the [player guide](../apocalypse/README.md#extraction--alpha40). Population caps can limit the number of arrivals. A bite still active when the flight leaves must prevent that survivor from leaving and receiving a reward.
-5. On success, check the classic inventory immediately and the Ground Zero inventory after a solo return. Repeat with a loot container open during departure. It must not reopen in the classic world. Verify the same life, the Refuge location, 150 extra points and the turbine recipe. A second successful flight unlocks the jetpack. Reconnecting and ordinary exits must grant nothing extra.
+4. Hold the circle for two minutes with the remaining player. Check the six wave times against the [player guide](../apocalypse/README.md#extraction--alpha77). Population caps can limit the number of arrivals. A survivor still infected at zero must stay at the beacon without a reward.
+5. Complete a flight with both teammates. Each must return directly to their own bed in Ground Zero with the same life and inventory, 150 extra points and the turbine recipe. Repeat with a loot container open at departure. Check that it closes and that the second success unlocks the jetpack. Use `/apoc leave` to verify the original Val d’Aube inventory. Rejoining and reconnecting must grant no extra points or starter items.
+6. Obstruct one saved bed and check that its owner reaches another safe room. Repeat with no accessible beds and verify that the survivors stay at the pad with their inventories, points and extraction counts unchanged. Restore the beds and cancel just one player’s teleport. Only the other teammate should return to bed and earn the reward.
+7. Check recovery in `StoreTest` before and after the player save. A confirmed direct flight must preserve `CLASSIC` and remove its temporary `APOCALYPSE` snapshot. An older flight that applied `CLASSIC` must keep its survivor snapshot for the next entry. Confirming twice must pay only once.
 
 ## Ground Zero streets and automatic metro
 

@@ -165,6 +165,36 @@ class StoreTest {
     }
 
     @Test
+    void directFlightKeepsClassicInventoryAndPaysOnlyOnceAfterRecovery() {
+        String run = life();
+        long seq = prepareRescue(run);
+        db.close();
+        open();
+        assertThrows(PersistenceException.class, () -> db.call(c -> Store.confirmExtraction(c, alex, seq, "other-life")));
+        db.call(c -> {
+            assertTrue(Store.pendingExtraction(c));
+            assertEquals(RecoveryPlanner.Action.CONFIRM, RecoveryPlanner.decide(Store.pendingOps(c, alex).getFirst(), seq));
+            assertEquals(1, Store.confirmExtraction(c, alex, seq, run));
+            assertFalse(Store.pendingExtraction(c));
+            assertNull(Store.profile(c, alex, "APOCALYPSE"));
+            assertArrayEquals(new byte[]{8}, Store.profile(c, alex, "CLASSIC"));
+            return null;
+        });
+        db.close();
+        open();
+        db.call(c -> {
+            assertEquals(0, Store.confirmExtraction(c, alex, seq, run));
+            assertEquals(0, Store.confirmExtraction(c, alex, seq));
+            assertEquals(run, Store.player(c, alex).currentRun());
+            assertEquals(1, Store.extractionCount(c, alex));
+            assertEquals(150, Store.progress(c, run).points());
+            assertEquals(150, Store.career(c, alex).careerPoints());
+            assertArrayEquals(new byte[]{8}, Store.profile(c, alex, "CLASSIC"));
+            return null;
+        });
+    }
+
+    @Test
     void failedTeleportOrOrdinaryExitCannotAwardPoints() {
         String run = life();
         long seq = prepareRescue(run);
@@ -174,6 +204,7 @@ class StoreTest {
             assertEquals(RecoveryPlanner.Action.ROLL_BACK, RecoveryPlanner.decide(pending, seq - 1));
             Store.deleteProfileWrittenBy(c, alex, "APOCALYPSE", seq);
             Store.setOpState(c, alex, seq, OpState.ROLLED_BACK);
+            assertEquals(0, Store.confirmExtraction(c, alex, seq, run));
             assertEquals(0, Store.confirmExtraction(c, alex, seq));
             Store.insertOp(c, alex, seq + 1, OpType.LEAVE, null, 300);
             assertEquals(0, Store.confirmExtraction(c, alex, seq + 1));

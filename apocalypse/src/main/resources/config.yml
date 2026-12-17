@@ -1,4 +1,4 @@
-survival-content-version: 22
+survival-content-version: 23
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -793,9 +793,10 @@ places:
       - {item: apocalypse:cash, weight: 6, amount: 2}
       - {item: minecraft:bread, weight: 4}
   bar:
-    specialties: [apocalypse:alcohol, minecraft:glass_bottle]
-    rolls-min: 2
-    rolls-max: 4
+    # Une boisson à chaque fouille. L'alcool médical reste un ingrédient distinct.
+    specialties: [apocalypse:beer, apocalypse:vodka, apocalypse:whisky]
+    rolls-min: 4
+    rolls-max: 6
     loot:
       - {item: apocalypse:alcohol, weight: 11}
       - {item: minecraft:glass_bottle, weight: 6, amount: 2}
@@ -803,6 +804,11 @@ places:
       - {item: minecraft:dried_kelp, weight: 3, amount: 3}
       - {item: apocalypse:note, weight: 2}
       - {item: minecraft:music_disc_13, weight: 0.5}
+      - {item: apocalypse:beer, weight: 32}
+      - {item: apocalypse:vodka, weight: 10}
+      - {item: apocalypse:whisky, weight: 6}
+      - {item: minecraft:bread, weight: 6}
+      - {item: minecraft:baked_potato, weight: 6}
   salon:
     specialties: [minecraft:shears, minecraft:black_dye]
     rolls-min: 2
@@ -845,8 +851,8 @@ places:
       - {item: apocalypse:combat_pants, weight: 2}
   restaurant:
     specialties: [minecraft:cooked_chicken, minecraft:cooked_cod, minecraft:baked_potato, minecraft:mushroom_stew]
-    rolls-min: 2
-    rolls-max: 4
+    rolls-min: 5
+    rolls-max: 7
     loot:
       - {item: minecraft:cooked_chicken, weight: 7}
       - {item: minecraft:cooked_cod, weight: 5}
@@ -854,6 +860,9 @@ places:
       - {item: minecraft:mushroom_stew, weight: 5}
       - {item: apocalypse:ration, weight: 4}
       - {item: apocalypse:cash, weight: 3, amount: 3}
+      - {item: apocalypse:beer, weight: 5}
+      - {item: apocalypse:vodka, weight: 2}
+      - {item: apocalypse:whisky, weight: 1}
   school:
     specialties: [minecraft:book, minecraft:paper, minecraft:compass]
     rolls-min: 2

@@ -20,7 +20,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 22) return false;
+        if (version >= 23) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -202,13 +202,37 @@ public final class SurvivalUpgrade {
             String path = "archetypes." + id + ".damage";
             if (config.isSet(path) && config.getDouble(path) == 4.0) config.set(path, defaults.getDouble(path));
         }
-        for (String id : defaults.getConfigurationSection("recipes").getKeys(false)) {
-            String path = "recipes." + id;
-            if (id.startsWith("construction_") && !config.isSet(path)) copy(config, defaults, path);
+        if (version < 22) {
+            for (String id : defaults.getConfigurationSection("recipes").getKeys(false)) {
+                String path = "recipes." + id;
+                if (id.startsWith("construction_") && !config.isSet(path)) copy(config, defaults, path);
+            }
+            addLoot(config, defaults, VERSION_22_ITEMS);
         }
-        addLoot(config, defaults, VERSION_22_ITEMS);
-        config.set("survival-content-version", 22);
+        for (String id : List.of("bar", "restaurant")) refreshments(config, defaults, id);
+        config.set("survival-content-version", 23);
         return true;
+    }
+
+    private static void refreshments(YamlConfiguration config, YamlConfiguration defaults, String id) {
+        String path = "places." + id;
+        if (!config.isSet(path)) return;
+        var additions = new java.util.HashSet<>(List.of("apocalypse:beer", "apocalypse:vodka", "apocalypse:whisky"));
+        if (id.equals("bar")) additions.addAll(List.of("minecraft:bread", "minecraft:baked_potato"));
+        boolean standard = addLoot(config, defaults, additions, id);
+        // A partial override may rely on the old minimum being 2 even when the new one is 5.
+        String min = path + ".rolls-min", max = path + ".rolls-max";
+        if (standard && config.getInt(min, 2) == 2 && config.getInt(max, 4) == 4) {
+            config.set(min, defaults.getInt(min));
+            config.set(max, defaults.getInt(max));
+        } else {
+            if (!config.isSet(min)) config.set(min, 2);
+            if (!config.isSet(max)) config.set(max, 4);
+        }
+        String specialties = path + ".specialties";
+        if (standard && id.equals("bar") && (!config.isSet(specialties)
+                || config.getStringList(specialties).equals(List.of("apocalypse:alcohol", "minecraft:glass_bottle"))))
+            config.set(specialties, defaults.getStringList(specialties));
     }
 
     private static void localStock(YamlConfiguration config, YamlConfiguration defaults) {
@@ -228,24 +252,29 @@ public final class SurvivalUpgrade {
 
     /** Keep local weights, amounts and order. A replacement table need not adopt the city's new items. */
     private static void addLoot(YamlConfiguration config, YamlConfiguration defaults, Set<String> additions) {
-        for (String id : defaults.getConfigurationSection("places").getKeys(false)) {
-            String path = "places." + id + ".loot";
-            if (!config.isSet(path)) continue;
-            var reference = defaults.getMapList(path);
-            var loot = new ArrayList<>(config.getMapList(path));
-            var present = new java.util.HashSet<>();
-            loot.forEach(entry -> present.add(entry.get("item")));
-            // Compare against the original stock, even when upgrading across multiple releases.
-            var original = reference.stream().map(entry -> entry.get("item"))
-                    .filter(item -> !VERSION_20_ITEMS.contains(item) && !VERSION_22_ITEMS.contains(item)).toList();
-            if (original.isEmpty() || original.stream().filter(present::contains).count() * 2 < original.size()) continue;
-            int before = loot.size();
-            for (var entry : reference) {
-                Object item = entry.get("item");
-                if (additions.contains(item) && present.add(item)) loot.add(entry);
-            }
-            if (loot.size() > before) config.set(path, loot);
+        for (String id : defaults.getConfigurationSection("places").getKeys(false))
+            addLoot(config, defaults, additions, id);
+    }
+
+    /** Return false when a replacement table should retain its own roll count and specialties too. */
+    private static boolean addLoot(YamlConfiguration config, YamlConfiguration defaults, Set<String> additions, String id) {
+        String path = "places." + id + ".loot";
+        if (!config.isSet(path)) return true;
+        var reference = defaults.getMapList(path);
+        var loot = new ArrayList<>(config.getMapList(path));
+        var present = new java.util.HashSet<>();
+        loot.forEach(entry -> present.add(entry.get("item")));
+        // Compare against the original stock, even when upgrading across multiple releases.
+        var original = reference.stream().map(entry -> entry.get("item"))
+                .filter(item -> !VERSION_20_ITEMS.contains(item) && !VERSION_22_ITEMS.contains(item) && !additions.contains(item)).toList();
+        if (original.isEmpty() || original.stream().filter(present::contains).count() * 2 < original.size()) return false;
+        int before = loot.size();
+        for (var entry : reference) {
+            Object item = entry.get("item");
+            if (additions.contains(item) && present.add(item)) loot.add(entry);
         }
+        if (loot.size() > before) config.set(path, loot);
+        return true;
     }
 
     /** Only replace the previous reference bottle, never a custom weight, stack or removed entry. */

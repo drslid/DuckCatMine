@@ -1,7 +1,11 @@
 package org.duckcatmine.apocalypse.survival;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
+import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
@@ -142,11 +146,22 @@ public final class ThirstService implements Listener {
         if (plugin.sessions().isSurvivor(event.getPlayer())) event.setAmount(0);
     }
 
+    /** Paper consumes the stack, applies the effect and returns the glass only after this check. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void checkAlcohol(PlayerItemConsumeEvent event) {
+        if (plugin.items().isAlcoholicDrink(event.getItem()) && !plugin.sessions().canAssist(event.getPlayer()))
+            event.setCancelled(true);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDrink(PlayerItemConsumeEvent event) {
         Player player = event.getPlayer();
         if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player)
                 || plugin.sessions().isTransitioning(player) || player.isDead() || plugin.intro().playing(player)) return;
+        if (plugin.items().isAlcoholicDrink(event.getItem())) {
+            player.sendActionBar(Component.text("Ivresse · 60 s · L’alcool ne désaltère pas", NamedTextColor.GOLD));
+            return;
+        }
         Drink drink = drink(event.getItem());
         if (drink == null) return;
         if (plugin.settings().play().survival().thirst()) {
@@ -182,6 +197,37 @@ public final class ThirstService implements Listener {
     public int rainExposure(Player player) { return rain.exposure(player); }
     public boolean contaminated(ItemStack item) { return rain.contaminated(item); }
     public String rainTest(Location base) { return rain.selfTest(base); }
+
+    /** Exercise the actual inventory codec and the same hydration classifier used after consumption. */
+    public String verifyBarDrinks() {
+        var items = plugin.items();
+        var colors = new HashSet<Integer>();
+        for (String id : List.of(ItemRegistry.BEER, ItemRegistry.VODKA, ItemRegistry.WHISKY)) {
+            ItemStack bottle = ItemStack.deserializeBytes(items.loot("apocalypse:" + id, 5).serializeAsBytes());
+            var use = bottle.getData(DataComponentTypes.CONSUMABLE);
+            var tint = bottle.getData(DataComponentTypes.POTION_CONTENTS);
+            var empty = bottle.getData(DataComponentTypes.USE_REMAINDER);
+            if (!items.is(bottle, id) || !items.isAlcoholicDrink(bottle) || bottle.getAmount() != 4
+                    || drink(bottle) != null || contaminated(bottle) || tint == null || tint.customColor() == null
+                    || !colors.add(tint.customColor().asRGB()) || !tint.allEffects().isEmpty()
+                    || empty == null || empty.transformInto().getType() != Material.GLASS_BOTTLE
+                    || use == null || use.animation() != ItemUseAnimation.DRINK || use.consumeSeconds() != 1.6f
+                    || use.consumeEffects().size() != 1
+                    || !(use.consumeEffects().getFirst() instanceof ConsumeEffect.ApplyStatusEffects apply)
+                    || apply.probability() != 1f || apply.effects().size() != 1)
+                throw new IllegalStateException("Bouteille de bar invalide · " + id);
+            var effect = apply.effects().getFirst();
+            if (!effect.getType().equals(PotionEffectType.NAUSEA) || effect.getDuration() != 1200
+                    || effect.getAmplifier() != 0 || !effect.hasIcon())
+                throw new IllegalStateException("Ivresse invalide · " + id);
+        }
+        ItemStack alcohol = items.create("alcohol", 1), water = items.create(ItemRegistry.WATER, 1);
+        if (items.isAlcoholicDrink(alcohol) || alcohol.hasData(DataComponentTypes.CONSUMABLE)
+                || items.isAlcoholicDrink(water) || drink(water) != Drink.SEALED
+                || !water.getData(DataComponentTypes.CONSUMABLE).consumeEffects().isEmpty())
+            throw new IllegalStateException("Confusion avec l’eau ou l’alcool médical");
+        return "Trois teintes, ivresse de 60 s, fiole rendue, eau et alcool médical distincts";
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onWater(PlayerInteractEvent event) { rain.interact(event); }

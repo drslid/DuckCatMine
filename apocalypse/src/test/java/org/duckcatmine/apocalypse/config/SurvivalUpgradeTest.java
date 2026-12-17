@@ -451,6 +451,69 @@ class SurvivalUpgradeTest {
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
     }
 
+    private YamlConfiguration beforeRefreshments() {
+        var old = defaults();
+        old.set("survival-content-version", 22);
+        old.set("places.bar.specialties", List.of("apocalypse:alcohol", "minecraft:glass_bottle"));
+        for (String id : List.of("bar", "restaurant")) {
+            String path = "places." + id;
+            old.set(path + ".rolls-min", 2);
+            old.set(path + ".rolls-max", 4);
+            old.set(path + ".loot", old.getMapList(path + ".loot").stream()
+                    .filter(e -> !Set.of("apocalypse:beer", "apocalypse:vodka", "apocalypse:whisky").contains(e.get("item")))
+                    .filter(e -> !id.equals("bar") || !Set.of("minecraft:bread", "minecraft:baked_potato").contains(e.get("item")))
+                    .toList());
+        }
+        return old;
+    }
+
+    @Test void existingBarsAndRestaurantsReceiveCurrentSuppliesExactlyOnce() throws Exception {
+        var old = beforeRefreshments();
+        var reference = defaults();
+        old.set("search.refill-minutes", 31);
+        old.set("recipes.construction_outil_metre", null);
+        old.set("places.cafe.rolls-min", 1);
+        assertTrue(SurvivalUpgrade.migrate(old, reference));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var settings = ApocalypseConfig.parse(saved);
+        var current = ApocalypseConfig.parse(reference);
+        assertEquals(reference.getInt("survival-content-version"), saved.getInt("survival-content-version"));
+        assertEquals(current.place("bar"), settings.place("bar"));
+        assertEquals(current.place("restaurant"), settings.place("restaurant"));
+        assertEquals(1, settings.place("cafe").rollsMin());
+        assertEquals(31 * 60_000L, settings.search().refillMs());
+        assertFalse(saved.isSet("recipes.construction_outil_metre"));
+        assertFalse(SurvivalUpgrade.migrate(saved, reference));
+    }
+
+    @Test void refreshmentsPreserveCustomWeightsSpecialtiesAndReplacementTables() throws Exception {
+        var old = beforeRefreshments();
+        var bar = new ArrayList<>(old.getMapList("places.bar.loot"));
+        bar.set(0, Map.of("item", "apocalypse:alcohol", "weight", 19, "amount", 2));
+        bar.add(Map.of("item", "apocalypse:beer", "weight", 3));
+        old.set("places.bar.loot", bar);
+        old.set("places.bar.specialties", List.of());
+        old.set("places.bar.rolls-min", null);
+        old.set("places.bar.rolls-max", 3);
+        var replacement = List.of(Map.of("item", "minecraft:bread", "weight", 1));
+        old.set("places.restaurant.loot", replacement);
+        old.set("places.restaurant.specialties", List.of("minecraft:bread"));
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var stock = old.getMapList("places.bar.loot");
+        assertEquals(bar, stock.subList(0, bar.size()));
+        assertEquals(1, stock.stream().filter(e -> "apocalypse:beer".equals(e.get("item"))).count());
+        assertEquals(bar.size() + 4, stock.size());
+        var settings = ApocalypseConfig.parse(old);
+        assertTrue(settings.place("bar").specialties().isEmpty());
+        assertEquals(2, settings.place("bar").rollsMin());
+        assertEquals(3, settings.place("bar").rollsMax());
+        assertEquals(replacement, old.getMapList("places.restaurant.loot"));
+        assertEquals(List.of("minecraft:bread"), old.getStringList("places.restaurant.specialties"));
+        assertEquals(2, settings.place("restaurant").rollsMin());
+        assertEquals(4, settings.place("restaurant").rollsMax());
+    }
+
     @Test void trainingLootKeepsLocalWeightsAndLeavesReplacementTablesAlone() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 19);

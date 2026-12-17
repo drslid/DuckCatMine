@@ -152,6 +152,38 @@ class PlaceLootTest {
         }
     }
 
+    @Test void barGuaranteesADrinkAndRestaurantAHotDishOnEveryRefill() throws Exception {
+        var config = config();
+        var drinks = List.of("apocalypse:beer", "apocalypse:vodka", "apocalypse:whisky");
+        var dishes = List.of("minecraft:cooked_chicken", "minecraft:cooked_cod", "minecraft:baked_potato", "minecraft:mushroom_stew");
+        var snacks = List.of("minecraft:bread", "minecraft:dried_kelp", "apocalypse:ration");
+        var rng = new Random(2317);
+        for (String id : List.of("bar", "restaurant")) {
+            var place = config.place(id);
+            boolean bar = id.equals("bar");
+            assertEquals(bar ? 4 : 5, place.rollsMin());
+            assertEquals(bar ? 6 : 7, place.rollsMax());
+            assertEquals(bar ? drinks : dishes, place.specialties().entries().stream().map(LootTable.Entry::item).toList());
+            var counts = new java.util.HashMap<String, Integer>();
+            int food = 0;
+            for (int i = 0; i < 2000; i++) {
+                var lot = LootRules.search(place, -1, i % 27 + 1, rng);
+                assertTrue(lot.stream().anyMatch(e -> (bar ? drinks : dishes).contains(e.item())));
+                for (var entry : lot) {
+                    counts.merge(entry.item(), 1, Integer::sum);
+                    if (dishes.contains(entry.item()) || snacks.contains(entry.item())) food++;
+                }
+            }
+            assertTrue(counts.keySet().containsAll(drinks));
+            assertTrue(food > 0);
+            int bottles = drinks.stream().mapToInt(counts::get).sum();
+            assertTrue(bar ? bottles > 2 * food : food > 2 * bottles);
+            assertTrue(counts.get("apocalypse:beer") > counts.get("apocalypse:vodka") + counts.get("apocalypse:whisky"));
+            assertFalse(counts.containsKey("apocalypse:water"));
+        }
+        assertTrue(config.place("cafe").loot().entries().stream().noneMatch(entry -> drinks.contains(entry.item())));
+    }
+
     @Test void singleRollCanStillFindWaterButNeverAddsItAsASpecialty() throws Exception {
         var rng = new Random(25);
         var config = config();

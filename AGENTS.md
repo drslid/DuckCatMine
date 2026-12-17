@@ -108,6 +108,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Événements atmosphériques
 
+- Distinguer les boissons de bar (`beer`, `vodka`, `whisky`) de l’alcool médical (`alcohol`) et de l’eau. La consommation native rend la fiole et applique 1 200 ticks de nausée. Ne pas décompter une seconde bouteille côté plugin. Vérifier les spécialités, les réglages locaux et la migration du contenu avec `PlaceLootTest`, `SurvivalUpgradeTest` et le contrôle Paper des boissons.
+
 - Garder les bouteilles scellées distinctes des fioles remplies, du lait et de l’eau purifiée (`Keys.purifiedWater` en `BYTE`). Le plafond de secours de 35 % ne doit jamais abaisser la jauge. Il s’applique uniquement dans une ville générée avec économie active. Le GPS eau lit les machines chargées sans déclencher le réassort. Tester le prix, les stocks indépendants, la panne et la purification dans `SelfTest`. Vérifier les chances par conteneur après tous les tirages dans `SurvivalUpgradeTest`.
 
 - `threat/WaveProgress` conserve ensemble `threat_level` et `waves`. Garder la vague 0 de préparation, le plafond de 200 et le décompte de Némésis après ce plafond. Vérifier les blessures des infectés, la reprise des anciens mondes, le monde classique et les PV au-delà de 20 après restauration. Aligner le panneau, la démo et les tests de `admin/client/src/threat.ts` avec les multiplicateurs de `StatusWriter` et les paliers de `items/SpeedBoots`.

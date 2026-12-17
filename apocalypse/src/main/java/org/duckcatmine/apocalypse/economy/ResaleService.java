@@ -24,6 +24,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.economy.ResaleMenu.Quote;
 import org.duckcatmine.apocalypse.progress.ProgressService.Skill;
 import org.duckcatmine.apocalypse.radar.RadarService;
@@ -257,7 +258,7 @@ public final class ResaleService implements Listener {
             Text.good(player, message);
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .65f, .85f);
         } else {
-            String message = result == Trade.Result.FULL ? "Libère une case pour les billets."
+            String message = result == Trade.Result.FULL ? "Libère de la place pour les billets ou vends moins d’objets."
                     : "Offre périmée ou objet modifié. Sélectionne à nouveau l’objet.";
             menu.reset(balance, message);
             Text.warn(player, message + " Aucun objet vendu.");
@@ -286,6 +287,23 @@ public final class ResaleService implements Listener {
         if (trade.resell(inv, 2, prior, 1, 6) != Trade.Result.SOLD_OUT || trade.balance(inv) != 66
                 || trade.resell(inv, 0, inv.getItem(0), 1, 2) != Trade.Result.SOLD_OUT)
             throw new IllegalStateException("Exemplaire remplacé ou billet repris");
-        return ResaleSites.verify(city) + " · solde, sac plein et devis périmés vérifiés";
+        // A block of gold needs three bill stacks. No partial payment when only two fit.
+        var gold = ItemStack.of(Material.GOLD_BLOCK);
+        inv.setItem(3, gold.clone());
+        int credit = ResalePrices.quote(plugin.settings(), plugin.items(), gold).payout(1);
+        if (credit != 162 || trade.resell(inv, 3, gold, 1, credit) != Trade.Result.FULL
+                || !gold.equals(inv.getItem(3)) || trade.balance(inv) != 66)
+            throw new IllegalStateException("Rachat incomplet du bloc d’or");
+        inv.clear(4);
+        if (trade.resell(inv, 3, gold, 1, credit) != Trade.Result.OK || trade.balance(inv) != 66 + credit
+                || trade.resell(inv, 3, gold, 1, credit) != Trade.Result.SOLD_OUT)
+            throw new IllegalStateException("Paiement du bloc d’or incorrect");
+        for (String id : List.of(ItemRegistry.LASER_TURRET, ItemRegistry.LASER_TURRET_GOLD)) {
+            var cannon = plugin.items().create(id, 1);
+            var price = ResalePrices.quote(plugin.settings(), plugin.items(), cannon);
+            if (!price.equals(ResalePrices.scenario(plugin.settings(), id, 1)))
+                throw new IllegalStateException("Canon repris au prix de son socle");
+        }
+        return ResaleSites.verify(city) + " · or, socles laser, solde, sac plein et devis périmés vérifiés";
     }
 }

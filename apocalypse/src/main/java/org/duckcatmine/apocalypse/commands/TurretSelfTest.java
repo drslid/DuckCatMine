@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -15,6 +16,8 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Zombie;
+import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.entity.EntityExplodeEvent;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
@@ -141,6 +144,7 @@ final class TurretSelfTest {
                 for (Block b : wall) b.setType(Material.BRICKS, false);
                 lanes.add(new Lane(-1, ItemRegistry.LASER_TURRET, Material.IRON_BLOCK, 30, 40));
                 lanes.add(new Lane(1, ItemRegistry.LASER_TURRET_GOLD, Material.GOLD_BLOCK, 20, 20));
+                checkBlastLists();
                 later(() -> {
                     for (Lane lane : lanes) require(lane.boss.getHealth() == lane.start && plugin.turrets().hasVisual(lane.block),
                             lane.id + " · mur traversé ou canon absent");
@@ -148,6 +152,20 @@ final class TurretSelfTest {
                     later(this::lasers, 1);
                 }, 45);
             },5L);
+        }
+
+        void checkBlastLists() {
+            var metals = List.of(wall.get(0), wall.get(1));
+            metals.get(0).setType(Material.IRON_BLOCK, false);
+            metals.get(1).setType(Material.GOLD_BLOCK, false);
+            var targets = List.of(lanes.get(0).block, metals.get(0), lanes.get(1).block, metals.get(1));
+            var entity = new EntityExplodeEvent(far, far.getLocation(), new ArrayList<>(targets), 1f, ExplosionResult.DESTROY);
+            var block = new BlockExplodeEvent(base, base.getState(), new ArrayList<>(targets), 1f, ExplosionResult.DESTROY);
+            plugin.placed().protectLaserBases(entity);
+            plugin.placed().protectLaserBases(block);
+            require(entity.blockList().equals(metals) && block.blockList().equals(metals),
+                    "Protection des socles laser ou des blocs de métal ordinaires incorrecte.");
+            details.add("Explosions de bloc et d’entité · seuls les deux socles laser sont protégés.");
         }
 
         /** Each boss is exactly 20 blocks from its cannon and just beyond the other cannon's range. */

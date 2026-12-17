@@ -13,6 +13,12 @@ import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 public final class ResalePrices {
     private ResalePrices() {}
 
+    // Keep storage and crafting conversions neutral, including the five-nugget bank roll.
+    static final int COPPER = 2, IRON = 4;
+    static final int GOLD_NUGGET = 2, GOLD = 9 * GOLD_NUGGET;
+    private static final int NETHERITE_SCRAP = 6;
+    static final int NETHERITE = 4 * (GOLD + NETHERITE_SCRAP);
+
     public record Price(int lot, int price) {
         public Price {
             if (lot < 1 || price < 1) throw new IllegalArgumentException("Invalid resale price");
@@ -113,17 +119,26 @@ public final class ResalePrices {
             case "BREAD", "COOKED_CHICKEN", "COOKED_COD", "COOKED_SALMON", "COOKED_MUTTON", "BAKED_POTATO",
                     "MUSHROOM_STEW", "PUMPKIN_PIE", "HONEY_BOTTLE", "LEATHER", "BOOK", "LANTERN",
                     "FLINT_AND_STEEL", "IRON_SHOVEL", "IRON_HOE" -> each(1);
-            case "COOKED_BEEF", "COOKED_PORKCHOP", "IRON_INGOT", "BUCKET", "SHEARS", "SHIELD", "BOW",
+            case "COOKED_BEEF", "COOKED_PORKCHOP", "BUCKET", "SHEARS", "SHIELD", "BOW",
                     "STONECUTTER" -> each(2);
-            case "GOLD_INGOT", "CROSSBOW", "COMPASS", "CLOCK", "COAL_BLOCK" -> each(3);
+            case "CROSSBOW", "COMPASS", "CLOCK", "COAL_BLOCK" -> each(3);
             case "EMERALD", "GOLDEN_APPLE", "TNT", "ENCHANTED_BOOK" -> each(5);
             case "DIAMOND" -> each(8);
-            case "NETHERITE_INGOT", "TOTEM_OF_UNDYING", "ENCHANTED_GOLDEN_APPLE" -> each(14);
-            case "IRON_BLOCK" -> each(18);
-            case "GOLD_BLOCK" -> each(27);
+            case "TOTEM_OF_UNDYING", "ENCHANTED_GOLDEN_APPLE" -> each(14);
+            case "COPPER_NUGGET" -> new Price(9, COPPER);
+            case "IRON_NUGGET" -> new Price(9, IRON);
+            case "GOLD_NUGGET" -> each(GOLD_NUGGET);
+            case "COPPER_INGOT" -> each(COPPER);
+            case "IRON_INGOT" -> each(IRON);
+            case "GOLD_INGOT" -> each(GOLD);
+            case "NETHERITE_SCRAP" -> each(NETHERITE_SCRAP);
+            case "NETHERITE_INGOT" -> each(NETHERITE);
+            case "COPPER_BLOCK", "WAXED_COPPER_BLOCK" -> each(9 * COPPER);
+            case "IRON_BLOCK" -> each(9 * IRON);
+            case "GOLD_BLOCK" -> each(9 * GOLD);
+            case "NETHERITE_BLOCK" -> each(9 * NETHERITE);
             case "EMERALD_BLOCK" -> each(45);
             case "DIAMOND_BLOCK" -> each(72);
-            case "NETHERITE_BLOCK" -> each(126);
             case "APPLE", "POTATO", "CARROT", "BEETROOT", "COAL", "FLINT", "WHEAT", "BONE" -> new Price(3, 1);
             case "COOKIE", "DRIED_KELP", "ARROW", "TORCH" -> new Price(6, 1);
             case "CHEST", "BARREL", "CRAFTING_TABLE", "FURNACE" -> new Price(8, 1);

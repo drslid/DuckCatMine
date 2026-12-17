@@ -73,7 +73,9 @@ Utilise `/apoc gps` avec `chasse`, `bibliotheque`, `serre`, `usine`, `camp` ou `
 
 Les [établissements V12](../docs/structures.md#les-établissements-du-plan-v12) apparaissent à la création ou à la reconstruction de Ground Zero. Les anciennes cartes gardent leurs commerces d’origine.
 
-## Le Receleur · alpha.88
+## Le Receleur · alpha.102
+
+Survole le lingot d’or au guichet pour consulter les prix. Un lingot rapporte **2 $ en cuivre, 4 $ en fer, 18 $ en or ou 96 $ en Netherite**. Un bloc vaut neuf lingots. Les pépites d’or se vendent à l’unité pour 2 $ et celles de fer et de cuivre par neuf. Les canons laser conservent leur propre tarif. Les explosions de blocs et d’entités ne libèrent plus le métal de leur socle.
 
 Dans une banque ou sur le quai du butin rare, repère la borne en cuivre marquée d’un **$ vert** avec `/apoc gps revente`. Un clic droit ouvre le [guichet de reprise](../docs/ground-zero.md#revendre-au-receleur). Dans ton inventaire, clic gauche pour un lot ou clic droit pour le maximum. Confirme le devis sur le bloc d’émeraude. Le réseau complet compte 60 guichets de métro. La reprise fonctionne aussi dans les stations et banques compatibles des villes existantes.
 

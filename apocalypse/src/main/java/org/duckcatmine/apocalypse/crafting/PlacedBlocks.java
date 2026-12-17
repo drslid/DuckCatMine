@@ -281,6 +281,25 @@ public final class PlacedBlocks implements Listener {
         if (event.getBlocks().stream().anyMatch(block -> get(block) != null)) event.setCancelled(true);
     }
 
+    // Exclude marked bases before MONITOR removes their identity and vanilla drops sellable metal.
+    private boolean laserBase(Block block) {
+        return switch (block.getType()) {
+            case IRON_BLOCK -> isStation(block, ItemRegistry.LASER_TURRET);
+            case GOLD_BLOCK -> isStation(block, ItemRegistry.LASER_TURRET_GOLD);
+            default -> false;
+        };
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void protectLaserBases(EntityExplodeEvent event) {
+        event.blockList().removeIf(this::laserBase);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void protectLaserBases(BlockExplodeEvent event) {
+        event.blockList().removeIf(this::laserBase);
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityExplode(EntityExplodeEvent event) {
         forgetDestroyed(event.blockList());

@@ -217,6 +217,8 @@ Il vous manque quelques billets pour acheter de l’eau ? Tapez **`/apoc gps rev
 2. Ajustez la quantité et vérifiez le paiement. Par exemple, avec 11 ferrailles vous pouvez en vendre 8 pour 2 $ et en garder 3.
 3. Cliquez sur le bloc d’émeraude pour recevoir vos billets ou fermez le menu pour tout garder.
 
+Survolez le lingot d’or au guichet pour consulter les tarifs. Un lingot de cuivre rapporte **2 $**, un lingot de fer **4 $**, un lingot d’or **18 $** et un lingot de Netherite **96 $**. Chaque bloc vaut neuf lingots. Les cinq pépites d’or trouvées en banque se revendent **10 $** sans passer par l’établi.
+
 Un pain rapporte **1 $**, un manuel **6 $** et un pistolet **7 $** avec les réglages habituels. Les bottes neuves rapportent 3 $ en cuir, 4 $ en fer et 12 $ en diamant. L’usure réduit le prix. Retirez les objets équipés et videz vos contenants avant de les proposer. Si les billets ne tiennent pas dans votre inventaire, la vente est annulée.
 
 La vente d’un manuel retire son bonus. Le Receleur refuse les billets, le GPS, les objets techniques et les articles gratuits. En cas de panne, cherchez un autre quartier.

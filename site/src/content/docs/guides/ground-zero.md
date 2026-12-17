@@ -110,6 +110,14 @@ Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries
 
 Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1 et M2** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
 
+## Fouiller les immeubles
+
+Au fond du hall, prenez le double escalier qui descend à la cave. Fouillez le coffre près de l’établi, le box grillagé et le local voisin. Une croix rouge signale une infirmerie, une enclume un atelier mécanique et une scie le local du gardien. **Environ une cave sur cinq** cache aussi un tonneau sous une étagère derrière un pilier de basalte.
+
+Les trouvailles rares dépendent de la pièce. Cherchez des pièces d’arme dans les ateliers, des antidotes dans les infirmeries et des jambières de voltige dans les chambres. À chaque nouveau lot, le tirage spécial a 3 % de chances au rez-de-chaussée, puis 1,5 point de plus par étage. Il atteint 13,5 % au septième et **24 % à la cave**. La spécialité du lieu reste prioritaire si la place manque.
+
+Le butin est commun aux joueurs et revient après **25 minutes de jeu actif** par défaut. Les caves intactes des immeubles récents s’aménagent pendant l’exploration, sans reconstruire la ville.
+
 ## Comparer les distributeurs de rue
 
 Tapez **`/apoc gps marché`** ou ouvrez le carnet. Le GPS compare les produits disponibles dans les rues chargées à 128 blocs. Pour chaque produit, il montre le meilleur tarif et, si elle existe, une option plus proche et plus chère. **Cliquez sur le prix** pour suivre le guidage. Un même article peut coûter le double d’une rue à l’autre.

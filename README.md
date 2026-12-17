@@ -59,6 +59,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Read the shop signs.** Eleven [neighbourhood destinations](docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) have their own supplies. Look for repair kits in workshops, food in restaurants and cash at the bank. About one house in five has four extra cellar barrels. Watch for elevated guard posts at the city exits and leave room for the drive back.
 
+**Search [apartment towers](docs/ground-zero.md#fouiller-les-immeubles).** The higher you climb, the better your odds of a rare find. Take the stairs down to the residents’ storage cage and a workshop, clinic or tool room. About one tower in five hides an extra stash behind a basement pillar.
+
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
 **Compare [street vending machines](docs/ground-zero.md#distributeurs-de-rue).** Type `/apoc gps marché` and click a price to navigate to a stocked machine. Look for red for supplies, cyan for medicine, purple for training and gold for exclusive NEXUS armour. Each address has its own prices. Street stock refreshes after an hour by default.

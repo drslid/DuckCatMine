@@ -27,6 +27,12 @@ Les apparitions naturelles en extérieur réservent un tirage de loup infecté s
 
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
+## Immeubles et sous-sols · alpha.73
+
+La [fouille des immeubles](../docs/ground-zero.md#fouiller-les-immeubles) donne une chance de trouver un objet rare adapté à la pièce. Le tirage suit `loot.bonus-roll-chance`, multiplié par 0,25 au rez-de-chaussée, puis par 0,125 de plus à chaque étage, et par 2 au sous-sol. La valeur zéro désactive ce bonus. Les spécialités et les plafonds de piles restent prioritaires.
+
+Les caves V8 ont une réserve grillagée, un local spécialisé et parfois une cache derrière un pilier. Dans les quartiers existants, le plugin aménage les caves modernes compatibles lorsque les joueurs approchent, sans réinitialiser les fouilles. Les bâtiments protégés et les caves transformées conservent leur état.
+
 ## Distributeurs de rue · alpha.72
 
 Utilise `/apoc gps marché` pour comparer les offres à 128 blocs. Clique sur un tarif pour rejoindre le distributeur. `/apoc gps eau` indique la bouteille disponible la plus proche. Elle coûte **2 à 4 $** par défaut et rend 50 points d’hydratation. Le prix de base du panneau sert à calculer la fourchette, et un tarif de zéro reste gratuit.

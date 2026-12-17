@@ -234,6 +234,22 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 - Certains immeubles montent jusqu’à huit étages. Suis les escaliers jusqu’aux campements sur les toits. Les passages en planches relient des terrasses de même hauteur.
 - À la Bourse, rejoins la cave de l’immeuble près de **X −142, Z −10**. L’escalier débouche sur les caillebotis des égouts. Garde une lampe à portée de main. L’eau du canal reste contaminée même par temps sec.
 
+### Fouiller les immeubles
+
+Depuis le hall, descends le double escalier au fond du couloir. À la cave, cherche le coffre près de l’établi, le tonneau du box grillagé et celui du local aménagé. **Dans environ un immeuble sur cinq**, un quatrième conteneur se cache sous une étagère derrière un pilier de basalte.
+
+| Repère | Local | Exemples de butin |
+| --- | --- | --- |
+| Moteurs démontés et enclume | Atelier mécanique | Jerrican, kit de réparation, pièces d’arme |
+| Croix rouge et brancard | Infirmerie | Bandages, antidote, casque de secouriste |
+| Rondins et scie | Local du gardien | Outils, kit de fortification, manuel de force |
+
+**Fouille aussi les étages.** Le tirage spécial de chaque coffre ou tonneau a une chance de 3 % au rez-de-chaussée, puis gagne 1,5 point par étage jusqu’à 13,5 % au septième. À la cave, il atteint 24 %. Une chambre peut ainsi cacher des jambières de voltige, une cuisine un fragment de carte au trésor. Les trouvailles rares des tables ordinaires restent possibles.
+
+Ces taux correspondent au réglage par défaut de `loot.bonus-roll-chance`. La limite de piles et la spécialité du lieu priment si le conteneur manque de place. Le tirage est commun aux joueurs et se renouvelle avec le butin après 25 minutes de jeu actif. Refermer et rouvrir le coffre ne change rien.
+
+Les caves modernes restées intactes sont aménagées au passage des joueurs. Une base protégée, une cave transformée ou un ancien immeuble dépourvu de cet escalier peuvent conserver leur aménagement actuel. Aucune reconstruction de ville n’est nécessaire.
+
 ### Où fouiller dans les nouveaux quartiers
 
 Repère les enseignes au-dessus des portes. La mairie est proche du centre et les commerces courants se retrouvent dans plusieurs quartiers. Avec les réglages par défaut, chaque nouveau lot contient au moins un objet typique du lieu. À la banque, tu trouves une liasse de **8 $**, de quoi acheter un lot rare dans le métro. Pour remettre un véhicule en état, cherche au garage ou à l’atelier un kit de réparation, un ressort ou un jerrican. Pour te soigner, vise la pharmacie.

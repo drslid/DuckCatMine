@@ -90,7 +90,6 @@ final class Homes {
             floors = height;
             int roof = y0 + floors * 4;
             Structures.flatRoof(f, w, d, roof, B.of(Material.POLISHED_ANDESITE), B.of(Material.STONE_BRICK_WALL));
-            cellar(f, y0 - 4);
         }
         for (int level = 0; level < floors; level++) {
             int fy = y0 + level * 4, y = fy + 1;
@@ -125,7 +124,8 @@ final class Homes {
         if (modern) {
             // Cut the shaft only after every floor is finished. A third, unobstructed lane
             // at mid-1 lets occupants turn around on each landing without crossing a bed.
-            for (int level = -1; level < floors; level++)
+            apartmentCellar(f, y0);
+            for (int level = 0; level < floors; level++)
                 for (int u = mid; u <= mid + 1; u++) stairs(f, u, y0 + level * 4, d - 6);
             if (RoofRoutes.camp(seed)) RoofRoutes.camp(f, y0 + floors * 4);
         } else {
@@ -137,6 +137,12 @@ final class Homes {
         }
         f.fill(mid - 1, y0 + 1, 0, mid + 1, y0 + 2, 0, B.AIR);
     }
+    /** Unfurnished basement and stairwell shared with the one-time upgrade of existing towers. */
+    static void apartmentCellar(Frame f, int y0) {
+        cellar(f, y0 - 4);
+        for (int u = f.width() / 2; u <= f.width() / 2 + 1; u++) stairs(f, u, y0 - 4, f.depth() - 6);
+    }
+
     private static void cellar(Frame f, int y) {
         int w = f.width(), d = f.depth();
         f.fill(0, y, 0, w - 1, y, d - 1, B.of(Material.STONE_BRICKS));

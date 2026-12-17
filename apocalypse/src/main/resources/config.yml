@@ -42,6 +42,7 @@ respawn:
 loot:
   contribution-window-seconds: 30
   # Probabilité d'un bonus en plus de l'objet garanti, pour chaque élimination admissible.
+  # Aussi la référence des trouvailles en immeuble (× 0,25 au RDC, + 0,125 par étage, × 2 en cave).
   bonus-roll-chance: 0.12
   # Multiplie la présence des antidotes, sérums et inhibiteurs dans les lieux fouillés (pharmacies, hôpital, laboratoire...).
   medical-boost: 3

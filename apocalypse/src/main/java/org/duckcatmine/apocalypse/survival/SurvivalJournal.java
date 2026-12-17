@@ -105,6 +105,8 @@ public final class SurvivalJournal {
         body.add(line(plugin.threat().waveSummary(), NamedTextColor.GOLD));
         body.add(line(plugin.progress().waveBonus(), NamedTextColor.GREEN));
         body.add(line("Compétences · Dépense tes points en Vitalité et en Force. Des bottes de rapidité se cachent dans les commerces.", NamedTextColor.GRAY));
+        if (plugin.scenario().generatedCity() && plugin.settings().loot().bonusRollChance() > 0)
+            body.add(line("Immeubles · Les étages hauts et les caves offrent plus de chances de trouvailles rares. Regarde derrière les piliers.", NamedTextColor.GOLD));
         if (plugin.threat().busy()) {
             body.add(line(plugin.threat().summary(), NamedTextColor.GOLD));
             body.add(line(plugin.threat().forecast().hint(), NamedTextColor.WHITE));

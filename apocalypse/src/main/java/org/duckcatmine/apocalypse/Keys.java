@@ -6,6 +6,8 @@ import org.bukkit.plugin.Plugin;
 public final class Keys {
     /** World marker shared with DuckCatWelcome and the panel bridge, without a compile dependency. */
     public static final NamespacedKey SCENARIO = new NamespacedKey("duckcatmine", "scenario");
+    /** A generated apartment storeroom. LimitedRegion has no plugin instance during generation. */
+    public static final NamespacedKey APARTMENT_CELLAR = new NamespacedKey("duckcatmine", "apartment_cellar");
 
     public final NamespacedKey worldId;
     public final NamespacedKey item;

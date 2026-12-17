@@ -39,6 +39,7 @@ import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
+import org.duckcatmine.apocalypse.scenario.city.ApartmentCellarUpgrade;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
@@ -74,7 +75,12 @@ public final class SearchService implements Listener {
         String stored = data.get(plugin.keys().searchPlace, PersistentDataType.STRING);
         if (stored != null) return PlaceType.byId(stored);
         if (!(block.getWorld().getGenerator() instanceof GroundZeroGenerator)) return null;
-        PlaceType planned = CityLayout.of(block.getWorld()).placeAt(block.getX(), block.getY(), block.getZ());
+        var city = CityLayout.of(block.getWorld());
+        PlaceType planned = city.placeAt(block.getX(), block.getY(), block.getZ());
+        // V8 barrels can coincide with private storage in an older basement skipped by the upgrade.
+        if (planned != null && planned != PlaceType.CELLAR
+                && city.apartmentLevel(block.getX(), block.getY(), block.getZ()).orElse(0) == -1
+                && !ApartmentCellarUpgrade.installed(block)) return null;
         // An older city can have storage at the same coordinates without a generated sublevel.
         if (planned == PlaceType.SUBLEVEL && !CityLayout.sublevelShell(
                 block.getRelative(0, -1, 0).getType(), block.getRelative(0, 3, 0).getType())) return null;
@@ -273,11 +279,11 @@ public final class SearchService implements Listener {
                 return restock(block, place, tile, inventory, now);
             }
             mark(block, place, now);
-            persist(block, fill(inventory, place, 3));
+            persist(block, fill(block, inventory, place, 3, null));
             return true;
         }
         mark(block, place, plugin.clock().now());
-        persist(block, fill(inventory, place, -1));
+        persist(block, fill(block, inventory, place, -1, null));
         if (place == PlaceType.SURVIVOR) plugin.alarms().breach(block.getLocation().add(.5, .5, .5));
         return true;
     }
@@ -348,10 +354,7 @@ public final class SearchService implements Listener {
         if (foreign > 0 && (legacy || untouched.isEmpty())) return false;
         mark(block, place, now);
         for (int slot : untouched) inventory.setItem(slot, null);
-        Lot lot = draw(inventory, place, -1);
-        for (int attempt = 0; attempt < 4 && lot.key().equals(previous) && !lot.stacks().isEmpty(); attempt++) lot = draw(inventory, place, -1);
-        for (var entry : lot.stacks().entrySet()) inventory.setItem(entry.getKey(), entry.getValue());
-        persist(block, lot);
+        persist(block, fill(block, inventory, place, -1, previous));
         return true;
     }
 
@@ -370,20 +373,27 @@ public final class SearchService implements Listener {
         mark(block, place, null);
     }
 
-    private Lot fill(Inventory inventory, PlaceType place, int fixedRolls) {
-        Lot lot = draw(inventory, place, fixedRolls);
+    private Lot fill(Block block, Inventory inventory, PlaceType place, int fixedRolls, String previous) {
+        String find = null;
+        if (fixedRolls < 0 && block.getWorld().getGenerator() instanceof GroundZeroGenerator) {
+            var level = CityLayout.of(block.getWorld()).apartmentLevel(block.getX(), block.getY(), block.getZ());
+            if (level.isPresent()) find = ApartmentLoot.find(place, level.getAsInt(), plugin.settings().loot().bonusRollChance(), random);
+        }
+        Lot lot = draw(inventory, place, fixedRolls, find);
+        for (int attempt = 0; attempt < 4 && previous != null && lot.key().equals(previous) && !lot.stacks().isEmpty(); attempt++)
+            lot = draw(inventory, place, fixedRolls, find);
         for (var entry : lot.stacks().entrySet()) inventory.setItem(entry.getKey(), entry.getValue());
         return lot;
     }
 
-    private Lot draw(Inventory inventory, PlaceType place, int fixedRolls) {
+    private Lot draw(Inventory inventory, PlaceType place, int fixedRolls, String find) {
         java.util.Map<Integer, ItemStack> placed = new java.util.LinkedHashMap<>();
         List<Integer> free = new ArrayList<>();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack current = inventory.getItem(slot);
             if (current == null || current.isEmpty()) free.add(slot);
         }
-        for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size()))
+        for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size(), find))
             placed.put(free.remove(random.nextInt(free.size())), stack);
         return new Lot(placed, this::nameOf);
     }

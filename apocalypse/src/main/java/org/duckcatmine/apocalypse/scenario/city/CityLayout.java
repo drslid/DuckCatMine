@@ -3,6 +3,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
@@ -192,6 +193,18 @@ public final class CityLayout {
         return null;
     }
 
+    /** Only the container row of an apartment, excluding its façade, roof, street and deeper tunnels. */
+    public OptionalInt apartmentLevel(int x, int y, int z) {
+        if (!urban(x, z)) return OptionalInt.empty();
+        for (var p : cell(cellOf(x), cellOf(z)).placements()) {
+            if (p.kind() != Kind.APARTMENT || x <= p.minX() || x >= p.maxX() || z <= p.minZ() || z >= p.maxZ()) continue;
+            int height = y - p.floorY() - 1;
+            if (height % 4 == 0 && height >= -4 && height < 4 * Homes.storeys(p.seed()))
+                return OptionalInt.of(height / 4);
+        }
+        return OptionalInt.empty();
+    }
+
     List<Placement> placementsAt(int x, int z) {
         List<Placement> found = new ArrayList<>();
         if (urban(x, z)) {
@@ -219,7 +232,7 @@ public final class CityLayout {
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
         if (revision >= 3) {
-            for (var station : revision >= Structures.CURRENT ? MetroNetwork.STOPS : MetroNetwork.M1) {
+            for (var station : revision >= 7 ? MetroNetwork.STOPS : MetroNetwork.M1) {
                 var frame = Metro.frame(null, station);
                 int x = frame.worldX(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V);
                 int z = frame.worldZ(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V);
@@ -378,7 +391,10 @@ public final class CityLayout {
         String report = StructureLibrary.verify();
         var sample = CityLayout.of(4242, modernStreets());
         int count = 0, doors = 0;
-        for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-7, 0}, {1, 0}, {-1, 0}}) {
+        var cellars = java.util.EnumSet.noneOf(ApartmentCellar.Theme.class);
+        boolean extra = false;
+        // The two tower blocks include the sewer staircase and a rack with a hidden barrel.
+        for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-2, 2}, {-7, 0}, {1, 0}, {-1, 0}}) {
             var chunks = new java.util.HashMap<Long, ChunkGenerator.ChunkData>();
             java.util.function.BiFunction<Integer, Integer, ChunkGenerator.ChunkData> chunkAt = (x, z) ->
                     chunks.computeIfAbsent(pack(x >> 4, 0, z >> 4), id -> {
@@ -403,11 +419,20 @@ public final class CityLayout {
                 boolean house = HomeRepairs.porch(p) && StructureLibrary.bundledHouses();
                 if (!house && !HomeInteriors.supports(p)) continue;
                 var plan = BuildingUpgrade.reference(p, sample, Structures.CURRENT);
-                doors += AccessAudit.verifyHomeDoors(p, plan, at -> chunkAt.apply(at.x(), at.z())
-                        .getBlockData(at.x() & 15, at.y(), at.z() & 15));
+                java.util.function.Function<BlueprintCanvas.Pos, BlockData> read = at -> chunkAt.apply(at.x(), at.z())
+                        .getBlockData(at.x() & 15, at.y(), at.z() & 15);
+                doors += AccessAudit.verifyHomeDoors(p, plan, read);
+                if (ApartmentCellar.supports(p)) {
+                    AccessAudit.verifyApartmentCellar(p, plan, BuildingUpgrade.reference(p, sample, 7), read);
+                    cellars.add(ApartmentCellar.theme(p));
+                    extra |= ApartmentCellar.extra(p);
+                }
             }
         }
+        if (cellars.size() != ApartmentCellar.Theme.values().length || !extra)
+            throw new IllegalStateException("Échantillon incomplet des caves d’immeubles");
         return report + ", " + count + " conteneurs et " + doors + " portes vérifiés dans les chunks, "
+                + cellars.size() + " variantes de caves d’immeubles et cache supplémentaire, "
                 + CityLayout.of(4242, true).verifyStreets(world) + " colonnes de voirie vérifiées";
     }
 

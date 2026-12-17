@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiPredicate;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -45,8 +46,11 @@ final class HomeRepairs {
                 if (Math.abs(cx + di) > n || Math.abs(cz + dj) > n) continue;
                 for (var p : city.cell(cx + di, cz + dj).placements()) {
                     if (checked.contains(p) || !(porch(p) ? StructureLibrary.bundledHouses() : HomeInteriors.supports(p))
-                            || !loaded(world, p)) continue;
-                    if (inspect(plugin, world, city, p)) checked.add(p);
+                            || !loaded(p, world::isChunkLoaded)) continue;
+                    boolean done = inspect(plugin, world, city, p);
+                    // This migration has its own revision, including in towers with repaired entrances.
+                    if (ApartmentCellar.supports(p)) done &= ApartmentCellarUpgrade.inspect(plugin, world, p);
+                    if (done) checked.add(p);
                     if (--budget == 0) return;
                 }
             }
@@ -54,18 +58,21 @@ final class HomeRepairs {
     }
 
     // Beacon claims are only indexed while their own chunk is loaded.
-    private static boolean loaded(World world, Placement p) {
+    static boolean loaded(Placement p, BiPredicate<Integer, Integer> loaded) {
         int r = PlacedBlocks.CLAIM_RADIUS + 2;
         for (int x = (p.minX() - r) >> 4; x <= (p.maxX() + r) >> 4; x++)
             for (int z = (p.minZ() - r) >> 4; z <= (p.maxZ() + r) >> 4; z++)
-                if (!world.isChunkLoaded(x, z)) return false;
+                if (!loaded.test(x, z)) return false;
         return true;
     }
 
+    static boolean protectedBuilding(DuckCatApocalypse plugin, World world, Placement p) {
+        return plugin.renovator().protectedBuilding(world, p) || plugin.placed().claims().stream().anyMatch(c ->
+                c.world().equals(world.getName()) && GeneratorGrid.intersects(p, c.x(), c.z(), PlacedBlocks.CLAIM_RADIUS));
+    }
+
     private static boolean inspect(DuckCatApocalypse plugin, World world, CityLayout city, Placement p) {
-        if (plugin.renovator().protectedBuilding(world, p) || plugin.placed().claims().stream().anyMatch(c ->
-                c.world().equals(world.getName()) && GeneratorGrid.intersects(p, c.x(), c.z(), PlacedBlocks.CLAIM_RADIUS)))
-            return true;
+        if (protectedBuilding(plugin, world, p)) return true;
         var marker = new NamespacedKey(plugin, "home_entry_" + (p.minX() & 15) + "_" + (p.minZ() & 15));
         var data = world.getBlockAt(p.minX(), p.floorY(), p.minZ()).getChunk().getPersistentDataContainer();
         if (data.has(marker)) return true;

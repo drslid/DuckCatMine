@@ -17,6 +17,31 @@ import org.junit.jupiter.api.Test;
 class CityLayoutTest {
     private static final long SEED = 4242L;
 
+    @Test void apartmentFindsStayBetweenTheCellarAndTheTopFlatOnBothStreetPlans() {
+        for (boolean modern : List.of(false, true)) {
+            var city = CityLayout.of(SEED, modern);
+            int towers = 0;
+            for (int i = -7; i <= 7; i++) for (int j = -7; j <= 7; j++) {
+                for (var p : city.cell(i, j).placements()) {
+                    int x = p.minX() + 1, z = p.minZ() + 1, y = p.floorY() + 1;
+                    if (p.kind() != CityLayout.Kind.APARTMENT) {
+                        assertTrue(city.apartmentLevel(x, y, z).isEmpty(), p::toString);
+                        continue;
+                    }
+                    towers++;
+                    int floors = Homes.storeys(p.seed());
+                    for (int level = -1; level < floors; level++)
+                        assertEquals(level, city.apartmentLevel(x, y + level * 4, z).orElseThrow(), p::toString);
+                    assertTrue(city.apartmentLevel(x, y + floors * 4, z).isEmpty());
+                    assertTrue(city.apartmentLevel(x, CityLayout.SUBLEVEL_Y + 1, z).isEmpty());
+                    assertTrue(city.apartmentLevel(x, y + 1, z).isEmpty());
+                    assertTrue(city.apartmentLevel(p.maxX(), y, z).isEmpty());
+                }
+            }
+            assertTrue(towers > 10);
+        }
+    }
+
     @Test void allNeighbourhoodServicesSurviveStreetSetbacks() {
         var expected = java.util.EnumSet.range(PlaceType.CAFE, PlaceType.CHURCH);
         expected.add(PlaceType.ARMORY);

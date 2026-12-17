@@ -183,7 +183,7 @@ final class AccessAudit {
             for (int u = -4; u <= 4; u++) for (int v = -1; v <= 1; v++)
                 if (!reachable.contains(new Pos(frame.worldX(u, v), y + 1, frame.worldZ(u, v))))
                     throw new IllegalStateException("Quai central inaccessible " + s.accessLabel());
-            for (int u : new int[]{-2, 2}) for (int v : new int[]{-4, -3, 3, 4}) {
+            for (int u : new int[]{-3, -2, -1, 1, 2, 3}) for (int v : new int[]{-4, -3, 3, 4}) {
                 var landing = new Pos(frame.worldX(u, v), y + 1, frame.worldZ(u, v));
                 if (!reachable.contains(landing) || !data(plan.blocks, landing.x(), y + 3, landing.z()).getMaterial().isAir())
                     throw new IllegalStateException("Porte de métro inaccessible " + s.accessLabel() + " " + landing);

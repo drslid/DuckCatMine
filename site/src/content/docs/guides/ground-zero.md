@@ -115,7 +115,7 @@ Faites un clic droit sur la machine pour consulter votre solde et le stock, puis
 
 Avec le pack de ressources, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
 
-1. **Montez à pied.** Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.
+1. **Montez à pied.** Les portes des deux voitures s’ouvrent sur deux blocs de large pendant **10 secondes**. Vérifiez le côté indiqué sur l’afficheur. Vous pouvez entrer et sortir de biais, sans cliquer ni viser le centre. Deux signaux sonores annoncent la fermeture.
 2. **Circulez dans votre voiture**, même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passez par le quai à l’arrêt suivant.
 3. **Descendez à pied.** Attendez que la porte s’ouvre puis marchez vers le quai. À chaque terminus de la M1, tout le monde descend avant le retour de la rame.
 

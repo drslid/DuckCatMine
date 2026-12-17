@@ -106,6 +106,21 @@ class MetroTimetableTest {
     }
 
     @Test
+    void everyLegCruisesFasterBetweenOneSecondRamps() {
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            int departure = leg.start() + MetroTimetable.STOP;
+            int cruise = departure + 20;
+            int braking = leg.end() - 20;
+            double speed = table.state(cruise + 1).position() - table.state(cruise).position();
+            // Trips are rounded to whole ticks, including short turnarounds at M1 termini.
+            assertEquals(.36, speed, .004);
+            assertEquals(10 * speed, table.state(cruise).position() - leg.departure(), 1e-8);
+            assertEquals(10 * speed, leg.departure() + leg.distance() - table.state(braking).position(), 1e-8);
+            assertEquals(leg.next(), table.state(leg.end()).leg().platform().stop());
+        }
+    }
+
+    @Test
     void carriagesFollowEveryBendWithoutJumpingAtTheCircuitSeam() {
         for (var table : MetroTimetable.LINES) for (int offset : new int[]{-2, 2}) {
             var previous = table.pose(table.state(-1).position() + offset);
@@ -113,7 +128,7 @@ class MetroTimetableTest {
                 var state = table.state(tick);
                 var pose = table.pose(state.position() + offset);
                 assertEquals(1, Math.hypot(pose.dx(), pose.dz()), 1e-8);
-                assertTrue(Math.hypot(pose.x() - previous.x(), pose.z() - previous.z()) <= .321);
+                assertTrue(Math.hypot(pose.x() - previous.x(), pose.z() - previous.z()) <= .36 + 1e-8);
                 if (!state.stopped()) assertEquals(0, state.door());
                 previous = pose;
             }

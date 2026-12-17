@@ -348,6 +348,8 @@ Depuis l’alpha.63, tu peux croiser un autre survivant dès le palier jaune. Su
 
 Depuis le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu entends la ventilation. Au départ, le moteur électrique monte en régime puis le roulement des roues sur les rails prend le relais.
 
+Depuis l’alpha.83, les deux lignes atteignent **7,2 blocs par seconde** à 20 ticks par seconde. Sur la M1, compte **21 secondes de trajet entre République et Hôpital**, accélération et freinage compris.
+
 | Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
 | --- | --- |
 | M1 orange | Les Docks → Briqueterie → Halles → République → Hôpital → Fonderie → Terminus Est |

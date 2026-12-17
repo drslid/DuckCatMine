@@ -94,6 +94,8 @@ Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour rempl
 
 La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de la ville dans les deux sens. Changez de ligne par le couloir de **République**. Tapez `/apoc gps metro` pour rejoindre une entrée, puis `/apoc metro` pour lire la liste des arrêts.
 
+Les deux lignes roulent jusqu’à **7,2 blocs par seconde**. Sur la M1, comptez **21 secondes** entre République et Hôpital, du départ de la rame à son arrêt.
+
 Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovées font deux blocs de large dès le trottoir. Vous pouvez vous croiser sur les 20 marches éclairées.
 
 L’escalier débouche sur un **quai extérieur**. Pour rejoindre le quai d’en face, empruntez le passage sous les voies. Vérifiez le quai, la prochaine station et le temps d’attente sur l’afficheur. Les rames passent même à vide.

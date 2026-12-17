@@ -1,4 +1,4 @@
-survival-content-version: 23
+survival-content-version: 24
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -557,6 +557,7 @@ places:
       - {item: apocalypse:ammo, weight: 1, amount: 3}
       - {item: apocalypse:manual_endurance, weight: 1}
       - {item: apocalypse:manual_breath, weight: 1}
+      - {item: apocalypse:silent_boots, weight: 0.25}
   cellar:
     specialties: [minecraft:torch, minecraft:oak_planks, minecraft:stone_pickaxe, apocalypse:crowbar]
     rolls-min: 1
@@ -660,6 +661,7 @@ places:
       - {item: apocalypse:manual_melee, weight: 2}
       - {item: apocalypse:impact_helmet, weight: 2}
       - {item: apocalypse:combat_pants, weight: 1}
+      - {item: apocalypse:silent_boots, weight: 0.75}
   quarantine:
     specialties: [apocalypse:ammo, apocalypse:smg, apocalypse:shotgun, apocalypse:pipe_bomb]
     rolls-min: 2
@@ -849,6 +851,7 @@ places:
       - {item: apocalypse:outfit_rescuer, weight: 1}
       - {item: apocalypse:parkour_pants, weight: 3}
       - {item: apocalypse:combat_pants, weight: 2}
+      - {item: apocalypse:silent_boots, weight: 1}
   restaurant:
     specialties: [minecraft:cooked_chicken, minecraft:cooked_cod, minecraft:baked_potato, minecraft:mushroom_stew]
     rolls-min: 5

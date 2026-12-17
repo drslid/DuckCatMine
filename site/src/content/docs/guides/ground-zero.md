@@ -156,6 +156,8 @@ Ouvrez **Compétences** dans le carnet ou tapez `/apoc skills`. Dépensez vos po
 
 Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou fouillez les commerces et les commissariats. Leur bonus va de 6 % à la première vague à 22 % à la vague 200. Seule la paire équipée agit sur votre vitesse.
 
+Pour vous infiltrer, cherchez les **bottes silencieuses** dans les boutiques de vêtements. On en trouve aussi dans les postes de garde et, plus rarement, dans les chambres. Équipez-les à la place des bottes de rapidité pour marcher debout sans alerter les infectés. Le **!** du GPS disparaît à la marche. Le sprint et les tirs restent audibles. Si une recherche est déjà en cours, restez hors de vue jusqu’au retour de **OK**.
+
 ### Quels lieux fouiller pour progresser ?
 
 Une **école** peut contenir chacun des cinq manuels. Tenez le livre en main principale et faites un **clic droit dans le vide** pour gagner un rang gratuit jusqu’à la fin de votre vie. Si la compétence est déjà au maximum, le livre reste dans votre inventaire. Vérifiez vos rangs avec `/apoc skills`.

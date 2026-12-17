@@ -53,7 +53,7 @@ La jauge de discrétion apparaît automatiquement sous le radar, dès la fin de 
 
 | Indication | Signification et geste conseillé |
 | --- | --- |
-| **!** orange | Un infecté peut entendre tes pas ici si tu te redresses et marches. La portée tient compte du sol et du sprint. Avance accroupi. |
+| **!** orange | Un infecté pourrait entendre tes pas. La portée dépend du sol, du sprint et des bottes équipées. Avance accroupi ou marche en bottes silencieuses. |
 | **BRUIT** orange | Un infecté vient de réagir à un bruit qui t’est attribué. Arrête-toi ou éloigne-toi en silence. |
 | **VU** rouge | Un infecté te voit. Mets un mur entre vous pour couper la vue. Rester immobile devant lui ne suffit pas. |
 | **PISTE** jaune | Au moins un infecté cherche encore à ta dernière position connue. La jauge se vide et le nombre indique les secondes restantes. |
@@ -166,6 +166,14 @@ Les casques et les jambières laissent libres les emplacements du jetpack et des
 Les neuf objets peuvent aussi se trouver dans les **largages**, les **caches au trésor** et les **distributeurs BUTIN RARE** du métro à 8 $ le lot. Avec les tables par défaut, ces derniers proposent au moins une amélioration environ un réassort sur deux. Ce stock est partagé.
 
 Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habituel. Le Sprinteur peut donner un manuel d’Endurance, le Bondisseur des jambières de voltige. Avec les réglages par défaut, une élimination créditée de Némésis donne toujours une amélioration pour le groupe.
+
+### Marcher en bottes silencieuses
+
+Fouille en priorité les **boutiques de vêtements**, puis les **postes de garde** et les **chambres**. Pour un conteneur vide avec les réglages par défaut, tu as environ **7 %**, **3 %** et **1 %** de chances d’en trouver, respectivement.
+
+Équipe les **bottes silencieuses** aux pieds. Tu peux marcher debout derrière un infecté sans l’alerter. Le **!** du GPS disparaît en marchant. Une paire dans le sac ne suffit pas. Tu peux toujours entendre tes propres pas dans Minecraft.
+
+Un infecté qui t’a repéré continue sa recherche. Garde un mur entre vous jusqu’au retour de **OK**. Sprinter, tirer, fouiller ou tousser peut lui donner une nouvelle piste.
 
 ### Trouver les bottes de rapidité
 

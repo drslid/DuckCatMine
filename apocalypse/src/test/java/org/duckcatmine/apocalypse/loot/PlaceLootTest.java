@@ -86,6 +86,30 @@ class PlaceLootTest {
         }
     }
 
+    @Test void silentBootsAreRareAndMostLikelyInClothingShops() throws Exception {
+        var config = config();
+        var rng = new Random(2481);
+        var expected = java.util.Map.of("clothing", .0735, "patrol", .0334, "bedroom", .0106);
+        assertTrue(ApocalypseConfig.RARE_ITEMS.contains("apocalypse:silent_boots"));
+        for (var type : PlaceType.values()) {
+            var place = config.place(type.id());
+            var boots = place.loot().entries().stream().filter(e -> e.item().equals("apocalypse:silent_boots")).toList();
+            if (!expected.containsKey(place.id())) {
+                assertTrue(boots.isEmpty(), place.id());
+                continue;
+            }
+            assertEquals(1, boots.size());
+            var pair = boots.getFirst();
+            assertEquals(1, pair.amount());
+            assertFalse(place.specialties().entries().contains(pair));
+            int hits = 0;
+            for (int i = 0; i < 20_000; i++) {
+                if (LootRules.search(place, -1, 27, rng).contains(pair)) hits++;
+            }
+            assertEquals(expected.get(place.id()), hits / 20_000.0, .006, place.id());
+        }
+    }
+
     @Test void eligibleSpecialInfectedCanDropTheNineUpgradesAndNoOtherItem() {
         var rng = new Random(71);
         var found = new java.util.HashSet<String>();

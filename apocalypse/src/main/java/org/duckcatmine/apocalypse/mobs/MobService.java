@@ -15,6 +15,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -22,6 +23,10 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.type.Door;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
@@ -42,6 +47,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
+import org.duckcatmine.apocalypse.siege.DoorHandle;
 
 /**
  * Registry and behaviours of the scenario's infected. Vanilla zombie behaviours that would break the rules are switched
@@ -62,6 +68,7 @@ public final class MobService {
         long cooldownUntil;
         boolean interrupted;
         final HuntMemory<Location> hunt = new HuntMemory<>();
+        DoorHandle handle;
         UUID seenPlayer;
         long nextCall;
         boolean navigatingSearch;
@@ -157,9 +164,12 @@ public final class MobService {
     private Zombie spawn(String archetypeId, Appearance appearance, Location location, Class<? extends Zombie> type) {
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
         if (archetype == null) return null;
+        Tracked state = new Tracked(archetype.id());
+        // Adopted animals can share an archetype, but never this ability.
+        if (type != frostbiteClass && DoorHandle.capable(archetype.id(), appearance)) state.handle = new DoorHandle();
         Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM,
-                mob -> configure(mob, archetype, appearance, type == frostbiteClass));
-        tracked.put(zombie.getUniqueId(), new Tracked(archetype.id()));
+                mob -> configure(mob, archetype, appearance, type == frostbiteClass, state.handle != null));
+        tracked.put(zombie.getUniqueId(), state);
         if ("abomination".equals(archetype.id()))
             InfectedAudio.CRY.play(location, Sound.ENTITY_RAVAGER_ROAR, 1f, 0.5f);
         return zombie;
@@ -169,7 +179,8 @@ public final class MobService {
         return spawn(ApocalypseConfig.WALKER, Appearance.CITIZEN, location);
     }
 
-    private void configure(Zombie zombie, ApocalypseConfig.Archetype archetype, Appearance appearance, boolean frostbite) {
+    private void configure(Zombie zombie, ApocalypseConfig.Archetype archetype, Appearance appearance,
+                           boolean frostbite, boolean handlesDoors) {
         // The native idle gaze seeks nearby players even without a target, defeating the rear blind spot.
         Bukkit.getMobGoals().removeGoal(zombie, VanillaGoal.LOOK_AT_PLAYER);
         zombie.setAdult();
@@ -182,6 +193,8 @@ public final class MobService {
         equipment.clear();
         for (EquipmentSlot slot : SLOTS) equipment.setDropChance(slot, 0f);
         double size = frostbite ? 1 : Wardrobe.dress(zombie, appearance, random);
+        // Keep tall uniforms below a two-block lintel (adult height 1.95), without changing combat attributes.
+        if (handlesDoors) size = Math.min(size, 1.02);
         applyThreat(zombie, archetype, true);
         double variation = archetype.speedVariation() * (random.nextDouble() * 2 - 1);
         base(zombie, Attribute.MOVEMENT_SPEED, archetype.speed() + variation);
@@ -413,6 +426,7 @@ public final class MobService {
             if (archetype == null) continue;
             updateVoice(mob, state, now);
             if (plugin.throwables().stunned(mob)) {
+                if (state.handle != null) state.handle.cancel();
                 state.hunt.clear();
                 state.navigatingSearch = false;
                 state.fleeUntil = 0;
@@ -424,14 +438,18 @@ public final class MobService {
             if (target != null && !(target instanceof Player) && obscured(mob, target)) loseTarget(mob);
             if (plugin.director().approaching(mob) || plugin.threat().marching(mob)
                     || NemesisService.NEMESIS.equals(state.archetype) || now < state.fleeUntil) {
+                if (state.handle != null) state.handle.cancel();
                 if (target instanceof Player && !canSee(mob, target)) loseTarget(mob);
                 continue;
             }
             if (state.fleeUntil != 0) stopFleeing(mob, state);
             perceive(mob, state, archetype, now);
             Location remembered = state.hunt.goal(now);
-            if (remembered != null && state.hunt.confirmed(now)) plugin.siege().consider(mob, archetype, remembered, state.lastMovedAt, now);
-            else if (mob instanceof Zombie && mob.getTarget() == null && remembered == null) {
+            if (state.handle != null && state.handle.tick(plugin.siege(), mob, archetype, state.hunt, now)) {
+                state.nextPath = 0;
+            } else if (remembered != null && state.hunt.confirmed(now)) {
+                plugin.siege().consider(mob, archetype, remembered, state.lastMovedAt, now);
+            } else if (mob instanceof Zombie && mob.getTarget() == null && remembered == null) {
                 LivingEntity prey = plugin.fauna().prey(mob);
                 if (prey != null) mob.setTarget(prey);
             }
@@ -857,6 +875,8 @@ public final class MobService {
             if (mob.getPathfinder().hasPath()) mob.getPathfinder().stopPathfinding();
             return;
         }
+        // The door is rechecked below in tick(). Don't recalculate a blocked path during the gesture.
+        if (state.handle != null && state.handle.turning() && state.hunt.confirmed(now)) return;
         // A stationary decoy does not need a fresh route every second while the current leg advances.
         if (state.hunt.diverted(now) && now - state.lastMovedAt < 2_000 && mob.getPathfinder().hasPath()) return;
         if (now < state.nextPath || !goal.getWorld().isChunkLoaded(goal.getBlockX() >> 4, goal.getBlockZ() >> 4)) return;
@@ -883,6 +903,63 @@ public final class MobService {
             state.nextCall = now + 2_000;
             state.seenPlayer = player;
         }
+    }
+
+    /** Real block halves and hunt state, with a local clock for the gesture only. */
+    public String verifyDoor(Location origin) {
+        if (!plugin.scenario().isScenarioWorld(origin.getWorld()) || !origin.getWorld().getPlayers().isEmpty())
+            throw new IllegalStateException("Test de porte réservé à une ville vide");
+        var siege = plugin.siege();
+        if (!siege.enabled()) return "ignoré : sièges désactivés";
+        Block base = origin.getBlock().getRelative(BlockFace.SOUTH), top = base.getRelative(BlockFace.UP);
+        for (Block block : List.of(base, top))
+            if (!block.isEmpty() || siege.hasDamage(block) || plugin.placed().get(block) != null)
+                throw new IllegalStateException("Passage de test occupé");
+        Zombie guard = spawn(ApocalypseConfig.WALKER, Appearance.GUARD, origin);
+        try {
+            Tracked state = tracked.get(guard.getUniqueId());
+            var type = plugin.settings().archetype(state.archetype);
+            long now = plugin.clock().now();
+            Location goal = origin.clone().add(0, 0, 4);
+            testDoor(base, Material.OAK_DOOR);
+            state.hunt.hear(goal, now, 5000, true);
+            if (state.handle.tick(siege, guard, type, state.hunt, now))
+                throw new IllegalStateException("Une piste sonore seule actionne la poignée");
+            state.hunt.see(goal, now, 1000);
+            if (!state.handle.tick(siege, guard, type, state.hunt, now)
+                    || state.handle.tick(siege, guard, type, state.hunt, now + 1000)
+                    || ((Door) base.getBlockData()).isOpen())
+                throw new IllegalStateException("Piste expirée pendant le geste");
+            state.hunt.see(goal, now + 1000, 6000);
+            state.handle.tick(siege, guard, type, state.hunt, now + 1000);
+            testDoor(base, Material.IRON_DOOR);
+            if (state.handle.tick(siege, guard, type, state.hunt, now + 2000) || ((Door) top.getBlockData()).isOpen())
+                throw new IllegalStateException("Porte en fer actionnée");
+            testDoor(base, Material.SPRUCE_DOOR);
+            if (!state.handle.tick(siege, guard, type, state.hunt, now + 2250)
+                    || !state.handle.tick(siege, guard, type, state.hunt, now + 3000)
+                    || ((Door) base.getBlockData()).isOpen() || guard.getHeight() >= 2 || guard.canBreakDoors())
+                throw new IllegalStateException("Gabarit ou délai de la poignée");
+            state.handle.tick(siege, guard, type, state.hunt, now + 3250);
+            if (!((Door) base.getBlockData()).isOpen() || !((Door) top.getBlockData()).isOpen()
+                    || siege.hasDamage(base) || siege.hasDamage(top) || state.handle.tick(siege, guard, type, state.hunt, now + 3500))
+                throw new IllegalStateException("Ouverture des deux moitiés ou dégâts inattendus");
+            return "Garde, piste sonore ignorée, oubli, remplacement en fer et ouverture sans casse après une seconde";
+        } finally {
+            forget(guard.getUniqueId());
+            guard.remove();
+            top.setType(Material.AIR, false);
+            base.setType(Material.AIR, false);
+        }
+    }
+
+    private static void testDoor(Block base, Material material) {
+        Door door = (Door) material.createBlockData();
+        door.setFacing(BlockFace.SOUTH);
+        door.setHalf(Bisected.Half.BOTTOM);
+        base.setBlockData(door, false);
+        door.setHalf(Bisected.Half.TOP);
+        base.getRelative(BlockFace.UP).setBlockData(door, false);
     }
 
     /** Synchronous trial. Native departure after a physics tick is exercised in verifyPack. */

@@ -231,12 +231,16 @@ public final class ItemRegistry {
         definitions.put(AUTO_TURRET, new Definition("Mini-arbalète automatique", NamedTextColor.AQUA, Material.DISPENSER, "minecraft:crossbow", 1,
                 List.of("À poser sur un sol solide.", "Infectés à 8 blocs · un tir / 1,25 s · sans munitions.",
                         "Clic droit main vide : activer / mettre en pause.", "Casse-la pour la récupérer (propriétaire ou équipe).")));
-        definitions.put(LASER_TURRET, new Definition("Tourelle laser d'argent", NamedTextColor.AQUA, Material.IRON_BLOCK, null, 1,
-                List.of("Rayon laser bleu sur les infectés à 16 blocs.", "Munitions infinies · un tir / 0,9 s.",
-                        "Clic droit main vide : activer / mettre en pause.", "Trésor : introuvable ailleurs.")));
-        definitions.put(LASER_TURRET_GOLD, new Definition("Tourelle laser d'or", NamedTextColor.LIGHT_PURPLE, Material.GOLD_BLOCK, null, 1,
-                List.of("Rayon laser violet sur les infectés à 26 blocs.", "Munitions infinies · un tir / 0,7 s, plus puissant.",
-                        "Clic droit main vide : activer / mettre en pause.", "Trésor très rare.")));
+        definitions.put(LASER_TURRET, new Definition("Canon laser blanc · Aurore", NamedTextColor.WHITE, Material.IRON_BLOCK, null, 1,
+                List.of("Portée de 20 blocs · 1 tir toutes les 2 s.",
+                        "30 impacts pour abattre un Némésis.",
+                        "Tirs illimités · Clic droit main vide pour la pause.",
+                        "Améliore-le en Pulsar à l’atelier mécanique.")));
+        definitions.put(LASER_TURRET_GOLD, new Definition("Canon laser violet · Pulsar", NamedTextColor.LIGHT_PURPLE, Material.GOLD_BLOCK, null, 1,
+                List.of("Portée de 20 blocs · 1 tir par seconde.",
+                        "20 impacts pour abattre un Némésis.",
+                        "Tirs illimités · Clic droit main vide pour la pause.",
+                        "L’amélioration consomme un canon Aurore.")));
         definitions.put(TREASURE_FRAGMENT, new Definition("Fragment de carte au trésor", NamedTextColor.GOLD, "minecraft:map", 16,
                 List.of("Trois fragments forment une carte.", "Clic droit pour les assembler.")));
         definitions.put(TREASURE_MAP, new Definition("Carte au trésor", NamedTextColor.GOLD, "minecraft:filled_map", 1,

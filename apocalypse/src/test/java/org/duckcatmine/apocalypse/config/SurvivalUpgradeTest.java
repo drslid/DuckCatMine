@@ -37,6 +37,41 @@ class SurvivalUpgradeTest {
         var c=defaults(); c.set("survival-content-version",null); c.set("recipes.shotgun.usage","Mon réglage");
         SurvivalUpgrade.migrate(c,defaults()); assertEquals("Mon réglage",c.getString("recipes.shotgun.usage"));
     }
+
+    @Test void versionTwentySixAddsBothLaserRecipesOnceWithoutReplayingResidentialWater() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 26);
+        old.set("recipes.laser_turret", null);
+        old.set("recipes.laser_turret_gold", null);
+        old.set("infection.duration-seconds", 60);
+        var kitchen = old.getMapList("places.kitchen.loot").stream()
+                .filter(row -> !"minecraft:glass_bottle".equals(row.get("item"))).toList();
+        old.set("places.kitchen.loot", kitchen);
+        var reference = defaults();
+        assertTrue(SurvivalUpgrade.migrate(old, reference));
+        String migrated = old.saveToString();
+        var saved = new YamlConfiguration();
+        saved.loadFromString(migrated);
+        assertEquals(reference.getInt("survival-content-version"), saved.getInt("survival-content-version"));
+        assertEquals(60, saved.getInt("infection.duration-seconds"));
+        assertEquals(kitchen, saved.getMapList("places.kitchen.loot"));
+        assertEquals(ApocalypseConfig.parse(reference).play().recipes(), ApocalypseConfig.parse(saved).play().recipes());
+        assertFalse(SurvivalUpgrade.migrate(saved, reference));
+        assertEquals(migrated, saved.saveToString());
+    }
+
+    @Test void laserUpgradePreservesCustomRecipeAndCanAddJustTheOtherModel() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 26);
+        old.set("recipes.laser_turret", null);
+        old.set("recipes.laser_turret_gold.ingredients.apocalypse:spring", 5);
+        old.set("recipes.laser_turret_gold.usage", "Mon atelier");
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var recipes = ApocalypseConfig.parse(old).play().recipes();
+        assertEquals("workbench", recipes.get("laser_turret").station());
+        assertEquals("Mon atelier", recipes.get("laser_turret_gold").usage());
+        assertEquals(5, recipes.get("laser_turret_gold").ingredients().get("apocalypse:spring"));
+    }
     @Test void partialProductionConfigKeepsDefaultsAndExplicitOverrides() throws Exception {
         var c=new YamlConfiguration(); c.set("config-version",2); c.set("spawning.global-cap",42);
         c.set("infection.duration-seconds", 60);

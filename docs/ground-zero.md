@@ -128,7 +128,7 @@ Avec **`/apoc gps marché`**, compare les prix des distributeurs à 128 blocs da
 | Rouge · Vivres | Eau 2–4 $, ration 4–8 $ | 5 de chaque |
 | Cyan · Infirmerie | Bandage 5–9 $, adrénaline 9–15 $, antidote 30–46 $ | 3 bandages, 2 adrénalines, 1 antidote |
 | Violet · Équipement | Manuel 18–30 $, casque ou jambières 24–40 $ | 1 manuel et 1 équipement |
-| Or · NEXUS | Tourelle laser d’or 54–82 $, casque Bastion 72–108 $ ou jambières Percée 84–126 $ | 1 tourelle et 1 pièce exclusive |
+| Or · NEXUS | Canon violet Pulsar 54–82 $, casque Bastion 72–108 $ ou jambières Percée 84–126 $ | 1 tourelle et 1 pièce exclusive |
 
 Le **casque Bastion** donne 4 points d’armure, 4 PV maximum et 25 % de résistance au recul. Les **jambières Percée** donnent 5 points d’armure et 15 % de vitesse d’attaque. Elles permettent de monter un bloc sans sauter et de tomber de trois blocs supplémentaires sans dégâts. Ces deux pièces alternent aux distributeurs or.
 
@@ -680,6 +680,24 @@ Depuis la fiche d’un survivant, clique sur **Némésis** et confirme. Le panne
 Le signal se répète toutes les huit secondes. Le calque **Bruit** montre l’activité récente des survivants. Némésis garde les traces sonores plus longtemps que la carte et peut aussi suivre les alarmes. Lorsque la destruction est coupée, il continue sa recherche sans briser les obstacles. Les barricades renforcées, les bases protégées et les conteneurs résistent à sa charge.
 
 [Écran de gestion sur ordinateur](screens/ground-zero-nemesis-desktop.png) · [Vue sur téléphone](screens/ground-zero-nemesis-mobile.png) · [Détails du comportement](../apocalypse/README.md#némésis-apprend-de-ses-rencontres--alpha33)
+
+## Canons laser
+
+![Aperçu 3D des canons Aurore à optique carrée et Pulsar à cristal violet](../site/public/screens/ground-zero-lasers.webp)
+
+Tape **`/apoc recettes laser`** ou ouvre le carnet pour voir les deux plans. Le catalogue indique les composants que tu as déjà. Pour fabriquer, ouvre le poste indiqué et clique sur le canon.
+
+| Modèle | Poste | Composants | Cadence | Némésis à pleine vie |
+| --- | --- | --- | --- | --- |
+| Aurore · blanc | Établi | 4 ferrailles, 2 lingots de fer, 1 ruban technique, 1 torche | 1 tir toutes les 2 s | 30 impacts |
+| Pulsar · violet | Atelier mécanique | 1 canon Aurore, 2 pièces d’arme, 2 ressorts, 4 poudres de redstone | 1 tir par seconde | 20 impacts |
+
+- Fouille les garages et entrepôts, puis les commissariats et les barrages pour les pièces d’arme. Pour fabriquer l’atelier mécanique, réunis un établi, 4 ferrailles et 2 planches. L’amélioration consomme ton Aurore. Un bloc de fer ordinaire ne suffit pas.
+- Pose le canon sur une face supérieure plane et entière, avec un bloc d’air libre au-dessus du socle. Le sol, un toit plat et une dalle haute conviennent. Un support retiré ou une tête obstruée interrompt la défense jusqu’au dégagement.
+- Chaque canon pivote et tire automatiquement sur l’infecté visible le plus proche dans un rayon de **20 blocs**, loups infectés inclus. Un mur bloque le laser. Le canon ne touche ni les joueurs ni les animaux sains. Les deux modèles fonctionnent sans munitions. Dans un bâtiment relié, vérifie le courant du générateur de l’équipe.
+- Fais un clic droit à main vide sur le socle pour suspendre ou reprendre les tirs. Le propriétaire, son équipe ou un administrateur peuvent le casser pour récupérer le canon. La limite est de quatre tourelles par secteur de 16 × 16 blocs, mini-arbalètes comprises.
+
+Tu peux aussi assembler trois fragments de carte au trésor. Chaque cache contient un canon, Aurore dans 85 % des cas et Pulsar dans 15 %. Les distributeurs or proposent également Pulsar.
 
 ## Construire et réparer
 

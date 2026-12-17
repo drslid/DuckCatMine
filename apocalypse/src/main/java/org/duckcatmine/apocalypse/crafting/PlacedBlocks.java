@@ -215,6 +215,7 @@ public final class PlacedBlocks implements Listener {
         if (ItemRegistry.TURRETS.contains(id)) {
             String problem = plugin.turrets().placementProblem(block, id);
             if (problem != null) { event.setCancelled(true); Text.warn(player, problem); return; }
+            return; // Index only once all protection handlers have accepted the placement.
         }
         if (ItemRegistry.SPIKE_TRAP.equals(id) && !block.getRelative(BlockFace.DOWN).isSolid()) {
             event.setCancelled(true);
@@ -229,11 +230,25 @@ public final class PlacedBlocks implements Listener {
         }
         Integer charges = event.getItemInHand().getPersistentDataContainer().get(plugin.keys().charges, PersistentDataType.INTEGER);
         put(block, new Placed(id, player.getUniqueId(), charges == null ? 0 : charges));
-        if (ItemRegistry.AUTO_TURRET.equals(id)) Text.good(player,"Mini-arbalète posée : infectés à 8 blocs. Clic droit main vide pour mettre en pause.");
-        if (ItemRegistry.LASER_TURRET.equals(id) || ItemRegistry.LASER_TURRET_GOLD.equals(id))
-            Text.good(player, "Tourelle laser posée. Clic droit main vide pour la mettre en pause.");
         if (ItemRegistry.BEACON.equals(id))
             Text.good(player, "Base revendiquée (rayon " + CLAIM_RADIUS + ") : aucun siège ici quand toi et ton équipe êtes absents.");
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDefenceInstalled(BlockPlaceEvent event) {
+        if (!event.canBuild() || !plugin.scenario().isScenarioWorld(event.getBlock().getWorld())) return;
+        String id = plugin.items().idOf(event.getItemInHand());
+        if (id == null || !ItemRegistry.TURRETS.contains(id)) return;
+        Player player = event.getPlayer();
+        put(event.getBlockPlaced(), new Placed(id, player.getUniqueId(), 0));
+        String model = switch (id) {
+            case ItemRegistry.LASER_TURRET -> "Aurore · laser blanc · 20 blocs · 1 tir toutes les 2 s";
+            case ItemRegistry.LASER_TURRET_GOLD -> "Pulsar · laser violet · 20 blocs · 1 tir par seconde";
+            default -> "Mini-arbalète · 8 blocs";
+        };
+        Text.good(player, model + ". Clic droit sur le socle à main vide pour mettre en pause.");
+        if (!plugin.generators().supplied(event.getBlockPlaced(), player.getUniqueId()))
+            Text.warn(player, "En attente du courant de l’équipe.");
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -241,7 +256,7 @@ public final class PlacedBlocks implements Listener {
         Placed placed = get(event.getBlock());
         if (placed == null || ItemRegistry.GENERATOR.equals(placed.kind())) return;
         if (ItemRegistry.TURRETS.contains(placed.kind()) && !plugin.turrets().canManage(event.getPlayer(), placed.owner())) {
-            event.setCancelled(true); Text.warn(event.getPlayer(), "Seuls le propriétaire, son équipe ou un administrateur peuvent récupérer cette mini-arbalète."); return;
+            event.setCancelled(true); Text.warn(event.getPlayer(), "Seuls le propriétaire, son équipe ou un administrateur peuvent récupérer cette tourelle."); return;
         }
         event.setDropItems(false);
         // Wait for all protection listeners before returning an automatic turret to its owner.

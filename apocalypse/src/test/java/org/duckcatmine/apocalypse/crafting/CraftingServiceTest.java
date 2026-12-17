@@ -119,6 +119,51 @@ class CraftingServiceTest {
                 bench.visible().stream().limit(9).map(r -> r.result().item()).sorted().toList());
     }
 
+    @Test void laserModelsAreDiscoverableAndOnlyUseTheirOwnStation() throws Exception {
+        var config = bundled();
+        var recipes = config.play().recipes();
+        var white = recipes.get(ItemRegistry.LASER_TURRET);
+        var violet = recipes.get(ItemRegistry.LASER_TURRET_GOLD);
+        for (String query : List.of("LASER", "canon", "canons"))
+            assertEquals(List.of(white, violet), new Pages(Station.CATALOG, query, recipes.values()).visible());
+        for (String query : List.of("blanc", "Aurore"))
+            assertEquals(List.of(white), new Pages(Station.CATALOG, query, recipes.values()).visible());
+        for (String query : List.of("violet", "Pulsar"))
+            assertEquals(List.of(violet), new Pages(Station.CATALOG, query, recipes.values()).visible());
+        assertTrue(new Pages(Station.CATALOG, "tourelle", recipes.values()).visible().containsAll(List.of(white, violet)));
+        assertEquals(List.of(white), new Pages(Station.WORKBENCH, "laser", recipes.values()).visible());
+        assertEquals(List.of(violet), new Pages(Station.WORKSHOP, "laser", recipes.values()).visible());
+        assertTrue(new Pages(Station.MEDICAL, "laser", recipes.values()).visible().isEmpty());
+        assertEquals(0, CraftingService.requiredExtractions(white));
+        assertEquals(0, CraftingService.requiredExtractions(violet));
+        var stale = new Recipe(violet.id(), violet.station(), violet.result(), Map.of("minecraft:iron_block", 1),
+                violet.noise(), violet.usage());
+        assertNotNull(CraftingService.unavailable(stale, recipes, 2));
+    }
+
+    @Test void aSingleAuthenticWhiteCannonAndRarePartsUpgradeToOneVioletCannon() throws Exception {
+        var config = bundled();
+        var recipes = config.play().recipes();
+        var white = recipes.get(ItemRegistry.LASER_TURRET);
+        var violet = recipes.get(ItemRegistry.LASER_TURRET_GOLD);
+        assertEquals(new ApocalypseConfig.Stack("apocalypse:laser_turret", 1), white.result());
+        assertEquals(new ApocalypseConfig.Stack("apocalypse:laser_turret_gold", 1), violet.result());
+        assertEquals(Map.of("apocalypse:scrap", 4, "minecraft:iron_ingot", 2, "apocalypse:tape", 1, "minecraft:torch", 1),
+                white.ingredients());
+        assertEquals(Map.of(white.result().item(), 1, "apocalypse:gun_parts", 2, "apocalypse:spring", 2, "minecraft:redstone", 4),
+                violet.ingredients());
+        assertEquals(1, recipes.values().stream().filter(r -> r.result().equals(violet.result())).count());
+        for (var item : white.ingredients().keySet()) assertFalse(ApocalypseConfig.RARE_ITEMS.contains(item));
+        var materials = new HashSet<>(white.ingredients().keySet());
+        materials.addAll(violet.ingredients().keySet());
+        materials.remove(white.result().item());
+        for (var item : materials) {
+            long sources = config.places().values().stream()
+                    .filter(place -> place.loot().entries().stream().anyMatch(e -> e.item().equals(item))).count();
+            assertTrue(sources >= 2, item);
+        }
+    }
+
     @Test void bothSchematicsUseCityLootAndTheJetpackConsumesTwoTurbines() throws Exception {
         var config = bundled();
         var recipes = config.play().recipes();

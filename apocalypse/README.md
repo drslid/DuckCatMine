@@ -43,6 +43,12 @@ Les [réserves de cave](../docs/ground-zero.md#fouiller-les-caves) reçoivent un
 
 Les objets supplémentaires varient à chaque tirage. Ils n’ajoutent ni eau, ni billets, ni équipement rare. Le bonus des immeubles reste inchangé. Sur la carte existante, le complément arrive à la première fouille ou au réassort normal après 25 minutes de scénario actif par défaut. Les dépôts sont conservés.
 
+## Canons laser · alpha.97
+
+Consulte `/apoc recettes laser` ou le carnet pour retrouver les [deux plans](../docs/ground-zero.md#canons-laser). Aurore tire en blanc toutes les deux secondes, Pulsar en violet chaque seconde. Le canon pivote vers l’infecté visible le plus proche à 20 blocs maximum. Il faut respectivement 30 et 20 impacts pour tuer un Némésis à pleine vie, à vague constante et sans autre source de dégâts.
+
+Les tourelles d’argent et d’or existantes deviennent Aurore et Pulsar. Les identifiants `laser_turret` et `laser_turret_gold`, les socles de fer et d’or, les propriétaires et la pause restent compatibles. Un ancien exemplaire en inventaire peut garder son texte historique jusqu’à sa pose puis sa récupération. Le contenu v27 ajoute les recettes absentes. Aucune reconstruction ni modification du pack nécessaire.
+
 ## Se diriger en ville · alpha.96
 
 Fais un clic droit à main vide sur un lampadaire à plaque ou ouvre **Mon adresse** dans le carnet. Le raccourci `/apoc rue` donne tes coordonnées à copier, les prochains métros et cinq destinations GPS. Les plaques indiquent la station la plus proche à vol d’oiseau. En surface, les horaires sont prévisionnels. Vérifie les portes sur le quai.
@@ -71,7 +77,7 @@ Dans une banque ou sur le quai du butin rare, repère la borne en cuivre marqué
 
 Utilise `/apoc gps marché` pour comparer les offres à 128 blocs. Clique sur un tarif pour rejoindre le distributeur. `/apoc gps eau` indique la bouteille disponible la plus proche. Elle coûte **2 à 4 $** par défaut et rend 50 points d’hydratation. Le prix de base du panneau sert à calculer la fourchette, et un tarif de zéro reste gratuit.
 
-Les distributeurs rouges vendent les vivres, les cyan les soins et les violets les manuels et l’équipement. Les distributeurs or vendent la tourelle laser d’or et alternent entre le casque Bastion et les jambières Percée. Ces deux pièces NEXUS sont exclusives aux machines or. Consulte le [tableau des prix](../docs/ground-zero.md#distributeurs-de-rue).
+Les distributeurs rouges vendent les vivres, les cyan les soins et les violets les manuels et l’équipement. Les distributeurs or vendent le canon violet Pulsar et alternent entre le casque Bastion et les jambières Percée. Ces deux pièces NEXUS sont exclusives aux machines or. Consulte le [tableau des prix](../docs/ground-zero.md#distributeurs-de-rue).
 
 Le passage à la révision 2 des appareils se fait sur les trottoirs lors du chargement du quartier. Les appareils existants conservent leur stock et leur échéance. Chaque tarif dépend du produit, de l’adresse et de la graine. Les offres violettes et or changent au réassort. La comparaison et le guidage consultent les disponibilités sans charger de tronçon ni déclencher la livraison.
 
@@ -528,7 +534,7 @@ Les descriptions et tableaux qui suivent retracent les précédentes versions ju
 | Hurleurs | Trois cris : appel de renforts, alerte qui porte deux fois plus loin et avance le prochain pic, cri strident qui assombrit la vue et ralentit les survivants proches. |
 | Survivants | Un appel au talkie toutes les ~15 min : un survivant attend à 40–90 blocs (4 au plus par joueur). Clic droit pour le recruter, puis clic droit pour ses missions. **Ingénieur** : fabrique une arme, des balles ou des roquettes avec ce que tu déposes dans son sac (45 s). **Scientifique** : antidote ou bandages. **Garde** : se poste où tu es et tire sur les infectés avec l’arme de la 1re case de son sac (balles prises dans son sac). **Explorateur** : part 5 minutes et ramène du matériel (risque de morsure ou de disparition). « Me suivre / Rester ici », « Renvoyer ». Un survivant **mordu** (40 % le sont déjà à l’appel) refuse toute mission : soigne-le avec un antidote dans les 5 minutes, sinon il devient un infecté vêtu de son métier. Il peut aussi mourir. |
 | Infectés de métier | Des errants et poursuivants portent la tenue d’ingénieur, de scientifique, de garde ou d’explorateur. |
-| Cartes au trésor | Trois **fragments** (fouilles) forment une carte : tiens-la en main pour la direction et la distance. La cache, marquée d’un X rouge à la campagne, contient une **tourelle laser d’argent** (bleue, 16 blocs, munitions infinies) ou, plus rarement, **d’or** (violette, 26 blocs, plus puissante), et un gros butin. |
+| Cartes au trésor | Trois **fragments** (fouilles) forment une carte : tiens-la en main pour la direction et la distance. La cache, marquée d’un X rouge à la campagne, contient un **canon Aurore** (blanc, 85 %) ou **Pulsar** (violet, 15 %), et un gros butin. |
 | Chevaux | Sellés, dans les bois hors de la ville : monte et pars. Un cheval mordu meurt après une courte agonie, il ne se transforme jamais. |
 | Motos | Une place de stationnement sur cinq a une moto derrière la voiture : 2 places, 25 % plus rapide, petit réservoir, frugale. Jerricans pleins dans les maisons, garages et stations-service. |
 | Prison, bunkers, caves | Une **prison** au nord-ouest de la ville (armurerie : armes, munitions, armures), cinq **bunkers** cachés à la campagne (trappe en fer, armurerie, lits) et des **caves** sous un tiers des maisons (trappe dans le sol). Construits une fois, à l’approche d’un survivant, sans régénérer le monde. |
@@ -633,11 +639,11 @@ Les conteneurs, les postes de fabrication, le terrain naturel et les bases dont 
 
 Fabrique-la à l'**atelier mécanique** : **1 arbalète Minecraft, 6 ferrailles, 2 ressorts et 4 planches**. Le catalogue `/apocalypse recipes auto_turret` affiche les ingrédients et le poste de fabrication. L'objet est également disponible dans le catalogue du panneau Ground Zero.
 
-Pose-la sur un sol solide, hors du refuge, avec un bloc libre au-dessus. Son arbalète visible s'oriente vers l'infecté le plus proche à **8 blocs**, avec un véritable carreau toutes les **1,25 seconde**, sans munitions à recharger. Les murs bloquent les tirs. Les joueurs et les animaux sains ne sont jamais blessés par ses carreaux. Un tir inflige 4 points de dégâts avant armure.
+Pose-la sur un sol solide avec un bloc libre au-dessus. Son arbalète visible s'oriente vers l'infecté le plus proche à **8 blocs**, avec un véritable carreau toutes les **1,25 seconde**, sans munitions à recharger. Les murs bloquent les tirs. Les joueurs et les animaux sains ne sont jamais blessés par ses carreaux. Un tir inflige 4 points de dégâts avant armure.
 
 **Clic droit à main vide** pour activer ou mettre en pause. Le propriétaire, son équipe ou un administrateur peuvent la casser pour récupérer l'objet ; la pause et le propriétaire sont conservés au rechargement du chunk et après relance. Quatre bases maximum par zone de 16 × 16 blocs. Ciblage borné par lots et aucun chargement de chunk pour surveiller les alentours.
 
-Le test Paper asynchrone `/apocalypse admin turret-selftest` est réservé à un scénario vide : tirs réels, mur, cible hors portée, animal sain, pause et réindexation sans doublon. Il restaure son terrain et publie son résultat dans `turret-selftest.json`.
+Le test Paper asynchrone `/apocalypse admin turret-selftest` est réservé à un scénario vide : tirs réels, mur, cible hors portée, animal sain, pause et réindexation sans doublon. Il mesure aussi la cadence et les impacts des deux lasers face à deux Némésis placés à exactement 20 blocs. Il restaure son terrain et publie son résultat dans `turret-selftest.json`. Exécuter uniquement sur une copie jetable.
 
 ## Mise à jour survie — alpha.6
 

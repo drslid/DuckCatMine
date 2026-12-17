@@ -71,7 +71,7 @@ public enum StreetMarket {
                 yield List.of(quote(seed, x, z, manual.manualId(), manual.manualName(), 18, 30, 1),
                         quote(seed, x, z, gear.id(), null, 24, 40, 1));
             }
-            case GOLD -> List.of(quote(seed, x, z, ItemRegistry.LASER_TURRET_GOLD, "Tourelle laser or", 54, 82, 1),
+            case GOLD -> List.of(quote(seed, x, z, ItemRegistry.LASER_TURRET_GOLD, "Canon violet · Pulsar", 54, 82, 1),
                     (sample(seed, x, z, "nexus", 2) + cycle) % 2 == 0
                             ? quote(seed, x, z, FieldGear.NEXUS_HELMET.id(), "Casque NEXUS", 72, 108, 1)
                             : quote(seed, x, z, FieldGear.NEXUS_PANTS.id(), "Jambières NEXUS", 84, 126, 1));

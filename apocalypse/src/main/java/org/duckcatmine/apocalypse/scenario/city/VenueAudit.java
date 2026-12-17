@@ -112,8 +112,13 @@ public final class VenueAudit {
         });
         var old = BuildingUpgrade.reference(p, city, 4);
         if (type == PlaceType.STOCKPILE) {
-            if (!plan.containers.entrySet().containsAll(old.containers.entrySet())
-                    || plan.containers.size() != old.containers.size() + 4
+            // Count the four basement reserves independently of the new cache above the bedrooms.
+            var v8 = BuildingUpgrade.reference(p, city, 8);
+            if (!v8.containers.entrySet().containsAll(old.containers.entrySet())
+                    || v8.containers.size() != old.containers.size() + 4
+                    || !plan.containers.entrySet().containsAll(v8.containers.entrySet())
+                    || plan.containers.size() != v8.containers.size() + 1
+                    || !plan.containers.containsKey(AtticUpgrade.stash(p))
                     || plan.containers.entrySet().stream().filter(e -> e.getValue() == type && e.getKey().y() < p.floorY()).count() != 4)
                 throw new IllegalStateException("Réserves de cave incomplètes " + p);
             AccessAudit.verify(p, plan);

@@ -59,6 +59,10 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Read the shop signs.** Eleven [neighbourhood destinations](docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) have their own supplies. Look for repair kits in workshops, food in restaurants and cash at the bank. About one house in five has four extra cellar barrels. Watch for elevated guard posts at the city exits and leave room for the drive back.
 
+**[Explore the attics](docs/ground-zero.md#fouiller-les-greniers).** Look for a ladder at the far end of the upstairs landing in the orchard house, the chalet, the glass-fronted villa and the fortified lookout. The lookout stash triggers an alarm on first search. In row houses with a steep gable, dormers or a stepped parapet, follow the lanterns up the stairs to a barrel of tools or supplies.
+
+In an active V8 city, visiting the neighbourhood upgrades eligible original roofs without a rebuild. Protected homes and conflicting player edits stay intact.
+
 **Search [apartment towers](docs/ground-zero.md#fouiller-les-immeubles).** The higher you climb, the better your odds of a rare find. Take the stairs down to the residents’ storage cage and a workshop, clinic or tool room. About one tower in five hides an extra stash behind a basement pillar.
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.

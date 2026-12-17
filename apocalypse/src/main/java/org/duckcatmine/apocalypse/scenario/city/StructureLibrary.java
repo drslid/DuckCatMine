@@ -33,6 +33,7 @@ public final class StructureLibrary {
 
     private static volatile StructureLibrary active = new StructureLibrary();
     private final Map<String, List<StructureTemplate>> builtin = new HashMap<>();
+    private final List<StructureTemplate> previousHouses = new ArrayList<>();
     private final Map<String, List<StructureTemplate>> external = new HashMap<>();
     private final Map<StructureTemplate, Garage> garages = new java.util.IdentityHashMap<>();
     private final List<String> failures = new ArrayList<>();
@@ -47,6 +48,18 @@ public final class StructureLibrary {
             else next.archive(plugin, source);
         } catch (Exception ex) {
             next.rejected(plugin, "structures intégrées", false, ex);
+        }
+        // Historical plans are comparison data only. Keep the same sorted indices as V8.
+        for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
+            String path = "history/v8/houses/" + name + ".nbt";
+            try (var in = plugin.getResource(path)) {
+                if (in == null) throw new IOException("Plan V8 manquant");
+                var previous = StructureTemplate.read(in, plugin.getServer()::createBlockData).getFirst();
+                check("houses", previous);
+                next.previousHouses.add(previous);
+            } catch (IOException | RuntimeException ex) {
+                next.rejected(plugin, path, false, ex);
+            }
         }
         next.folders(plugin, plugin.getDataFolder().toPath().resolve("structures"), true);
         active = next;
@@ -142,6 +155,11 @@ public final class StructureLibrary {
 
     static StructureTemplate originalHouse(long seed) {
         return variant(active.builtin.get("houses"), seed);
+    }
+
+    static StructureTemplate previousHouse(long seed) {
+        var old = active.previousHouses;
+        return old.size() == 4 ? variant(old, seed) : null;
     }
 
     /** The shutter gives both the mirror axis and the setback of the two-storey wing. */

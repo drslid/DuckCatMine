@@ -29,6 +29,14 @@ Les deux loups infectés infligent **2 points de dégâts de base** avant le mul
 
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
+## Greniers des maisons · alpha.93
+
+Dans les [quatre pavillons](../docs/ground-zero.md#fouiller-les-greniers), grimpe à l’échelle au fond du palier. Le verger abrite des provisions, le chalet du matériel de récupération et la villa des outils. Au fortin, la première fouille du coffre du guetteur déclenche une alarme.
+
+Dans les maisons en rangée à pignon, à lucarnes ou à parapet en escalier, suis les lanternes du double escalier jusqu’au tonneau du grenier. Chaque réserve suit le réassort partagé de **25 minutes de scénario actif** par défaut. Le tirage d’arme reste attaché à la chambre.
+
+Le plan V9 conserve les lits et les anciennes fouilles. Dans une ville V8 active, `HomeRepairs` appelle `AtticUpgrade` à l’approche d’un joueur. La [migration des toitures](../docs/structures.md#greniers-du-plan-v9) exige un toit d’origine compatible et laisse de côté les bâtiments protégés ou en conflit. Elle fonctionne sans reconstruction.
+
 ## Immeubles et sous-sols · alpha.73
 
 La [fouille des immeubles](../docs/ground-zero.md#fouiller-les-immeubles) donne une chance de trouver un objet rare adapté à la pièce. Le tirage suit `loot.bonus-roll-chance`, multiplié par 0,25 au rez-de-chaussée, puis par 0,125 de plus à chaque étage, et par 2 au sous-sol. La valeur zéro désactive ce bonus. Les spécialités et les plafonds de piles restent prioritaires.
@@ -703,7 +711,7 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 ## Règles pour les joueurs
 
 - Utilise `/apocalypse join` pour choisir ton départ. Ton inventaire habituel reste dans le Val d’Aube. Au réveil, utilise `/apoc gps` pour identifier les autres signaux.
-- Fouille les maisons, commerces, pharmacies, garages, hôpitaux et commissariats pour trouver de la nourriture, des soins et de l’équipement. Un coffre vidé se remplit de nouveau après un délai quand les joueurs sont partis.
+- Fouille les maisons, commerces, pharmacies, garages, hôpitaux et commissariats pour trouver de la nourriture, des soins et de l’équipement. Chaque réserve se renouvelle après 25 minutes de jeu actif par défaut, même si tu restes sur place.
 - Fabrique sur un établi (clic droit : recettes du scénario, bouton « Établi classique » pour Minecraft), puis sur un atelier mécanique ou un poste médical que tu poses. `/apocalypse recipes` montre toutes les recettes.
 - Pistolet : clic droit pour tirer, touche d'échange de main (F) pour recharger. Chaque tir attire les infectés des environs vers l'endroit du tir.
 - Le bruit attire : courir, tirer, casser une vitre, fouiller. Accroupi, ou dans le noir sans courir, tu n'es repéré que de près. Un infecté qui te perd de vue fouille l'endroit où il t'a vu pour la dernière fois.

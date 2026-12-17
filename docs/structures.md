@@ -2,6 +2,25 @@
 
 [Ouvrir l’atlas des 13 modèles](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
 
+## Greniers du plan V9
+
+Dans l’atlas, coupe les [pavillons](ground-zero.md#fouiller-les-greniers) à **Y +12** pour voir leur grenier meublé. Les quatre fichiers de `structures/houses/` conservent leur ordre, leur emprise de 15 × 14, les lits, les points d’eau et les anciens conteneurs. Une échelle relie le palier à une nouvelle réserve.
+
+| Fichier | Silhouette et pièce | Conteneur et table `city_loot` |
+| --- | --- | --- |
+| `orchard.nbt` | Mansarde du verger, séchoir sous deux lucarnes cuivrées | Tonneau de provisions `stockpile` |
+| `lockdown.nbt` | Fortin du guetteur, poste radio dans la tour | Coffre sous alarme `survivor` |
+| `heath.nbt` | Chalet de la couturière, atelier sous une charpente pentue | Coffre de récupération `cellar` |
+| `hill.nbt` | Villa des terrasses, studio sous verrière | Tonneau d’outils `hardware` |
+
+Avant rotation, garde l’échelle continue en X 8, Z 10, de Y +6 à +10, contre le mur en X 9. Laisse deux blocs libres au-dessus et devant la sortie. La réserve se trouve en X 3, Y +11, Z 6. Pour les deux modèles en miroir `lockdown` et `hill`, remplace chaque X par 14 − X et inverse les orientations est et ouest.
+
+`RowAttics` génère les maisons en rangée avec un pignon haut, des lucarnes ou un parapet en escalier. Un escalier à deux voies mène au tonneau près de la lanterne. La graine détermine séparément le toit et la réserve de provisions, d’outils ou de matériaux. Toutes les réserves de grenier suivent le réassort partagé de **25 minutes de jeu actif** par défaut.
+
+Dans une ville V8 active, **approche-toi de la maison**. Une fois la parcelle chargée, `AtticUpgrade` compare le toit d’origine au nouveau plan. La migration préserve les fouilles existantes et ne nécessite ni rénovation manuelle ni reconstruction. Elle écarte les modèles locaux de pavillon, les bâtiments protégés et les travaux en conflit avec un bloc posé, un autre aménagement ou un dégât de siège. Elle attend si une entité occupe la zone à modifier.
+
+Conserve les références de `history/v8/houses/` quand tu régénères les NBT. Le marqueur `Keys.ATTIC` identifie la réserve créée par le serveur. Un coffre personnel posé au même endroit garde son contenu.
+
 ## Réparer les entrées dans une ville existante
 
 Depuis la version 0.1.0-alpha.58, approche-toi des habitations et laisse au serveur quelques secondes pour examiner le quartier. Tu peux conserver la partie en cours. Les quatre pavillons intégrés retrouvent les deux montants et le linteau de leur façade. Dans les immeubles, le meuble et le montant de la salle d’eau changent de place pour dégager le chemin du lit. Les lampadaires qui bloquaient une porte de maison en rangée laissent la place à l’auvent.
@@ -14,7 +33,7 @@ Dans les maisons en rangée et les immeubles, les anciens occupants ont laissé 
 
 Pour conserver les vies, les inventaires et la progression, sauvegarde le serveur puis fais quitter Ground Zero aux joueurs ou demande-leur de rejoindre un quartier préservé. Dans **Ground Zero → Gestion → Rénover les bâtiments**, indique le centre X et Z et un rayon de 16 à 768 blocs. Clique sur **Rénover la zone** et confirme avec `RENOVER`. La commande administrateur équivalente est `/apocalypse admin renovate <x> <z> <rayon> confirm`. Le panneau affiche l’avancement. Les travaux attendent si un joueur revient en dehors des quartiers préservés.
 
-La rénovation actualise les appartements et les maisons en rangée sur les parcelles inchangées déjà générées. Elle conserve les conteneurs, les ajouts des joueurs et les dégâts de siège, et évite les bases revendiquées et les zones protégées. Les pavillons de 15 × 14, dont les anciennes parcelles ont changé de dimensions, reçoivent leurs nouveaux intérieurs uniquement à la génération. Pour les retrouver dans toute la ville, consulte les conséquences de [Ville neuve](ground-zero.md#redessiner-le-terrain) sur les constructions et les objets laissés sur place.
+La rénovation actualise les appartements et les maisons en rangée sur les parcelles inchangées déjà générées. Elle conserve les conteneurs, les ajouts des joueurs et les dégâts de siège, et évite les bases revendiquées et les zones protégées. Elle ne redimensionne aucune parcelle pour y installer un pavillon de 15 × 14. Les pavillons existants compatibles reçoivent leur [grenier](#greniers-du-plan-v9) à l’approche d’un joueur.
 
 ## Égouts de la version 0.1.0-alpha.60
 
@@ -28,7 +47,7 @@ Les quatre pavillons ont des paliers dégagés, les maisons en rangée ont des g
 
 Le plan V6 répartit ces activités sur les anciennes parcelles de commerce après le tracé des rues. La mairie occupe la parcelle la plus proche du centre. Le générateur conserve les clés de fouille des versions précédentes. La migration 18 ajoute les tables manquantes de `places` sans remplacer les tables personnalisées. La boutique d’armurerie utilise directement la table `armory`.
 
-Les réserves aléatoires de cave concernent les maisons en rangée et les quatre pavillons intégrés. Un modèle personnalisé garde ses propres conteneurs. Les ajouts V6 apparaissent à la génération. La rénovation ne transforme pas un commerce existant et ne crée pas de réserves. Pour renouveler tout le terrain, utilise [Ville neuve](ground-zero.md#redessiner-le-terrain) après sauvegarde. Les constructions et objets laissés sur place disparaissent.
+Les réserves aléatoires de cave concernent les maisons en rangée et les quatre pavillons intégrés. Un modèle personnalisé garde ses propres conteneurs. Les ajouts V6 apparaissent à la génération. La rénovation manuelle ne transforme pas un commerce existant et ne crée pas de réserves de cave V6. Pour renouveler tout le terrain, utilise [Ville neuve](ground-zero.md#redessiner-le-terrain) après sauvegarde. Les constructions et objets laissés sur place disparaissent.
 
 ## Ajouter un modèle sans recompiler
 

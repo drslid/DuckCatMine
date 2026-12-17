@@ -39,10 +39,12 @@ import org.bukkit.loot.Lootable;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.Keys;
 import org.duckcatmine.apocalypse.combat.Ammo;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.ApartmentCellarUpgrade;
+import org.duckcatmine.apocalypse.scenario.city.AtticUpgrade;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
@@ -81,6 +83,8 @@ public final class SearchService implements Listener {
         if (!(block.getWorld().getGenerator() instanceof GroundZeroGenerator)) return null;
         var city = CityLayout.of(block.getWorld());
         PlaceType planned = city.placeAt(block.getX(), block.getY(), block.getZ());
+        // A private chest can occupy an unconverted roof. Coordinates alone never grant a roll.
+        if (planned != null && !AtticUpgrade.searchable(city, tile)) return null;
         // V8 barrels can coincide with private storage in an older basement skipped by the upgrade.
         if (planned != null && planned != PlaceType.CELLAR
                 && city.apartmentLevel(block.getX(), block.getY(), block.getZ()).orElse(0) == -1
@@ -235,7 +239,19 @@ public final class SearchService implements Listener {
         if (rolledAt != null) data.set(new org.bukkit.NamespacedKey(plugin, "stock_v2"), PersistentDataType.BOOLEAN, true);
         if (rolledAt == null) data.remove(plugin.keys().searchRolled);
         else data.set(plugin.keys().searchRolled, PersistentDataType.LONG, rolledAt);
-        if (tile instanceof Container container && container.customName() == null) container.customName(Component.text(place == PlaceType.SHOP || place == PlaceType.SUPERMARKET || place == PlaceType.MARKET ? "Rayon · " + place.label() : place.label()));
+        if (tile instanceof Container container && container.customName() == null) {
+            String label = switch (place) {
+                case SHOP, SUPERMARKET, MARKET -> "Rayon · " + place.label();
+                default -> place.label();
+            };
+            if (data.has(Keys.ATTIC, PersistentDataType.BYTE)) label = switch (place) {
+                case STOCKPILE -> "Grenier · Provisions";
+                case HARDWARE -> "Grenier · Outillage";
+                case SURVIVOR -> "Grenier · Poste de guet";
+                default -> "Grenier · Récupération";
+            };
+            container.customName(Component.text(label));
+        }
         tile.update(true, false);
     }
 

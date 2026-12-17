@@ -424,7 +424,7 @@ public final class CityLayout {
     public String verifyStructures(org.bukkit.World world) {
         String report = StructureLibrary.verify();
         var sample = CityLayout.of(4242, modernStreets());
-        int count = 0, doors = 0, houseChests = 0;
+        int count = 0, doors = 0, houseChests = 0, attics = 0;
         var cellars = java.util.EnumSet.noneOf(ApartmentCellar.Theme.class);
         boolean extra = false;
         // The two tower blocks include the sewer staircase and a rack with a hidden barrel.
@@ -456,6 +456,10 @@ public final class CityLayout {
                 java.util.function.Function<BlueprintCanvas.Pos, BlockData> read = at -> chunkAt.apply(at.x(), at.z())
                         .getBlockData(at.x() & 15, at.y(), at.z() & 15);
                 doors += AccessAudit.verifyHomeDoors(p, plan, read);
+                if (AtticUpgrade.supports(p)) {
+                    AccessAudit.verifyAttic(p, plan, read);
+                    attics++;
+                }
                 var selected = plan.containers.entrySet().stream().filter(entry -> {
                     var at = entry.getKey();
                     return sample.houseChest(at.x(), at.y(), at.z(), entry.getValue());
@@ -474,7 +478,9 @@ public final class CityLayout {
         }
         if (cellars.size() != ApartmentCellar.Theme.values().length || !extra)
             throw new IllegalStateException("Échantillon incomplet des caves d’immeubles");
+        if (attics == 0) throw new IllegalStateException("Aucun grenier contrôlé");
         return report + ", " + count + " conteneurs dont " + houseChests + " coffres principaux de maison, " + doors + " portes vérifiées dans les chunks, "
+                + attics + " greniers accessibles, "
                 + cellars.size() + " variantes de caves d’immeubles et cache supplémentaire, "
                 + CityLayout.of(4242, true).verifyStreets(world) + " colonnes de voirie vérifiées";
     }

@@ -53,6 +53,35 @@ class EclipseFacadeTest {
         }
     }
 
+    @Test void atticScreensFollowBothDormersAndTheRecessedStudioWithoutCuttingTheLanding() {
+        for (var face : FACES) {
+            var p = new Placement(Kind.HOUSE_SMALL, -31, -15, 15, 14, face, 3, 64);
+            var orchard = new Garage(false, 1);
+            var panels = EclipseFacade.panels(p, orchard);
+            for (int u : List.of(3, 7)) {
+                var eye = at(p, u, 12, 2);
+                assertEquals(EclipseRoom.INSIDE, EclipseRoom.at(p, eye.getBlockX(), 75, eye.getBlockZ(), orchard));
+                assertTrue(EclipseWindows.intersects(panels, eye, at(p, u, 12, 0)));
+                assertFalse(EclipseWindows.intersects(panels, eye, at(p, 9, 12, 10)));
+            }
+            var villa = new Garage(true, 4);
+            var eye = at(p, 10, 12, 6);
+            var terrace = at(p, 10, 12, 3);
+            assertEquals(EclipseRoom.OUTSIDE, EclipseRoom.at(p, terrace.getBlockX(), 75, terrace.getBlockZ(), villa));
+            assertTrue(EclipseWindows.intersects(EclipseFacade.panels(p, villa), eye, terrace));
+        }
+    }
+
+    @Test void centralDormerHidesTheOutsideSillButKeepsTheRoomClear() {
+        for (var face : FACES) {
+            var p = new Placement(Kind.HOUSE_LARGE, -15, 31, 13, 16, face, 4, 64);
+            var panels = EclipseFacade.panels(p, null);
+            var eye = at(p, 6, 10, 3);
+            assertFalse(EclipseWindows.intersects(panels, eye, at(p, 6, 10, 1)));
+            assertTrue(EclipseWindows.intersects(panels, eye, at(p, 6, 10, 0)));
+        }
+    }
+
     @Test void courtyardBetweenShopsIsDarkEvenWhenBothSidesAreIndoors() {
         for (var face : FACES) {
             var p = new Placement(Kind.GAS_STATION, -11, 0, 35, 35, face, 0, 64);

@@ -216,6 +216,218 @@ def front_room(p, resident):
         raise ValueError(f'No home interior for {resident}')
 
 
+def orchard(p):
+    """Slate mansard with paired copper dormers. An old drying loft for the orchard."""
+    gable(p, 9, 5, 0, 14, 13, 'deepslate_tile', 'bricks', across=True)
+    timber = 'stripped_spruce_log'
+    p.fill(1, 5, 1, 8, 5, 1, timber + '[axis=x]')
+    p.fill(5, 4, 0, 9, 4, 0, 'waxed_weathered_cut_copper_stairs[facing=south]')
+    p.fill(3, 1, 1, 4, 1, 1, 'moss_block')
+    p.put(3, 2, 1, 'azalea')
+    p.put(4, 2, 1, 'fern')
+    p.put(4, 8, 2, 'air')
+    p.fill(10, 4, 0, 13, 4, 0, EAVES)
+    p.ivy(0, 9, 1, (4, 2, 0, 1))
+
+    p.walls(0, 10, 1, 10, 10, 13, EAVES)
+    p.walls(1, 11, 2, 9, 12, 12, 'deepslate_tiles')
+    for z, facing in ((2, 'south'), (12, 'north')):
+        p.fill(1, 13, z, 9, 13, z, f'deepslate_tile_stairs[facing={facing}]')
+    for x, facing in ((1, 'east'), (9, 'west')):
+        p.fill(x, 13, 3, x, 13, 11, f'deepslate_tile_stairs[facing={facing}]')
+    p.fill(2, 14, 3, 8, 14, 11, 'deepslate_tiles')
+    p.fill(3, 15, 4, 7, 15, 10, 'deepslate_tile_slab')
+    for x in (3, 7):
+        for side in (x - 1, x + 1):
+            p.fill(side, 11, 1, side, 12, 2, timber)
+        p.fill(x, 11, 1, x, 12, 1, PANE)
+        p.fill(x, 11, 2, x, 12, 2, 'air')
+        gable(p, x - 2, 13, 0, x + 2, 3, 'waxed_weathered_cut_copper', 'white_terracotta', across=True)
+    p.fill(4, 11, 12, 6, 12, 12, PANE)
+    p.fill(2, 11, 10, 2, 16, 10, 'bricks')
+    p.put(2, 17, 10, 'mud_brick_wall')
+    p.put(2, 14, 10, 'cracked_stone_bricks')
+
+    p.fill(2, 11, 4, 2, 12, 5, 'hay_block')
+    p.put(3, 11, 5, 'hay_block[axis=x]')
+    p.loot(3, 11, 6, 'stockpile', facing='east')
+    p.fill(7, 11, 5, 8, 11, 5, 'oak_planks')
+    p.put(7, 12, 5, 'potted_fern')
+    p.put(8, 12, 5, 'potted_dead_bush')
+    p.put(8, 11, 6, 'composter[level=4]')
+    p.fill(2, 13, 7, 8, 13, 7, timber + '[axis=x]')
+    p.put(3, 12, 7, 'lantern[hanging=true]')
+    p.put(2, 12, 9, 'cobweb')
+    p.put(2, 11, 9, 'smoker[facing=east]')
+
+
+def lockdown(p):
+    """A low reinforced garage, crenellated parapets and a raised radio lookout."""
+    plate = 'polished_deepslate'
+    p.fill(9, 5, 0, 14, 5, 13, plate)
+    p.walls(10, 6, 1, 13, 6, 12, 'stone_bricks')
+    p.condenser(11, 6, 8)
+    p.fill(10, 4, 0, 12, 4, 0, 'yellow_concrete')
+    p.put(11, 4, 0, 'black_concrete')
+    p.fill(1, 5, 1, 8, 5, 1, 'stone_bricks')
+    p.fill(3, 7, 1, 5, 8, 1, BARS)
+    p.fill(5, 4, 0, 9, 4, 1, plate)
+    for x in (5, 9):
+        p.fill(x, 1, 0, x, 3, 0, 'polished_andesite')
+        p.put(x, 4, 0, 'chiseled_stone_bricks')
+    p.ivy(0, 9, 1, (2, 1, 0))
+
+    # One continuous room under two roof heights. The lookout's front and
+    # side slits let a player see both the street and the neighbouring lane.
+    p.fill(0, 10, 1, 10, 10, 1, plate)
+    p.walls(1, 11, 2, 9, 12, 12, 'stone_bricks')
+    p.fill(1, 13, 2, 9, 13, 12, plate)
+    p.walls(1, 14, 2, 9, 14, 12, 'stone_bricks')
+    for x in (2, 4, 6, 8):
+        p.put(x, 14, 12, 'stone_brick_slab')
+    for z in (4, 6, 8, 10):
+        p.put(9, 14, z, 'stone_brick_slab')
+    p.fill(2, 13, 3, 5, 14, 7, 'air')
+    p.walls(1, 13, 2, 6, 14, 8, 'stone_bricks')
+    for x in (1, 6):
+        p.fill(x, 10, 2, x, 14, 2, 'polished_andesite')
+        p.fill(x, 13, 4, x, 13, 6, SIDE)
+    p.fill(2, 12, 2, 5, 13, 2, PANE)
+    p.fill(2, 12, 1, 5, 12, 1, BARS)
+    p.fill(1, 12, 4, 1, 12, 6, SIDE)
+    p.fill(4, 12, 12, 6, 12, 12, PANE)
+    p.fill(0, 15, 1, 7, 15, 9, plate)
+    p.fill(2, 16, 3, 5, 16, 7, 'polished_andesite_slab')
+    p.fill(2, 16, 5, 2, 19, 5, 'iron_bars')
+    p.fill(1, 18, 5, 3, 18, 5, BARS)
+    p.put(2, 20, 5, 'lightning_rod')
+    p.put(5, 14, 2, 'cracked_stone_bricks')
+
+    p.fill(2, 11, 3, 5, 11, 3, 'dark_oak_planks')
+    p.put(2, 12, 3, 'note_block')
+    p.put(2, 13, 3, 'iron_bars')
+    p.put(3, 11, 3, 'cartography_table')
+    p.put(4, 11, 4, 'dark_oak_stairs[facing=south]')
+    p.put(5, 12, 3, 'lantern')
+    p.loot(3, 11, 6, 'survivor', 'chest', 'east')
+    p.fill(2, 11, 6, 2, 12, 7, 'red_wool')
+    p.fill(2, 11, 10, 3, 11, 11, 'green_wool')
+    p.put(2, 12, 11, 'cobweb')
+    p.put(7, 11, 3, 'fletching_table')
+
+
+def heath(p):
+    """Steep chalet with exposed trusses, a cross gable and a weaver's loft."""
+    beam = 'dark_oak_log'
+    joist = beam + '[axis=x]'
+    gable(p, 9, 10, 4, 14, 11, 'brick', 'spruce_planks')
+    p.fill(1, 5, 1, 9, 5, 1, joist)
+    p.fill(1, 9, 1, 9, 9, 1, joist)
+    p.fill(1, 6, 1, 1, 8, 1, beam)
+    p.fill(10, 5, 3, 13, 5, 3, joist)
+    p.fill(10, 6, 4, 13, 6, 4, 'spruce_fence[east=true,west=true]')
+    p.fill(9, 6, 4, 9, 9, 4, beam)
+    p.fill(13, 6, 4, 13, 9, 4, beam)
+    p.put(12, 8, 5, 'air')
+
+    # Each step of the main roof rises two blocks. Solid risers close the
+    # gaps under the tiles, even beside the tall window in the front truss.
+    for i in range(5):
+        y = 10 + 2 * i
+        for x, facing in ((i, 'east'), (10 - i, 'west')):
+            p.fill(x, y - 1, 1, x, y - 1, 13, 'bricks')
+            p.fill(x, y, 1, x, y, 13, f'brick_stairs[facing={facing}]')
+        for z in (2, 12):
+            p.fill(i + 1, y - 1, z, 9 - i, y, z, 'spruce_planks')
+    p.fill(5, 19, 1, 5, 19, 13, beam + '[axis=z]')
+    p.ivy(7, 9, 1, (1, 0, 4, 3))
+    p.ivy(10, 10, 4, (2, 0, 3, 1))
+    for z in (2, 12):
+        p.fill(3, 12, z, 7, 13, z, PANE)
+        p.fill(4, 14, z, 6, 15, z, PANE)
+        p.fill(5, 11, z, 5, 17, z, beam)
+        p.fill(2, 11, z, 8, 11, z, joist)
+        p.fill(3, 14, z, 7, 14, z, joist)
+    p.fill(3, 15, 7, 7, 15, 7, joist)
+    p.fill(5, 16, 7, 5, 18, 7, beam)
+    p.fill(3, 14, 6, 3, 14, 8, 'glass')
+    p.fill(5, 13, 7, 5, 14, 7, 'iron_chain')
+    p.put(5, 12, 7, 'lantern[hanging=true]')
+    p.fill(2, 11, 10, 2, 15, 10, 'stone_bricks')
+    p.put(2, 16, 10, 'brick_wall')
+
+    p.fill(2, 11, 3, 4, 11, 3, 'spruce_planks')
+    p.put(2, 11, 4, 'loom[facing=east]')
+    for x, color in enumerate(('cyan', 'white', 'pink'), 2):
+        p.put(x, 12, 3, color + '_wool')
+    p.loot(3, 11, 6, 'cellar', 'chest', 'east')
+    p.fill(7, 11, 4, 7, 11, 6, 'birch_slab[type=top]')
+    p.fill(7, 12, 4, 7, 12, 5, 'cyan_carpet')
+    p.put(7, 12, 6, 'flower_pot')
+    p.put(6, 11, 4, 'birch_stairs[facing=west]')
+    p.fill(2, 11, 8, 3, 11, 8, 'pink_wool')
+    p.put(2, 12, 8, 'cobweb')
+
+
+def hill(p):
+    """Stepped concrete and glass. A collector has left a rooftop listening studio."""
+    trim = 'gray_concrete'
+    slab = 'smooth_quartz_slab[type=top]'
+    p.fill(0, 5, 1, 9, 5, 1, trim)
+    p.fill(9, 5, 3, 14, 5, 3, slab)
+    p.fill(5, 4, 0, 9, 4, 1, slab)
+    for x in (2, 5):
+        p.fill(x, 1, 1, x, 4, 1, 'waxed_exposed_cut_copper')
+        p.fill(x, 6, 1, x, 9, 1, 'waxed_exposed_cut_copper')
+    p.fill(7, 6, 2, 8, 8, 2, 'gray_stained_glass')
+    p.fill(1, 9, 1, 9, 9, 1, trim)
+    p.fill(0, 10, 1, 10, 10, 1, slab)
+    p.fill(10, 10, 4, 14, 10, 11, 'smooth_quartz')
+    p.fill(10, 9, 4, 14, 9, 4, trim)
+    p.fill(13, 6, 4, 13, 8, 4, 'orange_terracotta')
+    p.put(12, 8, 5, 'air')
+    p.ivy(10, 10, 4, (2, 0, 3))
+    p.condenser(11, 11, 7)
+    p.thicket(1, 10, 2, (2, 1, 2, 1))
+    p.fill(5, 11, 2, 9, 11, 2, 'glass_pane[east=true,west=true]')
+
+    p.walls(1, 11, 4, 9, 13, 12, 'calcite')
+    p.fill(2, 11, 4, 7, 12, 4, 'light_blue_stained_glass')
+    p.fill(1, 11, 5, 1, 12, 8, 'light_blue_stained_glass')
+    p.fill(4, 12, 12, 7, 12, 12, PANE)
+    p.fill(8, 11, 3, 9, 13, 4, 'orange_terracotta')
+    p.fill(0, 13, 3, 9, 13, 6, 'smooth_quartz')
+    p.walls(1, 14, 7, 9, 14, 12, trim)
+    p.fill(2, 14, 7, 8, 14, 7, 'light_blue_stained_glass')
+    p.fill(0, 15, 6, 10, 15, 13, 'smooth_quartz')
+    p.fill(3, 15, 8, 6, 15, 10, 'light_blue_stained_glass')
+    p.thicket(6, 13, 3, (1, 2, 1))
+    p.ivy(0, 13, 3, (2, 1, 0), side=True)
+
+    p.fill(2, 11, 10, 2, 12, 11, 'bookshelf')
+    p.fill(3, 11, 11, 6, 11, 11, 'dark_oak_planks')
+    p.fill(4, 12, 11, 5, 12, 11, 'black_concrete')
+    for x in (3, 6):
+        p.put(x, 12, 11, 'note_block')
+    p.fill(4, 11, 9, 5, 11, 9, 'birch_stairs[facing=north]')
+    p.loot(3, 11, 6, 'hardware', facing='east')
+    p.fill(6, 11, 5, 8, 11, 5, 'oak_planks')
+    p.put(8, 12, 5, 'lantern')
+    p.put(7, 12, 5, 'daylight_detector')
+    p.put(8, 11, 6, 'crafting_table')
+
+
+def loft_ladder(p):
+    """Face the wall from the end of the landing. Walk forward into a recess at the top."""
+    p.fill(8, 6, 10, 8, 10, 10, 'ladder[facing=west]')
+    p.put(8, 9, 11, 'lantern[hanging=true]')
+    p.put(9, 10, 10, 'spruce_planks')
+    p.fill(9, 11, 10, 9, 12, 10, 'air')
+    p.fill(10, 10, 10, 10, 12, 10, 'spruce_planks')
+    p.put(10, 12, 10, 'glass')
+    p.fill(9, 13, 10, 10, 13, 10, EAVES)
+
+
 def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     """An L with a projecting garage, or a T with a crosswing and deeper front porch."""
     p = Plan(15, 14, 5)
@@ -340,7 +552,7 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     p.put(6, 7, 6, 'quartz_slab')
     p.put(6, 6, 6, 'quartz_stairs[facing=west]')
     p.loot(8, 6, 5, 'bathroom')
-    # Interlocking roof axes. The visible gable ends are set back one block.
+    # Keep both former crosswing footprints and their upper bedroom.
     if cottage:
         # A T-shaped upper storey projects to the right of the main gable.
         p.fill(9, 5, 4, 13, 5, 12, 'spruce_planks')
@@ -358,33 +570,8 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
         p.put(10, 8, 6, 'oak_slab')
         p.put(10, 6, 8, 'cyan_carpet')
         p.fill(9, 10, 5, 13, 10, 10, 'spruce_planks')
-        gable(p, 9, 10, 4, 14, 11, roof, wall)
-    else:
-        gable(p, 9, 5, front - 1, 14, 13, roof, 'bricks', across=True)
-    gable(p, 0, 10, 1, 10, 13, roof, wall, across=cottage)
-    p.fill(0, 9, 1, 10, 9, 1, EAVES)
-    p.fill(2, 10, 9, 2, 16, 9, 'bricks')
-    p.put(2, 17, 9, 'mud_brick_wall')
-    # A dormer cuts the slope above the attic, never into living space.
-    for u in (4, 6):
-        p.fill(u, 11, 2, u, 12, 4, beam)
-    p.fill(5, 11, 2, 5, 12, 2, PANE)
-    gable(p, 3, 13, 1, 7, 5, roof, wall, across=True)
-    if fortified:
-        p.ivy(0, 9, 1, (2, 1, 0))
-        p.put(2, 15, 9, 'cracked_stone_bricks')
-    elif cottage:
-        p.ivy(7, 9, 1, (1, 0, 4, 3))
-        p.ivy(10, 10, 4, (2, 0, 3, 1))
-        p.put(12, 8, 5, 'air')
-        p.fill(1, 11, 3, 1, 11, 5, 'air')
-        p.put(2, 12, 4, 'air')
-    else:
-        p.ivy(0, 9, 1, (4, 2, 0, 1))
-        p.put(4, 8, 2, 'air')
-        p.fill(7, 11, 2, 9, 11, 2, 'air')
-        p.fill(8, 12, 3, 9, 12, 3, 'air')
-        p.put(8, 10, 2, 'mossy_stone_bricks')
+    {'gardener': orchard, 'scout': lockdown, 'tailor': heath, 'collector': hill}[resident](p)
+    loft_ladder(p)
     return p
 
 

@@ -38,7 +38,8 @@ public final class SurvivalJournal {
     static String objective(Long infection, boolean antidote, double water, boolean bottle, int food, boolean rescue) {
         if (infection != null) return "Infection · " + Durations.clock(infection) + " au moment du relevé. "
                 + (antidote ? "Maintiens le clic droit avec ton antidote." : "Demande un antidote à un allié ou cherche une pharmacie.");
-        if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau." : "Tu as soif. En urgence, remplis une fiole à un point d’eau.";
+        if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau."
+                : "Fouille les cuisines et les salles de bains. Remplis une fiole par clic droit sur une source d’eau.";
         if (food <= 6) return "Mange pour reprendre ta course. Fouille les cuisines et les supermarchés.";
         if (!antidote) return "Prépare ta sortie. Cherche un antidote en pharmacie avant de t’éloigner.";
         if (rescue) return "Un appel reste sans réponse. Rejoins le survivant et fais un clic droit pour le recruter.";

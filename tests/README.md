@@ -105,6 +105,8 @@ Check the full two-block doorway in both directions. Walk straight at 0.45, 0.55
 
 ### Location-specific loot and restocking
 
+In a disposable city, check kitchens in both houses and apartments. Expect food alongside occasional sealed water or empty bottles. Check bathroom supplies for empty bottles. With two empty bottles, right-click a water source and verify one bottle remains empty. During contaminated rain, fill a bottle outdoors and purify it on a lit campfire. With the city economy enabled, drink it at 10% hydration and expect 35% and an empty bottle back. A sealed bottle should then bring hydration to 85%.
+
 On disposable cities with both street plans, count houses separately from apartments. Check one eligible bedroom chest per house, including models with a second bedroom barrel. Over many first openings and refills expect about 30% of houses to yield one loaded pistol (30–100 rounds). The default bedroom lot must still contain a local item and at most two stacks. Verify that a second player sees the same pistol, reopening does not replace a taken weapon, and a single free slot is reserved for local loot. Player storage and apartment bonuses must stay unchanged.
 
 1. On a disposable world with the default tables, check freshly rolled containers for at least one local item. Look for cash at a bank, a firearm at a gun shop and a spring, jerrycan or repair kit at a garage. Check that a school supplies a book, paper or compass and a church supplies a book or candle.

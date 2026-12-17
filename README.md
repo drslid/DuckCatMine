@@ -63,6 +63,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
+**[Find water at home](docs/ground-zero.md#trouver-de-leau).** Kitchens can hold empty bottles, sealed water or both. Bathrooms sometimes have an empty bottle. Right-click a water source to fill it. Purify contaminated water at a lit campfire before drinking.
+
 **Check the bedroom chest.** Each house has a **30% chance** of holding a loaded pistol when you first search that chest and again on each restock. Everyone shares the same draw. Extra bedrooms and barrels give no additional chances. Apartment buildings keep their own loot rules.
 
 **[Sell your loot](docs/ground-zero.md#revendre-au-receleur).** Follow `/apoc gps revente` to a green counter in a bank or one of the 15 metro stations. Right-click the counter. Left-click an item in your own inventory for one lot or right-click it for the largest complete lot selection. Review the price and click the emerald block to collect your bills. You keep any remainder.

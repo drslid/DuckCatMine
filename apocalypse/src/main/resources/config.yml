@@ -1,4 +1,4 @@
-survival-content-version: 25
+survival-content-version: 26
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -522,17 +522,19 @@ places:
   # Une liste vide désactive cette garantie. Les réserves sur carte et les largages gardent leur propre tirage.
   # Les manuels et protections sont des tirages ordinaires. Ils laissent la spécialité du lieu garantie.
   # Pièces des bâtiments modulaires. Les tables des anciens quartiers restent personnalisables.
+  # Une fiole vide se remplit à la source. Avec l'économie active en ville, cette eau dépanne jusqu'à 35 %.
   kitchen:
     specialties: [apocalypse:ration, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:mushroom_stew]
     rolls-min: 1
     rolls-max: 3
     loot:
-      - {item: apocalypse:water, weight: 0.5}
+      - {item: apocalypse:water, weight: 1.5}
       - {item: apocalypse:ration, weight: 8}
       - {item: minecraft:bread, weight: 6}
       - {item: minecraft:apple, weight: 5}
       - {item: minecraft:baked_potato, weight: 4}
       - {item: minecraft:mushroom_stew, weight: 2}
+      - {item: minecraft:glass_bottle, weight: 8}
   bathroom:
     specialties: [apocalypse:bandage, apocalypse:alcohol, apocalypse:cloth]
     rolls-min: 1
@@ -543,6 +545,7 @@ places:
       - {item: apocalypse:cloth, weight: 4}
       - {item: apocalypse:syringe, weight: 2}
       - {item: apocalypse:inhibitor, weight: 1}
+      - {item: minecraft:glass_bottle, weight: 6}
   bedroom:
     specialties: [apocalypse:cloth, minecraft:leather_helmet, minecraft:leather_chestplate, minecraft:leather_boots, apocalypse:outfit_scout]
     rolls-min: 1
@@ -754,8 +757,8 @@ places:
       - {item: apocalypse:antidote, weight: 0.6}
       - {item: apocalypse:ammo, weight: 4, amount: 6}
       - {item: apocalypse:jerrycan, weight: 2}
-      - {item: apocalypse:water, weight: 0.5}
-      - {item: minecraft:glass_bottle, weight: 2}
+      - {item: apocalypse:water, weight: 1.75}
+      - {item: minecraft:glass_bottle, weight: 9}
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:timer, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 1}
@@ -1170,11 +1173,12 @@ places:
       - {item: minecraft:iron_axe, weight: 1}
       - {item: minecraft:shears, weight: 2}
       - {item: minecraft:bucket, weight: 2}
-      - {item: apocalypse:water, weight: 1}
+      - {item: apocalypse:water, weight: 4}
       - {item: apocalypse:jerrycan, weight: 3}
       - {item: apocalypse:treasure_fragment, weight: 1.2}
       - {item: apocalypse:manual_endurance, weight: 7}
       - {item: apocalypse:manual_strength, weight: 7}
+      - {item: minecraft:glass_bottle, weight: 14}
   lab:
     specialties: [apocalypse:serum, apocalypse:inhibitor, apocalypse:syringe, apocalypse:antidote]
     rolls-min: 1

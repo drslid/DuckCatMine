@@ -21,7 +21,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 25) return false;
+        if (version >= 26) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -212,12 +212,40 @@ public final class SurvivalUpgrade {
         }
         if (version < 23) for (String id : List.of("bar", "restaurant")) refreshments(config, defaults, id);
         if (version < 24) for (String id : List.of("clothing", "bedroom", "patrol")) addLoot(config, defaults, VERSION_24_ITEMS, id);
-        // Migrate only the previous player presets. Do not truncate invalid values or retune custom durations.
-        String duration = "infection.duration-seconds";
-        double seconds = config.getDouble(duration, 0);
-        if (seconds == 45 || seconds == 60 || seconds == 120) config.set(duration, (int) seconds * 3);
-        config.set("survival-content-version", 25);
+        if (version < 25) {
+            // Migrate only the previous player presets. Do not truncate invalid values or retune custom durations.
+            String duration = "infection.duration-seconds";
+            double seconds = config.getDouble(duration, 0);
+            if (seconds == 45 || seconds == 60 || seconds == 120) config.set(duration, (int) seconds * 3);
+        }
+        residentialWater(config, defaults);
+        config.set("survival-content-version", 26);
         return true;
+    }
+
+    /** Empty bottles are new in three tables. Never restore a removed entry or change a custom stack. */
+    private static void residentialWater(YamlConfiguration config, YamlConfiguration defaults) {
+        String bottle = "minecraft:glass_bottle", water = "apocalypse:water";
+        for (String id : List.of("kitchen", "bathroom", "house", "farm")) {
+            String path = "places." + id + ".loot";
+            if (!config.isSet(path)) continue;
+            if (!addLoot(config, defaults, id.equals("house") ? Set.of() : Set.of(bottle), id)) continue;
+            var loot = new ArrayList<>(config.getMapList(path));
+            var current = defaults.getMapList(path);
+            if (id.equals("farm")) replaceStandard(loot, current, water, 1, 1);
+            if (id.equals("kitchen") || id.equals("house")) replaceStandard(loot, current, water, 0.5, 1);
+            if (id.equals("house")) replaceStandard(loot, current, bottle, 2, 1);
+            if (!loot.equals(config.getMapList(path))) config.set(path, loot);
+        }
+    }
+
+    private static void replaceStandard(List<Map<?, ?>> loot, List<Map<?, ?>> current, String item, Number weight, int amount) {
+        var previous = amount == 1 ? Map.of("item", item, "weight", weight)
+                : Map.of("item", item, "weight", weight, "amount", amount);
+        int index = loot.indexOf(previous);
+        if (index >= 0 && loot.stream().filter(entry -> item.equals(entry.get("item"))).count() == 1)
+            current.stream().filter(entry -> item.equals(entry.get("item"))).findFirst()
+                    .ifPresent(entry -> loot.set(index, entry));
     }
 
     private static void refreshments(YamlConfiguration config, YamlConfiguration defaults, String id) {
@@ -309,14 +337,7 @@ public final class SurvivalUpgrade {
                 case "airdrop" -> 3;
                 default -> 1;
             };
-            String water = "apocalypse:water";
-            var previous = amount == 1 ? Map.of("item", water, "weight", weight)
-                    : Map.of("item", water, "weight", weight, "amount", amount);
-            int index = loot.indexOf(previous);
-            if (index >= 0 && loot.stream().filter(entry -> water.equals(entry.get("item"))).count() == 1) {
-                current.stream().filter(entry -> water.equals(entry.get("item"))).findFirst()
-                        .ifPresent(entry -> loot.set(index, entry));
-            }
+            replaceStandard(loot, current, "apocalypse:water", weight, amount);
             // Only untouched room tables gain bills. Keep local substitutes and their relative odds.
             var withoutCash = current.stream().filter(e -> !"apocalypse:cash".equals(e.get("item"))).toList();
             if ((place.equals("bedroom") || place.equals("market"))

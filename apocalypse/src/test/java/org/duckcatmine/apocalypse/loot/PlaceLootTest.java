@@ -238,6 +238,33 @@ class PlaceLootTest {
         assertTrue(config.place("cafe").loot().entries().stream().noneMatch(entry -> drinks.contains(entry.item())));
     }
 
+    @Test void homeSearchesOfferRefillableBottlesAndSometimesSealedWaterAlongsideLocalGoods() throws Exception {
+        var config = config();
+        var rng = new Random(89);
+        for (var room : List.of(PlaceType.KITCHEN, PlaceType.BATHROOM, PlaceType.HOUSE, PlaceType.FARM)) {
+            var table = config.place(room.id());
+            int empty = 0, sealed = 0, both = 0;
+            for (int i = 0; i < 10_000; i++) {
+                String find = (room == PlaceType.KITCHEN || room == PlaceType.BATHROOM) && i % 2 == 0
+                        ? ApartmentLoot.find(room, 7, config.loot().bonusRollChance(), rng) : null;
+                var lot = LootRules.search(table, -1, 27, rng, find);
+                assertTrue(lot.size() <= table.rollsMax());
+                assertTrue(lot.stream().anyMatch(table.specialties().entries()::contains));
+                boolean bottle = lot.stream().anyMatch(e -> e.item().equals("minecraft:glass_bottle"));
+                boolean water = lot.stream().anyMatch(e -> e.item().equals("apocalypse:water"));
+                if (bottle) empty++;
+                if (water) sealed++;
+                if (bottle && water) both++;
+            }
+            assertTrue(empty >= (room == PlaceType.FARM ? 1000 : 1800) && empty < 5000, room.name());
+            if (room == PlaceType.BATHROOM) assertEquals(0, sealed);
+            else {
+                assertTrue(sealed >= 300 && sealed < 1000, room.name());
+                assertTrue(both > 0, room.name());
+            }
+        }
+    }
+
     @Test void singleRollCanStillFindWaterButNeverAddsItAsASpecialty() throws Exception {
         var rng = new Random(25);
         var config = config();

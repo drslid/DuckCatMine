@@ -132,12 +132,16 @@ Les prix restent stables à la même adresse tant que les réglages sont inchang
 
 ## Trouver de l’eau
 
+**Commence par la cuisine.** Dans les maisons et les appartements, un même conteneur peut donner une fiole vide, une bouteille d’eau scellée ou les deux. Fouille aussi la salle de bains pour une fiole. Les cabanes et les fermes peuvent également contenir les deux types de bouteilles.
+
+Prends la fiole vide en main et fais un **clic droit sur une source d’eau**. Si la fiole est contaminée, fais un clic droit sur un feu de camp allumé pour purifier l’eau avant de boire.
+
 **Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 
 - **Une bouteille trouvée ou achetée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs ou les machines bleu clair à 4 $ dans les stations de métro. Le stock est commun à tous les joueurs.
 - **Une fiole remplie, de l’eau purifiée ou du lait** peuvent te tirer d’affaire. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. L’eau des égouts et celle recueillie à découvert pendant une pluie contaminée peuvent transmettre l’infection. Purifie-les au feu de camp allumé avant de boire.
 
-Avec les tables de référence de l’alpha.53, environ 4 % des conteneurs de cuisine, 7 % des rayons du marché et 17 % des caisses de largage fournissent au moins une bouteille. Chaque tirage gagnant fournit une seule bouteille. Ces changements s’appliquent aux prochains tirages, y compris au réassort. Les réserves déjà tirées restent en place.
+Avec les réglages par défaut et suffisamment de place, environ **39 %** des conteneurs de cuisine d’une maison donnent au moins une fiole vide et **8 %** au moins une bouteille scellée. Les deux chances se recoupent. Le nouveau butin apparaît à la première fouille ou au prochain réassort, après 25 minutes de jeu actif par défaut. Les objets déposés restent en place.
 
 ## Les 200 vagues
 

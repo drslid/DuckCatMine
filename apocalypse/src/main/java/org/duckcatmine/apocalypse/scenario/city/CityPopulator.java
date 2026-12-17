@@ -76,8 +76,9 @@ public final class CityPopulator extends BlockPopulator {
                 label(region, x0, z0, frame.worldX(bench.centre(), bench.aisle()), Metro.FLOOR + 4,
                         frame.worldZ(bench.centre(), bench.aisle()), MetroFurniture.benchLabel());
             }
-            label(region, x0, z0, frame.worldX(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V + 1),
-                    Metro.FLOOR + 2, frame.worldZ(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V + 1), MetroFurniture.label(s));
+            for (var machine : MetroFurniture.MACHINES)
+                label(region, x0, z0, frame.worldX(machine.signU(), machine.signV()), Metro.FLOOR + 2,
+                        frame.worldZ(machine.signU(), machine.signV()), MetroFurniture.label(s, machine.market()));
             if (Metro.streetAccess(s))
                 label(region, x0, z0, frame.worldX(-12, 4), Terrain.CITY_Y + 4, frame.worldZ(-12, 4),
                         "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(), "Quais · Y 45");

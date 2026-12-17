@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,7 +16,7 @@ class MetroFurnitureTest {
             var old = new ArrayList<Component>(List.of(Component.text(stop.line() + " • SECOURS"),
                     Component.text("BUTIN RARE"), Component.text("Clic droit"), Component.text("↓ Retirer ↓")));
             assertTrue(MetroFurniture.legacyLabel(stop, old));
-            var label = MetroFurniture.label(stop);
+            var label = MetroFurniture.label(stop, MetroMarket.RARE);
             assertArrayEquals(new String[]{stop.line() + " • SECOURS", "BUTIN RARE", "Clic droit", "8 $ / lot"}, label);
             old.set(3, Component.text(label[3]));
             assertFalse(MetroFurniture.legacyLabel(stop, old));
@@ -63,10 +64,39 @@ class MetroFurnitureTest {
             int z = stop.z() + (stop.vertical() ? 10 : -6);
             assertTrue(outlets.add(new MetroNetwork.Point(x, z)));
             assertTrue(Metro.cache(x, z));
+            assertEquals(MetroMarket.RARE, MetroFurniture.marketAt(x, z));
             assertFalse(Metro.cache(x, z + 1));
             assertEquals(PlaceType.SUBLEVEL, city.placeAt(x, Metro.FLOOR + 1, z));
             assertFalse(MetroFurniture.seatAt(stop, x, z));
         }
         assertEquals(15, outlets.size());
+    }
+
+    @Test void allThreeKiosksFaceTheStreetLandingAndNeverReplaceRareLootOrSewerAccess() {
+        var city = CityLayout.of(482131L);
+        var outlets = new HashSet<MetroFurniture.Outlet>();
+        var products = List.of(MetroMarket.WATER, MetroMarket.FOOD, MetroMarket.AID);
+        for (var stop : MetroNetwork.STOPS) {
+            for (int i = 0; i < products.size(); i++) {
+                var market = products.get(i);
+                int x = stop.x() + (stop.vertical() ? -5 - i : 14);
+                int z = stop.z() + (stop.vertical() ? 14 : 5 + i);
+                assertTrue(outlets.add(new MetroFurniture.Outlet(market, x, z)));
+                assertEquals(market, MetroFurniture.marketAt(x, z));
+                assertFalse(Metro.cache(x, z));
+                assertFalse(MetroFurniture.seatAt(stop, x, z));
+                assertFalse(SewerTransfers.footprint(x, z));
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                    assertNull(MetroNetwork.track(x + dx, z + dz), "train clearance on bends");
+                assertEquals(PlaceType.SUBLEVEL, city.placeAt(x, Metro.FLOOR + 1, z));
+                assertNull(MetroFurniture.marketAt(x - (stop.vertical() ? 0 : 1), z - (stop.vertical() ? 1 : 0)));
+                var text = MetroFurniture.label(stop, market);
+                assertEquals(market.title().toUpperCase(java.util.Locale.ROOT), text[1]);
+                assertEquals(market.priceLabel(), text[3]);
+            }
+        }
+        assertEquals(45, outlets.size());
+        assertEquals(45, MetroFurniture.supplies().size());
+        assertEquals(outlets, new HashSet<>(MetroFurniture.supplies()));
     }
 }

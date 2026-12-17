@@ -10,6 +10,7 @@ import java.util.function.Predicate;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.Rail;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.block.data.type.Stairs;
@@ -213,17 +214,22 @@ final class AccessAudit {
                         || !data(plan.blocks, bx, y + 3, bz).getMaterial().isAir())
                     throw new IllegalStateException("Banc inaccessible " + s.accessLabel() + " " + aisle);
             }
-            int u = MetroFurniture.MACHINE_U, v = MetroFurniture.MACHINE_V;
-            Pos cache = new Pos(frame.worldX(u, v), y + 1, frame.worldZ(u, v));
-            Pos front = new Pos(frame.worldX(u, v + 1), y + 1, frame.worldZ(u, v + 1));
-            if (!reachable.contains(front) || plan.containers.get(cache) != PlaceType.SUBLEVEL
-                    || !(plan.blocks.get(cache) instanceof org.bukkit.block.data.Directional outlet)
-                    || outlet.getMaterial() != Material.DISPENSER || outlet.getFacing() != (s.vertical() ? BlockFace.WEST : BlockFace.SOUTH)
-                    || data(plan.blocks, front.x(), y + 2, front.z()).getMaterial() != Material.WARPED_WALL_SIGN
-                    || !Metro.cache(cache.x(), cache.z()) || !CityLayout.sublevelShell(
-                    data(plan.blocks, cache.x(), y, cache.z()).getMaterial(),
-                    data(plan.blocks, cache.x(), y + 4, cache.z()).getMaterial()))
-                throw new IllegalStateException("Distributeur inaccessible " + s.accessLabel());
+            for (var machine : MetroFurniture.MACHINES) {
+                var location = machine.outlet(frame);
+                Pos cache = new Pos(location.x(), y + 1, location.z());
+                Pos front = new Pos(frame.worldX(machine.signU(), machine.signV()), y + 1, frame.worldZ(machine.signU(), machine.signV()));
+                if (!reachable.contains(front) || plan.containers.get(cache) != PlaceType.SUBLEVEL
+                        || !(plan.blocks.get(cache) instanceof Directional outlet) || outlet.getMaterial() != Material.DISPENSER
+                        || cache.x() + outlet.getFacing().getModX() != front.x() || cache.z() + outlet.getFacing().getModZ() != front.z()
+                        || !(data(plan.blocks, front.x(), y + 2, front.z()) instanceof Directional notice)
+                        || notice.getMaterial() != Material.WARPED_WALL_SIGN || notice.getFacing() != outlet.getFacing()
+                        || data(plan.blocks, cache.x(), y + 2, cache.z()).getMaterial() != Material.SEA_LANTERN
+                        || machine != MetroFurniture.RARE && data(plan.blocks, cache.x(), y + 3, cache.z()).getMaterial() != machine.market().color()
+                        || MetroFurniture.marketAt(cache.x(), cache.z()) != machine.market()
+                        || !CityLayout.sublevelShell(data(plan.blocks, cache.x(), y, cache.z()).getMaterial(),
+                                data(plan.blocks, cache.x(), y + 4, cache.z()).getMaterial()))
+                    throw new IllegalStateException("Distributeur inaccessible " + s.accessLabel() + " · " + machine.market());
+            }
         }
         for (var site : Metro.RECESSES) {
             for (int x = site.minX(); x <= site.maxX(); x++) for (int side = site.minZ(); side <= site.maxZ(); side++) {

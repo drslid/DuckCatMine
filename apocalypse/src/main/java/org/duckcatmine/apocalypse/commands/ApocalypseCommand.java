@@ -24,7 +24,7 @@ import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
-import org.duckcatmine.apocalypse.loot.MetroDispenser;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.MapRenderer;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
@@ -116,8 +116,9 @@ public final class ApocalypseCommand implements TabExecutor {
                 Text.info(player, "Attends sur le quai extérieur de ta voie. Vérifie le quai sur l’afficheur. Tu as 10 s pour monter ou descendre à pied.");
                 Text.info(player, "Deux signaux annoncent la fermeture. Tu peux marcher dans ta voiture pendant le trajet.");
                 Text.info(player, "Banc · Clic droit à main vide depuis l’allée pour t’asseoir. Accroupis-toi pour te lever.");
-                Text.info(player, "BUTIN RARE · Clic droit pour voir les lots, clic gauche sur un lot pour l’acheter "
-                        + MetroDispenser.PRICE + " $. Stock partagé.");
+                Text.info(player, "Sur le quai · Eau " + MetroMarket.WATER.priceLabel() + " · Ration " + MetroMarket.FOOD.priceLabel()
+                        + " · Dépannage " + MetroMarket.AID.priceLabel() + " · Butin rare " + MetroMarket.RARE.priceLabel());
+                Text.info(player, "Clic droit sur le distributeur, puis clic gauche sur l’article à acheter. Stock partagé · /apoc gps marché");
                 Text.info(player, "Les deux voitures sont séparées. Aux terminus de la M1, tout le monde descend. Le bruit attire les infectés.");
                 Text.info(player, "Une ancienne ville peut n’avoir que la M1 ou des tunnels incomplets.");
             }

@@ -6,6 +6,7 @@ import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Rail;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite;
 
 /** M1 and M2. All coordinates are world coordinates. Rendering is clipped, deterministic and generation-only. */
@@ -134,12 +135,7 @@ public final class Metro {
     }
 
     public static boolean cache(int x, int z) {
-        for (var stop : MetroNetwork.STOPS) {
-            int u = stop.vertical() ? z - stop.z() : x - stop.x();
-            int v = stop.vertical() ? stop.x() - x : z - stop.z();
-            if (u == MetroFurniture.MACHINE_U && v == MetroFurniture.MACHINE_V) return true;
-        }
-        return false;
+        return MetroFurniture.marketAt(x, z) == MetroMarket.RARE;
     }
 
     /** Carve the union of straight runs after placing the shells. A turn must never seal the next run. */

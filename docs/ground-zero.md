@@ -105,13 +105,13 @@ Le **casque Bastion** donne 4 points d’armure, 4 PV maximum et 25 % de résist
 
 Un **clic droit** ouvre la machine. Fais un **clic gauche** sur l’article. Confirme les achats violets, les achats or et les autres articles à partir de 30 $ avec le bouton vert. Échap annule la sélection. Si un autre joueur prend le dernier exemplaire avant toi, tu gardes tes billets.
 
-Les prix restent stables à la même adresse tant que les réglages sont inchangés. Chaque distributeur partage son stock entre les survivants. Les machines de rue se réapprovisionnent au premier accès après **60 minutes réelles** par défaut. Les distributeurs du métro gardent leur tarif de **8 $** et leur délai de **25 minutes de jeu actif**.
+Les prix restent stables à la même adresse tant que les réglages sont inchangés. Chaque distributeur partage son stock entre les survivants. Par défaut, les machines de rue se réapprovisionnent au premier accès après **60 minutes réelles**. Les [distributeurs du métro](#le-métro-automatique) ont des tarifs fixes et un délai de **25 minutes de jeu actif**.
 
 ## Trouver de l’eau
 
 **Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 
-- **Une bouteille trouvée ou achetée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs. Le stock est commun à tous les joueurs.
+- **Une bouteille trouvée ou achetée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs ou les machines bleu clair à 4 $ dans les stations de métro. Le stock est commun à tous les joueurs.
 - **Une fiole remplie, de l’eau purifiée ou du lait** peuvent te tirer d’affaire. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. L’eau des égouts et celle recueillie à découvert pendant une pluie contaminée peuvent transmettre l’infection. Purifie-les au feu de camp allumé avant de boire.
 
 Avec les tables de référence de l’alpha.53, environ 4 % des conteneurs de cuisine, 7 % des rayons du marché et 17 % des caisses de largage fournissent au moins une bouteille. Chaque tirage gagnant fournit une seule bouteille. Ces changements s’appliquent aux prochains tirages, y compris au réassort. Les réserves déjà tirées restent en place.
@@ -163,7 +163,7 @@ Les casques et les jambières laissent libres les emplacements du jetpack et des
 | Jambières de voltige | Franchis une marche d’un bloc sans sauter et tombe de trois blocs supplémentaires sans dégâts. Aucune armure. | Boutique de vêtements, caserne |
 | Jambières d’assaut | +4 d’armure et +12 % de vitesse d’attaque en mêlée | Armurerie, poste de garde, boutique de vêtements |
 
-Les neuf objets peuvent aussi se trouver dans les **largages**, les **caches au trésor** et les **distributeurs du métro** à 8 $ le lot. Avec les tables par défaut, environ un stock de distributeur sur deux propose au moins une amélioration. Ce stock est partagé.
+Les neuf objets peuvent aussi se trouver dans les **largages**, les **caches au trésor** et les **distributeurs BUTIN RARE** du métro à 8 $ le lot. Avec les tables par défaut, ces derniers proposent au moins une amélioration environ un réassort sur deux. Ce stock est partagé.
 
 Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habituel. Le Sprinteur peut donner un manuel d’Endurance, le Bondisseur des jambières de voltige. Avec les réglages par défaut, une élimination créditée de Némésis donne toujours une amélioration pour le groupe.
 
@@ -351,9 +351,20 @@ Depuis le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu 
 
 **Pour t’asseoir**, approche-toi d’un banc depuis l’allée. Fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever. Chaque station neuve ou rénovée compte neuf places réparties sur trois bancs éclairés. À Gare du Sud comme sur les autres quais, le banc qui remplace le guichet vitré garde trois blocs de passage jusqu’à la bande jaune. Les deux autres bancs disposent de deux blocs libres devant les sièges.
 
-**Prévois 8 $ par lot.** Repère l’enseigne lumineuse **BUTIN RARE**. Le réseau complet compte 15 distributeurs, un par station neuve ou rénovée. Aux Docks, aux Halles et à Fonderie, entre dans la rame déraillée. Fais un **clic droit** pour consulter ton solde et les lots disponibles. Fais un **clic gauche** sur le lot à acheter, par exemple un sérum, un antidote ou un fragment de carte. Tu gardes tes billets en cas de panne, de solde insuffisant, d’inventaire plein ou de lot déjà vendu.
+**Avec 11 $, tu peux acheter une bouteille et une ration.** Les 15 stations neuves ou rénovées comptent chacune quatre distributeurs, soit 60 sur le réseau complet. Les tarifs sont les mêmes sur les deux lignes.
 
-Par défaut, les survivants se partagent **deux ou trois lots** par machine. Chacune renouvelle son stock au premier accès après **25 minutes de jeu actif**, même s’il reste un lot. Une machine vide indique le temps restant. Si un autre joueur achète le lot que tu regardais, rouvre le menu pour voir ce qui reste.
+| Repère sur la coupe Y 46 | Articles | Prix | Stock par défaut |
+| --- | --- | --- | --- |
+| Bleu clair · Eau | Bouteille scellée | 4 $ | 5 bouteilles |
+| Vert citron · Rations | Ration de survie | 7 $ | 5 rations |
+| Rose · Dépannage | Bandage, fumigène lumineux, adrénaline | 7 $, 10 $, 12 $ | 3 bandages, 2 fumigènes, 2 doses |
+| Magenta · Butin rare | Lot aléatoire, par exemple un sérum ou un fragment de carte | 8 $ le lot | 2 ou 3 lots |
+
+Sur le quai, cherche les trois machines **KIOSQUE** côte à côte. Tape `/apoc gps eau` pour rejoindre le distributeur d’eau disponible le plus proche. Avec `/apoc gps marché`, repère les offres d’eau, de vivres et de dépannage. Pour les lots rares, cherche l’enseigne **BUTIN RARE**. Aux Docks, aux Halles et à Fonderie, elle se trouve dans la rame déraillée.
+
+Fais un **clic droit** pour consulter ton solde et le stock, puis un **clic gauche** sur l’article à acheter. Tu gardes tes billets en cas de panne, de solde insuffisant, d’inventaire plein ou d’article déjà vendu.
+
+Chaque distributeur a son propre stock partagé entre les survivants. Par défaut, la machine renouvelle son stock au premier accès après **25 minutes de jeu actif**. Une machine vide indique le temps restant. Si un autre joueur achète le lot que tu regardais, rouvre le menu pour voir ce qui reste.
 
 Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des embuscades peuvent surgir des renfoncements.
 
@@ -382,7 +393,7 @@ Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés
 
 </details>
 
-Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange, les distributeurs et les anciennes réserves en magenta. La couleur cyan permet de suivre le tracé de la M2 sur le plan.
+Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange et le tracé de la M2 en cyan. La légende indique la couleur et le tarif des quatre types de distributeurs. Actualise la coupe après une rénovation pour repérer les machines installées.
 
 [Voir les entrées en surface dans la démo](screens/ground-zero-metro-surface.png)
 

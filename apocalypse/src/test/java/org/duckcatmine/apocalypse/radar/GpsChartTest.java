@@ -9,6 +9,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.duckcatmine.apocalypse.economy.FixtureService.Shop;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.radar.Gps.Pin;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
@@ -220,6 +221,44 @@ class GpsChartTest {
         assertSame(low, water.best().shop());
         assertEquals(water.nearest(), RadarService.nearestWater(list));
         assertNull(RadarService.nearestWater(List.of(empty)));
+    }
+
+    @Test void shopGuidanceNeverPointsThroughTheCeilingAfterChangingLevels() {
+        var street = new Location(null, -96, 65, -120);
+        var gallery = new Location(null, -96, 56, -120);
+        var platform = new Location(null, -96, 45, -120);
+        var underpass = new Location(null, -108, 40, -120);
+        var outlet = platform.clone().add(3, 0, 4);
+        assertTrue(RadarService.metroLevel(underpass));
+        assertTrue(RadarService.metroLevel(platform));
+        assertFalse(RadarService.metroLevel(gallery));
+        assertFalse(RadarService.metroLevel(street));
+        for (var goal : List.of(Icon.EAU, Icon.MARCHE)) {
+            assertNull(Gps.shopPin(goal, street, outlet, "Métro"));
+            assertNull(Gps.shopPin(goal, platform, street, "Rue"));
+            assertNotNull(Gps.shopPin(goal, gallery, street, "Rue"));
+            assertEquals(5, Gps.shopPin(goal, platform, outlet, "Métro").metres());
+            assertNotNull(Gps.shopPin(goal, underpass, outlet, "Métro"));
+        }
+    }
+
+    @Test void metroPricesLinkToProductsOnTheirOwnPlatform() {
+        var water = new Shop(new Location(null, 3, 45, -115), "Eau", MetroMarket.WATER.color(), Map.of(ItemRegistry.WATER, 4));
+        var food = new Shop(new Location(null, 5, 45, -115), "Rations", MetroMarket.FOOD.color(), Map.of(ItemRegistry.RATION, 7));
+        var aid = new Shop(new Location(null, 7, 45, -115), "Dépannage", MetroMarket.AID.color(),
+                Map.of(ItemRegistry.BANDAGE, 7, ItemRegistry.SMOKE_FLARE, 10, ItemRegistry.STIMULANT, 12));
+        var shops = List.of(aid, food, water);
+        var offers = RadarService.compare(shops);
+        assertEquals(5, offers.size());
+        assertEquals(RadarService.nearestWater(shops), offers.getFirst().best());
+        assertSame(food, offers.get(1).best().shop());
+        for (var row : offers) {
+            var selection = row.nearest();
+            var machine = selection.shop();
+            var upstairs = new Shop(machine.at().clone().add(0, 20, 0), "Rue", Material.RED_CONCRETE, machine.prices());
+            assertEquals(selection, RadarService.find(shops, selection.key()));
+            assertNull(RadarService.find(List.of(upstairs), selection.key()));
+        }
     }
 
     @Test void selectedOfferTracksOnlyThatProductOnThatMachine() {

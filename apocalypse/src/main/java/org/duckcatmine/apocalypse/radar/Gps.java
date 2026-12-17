@@ -67,6 +67,8 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
 
     static Pin shopPin(Icon goal, Location at, Location machine, String label) {
         if ((goal != Icon.EAU && goal != Icon.MARCHE) || machine == null || machine.getWorld() != at.getWorld()) return null;
+        // A rider can change floors before the next one-second inventory scan.
+        if (RadarService.metroLevel(machine) != RadarService.metroLevel(at)) return null;
         var pin = new Pin(goal, label, machine.getX() - at.getX(), machine.getZ() - at.getZ());
         return pin.squared() <= RadarService.SHOP_RADIUS * RadarService.SHOP_RADIUS ? pin : null;
     }

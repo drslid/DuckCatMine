@@ -68,7 +68,7 @@ Cherchez à manger au café ou au restaurant, des tenues dans les boutiques de v
 
 **Descendez à la cave.** Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux supplémentaires. Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
 
-**Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde et le prix du distributeur rouge le plus proche. Tapez `/apoc gps eau` pour rejoindre cette machine quand elle est en service et qu’il reste des bouteilles.
+**Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde. Tapez `/apoc gps eau` pour trouver une machine en service qui a encore des bouteilles. Cherchez les distributeurs rouges dans la rue et les machines bleu clair dans le métro.
 
 Une bouteille achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum. Les bouteilles sont rares en cuisine. Cherchez-y surtout à manger.
 
@@ -96,7 +96,18 @@ L’escalier débouche sur un **quai extérieur**. Pour rejoindre le quai d’en
 
 **En attendant la rame**, approchez-vous d’un des trois bancs éclairés depuis l’allée. Faites un clic droit sur une place libre avec la main principale vide. Appuyez sur la touche d’accroupissement pour vous lever.
 
-**Gardez 8 $ pour un lot rare.** Repérez l’enseigne **BUTIN RARE** dans chacune des 15 stations. Aux Docks, aux Halles et à Fonderie, cherchez dans la rame déraillée. Faites un clic droit pour voir les lots, puis un clic gauche sur celui que vous voulez acheter. En cas de panne, de solde insuffisant ou d’inventaire plein, vous gardez vos billets. Par défaut, chaque distributeur propose deux ou trois lots partagés et renouvelle son stock au premier accès après 25 minutes de jeu actif.
+**Avec 11 $, achetez une bouteille et une ration.** Chaque station neuve ou rénovée compte quatre distributeurs. Les tarifs sont les mêmes sur les deux lignes.
+
+| Repère sur la carte du métro | Article | Prix |
+| --- | --- | --- |
+| Bleu clair | Bouteille d’eau scellée | 4 $ |
+| Vert citron | Ration de survie | 7 $ |
+| Rose | Bandage, fumigène lumineux, adrénaline | 7 $, 10 $, 12 $ |
+| Magenta | Butin rare | 8 $ le lot |
+
+Sur le quai, tapez `/apoc gps marché` pour voir les offres d’eau, de vivres et de dépannage. Pour les lots rares, cherchez l’enseigne **BUTIN RARE**. Aux Docks, aux Halles et à Fonderie, elle se trouve dans la rame déraillée.
+
+Faites un clic droit sur la machine pour consulter votre solde et le stock, puis un clic gauche pour acheter l’article choisi. En cas de panne, de solde insuffisant, d’inventaire plein ou d’article déjà vendu, vous gardez vos billets. Chaque machine a son propre stock partagé. Par défaut, il se renouvelle au premier accès après **25 minutes de jeu actif**.
 
 Avec le pack de ressources, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
 
@@ -131,7 +142,7 @@ Tapez **`/apoc gps marché`** ou ouvrez le carnet. Le GPS compare les produits d
 
 La machine or propose une seule pièce NEXUS par livraison, en alternance. Le **casque Bastion** ajoute deux cœurs maximum, 4 d’armure et 25 % de résistance au recul. Les **jambières Percée** ajoutent 5 d’armure et 15 % de vitesse d’attaque. Elles permettent de franchir une marche d’un bloc sans sauter et de tomber de trois blocs supplémentaires sans dégâts.
 
-Faites un clic droit sur la machine, puis un clic gauche sur l’objet. Pour les offres violettes et or ou dès 30 $, vérifiez le solde restant et confirmez sur le bouton vert. Le stock est partagé. Les distributeurs de rue se renouvellent après une heure réelle par défaut. Le métro garde ses lots à 8 $.
+Faites un clic droit sur la machine, puis un clic gauche sur l’objet. Pour les offres violettes et or ou dès 30 $, vérifiez le solde restant et confirmez sur le bouton vert. Le stock est partagé. Les distributeurs de rue se réapprovisionnent après une heure réelle par défaut.
 
 ## Tenir 200 vagues
 
@@ -153,7 +164,7 @@ Une **école** peut contenir chacun des cinq manuels. Tenez le livre en main pri
 | Traverser les décombres | Endurance (+3 % de vitesse), jambières de voltige pour franchir un bloc sans sauter et gagner trois blocs de chute sans dégâts | Commerces, boutique de vêtements |
 | Explorer sous l’eau | Souffle (+1 en respiration sous l’eau) | Caserne de pompiers, cave |
 
-Les équipements agissent tant que vous les portez. Vous pouvez les combiner avec les bottes et le jetpack. Les neuf objets figurent aussi parmi les lots des distributeurs du métro à **8 $**, des caisses de ravitaillement et des caches au trésor. En chasse, un Bondisseur peut laisser des jambières de voltige.
+Les équipements agissent tant que vous les portez. Vous pouvez les combiner avec les bottes et le jetpack. Les neuf objets figurent aussi parmi les lots des distributeurs **BUTIN RARE** du métro à **8 $**, des caisses de ravitaillement et des caches au trésor. En chasse, un Bondisseur peut laisser des jambières de voltige.
 
 ## Lire ses jauges en exploration
 

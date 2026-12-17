@@ -504,6 +504,8 @@ Chaque distributeur a son propre stock partagé entre les survivants. Par défau
 
 Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des embuscades peuvent surgir des renfoncements.
 
+Sur les cinq lignes, une rame qui percute un infecté sur les rails lui inflige **2 à 24 points de dégâts** avant protections, selon sa vitesse. Les deux voitures ne comptent que pour un seul choc par passage. Si l’infecté survit, la rame l’écarte. Les Revenants porteurs de sac gardent leur protection. À l’arrêt ou sur le quai, aucun dégât de collision. Les joueurs ne subissent pas ces dégâts.
+
 Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
 
 **Sur une ligne existante**, tu peux monter à pied sans reconstruire la carte. Depuis l’alpha.86, les parois vitrées apparaissent automatiquement dans les stations à voies encaissées. Les toutes premières stations M1 à rails surélevés gardent leur accès libre faute de passage inférieur. Depuis l’alpha.67, si le support de l’ancien escalier laisse trop peu de place sur le quai extérieur, l’afficheur indique **quai central** pour la voie concernée. Rejoins-le par le passage sous les voies. Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).

@@ -2,10 +2,12 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
@@ -112,7 +114,8 @@ public final class MetroService {
         // Check the final poses of BOTH cars and neighbouring trains before moving an infected.
         for (var it = trains.values().iterator(); it.hasNext();) {
             Train train = it.next();
-            if (contacts.makeRoom(train.front, active) && contacts.makeRoom(train.rear, active)) continue;
+            if (contacts.makeRoom(train.front, active, train.struck)
+                    && contacts.makeRoom(train.rear, active, train.struck)) continue;
             // Same safety stop as a blocked track. Never crush a mob through a wall or carry it inside.
             active.remove(train.front);
             active.remove(train.rear);
@@ -258,6 +261,8 @@ public final class MetroService {
     private final class Train {
         Car front, rear;
         State last;
+        // Shared by both cars. Keep a contact across a station stop, until the train has passed.
+        final Set<UUID> struck = new HashSet<>();
 
         boolean move(World world, Run run, State state) {
             var line = run.timetable();
@@ -269,6 +274,13 @@ public final class MetroService {
                 front.side = rear.side = side;
             }
             if (!front.move(state) || !rear.move(state)) return false;
+            if (!struck.isEmpty()) {
+                double cx = (front.pose.x() + rear.pose.x()) / 2, cz = (front.pose.z() + rear.pose.z()) / 2;
+                struck.removeIf(id -> {
+                    var mob = world.getEntity(id);
+                    return mob == null || mob.isDead() || Math.hypot(mob.getX() - cx, mob.getZ() - cz) > 10;
+                });
+            }
             Location at = front.location();
             String sound = trainSound(last, state);
             if (sound != null) {

@@ -169,6 +169,8 @@ Si un ancien escalier laisse trop peu de place sur le quai extérieur, l’affic
 
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
+**Surveillez les rails.** Sur les cinq lignes, une rame qui percute un infecté lui inflige de 2 à 24 points de dégâts avant protections, selon sa vitesse. Un Briseur peut survivre au choc et se retrouver sur le côté. La deuxième voiture ne le blessera pas à nouveau. Les infectés sur le quai sont hors de portée et une rame à l’arrêt ne fait aucun dégât.
+
 Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro** pour inspecter les voies existantes à Y 46. Les secteurs déjà construits gardent leurs anciens tunnels. Pour raccorder les cinq lignes, sauvegardez avant de redessiner le terrain. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
 
 ## Fouiller les immeubles

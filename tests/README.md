@@ -111,7 +111,7 @@ In a disposable city, check kitchens in both houses and apartments. Expect food 
 
 On disposable cities with both street plans, check one eligible chest per house, cabin or farmhouse. Count bedroom barrels, barns and cellars separately as controls. Across first openings and refills, expect 30% pistols, 20% shotguns, 10% SMGs, 10% blades and 10% reinforced clubs. Check each firearm for 30–100 rounds. In apartment bedrooms, exclude floor bonuses from the sample and expect half those rates. Verify that rare floor bonuses still occur at the configured rates.
 
-The default bedroom lot must still contain a local item and at most two stacks. Verify that a second player sees the same weapon, reopening does not replace a taken weapon, and a single free slot is reserved for local loot. Swap a firearm for another of the same type, restart Paper and check that the next restock preserves the deposit.
+The default detached house bedroom lot must still contain a local item and at most two stacks. Verify that a second player sees the same weapon, reopening does not replace a taken weapon, and a single free slot is reserved for local loot. Swap a firearm for another of the same type, restart Paper and check that the next restock preserves the deposit.
 
 On a new city, leave generated items in bathroom and kitchen barrels, cellar chests and garage storage. Record their slots and full values. Restart Paper, wait for the deadline, then check that all untouched stacks renew and no personal items move. On an older city, an unrecognized hash must leave the stack intact. Empty such a container and verify that the next opening restores its normal restock cycle.
 
@@ -122,6 +122,12 @@ On a new city, leave generated items in bathroom and kitchen barrels, cellar che
 ### Bar and restaurant drinks
 
 In a disposable city, check both first opening and refill. With default rules and enough space, a bar should offer 4–6 draws including a drink and a restaurant 5–7 including a hot meal. Check a player deposit survives a refill. Try beer, vodka and whisky in each hand with a full hunger bar. Release early, then finish a bottle. Expect one empty glass, no hydration gain and 1,200 ticks of nausea. A second bottle refreshes the same effect. Check the last bottle, milk, medical alcohol, cancellation and switching back to a clean classic profile. Search for `boisson` in the panel catalogue and check the three colours and maximum quantity of four.
+
+### Apartment styles and supplies
+
+On a disposable V9 city, sample each style in four orientations. Compare with fresh V10 chunks, including a building across a seam. Check the hall, beds, sinks, stairs, cellar, damaged upper floors, bridge lanes, campsite and fortified windows. Try an exclusion, a claimed tower, an occupied edit, a changed block and a private tile. Check that the conversion waits for occupants, skips conflicts and never repeats after a restart.
+
+Record the slots and deadlines of all six containers per floor. With the defaults and empty slots, expect two extra stacks per kitchen and bedroom, one per bathroom. Check each style’s preferences, two simultaneous viewers, a deposit and a nearly full chest. At the 25-minute refill, compare the ordinary weapon and rare rolls, attic, basement, roof and house controls. Test an older custom roll cap and an explicit `apartment-extra: 0`.
 
 ### Apartment basements
 

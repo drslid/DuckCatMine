@@ -63,7 +63,7 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 In an active V8 city, visiting the neighbourhood upgrades eligible original roofs without a rebuild. Protected homes and conflicting player edits stay intact.
 
-**Search [apartment towers](docs/ground-zero.md#fouiller-les-immeubles).** The higher you climb, the better your odds of a rare find. Take the stairs down to the residents’ storage cage and a workshop, clinic or tool room. About one tower in five hides an extra stash behind a basement pillar.
+**Search [apartment towers](docs/ground-zero.md#fouiller-les-immeubles).** Look for slate dormers, garden pergolas, twin factory chimneys or a glass rooftop lounge. The two flats on each floor now share up to ten extra stacks across their six containers. Existing towers update as you approach, preserving claimed buildings and stored items. The higher you climb, the better your odds of a rare find. Take the stairs down to the residents’ storage cage and a workshop, clinic or tool room. About one tower in five hides an extra stash behind a basement pillar.
 
 **[Check the cellar](docs/ground-zero.md#fouiller-les-caves).** With default settings and enough room, residential cellar chests hold 5–7 stacks. About one house in five has four extra supply barrels with 6–8 stacks each. Existing cities get the extra supplies on the first search or the next restock without a rebuild.
 

@@ -2,6 +2,14 @@
 
 [Ouvrir l’atlas des 13 modèles](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
 
+## Immeubles du plan V10
+
+Les [quatre immeubles](ground-zero.md#fouiller-les-immeubles) sont générés en Java. `ApartmentStyles` choisit la silhouette à partir de la graine de la parcelle de 15 × 15. Les trois à huit niveaux gardent leur hauteur de quatre blocs, leurs deux logements et leurs six réserves. Les fenêtres à hauteur des yeux restent accessibles aux sièges. Les passages vers la tente et les deux voies des passerelles restent libres.
+
+Sur une ville existante, `HomeRepairs` examine les parcelles chargées près des joueurs. `ApartmentUpgrade` compare les blocs à modifier au plan V9, ruines et passerelles comprises. Il accepte aussi les portions déjà générées en V10. Un conflit, une base ou une exclusion arrête les travaux sur cette parcelle. Un occupant sur le passage les reporte. Après la pose, le marqueur `apartment_style_*` du chunk d’origine empêche une deuxième intervention.
+
+Dans `places.<pièce>`, `apartment-extra` règle le nombre de piles supplémentaires et `apartment-supplies` sélectionne des entrées de `loot` avec leurs poids et quantités. Une valeur de zéro désactive ce complément. Si une ancienne configuration modifie les limites de tirage de la pièce, le complément reste désactivé jusqu’à l’ajout explicite de la clé. Les anciens logements qui utilisent `house` sont distingués des maisons et des caves par la parcelle et la hauteur.
+
 ## Greniers du plan V9
 
 Dans l’atlas, coupe les [pavillons](ground-zero.md#fouiller-les-greniers) à **Y +12** pour voir leur grenier meublé. Les quatre fichiers de `structures/houses/` conservent leur ordre, leur emprise de 15 × 14, les lits, les points d’eau et les anciens conteneurs. Une échelle relie le palier à une nouvelle réserve.

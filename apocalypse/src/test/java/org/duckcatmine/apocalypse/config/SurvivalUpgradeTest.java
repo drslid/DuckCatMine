@@ -270,6 +270,42 @@ class SurvivalUpgradeTest {
         assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(old));
     }
 
+    @Test void existingFlatsInheritOnlySuppliesAllowedByTheirTablesAndLimits() throws Exception {
+        var old = defaults();
+        for (String id : List.of("kitchen", "bedroom", "bathroom", "house")) {
+            old.set("places." + id + ".apartment-extra", null);
+            old.set("places." + id + ".apartment-supplies", null);
+        }
+        old.set("places.bedroom.rolls-min", 0);
+        old.set("places.bathroom.rolls-max", 1);
+        old.set("places.kitchen.loot", List.of(Map.of("item", "minecraft:apple", "weight", 4, "amount", 3)));
+        var before = old.saveToString();
+        assertFalse(SurvivalUpgrade.migrate(old, defaults()));
+        var parsed = ApocalypseConfig.parse(old);
+        assertEquals(before, old.saveToString());
+        assertEquals(2, parsed.place("house").apartmentExtra());
+        assertEquals(2, parsed.place("house").cellarExtra());
+        assertEquals(0, parsed.place("bedroom").apartmentExtra());
+        assertEquals(0, parsed.place("bathroom").apartmentExtra());
+        assertEquals(2, parsed.place("kitchen").apartmentExtra());
+        var kitchen = parsed.place("kitchen").apartmentSupplies().entries();
+        assertEquals(1, kitchen.size());
+        assertEquals("minecraft:apple", kitchen.getFirst().item());
+        assertEquals(3, kitchen.getFirst().amount());
+        old.set("places.kitchen.apartment-extra", 0);
+        old.set("places.bedroom.apartment-extra", 1);
+        old.set("places.house.apartment-supplies", List.of("apocalypse:cash", "apocalypse:ammo",
+                "apocalypse:water", "minecraft:glass_bottle", "apocalypse:manual_endurance", "apocalypse:tape"));
+        parsed = ApocalypseConfig.parse(old);
+        assertEquals(0, parsed.place("kitchen").apartmentExtra());
+        assertEquals(1, parsed.place("bedroom").apartmentExtra());
+        var house = parsed.place("house").apartmentSupplies().entries();
+        assertEquals(1, house.size());
+        assertEquals("apocalypse:tape", house.getFirst().item());
+        old.set("places.house.apartment-extra", 28);
+        assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(old));
+    }
+
     @Test void cityLootPreservesExistingTablesAndAddsMissingRoomRules() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 15);

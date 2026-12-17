@@ -8,7 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
-    static final int CURRENT = 9;
+    static final int CURRENT = 10;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {
@@ -70,6 +70,7 @@ final class Structures {
         }
         if (revision >= 8) ApartmentCellar.render(p, f);
         if (revision >= 9 && RowAttics.supports(p)) RowAttics.render(p, f);
+        if (revision >= 10 && ApartmentStyles.supports(p)) ApartmentStyles.render(p, f);
         if(revision>=3) AccessKit.approach(p,world,layout);
         return false;
     }

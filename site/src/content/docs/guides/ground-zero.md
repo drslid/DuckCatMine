@@ -149,6 +149,17 @@ Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → M�
 
 ## Fouiller les immeubles
 
+**Fouillez les deux appartements de chaque palier.** Les six réserves du niveau peuvent donner jusqu’à dix piles supplémentaires. Chaque cuisine et chaque chambre en gagnent deux, chaque salle de bains une, dans la limite des cases libres.
+
+| Immeuble | Repère | Butin favorisé |
+| --- | --- | --- |
+| Les Mansardes | Pierre claire et lucarnes en ardoise | Pain et tissu |
+| Les Jardins | Pergolas et façade végétalisée | Pommes, soupe et bottes en cuir |
+| Les Forges | Brique, cuivre et deux cheminées | Pommes de terre cuites, casque en cuir et alcool médical |
+| Les Verrières | Façade blanche et salon vitré sur le toit | Rations, plastron en cuir et bandages |
+
+Sur une carte existante, approchez-vous des immeubles pour déclencher les travaux. Les bâtiments protégés et les aménagements incompatibles gardent leur aspect. Le butin supplémentaire arrive dès la première fouille ou au prochain réassort. Les objets déposés restent en place.
+
 Au fond du hall, prenez le double escalier qui descend à la cave. Fouillez le coffre près de l’établi, le box grillagé et le local voisin. Une croix rouge signale une infirmerie, une enclume un atelier mécanique et une scie le local du gardien. Le tonneau de ce local contient 4 à 6 piles par défaut si la place le permet. **Environ une cave sur cinq** cache aussi un tonneau sous une étagère derrière un pilier de basalte.
 
 Les trouvailles rares dépendent de la pièce. Cherchez des pièces d’arme dans les ateliers, des antidotes dans les infirmeries et des jambières de voltige dans les chambres. À chaque nouveau lot, le tirage spécial a 3 % de chances au rez-de-chaussée, puis 1,5 point de plus par étage. Il atteint 13,5 % au septième et **24 % à la cave**. La spécialité du lieu reste prioritaire si la place manque.

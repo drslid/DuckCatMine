@@ -5,6 +5,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -14,7 +15,10 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.MultipleFacing;
+import org.bukkit.block.data.Waterlogged;
 import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Stairs;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
@@ -25,7 +29,7 @@ import org.duckcatmine.apocalypse.scenario.city.BuildingUpgrade.Edit;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
 
-/** One-time repair of the three known entrance defects. Never replay a building over the live world. */
+/** One-time repairs near survivors. Never replay a building over the live world. */
 final class HomeRepairs {
     private final Set<Placement> checked = new HashSet<>();
 
@@ -51,6 +55,7 @@ final class HomeRepairs {
                     boolean done = inspect(plugin, world, city, p);
                     // This migration has its own revision, including in towers with repaired entrances.
                     if (ApartmentCellar.supports(p)) done &= ApartmentCellarUpgrade.inspect(plugin, world, p);
+                    if (ApartmentStyles.supports(p)) done &= ApartmentUpgrade.inspect(plugin, world, city, p);
                     if (AtticUpgrade.supports(p)) done &= AtticUpgrade.inspect(plugin, world, city, p);
                     if (done) checked.add(p);
                     // Finish each roof atomically, then leave the rest of a busy neighbourhood for the next visit.
@@ -102,8 +107,52 @@ final class HomeRepairs {
         return world.getBlockAt(f.worldX(u, v), y, f.worldZ(u, v));
     }
 
-    private static boolean untouched(DuckCatApocalypse plugin, Block block) {
+    static boolean untouched(DuckCatApocalypse plugin, Block block) {
         return !plugin.placed().unreadable(block) && plugin.placed().get(block) == null && !plugin.siege().hasDamage(block);
+    }
+
+    // Vanilla recalculates connections and stair corners as neighbouring chunks finish.
+    static boolean matches(BlockData expected, BlockData live) {
+        if (expected.equals(live)) return true;
+        if (expected.getMaterial() != live.getMaterial() || live instanceof Waterlogged w && w.isWaterlogged()) return false;
+        if (expected instanceof Stairs a && live instanceof Stairs b)
+            return a.getFacing() == b.getFacing() && a.getHalf() == b.getHalf();
+        return live instanceof MultipleFacing || live instanceof org.bukkit.block.data.type.Wall;
+    }
+
+    /** Main thread. Write the preflighted changes together, including the completion marker. */
+    static boolean commit(World world, Placement p, NamespacedKey marker, List<Edit> edits, BiConsumer<Edit, Block> finish) {
+        if (!edits.isEmpty()) {
+            int top = edits.stream().mapToInt(e -> e.pos().y()).max().orElseThrow();
+            var bounds = new BoundingBox(p.minX() - 1, p.floorY(), p.minZ() - 1, p.maxX() + 2, top + 1.1, p.maxZ() + 2);
+            for (var entity : world.getNearbyEntities(bounds)) {
+                var box = entity.getBoundingBox().expand(0, .1, 0);
+                for (var edit : edits) {
+                    var q = edit.pos();
+                    if (box.overlaps(new BoundingBox(q.x(), q.y(), q.z(), q.x() + 1, q.y() + 1, q.z() + 1))) return false;
+                }
+            }
+        }
+        int written = 0;
+        try {
+            for (var edit : edits) {
+                var q = edit.pos();
+                var block = world.getBlockAt(q.x(), q.y(), q.z());
+                block.setBlockData(edit.after(), false);
+                written++;
+                finish.accept(edit, block);
+            }
+            var data = world.getChunkAt(p.minX() >> 4, p.minZ() >> 4).getPersistentDataContainer();
+            data.set(marker, PersistentDataType.BYTE, (byte) 1);
+        } catch (RuntimeException failure) {
+            while (written > 0) {
+                var edit = edits.get(--written);
+                var q = edit.pos();
+                world.getBlockAt(q.x(), q.y(), q.z()).setBlockData(edit.before(), false);
+            }
+            throw failure;
+        }
+        return true;
     }
 
     private static boolean door(DuckCatApocalypse plugin, Block bottom, BlockFace face, Material wood) {

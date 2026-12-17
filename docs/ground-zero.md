@@ -312,6 +312,19 @@ Sur une carte existante, profite du complément dès la première fouille ou au 
 
 ### Fouiller les immeubles
 
+**Fouille les deux appartements de chaque palier.** Du rez-de-chaussée au dernier logement, chaque cuisine gagne deux piles, chaque coffre de chambre deux piles et chaque salle de bains une pile. Cela représente **jusqu’à dix piles supplémentaires par niveau**, selon les réglages et la place disponible.
+
+| Immeuble | À reconnaître depuis la rue | Trouvailles favorisées |
+| --- | --- | --- |
+| Les Mansardes | Pierre claire, lucarnes et toit d’ardoise | Pain, tissu |
+| Les Jardins | Feuillage en façade, pergolas fleuries | Pommes, soupe de champignons, bottes en cuir |
+| Les Forges | Lofts en brique, cuivre et deux cheminées | Pommes de terre cuites, casque en cuir, alcool médical |
+| Les Verrières | Béton blanc, bandeaux vitrés et salon sur le toit | Rations, plastron en cuir, bandages |
+
+Ces préférences orientent le premier supplément selon la pièce et le contenu du lot. Les chances de trouver des armes, de l’eau ou de l’équipement rare restent les mêmes. Si tu as déjà fouillé les lieux, attends le prochain réassort. Les objets déposés restent en place.
+
+Dans une ville existante, approche-toi des immeubles pour voir les façades et les toits compatibles se transformer. Le serveur laisse les bâtiments protégés et les aménagements incompatibles en l’état. Le supplément de butin s’applique aussi à leurs réserves d’origine.
+
 Depuis le hall, descends le double escalier au fond du couloir. À la cave, cherche le coffre près de l’établi, le tonneau du box grillagé et celui du local aménagé. **Dans environ un immeuble sur cinq**, un quatrième conteneur se cache sous une étagère derrière un pilier de basalte.
 
 | Repère | Local | Exemples de butin |

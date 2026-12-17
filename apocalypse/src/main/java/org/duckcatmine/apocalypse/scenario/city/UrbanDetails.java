@@ -17,12 +17,16 @@ public final class UrbanDetails {
     private UrbanDetails() {}
 
     static void decorate(Placement p, Canvas out) {
+        decorate(p, out, Structures.CURRENT);
+    }
+
+    static void decorate(Placement p, Canvas out, int revision) {
         Frame f = new Frame(out, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
         int y = p.floorY(), w = p.width();
         long seed = p.seed();
         switch (p.kind()) {
             case HOUSE_SMALL, HOUSE_LARGE, FARMHOUSE -> house(f, y, p.kind() == Kind.HOUSE_LARGE, seed);
-            case APARTMENT -> apartments(f, y, seed);
+            case APARTMENT -> apartments(f, y, seed, revision >= 10 && ApartmentStyles.supports(p));
             case SHOP -> {
                 awning(f, y + 4, seed);
                 condenser(f, w - 5, y + 6, 3);
@@ -98,7 +102,7 @@ public final class UrbanDetails {
         f.fill(mid, top + 3, 1, mid, top + 3, 2, B.of(Material.DARK_OAK_PLANKS));
     }
 
-    private static void apartments(Frame f, int y, long seed) {
+    private static void apartments(Frame f, int y, long seed, boolean styled) {
         int floors = Homes.storeys(seed), roof = y + floors * 4;
         BlockData bars = B.pane(Material.IRON_BARS, true);
         BlockData coping = B.slab(Material.SMOOTH_STONE_SLAB, true);
@@ -116,6 +120,7 @@ public final class UrbanDetails {
             }
             f.fill(start + 1, roof, -1, start + 3, roof, -1, coping);
         }
+        if (styled) ApartmentStyles.balconies(f, y, floors, seed);
         if ((seed & 6) == 0) waterTower(f, roof);
         else if ((seed & 2) == 0) antenna(f, 4, roof + 1, 5);
         else condenser(f, 4, roof + 1, 5);
@@ -175,7 +180,7 @@ public final class UrbanDetails {
                 new Sample(Kind.HOUSE_SMALL, 7, 8, Material.MUD_BRICK_WALL),
                 new Sample(Kind.HOUSE_SMALL, 12, 15, Material.MUD_BRICK_WALL),
                 new Sample(Kind.HOUSE_LARGE, 12, 16, Material.MUD_BRICK_WALL),
-                new Sample(Kind.APARTMENT, 15, 15, Material.IRON_BARS),
+                new Sample(Kind.APARTMENT, 15, 15, Material.SMOOTH_QUARTZ_SLAB),
                 new Sample(Kind.SHOP, 12, 15, Material.WHITE_WOOL_STAIRS),
                 new Sample(Kind.PHARMACY, 12, 15, Material.GREEN_STAINED_GLASS),
                 new Sample(Kind.SUPERMARKET, 31, 25, Material.QUARTZ_SLAB),

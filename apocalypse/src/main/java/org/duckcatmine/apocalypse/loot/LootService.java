@@ -18,6 +18,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.items.SpeedBoots;
+import org.duckcatmine.apocalypse.loot.LootRules.Reserve;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.ProtectionListener;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
@@ -36,7 +37,7 @@ public final class LootService implements Listener {
     }
 
     /** The place, including a sublevel cache, decides the table. SearchService owns slots and refill markers. */
-    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots, String find, boolean cellar) {
+    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots, String find, Reserve reserve) {
         ApocalypseConfig.Place table = plugin.settings().place(place.id());
         if (table == null || freeSlots == 0) return List.of();
         List<ItemStack> stacks = new ArrayList<>();
@@ -44,8 +45,8 @@ public final class LootService implements Listener {
         addEntries(stacks, lot);
         addBoots(stacks, LootRules.bootsFromSearch(place, plugin.settings().loot().bonusRollChance(),
                 fixedRolls, stacks.size(), table.rollsMax(), freeSlots));
-        if (cellar && fixedRolls < 0)
-            addEntries(stacks, LootRules.cellarSupplies(table, lot, freeSlots - stacks.size(), random));
+        if (fixedRolls < 0 && reserve != Reserve.NONE)
+            addEntries(stacks, LootRules.supplies(table, lot, freeSlots - stacks.size(), reserve, random));
         return stacks;
     }
 
@@ -61,22 +62,38 @@ public final class LootService implements Listener {
         int checked = 0;
         for (var place : List.of(PlaceType.CELLAR, PlaceType.SURVIVOR, PlaceType.STOCKPILE, PlaceType.TRIAGE,
                 PlaceType.MOTORPOOL, PlaceType.HARDWARE, PlaceType.HOUSE, PlaceType.GARAGE)) {
-            var table = plugin.settings().place(place.id());
-            int extra = table.cellarExtra();
-            if (extra == 0 || table.cellarSupplies().entries().size() < extra)
-                throw new IllegalStateException("Complément de cave manquant pour " + place);
-            for (int slots : new int[]{0, 1, 4, 27}) {
-                var lot = containerLoot(place, -1, slots, null, true);
-                if (lot.size() < Math.min(slots, table.rollsMin() + extra)
-                        || lot.size() > Math.min(slots, table.rollsMax() + extra))
-                    throw new IllegalStateException("Lot de cave incorrect pour " + place + " · " + lot.size());
-            }
-            if (containerLoot(place, 3, 27, null, true).size() != 3
-                    || containerLoot(place, -1, 27, null, false).size() > table.rollsMax())
-                throw new IllegalStateException("Complément de cave hors contexte " + place);
+            verifySupplies(place, Reserve.CELLAR);
             checked++;
         }
         return checked + " tables, réserve de cave limitée aux cases libres, lot historique inchangé";
+    }
+
+    public String verifyApartmentSupplies() {
+        int checked = 0;
+        for (String style : List.of("mansard", "garden", "loft", "modern")) {
+            for (var place : List.of(PlaceType.BEDROOM, PlaceType.KITCHEN, PlaceType.BATHROOM, PlaceType.HOUSE)) {
+                verifySupplies(place, Reserve.apartment(place, style));
+                checked++;
+            }
+        }
+        return checked + " combinaisons de pièces et de styles, réserves limitées aux cases libres";
+    }
+
+    private void verifySupplies(PlaceType place, Reserve reserve) {
+        var table = plugin.settings().place(place.id());
+        int extra = reserve == Reserve.CELLAR ? table.cellarExtra() : table.apartmentExtra();
+        var pool = reserve == Reserve.CELLAR ? table.cellarSupplies() : table.apartmentSupplies();
+        if (reserve == Reserve.NONE || extra == 0 || pool.entries().size() < extra)
+            throw new IllegalStateException("Complément manquant pour " + place + " · " + reserve);
+        for (int slots : new int[]{0, 1, 4, 27}) {
+            var lot = containerLoot(place, -1, slots, null, reserve);
+            if (lot.size() < Math.min(slots, table.rollsMin() + extra)
+                    || lot.size() > Math.min(slots, table.rollsMax() + extra))
+                throw new IllegalStateException("Lot incorrect pour " + place + " · " + reserve + " · " + lot.size());
+        }
+        if (containerLoot(place, 3, 27, null, reserve).size() != 3
+                || containerLoot(place, -1, 27, null, Reserve.NONE).size() > table.rollsMax())
+            throw new IllegalStateException("Complément hors contexte " + place + " · " + reserve);
     }
 
     /** One extra roll per lot or eligible kill, also with pre-existing loot tables. */

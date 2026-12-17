@@ -10,6 +10,7 @@ import java.util.Random;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.FieldGear;
+import org.duckcatmine.apocalypse.loot.LootRules.Reserve;
 import org.duckcatmine.apocalypse.progress.ProgressService.Skill;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 import org.junit.jupiter.api.Test;
@@ -218,7 +219,7 @@ class PlaceLootTest {
                 var find = ApartmentLoot.find(type, -1, .12, rng);
                 var lot = LootRules.search(table, -1, slots, rng, find);
                 var original = List.copyOf(lot);
-                var extra = LootRules.cellarSupplies(table, lot, slots - lot.size(), rng);
+                var extra = LootRules.supplies(table, lot, slots - lot.size(), Reserve.CELLAR, rng);
                 assertEquals(original, lot);
                 assertEquals(Math.min(table.cellarExtra(), slots - lot.size()), extra.size());
                 assertEquals(extra.size(), extra.stream().map(LootTable.Entry::item).distinct().count());
@@ -235,9 +236,58 @@ class PlaceLootTest {
         var ordinary = config().place("cellar");
         var torch = new LootTable.Entry("minecraft:torch", 1, 4);
         var table = new ApocalypseConfig.Place(ordinary.id(), 1, 2, ordinary.loot(), ordinary.specialties(), 4,
-                new LootTable(List.of(torch, torch)));
-        assertTrue(LootRules.cellarSupplies(table, List.of(), 27, new Random(5)).isEmpty());
-        assertEquals(List.of(torch), LootRules.cellarSupplies(table, List.of(torch), 25, new Random(9)));
+                new LootTable(List.of(torch, torch)), 0, ordinary.apartmentSupplies());
+        assertTrue(LootRules.supplies(table, List.of(), 27, Reserve.CELLAR, new Random(5)).isEmpty());
+        assertEquals(List.of(torch), LootRules.supplies(table, List.of(torch), 25, Reserve.CELLAR, new Random(9)));
+    }
+
+    @Test void apartmentSuppliesLeaveBaseWeaponsRaritiesAndDepositsUntouched() throws Exception {
+        var config = config();
+        var rng = new Random(95);
+        var extras = Map.of("kitchen", 2, "bathroom", 1, "bedroom", 2, "house", 2);
+        for (var type : PlaceType.values()) {
+            var table = config.place(type.id());
+            assertEquals(extras.getOrDefault(type.id(), 0), table.apartmentExtra());
+            assertEquals(Reserve.NONE, Reserve.apartment(type, null));
+            assertEquals(Reserve.NONE, Reserve.apartment(type, "unknown"));
+            for (var style : List.of("mansard", "garden", "loft", "modern")) {
+                var reserve = Reserve.apartment(type, style);
+                if (table.apartmentExtra() == 0) {
+                    assertEquals(Reserve.NONE, reserve);
+                    continue;
+                }
+                for (int i = 0; i < 112; i++) {
+                    int slots = i % 28;
+                    var find = ApartmentLoot.roomFind(type, i % 8, .12, type == PlaceType.BEDROOM || type == PlaceType.HOUSE, rng);
+                    var lot = LootRules.search(table, -1, slots, rng, find);
+                    var original = List.copyOf(lot);
+                    var extra = LootRules.supplies(table, lot, slots - lot.size(), reserve, rng);
+                    assertEquals(original, lot);
+                    assertEquals(Math.min(table.apartmentExtra(), slots - lot.size()), extra.size());
+                    assertEquals(extra.size(), extra.stream().map(LootTable.Entry::item).distinct().count());
+                    assertTrue(table.loot().entries().containsAll(extra));
+                    assertTrue(extra.stream().noneMatch(entry -> ApocalypseConfig.RARE_ITEMS.contains(entry.item())
+                            || HOUSE_ODDS.containsKey(entry.item())
+                            || List.of("apocalypse:cash", "apocalypse:water", "minecraft:glass_bottle").contains(entry.item())));
+                    assertTrue(LootRules.supplies(table, lot, 27, Reserve.NONE, rng).isEmpty());
+                }
+            }
+        }
+    }
+
+    @Test void apartmentStyleFavoursMatchingSuppliesUnlessAlreadyFound() throws Exception {
+        var room = config().place("bedroom");
+        var expected = Map.of("mansard", "apocalypse:cloth", "garden", "minecraft:leather_boots",
+                "loft", "minecraft:leather_helmet", "modern", "minecraft:leather_chestplate");
+        var find = new LootTable.Entry("apocalypse:pistol", 1, 1);
+        for (var style : expected.keySet()) {
+            var reserve = Reserve.apartment(PlaceType.BEDROOM, style);
+            var first = LootRules.supplies(room, List.of(find), 1, reserve, new Random(15));
+            assertEquals(expected.get(style), first.getFirst().item());
+            var other = LootRules.supplies(room, first, 2, reserve, new Random(15));
+            assertFalse(other.contains(first.getFirst()));
+            assertTrue(LootRules.supplies(room, List.of(), 27, reserve, new Random(15)).isEmpty());
+        }
     }
 
     @Test void stockAlwaysReflectsTheRoomWithoutExceedingItsSizeOrInventingItems() throws Exception {

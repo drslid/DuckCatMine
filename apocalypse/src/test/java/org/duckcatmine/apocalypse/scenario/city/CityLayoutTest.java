@@ -26,12 +26,19 @@ class CityLayoutTest {
                     int x = p.minX() + 1, z = p.minZ() + 1, y = p.floorY() + 1;
                     if (p.kind() != CityLayout.Kind.APARTMENT) {
                         assertTrue(city.apartmentLevel(x, y, z).isEmpty(), p::toString);
+                        assertNull(city.apartmentStyle(x, y, z));
                         continue;
                     }
                     towers++;
                     int floors = Homes.storeys(p.seed());
-                    for (int level = -1; level < floors; level++)
+                    String theme = ApartmentStyles.style(p.seed()).name().toLowerCase(java.util.Locale.ROOT);
+                    for (int level = -1; level < floors; level++) {
                         assertEquals(level, city.apartmentLevel(x, y + level * 4, z).orElseThrow(), p::toString);
+                        assertEquals(level < 0 ? null : theme, city.apartmentStyle(x, y + level * 4, z));
+                    }
+                    assertNull(city.apartmentStyle(x, y + floors * 4, z));
+                    assertNull(city.apartmentStyle(x, y + 1, z));
+                    assertNull(city.apartmentStyle(p.minX(), y, z));
                     assertTrue(city.apartmentLevel(x, y + floors * 4, z).isEmpty());
                     assertTrue(city.apartmentLevel(x, CityLayout.SUBLEVEL_Y + 1, z).isEmpty());
                     assertTrue(city.apartmentLevel(x, y + 1, z).isEmpty());

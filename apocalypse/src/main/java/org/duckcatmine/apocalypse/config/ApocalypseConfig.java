@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.config;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -204,7 +205,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     }
 
     public record Place(String id, int rollsMin, int rollsMax, LootTable loot, LootTable specialties,
-                        int cellarExtra, LootTable cellarSupplies) {
+                        int cellarExtra, LootTable cellarSupplies, int apartmentExtra, LootTable apartmentSupplies) {
     }
 
     public ApocalypseConfig {
@@ -329,16 +330,23 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             // A bundled specialty can be absent from an administrator's custom table. Never reintroduce it.
             var ids = root.getStringList(base + "specialties");
             LootTable specialties = new LootTable(table.entries().stream().filter(e -> ids.contains(e.item())).toList());
-            int extra = read.integer(base + "cellar-extra", 0, 0, 27);
+            int cellarExtra = read.integer(base + "cellar-extra", 0, 0, 27);
+            int apartmentExtra = read.integer(base + "apartment-extra", 0, 0, 27);
             // Older custom roll limits remain authoritative until their owner opts into the supplement.
             var defaults = read.defaults("places." + id);
-            if (!root.isSet(base + "cellar-extra") && defaults != null
-                    && (min != defaults.getInt("rolls-min") || max != defaults.getInt("rolls-max"))) extra = 0;
-            var supplies = root.getStringList(base + "cellar-supplies");
-            var cellar = new LootTable(table.entries().stream().filter(e -> supplies.contains(e.item())
-                    && !RARE_ITEMS.contains(e.item()) && !e.item().equals("apocalypse:water")
-                    && !e.item().equals("apocalypse:cash")).toList());
-            places.put(id, new Place(id, min, max, table, specialties, extra, cellar));
+            if (defaults != null && (min != defaults.getInt("rolls-min") || max != defaults.getInt("rolls-max"))) {
+                if (!root.isSet(base + "cellar-extra")) cellarExtra = 0;
+                if (!root.isSet(base + "apartment-extra")) apartmentExtra = 0;
+            }
+            var common = table.entries().stream().filter(e -> !RARE_ITEMS.contains(e.item())
+                    && !e.item().equals("apocalypse:water") && !e.item().equals("apocalypse:cash")).toList();
+            var cellarIds = root.getStringList(base + "cellar-supplies");
+            var cellar = new LootTable(common.stream().filter(e -> cellarIds.contains(e.item())).toList());
+            var roomIds = new HashSet<>(root.getStringList(base + "apartment-supplies"));
+            roomIds.remove("minecraft:glass_bottle");
+            WEAPONS.forEach(weapon -> roomIds.remove("apocalypse:" + weapon));
+            var room = new LootTable(common.stream().filter(e -> roomIds.contains(e.item())).toList());
+            places.put(id, new Place(id, min, max, table, specialties, cellarExtra, cellar, apartmentExtra, room));
         }
 
         if (spawning.minDistance() >= spawning.maxDistance())

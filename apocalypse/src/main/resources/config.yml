@@ -520,12 +520,16 @@ archetypes:
 places:
   # Dans les caves résidentielles, cellar-extra ajoute des piles distinctes au lot de base.
   # cellar-supplies reprend les poids et quantités de loot. Mettre cellar-extra à 0 pour désactiver.
+  # Dans les appartements, du rez-de-chaussée au dernier logement, apartment-extra et
+  # apartment-supplies suivent la même règle. La première pile privilégie le style de l'immeuble.
   # specialties désigne les objets typiques, choisis parmi les entrées de loot avec leurs poids et quantités.
   # Une liste vide désactive cette garantie. Les réserves sur carte et les largages gardent leur propre tirage.
   # Les manuels et protections sont des tirages ordinaires. Ils laissent la spécialité du lieu garantie.
   # Pièces des bâtiments modulaires. Les tables des anciens quartiers restent personnalisables.
   # Une fiole vide se remplit à la source. Avec l'économie active en ville, cette eau dépanne jusqu'à 35 %.
   kitchen:
+    apartment-extra: 2
+    apartment-supplies: [apocalypse:ration, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:mushroom_stew]
     specialties: [apocalypse:ration, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:mushroom_stew]
     rolls-min: 1
     rolls-max: 3
@@ -538,6 +542,8 @@ places:
       - {item: minecraft:mushroom_stew, weight: 2}
       - {item: minecraft:glass_bottle, weight: 8}
   bathroom:
+    apartment-extra: 1
+    apartment-supplies: [apocalypse:bandage, apocalypse:alcohol, apocalypse:cloth]
     specialties: [apocalypse:bandage, apocalypse:alcohol, apocalypse:cloth]
     rolls-min: 1
     rolls-max: 2
@@ -549,6 +555,8 @@ places:
       - {item: apocalypse:inhibitor, weight: 1}
       - {item: minecraft:glass_bottle, weight: 6}
   bedroom:
+    apartment-extra: 2
+    apartment-supplies: [apocalypse:cloth, minecraft:leather_helmet, minecraft:leather_chestplate, minecraft:leather_boots]
     specialties: [apocalypse:cloth, minecraft:leather_helmet, minecraft:leather_chestplate, minecraft:leather_boots, apocalypse:outfit_scout]
     rolls-min: 1
     rolls-max: 2
@@ -743,6 +751,8 @@ places:
       - {item: apocalypse:manual_melee, weight: 3}
       - {item: apocalypse:impact_helmet, weight: 3}
   house:
+    apartment-extra: 2
+    apartment-supplies: [minecraft:bread, minecraft:apple, minecraft:baked_potato, apocalypse:cloth, apocalypse:scrap, apocalypse:tape, apocalypse:bandage, minecraft:oak_planks]
     cellar-extra: 2
     cellar-supplies: [minecraft:bread, minecraft:apple, apocalypse:cloth, apocalypse:scrap, apocalypse:tape, apocalypse:bandage, minecraft:torch, minecraft:oak_planks]
     specialties: [apocalypse:cloth, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:cooked_porkchop]

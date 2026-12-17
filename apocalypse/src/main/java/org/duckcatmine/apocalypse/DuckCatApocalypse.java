@@ -267,6 +267,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(loot, this);
         search = new SearchService(this);
         events.registerEvents(search, this);
+        events.registerEvents(new org.duckcatmine.apocalypse.loot.MetroDispenser(this), this);
         events.registerEvents(noise, this);
         events.registerEvents(camouflage, this);
         events.registerEvents(placed, this);
@@ -282,6 +283,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(throwables, this);
         events.registerEvents(vehicles, this);
         events.registerEvents(metro.listener(), this);
+        events.registerEvents(metro.seatListener(), this);
         events.registerEvents(siege, this);
         events.registerEvents(fauna, this);
         events.registerEvents(teams, this);

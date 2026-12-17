@@ -191,13 +191,39 @@ final class AccessAudit {
         for (int lane = z + 8; lane <= Metro.TRANSFER_Z - 8; lane++)
             if (!reachable.contains(new Pos(3, y + 1, lane)))
                 throw new IllegalStateException("Correspondance de République fermée " + lane);
-        for (var s : Metro.STATIONS) {
-            Pos cache = new Pos(s.x() + 10, y + 1, z - 6);
-            if (!adjacent(reachable, cache) || plan.containers.get(cache) != PlaceType.SUBLEVEL
+        for (var s : MetroNetwork.STOPS) {
+            Frame frame = Metro.frame(null, s);
+            for (var bench : MetroFurniture.BENCHES) for (int u = bench.centre() - 1; u <= bench.centre() + 1; u++) {
+                int bx = frame.worldX(u, bench.v()), bz = frame.worldZ(u, bench.v());
+                var aisle = new Pos(frame.worldX(u, bench.aisle()), y + 1, frame.worldZ(u, bench.aisle()));
+                for (int row = 1; row <= bench.depth(); row++) {
+                    int ax = frame.worldX(u, bench.row(row)), az = frame.worldZ(u, bench.row(row));
+                    if (!reachable.contains(new Pos(ax, y + 1, az))
+                            || !data(plan.blocks, ax, y, az).getMaterial().isSolid()
+                            || !data(plan.blocks, ax, y + 1, az).getMaterial().isAir()
+                            || !data(plan.blocks, ax, y + 2, az).getMaterial().isAir()
+                            || !data(plan.blocks, ax, y + 3, az).getMaterial().isAir())
+                        throw new IllegalStateException("Espace devant le banc obstrué " + s.accessLabel() + " " + ax + "/" + az);
+                }
+                if (!MetroFurniture.seatAt(s, bx, bz)
+                        || !(data(plan.blocks, bx, y + 1, bz) instanceof Stairs step)
+                        || step.getMaterial() != MetroFurniture.wood(s)
+                        || bx - step.getFacing().getModX() != aisle.x() || bz - step.getFacing().getModZ() != aisle.z()
+                        || !data(plan.blocks, bx, y + 2, bz).getMaterial().isAir()
+                        || !data(plan.blocks, bx, y + 3, bz).getMaterial().isAir())
+                    throw new IllegalStateException("Banc inaccessible " + s.accessLabel() + " " + aisle);
+            }
+            int u = MetroFurniture.MACHINE_U, v = MetroFurniture.MACHINE_V;
+            Pos cache = new Pos(frame.worldX(u, v), y + 1, frame.worldZ(u, v));
+            Pos front = new Pos(frame.worldX(u, v + 1), y + 1, frame.worldZ(u, v + 1));
+            if (!reachable.contains(front) || plan.containers.get(cache) != PlaceType.SUBLEVEL
+                    || !(plan.blocks.get(cache) instanceof org.bukkit.block.data.Directional outlet)
+                    || outlet.getMaterial() != Material.DISPENSER || outlet.getFacing() != (s.vertical() ? BlockFace.WEST : BlockFace.SOUTH)
+                    || data(plan.blocks, front.x(), y + 2, front.z()).getMaterial() != Material.WARPED_WALL_SIGN
                     || !Metro.cache(cache.x(), cache.z()) || !CityLayout.sublevelShell(
                     data(plan.blocks, cache.x(), y, cache.z()).getMaterial(),
                     data(plan.blocks, cache.x(), y + 4, cache.z()).getMaterial()))
-                throw new IllegalStateException("Réserve M1 inaccessible " + s.name());
+                throw new IllegalStateException("Distributeur inaccessible " + s.accessLabel());
         }
         for (var site : Metro.RECESSES) {
             for (int x = site.minX(); x <= site.maxX(); x++) for (int side = site.minZ(); side <= site.maxZ(); side++) {

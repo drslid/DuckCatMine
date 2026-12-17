@@ -90,6 +90,10 @@ Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovée
 
 L’escalier débouche sur un **quai extérieur**. Pour rejoindre le quai d’en face, empruntez le passage sous les voies. Vérifiez le quai, la prochaine station et le temps d’attente sur l’afficheur. Les rames passent même à vide.
 
+**En attendant la rame**, approchez-vous d’un des trois bancs éclairés depuis l’allée. Faites un clic droit sur une place libre avec la main principale vide. Appuyez sur la touche d’accroupissement pour vous lever.
+
+**Cherchez l’enseigne BUTIN RARE.** Chaque station neuve ou rénovée possède un distributeur gratuit. Aux Docks, aux Halles et à Fonderie, il se trouve dans une rame déraillée. Un clic droit retire un lot. Le stock de deux ou trois lots est partagé entre les survivants. Par défaut, il se renouvelle au premier accès après 60 minutes de jeu actif.
+
 Avec le pack 1.10.0, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
 
 1. **Montez à pied.** Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.

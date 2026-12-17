@@ -29,10 +29,10 @@ final class MetroUpgrade {
     }
 
     /** Beacon claims are indexed on chunk load. Include the surrounding claim radius before inspecting blocks. */
-    private static void loadExisting(World world, Stop stop) {
+    static void loadExisting(World world, Stop stop, int minU, int minV, int maxU, int maxV) {
         var frame = Metro.frame(null, stop);
-        int ax = frame.worldX(-12, 4), az = frame.worldZ(-12, 4);
-        int bx = frame.worldX(9, 5), bz = frame.worldZ(9, 5);
+        int ax = frame.worldX(minU, minV), az = frame.worldZ(minU, minV);
+        int bx = frame.worldX(maxU, maxV), bz = frame.worldZ(maxU, maxV);
         int margin = PlacedBlocks.CLAIM_RADIUS;
         int x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
         for (int cx = (x0 - margin) >> 4; cx <= (x1 + margin) >> 4; cx++) {
@@ -48,7 +48,7 @@ final class MetroUpgrade {
     }
 
     static String run(DuckCatApocalypse plugin, World world, Stop stop, boolean apply) {
-        loadExisting(world, stop);
+        loadExisting(world, stop, -12, 4, 9, 5);
         var city = CityLayout.of(world);
         var previous = plan(stop, true);
         var target = plan(stop, false);

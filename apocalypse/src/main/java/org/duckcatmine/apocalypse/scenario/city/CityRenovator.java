@@ -189,6 +189,12 @@ public final class CityRenovator {
         return MetroUpgrade.run(plugin, maintenanceWorld(), MetroUpgrade.entrance(x, z), apply);
     }
 
+    public String metroFurniture(int x, int z, boolean apply) {
+        var stop = MetroNetwork.STOPS.stream().filter(s -> s.x() == x && s.z() == z).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Centre de station inconnu."));
+        return MetroFurnitureUpgrade.run(plugin, maintenanceWorld(), stop, apply);
+    }
+
     private World maintenanceWorld() {
         World world = plugin.scenario().world();
         if (world == null || !(world.getGenerator() instanceof GroundZeroGenerator))

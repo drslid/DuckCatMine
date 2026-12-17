@@ -28,15 +28,18 @@ public final class MetroService {
     private final DuckCatApocalypse plugin;
     private final Map<Run, Train> trains = new HashMap<>();
     private final MetroWalk walking;
+    private final MetroSeats seats;
     private final Map<Leg, TextDisplay> boards = new HashMap<>();
     private long lastTick = -1;
 
     public MetroService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
         walking = new MetroWalk(plugin);
+        seats = new MetroSeats(plugin);
     }
 
     public org.bukkit.event.Listener listener() { return walking; }
+    public org.bukkit.event.Listener seatListener() { return seats; }
     public boolean aboard(Player player) { return walking.car(player) != null; }
     public double headingX(Player player) {
         var car = walking.car(player);
@@ -55,6 +58,7 @@ public final class MetroService {
             stop();
             return;
         }
+        seats.tick();
         lastTick = MetroTimetable.frame(lastTick, plugin.clock().now() / 50);
         advance(world, observers, lastTick);
     }
@@ -291,6 +295,7 @@ public final class MetroService {
 
     public void stop() {
         lastTick = -1;
+        seats.stop();
         walking.stop();
         trains.values().forEach(Train::remove);
         trains.clear();

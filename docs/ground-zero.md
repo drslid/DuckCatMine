@@ -274,7 +274,13 @@ Avec le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu en
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
 5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 
-Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des réserves se cachent au fond des quais de la M1 et des embuscades peuvent surgir des renfoncements.
+**Pour t’asseoir**, approche-toi d’un banc depuis l’allée. Fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever. Chaque station neuve ou rénovée compte neuf places réparties sur trois bancs éclairés. À Gare du Sud comme sur les autres quais, le banc qui remplace le guichet vitré garde trois blocs de passage jusqu’à la bande jaune. Les deux autres bancs disposent de deux blocs libres devant les sièges.
+
+**Pour récupérer du butin rare**, cherche l’enseigne lumineuse **BUTIN RARE**. Le réseau complet compte 15 distributeurs, un par station neuve ou rénovée. Aux Docks, aux Halles et à Fonderie, entre dans la rame déraillée. Un clic droit te donne gratuitement un lot, par exemple un sérum, un antidote ou un fragment de carte. Si ton inventaire est plein, le lot reste disponible.
+
+Les survivants se partagent **deux ou trois lots** par machine avec les réglages par défaut. Quand elle est vide, la machine indique le temps restant avant le réassort. Le délai de 60 minutes commence au tirage du stock et s’arrête pendant les pauses du scénario. Le premier accès après l’échéance renouvelle le stock.
+
+Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des embuscades peuvent surgir des renfoncements.
 
 Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
 
@@ -301,13 +307,36 @@ Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés
 
 </details>
 
-Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange et les réserves en magenta. La couleur cyan permet de suivre le tracé de la M2 sur le plan.
+Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange, les distributeurs et les anciennes réserves en magenta. La couleur cyan permet de suivre le tracé de la M2 sur le plan.
 
 [Voir les entrées en surface dans la démo](screens/ground-zero-metro-surface.png)
 
 ![Coupe du métro dans le panneau de démonstration, calculée sur une ville de test](screens/ground-zero-metro.png)
 
 [Voir le passage entre les deux quais de République sur mobile](screens/ground-zero-metro-mobile.png)
+
+Les indications sur les bancs et les distributeurs figurent dans **Plan et accès** sur [ordinateur](screens/ground-zero-quais.png) et [mobile](screens/ground-zero-quais-mobile.png).
+
+### Rénover les quais
+
+Depuis l’alpha.68, tu peux installer les bancs et les distributeurs station par station sans reconstruire la ville. Fais une sauvegarde complète, attends la fin des rénovations et la déconnexion de tous les joueurs. Utilise la console ou RCON.
+
+La commande `metro-furniture` utilise le **centre de la station**. Les coordonnées du panneau désignent l’entrée en surface. À République, les deux lignes partagent une entrée mais chacune a ses propres quais à rénover.
+
+| M1 | Centre X Z | M2 | Centre X Z |
+| --- | --- | --- | --- |
+| Les Docks | `-480 -120` | Atelier | `-96 24` |
+| Briqueterie | `-288 -120` | République | `0 -96` |
+| Halles | `-96 -120` | Archives | `96 24` |
+| République | `0 -120` | Jardin Est | `264 152` |
+| Hôpital | `144 -120` | Verrerie | `192 264` |
+| Fonderie | `288 -120` | Gare du Sud | `48 264` |
+| Terminus Est | `480 -120` | Marché Sud | `-96 264` |
+| | | Université | `-168 140` |
+
+1. Pour République sur la M1, lance `apocalypse admin metro-furniture preview 0 -120`. Avec `METRO_CURRENT`, la station est déjà équipée.
+2. Si tu obtiens `METRO_READY`, vérifie la station puis lance `apocalypse admin metro-furniture confirm 0 -120`. Le serveur revérifie les emplacements. Un coffre ou tonneau non vide, un bloc modifié ou une protection bloque la rénovation de cette station. Récupère les objets avant de réessayer.
+3. Après `METRO_APPLIED`, enregistre avec `save-all flush` et relance la prévisualisation. Elle doit indiquer `METRO_CURRENT`. Un ancien coffre déjà fouillé et vidé conserve son délai de réassort. Actualise ensuite la coupe du métro pour voir les nouveaux repères.
 
 ### Semer une patrouille
 

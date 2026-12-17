@@ -139,7 +139,9 @@ public final class MapRenderer {
                             : material.isAir() ? 0x101010 : data.getMapColor().asRGB();
                     if (sliceY == Metro.FLOOR + 2) {
                         // Draw what is actually in the chunk, including older, missing or broken stretches.
-                        if (material == Material.STONE || material.name().endsWith("_ORE")) rgb = 0x10141F;
+                        if (material == Material.SEA_LANTERN && snapshot.getBlockType(dx, sliceY - 1, dz) == Material.DISPENSER
+                                && Metro.cache(baseX + dx, baseZ + dz)) rgb = 0xFF00FF;
+                        else if (material == Material.STONE || material.name().endsWith("_ORE")) rgb = 0x10141F;
                         else if (material == Material.DEEPSLATE_BRICKS) rgb = 0x202B3E;
                         else if (material.isAir() || material == Material.WARPED_WALL_SIGN) {
                             Material below = snapshot.getBlockType(dx, sliceY - 1, dz);

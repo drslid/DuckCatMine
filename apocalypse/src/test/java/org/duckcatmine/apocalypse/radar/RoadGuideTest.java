@@ -15,7 +15,7 @@ class RoadGuideTest {
     @Test void bothPlansReachLandmarksAndStreetEntrancesWithoutCuttingCorners() {
         for (boolean modern : List.of(false, true)) {
             var city = CityLayout.of(4242, modern);
-            for (var place : city.landmarks()) check(city, place.x(), place.z());
+            for (var place : city.destinations()) check(city, place.x(), place.z());
             for (var stop : MetroNetwork.STOPS) check(city, stop.entryX(), stop.entryZ());
         }
     }

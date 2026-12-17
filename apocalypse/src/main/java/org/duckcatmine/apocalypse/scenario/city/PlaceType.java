@@ -43,7 +43,13 @@ public enum PlaceType {
     ARMORY("Armurerie"),
     AIRDROP("Caisse de ravitaillement"),
     CACHE("Cache au trésor"),
-    SUBLEVEL("Réserve souterraine");
+    SUBLEVEL("Réserve souterraine"),
+    HUNTING("Chasse et plein air"),
+    LIBRARY("Bibliothèque"),
+    GREENHOUSE("Serre maraîchère"),
+    FACTORY("Usine de pièces"),
+    RAIDER_CAMP("Camp de pillards"),
+    BUNKER("Abri de défense civile");
 
     private final String label;
 

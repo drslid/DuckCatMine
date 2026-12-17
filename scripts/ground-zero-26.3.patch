@@ -65,4 +65,4 @@
 -                // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so
 -                // our own surface pass exclusively owns the terrain, even in newly explored chunks.
 -                .type(WorldType.FLAT)
-                 .generator(new GroundZeroGenerator(modernStreets))
+                 .generator(new GroundZeroGenerator(modernStreets, expandedVenues))

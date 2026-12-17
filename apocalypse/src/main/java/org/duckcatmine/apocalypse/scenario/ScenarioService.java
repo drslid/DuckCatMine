@@ -25,6 +25,8 @@ public final class ScenarioService {
     private static final Set<String> PROTECTED_WORLDS = Set.of("world", "world_nether", "world_the_end", "world_the_nether");
     private static final String STREET_PLAN = "street_plan";
     private static final String CURRENT_STREETS = "1";
+    private static final String VENUE_PLAN = "venue_plan";
+    private static final String CURRENT_VENUES = "1";
 
     private final DuckCatApocalypse plugin;
     private World world;
@@ -76,9 +78,10 @@ public final class ScenarioService {
         if (name == null) return;
         // Even a high epoch can belong to the old grid. Decide before Paper generates any missing chunks.
         boolean bound = "bound".equals(origin);
-        boolean modern;
+        boolean modern, expanded;
         try {
             modern = !bound && modernStreets(plugin.database().call(c -> Store.meta(c, STREET_PLAN)));
+            expanded = !bound && expandedVenues(plugin.database().call(c -> Store.meta(c, VENUE_PLAN)));
         } catch (IllegalArgumentException ex) {
             problem = ex.getMessage();
             return;
@@ -90,7 +93,7 @@ public final class ScenarioService {
                         + "/apocalypse admin world recreate confirm).";
                 return;
             }
-            loaded = (bound ? new WorldCreator(name) : creator(name, modern)).createWorld();
+            loaded = (bound ? new WorldCreator(name) : creator(name, modern, expanded)).createWorld();
         }
         if (loaded == null) {
             problem = "Chargement du monde " + name + " impossible.";
@@ -102,8 +105,8 @@ public final class ScenarioService {
             return;
         }
         if ("generated".equals(origin) && (!(loaded.getGenerator() instanceof GroundZeroGenerator generator)
-                || generator.modernStreets() != modern)) {
-            problem = "Le générateur chargé ne correspond pas au plan des rues de Ground Zero. Scénario suspendu.";
+                || generator.modernStreets() != modern || generator.expandedVenues() != expanded)) {
+            problem = "Le générateur chargé ne correspond pas au plan des rues et des établissements de Ground Zero. Scénario suspendu.";
             return;
         }
         // Paper reuses the saved delegate on upgrades, ignoring WorldCreator.type().
@@ -150,11 +153,9 @@ public final class ScenarioService {
         String name = plugin.settings().scenario().world();
         if (Bukkit.getWorld(name) != null || storageExists(name))
             return "Le monde " + name + " existe déjà : rien n'a été modifié. Utilise /apocalypse admin world bind " + name + " confirm.";
-        World created = creator(name, true).createWorld();
+        World created = creator(name, true, true).createWorld();
         if (created == null) return "Création du monde impossible.";
-        String id = mark(created);
-        applyRules(created);
-        created.save();
+        String id = initializeCity(created);
         bind(created, id, true);
         BlueMapHook.ensure(plugin, created, false);
         return null;
@@ -176,11 +177,9 @@ public final class ScenarioService {
         if (plugin.database().call(c -> !Store.activeBags(c).isEmpty())) return "Des sacs restent à récupérer.";
         String error = plugin.renderer().invalidate();
         if (error != null) return error;
-        World created = creator(name, true).createWorld();
+        World created = creator(name, true, true).createWorld();
         if (created == null) return "Création du monde impossible.";
-        String id = mark(created);
-        applyRules(created);
-        created.save();
+        String id = initializeCity(created);
         int next = epoch + 1;
         long now = plugin.clock().now();
         plugin.database().call(c -> {
@@ -203,6 +202,16 @@ public final class ScenarioService {
         BlueMapHook.ensure(plugin, created, true);
         plugin.events().add("admin", "Ground Zero reconstruit (génération " + next + ")");
         return null;
+    }
+
+    private String initializeCity(World created) {
+        String id = mark(created);
+        applyRules(created);
+        // With spawn tickets disabled Paper can save only metadata. A verified backup needs
+        // terrain as well, even before anyone joins or the panel renders the map.
+        created.getChunkAt(0, 0);
+        created.save();
+        return id;
     }
 
     /** Generation number of the bound world; positions saved in an older generation are not trusted. */
@@ -238,11 +247,20 @@ public final class ScenarioService {
         throw new IllegalArgumentException("Version du plan des rues inconnue. Scénario suspendu.");
     }
 
+    static boolean expandedVenues(String version) {
+        if (version == null) return false;
+        if (CURRENT_VENUES.equals(version)) return true;
+        throw new IllegalArgumentException("Version des établissements inconnue. Scénario suspendu.");
+    }
+
     /** Commit the layout revision together with the new world's PDC identity, never on a normal load. */
     static void writeIdentity(Connection c, String id, boolean generated) throws SQLException {
         Store.putMeta(c, "world_id", id);
         Store.putMeta(c, "world_origin", generated ? "generated" : "bound");
-        if (generated) Store.putMeta(c, STREET_PLAN, CURRENT_STREETS);
+        if (generated) {
+            Store.putMeta(c, STREET_PLAN, CURRENT_STREETS);
+            Store.putMeta(c, VENUE_PLAN, CURRENT_VENUES);
+        }
     }
 
     private void bind(World target, String id, boolean generated) {
@@ -317,13 +335,13 @@ public final class ScenarioService {
         border.setSize(plugin.settings().scenario().borderSize());
     }
 
-    private static WorldCreator creator(String name, boolean modernStreets) {
+    private static WorldCreator creator(String name, boolean modernStreets, boolean expandedVenues) {
         return new WorldCreator(name)
                 .environment(World.Environment.NORMAL)
                 // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so
                 // our own surface pass exclusively owns the terrain, even in newly explored chunks.
                 .type(WorldType.FLAT)
-                .generator(new GroundZeroGenerator(modernStreets))
+                .generator(new GroundZeroGenerator(modernStreets, expandedVenues))
                 .generateStructures(false);
     }
 

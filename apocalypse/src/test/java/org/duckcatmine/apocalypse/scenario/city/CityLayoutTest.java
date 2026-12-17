@@ -52,6 +52,7 @@ class CityLayoutTest {
     @Test void allNeighbourhoodServicesSurviveStreetSetbacks() {
         var expected = java.util.EnumSet.range(PlaceType.CAFE, PlaceType.CHURCH);
         expected.add(PlaceType.ARMORY);
+        expected.addAll(Venues.ADDITIONS);
         for (long seed : new long[]{0, -393, SEED, Long.MIN_VALUE}) for (boolean modern : List.of(false, true)) {
             var city = CityLayout.of(seed, modern);
             var directory = city.venues();
@@ -69,6 +70,34 @@ class CityLayoutTest {
                 }
             }
             assertEquals(plots, directory.size());
+        }
+    }
+
+    @Test void newStoresUseDistinctBlocksAndGuideToRealDoorsWithoutRelocatingExistingServices() {
+        for (long seed : new long[]{0, -393, SEED, Long.MIN_VALUE}) for (boolean modern : List.of(false, true)) {
+            var old = CityLayout.of(seed, modern, false);
+            var city = CityLayout.of(seed, modern, true);
+            assertEquals(old.venues(), city.venues(11));
+            assertEquals(old.venues().keySet(), city.venues().keySet());
+            assertEquals(old.landmarks(), old.destinations());
+            assertEquals(old.landmarks(), city.landmarks());
+            assertEquals(11, new HashSet<>(old.venues().values()).size());
+            var blocks = new HashSet<List<Integer>>();
+            for (var entry : city.venues().entrySet()) {
+                var p = entry.getKey();
+                var type = entry.getValue();
+                if (!Venues.ADDITIONS.contains(type)) {
+                    assertEquals(old.venues().get(p), type);
+                    continue;
+                }
+                assertTrue(blocks.add(List.of(CityLayout.cellOf(p.minX()), CityLayout.cellOf(p.minZ()))));
+                var f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                assertTrue(city.destinations().contains(new CityLayout.Landmark(type.id(), type.label(),
+                        f.worldX(p.width() / 2, -1), f.worldZ(p.width() / 2, -1))));
+            }
+            assertEquals(18, blocks.size());
+            assertEquals(city.landmarks().size() + blocks.size(), city.destinations().size());
+            for (var type : Venues.ADDITIONS) assertEquals(3, java.util.Collections.frequency(city.venues().values(), type));
         }
     }
 

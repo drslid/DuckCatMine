@@ -46,6 +46,9 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         ESSENCE(0xffc448, 28,21,31,23,28), POLICE(0x829aff, 31,21,17,14,4),
         CASERNE(0xff8050, 4,6,21,31,14), BARRAGE(0xf5c097, 17,31,21,31,17),
         LABO(0xc69eff, 14,4,10,17,31), METRO(0x3ceae2, 17,27,21,17,17),
+        CHASSE(0xf8bd75, 4,14,21,14,4), BIBLIOTHEQUE(0xe4caff, 17,27,21,21,31),
+        SERRE(0x79ee87, 7,13,30,20,16), USINE(0xffa66b, 16,21,27,31,21),
+        CAMP(0xff9a77, 4,10,10,21,31), ABRI(0x9be5ff, 14,17,31,27,27),
         EGOUT(GpsTerrain.LADDER, 31,17,31,17,31),
         LARGAGE(0xf8ff87, 14,31,10,14,14), EXTRACTION(0x75ffbe, 4,14,21,4,31),
         SAC(0xee92ff, 14,10,31,21,31), AUTO(0x8ddcef, 14,17,31,21,17),
@@ -64,6 +67,12 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 case "fire_station" -> CASERNE;
                 case "checkpoint" -> BARRAGE;
                 case "lab" -> LABO;
+                case "hunting" -> CHASSE;
+                case "library" -> BIBLIOTHEQUE;
+                case "greenhouse" -> SERRE;
+                case "factory" -> USINE;
+                case "raider_camp" -> CAMP;
+                case "bunker" -> ABRI;
                 default -> null;
             };
         }
@@ -133,7 +142,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 Pin sewer = sewerPin(at, city);
                 if (sewer != null) pins.add(sewer);
             }
-            for (var landmark : city.landmarks()) {
+            for (var landmark : city.destinations()) {
                 Icon icon = Icon.landmark(landmark.kind());
                 if (icon == null || icon != goal && (underground || Math.abs(landmark.x() - x) > 132
                         || Math.abs(landmark.z() - z) > 132)) continue;

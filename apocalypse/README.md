@@ -67,6 +67,12 @@ La [fouille des immeubles](../docs/ground-zero.md#fouiller-les-immeubles) donne 
 
 Les caves V8 ont une réserve grillagée, un local spécialisé et parfois une cache derrière un pilier. Dans les quartiers existants, le plugin aménage les caves modernes compatibles lorsque les joueurs approchent, sans réinitialiser les fouilles. Les bâtiments protégés et les caves transformées conservent leur état.
 
+## Les six nouvelles adresses · alpha.100
+
+Utilise `/apoc gps` avec `chasse`, `bibliotheque`, `serre`, `usine`, `camp` ou `abri`. Le guidage mène à l’entrée la plus proche. Suis la ligne orange de l’abri pour accéder à l’infirmerie et aux machines. Au camp de pillards, une échelle dessert le poste de guet. Consulte le [guide de fouille](../docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) pour le butin par enseigne.
+
+Les [établissements V12](../docs/structures.md#les-établissements-du-plan-v12) apparaissent à la création ou à la reconstruction de Ground Zero. Les anciennes cartes gardent leurs commerces d’origine.
+
 ## Le Receleur · alpha.88
 
 Dans une banque ou sur le quai du butin rare, repère la borne en cuivre marquée d’un **$ vert** avec `/apoc gps revente`. Un clic droit ouvre le [guichet de reprise](../docs/ground-zero.md#revendre-au-receleur). Dans ton inventaire, clic gauche pour un lot ou clic droit pour le maximum. Confirme le devis sur le bloc d’émeraude. Le réseau complet compte 60 guichets de métro. La reprise fonctionne aussi dans les stations et banques compatibles des villes existantes.

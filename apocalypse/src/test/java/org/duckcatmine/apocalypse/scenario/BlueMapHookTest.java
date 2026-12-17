@@ -15,7 +15,7 @@ class BlueMapHookTest {
         assertTrue(result.startsWith(manual));
         assertFalse(result.contains("Refuge"));
         assertEquals(result, BlueMapHook.markers(result, layout));
-        for (var place : layout.landmarks()) assertTrue(result.contains(place.label()));
+        for (var place : layout.destinations()) assertTrue(result.contains(place.label()));
         for (var district : layout.districts()) assertTrue(result.contains(district.label()));
         for (var station : MetroNetwork.STOPS) assertTrue(result.contains(station.accessLabel()));
         assertEquals(1, result.split("M1 / M2 · République", -1).length - 1);

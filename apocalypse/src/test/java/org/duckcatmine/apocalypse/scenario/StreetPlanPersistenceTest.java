@@ -30,6 +30,7 @@ class StreetPlanPersistenceTest {
         try (Database db = Database.open(file, logger)) {
             assertEquals("legacy", db.call(c -> Store.meta(c, "world_id")));
             assertFalse(ScenarioService.modernStreets(db.call(c -> Store.meta(c, "street_plan"))));
+            assertFalse(ScenarioService.expandedVenues(db.call(c -> Store.meta(c, "venue_plan"))));
             db.call(c -> {
                 Store.clearTerrain(c);
                 ScenarioService.writeIdentity(c, "new", true);
@@ -41,6 +42,7 @@ class StreetPlanPersistenceTest {
             String revision = db.call(c -> Store.meta(c, "street_plan"));
             assertEquals("1", revision);
             assertTrue(ScenarioService.modernStreets(revision));
+            assertTrue(ScenarioService.expandedVenues(db.call(c -> Store.meta(c, "venue_plan"))));
         }
     }
 
@@ -52,7 +54,9 @@ class StreetPlanPersistenceTest {
             });
             assertEquals("bound", db.call(c -> Store.meta(c, "world_origin")));
             assertNull(db.call(c -> Store.meta(c, "street_plan")));
+            assertNull(db.call(c -> Store.meta(c, "venue_plan")));
         }
         assertThrows(IllegalArgumentException.class, () -> ScenarioService.modernStreets("2"));
+        assertThrows(IllegalArgumentException.class, () -> ScenarioService.expandedVenues("2"));
     }
 }

@@ -60,6 +60,12 @@ public final class LootRules {
             if (local.entries().contains(entry)) needsLocal = false;
         }
         if (needsLocal && count > 0) lot.add(local.pick(random.nextDouble()));
+        // A hunting bow can come with its own quiver. Never displace a find or recreate a removed stack.
+        if (fixedRolls < 0 && place.id().equals(PlaceType.HUNTING.id())
+                && lot.size() < Math.min(place.rollsMax(), freeSlots)
+                && lot.stream().anyMatch(e -> e.item().equals("apocalypse:bow"))
+                && lot.stream().noneMatch(e -> e.item().equals("apocalypse:arrow")))
+            place.loot().entries().stream().filter(e -> e.item().equals("apocalypse:arrow")).findFirst().ifPresent(lot::add);
         return lot;
     }
 

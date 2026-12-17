@@ -30,7 +30,7 @@ public final class CityLayout {
     public static final int LAB_Z = -960;
     static final int LAB_SIZE = 64;
 
-    private record Plan(long seed, boolean modernStreets) {}
+    private record Plan(long seed, boolean modernStreets, boolean expandedVenues) {}
     private static final Map<Plan, CityLayout> LAYOUTS = new ConcurrentHashMap<>();
 
     enum Kind {
@@ -74,7 +74,10 @@ public final class CityLayout {
     private final Map<Long, List<Placement>> regions = new ConcurrentHashMap<>();
 
     private final StreetPlan streets;
+    private final boolean expandedVenues;
     private volatile Map<Placement, PlaceType> directory;
+
+    boolean expandedVenues() { return expandedVenues; }
 
     Map<Placement, PlaceType> venues() {
         var known = directory;
@@ -82,7 +85,13 @@ public final class CityLayout {
         return known;
     }
 
-    private CityLayout(long seed, boolean modernStreets) {
+    Map<Placement, PlaceType> venues(int revision) {
+        if (revision < 12 && expandedVenues) return of(seed, modernStreets(), false).venues();
+        return venues();
+    }
+
+    private CityLayout(long seed, boolean modernStreets, boolean expandedVenues) {
+        this.expandedVenues = expandedVenues;
         this.seed = seed;
         this.terrain = new Terrain(seed, CITY_EDGE);
         streets = modernStreets ? new StreetPlan(seed) : null;
@@ -94,11 +103,17 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets) {
-        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets), key -> new CityLayout(seed, modernStreets));
+        return of(seed, modernStreets, true);
+    }
+
+    public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues) {
+        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues),
+                key -> new CityLayout(seed, modernStreets, expandedVenues));
     }
 
     public static CityLayout of(World world) {
-        return of(world.getSeed(), world.getGenerator() instanceof GroundZeroGenerator gen && gen.modernStreets());
+        return world.getGenerator() instanceof GroundZeroGenerator gen
+                ? of(world.getSeed(), gen.modernStreets(), gen.expandedVenues()) : of(world.getSeed(), false, false);
     }
 
     public boolean modernStreets() { return streets != null; }
@@ -115,7 +130,7 @@ public final class CityLayout {
 
     /** Uncached instance, for determinism tests. */
     static CityLayout fresh(long seed) {
-        return new CityLayout(seed, false);
+        return new CityLayout(seed, false, true);
     }
 
     public Terrain terrain() {
@@ -323,7 +338,8 @@ public final class CityLayout {
     public record Landmark(String kind, String label, int x, int z) {
     }
 
-    private record LandmarkIndex(List<Landmark> landmarks, List<ExtractionSites.Site> extractionSites) {}
+    private record LandmarkIndex(List<Landmark> landmarks, List<ExtractionSites.Site> extractionSites,
+                                 List<Landmark> destinations) {}
     private volatile LandmarkIndex landmarkIndex;
 
     List<ExtractionSites.Site> extractionSites() {
@@ -333,6 +349,11 @@ public final class CityLayout {
     /** Pharmacies, hospital, police stations, supermarkets, gas stations, checkpoints and the NEXUS lab. */
     public List<Landmark> landmarks() {
         return landmarkIndex().landmarks();
+    }
+
+    /** Public guidance includes shop entrances. Missions and rural generation only use fixed landmarks. */
+    public List<Landmark> destinations() {
+        return landmarkIndex().destinations();
     }
 
     private LandmarkIndex landmarkIndex() {
@@ -362,7 +383,18 @@ public final class CityLayout {
         list.add(new Landmark("gas_station", label(Kind.GAS_STATION), CELL / 2 + 21, far + 15));
         list.add(new Landmark("gas_station", label(Kind.GAS_STATION), -far + 15, CELL / 2 + 21));
         list.add(new Landmark("lab", label(Kind.LAB), LAB_X, LAB_Z));
-        landmarkIndex = new LandmarkIndex(List.copyOf(list), List.copyOf(sites));
+        var fixed = List.copyOf(list);
+        if (expandedVenues) {
+            venues().entrySet().stream().filter(e -> Venues.ADDITIONS.contains(e.getValue()))
+                    .sorted(Map.Entry.comparingByKey(java.util.Comparator.comparingInt(Placement::minX)
+                            .thenComparingInt(Placement::minZ))).forEach(entry -> {
+                var p = entry.getKey();
+                var type = entry.getValue();
+                var f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+                list.add(new Landmark(type.id(), type.label(), f.worldX(p.width() / 2, -1), f.worldZ(p.width() / 2, -1)));
+            });
+        }
+        landmarkIndex = new LandmarkIndex(fixed, List.copyOf(sites), List.copyOf(list));
         return landmarkIndex;
     }
 

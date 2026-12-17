@@ -112,6 +112,21 @@ Pour les soins, fouillez la salle de bains ou le service des urgences. Les rése
 
 Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées du commissariat et de l’hôpital au clic droit. Préparez une sortie avant de faire du bruit. Dans le quartier financier, cherchez les passerelles entre les toits ou descendez vers les égouts par la cave d’un immeuble de la Bourse. L’eau du canal présente un risque d’infection même par temps sec.
 
+## Six adresses à repérer
+
+Sur une ville créée ou reconstruite depuis l’alpha.100, tapez `/apoc gps` et choisissez une destination. La flèche jaune mène à l’entrée la plus proche. Les six enseignes ont chacune leurs réserves, renouvelées toutes les 25 minutes de jeu actif.
+
+| Destination | À repérer depuis la rue | À chercher en priorité |
+| --- | --- | --- |
+| `/apoc gps chasse` | La cible au-dessus de la porte | Arc, flèches, fil-piège, longue-vue |
+| `/apoc gps bibliothèque` | Le livre en façade | Cartes, notes, manuels de compétences |
+| `/apoc gps serre` | La verrière en cuivre | Fruits, légumes, semences, outils et fioles vides |
+| `/apoc gps usine` | La cheminée rayée | Fer, ressorts, redstone et pièces d’arme |
+| `/apoc gps camp` | La bannière en lambeaux | Armes de fortune, pièges, douilles et viande |
+| `/apoc gps abri` | Le triangle bleu sur fond orange | Rations, bandages, fumigènes, radio et parfois un antidote |
+
+**Au camp de pillards**, prenez l’échelle à gauche de l’entrée pour rejoindre le poste de guet. Le brasero de la cour permet de se réchauffer. **Dans l’abri de défense civile**, suivez la bande orange qui descend à l’infirmerie et à la salle des machines. Les deux réserves du sous-sol s’ajoutent aux trois de la surface. Les infectés peuvent entrer dans les deux bâtiments.
+
 ## Descendre dans les égouts
 
 Tapez `/apoc gps egout` pour rejoindre la trappe intacte la plus proche dans les secteurs chargés. Sur le trottoir, cherchez la plaque vert-de-gris entre la marque jaune et la lampe en cuivre. Faites un clic droit pour ouvrir et descendez le long de l’échelle.

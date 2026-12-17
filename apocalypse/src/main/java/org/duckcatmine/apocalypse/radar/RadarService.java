@@ -88,7 +88,8 @@ public final class RadarService implements Listener {
     public static final int SHOP_RADIUS = 128;
     private static final int PAGE_SIZE = 6;
     public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
-            "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "route", "direct", "stop");
+            "police", "caserne", "barrage", "labo", "chasse", "bibliotheque", "serre", "usine", "camp", "abri",
+            "sac", "lit", "largage", "extraction", "route", "direct", "stop");
     public static final List<String> METRO_LINES = MetroNetwork.STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
     private static final class Settings {
         final String run;
@@ -339,6 +340,9 @@ public final class RadarService implements Listener {
             case "métro" -> "metro";
             case "égout", "egouts", "égouts" -> "egout";
             case "marché" -> "marche";
+            case "bibliothèque", "biblio" -> "bibliotheque";
+            case "bunker" -> "abri";
+            case "pillards" -> "camp";
             case "vendre", "receleur", "vente" -> "revente";
             default -> key;
         };

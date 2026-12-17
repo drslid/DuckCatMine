@@ -21,7 +21,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 27) return false;
+        if (version >= 28) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -219,12 +219,28 @@ public final class SurvivalUpgrade {
             if (seconds == 45 || seconds == 60 || seconds == 120) config.set(duration, (int) seconds * 3);
         }
         if (version < 26) residentialWater(config, defaults);
-        for (String id : List.of("laser_turret", "laser_turret_gold")) {
+        if (version < 27) for (String id : List.of("laser_turret", "laser_turret_gold")) {
             String path = "recipes." + id;
             if (!config.isSet(path)) copy(config, defaults, path);
         }
-        config.set("survival-content-version", 27);
+        for (String id : List.of("hunting", "library", "greenhouse", "factory", "raider_camp", "bunker")) {
+            String path = "places." + id;
+            if (!config.isSet(path)) copy(config, defaults, path);
+        }
+        extendStandardStock(config, defaults, "firestation", Set.of("apocalypse:fire_axe", "apocalypse:bandage"));
+        extendStandardStock(config, defaults, "restaurant", Set.of("apocalypse:blade"));
+        extendStandardStock(config, defaults, "lab", Set.of("apocalypse:stimulant"));
+        config.set("survival-content-version", 28);
         return true;
+    }
+
+    /** Update only a verbatim copy of the previous stock. Custom weights, removals and order stay intact. */
+    private static void extendStandardStock(YamlConfiguration config, YamlConfiguration defaults, String id, Set<String> additions) {
+        String path = "places." + id + ".loot";
+        if (!config.isSet(path)) return;
+        var current = defaults.getMapList(path);
+        var previous = current.stream().filter(entry -> !additions.contains(entry.get("item"))).toList();
+        if (previous.equals(config.getMapList(path))) config.set(path, current);
     }
 
     /** Empty bottles are new in three tables. Never restore a removed entry or change a custom stack. */

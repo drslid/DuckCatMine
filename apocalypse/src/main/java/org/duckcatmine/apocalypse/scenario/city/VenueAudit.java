@@ -35,6 +35,7 @@ public final class VenueAudit {
         verifyGenerated(world, republic, aboveLanding, republic.venues().get(aboveLanding));
         var types = EnumSet.range(PlaceType.CAFE, PlaceType.CHURCH);
         types.add(PlaceType.ARMORY);
+        types.addAll(Venues.ADDITIONS);
         int plans = 0;
         for (var type : types) {
             for (int[] size : new int[][]{{12, 12}, {12, 15}, {12, 16}, {13, 15}, {13, 16}}) {
@@ -70,7 +71,8 @@ public final class VenueAudit {
         }
         if (cellars.size() != 2) throw new IllegalStateException("Deux caves approvisionnées requises");
         for (var p : cellars) verifyGenerated(world, city, p, PlaceType.STOCKPILE);
-        return plans + " plans, " + types.size() + " activités, 13 enseignes et 2 caves vérifiées dans les chunks, butin V4 préservé";
+        return plans + " plans, " + types.size() + " activités, " + (types.size() + 2)
+                + " enseignes et 2 caves vérifiées dans les chunks, butin V4 préservé";
     }
 
     private static Frame frame(Placement p, BlueprintCanvas plan) {
@@ -92,7 +94,8 @@ public final class VenueAudit {
         long stock = plan.containers.values().stream().filter(place -> place == type).count();
         if (type == PlaceType.ARMORY ? stock != 1 : stock < 3)
             throw new IllegalStateException("Butin incohérent " + type + " × " + stock + " " + p);
-        AccessAudit.verify(p, plan);
+        if (type == PlaceType.BUNKER || type == PlaceType.RAIDER_CAMP) Strongholds.verify(p, type, plan);
+        else AccessAudit.verify(p, plan);
     }
 
     private static void verifyGenerated(World world, CityLayout city, Placement p, PlaceType type) {

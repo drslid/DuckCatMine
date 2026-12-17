@@ -88,6 +88,13 @@ async function testWorlds() {
           server.online && server.valIdentity && (server.valIdentity !== status.valIdentity) === changedVal) {
         assert.equal(current.world, city.world);
         assert.equal(current.metro.stations.length, 7);
+        if (epoch !== city.epoch) {
+          for (const kind of ['hunting', 'library', 'greenhouse', 'factory', 'raider_camp', 'bunker']) {
+            const shops = current.landmarks.filter(site => site.kind === kind);
+            assert(shops.length > 0 && shops.length <= 3, kind);
+            assert(shops.every(site => Number.isInteger(site.x) && Number.isInteger(site.z)));
+          }
+        }
         assert.equal(current.threat.wave, 0);
         return;
       }

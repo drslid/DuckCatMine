@@ -1,4 +1,4 @@
-survival-content-version: 27
+survival-content-version: 28
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -622,6 +622,8 @@ places:
       - {item: apocalypse:fortify_kit, weight: 3}
       - {item: apocalypse:power_kit, weight: 1}
       - {item: apocalypse:crowbar, weight: 3}
+      - {item: apocalypse:fire_axe, weight: 3}
+      - {item: apocalypse:bandage, weight: 4, amount: 2}
       - {item: apocalypse:manual_breath, weight: 3}
       - {item: apocalypse:medic_helmet, weight: 2}
       - {item: apocalypse:parkour_pants, weight: 2}
@@ -892,6 +894,7 @@ places:
       - {item: minecraft:mushroom_stew, weight: 5}
       - {item: apocalypse:ration, weight: 4}
       - {item: apocalypse:cash, weight: 3, amount: 3}
+      - {item: apocalypse:blade, weight: 1}
       - {item: apocalypse:beer, weight: 5}
       - {item: apocalypse:vodka, weight: 2}
       - {item: apocalypse:whisky, weight: 1}
@@ -949,6 +952,119 @@ places:
       - {item: apocalypse:note, weight: 3}
       - {item: apocalypse:manual_vitality, weight: 2}
       - {item: apocalypse:manual_breath, weight: 2}
+  # Dans une boutique de chasse, un arc s’accompagne de flèches si le lot laisse une case libre.
+  hunting:
+    specialties: [apocalypse:bow, apocalypse:arrow, apocalypse:snare, apocalypse:blade]
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:bow, weight: 6}
+      - {item: apocalypse:arrow, weight: 8, amount: 6}
+      - {item: apocalypse:snare, weight: 5}
+      - {item: apocalypse:blade, weight: 4}
+      - {item: minecraft:spyglass, weight: 3}
+      - {item: minecraft:leather_chestplate, weight: 4}
+      - {item: minecraft:leather, weight: 5, amount: 2}
+      - {item: minecraft:string, weight: 6, amount: 3}
+      - {item: minecraft:cooked_mutton, weight: 5}
+      - {item: apocalypse:cloth, weight: 6, amount: 2}
+      - {item: apocalypse:shotgun, weight: 1}
+      - {item: apocalypse:outfit_scout, weight: 1}
+      - {item: apocalypse:manual_endurance, weight: 2}
+  library:
+    specialties: [minecraft:book, apocalypse:note, minecraft:map]
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:book, weight: 10, amount: 2}
+      - {item: apocalypse:note, weight: 8}
+      - {item: minecraft:map, weight: 4}
+      - {item: minecraft:paper, weight: 8, amount: 6}
+      - {item: minecraft:compass, weight: 3}
+      - {item: minecraft:candle, weight: 3, amount: 2}
+      - {item: apocalypse:treasure_fragment, weight: 1}
+      - {item: apocalypse:manual_vitality, weight: 1.5}
+      - {item: apocalypse:manual_strength, weight: 1.5}
+      - {item: apocalypse:manual_endurance, weight: 1.5}
+      - {item: apocalypse:manual_melee, weight: 1.5}
+      - {item: apocalypse:manual_breath, weight: 1.5}
+  greenhouse:
+    specialties: [minecraft:carrot, minecraft:potato, minecraft:sweet_berries, minecraft:melon_slice]
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: minecraft:carrot, weight: 7, amount: 3}
+      - {item: minecraft:potato, weight: 6, amount: 3}
+      - {item: minecraft:sweet_berries, weight: 6, amount: 4}
+      - {item: minecraft:melon_slice, weight: 7, amount: 4}
+      - {item: minecraft:wheat_seeds, weight: 6, amount: 6}
+      - {item: minecraft:pumpkin_seeds, weight: 5, amount: 3}
+      - {item: minecraft:bone_meal, weight: 5, amount: 4}
+      - {item: minecraft:glass_bottle, weight: 4}
+      - {item: minecraft:iron_hoe, weight: 2}
+      - {item: minecraft:shears, weight: 2}
+      - {item: minecraft:glass, weight: 4, amount: 3}
+      - {item: minecraft:honey_bottle, weight: 2}
+  factory:
+    specialties: [apocalypse:scrap, minecraft:iron_ingot, minecraft:redstone, apocalypse:spring]
+    rolls-min: 3
+    rolls-max: 5
+    loot:
+      - {item: apocalypse:scrap, weight: 13, amount: 5}
+      - {item: minecraft:iron_ingot, weight: 10, amount: 2}
+      - {item: minecraft:redstone, weight: 8, amount: 4}
+      - {item: apocalypse:spring, weight: 6, amount: 2}
+      - {item: apocalypse:tape, weight: 6, amount: 2}
+      - {item: minecraft:torch, weight: 5, amount: 4}
+      - {item: minecraft:scaffolding, weight: 5, amount: 8}
+      - {item: minecraft:oak_planks, weight: 5, amount: 6}
+      - {item: apocalypse:build_hammer, weight: 3}
+      - {item: apocalypse:tool_belt, weight: 2}
+      - {item: apocalypse:gun_parts, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 2}
+      - {item: apocalypse:impact_helmet, weight: 2}
+  raider_camp:
+    specialties: [apocalypse:heavy_club, apocalypse:spear, apocalypse:spike_trap, apocalypse:casings]
+    rolls-min: 2
+    rolls-max: 4
+    loot:
+      - {item: apocalypse:heavy_club, weight: 4}
+      - {item: apocalypse:spear, weight: 6}
+      - {item: apocalypse:spike_trap, weight: 4}
+      - {item: apocalypse:casings, weight: 7, amount: 4}
+      - {item: minecraft:cooked_beef, weight: 6}
+      - {item: apocalypse:whisky, weight: 3}
+      - {item: apocalypse:scrap, weight: 9, amount: 3}
+      - {item: apocalypse:cloth, weight: 6, amount: 2}
+      - {item: minecraft:leather, weight: 5, amount: 2}
+      - {item: minecraft:chainmail_chestplate, weight: 3}
+      - {item: apocalypse:ammo, weight: 3, amount: 6}
+      - {item: apocalypse:pipe_bomb, weight: 1}
+      - {item: apocalypse:shotgun, weight: 1}
+      - {item: apocalypse:manual_melee, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 1}
+  bunker:
+    specialties: [apocalypse:ration, apocalypse:bandage, apocalypse:radio, apocalypse:smoke_flare]
+    rolls-min: 3
+    rolls-max: 5
+    loot:
+      - {item: apocalypse:ration, weight: 12, amount: 2}
+      - {item: apocalypse:bandage, weight: 10, amount: 2}
+      - {item: apocalypse:radio, weight: 3}
+      - {item: apocalypse:smoke_flare, weight: 5}
+      - {item: apocalypse:water, weight: 1}
+      - {item: apocalypse:alcohol, weight: 6}
+      - {item: apocalypse:stimulant, weight: 3}
+      - {item: apocalypse:syringe, weight: 4}
+      - {item: apocalypse:inhibitor, weight: 1}
+      - {item: apocalypse:antidote, weight: 0.5}
+      - {item: minecraft:iron_helmet, weight: 4}
+      - {item: minecraft:redstone, weight: 5, amount: 2}
+      - {item: apocalypse:ammo, weight: 3, amount: 6}
+      - {item: apocalypse:pistol, weight: 1}
+      - {item: apocalypse:outfit_patrol, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 2}
+      - {item: apocalypse:medic_helmet, weight: 1}
   shop:
     specialties: [apocalypse:cash, minecraft:bread, minecraft:cookie, minecraft:carrot]
     rolls-min: 5
@@ -1225,6 +1341,7 @@ places:
       - {item: apocalypse:gun_parts, weight: 3}
       - {item: minecraft:glass_bottle, weight: 6, amount: 2}
       - {item: apocalypse:ammo, weight: 3, amount: 12}
+      - {item: apocalypse:stimulant, weight: 6}
       - {item: apocalypse:manual_vitality, weight: 18}
       - {item: apocalypse:manual_strength, weight: 12}
       - {item: apocalypse:manual_breath, weight: 10}

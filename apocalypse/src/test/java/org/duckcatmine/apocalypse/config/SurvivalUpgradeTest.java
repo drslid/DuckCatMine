@@ -22,6 +22,61 @@ class SurvivalUpgradeTest {
     }
 
     private YamlConfiguration defaults() { return YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/config.yml"),StandardCharsets.UTF_8)); }
+
+    private YamlConfiguration beforeNewVenues() {
+        var old = defaults();
+        old.set("survival-content-version", 27);
+        for (String id : List.of("hunting", "library", "greenhouse", "factory", "raider_camp", "bunker"))
+            old.set("places." + id, null);
+        var additions = Set.of("apocalypse:fire_axe", "apocalypse:bandage", "apocalypse:blade", "apocalypse:stimulant");
+        for (String id : List.of("firestation", "restaurant", "lab")) {
+            String path = "places." + id + ".loot";
+            old.set(path, old.getMapList(path).stream()
+                    .filter(e -> !additions.contains(e.get("item")) || id.equals("lab") && e.get("item").equals("apocalypse:bandage"))
+                    .toList());
+        }
+        return old;
+    }
+
+    @Test void newVenuesAndExtraStockPersistWithoutReapplyingTheLaserRecipes() throws Exception {
+        var old = beforeNewVenues();
+        old.set("recipes.laser_turret", null);
+        old.set("search.refill-minutes", 39);
+        var reference = defaults();
+        assertTrue(SurvivalUpgrade.migrate(old, reference));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(reference.getInt("survival-content-version"), saved.getInt("survival-content-version"));
+        assertEquals(ApocalypseConfig.parse(reference).places(), ApocalypseConfig.parse(saved).places());
+        assertFalse(saved.isSet("recipes.laser_turret"));
+        assertEquals(39, saved.getInt("search.refill-minutes"));
+        assertFalse(SurvivalUpgrade.migrate(saved, reference));
+    }
+
+    @Test void customLootSurvivesVenueMigrationEvenWhenOneWeightOrTheOrderChanged() throws Exception {
+        var old = beforeNewVenues();
+        var replacement = List.of(Map.of("item", "minecraft:book", "weight", 19, "amount", 4));
+        old.set("places.library.loot", replacement);
+        old.set("places.library.specialties", List.of());
+        old.set("places.library.rolls-min", 1);
+        old.set("places.library.rolls-max", 2);
+        var axes = new ArrayList<>(old.getMapList("places.firestation.loot"));
+        axes.set(0, Map.of("item", "minecraft:iron_axe", "weight", 27));
+        old.set("places.firestation.loot", axes);
+        var kitchen = old.getMapList("places.restaurant.loot").reversed();
+        old.set("places.restaurant.loot", kitchen);
+        var lab = old.getMapList("places.lab.loot").stream().skip(1).toList();
+        old.set("places.lab.loot", lab);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(replacement, saved.getMapList("places.library.loot"));
+        assertTrue(ApocalypseConfig.parse(saved).place("library").specialties().isEmpty());
+        assertEquals(axes, saved.getMapList("places.firestation.loot"));
+        assertEquals(kitchen, saved.getMapList("places.restaurant.loot"));
+        assertEquals(lab, saved.getMapList("places.lab.loot"));
+    }
+
     @Test void upgradesOldContentOnceWithoutReplacingCustomRules() throws Exception {
         var c = defaults(); c.set("survival-content-version",null); c.set("recipes.shotgun",null); c.set("recipes.smg",null);
         c.set("places.house.rolls-min",1); c.set("places.house.rolls-max",3);

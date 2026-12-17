@@ -17,6 +17,15 @@ import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.junit.jupiter.api.Test;
 
 class GpsChartTest {
+    @Test void districtShopCommandsSelectTheMatchingMapIcon() {
+        Map.of("chasse", "hunting", "bibliothèque", "library", "serre", "greenhouse",
+                "usine", "factory", "pillards", "raider_camp", "bunker", "bunker").forEach((alias, kind) -> {
+            String command = RadarService.action(alias);
+            assertTrue(RadarService.COMMANDS.contains(command));
+            assertEquals(Icon.valueOf(command.toUpperCase(java.util.Locale.ROOT)), Icon.landmark(kind));
+        });
+    }
+
     @Test void resaleGuidesToStreetEntrancesThenToTheCabinetOnThePlatform() {
         assertTrue(RadarService.COMMANDS.contains("revente"));
         for (String action : List.of("vente", "VENDRE", "receleur"))

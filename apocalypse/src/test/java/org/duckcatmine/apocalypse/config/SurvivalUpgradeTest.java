@@ -397,7 +397,7 @@ class SurvivalUpgradeTest {
                 .filter(row -> !row.get("item").toString().startsWith("apocalypse:manual_")).toList());
         var expected = new YamlConfiguration();
         expected.loadFromString(old.saveToString());
-        expected.set("survival-content-version", 21);
+        expected.set("survival-content-version", defaults().getInt("survival-content-version"));
         expected.set("archetypes.infected_wolf.damage", 2.0);
         expected.set("archetypes.infected_black_wolf.damage", 2.0);
         assertTrue(SurvivalUpgrade.migrate(old, defaults()));
@@ -420,6 +420,35 @@ class SurvivalUpgradeTest {
         assertEquals(1.25, parsed.archetype(ApocalypseConfig.INFECTED_WOLF).damage());
         assertEquals(2, parsed.archetype(ApocalypseConfig.INFECTED_BLACK_WOLF).damage());
         assertFalse(old.isSet("archetypes.infected_black_wolf.damage"));
+    }
+
+    @Test void constructionMigratesWithoutReplayingWolfTuningOrReplacingCustomRecipesAndLoot() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 21);
+        old.set("archetypes.infected_wolf.damage", 4.0);
+        old.set("recipes.construction_outil_marteau.usage", "Version locale");
+        old.set("recipes.construction_outil_metre", null);
+        var custom = List.of(Map.of("item", "minecraft:coal", "weight", 19));
+        old.set("places.repair_shop.loot", custom);
+        old.set("places.repair_shop.specialties", List.of());
+        var hardware = new ArrayList<>(old.getMapList("places.hardware.loot"));
+        hardware.removeIf(e -> Set.of("apocalypse:tape_measure", "apocalypse:tool_belt", "apocalypse:build_hammer",
+                "minecraft:scaffolding", "minecraft:iron_shovel").contains(e.get("item")));
+        hardware.add(Map.of("item", "apocalypse:build_hammer", "weight", 42));
+        old.set("places.hardware.loot", hardware);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var settings = ApocalypseConfig.parse(saved);
+        assertEquals(4, settings.archetype(ApocalypseConfig.INFECTED_WOLF).damage());
+        assertEquals("Version locale", settings.play().recipes().get("construction_outil_marteau").usage());
+        assertEquals("apocalypse:tape_measure", settings.play().recipes().get("construction_outil_metre").result().item());
+        var result = saved.getMapList("places.hardware.loot");
+        assertEquals(hardware, result.subList(0, hardware.size()));
+        assertEquals(1, result.stream().filter(e -> e.get("item").equals("apocalypse:build_hammer")).count());
+        assertEquals(hardware.size() + 4, result.size());
+        assertEquals(custom, saved.getMapList("places.repair_shop.loot"));
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
     }
 
     @Test void trainingLootKeepsLocalWeightsAndLeavesReplacementTablesAlone() throws Exception {

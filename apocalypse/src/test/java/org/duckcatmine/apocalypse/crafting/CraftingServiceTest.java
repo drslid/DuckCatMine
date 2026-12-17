@@ -1,18 +1,23 @@
 package org.duckcatmine.apocalypse.crafting;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.event.inventory.ClickType;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig.Recipe;
+import org.duckcatmine.apocalypse.crafting.CraftingService.Pages;
+import org.duckcatmine.apocalypse.crafting.CraftingService.Station;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.survival.JetpackService;
 import org.junit.jupiter.api.Test;
@@ -21,6 +26,97 @@ class CraftingServiceTest {
     private ApocalypseConfig bundled() throws Exception {
         return ApocalypseConfig.parse(YamlConfiguration.loadConfiguration(
                 new InputStreamReader(getClass().getResourceAsStream("/config.yml"), StandardCharsets.UTF_8)));
+    }
+
+    private static Recipe recipe(String station, String id) {
+        return new Recipe(id, station, new ApocalypseConfig.Stack("minecraft:ladder", 2),
+                Map.of("minecraft:stick", 5), "low", "");
+    }
+
+    @Test void movingItemsOrDroppingThemDoesNotOrderARecipe() {
+        for (var click : ClickType.values()) {
+            boolean intentional = List.of(ClickType.LEFT, ClickType.RIGHT, ClickType.SHIFT_LEFT, ClickType.SHIFT_RIGHT).contains(click);
+            assertEquals(intentional, CraftingService.menuClick(click), click.name());
+        }
+    }
+
+    @Test void everyStationCanBrowsePast45WithoutSkippingOrRepeatingRecipes() {
+        for (var station : Station.values()) {
+            var recipes = new ArrayList<Recipe>();
+            String id = station == Station.CATALOG ? "workbench" : station.name().toLowerCase(java.util.Locale.ROOT);
+            for (int i = 0; i < 91; i++) recipes.add(recipe(id, "r_" + (100 + i)));
+            var pages = new Pages(station, null, recipes.reversed());
+            assertEquals(3, pages.count());
+            assertFalse(pages.navigate(CraftingService.PREVIOUS_SLOT));
+            assertEquals(recipes.subList(0, 45), pages.visible());
+            assertTrue(pages.navigate(CraftingService.NEXT_SLOT));
+            assertEquals(recipes.subList(45, 90), pages.visible());
+            assertTrue(pages.navigate(CraftingService.NEXT_SLOT));
+            assertEquals(recipes.subList(90, 91), pages.visible());
+            assertFalse(pages.navigate(CraftingService.NEXT_SLOT));
+            assertFalse(pages.navigate(CraftingService.CENTER_SLOT));
+            assertTrue(pages.navigate(CraftingService.PREVIOUS_SLOT));
+            assertEquals(recipes.subList(45, 90), pages.visible());
+            assertEquals(2, new Pages(station, null, recipes.subList(0, 90)).count());
+        }
+    }
+
+    @Test void constructionIsAWorkbenchTabWithToolsFirstAndAnIndependentReturnPage() {
+        var tool = recipe("workbench", "construction_outil_pelle");
+        var workshop = recipe("workshop", "construction_custom");
+        var recipes = new ArrayList<>(List.of(tool, workshop));
+        for (int i = 0; i < 46; i++) {
+            recipes.add(recipe("workbench", "construction_acces_" + (100 + i)));
+            recipes.add(recipe("workbench", "other_" + (100 + i)));
+        }
+        var bench = new Pages(Station.WORKBENCH, null, recipes);
+        assertTrue(bench.navigate(CraftingService.NEXT_SLOT));
+        assertEquals(List.of(recipes.getLast()), bench.visible());
+        assertTrue(bench.navigate(CraftingService.CENTER_SLOT));
+        assertEquals(tool, bench.visible().getFirst());
+        assertTrue(bench.navigate(CraftingService.NEXT_SLOT));
+        assertEquals(2, bench.visible().size());
+        assertTrue(bench.navigate(CraftingService.CENTER_SLOT));
+        assertEquals(List.of(recipes.getLast()), bench.visible());
+        var mechanical = new Pages(Station.WORKSHOP, null, recipes);
+        assertEquals(List.of(workshop), mechanical.visible());
+        assertFalse(mechanical.navigate(CraftingService.CENTER_SLOT));
+    }
+
+    @Test void catalogueIncludesConstructionInTheFullListShortcutAndFilteredResults() {
+        var build = recipe("workbench", "construction_acces_echelle");
+        var medical = recipe("medical", "bandage");
+        var recipes = List.of(build, medical);
+        var pages = new Pages(Station.CATALOG, "Construction", recipes);
+        assertEquals(List.of(build), pages.visible());
+        assertTrue(pages.navigate(CraftingService.CENTER_SLOT));
+        assertEquals(List.of(medical, build), pages.visible());
+        assertTrue(pages.navigate(CraftingService.CENTER_SLOT));
+        assertEquals(List.of(build), pages.visible());
+        assertEquals(List.of(build), new Pages(Station.CATALOG, "Échelle", recipes).visible());
+        assertEquals(2, new Pages(Station.CATALOG, "LADDER", recipes).visible().size());
+        var empty = new Pages(Station.CATALOG, "unknown", recipes);
+        assertTrue(empty.visible().isEmpty());
+        assertFalse(empty.navigate(CraftingService.NEXT_SLOT));
+    }
+
+    @Test void allBundledToolsAreOnTheFirstRowAtTheBenchAndInTheConstructionGuide() throws Exception {
+        var all = bundled().play().recipes().values();
+        var catalogue = new Pages(Station.CATALOG, null, all);
+        var listed = new HashSet<Recipe>();
+        do {
+            for (Recipe recipe : catalogue.visible()) assertTrue(listed.add(recipe), recipe.id());
+        } while (catalogue.navigate(CraftingService.NEXT_SLOT));
+        assertEquals(new HashSet<>(all), listed);
+        var bench = new Pages(Station.WORKBENCH, null, all);
+        assertTrue(bench.navigate(CraftingService.CENTER_SLOT));
+        assertEquals(bench.visible(), new Pages(Station.CATALOG, "construction", all).visible());
+        assertEquals(9, bench.visible().stream().takeWhile(r -> r.id().startsWith("construction_outil_")).count());
+        assertEquals(all.stream().filter(r -> r.id().startsWith("construction_")).count(), bench.visible().size());
+        assertEquals(List.of("apocalypse:build_hammer", "apocalypse:tape_measure", "apocalypse:tool_belt",
+                        "minecraft:bucket", "minecraft:iron_axe", "minecraft:iron_hoe", "minecraft:iron_pickaxe",
+                        "minecraft:iron_shovel", "minecraft:shears"),
+                bench.visible().stream().limit(9).map(r -> r.result().item()).sorted().toList());
     }
 
     @Test void bothSchematicsUseCityLootAndTheJetpackConsumesTwoTurbines() throws Exception {

@@ -1,4 +1,4 @@
-survival-content-version: 21
+survival-content-version: 22
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -569,6 +569,8 @@ places:
       - {item: apocalypse:tape, weight: 5}
       - {item: apocalypse:spring, weight: 3}
       - {item: minecraft:stone_pickaxe, weight: 3}
+      - {item: apocalypse:tape_measure, weight: 2}
+      - {item: apocalypse:build_hammer, weight: 2}
       - {item: apocalypse:crowbar, weight: 3}
       - {item: apocalypse:manual_melee, weight: 4}
       - {item: apocalypse:impact_helmet, weight: 2}
@@ -612,6 +614,11 @@ places:
     loot:
       - {item: minecraft:iron_pickaxe, weight: 4}
       - {item: minecraft:iron_axe, weight: 5}
+      - {item: apocalypse:build_hammer, weight: 5}
+      - {item: apocalypse:tape_measure, weight: 3}
+      - {item: apocalypse:tool_belt, weight: 3}
+      - {item: minecraft:iron_shovel, weight: 4}
+      - {item: minecraft:scaffolding, weight: 4, amount: 8}
       - {item: minecraft:oak_planks, weight: 9, amount: 5}
       - {item: minecraft:iron_ingot, weight: 5, amount: 2}
       - {item: minecraft:lantern, weight: 4}
@@ -813,6 +820,8 @@ places:
     rolls-max: 4
     loot:
       - {item: apocalypse:repair_kit, weight: 5}
+      - {item: apocalypse:build_hammer, weight: 3}
+      - {item: apocalypse:tool_belt, weight: 2}
       - {item: apocalypse:tape, weight: 8, amount: 2}
       - {item: apocalypse:scrap, weight: 10, amount: 4}
       - {item: apocalypse:spring, weight: 6, amount: 2}
@@ -1087,6 +1096,10 @@ places:
       - {item: minecraft:redstone, weight: 4, amount: 4}
       - {item: minecraft:glass, weight: 4, amount: 4}
       - {item: minecraft:ladder, weight: 4, amount: 4}
+      - {item: apocalypse:tool_belt, weight: 5}
+      - {item: apocalypse:tape_measure, weight: 4}
+      - {item: minecraft:scaffolding, weight: 10, amount: 12}
+      - {item: minecraft:cobblestone, weight: 8, amount: 12}
       - {item: apocalypse:ammo, weight: 4, amount: 8}
       - {item: apocalypse:jerrycan, weight: 3}
       - {item: apocalypse:water, weight: 0.5}
@@ -1532,6 +1545,193 @@ recipes:
     ingredients: {"apocalypse:jetpack_turbine": 2, "apocalypse:cloth": 4, "apocalypse:tape": 2, "apocalypse:scrap": 4}
     noise: high
     usage: Porte-le sur le torse et garde un jerrican d’essence dans ton inventaire.
+  # Onglet Construction de l’établi. Les blocs et outils ordinaires gardent leur fonctionnement natif.
+  construction_outil_marteau:
+    station: workbench
+    result: {item: apocalypse:build_hammer}
+    ingredients: {"#planks": 1, "apocalypse:scrap": 3, "apocalypse:tape": 1}
+    noise: low
+    usage: Répare les façades et les barricades encore debout.
+  construction_outil_metre:
+    station: workbench
+    result: {item: apocalypse:tape_measure}
+    ingredients: {"apocalypse:scrap": 1, "apocalypse:cloth": 1}
+    noise: none
+    usage: Calcule les dimensions, le sol et les murs en blocs.
+  construction_outil_ceinture:
+    station: workbench
+    result: {item: apocalypse:tool_belt}
+    ingredients: {"apocalypse:cloth": 3, "apocalypse:tape": 1, "apocalypse:scrap": 2}
+    noise: low
+    usage: Garde les mains sur le chantier pendant les longues poses.
+  construction_outil_pioche:
+    station: workbench
+    result: {item: minecraft:iron_pickaxe}
+    ingredients: {"minecraft:stick": 2, "apocalypse:scrap": 6}
+    noise: medium
+    usage: Démonte la pierre et récupère les minerais.
+  construction_outil_hache:
+    station: workbench
+    result: {item: minecraft:iron_axe}
+    ingredients: {"minecraft:stick": 2, "apocalypse:scrap": 6}
+    noise: medium
+    usage: Abats les arbres et démonte les structures en bois.
+  construction_outil_pelle:
+    station: workbench
+    result: {item: minecraft:iron_shovel}
+    ingredients: {"minecraft:stick": 2, "apocalypse:scrap": 2}
+    noise: low
+    usage: Nivelle la terre et récupère du sable.
+  construction_outil_houe:
+    station: workbench
+    result: {item: minecraft:iron_hoe}
+    ingredients: {"minecraft:stick": 2, "apocalypse:scrap": 4}
+    noise: low
+    usage: Dégage les feuillages ou prépare une parcelle.
+  construction_outil_cisailles:
+    station: workbench
+    result: {item: minecraft:shears}
+    ingredients: {"apocalypse:scrap": 4}
+    noise: low
+    usage: Récupère les feuilles, les lianes et la laine.
+  construction_outil_seau:
+    station: workbench
+    result: {item: minecraft:bucket}
+    ingredients: {"apocalypse:scrap": 6}
+    noise: medium
+    usage: Transporte un liquide pour aménager ta base.
+  construction_acces_echelle:
+    station: workbench
+    result: {item: minecraft:ladder, amount: 3}
+    ingredients: {"minecraft:stick": 7}
+    noise: low
+    usage: Monte le long d’un mur ou sors d’une cave.
+  construction_acces_echafaudage:
+    station: workbench
+    result: {item: minecraft:scaffolding, amount: 6}
+    ingredients: {"#planks": 3, "minecraft:string": 1}
+    noise: low
+    usage: Empile les modules pour atteindre une façade.
+  construction_acces_porte:
+    station: workbench
+    result: {item: minecraft:oak_door, amount: 3}
+    ingredients: {"#planks": 6}
+    noise: low
+    usage: Ferme une entrée de deux blocs de haut.
+  construction_acces_trappe:
+    station: workbench
+    result: {item: minecraft:oak_trapdoor, amount: 2}
+    ingredients: {"#planks": 6}
+    noise: low
+    usage: Couvre une échelle ou une ouverture au sol.
+  construction_acces_portillon:
+    station: workbench
+    result: {item: minecraft:oak_fence_gate}
+    ingredients: {"#planks": 2, "minecraft:stick": 4}
+    noise: low
+    usage: Aménage un passage dans une clôture.
+  construction_bois_planches:
+    station: workbench
+    result: {item: minecraft:oak_planks, amount: 4}
+    ingredients: {"#logs": 1}
+    noise: low
+    usage: Débite une bûche en planches de chêne.
+  construction_bois_batons:
+    station: workbench
+    result: {item: minecraft:stick, amount: 4}
+    ingredients: {"#planks": 2}
+    noise: none
+    usage: Fabrique des manches, des torches et des échelles.
+  construction_bois_dalles:
+    station: workbench
+    result: {item: minecraft:oak_slab, amount: 6}
+    ingredients: {"#planks": 3}
+    noise: low
+    usage: Pose un demi-plancher ou une terrasse.
+  construction_bois_escaliers:
+    station: workbench
+    result: {item: minecraft:oak_stairs, amount: 4}
+    ingredients: {"#planks": 6}
+    noise: low
+    usage: Relie deux niveaux ou forme un toit.
+  construction_bois_barrieres:
+    station: workbench
+    result: {item: minecraft:oak_fence, amount: 3}
+    ingredients: {"#planks": 4, "minecraft:stick": 2}
+    noise: low
+    usage: Clôture une cour ou sécurise le bord d’un toit.
+  construction_maconnerie_muret:
+    station: workbench
+    result: {item: minecraft:cobblestone_wall, amount: 6}
+    ingredients: {"minecraft:cobblestone": 6}
+    noise: medium
+    usage: Délimite le périmètre de la base.
+  construction_maconnerie_pierre:
+    station: workbench
+    result: {item: minecraft:stone_bricks, amount: 4}
+    ingredients: {"minecraft:cobblestone": 4, "minecraft:coal": 1}
+    noise: medium
+    usage: Taille des blocs pour un mur plein.
+  construction_maconnerie_verre:
+    station: workbench
+    result: {item: minecraft:glass, amount: 8}
+    ingredients: {"minecraft:sand": 8, "minecraft:coal": 1}
+    noise: medium
+    usage: Répare les fenêtres ou prépare une verrière.
+  construction_maconnerie_vitres:
+    station: workbench
+    result: {item: minecraft:glass_pane, amount: 16}
+    ingredients: {"minecraft:glass": 6}
+    noise: low
+    usage: Vitre les ouvertures et répare les fissures.
+  construction_maconnerie_grille:
+    station: workbench
+    result: {item: minecraft:iron_bars, amount: 8}
+    ingredients: {"apocalypse:scrap": 6}
+    noise: medium
+    usage: Ferme une fenêtre tout en gardant la vue.
+  construction_atelier_etabli:
+    station: workbench
+    result: {item: minecraft:crafting_table}
+    ingredients: {"#planks": 4}
+    noise: low
+    usage: Prépare un deuxième établi pour ton prochain chantier.
+  construction_atelier_coffre:
+    station: workbench
+    result: {item: minecraft:chest}
+    ingredients: {"#planks": 8}
+    noise: low
+    usage: Range les matériaux et outils dans ta base.
+  construction_atelier_tonneau:
+    station: workbench
+    result: {item: minecraft:barrel}
+    ingredients: {"#planks": 7}
+    noise: low
+    usage: Stocke les réserves sous un plafond bas.
+  construction_atelier_four:
+    station: workbench
+    result: {item: minecraft:furnace}
+    ingredients: {"minecraft:cobblestone": 8}
+    noise: medium
+    usage: Fais fondre du sable ou cuis des aliments.
+  construction_atelier_tailleur:
+    station: workbench
+    result: {item: minecraft:stonecutter}
+    ingredients: {"minecraft:cobblestone": 3, "minecraft:iron_ingot": 1}
+    noise: medium
+    usage: Découpe la pierre en marches, dalles et murets.
+  construction_atelier_torches:
+    station: workbench
+    result: {item: minecraft:torch, amount: 4}
+    ingredients: {"minecraft:coal": 1, "minecraft:stick": 1}
+    noise: none
+    usage: Éclaire tes travaux dans les caves.
+  construction_atelier_lanterne:
+    station: workbench
+    result: {item: minecraft:lantern}
+    ingredients: {"minecraft:torch": 1, "apocalypse:scrap": 2}
+    noise: low
+    usage: Pose ou suspends une lampe permanente.
 
 # Armes de mêlée : dégâts par coup (cœurs = dégâts / 2), cadence, usure (coups), portée (lance), recul.
 weapons:

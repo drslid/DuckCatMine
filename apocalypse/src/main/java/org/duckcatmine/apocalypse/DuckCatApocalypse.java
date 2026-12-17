@@ -22,6 +22,7 @@ import org.duckcatmine.apocalypse.scenario.city.MetroService;
 import org.duckcatmine.apocalypse.combat.FirearmService;
 import org.duckcatmine.apocalypse.combat.ThrowableService;
 import org.duckcatmine.apocalypse.crafting.CraftingService;
+import org.duckcatmine.apocalypse.crafting.BuildingTools;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.config.ConfigException;
@@ -274,6 +275,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(generators, this);
         events.registerEvents(new GeneratorVault(generators), this);
         events.registerEvents(crafting, this);
+        events.registerEvents(new BuildingTools(this), this);
         events.registerEvents(firearms, this);
         events.registerEvents(turrets, this);
         placed.resumeLoaded();

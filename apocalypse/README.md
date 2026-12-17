@@ -167,6 +167,12 @@ Ouvre **Schémas** dans le carnet ou utilise `/apoc recipes jetpack`. Les déblo
 
 La migration de contenu v15 ajoute les recettes manquantes et conserve les personnalisations. SQLite initialise le compteur des anciennes carrières à zéro. En cas d’interruption pendant le changement d’inventaire, la reconnexion permet au journal de confirmer ou d’annuler l’opération. Attends cette vérification avant de réinitialiser les vies.
 
+## Chantier · alpha.76
+
+À l’établi, l’icône d’échafaudage ouvre [Construction](../docs/ground-zero.md#construire-et-réparer). Le catalogue `/apoc recettes construction` reste en lecture seule. Les 31 recettes utilisent le poste `workbench` et le préfixe `construction_`. Les neuf recettes `construction_outil_` apparaissent en premier. Chaque page contient jusqu’à 45 recettes.
+
+Les identifiants `build_hammer`, `tape_measure` et `tool_belt` désignent le marteau, le mètre et la ceinture. La version 22 du contenu ajoute les recettes manquantes et complète les tables de fouille qui conservent au moins la moitié des références d’origine. Les poids locaux et les recettes personnalisées sont conservés. Le réassort habituel suffit pour les coffres existants. Aucun nouveau pack ou terrain à installer.
+
 ## Bases alimentées · alpha.39
 
 Pose un **générateur de bâtiment** à l’intérieur d’une maison, d’un immeuble, d’une boutique, d’un supermarché, d’une pharmacie, d’un commissariat, d’un garage, d’un entrepôt, d’un chalet ou du laboratoire. Choisis un sol solide sous un toit, hors des quartiers préservés. Un seul générateur par bâtiment. Une balise d’un autre propriétaire empêche la pose, même entre coéquipiers.

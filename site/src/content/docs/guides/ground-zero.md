@@ -177,6 +177,20 @@ Cliquez sur **Comparer les armes** pour conserver cette cible. Choisissez deux o
 
 Pour tester les événements météo, terminez la vague de froid. Annoncez une éclipse ou une pluie contaminée. La horde migratoire exige aussi la fin de l’extraction et 32 places libres pour les Errants.
 
+## Construire un abri
+
+À l’établi, cliquez sur l’**échafaudage brillant** au centre de la rangée du bas. L’onglet **Construction** rassemble 31 recettes. Cliquez pour fabriquer un lot ou faites **Maj + clic** pour en fabriquer jusqu’à huit. En déplacement, consultez les ingrédients avec `/apoc recettes construction`.
+
+La première rangée contient une pioche, une hache, une pelle, une houe, des cisailles, un seau et trois outils réutilisables. Cherchez du matériel dans les quincailleries, les caves, les ateliers de réparation et les entrepôts.
+
+| Outil | Fabrication | Utilisation |
+| --- | --- | --- |
+| Mètre ruban | 1 ferraille et 1 tissu | Cliquez droit sur deux coins opposés en moins de deux minutes. Vous seul voyez le tracé. Pour annuler, faites un clic droit sur un bloc en étant accroupi. |
+| Ceinture de chantier | 3 tissus, 1 ruban technique et 2 ferrailles | Gardez-la en main secondaire. Quand vous posez le dernier bloc, une pile identique du sac prend sa place. Les piles de la barre rapide et les blocs renommés sont réservés. |
+| Marteau de chantier | 1 planche, 3 ferrailles et 1 ruban technique | Cliquez droit sur une fissure. Le marteau prélève les matériaux dans votre sac. Si vous en manquez, la réparation est partielle. Reposez les blocs détruits à la main. |
+
+Pour une pièce de 7 × 5 blocs sur trois blocs de hauteur, comptez **35 blocs pour le sol** et **60 pour les murs** avant de déduire les ouvertures. Le mètre inclut les deux coins sélectionnés et accepte jusqu’à 64 blocs par axe. Préparez ensuite les échelles, échafaudages, portes et vitrages depuis le même onglet.
+
 ## Revendiquer un bâtiment
 
 1. Fabriquez un **générateur de bâtiment** à l’atelier mécanique. Il vous faut 4 ferrailles, 2 lingots de fer, 2 poudres de redstone et 1 ressort.

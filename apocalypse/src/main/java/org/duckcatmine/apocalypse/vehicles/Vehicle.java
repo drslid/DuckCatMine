@@ -41,6 +41,7 @@ final class Vehicle {
     long ticks;
     long lastHorn;
     long nextEngineSound;
+    long nextVanillaSound;
 
     Vehicle(UUID id, World world, VehicleModel model, Material paint, double x, double y, double z, float yaw, double fuel, double health) {
         this.id = id;

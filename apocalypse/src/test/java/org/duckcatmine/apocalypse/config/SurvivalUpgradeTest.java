@@ -106,7 +106,7 @@ class SurvivalUpgradeTest {
         c.set("places.cache.loot",cache);
         c.set("places.police.loot",c.getMapList("places.police.loot").stream().filter(e->!String.valueOf(e.get("item")).contains("outfit")).toList());
         assertTrue(SurvivalUpgrade.migrate(c,defaults()));
-        assertEquals(60,c.getInt("search.refill-minutes"));
+        assertEquals(25,c.getInt("search.refill-minutes"));
         assertTrue(c.getMapList("places.house.loot").stream().anyMatch(e->"apocalypse:arsenal_fragment".equals(e.get("item"))));
         assertTrue(c.getMapList("places.police.loot").stream().anyMatch(e->"apocalypse:outfit_patrol".equals(e.get("item"))));
         assertTrue(c.getMapList("places.cache.loot").stream().noneMatch(e->"minecraft:golden_apple".equals(e.get("item"))));
@@ -306,7 +306,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(config, defaults()));
         var saved = new YamlConfiguration();
         saved.loadFromString(config.saveToString());
-        assertEquals(18, saved.getInt("survival-content-version"));
+        assertEquals(19, saved.getInt("survival-content-version"));
         assertEquals(1, saved.getInt("places.cafe.rolls-min"));
         assertEquals(6, saved.getMapList("places.shop.loot").getFirst().get("weight"));
         for (String id : added) {
@@ -316,5 +316,28 @@ class SurvivalUpgradeTest {
         }
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
         ApocalypseConfig.parse(saved);
+    }
+
+    @Test void existingCityGetsTwentyFiveMinutesAndKeepsLocalTables() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 18);
+        old.set("search.refill-minutes", 60);
+        old.set("places.sublevel", null);
+        old.set("places.bank.specialties", null);
+        old.set("places.cafe.specialties", List.of());
+        old.set("places.garage.specialties", null);
+        var custom = List.of(Map.of("item", "minecraft:coal", "weight", 5, "amount", 4));
+        old.set("places.garage.loot", custom);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var settings = ApocalypseConfig.parse(saved);
+        assertEquals(25 * 60_000L, settings.search().refillMs());
+        assertFalse(settings.place("sublevel").loot().isEmpty());
+        assertEquals(List.of("apocalypse:cash"), saved.getStringList("places.bank.specialties"));
+        assertTrue(settings.place("cafe").specialties().isEmpty());
+        assertTrue(settings.place("garage").specialties().isEmpty());
+        assertEquals(custom, saved.getMapList("places.garage.loot"));
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
     }
 }

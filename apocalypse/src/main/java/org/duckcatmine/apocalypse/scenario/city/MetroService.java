@@ -180,6 +180,7 @@ public final class MetroService {
             });
             boards.put(leg, board);
             CityPopulator.updatePlatformSign(world, leg);
+            MetroFurniture.updatePrice(plugin, world, station);
         }
         int wait = table.waitTicks(leg, tick);
         int side = boardingSide(world, platform);

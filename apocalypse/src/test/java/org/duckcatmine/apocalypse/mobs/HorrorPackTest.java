@@ -9,6 +9,19 @@ import org.junit.jupiter.api.Test;
 
 class HorrorPackTest {
     @Test
+    void longRoadSamplesRequireBothAudioCapabilities() {
+        for (String legacy : List.of("{}", "{\"recordedEngines\":true}", "{\"vehicleSounds\":true}",
+                "{\"vehicleSounds\":false,\"recordedEngines\":true}",
+                "{\"vehicleSounds\":true,\"recordedEngines\":false}",
+                "{\"vehicleSounds\":true,\"recordedEngines\":\"true\"}",
+                "{\"vehicleSounds\":true,\"recordedEngines\":1}",
+                "{\"vehicleSounds\":true,\"recordedEngines\":null}"))
+            assertFalse(HorrorModels.supportsRecordedEngines(JsonParser.parseString(legacy).getAsJsonObject()));
+        assertTrue(HorrorModels.supportsRecordedEngines(JsonParser.parseString(
+                "{\"vehicleSounds\":true,\"recordedEngines\":true}").getAsJsonObject()));
+    }
+
+    @Test
     void vehicleAudioRequiresItsOwnCapabilityIndependentOfVisualEffects() {
         for (String legacy : List.of("{}", "{\"postEffects\":true,\"dusk\":true}", "{\"vehicleSounds\":false}",
                 "{\"vehicleSounds\":null}", "{\"vehicleSounds\":\"true\"}", "{\"vehicleSounds\":1}"))

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mix five six-second listening examples from the published pack for the field guide."""
+"""Mix four 12-second road demonstrations and the original six-second metro excerpt."""
 import argparse
 from array import array
 import json
@@ -11,8 +11,9 @@ from motors import RATE
 
 ROOT = Path(__file__).resolve().parents[1]
 ROAD = [('start', 1, .85), ('idle', 1, .49), ('idle', 1, .49),
-        ('rev', .88, .75), ('rev', 1.18, .82), ('rev', .96, .85),
-        ('drive', 1.08, .68), ('drive', .85, .58), ('stop', 1, .58)]
+        ('rev', 24 / 26, .80), ('rev', 24 / 22, .87),
+        ('drive', 24 / 20, .74), ('drive', 1, .68), ('drive', 24 / 28, .59),
+        ('idle', 1, .49), ('stop', 1, .58)]
 TRAIN = [('idle', 1, .38)] * 2 + [('start', 1, .76)] + [('drive', 1, .76)] * 4 + [('stop', 1, .76), ('idle', 1, .38)]
 
 
@@ -21,16 +22,23 @@ def preview(ffmpeg):
     folder = ROOT / 'admin/public/packs'
     with ZipFile(folder / json.loads((folder / 'manifest.json').read_text())['filename']) as pack:
         for model in ('sedan', 'motorbike', 'van', 'jeep', 'metro'):
-            mix = array('f', [0]) * (RATE * 6)
+            train = model == 'metro'
+            mix = array('f', [0]) * (RATE * (6 if train else 12))
             tick = 0
-            for action, pitch, volume in TRAIN if model == 'metro' else ROAD:
+            for action, pitch, volume in TRAIN if train else ROAD:
                 raw = pack.read(f'assets/duckcatmine/sounds/vehicle/{model}/{action}.ogg')
                 decoded = subprocess.run([ffmpeg, '-v', 'error', '-i', 'pipe:0', '-af',
                                           f'asetrate={round(RATE*pitch)},aresample={RATE}', '-f', 'f32le', 'pipe:1'],
                                          input=raw, stdout=subprocess.PIPE, check=True)
                 for i, value in enumerate(array('f', decoded.stdout), round(tick * RATE / 20)):
+                    if i >= len(mix):
+                        break
                     mix[i] += volume * value
-                tick += round(12 / pitch)
+                tick += round((12 if train else 24) / pitch)
+            if not train:
+                # Cut after exactly 12 seconds without a click between models.
+                for i in range(round(.08 * RATE)):
+                    mix[-1 - i] *= i / (.08 * RATE)
             tracks.extend(mix)
     assert max(map(abs, tracks)) < .98
     out = ROOT / 'site/public/audio/moteurs-ground-zero.mp3'

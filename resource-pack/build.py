@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.10.0"
+VERSION = "1.11.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -484,7 +484,13 @@ def build(output: Path, ffmpeg: str):
             key = f"vehicle.{model}.{action}"
             motor_fr[key], motor_en[key] = fr, en
             name = f"vehicle/{model}/{action}"
-            encode(assets / "sounds" / (name + ".ogg"), list(motors.samples(model, action)), motors.RATE, ffmpeg, work)
+            dest = assets / "sounds" / (name + ".ogg")
+            if model == "metro" or action == "horn":
+                encode(dest, list(motors.samples(model, action)), motors.RATE, ffmpeg, work)
+            else:
+                # These are mastered loops. Preserve the exact boundaries and avoid a second lossy encode.
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / "engines" / model / (action + ".ogg"), dest)
             distance = 64 if action == "horn" else 24 if action == "idle" or model == "metro" else 40
             sounds[key] = {"subtitle": "duckcatmine.subtitle." + key,
                            "sounds": [{"name": "duckcatmine:" + name, "attenuation_distance": distance}]}
@@ -512,7 +518,7 @@ def build(output: Path, ffmpeg: str):
         data=temporary_zip.read_bytes();sha1=hashlib.sha1(data).hexdigest();name="duckcatmine-horror-"+sha1[:16]+".zip"
         if len(data) >= 1024*1024: raise ValueError("Resource pack exceeds its lightweight budget")
         (output/name).write_bytes(data)
-        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"vehicleSounds":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
+        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"vehicleSounds":True,"recordedEngines":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
         print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)+len(city)},ensure_ascii=False))
 

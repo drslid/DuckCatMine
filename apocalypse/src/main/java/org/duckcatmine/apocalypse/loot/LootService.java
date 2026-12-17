@@ -39,10 +39,8 @@ public final class LootService implements Listener {
     List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots) {
         ApocalypseConfig.Place table = plugin.settings().place(place.id());
         if (table == null || freeSlots == 0) return List.of();
-        int rolls = fixedRolls >= 0 ? fixedRolls : random.nextInt(table.rollsMin(), table.rollsMax() + 1);
         List<ItemStack> stacks = new ArrayList<>();
-        for (int i = 0; i < rolls && stacks.size() < freeSlots; i++) {
-            LootTable.Entry entry = table.loot().pick(random.nextDouble());
+        for (var entry : LootRules.search(table, fixedRolls, freeSlots, random)) {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
             if (stack != null) stacks.add(stack);
         }

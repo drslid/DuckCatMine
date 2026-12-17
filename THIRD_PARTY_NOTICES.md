@@ -31,3 +31,18 @@ The DuckCatMine logo, original schematic presets and illustrative demo icons/cha
 `site/public/screens/world-real.jpg` is a gameplay screenshot of an existing played world, published with the server owner's permission. It is also visible in the demo's World tab and related screenshots. The underlying Minecraft visuals and player builds retain their respective rights; they are not relicensed as original GPL graphics. No world save or game texture bundle accompanies the image.
 
 The panel and public website serve DM Sans and Jersey 10 locally using Fontsource packages. Both typefaces are distributed under the SIL Open Font License 1.1. The [full copyright and license texts](admin/client/public/font-licenses.txt) are also included in the web build.
+
+## Ground Zero engine recordings
+
+The 20 road engine clips in [resource-pack/engines](resource-pack/engines/) and the [listening guide](site/public/audio/moteurs-ground-zero.mp3) use excerpts from these Freesound recordings. The contributing authors released each source under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The excerpts were cut, resampled, equalised, levelled and faded for mono playback.
+
+| Vehicle | Events | Recording |
+| --- | --- | --- |
+| Sedan | Start, idle, acceleration and cruise | [jackthemurray · Freesound 433584](https://freesound.org/people/jackthemurray/sounds/433584/) |
+| Sedan | Shutdown | [Kraftaggregat · Freesound 737642](https://freesound.org/people/Kraftaggregat/sounds/737642/) |
+| Motorbike | All five engine clips | [Wax_vibe · Freesound 876913](https://freesound.org/people/Wax_vibe/sounds/876913/) |
+| Van | Start, idle and shutdown | [BeeProductive · Freesound 395586](https://freesound.org/people/BeeProductive/sounds/395586/) |
+| Van | Acceleration and cruise | [Mihacappy · Freesound 827860](https://freesound.org/people/Mihacappy/sounds/827860/) |
+| 4×4 | Start, idle and acceleration | [DAVESTALKER · Freesound 443319](https://freesound.org/people/DAVESTALKER/sounds/443319/) |
+| 4×4 | Cruise | [Alex_hears_things · Freesound 379914](https://freesound.org/people/Alex_hears_things/sounds/379914/) |
+| 4×4 | Shutdown | [BeeProductive · Freesound 395586](https://freesound.org/people/BeeProductive/sounds/395586/) |

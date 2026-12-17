@@ -1,12 +1,19 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.List;
+import net.kyori.adventure.text.Component;
+import org.bukkit.DyeColor;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
+import org.bukkit.block.Sign;
 import org.bukkit.block.data.Bisected;
 import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.sign.Side;
+import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.loot.MetroDispenser;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
 
 import static org.duckcatmine.apocalypse.scenario.city.Metro.FLOOR;
@@ -14,6 +21,7 @@ import static org.duckcatmine.apocalypse.scenario.city.Metro.FLOOR;
 /** Station-local coordinates. The north hall keeps the historical M1 search position, even inside a wreck. */
 public final class MetroFurniture {
     static final int MACHINE_U = 10, MACHINE_V = -6;
+    private static final String PRICE_LABEL = MetroDispenser.PRICE + " $ / lot";
     record Bench(int centre, int v, int depth) {
         BlockFace back() { return v < 0 ? BlockFace.NORTH : BlockFace.SOUTH; }
         int row(int distance) { return v - distance * Integer.signum(v); }
@@ -31,7 +39,29 @@ public final class MetroFurniture {
     }
 
     static String[] label(Stop stop) {
-        return new String[]{stop.line() + " • SECOURS", "BUTIN RARE", "Clic droit", "↓ Retirer ↓"};
+        return new String[]{stop.line() + " • SECOURS", "BUTIN RARE", "Clic droit", PRICE_LABEL};
+    }
+
+    static boolean legacyLabel(Stop stop, List<Component> lines) {
+        return lines.equals(List.of(Component.text(stop.line() + " • SECOURS"), Component.text("BUTIN RARE"),
+                Component.text("Clic droit"), Component.text("↓ Retirer ↓")));
+    }
+
+    /** Upgrade only the original waxed notice on approach. Never touch the outlet or its stock. */
+    static void updatePrice(DuckCatApocalypse plugin, World world, Stop stop) {
+        var frame = Metro.frame(null, stop);
+        int x = frame.worldX(MACHINE_U, MACHINE_V + 1), z = frame.worldZ(MACHINE_U, MACHINE_V + 1);
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
+        var block = world.getBlockAt(x, FLOOR + 2, z);
+        if (block.getType() != Material.WARPED_WALL_SIGN || !(block.getState() instanceof Sign sign)
+                || !sign.isWaxed() || !sign.getPersistentDataContainer().isEmpty()) return;
+        var front = sign.getSide(Side.FRONT);
+        if (!front.isGlowingText() || front.getColor() != DyeColor.WHITE || !legacyLabel(stop, front.lines())
+                || dispenserAt(block) == null || plugin.renovator().protectedArea(world, x, z)
+                || plugin.placed().get(block) != null || plugin.placed().unreadable(block)
+                || !plugin.placed().claimsAt(block.getLocation()).isEmpty() || plugin.siege().hasDamage(block)) return;
+        front.line(3, Component.text(PRICE_LABEL));
+        sign.update(false, false);
     }
 
     static String[] benchLabel() {

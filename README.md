@@ -59,13 +59,15 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Read the shop signs.** Eleven [neighbourhood destinations](docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) have their own supplies. Look for repair kits in workshops, food in restaurants and cash at the bank. About one house in five has four extra cellar barrels. Watch for elevated guard posts at the city exits and leave room for the drive back.
 
+Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
+
 **Find each other.** Your GPS starts automatically. The center dot marks your position. Arrows outside the dial point to other visible survivors online across all teams (blue), your bed (orange) and your selected destination (yellow). Red dots mark infected you can see and disappear as soon as you lose sight of them. Use `/apoc gps` for names and destinations, `/apoc gps carte` for a north-up map with a dotted guidance line and `/apoc gps zoom` to change scale. Right-click an intact, sheltered bed to set a new respawn point. To return to Val d’Aube, use `/apoc leave` and stay still for ten seconds. Your next visit resumes where you left off.
 
 **Listen for line 7.** Type `/apoc radio suivre` to start the [radio mission](site/src/content/docs/guides/ground-zero.md#les-voix-de-la-ligne-7). Collect the driver’s three messages, then go to **Place du terminus** for the final recording. In older cities, the walls still stand and the original entrance sign now reads **ÉVACUÉ**. Infected can follow you inside.
 
 **Ride the [automatic metro](docs/ground-zero.md#le-métro-automatique).** Take the orange M1 across town or the cyan M2 loop in either direction. Change at République. Use `/apoc gps metro` to find an entrance and `/apoc metro` to check the stops. The stairs lead to one outer platform. Use the underpass to reach the other. Both cars open on the outer side. If the space under an older staircase is too narrow, the display directs you to the island platform instead. You have ten full seconds to walk on or off. Two chimes warn you before the doors close. You can walk around your car while the train moves. To switch cars, use the platform at the next stop. Everyone gets off at each M1 terminus. Trains draw attention, so watch the dark alcoves between stations. Existing tracks support boarding on foot without a map rebuild.
 
-**While you wait**, right-click a free bench seat from the aisle with an empty hand. Sneak to stand up. Each of the 15 new or [renovated stations](docs/ground-zero.md#rénover-les-quais) has nine seats across three benches and a free dispenser marked **BUTIN RARE**. Right-click for one item at a time. Everyone shares the two or three items in stock.
+**While you wait**, right-click a free bench seat from the aisle with an empty hand. Sneak to stand up. Each of the 15 new or [renovated stations](docs/ground-zero.md#rénover-les-quais) has nine seats across three benches and a **BUTIN RARE** vending machine. Right-click to browse, then left-click a lot to buy it for **$8**. Survivors share two or three lots per station, restocked after 25 minutes of active play by default.
 
 **Start a new game.** Select **Nouvelle partie** in the Val d’Aube or Ground Zero header. This replaces the selected world and clears its progression for everyone. Have survivors return with `/apoc leave` and disconnect everyone first. The worker verifies a full backup before restarting Minecraft. [Check what each option erases](docs/ground-zero.md#nouvelle-partie).
 
@@ -79,7 +81,7 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading at your base. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
 
-**Listen for traffic.** With [resource pack 1.10.0](resource-pack/README.md#sons-des-véhicules), you can tell a motorcycle’s twin from a diesel van, a four-cylinder sedan or a V8 4×4, even at idle. In the metro, listen for the brakes as a train approaches and the fans while it waits. Turning down the game volume leaves the noise that attracts infected unchanged.
+**Listen for traffic.** [Resource pack 1.11.0](resource-pack/README.md#sons-des-véhicules) uses real engine recordings for the quiet petrol sedan, light 150 cc motorcycle, turbo diesel van and off-road diesel 4×4. [Hear all four engines and the metro](site/public/audio/moteurs-ground-zero.mp3) in 54 seconds. The horns and metro sounds are unchanged. Lowering the volume has no effect on what infected can hear.
 
 **Watch the infected.** When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
 

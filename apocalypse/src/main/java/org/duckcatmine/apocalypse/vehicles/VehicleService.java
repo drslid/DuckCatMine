@@ -1368,6 +1368,7 @@ public final class VehicleService implements Listener {
         vehicle.z = nz;
         vehicle.y = y;
         vehicle.yaw = yaw;
+        double previousSpeed = vehicle.speed;
         vehicle.speed = speed;
         if (changed) place(vehicle);
         vehicle.travel(moved, rules.fuelPerBlock());
@@ -1377,7 +1378,7 @@ public final class VehicleService implements Listener {
         if (Math.abs(vehicle.speed) > 0.02) hit(vehicle, driver, fx, fz);
         if (pinned) vehicle.speed = 0;
         boolean pulling = !handbrake && (forward && vehicle.speed > 0 || backward && vehicle.speed < 0);
-        effects(vehicle, driver, horn, rules, pulling);
+        effects(vehicle, driver, horn, rules, pulling, vehicle.speed > previousSpeed);
         if (driver != null && vehicle.ticks % 5 == 0) gauge(driver, vehicle);
         if (vehicle.ticks % 100 == 0) {
             save(vehicle);
@@ -1460,12 +1461,13 @@ public final class VehicleService implements Listener {
                 drive(vehicle, new Controls(true, false, false, false, false, false), null, true);
                 if (vehicle.y != base.getBlockY()) throw new IllegalStateException("Le véhicule a grimpé sur la haie");
                 if (ticks == 0) {
-                    if (vehicle.nextEngineSound != vehicle.ticks + VehicleAudio.START.ticks())
+                    if (vehicle.nextEngineSound != vehicle.ticks + (plugin.horrorModels().hasRecordedEngines() ? 24 : 12)
+                            || vehicle.nextVanillaSound != vehicle.ticks + 12)
                         throw new IllegalStateException("Démarrage et premier régime superposés");
                     verifyDisplays(vehicle, true);
                     verifyReloadedLights(vehicle);
                 }
-                if (vehicle.engineOn && vehicle.nextEngineSound <= vehicle.ticks)
+                if (vehicle.engineOn && (vehicle.nextEngineSound <= vehicle.ticks || vehicle.nextVanillaSound <= vehicle.ticks))
                     throw new IllegalStateException("Cadence sonore du moteur interrompue");
                 top = Math.max(top, vehicle.speed);
                 ticks++;
@@ -1500,7 +1502,8 @@ public final class VehicleService implements Listener {
                 throw new IllegalStateException("Position du véhicule incorrecte sur la carte");
             double afterImpact = vehicle.health, consumed = 10 - vehicle.fuel;
             stopEngine(vehicle);
-            if (vehicle.nextEngineSound != 0) throw new IllegalStateException("Relance sonore après coupure");
+            if (vehicle.nextEngineSound != 0 || vehicle.nextVanillaSound != 0)
+                throw new IllegalStateException("Relance sonore après coupure");
             verifyDisplays(vehicle, false);
             vehicle.speed = 0;
             vehicle.health = 0;
@@ -1771,13 +1774,21 @@ public final class VehicleService implements Listener {
         }
     }
 
-    private void effects(Vehicle vehicle, Player driver, boolean horn, ApocalypseConfig.Vehicles rules, boolean pulling) {
+    private void effects(Vehicle vehicle, Player driver, boolean horn, ApocalypseConfig.Vehicles rules, boolean pulling, boolean gainingSpeed) {
         Location hood = local(vehicle, 0, 1.0, 1.4);
-        if (vehicle.engineOn && vehicle.ticks >= vehicle.nextEngineSound) {
+        if (vehicle.engineOn && (vehicle.ticks >= vehicle.nextEngineSound || vehicle.ticks >= vehicle.nextVanillaSound)) {
             double limit = rules.maxSpeedRoad() * vehicle.model.speedFactor();
-            var clip = VehicleAudio.engine(vehicle.speed, limit, pulling);
-            VehicleAudio.road(plugin, vehicle, hood, clip);
-            vehicle.nextEngineSound = vehicle.ticks + clip.ticks();
+            var fallback = vehicle.ticks >= vehicle.nextVanillaSound ? VehicleAudio.engine(vehicle.speed, limit, pulling) : null;
+            // The old pack and vanilla always share a cadence. A recorded engine cruises at the
+            // speed cap even with the accelerator held, including on dirt and under extra load.
+            VehicleAudio.Clip clip = fallback;
+            if (plugin.horrorModels().hasRecordedEngines()) {
+                clip = vehicle.ticks >= vehicle.nextEngineSound
+                        ? VehicleAudio.recordedEngine(vehicle.speed, limit, pulling && gainingSpeed) : null;
+            }
+            VehicleAudio.road(plugin, vehicle, hood, clip, fallback);
+            if (clip != null) vehicle.nextEngineSound = vehicle.ticks + clip.ticks();
+            if (fallback != null) vehicle.nextVanillaSound = vehicle.ticks + fallback.ticks();
         }
         if (vehicle.engineOn && vehicle.ticks % 20 == 0) {
             vehicle.audibleRadius = vehicle.peakNoise;
@@ -1819,8 +1830,10 @@ public final class VehicleService implements Listener {
     private void startEngine(Vehicle vehicle) {
         vehicle.engineOn = true;
         Location hood = local(vehicle, 0, 0.8, 1.4);
-        VehicleAudio.road(plugin, vehicle, hood, VehicleAudio.START);
-        vehicle.nextEngineSound = vehicle.ticks + VehicleAudio.START.ticks();
+        var start = plugin.horrorModels().hasRecordedEngines() ? VehicleAudio.RECORDED_START : VehicleAudio.START;
+        VehicleAudio.road(plugin, vehicle, hood, start, VehicleAudio.START);
+        vehicle.nextEngineSound = vehicle.ticks + start.ticks();
+        vehicle.nextVanillaSound = vehicle.ticks + VehicleAudio.START.ticks();
         vehicle.audibleRadius = VehiclePhysics.engineNoise(plugin.settings().play().vehicles().engineNoise(), vehicle.health,
                 vehicle.speed, vehicle.speed);
         plugin.noise().vehicle(hood, vehicle.audibleRadius, rider(vehicle, 0));
@@ -1831,6 +1844,7 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn) VehicleAudio.road(plugin, vehicle, local(vehicle, 0, .8, 1.4), VehicleAudio.STOP);
         vehicle.engineOn = false;
         vehicle.nextEngineSound = 0;
+        vehicle.nextVanillaSound = 0;
         vehicle.peakNoise = vehicle.audibleRadius = 0;
         clingers.release(vehicle);
         lights(vehicle);

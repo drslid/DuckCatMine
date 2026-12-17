@@ -8,6 +8,52 @@ import org.junit.jupiter.api.Test;
 
 class VehicleAudioTest {
     @Test
+    void recordedEnginesFollowTheAuditionedStartIdlePullAndCruise() {
+        assertEquals(24, VehicleAudio.RECORDED_START.ticks());
+        assertEquals(VehicleAudio.START.action(), VehicleAudio.RECORDED_START.action());
+        assertEquals(VehicleAudio.START.volume(), VehicleAudio.RECORDED_START.volume());
+        assertEquals(1f, VehicleAudio.RECORDED_START.pitch());
+        for (var model : VehicleModel.values()) {
+            if (!model.drivable()) continue;
+            double limit = .75 * model.speedFactor();
+            var idle = VehicleAudio.recordedEngine(0, limit, true);
+            var low = VehicleAudio.recordedEngine(.3 * limit, limit, true);
+            var high = VehicleAudio.recordedEngine(.8 * limit, limit, true);
+            var cruise = VehicleAudio.recordedEngine(limit, limit, false);
+            var reverse = VehicleAudio.recordedEngine(-VehiclePhysics.MAX_REVERSE, limit, true);
+            assertEquals("idle", idle.action());
+            assertEquals(24, idle.ticks());
+            assertEquals(.49f, idle.volume());
+            assertEquals("rev", low.action());
+            assertEquals("rev", high.action());
+            assertEquals(26, low.ticks());
+            assertEquals(22, high.ticks());
+            assertEquals(.80f, low.volume());
+            assertEquals(.87f, high.volume(), 1e-6);
+            assertEquals("drive", cruise.action());
+            assertEquals(20, cruise.ticks());
+            assertEquals(24, VehicleAudio.recordedEngine(.5 * limit, limit, false).ticks());
+            assertEquals(28, VehicleAudio.recordedEngine(.04 * limit, limit, false).ticks());
+            assertEquals("drive", reverse.action());
+            assertTrue(reverse.pitch() < cruise.pitch());
+        }
+    }
+
+    @Test
+    void eachRecordedStepPlaysItsFullBodyAndLeavesOnlyTheFade() {
+        for (int step = -25; step <= 110; step++) {
+            for (boolean pull : new boolean[]{true, false}) {
+                var clip = VehicleAudio.recordedEngine(step / 100., .75, pull);
+                assertTrue(clip.pitch() >= .85f && clip.pitch() <= 1.2f);
+                assertTrue(clip.volume() > 0 && clip.volume() <= 1);
+                assertEquals(24, clip.pitch() * clip.ticks(), 1e-5);
+                double overlap = 27.2 / clip.pitch() - clip.ticks();
+                assertTrue(overlap > 2.5 && overlap < 4, clip.toString());
+            }
+        }
+    }
+
+    @Test
     void theFourVehiclesUseSeparateBanksWithIdleLoadAndCoast() {
         var ids = new HashSet<String>();
         for (var model : VehicleModel.values()) {

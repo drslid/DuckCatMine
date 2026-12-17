@@ -13,6 +13,8 @@ final class MetroTimetable {
     static final int STOP = SLIDE + OPEN + SLIDE;
     private static final int RAMP = 20;
     private static final double SPEED = .36; // Cruise up to 7.2 blocks/s at 20 TPS.
+    // Let two ticks of deck motion plus a small input step reach the client before resyncing.
+    static final double RIDER_DRIFT = 2 * SPEED + .07;
     static final List<MetroTimetable> LINES = MetroNetwork.ROUTES.stream().map(MetroTimetable::new).toList();
 
     /** A few milliseconds of scheduler jitter would otherwise alternate a standstill and double speed.

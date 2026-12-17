@@ -114,6 +114,7 @@ class MetroTimetableTest {
             double speed = table.state(cruise + 1).position() - table.state(cruise).position();
             // Trips are rounded to whole ticks, including short turnarounds at M1 termini.
             assertEquals(.36, speed, .004);
+            assertTrue(2 * speed < MetroTimetable.RIDER_DRIFT && MetroTimetable.RIDER_DRIFT < 3 * speed);
             assertEquals(10 * speed, table.state(cruise).position() - leg.departure(), 1e-8);
             assertEquals(10 * speed, leg.departure() + leg.distance() - table.state(braking).position(), 1e-8);
             assertEquals(leg.next(), table.state(leg.end()).leg().platform().stop());

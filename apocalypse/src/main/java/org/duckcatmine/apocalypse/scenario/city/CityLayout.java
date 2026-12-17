@@ -165,7 +165,7 @@ public final class CityLayout {
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
-        if (y == Metro.FLOOR + 1 && Metro.cache(x, z)) return PlaceType.SUBLEVEL;
+        if (y == Metro.FLOOR + 1 && MetroFurniture.marketAt(x, z) != null) return PlaceType.SUBLEVEL;
         if (y == SUBLEVEL_Y + 1 && (network.hasChest(x, z)
                 || sewers().lockers().stream().anyMatch(c -> c.x() == x && c.z() == z))) return PlaceType.SUBLEVEL;
         for (Placement placement : placementsAt(x, z)) {
@@ -234,9 +234,12 @@ public final class CityLayout {
         if (revision >= 3) {
             for (var station : revision >= 7 ? MetroNetwork.STOPS : MetroNetwork.M1) {
                 var frame = Metro.frame(null, station);
-                int x = frame.worldX(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V);
-                int z = frame.worldZ(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V);
-                if (cellOf(x) == i && cellOf(z) == j) spots.add(new ContainerSpot(x, Metro.FLOOR + 1, z, PlaceType.SUBLEVEL));
+                for (var machine : MetroFurniture.MACHINES) {
+                    if (revision < 8 && machine != MetroFurniture.RARE) continue;
+                    var outlet = machine.outlet(frame);
+                    if (cellOf(outlet.x()) == i && cellOf(outlet.z()) == j)
+                        spots.add(new ContainerSpot(outlet.x(), Metro.FLOOR + 1, outlet.z(), PlaceType.SUBLEVEL));
+                }
             }
             for (var chest : network.chests()) {
                 if (cellOf(chest.x()) == i && cellOf(chest.z()) == j) spots.add(chest);
@@ -501,7 +504,8 @@ public final class CityLayout {
                 BlockData expected = plan.blocks.get(at);
                 int x = at.x() & 15, z = at.z() & 15;
                 if (chunk.getType(x, at.y(), z) != expected.getMaterial()
-                        || ((expected instanceof org.bukkit.block.data.Rail || expected instanceof org.bukkit.block.data.type.Stairs)
+                        || ((expected instanceof org.bukkit.block.data.Rail || expected instanceof org.bukkit.block.data.type.Stairs
+                        || expected.getMaterial() == Material.DISPENSER || expected.getMaterial() == Material.WARPED_WALL_SIGN)
                         && !chunk.getBlockData(x, at.y(), z).equals(expected)))
                     throw new IllegalStateException("Plan du métro différent du chunk généré " + at + " attendu " + expected);
             }
@@ -509,7 +513,7 @@ public final class CityLayout {
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
                 + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
                 + " stations, " + (MetroNetwork.STOPS.size() * MetroFurniture.BENCHES.size() * 3) + " places et "
-                + MetroNetwork.STOPS.size() + " distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
+                + (MetroNetwork.STOPS.size() * MetroFurniture.MACHINES.size()) + " distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
                 + AccessAudit.verifyCollectors(this, world);
     }
 

@@ -16,6 +16,7 @@ import org.bukkit.World;
 import org.bukkit.block.data.BlockData;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
 
 /** Top-down picture of the generated Ground Zero (one pixel per block), for admins and the web panel. */
 public final class MapRenderer {
@@ -139,8 +140,10 @@ public final class MapRenderer {
                             : material.isAir() ? 0x101010 : data.getMapColor().asRGB();
                     if (sliceY == Metro.FLOOR + 2) {
                         // Draw what is actually in the chunk, including older, missing or broken stretches.
-                        if (material == Material.SEA_LANTERN && snapshot.getBlockType(dx, sliceY - 1, dz) == Material.DISPENSER
-                                && Metro.cache(baseX + dx, baseZ + dz)) rgb = 0xFF00FF;
+                        if (material == Material.SEA_LANTERN && snapshot.getBlockType(dx, sliceY - 1, dz) == Material.DISPENSER) {
+                            var market = MetroFurniture.marketAt(baseX + dx, baseZ + dz);
+                            if (market != null) rgb = market.rgb();
+                        }
                         else if (material == Material.STONE || material.name().endsWith("_ORE")) rgb = 0x10141F;
                         else if (material == Material.DEEPSLATE_BRICKS) rgb = 0x202B3E;
                         else if (material.isAir() || material == Material.WARPED_WALL_SIGN) {

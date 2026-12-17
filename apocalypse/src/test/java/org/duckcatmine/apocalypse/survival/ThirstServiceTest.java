@@ -26,9 +26,13 @@ class ThirstServiceTest {
     }
 
     @Test void journalUsesTheActualPriceAndOnlyRequestsMissingBills() {
-        assertTrue(SurvivalJournal.waterTip(1, 3).contains("manque 2 $"));
-        assertTrue(SurvivalJournal.waterTip(5, 5).contains("Eau 5 $"));
-        assertFalse(SurvivalJournal.waterTip(0, 0).contains("manque"));
-        assertTrue(SurvivalJournal.waterTip(0, null).contains("Aucune bouteille"));
+        assertTrue(SurvivalJournal.waterTip(1, 3, false).contains("manque 2 $"));
+        assertTrue(SurvivalJournal.waterTip(5, 5, false).contains("Eau 5 $"));
+        assertFalse(SurvivalJournal.waterTip(0, 0, false).contains("manque"));
+        assertTrue(SurvivalJournal.waterTip(0, null, false).contains("Aucune bouteille"));
+        assertTrue(SurvivalJournal.waterTip(0, null, true).contains("station"));
+        String metro = SurvivalJournal.waterTip(3, 4, true);
+        assertTrue(metro.contains("bleu") && metro.contains("manque 1 $"));
+        assertFalse(metro.contains("quartier"));
     }
 }

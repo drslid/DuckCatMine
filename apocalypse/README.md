@@ -45,7 +45,7 @@ Le passage à la révision 2 des appareils se fait sur les trottoirs lors du cha
 
 Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
-## Métro automatique, carte et rues · alpha.70
+## Métro automatique, carte et rues · alpha.78
 
 Les 14 bouches ont un palier jaune et deux files de marches éclairées dès le trottoir. Sur une ville existante, la [procédure de rénovation](../docs/ground-zero.md#le-métro-automatique) permet d’élargir les marches et de dégager le quai sous chaque escalier en conservant la partie.
 
@@ -55,9 +55,11 @@ Utilise `/apoc gps metro` pour trouver une entrée et `/apoc metro` pour lire le
 
 Chaque station neuve ou [rénovée](../docs/ground-zero.md#rénover-les-quais) dispose de trois bancs de trois places. À la place de l’ancien guichet vitré, trois blocs libres séparent le banc de la bande jaune. Depuis l’allée, fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever.
 
-Les **15 distributeurs BUTIN RARE** du métro vendent chaque lot **8 $**. Aux Docks, aux Halles et à Fonderie, cherche dans la rame déraillée. Fais un clic droit pour voir les lots et ton solde, puis un clic gauche sur le lot à acheter. En cas de panne, de solde insuffisant, d’inventaire plein ou de lot déjà vendu, tu gardes tes billets.
+Chaque station neuve ou rénovée compte **quatre distributeurs**, soit 60 sur le réseau complet. Les tarifs sont fixes dans le métro. Sur le quai, tape `/apoc gps eau` pour trouver une bouteille scellée à **4 $** ou `/apoc gps marché` pour consulter les offres d’eau, de rations et de dépannage. La ration coûte 7 $. La machine rose vend des bandages à 7 $, des fumigènes lumineux à 10 $ et de l’adrénaline à 12 $.
 
-Par défaut, chaque machine propose deux ou trois lots partagés entre les survivants (`places.sublevel`). Le premier accès après **25 minutes de scénario actif** renouvelle le stock. Les distributeurs existants fonctionnent sans reconstruction. À l’approche du quai, les enseignes d’origine intactes et hors zone protégée affichent le prix.
+La machine **BUTIN RARE** garde ses deux ou trois lots à **8 $** par défaut (`places.sublevel`). Aux Docks, aux Halles et à Fonderie, cherche-la dans la rame déraillée.
+
+Fais un clic droit pour voir les articles et ton solde, puis un clic gauche sur l’article à acheter. En cas de panne, de solde insuffisant, d’inventaire plein ou d’article déjà vendu, tu gardes tes billets. Chaque machine a son propre stock partagé entre les survivants. Par défaut, le premier accès après **25 minutes de scénario actif** renouvelle ce stock.
 
 Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur. Vérifie l’afficheur au-dessus de ta voie. Si l’ancien escalier laisse trop peu de place, la rame dessert le quai central. Tu as **10 secondes** pour monter ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
 

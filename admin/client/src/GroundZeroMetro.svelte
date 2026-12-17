@@ -31,7 +31,7 @@
     {/each}
   </div>
   {#if sliceY === SEWER_Y}
-    <ul class="sewer-key" aria-label="Légende des égouts">
+    <ul class="map-key" aria-label="Légende des égouts">
       <li style:--swatch="#318eff">Eau</li>
       <li style:--swatch="#ffe377">Échelles et sorties</li>
       <li style:--swatch="#ff8225">Accès M1</li>
@@ -44,6 +44,14 @@
       <b>M1</b>{#if plan.loop}<b class="loop">M2</b>{/if} Tracé du métro
     </button>
     <span>{metroPins(plan).length} entrées · {metroPins(plan, true).length} stations prévues</span>
+    {#if plan.loop && sliceY === plan.y}
+      <ul class="map-key" aria-label="Distributeurs du métro et tarifs">
+        <li style:--swatch="#48c8ff">Eau 4 $</li>
+        <li style:--swatch="#a6e64a">Ration 7 $</li>
+        <li style:--swatch="#ff83aa">Dépannage 7–12 $</li>
+        <li style:--swatch="#ff00ff">Butin rare 8 $ le lot</li>
+      </ul>
+    {/if}
   {/if}
   {#if sliceY !== SEWER_Y && showMetro}
     <details>
@@ -68,9 +76,12 @@
           Si l’ancien escalier gêne l’accès, l’afficheur indique le <strong>quai central</strong>.</p>
         <p>Chaque station neuve ou rénovée compte neuf places. Le banc qui remplace le guichet vitré donne sur une allée de trois blocs. Fais un
           <strong>clic droit à main vide</strong> pour t’asseoir. Accroupis-toi pour te lever.</p>
-        <p>Repère les distributeurs <strong>BUTIN RARE</strong> en magenta sur la coupe du métro.
-          Clic droit pour voir les lots, clic gauche pour acheter celui de ton choix à <strong>8 $</strong>.
-          Le stock partagé se renouvelle toutes les 25 min de jeu actif par défaut.</p>
+        <p>Sur le quai, utilise <strong>/apoc gps eau</strong> pour trouver une bouteille ou
+          <strong>/apoc gps marché</strong> pour voir les offres des trois machines <strong>KIOSQUE</strong>.
+          Le distributeur rose propose un bandage à 7 $, un fumigène lumineux à 10 $ et de l’adrénaline à 12 $.</p>
+        <p>Pour les lots à 8 $, cherche l’enseigne <strong>BUTIN RARE</strong>.
+          Fais un clic droit sur un distributeur pour consulter ton solde, puis un clic gauche sur l’article pour payer.
+          Chaque machine renouvelle son stock partagé après 25 min de jeu actif par défaut.</p>
         <p>Les portes des deux voitures s’ouvrent uniquement du côté indiqué. Tu as <strong>10 secondes</strong> pour monter
           ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.</p>
         <p>Tu peux marcher dans ta voiture pendant le trajet. Les deux voitures sont séparées.
@@ -127,7 +138,7 @@
     cursor: default;
   }
   .metro-strip .route[aria-pressed='true'] { cursor: pointer; }
-  .sewer-key {
+  .map-key {
     display: flex;
     flex-wrap: wrap;
     gap: 5px 14px;
@@ -136,12 +147,12 @@
     padding: 0;
     list-style: none;
   }
-  .sewer-key li {
+  .map-key li {
     display: flex;
     align-items: center;
     gap: 5px;
   }
-  .sewer-key li::before {
+  .map-key li::before {
     content: '';
     width: 9px;
     height: 9px;

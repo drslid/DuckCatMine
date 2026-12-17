@@ -53,6 +53,8 @@ import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.PendingWork;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.economy.StreetMarket.Offer;
+import org.duckcatmine.apocalypse.loot.MetroDispenser;
+import org.duckcatmine.apocalypse.radar.RadarService;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
@@ -523,6 +525,18 @@ public final class FixtureService implements Listener {
     public List<Shop> nearbyShops(Location origin, double radius) {
         World world = origin.getWorld();
         if (!eco().enabled() || !plugin.scenario().isEnabled() || !scenarioWorld(world)) return List.of();
+        List<Shop> shops = RadarService.metroLevel(origin)
+                ? new ArrayList<>(MetroDispenser.shops(plugin, origin, radius))
+                : streetShops(origin, radius);
+        shops.sort(java.util.Comparator.comparingDouble(s -> {
+            double dx = s.at().getX() - origin.getX(), dz = s.at().getZ() - origin.getZ();
+            return dx * dx + dz * dz;
+        }));
+        return shops;
+    }
+
+    private List<Shop> streetShops(Location origin, double radius) {
+        World world = origin.getWorld();
         List<Shop> shops = new ArrayList<>();
         long now = System.currentTimeMillis();
         for (Fixture f : loaded.values()) {
@@ -539,10 +553,6 @@ public final class FixtureService implements Listener {
             if (!prices.isEmpty()) shops.add(new Shop(f.at(), f.market().title, f.market().block,
                     java.util.Collections.unmodifiableMap(prices)));
         }
-        shops.sort(java.util.Comparator.comparingDouble(s -> {
-            double dx = s.at().getX() - origin.getX(), dz = s.at().getZ() - origin.getZ();
-            return dx * dx + dz * dz;
-        }));
         return shops;
     }
 

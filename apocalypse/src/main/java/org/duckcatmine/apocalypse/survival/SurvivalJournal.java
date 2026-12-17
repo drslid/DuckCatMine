@@ -19,6 +19,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
 import org.duckcatmine.apocalypse.economy.StreetMarket;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.duckcatmine.apocalypse.radar.RadarService;
 
 /** Opt-in field notes, drawn from the survivor's current life and the city plan. Never loads a destination chunk. */
@@ -44,11 +45,12 @@ public final class SurvivalJournal {
         return "Repère une cache. Assemble trois fragments identiques puis tiens la carte en main.";
     }
 
-    static String waterTip(int balance, Integer price) {
-        if (price == null) return "Aucune bouteille disponible à proximité. Essaie une autre rue.";
+    static String waterTip(int balance, Integer price, boolean metro) {
+        if (price == null) return "Aucune bouteille disponible à proximité. "
+                + (metro ? "Essaie à la prochaine station." : "Essaie une autre rue.");
         int missing = price - balance;
-        String priceTag = "Distributeur rouge le plus proche · Eau " + price + " $";
-        if (missing > 0) return priceTag + " · Il te manque " + missing + " $. Compare les prix du quartier.";
+        String priceTag = "Distributeur " + (metro ? "bleu" : "rouge") + " le plus proche · Eau " + price + " $";
+        if (missing > 0) return priceTag + " · Il te manque " + missing + " $." + (metro ? "" : " Compare les prix du quartier.");
         return priceTag + " · +50 points d’hydratation.";
     }
 
@@ -80,6 +82,7 @@ public final class SurvivalJournal {
         double water = rules.thirst() ? plugin.thirst().level(player) : 1;
         Long infection = plugin.infections().remaining(player.getUniqueId());
         var economy = plugin.settings().economy();
+        boolean metro = plugin.scenario().generatedCity() && RadarService.metroLevel(player.getLocation());
         String stats = (int) Math.ceil(player.getHealth()) + "/" + (int) Math.ceil(org.duckcatmine.apocalypse.session.ProfileCodec.maxHealth(player)) + " PV · Faim " + player.getFoodLevel() + "/20";
         if (rules.thirst()) stats += " · Eau " + Math.round(100 * water) + " %";
         int balance = economy.enabled() ? plugin.fixtures().trade().balance(player.getInventory()) : 0;
@@ -92,7 +95,7 @@ public final class SurvivalJournal {
             Integer price = plugin.fixtures().shopsFor(player, RadarService.SHOP_RADIUS).stream()
                     .filter(shop -> shop.prices().containsKey(ItemRegistry.WATER))
                     .map(shop -> shop.prices().get(ItemRegistry.WATER)).findFirst().orElse(null);
-            body.add(line(waterTip(balance, price), NamedTextColor.AQUA));
+            body.add(line(waterTip(balance, price, metro), NamedTextColor.AQUA));
             body.add(line("Fioles et lait · dépannage jusqu’à 35 %.", NamedTextColor.GRAY));
             body.add(DialogBody.plainMessage(Component.text("[Guider vers l’eau · /apoc gps eau]", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/apoc gps eau")), 300));
@@ -119,9 +122,12 @@ public final class SurvivalJournal {
         if (!forecast.phase().equals("idle"))
             body.add(line("À 100 % de froid, tes dents claquent. Mets du cuir ou cherche un toit ou un feu de camp.", NamedTextColor.WHITE));
         if (economy.enabled() && plugin.scenario().generatedCity()) {
-            body.add(line("Distributeurs · Eau " + StreetMarket.range(economy.waterPrice()) + " · Ration "
+            body.add(line(metro ? "Métro · Eau " + MetroMarket.WATER.priceLabel() + " · Ration " + MetroMarket.FOOD.priceLabel()
+                    + " · Dépannage " + MetroMarket.AID.priceLabel()
+                    : "Distributeurs · Eau " + StreetMarket.range(economy.waterPrice()) + " · Ration "
                     + StreetMarket.range(economy.rationPrice()), NamedTextColor.GRAY));
-            body.add(DialogBody.plainMessage(Component.text("[Comparer les prix · /apoc gps marché]", NamedTextColor.GOLD)
+            body.add(DialogBody.plainMessage(Component.text(metro ? "[Offres du métro · /apoc gps marché]"
+                    : "[Comparer les prix · /apoc gps marché]", NamedTextColor.GOLD)
                     .clickEvent(ClickEvent.runCommand("/apoc gps marche")), 300));
         }
         body.add(DialogBody.plainMessage(plugin.hudRadar().directions(player), 300));

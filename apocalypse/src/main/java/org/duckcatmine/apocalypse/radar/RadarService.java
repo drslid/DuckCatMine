@@ -13,6 +13,7 @@ import org.bukkit.Bukkit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -33,6 +34,7 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.economy.FixtureService.Shop;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
 
 /** One contextual map ID. No private marks are saved on the world map. */
 @SuppressWarnings("deprecation")
@@ -112,6 +114,11 @@ public final class RadarService implements Listener {
 
     Gps read(Player player) { return read(player, null, false); }
 
+    /** Vendors in a generated city follow the GPS layer. Galleries retain street guidance. */
+    public static boolean metroLevel(Location at) {
+        return GpsTerrain.Level.at(at, true) == GpsTerrain.Level.METRO;
+    }
+
     /** The dial and handheld map share one scan per second, only while guiding to a dispenser. */
     private Gps read(Player player, Icon requested, boolean handheld) {
         Settings pref = settings(player);
@@ -161,9 +168,9 @@ public final class RadarService implements Listener {
         }
         // Moving between pages must not reshuffle the same products as distances change.
         return offers.values().stream().sorted(Comparator.comparingInt((Comparison c) -> switch (c.best().shop().color()) {
-            case RED_CONCRETE -> 0;
-            case CYAN_CONCRETE -> 1;
-            case PURPLE_CONCRETE -> 2;
+            case RED_CONCRETE, LIGHT_BLUE_CONCRETE -> 0;
+            case CYAN_CONCRETE, LIME_CONCRETE -> 1;
+            case PURPLE_CONCRETE, PINK_CONCRETE -> 2;
             default -> 3;
         }).thenComparing(c -> c.best().product())).toList();
     }
@@ -193,11 +200,14 @@ public final class RadarService implements Listener {
     private static Component route(Offer offer, Location origin) {
         Shop shop = offer.shop();
         long metres = Math.round(Math.hypot(shop.at().getX() - origin.getX(), shop.at().getZ() - origin.getZ()));
-        NamedTextColor color = switch (shop.color()) {
+        TextColor color = switch (shop.color()) {
             case RED_CONCRETE -> NamedTextColor.RED;
             case CYAN_CONCRETE -> NamedTextColor.AQUA;
             case PURPLE_CONCRETE -> NamedTextColor.LIGHT_PURPLE;
             case YELLOW_CONCRETE -> NamedTextColor.GOLD;
+            case LIGHT_BLUE_CONCRETE -> TextColor.color(MetroMarket.WATER.rgb());
+            case LIME_CONCRETE -> TextColor.color(MetroMarket.FOOD.rgb());
+            case PINK_CONCRETE -> TextColor.color(MetroMarket.AID.rgb());
             default -> NamedTextColor.WHITE;
         };
         return Component.text(" [" + offer.price() + " $ · " + metres + " m]", color)
@@ -235,8 +245,11 @@ public final class RadarService implements Listener {
             try { page = Math.clamp(Integer.parseInt(action.substring(7)), 1, pages); }
             catch (NumberFormatException ignored) { /* Default to the first page. */ }
         }
-        Text.info(player, "Marché · " + SHOP_RADIUS + " m · " + plugin.fixtures().trade().balance(player.getInventory()) + " $ en poche");
-        Text.info(player, "Meilleur prix à gauche, offre plus proche à droite si disponible. Clique sur un prix pour le guidage.");
+        boolean metro = metroLevel(at);
+        Text.info(player, (metro ? "Marché du métro" : "Marché") + " · " + SHOP_RADIUS + " m · "
+                + plugin.fixtures().trade().balance(player.getInventory()) + " $ en poche");
+        Text.info(player, metro ? "Clique sur un prix pour rejoindre le distributeur le plus proche qui a cet article en stock."
+                : "Meilleur prix à gauche, offre plus proche à droite si disponible. Clique sur un prix pour le guidage.");
         for (var row : offers.subList((page - 1) * PAGE_SIZE, Math.min(offers.size(), page * PAGE_SIZE))) {
             Component line = Component.text(productName(row.best().product()), NamedTextColor.WHITE).append(route(row.best(), at));
             if (row.nearest().price() > row.best().price()) line = line.append(route(row.nearest(), at));
@@ -356,7 +369,8 @@ public final class RadarService implements Listener {
                 Gps gps = read(player, goal, false);
                 if (gps.target() == null) {
                     Text.info(player, switch (goal) {
-                        case EAU -> "Aucun distributeur d’eau disponible dans un rayon de " + SHOP_RADIUS + " m. Essaie dans une autre rue.";
+                        case EAU -> "Aucun distributeur d’eau disponible dans un rayon de " + SHOP_RADIUS + " m. "
+                                + (metroLevel(player.getLocation()) ? "Essaie à la prochaine station." : "Essaie dans une autre rue.");
                         case EGOUT -> "Aucune bouche d’égout accessible dans les secteurs chargés. Essaie dans une autre rue.";
                         default -> "Aucun signal disponible pour cette destination.";
                     });

@@ -12,6 +12,7 @@ import org.bukkit.block.Container;
 import org.bukkit.block.Sign;
 import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.Directional;
 import org.bukkit.util.BoundingBox;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
@@ -23,7 +24,7 @@ final class MetroFurnitureUpgrade {
     private record Change(BlockState before, BlockData desired) {}
 
     static String run(DuckCatApocalypse plugin, World world, Stop stop, boolean apply) {
-        MetroUpgrade.loadExisting(world, stop, -11, -8, 11, 8);
+        MetroUpgrade.loadExisting(world, stop, -11, -8, 14, 8);
         var previous = new BlueprintCanvas();
         var target = new BlueprintCanvas();
         Metro.station(Metro.frame(previous, stop), stop, true);
@@ -38,6 +39,15 @@ final class MetroFurnitureUpgrade {
                     for (int h = 0; h <= 3; h++)
                         clearance.add(new BlueprintCanvas.Pos(frame.worldX(u, bench.row(row)), Metro.FLOOR + h,
                                 frame.worldZ(u, bench.row(row))));
+        }
+        // The seating upgrades and the original halls had identical empty lower landings.
+        // Check the aisle and its approach, including the original support pillar at (12, 7).
+        for (var machine : MetroFurniture.MACHINES) {
+            if (machine == MetroFurniture.RARE) continue;
+            for (int u = machine.u() - 2; u < machine.u(); u++)
+                for (int h = 0; h <= 3; h++)
+                    clearance.add(new BlueprintCanvas.Pos(frame.worldX(u, machine.v()), Metro.FLOOR + h,
+                            frame.worldZ(u, machine.v())));
         }
         List<Change> changes = new ArrayList<>();
         for (var entry : target.blocks.entrySet()) {
@@ -66,6 +76,8 @@ final class MetroFurnitureUpgrade {
         String report = " · " + stop.line() + " · " + stop.name() + " · " + changes.size() + " blocs";
         if (changes.isEmpty()) return "METRO_CURRENT" + report;
         if (!apply) return "METRO_READY" + report;
+        // In the east hall, signs precede their backing lamps in world-coordinate order.
+        changes.sort(java.util.Comparator.comparing(change -> change.desired().getMaterial() == Material.WARPED_WALL_SIGN));
         int written = 0;
         try {
             for (var change : changes) {
@@ -75,8 +87,13 @@ final class MetroFurnitureUpgrade {
                 if (!block.getBlockData().equals(change.desired()))
                     throw new IllegalStateException("Écriture incomplète à " + stop.name());
                 if (block.getState() instanceof Sign sign) {
-                    CityPopulator.writeLabel(sign, block.getY() == Metro.FLOOR + 4
-                            ? MetroFurniture.benchLabel() : MetroFurniture.label(stop));
+                    if (block.getY() == Metro.FLOOR + 4) CityPopulator.writeLabel(sign, MetroFurniture.benchLabel());
+                    else {
+                        var face = ((Directional) change.desired()).getFacing();
+                        var market = MetroFurniture.marketAt(block.getX() - face.getModX(), block.getZ() - face.getModZ());
+                        if (market == null) throw new IllegalStateException("Distributeur introuvable à " + stop.name());
+                        CityPopulator.writeLabel(sign, MetroFurniture.label(stop, market));
+                    }
                     if (!sign.update(false, false)) throw new IllegalStateException("Échec de l’enseigne.");
                 } else if (change.before() instanceof Container reserve) {
                     var outlet = (Container) block.getState();

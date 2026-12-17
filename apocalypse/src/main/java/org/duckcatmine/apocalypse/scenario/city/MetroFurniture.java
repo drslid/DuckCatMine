@@ -1,6 +1,9 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import org.bukkit.DyeColor;
 import org.bukkit.Material;
@@ -13,15 +16,40 @@ import org.bukkit.block.data.Directional;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.sign.Side;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
-import org.duckcatmine.apocalypse.loot.MetroDispenser;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Point;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
 
 import static org.duckcatmine.apocalypse.scenario.city.Metro.FLOOR;
 
 /** Station-local coordinates. The north hall keeps the historical M1 search position, even inside a wreck. */
 public final class MetroFurniture {
-    static final int MACHINE_U = 10, MACHINE_V = -6;
-    private static final String PRICE_LABEL = MetroDispenser.PRICE + " $ / lot";
+    record Machine(MetroMarket market, int u, int v, BlockFace facing) {
+        int signU() { return u + facing.getModX(); }
+        int signV() { return v + facing.getModZ(); }
+        Outlet outlet(Frame frame) { return new Outlet(market, frame.worldX(u, v), frame.worldZ(u, v)); }
+    }
+
+    // Face the lower landing. Even signs must stay outside the east terminus curve, which sweeps v=4.
+    static final Machine RARE = new Machine(MetroMarket.RARE, 10, -6, BlockFace.SOUTH);
+    static final List<Machine> MACHINES = List.of(RARE,
+            new Machine(MetroMarket.WATER, 14, 5, BlockFace.WEST),
+            new Machine(MetroMarket.FOOD, 14, 6, BlockFace.WEST),
+            new Machine(MetroMarket.AID, 14, 7, BlockFace.WEST));
+
+    /** Planned positions only. The GPS must still check the loaded block, stock and access. */
+    public record Outlet(MetroMarket market, int x, int z) {}
+    private static final List<Outlet> OUTLETS = MetroNetwork.STOPS.stream().flatMap(stop -> {
+        Frame frame = Metro.frame(null, stop);
+        return MACHINES.stream().map(machine -> machine.outlet(frame));
+    }).toList();
+    private static final List<Outlet> SUPPLIES = OUTLETS.stream().filter(o -> o.market() != MetroMarket.RARE).toList();
+    private static final Map<Point, MetroMarket> MARKETS = OUTLETS.stream().collect(
+            Collectors.toUnmodifiableMap(o -> new Point(o.x(), o.z()), Outlet::market));
+
+    public static List<Outlet> supplies() { return SUPPLIES; }
+    public static MetroMarket marketAt(int x, int z) { return MARKETS.get(new Point(x, z)); }
+
     record Bench(int centre, int v, int depth) {
         BlockFace back() { return v < 0 ? BlockFace.NORTH : BlockFace.SOUTH; }
         int row(int distance) { return v - distance * Integer.signum(v); }
@@ -38,8 +66,9 @@ public final class MetroFurniture {
         return stop.line().equals("M1") ? Material.DARK_OAK_STAIRS : Material.WARPED_STAIRS;
     }
 
-    static String[] label(Stop stop) {
-        return new String[]{stop.line() + " • SECOURS", "BUTIN RARE", "Clic droit", PRICE_LABEL};
+    static String[] label(Stop stop, MetroMarket market) {
+        String header = stop.line() + (market == MetroMarket.RARE ? " • SECOURS" : " • KIOSQUE");
+        return new String[]{header, market.title().toUpperCase(Locale.ROOT), "Clic droit", market.priceLabel()};
     }
 
     static boolean legacyLabel(Stop stop, List<Component> lines) {
@@ -50,7 +79,7 @@ public final class MetroFurniture {
     /** Upgrade only the original waxed notice on approach. Never touch the outlet or its stock. */
     static void updatePrice(DuckCatApocalypse plugin, World world, Stop stop) {
         var frame = Metro.frame(null, stop);
-        int x = frame.worldX(MACHINE_U, MACHINE_V + 1), z = frame.worldZ(MACHINE_U, MACHINE_V + 1);
+        int x = frame.worldX(RARE.signU(), RARE.signV()), z = frame.worldZ(RARE.signU(), RARE.signV());
         if (!world.isChunkLoaded(x >> 4, z >> 4)) return;
         var block = world.getBlockAt(x, FLOOR + 2, z);
         if (block.getType() != Material.WARPED_WALL_SIGN || !(block.getState() instanceof Sign sign)
@@ -60,7 +89,7 @@ public final class MetroFurniture {
                 || dispenserAt(block) == null || plugin.renovator().protectedArea(world, x, z)
                 || plugin.placed().get(block) != null || plugin.placed().unreadable(block)
                 || !plugin.placed().claimsAt(block.getLocation()).isEmpty() || plugin.siege().hasDamage(block)) return;
-        front.line(3, Component.text(PRICE_LABEL));
+        front.line(3, Component.text(MetroMarket.RARE.priceLabel()));
         sign.update(false, false);
     }
 
@@ -87,21 +116,23 @@ public final class MetroFurniture {
         }
 
         // Recessed illuminated outlet inside a wreck, full-width cabinet in the open hall.
-        int u = MACHINE_U, v = MACHINE_V;
-        if (wreck) f.set(u, FLOOR + 4, v, B.of(Material.DEEPSLATE_BRICKS));
-        else {
+        int u = RARE.u(), v = RARE.v();
+        if (!wreck) {
             for (int end : new int[]{u - 1, u + 1}) {
                 f.set(end, FLOOR + 1, v, steel);
                 f.set(end, FLOOR + 2, v, B.of(Material.TINTED_GLASS));
                 f.set(end, FLOOR + 3, v, colour);
+                f.set(end, FLOOR + 4, v, B.of(Material.DEEPSLATE_BRICKS));
             }
-            f.fill(u - 1, FLOOR + 4, v, u + 1, FLOOR + 4, v, B.of(Material.DEEPSLATE_BRICKS));
         }
-        f.set(u, FLOOR, v, B.of(Material.POLISHED_DEEPSLATE));
-        f.container(u, FLOOR + 1, v, B.facing(Material.DISPENSER, BlockFace.SOUTH), PlaceType.SUBLEVEL);
-        f.set(u, FLOOR + 2, v, lamp);
-        f.set(u, FLOOR + 3, v, colour);
-        f.set(u, FLOOR + 2, v + 1, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
+        for (var machine : MACHINES) {
+            f.set(machine.u(), FLOOR, machine.v(), B.of(Material.POLISHED_DEEPSLATE));
+            f.container(machine.u(), FLOOR + 1, machine.v(), B.facing(Material.DISPENSER, machine.facing()), PlaceType.SUBLEVEL);
+            f.set(machine.u(), FLOOR + 2, machine.v(), lamp);
+            f.set(machine.u(), FLOOR + 3, machine.v(), machine == RARE ? colour : B.of(machine.market().color()));
+            f.set(machine.u(), FLOOR + 4, machine.v(), B.of(Material.DEEPSLATE_BRICKS));
+            f.set(machine.signU(), FLOOR + 2, machine.signV(), B.facing(Material.WARPED_WALL_SIGN, machine.facing()));
+        }
     }
 
     static boolean seatAt(Stop stop, int x, int z) {
@@ -138,15 +169,18 @@ public final class MetroFurniture {
     public static Block dispenserAt(Block target) {
         int h = target.getY() - FLOOR;
         if (h < 1 || h > 3 || h == 1 && target.getType() != Material.DISPENSER
-                || h == 2 && target.getType() != Material.SEA_LANTERN && target.getType() != Material.WARPED_WALL_SIGN
-                || h == 3 && target.getType() != Material.ORANGE_CONCRETE && target.getType() != Material.CYAN_CONCRETE)
+                || h == 2 && target.getType() != Material.SEA_LANTERN && target.getType() != Material.WARPED_WALL_SIGN)
             return null;
         int x = target.getX(), z = target.getZ();
         if (h == 2 && target.getType() == Material.WARPED_WALL_SIGN && target.getBlockData() instanceof Directional sign) {
             x -= sign.getFacing().getModX();
             z -= sign.getFacing().getModZ();
         }
-        if (!Metro.cache(x, z) || !target.getWorld().isChunkLoaded(x >> 4, z >> 4)) return null;
+        var market = marketAt(x, z);
+        if (market == null || !target.getWorld().isChunkLoaded(x >> 4, z >> 4)) return null;
+        if (h == 3 && (market == MetroMarket.RARE
+                ? target.getType() != Material.ORANGE_CONCRETE && target.getType() != Material.CYAN_CONCRETE
+                : target.getType() != market.color())) return null;
         Block outlet = target.getWorld().getBlockAt(x, FLOOR + 1, z);
         return outlet.getType() == Material.DISPENSER ? outlet : null;
     }

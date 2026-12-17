@@ -35,6 +35,8 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.economy.StreetMarket;
 import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.loot.MetroMarket;
+import org.duckcatmine.apocalypse.radar.RadarService;
 
 /**
  * Thirst of a Ground Zero life, shown in the experience bar (number = %, bar = fill). The bar belongs to the scenario
@@ -125,7 +127,8 @@ public final class ThirstService implements Listener {
             if (now - warned.getOrDefault(player.getUniqueId(), 0L) > 30_000) {
                 warned.put(player.getUniqueId(), now);
                 String warning = level <= 0 ? "Déshydraté ! Bois vite." : "Tu as soif.";
-                if (vending()) warning += " Eau · " + StreetMarket.range(plugin.settings().economy().waterPrice()) + " · /apoc gps eau";
+                if (vending()) warning += " Eau · " + (RadarService.metroLevel(player.getLocation())
+                        ? MetroMarket.WATER.priceLabel() : StreetMarket.range(plugin.settings().economy().waterPrice())) + " · /apoc gps eau";
                 player.sendActionBar(Component.text(warning, NamedTextColor.AQUA));
             }
         }

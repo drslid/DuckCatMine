@@ -3,6 +3,7 @@ package org.duckcatmine.apocalypse.loot;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
@@ -41,6 +42,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.ApartmentCellarUpgrade;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 
@@ -268,22 +270,29 @@ public final class SearchService implements Listener {
 
     /** The shared lot is generated at most once per active interval. */
     public boolean roll(Block block) {
+        MetroMarket market = block.getY() == Metro.FLOOR + 1 && block.getType() == Material.DISPENSER
+                ? MetroFurniture.marketAt(block.getX(), block.getZ()) : null;
+        return roll(block, market);
+    }
+
+    boolean roll(Block block, MetroMarket market) {
         PlaceType place = identify(block);
         if (place == null || !(block.getState(false) instanceof Container tile)) return false;
+        if (place != PlaceType.SUBLEVEL || block.getType() != Material.DISPENSER) market = null;
         Inventory inventory = localInventory(tile);
         PersistentDataContainer data = tile.getPersistentDataContainer();
         if (data.has(plugin.keys().searchRolled)) {
             long now = plugin.clock().now();
             if (data.has(new org.bukkit.NamespacedKey(plugin, "stock_v2"))) {
                 if (!due(data, now)) return false;
-                return restock(block, place, tile, inventory, now);
+                return restock(block, place, tile, inventory, now, market);
             }
             mark(block, place, now);
-            persist(block, fill(block, inventory, place, 3, null));
+            persist(block, fill(block, inventory, place, 3, null, market), market);
             return true;
         }
         mark(block, place, plugin.clock().now());
-        persist(block, fill(block, inventory, place, -1, null));
+        persist(block, fill(block, inventory, place, -1, null, market), market);
         if (place == PlaceType.SURVIVOR) plugin.alarms().breach(block.getLocation().add(.5, .5, .5));
         return true;
     }
@@ -294,9 +303,11 @@ public final class SearchService implements Listener {
             return stacks.values().stream().map(stack -> name.apply(stack) + "#" + stack.getAmount()).sorted().collect(java.util.stream.Collectors.joining(","));
         }
 
-        String signature() {
+        String signature(boolean vending) {
             return stacks.entrySet().stream().map(e -> e.getKey() + "|" + name.apply(e.getValue()) + "|"
-                    + e.getValue().getAmount() + "|" + fingerprint(e.getValue())).collect(java.util.stream.Collectors.joining(";"));
+                    + e.getValue().getAmount() + "|" + (vending
+                    ? "item:" + Base64.getEncoder().encodeToString(e.getValue().serializeAsBytes())
+                    : fingerprint(e.getValue()))).collect(java.util.stream.Collectors.joining(";"));
         }
     }
 
@@ -314,9 +325,26 @@ public final class SearchService implements Listener {
         return id != null ? id : stack.getType().getKey().toString();
     }
 
-    private void persist(Block block, Lot lot) {
+    /** Paper may reorder NBT components across restarts. Compare the decoded lot, including unique item IDs. */
+    private boolean matches(ItemStack current, String signature, MetroMarket market) {
+        if (market == null) return fingerprint(current).equals(signature);
+        if (signature.startsWith("item:")) {
+            if (signature.length() > 16_384) return false;
+            try {
+                return current.equals(ItemStack.deserializeBytes(Base64.getDecoder().decode(signature.substring(5))));
+            } catch (RuntimeException invalid) {
+                return false;
+            }
+        }
+        // Only the original sealed rare cabinets predate snapshots. Players cannot deposit into these
+        // machines. Require the exact signed slot, item ID and quantity checked by restock, plus the allowlist.
+        return market == MetroMarket.RARE && signature.matches("[0-9a-f]{64}")
+                && market.price(plugin.items().idOf(current)) > 0;
+    }
+
+    private void persist(Block block, Lot lot, MetroMarket market) {
         if (!(block.getState() instanceof TileState tile)) return;
-        tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING, lot.signature());
+        tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING, lot.signature(market != null));
         tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_key"), PersistentDataType.STRING, lot.key());
         tile.update(true, false);
     }
@@ -326,7 +354,7 @@ public final class SearchService implements Listener {
      * allows it); anything a player deposited or moved keeps its slot, and new loot only takes free slots. A chest the
      * players emptied and turned into storage (nothing of the lot left, their own items inside) is left alone.
      */
-    private boolean restock(Block block, PlaceType place, Container tile, Inventory inventory, long now) {
+    private boolean restock(Block block, PlaceType place, Container tile, Inventory inventory, long now, MetroMarket market) {
         PersistentDataContainer data = tile.getPersistentDataContainer();
         String signature = data.get(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING);
         String previous = data.get(new org.bukkit.NamespacedKey(plugin, "stock_key"), PersistentDataType.STRING);
@@ -339,7 +367,7 @@ public final class SearchService implements Listener {
                     int slot = Integer.parseInt(fields[0]);
                     ItemStack current = inventory.getItem(slot);
                     if (current != null && nameOf(current).equals(fields[1]) && current.getAmount() == Integer.parseInt(fields[2])
-                            && (fields.length == 3 || fingerprint(current).equals(fields[3]))) untouched.add(slot);
+                            && (fields.length == 3 || matches(current, fields[3], market))) untouched.add(slot);
                 } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
                     // A damaged record keeps the stack: nothing is lost.
                 }
@@ -354,7 +382,7 @@ public final class SearchService implements Listener {
         if (foreign > 0 && (legacy || untouched.isEmpty())) return false;
         mark(block, place, now);
         for (int slot : untouched) inventory.setItem(slot, null);
-        persist(block, fill(block, inventory, place, -1, previous));
+        persist(block, fill(block, inventory, place, -1, previous, market), market);
         return true;
     }
 
@@ -373,7 +401,20 @@ public final class SearchService implements Listener {
         mark(block, place, null);
     }
 
-    private Lot fill(Block block, Inventory inventory, PlaceType place, int fixedRolls, String previous) {
+    private Lot fill(Block block, Inventory inventory, PlaceType place, int fixedRolls, String previous, MetroMarket market) {
+        if (market != null && market != MetroMarket.RARE) {
+            // One sealed unit per slot so purchases never change the fingerprint of remaining stock.
+            var placed = new java.util.LinkedHashMap<Integer, ItemStack>();
+            int slot = 0;
+            for (var product : market.products()) for (int i = 0; i < product.capacity(); i++, slot++) {
+                var existing = inventory.getItem(slot);
+                if (existing != null && !existing.isEmpty()) continue;
+                var item = plugin.items().create(product.item(), 1);
+                inventory.setItem(slot, item);
+                placed.put(slot, item);
+            }
+            return new Lot(placed, this::nameOf);
+        }
         String find = null;
         if (fixedRolls < 0 && block.getWorld().getGenerator() instanceof GroundZeroGenerator) {
             var level = CityLayout.of(block.getWorld()).apartmentLevel(block.getX(), block.getY(), block.getZ());

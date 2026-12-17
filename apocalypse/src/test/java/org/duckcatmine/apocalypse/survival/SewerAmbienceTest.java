@@ -67,7 +67,10 @@ class SewerAmbienceTest {
 
     @Test
     void onlyTheSewerLevelAboveThePassingTrainIsEligible() {
-        var train = MetroNetwork.passingTrain(-456, Metro.track(1), 305, 8);
+        // Sample the crossing itself, independently of the current service speed.
+        MetroNetwork.Track train = null;
+        for (int tick = 0; tick < 1_200 && train == null; tick++)
+            train = MetroNetwork.passingTrain(-456, Metro.track(1), tick, 0);
         assertNotNull(train);
         for (boolean modern : new boolean[]{false, true}) {
             var city = CityLayout.of(17, modern);

@@ -220,7 +220,7 @@ final class MetroWalk implements Listener {
         // The display lerps from previous to pose this tick. Match the same interval for the feet.
         double x = rider.place.worldX(car.previous), z = rider.place.worldZ(car.previous);
         double ex = x - at.getX(), ez = z - at.getZ();
-        if (Math.hypot(ex, ez) > .7 || Math.abs(at.getY() - DECK) > .08) {
+        if (Math.hypot(ex, ez) > MetroTimetable.RIDER_DRIFT || Math.abs(at.getY() - DECK) > .08) {
             if (!position(p, at, x, z)) return;
             ex = ez = 0;
         }

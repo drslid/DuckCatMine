@@ -42,6 +42,32 @@ class StructureTemplateTest {
     }
 
     @Test
+    void eclipseStartsOutsideTheActualFacadeOfEveryMirroredAndRotatedHouse() throws IOException {
+        for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
+            var template = parse(Files.readAllBytes(Path.of("src/main/resources/structures/houses", name + ".nbt")));
+            var garage = StructureLibrary.Garage.of(template);
+            boolean mirror = name.equals("hill") || name.equals("lockdown");
+            boolean upper = name.equals("heath") || name.equals("hill");
+            assertEquals(new StructureLibrary.Garage(mirror, upper ? 4 : 1), garage);
+            for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+                var p = new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL, -23, -7, 15, 14, face, 0, 64);
+                var f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), face);
+                int wing = mirror ? 3 : 11;
+                for (int v : List.of(0, 1, 2, 3, 5, 11, 12, 13))
+                    assertEquals(v > 2 && v < 12 ? EclipseRoom.INSIDE : EclipseRoom.OUTSIDE,
+                            EclipseRoom.at(p, f.worldX(7, v), 65, f.worldZ(7, v), garage), name);
+                for (int v : List.of(1, 2, 3, 4, 5, 8, 11)) {
+                    int x = f.worldX(wing, v), z = f.worldZ(wing, v);
+                    assertEquals(v > garage.front() ? EclipseRoom.INSIDE : EclipseRoom.OUTSIDE,
+                            EclipseRoom.at(p, x, 65, z, garage), name);
+                    assertEquals(upper && v > 5 && v < 10 ? EclipseRoom.INSIDE : EclipseRoom.OUTSIDE,
+                            EclipseRoom.at(p, x, 70, z, garage), name);
+                }
+            }
+        }
+    }
+
+    @Test
     void repairsMatchOnlyTheSevenBundledWallBlocksEvenAcrossChunkSeams() throws IOException {
         for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
             var template = parse(Files.readAllBytes(Path.of("src/main/resources/structures/houses", name + ".nbt")));

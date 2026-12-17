@@ -82,7 +82,7 @@ Le [catalogue de bâtiments](../docs/structures.md) charge les plans NBT et Spon
 
 Avec le [pack 1.10.0](../resource-pack/README.md), le ciel rougit et la brume se concentre au loin. Les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
 
-La nuit sans lune et le brouillard de l’éclipse ne touchent que l’extérieur. Tu retrouves la visibilité habituelle dans les maisons, les autres bâtiments et le métro. Garde une torche ou une lanterne pour les tunnels non éclairés.
+La nuit sans lune et le brouillard de l’éclipse restent actifs le long des murs et sous les auvents. Franchis la porte pour retrouver la visibilité habituelle dans les pièces et à la cave. Dans le métro, le voile disparaît à partir de la cinquième marche, sous la chaussée, et reste absent jusque dans les rames. Garde une torche ou une lanterne pour les tunnels non éclairés.
 
 Les créatures et les carrosseries suivent la lumière du décor. Seuls les feux des véhicules en marche reçoivent un éclairage supplémentaire. Les anciennes carrosseries compatibles sont converties à l’arrêt, au rythme maximal de deux par tick. La conversion conserve le contenu du coffre.
 

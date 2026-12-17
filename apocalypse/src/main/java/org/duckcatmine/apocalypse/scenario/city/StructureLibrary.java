@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.jar.JarFile;
+import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
@@ -33,6 +34,7 @@ public final class StructureLibrary {
     private static volatile StructureLibrary active = new StructureLibrary();
     private final Map<String, List<StructureTemplate>> builtin = new HashMap<>();
     private final Map<String, List<StructureTemplate>> external = new HashMap<>();
+    private final Map<StructureTemplate, Garage> garages = new java.util.IdentityHashMap<>();
     private final List<String> failures = new ArrayList<>();
 
     private StructureLibrary() {}
@@ -108,6 +110,8 @@ public final class StructureLibrary {
         if (index.getOrDefault(folder, List.of()).size() + templates.size() > 32)
             throw new IOException("Maximum 32 variantes par dossier");
         for (var template : templates) check(folder, template);
+        if (!local && folder.equals("houses"))
+            for (var template : templates) garages.put(template, Garage.of(template));
         index.computeIfAbsent(folder, key -> new ArrayList<>()).addAll(templates);
     }
 
@@ -138,6 +142,20 @@ public final class StructureLibrary {
 
     static StructureTemplate originalHouse(long seed) {
         return variant(active.builtin.get("houses"), seed);
+    }
+
+    /** The shutter gives both the mirror axis and the setback of the two-storey wing. */
+    record Garage(boolean mirrored, int front) {
+        static Garage of(StructureTemplate template) {
+            for (var row : template.rows())
+                if (row.y() == 1 && (row.z() == 1 || row.z() == 4) && row.block().getMaterial() == Material.IRON_BLOCK)
+                    return new Garage(row.x() < template.width() / 2, row.z());
+            return null;
+        }
+    }
+
+    static Garage garage(long seed) {
+        return bundledHouses() ? active.garages.get(originalHouse(seed)) : null;
     }
 
     private static StructureTemplate variant(List<StructureTemplate> variants, long seed) {

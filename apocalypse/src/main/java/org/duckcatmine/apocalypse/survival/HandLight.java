@@ -1,8 +1,10 @@
 package org.duckcatmine.apocalypse.survival;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.FluidCollisionMode;
@@ -15,12 +17,15 @@ import org.bukkit.block.data.type.Light;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -38,6 +43,7 @@ public final class HandLight implements Listener {
     private static final long DAY = 24_000;
     private final DuckCatApocalypse plugin;
     private final Map<UUID, Night> nights = new HashMap<>();
+    private final Set<UUID> crossing = new HashSet<>();
     private Map<Location, Integer> lit = Map.of();
     private long ticks;
 
@@ -155,6 +161,7 @@ public final class HandLight implements Listener {
     }
 
     private void leave(Player player) {
+        crossing.remove(player.getUniqueId());
         restoreNight(player);
         GroundZeroLens.apply(player.postEffects(), null);
     }
@@ -163,6 +170,38 @@ public final class HandLight implements Listener {
     @EventHandler public void quit(PlayerQuitEvent event) { leave(event.getPlayer()); }
     @EventHandler public void changeWorld(PlayerChangedWorldEvent event) { leave(event.getPlayer()); }
     @EventHandler public void death(PlayerDeathEvent event) { leave(event.getEntity()); }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void move(PlayerMoveEvent event) {
+        if (plugin.threat().eclipse() && event.hasChangedBlock()) checkCrossing(event.getPlayer());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void teleport(PlayerTeleportEvent event) {
+        if (plugin.threat().eclipse()) checkCrossing(event.getPlayer());
+    }
+
+    /** Movement events still expose the previous position. Read the committed position next tick,
+     * once per survivor, so a sprint does not carry the street mask through the doorway. */
+    private void checkCrossing(Player player) {
+        UUID id = player.getUniqueId();
+        if (!plugin.scenario().isScenarioWorld(player.getWorld()) || !crossing.add(id)) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!crossing.remove(id) || !plugin.threat().eclipse()) return;
+            Player current = Bukkit.getPlayer(id);
+            if (current == null || !plugin.scenario().isScenarioWorld(current.getWorld()) || !eligible(current)) return;
+            boolean exposed = plugin.threat().eclipseFor(current);
+            if (exposed != nights.containsKey(id)) syncNight(current, true, exposed, level(current));
+        }, 1L);
+    }
+
+    private void syncNight(Player player, boolean eligible, boolean exposed, int level) {
+        if (exposed != nights.containsKey(player.getUniqueId()))
+            plugin.fixtures().refreshStreetLights(player, exposed);
+        if (exposed) nights.computeIfAbsent(player.getUniqueId(), id -> new Night(player)).fog(player, level > 0, ticks % 4 == 0);
+        else restoreNight(player);
+        syncEffects(player, eligible, exposed, level > 0);
+    }
 
     @EventHandler(ignoreCancelled = true)
     public void onTarget(EntityTargetLivingEntityEvent event) {
@@ -180,11 +219,7 @@ public final class HandLight implements Listener {
             boolean eligible = eligible(player);
             boolean exposed = eligible && plugin.threat().eclipseFor(player);
             int level = eligible ? level(player) : 0;
-            if (exposed != nights.containsKey(player.getUniqueId()))
-                plugin.fixtures().refreshStreetLights(player, exposed);
-            if (exposed) nights.computeIfAbsent(player.getUniqueId(), id -> new Night(player)).fog(player, level > 0, ticks % 4 == 0);
-            else restoreNight(player);
-            syncEffects(player, eligible, exposed, level > 0);
+            syncNight(player, eligible, exposed, level);
             if (level == 0) continue;
             Location eye = player.getEyeLocation();
             Block block = eye.getBlock();
@@ -262,6 +297,7 @@ public final class HandLight implements Listener {
     }
 
     public void endEclipse() {
+        crossing.clear();
         nights.forEach((id, night) -> {
             Player player = Bukkit.getPlayer(id);
             if (player != null) night.restore(player);
@@ -286,16 +322,29 @@ public final class HandLight implements Listener {
         Block ceiling = at.clone().add(0, 3, 0).getBlock();
         if (!ceiling.isEmpty() || IndoorSpawns.eclipseShelter(at, true))
             throw new IllegalStateException("Rue d’essai couverte");
-        var saved = ceiling.getBlockData();
+        var saved = new HashMap<Block, org.bukkit.block.data.BlockData>();
+        saved.put(ceiling, ceiling.getBlockData());
         try {
             ceiling.setType(Material.GLASS, false);
+            if (IndoorSpawns.eclipseShelter(at, true) || !IndoorSpawns.sheltered(at))
+                throw new IllegalStateException("Auvent de rue confondu avec une pièce");
+            for (int[] side : new int[][]{{1, 0}, {-1, 0}, {0, 1}}) {
+                for (int y = 0; y <= 2; y++) {
+                    var wall = at.getBlock().getRelative(side[0], y, side[1]);
+                    if (!wall.isEmpty()) throw new IllegalStateException("Mur d’essai occupé");
+                    saved.put(wall, wall.getBlockData());
+                    wall.setType(Material.BRICKS, false);
+                }
+                if (side[0] == 1 && IndoorSpawns.eclipseShelter(at, true))
+                    throw new IllegalStateException("Abri contre un seul mur");
+            }
             if (!IndoorSpawns.eclipseShelter(at, true) || !IndoorSpawns.eclipseShelter(at, false)
                     || IndoorSpawns.eclipseShelter(at.clone().add(0, 4, 0), true))
                 throw new IllegalStateException("Intérieur et toit non distingués");
             ceiling.setType(Material.OAK_LEAVES, false);
             if (IndoorSpawns.eclipseShelter(at, true)) throw new IllegalStateException("Feuillage pris pour un toit");
         } finally {
-            ceiling.setBlockData(saved, false);
+            saved.forEach((block, data) -> block.setBlockData(data, false));
         }
         if (IndoorSpawns.eclipseShelter(at, true)) throw new IllegalStateException("Retour dans la rue ignoré");
         // Fit both ends in the same loaded chunk regardless of the test position.

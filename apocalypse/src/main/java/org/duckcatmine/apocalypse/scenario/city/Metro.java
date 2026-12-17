@@ -18,6 +18,7 @@ public final class Metro {
     public static final int LINK = 72;
     static final int LINK_Z = -3 * CityLayout.CELL + 2;
     static final int LANDING_Z = LINK_Z + CityLayout.SUBLEVEL_Y - FLOOR;
+    private static final int OPEN_TREADS = 4;
     public record Station(String name, int x, int z) {
         public int entryX() { return x - 10; }
         public int entryZ() { return z + 4; }
@@ -33,21 +34,50 @@ public final class Metro {
     private Metro() {}
 
     public static boolean entrance(int x, int z) {
-        // Only reserve a pavement where the entrance meets the street, including vertical runs.
+        return entranceOffset(x, z) != Integer.MIN_VALUE;
+    }
+
+    /** Zero is the first tread. Include the same pavement margin used by the street generator. */
+    private static int entranceOffset(int x, int z) {
         for (var s : MetroNetwork.STOPS) {
             int u = s.vertical() ? z - s.entryZ() : x - s.entryX();
             int v = s.vertical() ? s.entryX() - x : z - s.entryZ();
-            if (u >= -3 && u <= 21 && (v == 0 || v == 1)) return true;
+            if (u >= -3 && u <= 21 && (v == 0 || v == 1)) return u;
         }
-        return false;
+        return Integer.MIN_VALUE;
+    }
+
+    /** The sign, glass canopy and first open steps are still part of the street. */
+    public static boolean outdoorEntrance(int x, int y, int z) {
+        int street = Terrain.CITY_Y;
+        if (y <= street - OPEN_TREADS || y > street + 3) return false;
+        int step = entranceOffset(x, z);
+        if (y > street) return step >= -2 && step <= 5;
+        return step >= 0 && step < OPEN_TREADS && y >= street - step;
+    }
+
+    /** Eclipse coverage follows the actual pedestrian routes, including the low half of each stair. */
+    public static boolean eclipseShelter(int x, int y, int z) {
+        if (y <= UNDERPASS || y >= Terrain.CITY_Y) return false;
+        // The train body and a player stepping down beside a rail can straddle the track
+        // centreline at a bend. Apply the whole tunnel section at rail height as well.
+        if (inTunnel(x, y == FLOOR ? FLOOR + 1 : y, z, true)) return true;
+        int step = entranceOffset(x, z);
+        if (step < OPEN_TREADS || step >= Terrain.CITY_Y - FLOOR) return false;
+        int tread = Terrain.CITY_Y - step;
+        return y >= tread && y <= tread + 3;
     }
 
     public static int track(int direction) { return Z + direction * 2; }
 
     public static boolean inTunnel(int x, int y, int z) {
+        return inTunnel(x, y, z, false);
+    }
+
+    private static boolean inTunnel(int x, int y, int z, boolean includeTreads) {
         if (Math.abs(x - LINK) <= 1 && z >= LINK_Z && z <= Z - 5) {
             int floor = Math.max(FLOOR, CityLayout.SUBLEVEL_Y - (z - LINK_Z));
-            return y > floor && y <= floor + 3;
+            return y <= floor + 3 && (y > floor || includeTreads && z < LANDING_Z && y == floor);
         }
         if (y <= UNDERPASS || y > FLOOR + 4) return false;
         if (y == FLOOR && MetroNetwork.track(x, z) != null) return true;
@@ -59,7 +89,7 @@ public final class Metro {
             if (u >= -13 && u <= -11 && v >= -5 && v <= 6) return y <= UNDERPASS + 3;
             if (u >= -10 && u <= -6 && (v == -4 || v == 0 || v == 6)) {
                 int step = FLOOR + u + 6;
-                return y > step && y <= step + 3;
+                return y <= step + 3 && (y > step || includeTreads && y == step);
             }
         }
         if (y <= FLOOR) return false;
@@ -333,11 +363,11 @@ public final class Metro {
         for (int i = 0; i < street - FLOOR; i++) {
             int x = start + i, y = street - i;
             // The pavement already supports the four outer treads. Keep the hall below them open.
-            if (y > FLOOR + 1) out.fill(x, FLOOR + 1, 4, x, y - 1, i < 4 ? 4 : 5, support);
-            int edge = legacy && i < 4 ? 4 : 5;
+            if (y > FLOOR + 1) out.fill(x, FLOOR + 1, 4, x, y - 1, i < OPEN_TREADS ? 4 : 5, support);
+            int edge = legacy && i < OPEN_TREADS ? 4 : 5;
             out.fill(x, y, 4, x, y, edge, tread);
             out.fill(x, y + 1, 4, x, y + 3, edge, B.AIR);
-            if (i >= 4 && i <= 16) {
+            if (i >= OPEN_TREADS && i <= 16) {
                 out.fill(x, y + 4, 4, x, y + 4, 5, support);
                 if (i % 5 == 0) {
                     if (legacy) out.set(x, y + 3, 5, B.of(Material.SEA_LANTERN));

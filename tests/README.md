@@ -95,6 +95,8 @@ Use the default bonus rate and then zero on the disposable copy. Check single sh
 
 ## Ground Zero stealth
 
+During an eclipse on a disposable city, keep one survivor outside and move another across the threshold in both directions. Check the porch, window overhang, open doorway, first interior block, upper room, balcony and cellar on mirrored and rotated houses. Repeat with a torch, without the pack and after teleportation. Verify the street mask and personal time change independently of real potion effects. Check that a lone canopy still blocks rain and leaves the eclipse visible. Descend each metro entrance in both lanes. The first four steps remain exposed, then the underground flight, platforms, trains, bends and transfers stay clear until the player steps outside again.
+
 After the empty-world checks, use a test survivor outside the Refuge with no spawn protection. Try both with and without the resource pack.
 
 1. Use the **Voile macabre** from the Ground Zero catalogue. Check the 60-second countdown. A second click must leave the spare item intact. A Walker four blocks away should lose visual contact while a Walker at three blocks and a Stalker remain capable of seeing the player.

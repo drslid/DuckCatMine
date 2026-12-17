@@ -199,7 +199,9 @@ Avec le [pack Ground Zero 1.10.0](../resource-pack/README.md), le ciel devient �
 
 Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Le centre du viseur reste net.
 
-**La nuit et le brouillard de l’éclipse ne s’appliquent qu’à l’extérieur.** Dehors, une torche ou une lanterne atténue le voile bleu sans dévoiler la lune. Entre dans une maison, un autre bâtiment ou le métro pour retrouver la visibilité habituelle. Garde ta lampe pour les souterrains sombres. Si tu ressors avant la fin de l’éclipse, le brouillard revient.
+**La nuit et le brouillard de l’éclipse ne s’appliquent qu’à l’extérieur.** Dehors, une torche ou une lanterne atténue le voile sans dévoiler la lune. Longer un mur, passer sous un balcon ou rester dans l’encadrement d’une porte te laisse exposé. Franchis la porte pour retrouver la visibilité habituelle dans les pièces, les étages et les caves. La pluie peut traverser un petit trou dans le toit sans que le voile revienne dans la pièce.
+
+**Dans le métro**, le voile reste visible sous la verrière et sur les quatre premières marches à ciel ouvert. Il disparaît à la cinquième marche, sous la chaussée, et reste absent dans les couloirs, sur les quais et dans les rames, y compris en virage. Il revient en remontant à l’air libre. Garde une lampe pour les tunnels naturellement sombres.
 
 Pour couper les filtres et les cendres, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
 

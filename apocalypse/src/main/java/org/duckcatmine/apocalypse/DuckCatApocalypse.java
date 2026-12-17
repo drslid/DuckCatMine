@@ -382,6 +382,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private void tick() {
         ticks++;
         try {
+            progress.tick();
             infections.tick();
             camouflage.tick();
             mobs.tick();

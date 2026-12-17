@@ -8,14 +8,32 @@ import org.duckcatmine.apocalypse.persistence.Store;
 import org.junit.jupiter.api.Test;
 
 class ProgressServiceTest {
-    @Test void onlyExactManualIdsCanTeachARank() {
+    @Test void onlyExactManualIdsCanGrantARank() {
         for (var skill : ProgressService.Skill.values())
             assertEquals(skill, ProgressService.Skill.fromManual(skill.manualId()));
         for (String id : List.of("manual_", "vitality", "manual_force", "manual_breath_2", "book"))
             assertEquals(null, ProgressService.Skill.fromManual(id));
     }
 
-    @Test void aManualFundsOnlyTheSpecificRankEvenAfterCostsChange() {
+    @Test void carriedRanksAddToPurchasesAboveTheCapButNeverChangeCostOrStorage() {
+        var costs = List.of(150, 300, 600);
+        var life = new ProgressService.Life("current", 0, List.of(new Store.StudiedRank("strength", 1)));
+        life.ranks.putAll(ProgressService.decode("strength=3", 3));
+        for (var skill : ProgressService.Skill.values()) {
+            life.manuals = Map.of(skill, 2);
+            assertEquals(skill == ProgressService.Skill.STRENGTH ? 5 : 2, life.effective(skill));
+            assertEquals(900, ProgressService.spent(life.ranks, costs, life.studied));
+            assertEquals("strength=3", ProgressService.encode(life.ranks));
+        }
+        life.manuals = Map.of(ProgressService.Skill.STRENGTH, 2, ProgressService.Skill.VITALITY, 2);
+        assertEquals(2.0, ProgressService.strength(0, life.effective(ProgressService.Skill.STRENGTH), .20), .00001);
+        assertEquals(8, ProgressService.bonusHealth(0, life.effective(ProgressService.Skill.VITALITY), 4));
+        life.manuals = Map.of();
+        assertEquals(3, life.effective(ProgressService.Skill.STRENGTH));
+        assertEquals(0, life.effective(ProgressService.Skill.VITALITY));
+    }
+
+    @Test void aLegacyManualFundsOnlyTheSpecificRankEvenAfterCostsChange() {
         var ranks = ProgressService.decode("strength=3,melee=2", 3);
         var books = List.of(new Store.StudiedRank("strength", 2), new Store.StudiedRank("melee", 1));
         assertEquals(150 + 600 + 300, ProgressService.spent(ranks, List.of(150, 300, 600), books));

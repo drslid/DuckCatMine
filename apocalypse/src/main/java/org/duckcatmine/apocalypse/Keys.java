@@ -11,7 +11,7 @@ public final class Keys {
 
     public final NamespacedKey worldId;
     public final NamespacedKey item;
-    /** Unique copy of a skill manual, also stored in read_manuals on redemption. */
+    /** Stable physical copy. Legacy redeemed IDs in read_manuals must never grant a second rank. */
     public final NamespacedKey manualId;
     public final NamespacedKey archetype;
     /** A horde keeps its origin after the director releases its approach chunks. */

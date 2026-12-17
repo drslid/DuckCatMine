@@ -100,7 +100,7 @@ public final class SewerAmbience {
     static boolean shell(Material floor, Material roof) {
         // The narrow links to the metro leave the natural stone ceiling in place.
         boolean walkway = floor == Material.DEEPSLATE_TILES || floor == Material.POLISHED_DEEPSLATE
-                || floor == Material.ORANGE_CONCRETE || floor == Material.CYAN_CONCRETE;
+                || MetroNetwork.isStripe(floor);
         if (roof == Material.STONE) return walkway;
         if (roof != Material.DEEPSLATE_BRICKS && roof != Material.SEA_LANTERN
                 && roof != Material.MOSSY_STONE_BRICKS) return false;

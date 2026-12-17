@@ -31,7 +31,7 @@ class StreetAtlasTest {
     }
 
     @Test void bearingsReferToTheSurfaceEntranceIncludingVerticalStations() {
-        assertEquals(14, StreetAtlas.ENTRIES.size());
+        assertEquals(59, StreetAtlas.ENTRIES.size());
         for (var entry : StreetAtlas.ENTRIES) {
             double x = entry.entryX() + .5, z = entry.entryZ() + .5;
             assertSame(entry, StreetAtlas.closest(x, z));
@@ -40,7 +40,7 @@ class StreetAtlasTest {
             assertEquals("8 m O", StreetAtlas.bearing(entry, x + 8, z));
             assertEquals("14 m SE", StreetAtlas.bearing(entry, x - 10, z - 10));
             var board = StreetAtlas.timetable(entry, 0);
-            int directions = entry.sharedEntry() ? 4 : Math.abs(entry.x()) == 480 ? 1 : 2;
+            int directions = entry.sharedEntry() ? 4 : entry.line().equals("M1") && Math.abs(entry.x()) == 480 ? 1 : 2;
             assertEquals(directions, board.size(), entry.name());
             assertFalse(board.stream().anyMatch(row -> row.next().equals(entry.name())));
         }

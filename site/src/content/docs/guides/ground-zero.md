@@ -116,7 +116,7 @@ Un pied-de-biche trouvé au garage ou à la caserne ouvre les portes blindées d
 
 Tapez `/apoc gps egout` pour rejoindre la trappe intacte la plus proche dans les secteurs chargés. Sur le trottoir, cherchez la plaque vert-de-gris entre la marque jaune et la lampe en cuivre. Faites un clic droit pour ouvrir et descendez le long de l’échelle.
 
-Dans les galeries, gardez les pieds au sec et suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande **orange** vers la M1 ou **cyan** vers la M2. Neuf passages rejoignent les stations. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
+Dans les galeries, gardez les pieds au sec et suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande de la couleur de votre ligne. Les 24 raccordements aux quais desservent les cinq lignes. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
 
 Les salles de pompage abritent parfois du butin rare. Gardez une issue en vue. Certains passages font le tour des pompes et permettent de semer un infecté. La carte en main distingue les canaux des passerelles. Dans le panneau, choisissez **Carte → Égouts · Y 56** pour repérer les échelles en jaune et les réserves en rose.
 
@@ -124,9 +124,21 @@ Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour rempl
 
 ## Prendre le métro ou disparaître à pied
 
-La **M1 orange** relie les Docks au Terminus Est. La **M2 cyan** fait le tour de la ville dans les deux sens. Changez de ligne par le couloir de **République**. Tapez `/apoc gps metro` pour rejoindre une entrée, puis `/apoc metro` pour lire la liste des arrêts.
+[**Ouvrir le plan interactif du métro**](/DuckCatMine/metro/) et choisir deux stations pour voir les changements de ligne et les coordonnées des entrées.
 
-Les deux lignes roulent jusqu’à **7,2 blocs par seconde**. Sur la M1, comptez **21 secondes** entre République et Hôpital, du départ de la rame à son arrêt.
+Depuis l’alpha.98, le réseau complet compte **60 stations et 59 entrées**. À République, M1 et M2 partagent la même verrière. Dans les rues, tapez `/apoc gps metro` pour rejoindre l’entrée la plus proche ou `/apoc gps metro M3` pour viser la ligne verte. Avec `/apoc metro`, cliquez sur une ligne pour voir ses arrêts. La commande `/apoc metro M4` ouvre directement la ligne violette.
+
+| Ligne | Secteur | Où changer de ligne |
+| --- | --- | --- |
+| M1 orange | Les Docks ↔ Terminus Est | République pour M2, Halles pour M3 |
+| M2 cyan | Centre | Université pour M4, Gare du Sud pour M5 |
+| M3 verte | Nord | Vieux Port, Scierie, Chapelle, Les Forges et Aciéries pour M1 |
+| M4 violette | Ouest | Entrepôts ou La Fabrique pour M1, Campus pour M2, Les Dunes pour M5 |
+| M5 rose | Sud et est | Levant pour M1, Midi ou Orangerie pour M2, Plage Ouest pour M4 |
+
+**Pour aller du Phare au Littoral**, prenez la M4 vers Stade. Descendez aux Dunes et empruntez le passage sous les voies vers Plage Ouest. Prenez la M5 en direction des Bains et descendez à l’arrêt suivant, Littoral.
+
+Les quatre boucles circulent dans les deux sens. Les cinq lignes roulent jusqu’à **7,2 blocs par seconde**. Sur la M1, comptez **21 secondes** entre République et Hôpital, du départ de la rame à son arrêt.
 
 Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovées font deux blocs de large dès le trottoir. Vous pouvez vous croiser sur les 20 marches éclairées.
 
@@ -157,7 +169,7 @@ Si un ancien escalier laisse trop peu de place sur le quai extérieur, l’affic
 
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
-Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro M1 et M2** pour inspecter les voies existantes à Y 46. Un quartier ancien peut être dépourvu de tunnel. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
+Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro** pour inspecter les voies existantes à Y 46. Les secteurs déjà construits gardent leurs anciens tunnels. Pour raccorder les cinq lignes, sauvegardez avant de redessiner le terrain. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
 
 ## Fouiller les immeubles
 
@@ -180,7 +192,7 @@ Le butin est commun aux joueurs et revient après **25 minutes de jeu actif** pa
 
 ## Revendre son butin au Receleur
 
-Il vous manque quelques billets pour acheter de l’eau ? Tapez **`/apoc gps revente`**. Les guichets du **Receleur** se trouvent dans les banques et les 15 stations de métro. Repérez la borne en cuivre au **$ vert**. Dans le métro, cherchez le quai du butin rare et utilisez le petit escalier **↓ Passage** si nécessaire.
+Il vous manque quelques billets pour acheter de l’eau ? Tapez **`/apoc gps revente`**. Les guichets du **Receleur** se trouvent dans les banques et les 60 stations de métro. Repérez la borne en cuivre au **$ vert**. Dans le métro, cherchez le quai du butin rare et utilisez le petit escalier **↓ Passage** si nécessaire.
 
 1. Faites un clic droit sur la borne puis sélectionnez un objet dans votre inventaire. Le clic gauche propose un lot. Le clic droit sélectionne tous les lots complets de la pile.
 2. Ajustez la quantité et vérifiez le paiement. Par exemple, avec 11 ferrailles vous pouvez en vendre 8 pour 2 $ et en garder 3.

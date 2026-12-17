@@ -131,6 +131,21 @@ const shot = {id:'a', x:-5, y:64, z:8, kind:'shot', radius:72, count:2, remainin
 const siege = {id:'-2:65:9', x:-2, y:65, z:9, attackers:2};
 const car = {id:'c', x:30, y:64, z:7, model:'van', label:'Camionnette', occupied:false, yaw:-90};
 
+test('metro pins keep their own bound and cannot mask a public site or inject styles', () => {
+  const b = bridge();
+  const pin = { x: 360, z: 152, line: 'M5', label: 'M5 · <Orangerie>', color: '#ff82b5' };
+  const site = { id: 'lab', x: -98, z: 20, label: 'Labo' };
+  b.send({...snapshot, metro: Array(65).fill(pin), sites: [site]});
+  assert.equal(overlay(b).children.size, 65);
+  assert.ok(marker(b, 'dc-site-lab'));
+  const metro = marker(b, 'dc-metro-0');
+  assert.match(metro.data.html, /#ff82b5/);
+  assert.match(metro.data.html, /M5 · &lt;Orangerie&gt;/);
+  assert.doesNotMatch(metro.data.html, /<Orangerie>/);
+  b.send({...snapshot, metro: [null, {...pin, color: 'red;display:none'}, {...pin, line: 'M6'}, {...pin, x: Infinity}]});
+  assert.equal(overlay(b).children.size, 0);
+});
+
 test('one extraction marker counts down, escapes the site and disappears at the end of the flight', () => {
   const b = bridge();
   const flight = {x:-14, y:78, z:54, label:'Toit <est>', radius:7, passengers:2, remainingSeconds:120};

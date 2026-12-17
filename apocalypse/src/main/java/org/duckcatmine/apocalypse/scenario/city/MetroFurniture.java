@@ -98,7 +98,7 @@ public final class MetroFurniture {
     }
 
     static void render(Frame f, Stop stop, boolean wreck) {
-        var colour = B.of(stop.line().equals("M1") ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+        var colour = B.of(MetroNetwork.concrete(stop.line()));
         var steel = B.of(Material.POLISHED_BLACKSTONE_BRICKS);
         var lamp = B.of(Material.SEA_LANTERN);
         for (var bench : BENCHES) {
@@ -179,7 +179,7 @@ public final class MetroFurniture {
         var market = marketAt(x, z);
         if (market == null || !target.getWorld().isChunkLoaded(x >> 4, z >> 4)) return null;
         if (h == 3 && (market == MetroMarket.RARE
-                ? target.getType() != Material.ORANGE_CONCRETE && target.getType() != Material.CYAN_CONCRETE
+                ? !MetroNetwork.isStripe(target.getType())
                 : target.getType() != market.color())) return null;
         Block outlet = target.getWorld().getBlockAt(x, FLOOR + 1, z);
         return outlet.getType() == Material.DISPENSER ? outlet : null;

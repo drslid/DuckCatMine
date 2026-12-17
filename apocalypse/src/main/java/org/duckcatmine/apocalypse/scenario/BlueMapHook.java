@@ -111,7 +111,7 @@ public final class BlueMapHook {
         if ((start >= 0) != (end >= 0) || end < start || start != input.lastIndexOf(BEGIN) || end != input.lastIndexOf(END))
             throw new IllegalArgumentException("section de repères modifiée");
         var stations = MetroNetwork.STOPS.stream()
-                .filter(s -> !s.line().equals("M2") || !s.sharedEntry())
+                .filter(s -> s.line().equals("M1") || !s.sharedEntry())
                 .map(s -> new CityLayout.Landmark(s.line().toLowerCase(java.util.Locale.ROOT), s.accessLabel(),
                         s.entryX(), s.entryZ())).toList();
         var sets = new LinkedHashMap<String, Object>();

@@ -13,6 +13,7 @@ import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.radar.Gps.Pin;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.junit.jupiter.api.Test;
 
 class GpsChartTest {
@@ -59,17 +60,21 @@ class GpsChartTest {
         assertEquals(GpsTerrain.LADDER, GpsTerrain.undergroundMarker(Material.LADDER));
         assertEquals(GpsTerrain.M1, GpsTerrain.undergroundMarker(Material.ORANGE_CONCRETE));
         assertEquals(GpsTerrain.M2, GpsTerrain.undergroundMarker(Material.CYAN_CONCRETE));
+        assertEquals(GpsTerrain.M3, GpsTerrain.undergroundMarker(Material.LIME_CONCRETE));
+        assertEquals(GpsTerrain.M4, GpsTerrain.undergroundMarker(Material.PURPLE_CONCRETE));
+        assertEquals(GpsTerrain.M5, GpsTerrain.undergroundMarker(Material.PINK_CONCRETE));
         assertEquals(GpsTerrain.WATER, GpsTerrain.undergroundMarker(Material.WATER));
         assertEquals(GpsTerrain.GRATE, GpsTerrain.undergroundMarker(Material.WAXED_WEATHERED_COPPER_GRATE));
         assertEquals(GpsTerrain.RAIL, GpsTerrain.undergroundMarker(Material.RAIL));
         assertEquals(0, GpsTerrain.undergroundMarker(Material.AIR));
-        assertEquals(9, java.util.stream.IntStream.of(GpsTerrain.LADDER, GpsTerrain.EXIT, GpsTerrain.WATER, GpsTerrain.GRATE,
-                GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.RAIL, GpsTerrain.WALL, GpsTerrain.FLOOR).distinct().count());
+        assertEquals(12, java.util.stream.IntStream.of(GpsTerrain.LADDER, GpsTerrain.EXIT, GpsTerrain.WATER, GpsTerrain.GRATE,
+                GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.M3, GpsTerrain.M4, GpsTerrain.M5,
+                GpsTerrain.RAIL, GpsTerrain.WALL, GpsTerrain.FLOOR).distinct().count());
     }
 
     @Test void aSingleBlockBandIsVisibleBetweenSamplesOnTheDialAndTheWideMap() {
         for (int size : new int[]{57, 128}) for (int mark : new int[]{GpsTerrain.WATER, GpsTerrain.LADDER,
-                GpsTerrain.EXIT, GpsTerrain.M1, GpsTerrain.M2}) {
+                GpsTerrain.EXIT, GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.M3, GpsTerrain.M4, GpsTerrain.M5}) {
             var chart = new GpsChart(size, 2, 180);
             chart.draw(new Gps(null, List.of()), .25, .25, (x, z) -> x == -9 ? mark
                     : z == 8 ? GpsTerrain.UNKNOWN : z == 10 ? GpsTerrain.WALL : GpsTerrain.FLOOR);
@@ -82,14 +87,37 @@ class GpsChartTest {
 
     @Test void metroSharesTheStreetEntranceButGuidesToEachPlatformBelowGround() {
         var street = new ArrayList<Pin>();
-        Gps.metroPins(street, -9.5, -115.5, false);
-        assertEquals(14, street.size());
-        assertEquals(new Pin(Icon.METRO, "M1 / M2 · République", 0, 0), Gps.nearest(street, Icon.METRO));
+        Gps.metroPins(street, -9.5, -115.5, false, true, null);
+        assertEquals(59, street.size());
+        assertEquals(new Pin(Icon.METRO, "M1 / M2 · République", 0, 0, GpsTerrain.M1), Gps.nearest(street, Icon.METRO));
         var platforms = new ArrayList<Pin>();
-        Gps.metroPins(platforms, .5, -95.5, true);
-        assertEquals(15, platforms.size());
-        assertEquals(new Pin(Icon.METRO, "M2 · République", 0, 0), Gps.nearest(platforms, Icon.METRO));
-        assertTrue(platforms.contains(new Pin(Icon.METRO, "M1 · République", 0, -24)));
+        Gps.metroPins(platforms, .5, -95.5, true, true, null);
+        assertEquals(60, platforms.size());
+        assertEquals(new Pin(Icon.METRO, "M2 · République", 0, 0, GpsTerrain.M2), Gps.nearest(platforms, Icon.METRO));
+        assertTrue(platforms.contains(new Pin(Icon.METRO, "M1 · République", 0, -24, GpsTerrain.M1)));
+        for (var station : MetroNetwork.STOPS) {
+            int color = MetroNetwork.color(station.line());
+            assertTrue(platforms.contains(new Pin(Icon.METRO, station.line() + " · " + station.name(),
+                    station.x(), station.z() + 96, color)));
+            if (!station.sharedEntry()) assertTrue(street.contains(new Pin(Icon.METRO, station.accessLabel(),
+                    station.entryX() + 10, station.entryZ() + 116, color)));
+        }
+    }
+
+    @Test void guidingByLineKeepsItsOwnPlatformsAndTheSharedEntranceEvenOutOfSight() {
+        assertEquals(List.of("M1", "M2", "M3", "M4", "M5"), RadarService.METRO_LINES);
+        for (String line : RadarService.METRO_LINES) for (boolean underground : List.of(false, true)) {
+            var pins = new ArrayList<Pin>();
+            Gps.metroPins(pins, -9.5, -115.5, underground, true, line);
+            assertEquals(MetroNetwork.STOPS.stream().filter(s -> s.line().equals(line)).count(), pins.size());
+            assertTrue(pins.stream().allMatch(pin -> pin.color() == MetroNetwork.color(line)));
+            if (!underground && (line.equals("M1") || line.equals("M2")))
+                assertEquals(0, Gps.nearest(pins, Icon.METRO).metres());
+        }
+        var visible = new ArrayList<Pin>();
+        Gps.metroPins(visible, -9.5, -115.5, false, false, "M5");
+        assertTrue(visible.stream().allMatch(pin -> Math.max(Math.abs(pin.dx()), Math.abs(pin.dz())) <= 133));
+        assertEquals("M1 / M2 · République", Gps.nearest(visible, Icon.METRO).name());
     }
 
     @Test void shortcutsRemainContinuousAcrossDifferentSurfacesWithoutTurningPotholesIntoPaths() {
@@ -192,6 +220,15 @@ class GpsChartTest {
     }
 
     @Test void floorFollowsTheViewerOnlyInTheGeneratedCity() {
+        for (var link : MetroNetwork.TRANSFERS) {
+            double x = (link.from().x() + link.to().x()) / 2.0 - (link.from().vertical() ? 0 : 12);
+            double z = (link.from().z() + link.to().z()) / 2.0 - (link.from().vertical() ? 12 : 0);
+            var feet = new Location(null, x, 40, z);
+            assertEquals(GpsTerrain.Level.PASSAGE, GpsTerrain.Level.at(feet, true));
+            assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(feet, false));
+            assertTrue(RadarService.metroLevel(feet));
+            assertEquals(GpsTerrain.Level.METRO, GpsTerrain.Level.at(feet.add(0, 5, 0), true));
+        }
         assertEquals(GpsTerrain.Level.METRO, GpsTerrain.Level.at(new Location(null, -96, 45, -120), true));
         assertEquals(GpsTerrain.Level.TUNNELS, GpsTerrain.Level.at(new Location(null, 0, 56, 0), true));
         assertEquals(GpsTerrain.Level.SURFACE, GpsTerrain.Level.at(new Location(null, 0, 65, 0), true));

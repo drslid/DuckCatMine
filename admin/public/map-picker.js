@@ -24,6 +24,7 @@
       + '.dc-vehicle{width:18px;height:16px;background:#102832;color:#55f2d0;border:1px solid #55f2d0;border-radius:4px}'
       + '.dc-vehicle.occupied{background:#55f2d0;color:#141d23;border-color:#141d23;box-shadow:0 0 0 2px #55f2d077}'
       + '.dc-vehicle.wreck{opacity:.7;border-style:dashed}'
+      + '.dc-metro{width:20px;height:20px;font:800 11px/1 system-ui;border-radius:50%}'
       + '.dc-drop b,.dc-site b,.dc-npc b{font:800 11px system-ui;color:#fff;background:#17241ccc;border-radius:6px;padding:2px 6px;white-space:nowrap}'
       + '.dc-npc{display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none}.dc-npc i{display:block;width:10px;height:10px;border-radius:50%;background:#ffd54a;border:2px solid #17241c}'
       + '.dc-npc.carrier i{background:#ff9aaf;border-color:#651d33;transform:rotate(45deg);border-radius:1px}.dc-npc.carrier b{background:#651d33}'
@@ -237,6 +238,13 @@
       if (!n || typeof n.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(n.id) || ![n.x,n.y,n.z].every(finite)) continue;
       const label = `${escapeLabel(String(n.name || 'Survivant').slice(0, 24))}${n.owner ? '' : ' · appelle à l’aide'}`;
       put('dc-npc-' + n.id, n.x + .5, n.y + 2.2, n.z + .5, `<span class="dc-npc ${n.state === 'infected' ? 'sick' : ''}"><i></i><b>${label}</b></span>`, label);
+    }
+    for (const [i, s] of (Array.isArray(data.metro) ? data.metro.slice(0, 64) : []).entries()) {
+      if (!s || ![s.x,s.z].every(finite) || typeof s.label !== 'string' || typeof s.line !== 'string'
+          || !(s.line === 'M1 / M2' || /^M[1-5]$/.test(s.line)) || typeof s.color !== 'string' || !/^#[a-f0-9]{6}$/i.test(s.color)) continue;
+      const label = escapeLabel(s.label.slice(0, 48));
+      put('dc-metro-' + i, s.x + .5, 90, s.z + .5,
+        `<span class="dc-live dc-metro" style="background:${s.color}" role="img" aria-label="${label}" title="${label}">${s.line === 'M1 / M2' ? 'M' : s.line[1]}</span>`, label, 'dc-centered');
     }
     for (const s of (Array.isArray(data.sites) ? data.sites.slice(0, 64) : [])) {
       if (!s || typeof s.id !== 'string' || !/^[a-z0-9-]{1,32}$/.test(s.id) || ![s.x,s.z].every(finite)) continue;

@@ -16,42 +16,42 @@
  description: Scénario de survie Ground Zero (NEXUS-13) pour DuckCatMine.
 --- a/apocalypse/src/main/java/org/duckcatmine/apocalypse/items/ItemRegistry.java
 +++ b/apocalypse/src/main/java/org/duckcatmine/apocalypse/items/ItemRegistry.java
-@@ -22,3 +22,2 @@
+@@ -27,3 +27,2 @@
  import org.bukkit.Material;
 -import org.bukkit.Sound;
  import org.bukkit.attribute.Attribute;
-@@ -331,3 +330,3 @@
+@@ -390,3 +389,3 @@
                      .consumeSeconds(1.2f).animation(ItemUseAnimation.BRUSH)
 -                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER).hasConsumeParticles(false)
 +                    .sound(Key.key("minecraft:item.armor.equip_leather")).hasConsumeParticles(false)
                      .addEffect(ConsumeEffect.applyStatusEffects(List.of(new PotionEffect(PotionEffectType.SPEED, 400, 0)), 1.0f))
-@@ -339,3 +338,3 @@
+@@ -398,3 +397,3 @@
                      .animation(ItemUseAnimation.BRUSH)
 -                    .sound(Sound.ITEM_ARMOR_EQUIP_LEATHER)
 +                    .sound(Key.key("minecraft:item.armor.equip_leather"))
                      .hasConsumeParticles(false)
-@@ -349,3 +348,3 @@
+@@ -408,3 +407,3 @@
                      .animation(ItemUseAnimation.DRINK)
 -                    .sound(Sound.ENTITY_GENERIC_DRINK)
 +                    .sound(Key.key("minecraft:entity.generic.drink"))
                      .hasConsumeParticles(false)
-@@ -370,3 +369,3 @@
+@@ -429,3 +428,3 @@
              stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(3600f)
 -                    .animation(ItemUseAnimation.NONE).sound(Sound.create(Key.key("minecraft:intentionally_empty"), null)).hasConsumeParticles(false).build());
 +                    .animation(ItemUseAnimation.NONE).sound(Key.key("minecraft:intentionally_empty")).hasConsumeParticles(false).build());
              stack.setData(DataComponentTypes.USE_EFFECTS, UseEffects.useEffects().canSprint(true).speedMultiplier(1f).build());
-@@ -384,3 +383,3 @@
-             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
--                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
-+                    .sound(Key.key("minecraft:entity.generic.drink")).hasConsumeParticles(false).build());
-             stack.setData(DataComponentTypes.USE_REMAINDER, io.papermc.paper.datacomponent.item.UseRemainder.useRemainder(ItemStack.of(Material.GLASS_BOTTLE)));
+@@ -448,3 +447,3 @@
+             var drink = Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
+-                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false);
++                    .sound(Key.key("minecraft:entity.generic.drink")).hasConsumeParticles(false);
+             if (tint != null) {
 --- a/apocalypse/src/main/java/org/duckcatmine/apocalypse/scenario/ScenarioService.java
 +++ b/apocalypse/src/main/java/org/duckcatmine/apocalypse/scenario/ScenarioService.java
-@@ -13,3 +13,2 @@
+@@ -15,3 +15,2 @@
  import org.bukkit.WorldCreator;
 -import org.bukkit.WorldType;
  import org.bukkit.persistence.PersistentDataType;
-@@ -93,8 +92,2 @@
+@@ -108,8 +107,2 @@
          }
 -        // Paper reuses the saved delegate on upgrades, ignoring WorldCreator.type().
 -        // Suspend only worlds using our generator. Never rewrite a world bound by an admin.
@@ -60,9 +60,9 @@
 -            return;
 -        }
          generatedCity = loaded.getGenerator() instanceof GroundZeroGenerator
-@@ -303,5 +296,2 @@
+@@ -322,5 +315,2 @@
                  .environment(World.Environment.NORMAL)
 -                // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so
 -                // our own surface pass exclusively owns the terrain, even in newly explored chunks.
 -                .type(WorldType.FLAT)
-                 .generator(new GroundZeroGenerator())
+                 .generator(new GroundZeroGenerator(modernStreets))

@@ -79,6 +79,10 @@ final class AccessAudit {
 
     private static Set<BlueprintCanvas.Pos> walk(BlueprintCanvas plan, BlueprintCanvas.Pos start,
                                                  Predicate<BlueprintCanvas.Pos> allowed, boolean reversible) {
+        return walk(plan, start, allowed, reversible, 50_000);
+    }
+
+    private static Set<Pos> walk(BlueprintCanvas plan, Pos start, Predicate<Pos> allowed, boolean reversible, int limit) {
         Set<BlueprintCanvas.Pos> reachable = new HashSet<>();
         ArrayDeque<BlueprintCanvas.Pos> queue = new ArrayDeque<>();
         queue.add(start);
@@ -102,7 +106,7 @@ final class AccessAudit {
                     continue;
                 if (stand(plan.blocks, next)) { reachable.add(next); queue.add(next); }
             }
-            if (reachable.size() > 50000) throw new IllegalStateException("Contrôle d'accès trop grand.");
+            if (reachable.size() > limit) throw new IllegalStateException("Contrôle d'accès trop grand.");
         }
         return reachable;
     }
@@ -146,9 +150,13 @@ final class AccessAudit {
         final int y = Metro.FLOOR, z = Metro.Z;
         var start = new Pos(Metro.LINK, CityLayout.SUBLEVEL_Y + 1, Metro.LINK_Z - 1);
         if (!stand(plan.blocks, start)) throw new IllegalStateException("Correspondance M1 obstruée " + start);
+        // A two-track bore has seven walkable lanes. Add one platform footprint per stop
+        // and the original allowance for stairs, access galleries and the service network.
+        int limit = 50_000 + 4 * MetroNetwork.ROUTES.stream().mapToInt(r -> r.tracks().size()).sum()
+                + 31 * 17 * MetroNetwork.STOPS.size();
         var reachable = walk(plan, start, p -> p.y() > Metro.UNDERPASS && p.y() <= Terrain.CITY_Y + 1
                 && plan.blocks.containsKey(p) && !(plan.blocks.get(p) instanceof Rail)
-                && plan.blocks.containsKey(new Pos(p.x(), p.y() + 1, p.z())), true);
+                && plan.blocks.containsKey(new Pos(p.x(), p.y() + 1, p.z())), true, limit);
         for (var site : galleries) {
             var centre = new Pos((site.minX() + site.maxX()) >> 1, site.floorY() + 1, (site.minZ() + site.maxZ()) >> 1);
             if (!reachable.contains(centre)) throw new IllegalStateException("Galerie isolée de M1 " + centre);
@@ -202,6 +210,15 @@ final class AccessAudit {
         for (int lane = z + 8; lane <= Metro.TRANSFER_Z - 8; lane++)
             if (!reachable.contains(new Pos(3, y + 1, lane)))
                 throw new IllegalStateException("Correspondance de République fermée " + lane);
+        // An alternative route around a loop must not hide a blocked pedestrian connection.
+        for (var link : MetroNetwork.TRANSFERS) {
+            var path = new MetroTransfers.Passage(link.from(), link.to());
+            for (int step = path.start() - 1; step <= path.end() + 1; step++) for (int side = -1; side <= 1; side++) {
+                var at = new Pos(path.x(step, side), Metro.UNDERPASS + 1, path.z(step, side));
+                if (!reachable.contains(at) || !stand(plan.blocks, at))
+                    throw new IllegalStateException("Correspondance fermée " + link + " " + at);
+            }
+        }
         for (var s : MetroNetwork.STOPS) {
             Frame frame = Metro.frame(null, s);
             for (var bench : MetroFurniture.BENCHES) for (int u = bench.centre() - 1; u <= bench.centre() + 1; u++) {

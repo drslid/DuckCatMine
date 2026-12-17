@@ -109,18 +109,17 @@
           live && showRescue ? bounded(status.extractions, 1) : [],
         survivors:
           !showRescue || status.stale ? [] : bounded(status.survivorNpcs, 64),
-        sites: [
-          ...(metro ? metroPins(metro).map(({ station, line }, i) => ({
-            ...entrance(station, world, line), id: 'metro-' + i,
-          })) : []),
-          ...(showPlaces ? [
-              ...bounded(status.sites, 64),
-              ...bounded(status.landmarks, 64).map((p: any, i: number) => ({
-                ...p,
-                id: 'repere-' + i,
-              })),
-          ] : []),
-        ].slice(0, 64),
+        // Keep the 59 entrances independent of the existing 64 public landmarks.
+        metro: metro ? metroPins(metro).slice(0, 64).map(({ station, line, color }) => ({
+          ...entrance(station, world, line), line, color,
+        })) : [],
+        sites: showPlaces ? [
+          ...bounded(status.sites, 64),
+          ...bounded(status.landmarks, 64).map((p: any, i: number) => ({
+            ...p,
+            id: 'repere-' + i,
+          })),
+        ].slice(0, 64) : [],
         bags: !showRescue || status.stale ? [] : bounded(status.bags, 64),
       });
   });

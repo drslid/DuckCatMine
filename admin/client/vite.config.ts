@@ -4,6 +4,7 @@ import {
   copyDemoAssets,
   demoArtwork,
   readDemoBestiary,
+  readDemoMetro,
   readDemoWeaponLab,
 } from './demo-assets.mjs';
 export default defineConfig(({ mode }) => ({
@@ -13,6 +14,7 @@ export default defineConfig(({ mode }) => ({
     mode === 'demo'
       ? {
           __DEMO_BESTIARY__: JSON.stringify(readDemoBestiary()),
+          __DEMO_METRO__: JSON.stringify(readDemoMetro()),
           __DEMO_WEAPON_LAB__: JSON.stringify(readDemoWeaponLab()),
         }
       : {},

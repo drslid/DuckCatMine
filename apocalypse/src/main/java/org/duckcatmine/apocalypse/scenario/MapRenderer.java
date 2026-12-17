@@ -17,6 +17,7 @@ import org.bukkit.block.data.BlockData;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 
 /** Top-down picture of the generated Ground Zero (one pixel per block), for admins and the web panel. */
 public final class MapRenderer {
@@ -120,6 +121,37 @@ public final class MapRenderer {
         });
     }
 
+    // Keep old, missing and broken stretches visible. Only colour a rail where one actually exists.
+    static int metroColour(int x, int z, BlockData at, Material below, Material floor) {
+        Material material = at.getMaterial();
+        if (material == Material.SEA_LANTERN && below == Material.DISPENSER) {
+            var market = MetroFurniture.marketAt(x, z);
+            if (market != null) return market.rgb();
+        }
+        if (material == Material.STONE || material.name().endsWith("_ORE")) return 0x10141F;
+        if (material == Material.DEEPSLATE_BRICKS) return 0x202B3E;
+        if (material.isAir() || material == Material.WARPED_WALL_SIGN) {
+            if (below == Material.RAIL || (below.isAir() && floor == Material.RAIL)) {
+                var track = MetroNetwork.track(x, z);
+                return track == null ? 0xFFA53E : MetroNetwork.color(track.line());
+            }
+            if (below == Material.LEVER) return 0x00F2D5;
+            if (below == Material.BARREL) return 0xFF00FF;
+            if (below.isAir()) {
+                if (floor == Material.YELLOW_CONCRETE) return 0xD6B06C;
+                if (floor == Material.POLISHED_ANDESITE) return 0x607D90;
+                if (floor.isSolid()) return 0x314858;
+            }
+        }
+        return sliceColour(at);
+    }
+
+    private static int sliceColour(BlockData at) {
+        Material material = at.getMaterial();
+        return material == Material.CHEST ? 0xFF2020 : material == Material.BARREL ? 0xFF00FF
+                : material.isAir() ? 0x101010 : at.getMapColor().asRGB();
+    }
+
     private static void paint(Chunk chunk, BufferedImage image, int minX, int minZ, int size, Integer sliceY) {
         ChunkSnapshot snapshot = chunk.getChunkSnapshot(true, false, false);
         int baseX = chunk.getX() << 4, baseZ = chunk.getZ() << 4;
@@ -135,31 +167,9 @@ public final class MapRenderer {
                         continue;
                     }
                     BlockData data = snapshot.getBlockData(dx, sliceY, dz);
-                    Material material = data.getMaterial();
-                    int rgb = material == Material.CHEST ? 0xFF2020 : material == Material.BARREL ? 0xFF00FF
-                            : material.isAir() ? 0x101010 : data.getMapColor().asRGB();
-                    if (sliceY == Metro.FLOOR + 2) {
-                        // Draw what is actually in the chunk, including older, missing or broken stretches.
-                        if (material == Material.SEA_LANTERN && snapshot.getBlockType(dx, sliceY - 1, dz) == Material.DISPENSER) {
-                            var market = MetroFurniture.marketAt(baseX + dx, baseZ + dz);
-                            if (market != null) rgb = market.rgb();
-                        }
-                        else if (material == Material.STONE || material.name().endsWith("_ORE")) rgb = 0x10141F;
-                        else if (material == Material.DEEPSLATE_BRICKS) rgb = 0x202B3E;
-                        else if (material.isAir() || material == Material.WARPED_WALL_SIGN) {
-                            Material below = snapshot.getBlockType(dx, sliceY - 1, dz);
-                            if (below == Material.RAIL) rgb = 0xFFA53E;
-                            else if (below == Material.LEVER) rgb = 0x00F2D5;
-                            else if (below == Material.BARREL) rgb = 0xFF00FF;
-                            else if (below.isAir()) {
-                                Material floor = snapshot.getBlockType(dx, sliceY - 2, dz);
-                                if (floor == Material.RAIL) rgb = 0xFFA53E;
-                                else if (floor == Material.YELLOW_CONCRETE) rgb = 0xD6B06C;
-                                else if (floor == Material.POLISHED_ANDESITE) rgb = 0x607D90;
-                                else if (floor.isSolid()) rgb = 0x314858;
-                            }
-                        }
-                    }
+                    int rgb = sliceY == Metro.FLOOR + 2 ? metroColour(baseX + dx, baseZ + dz, data,
+                            snapshot.getBlockType(dx, sliceY - 1, dz), snapshot.getBlockType(dx, sliceY - 2, dz))
+                            : sliceColour(data);
                     image.setRGB(px, pz, rgb);
                     continue;
                 }

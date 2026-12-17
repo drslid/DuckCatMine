@@ -135,7 +135,7 @@ final class SewerWorks {
         for (var link : SewerTransfers.LINKS) {
             int x = link.x(), z = link.z(), end = SewerGrid.junction(link);
             if (out instanceof ChunkCanvas c && !c.touches(x-2, z, x+2, end)) continue;
-            var colour = B.of(link.stop().line().equals("M1") ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+            var colour = B.of(MetroNetwork.concrete(link.stop().line()));
             var brick = B.of(Material.DEEPSLATE_BRICKS);
             out.fill(x-2, Y, z, x+2, Y+3, end-3, brick);
             out.fill(x-1, Y+1, z, x+1, Y+3, end-2, B.AIR);

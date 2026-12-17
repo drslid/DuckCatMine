@@ -69,7 +69,7 @@ Les caves V8 ont une réserve grillagée, un local spécialisé et parfois une c
 
 ## Le Receleur · alpha.88
 
-Dans une banque ou sur le quai du butin rare, repère la borne en cuivre marquée d’un **$ vert** avec `/apoc gps revente`. Un clic droit ouvre le [guichet de reprise](../docs/ground-zero.md#revendre-au-receleur). Dans ton inventaire, clic gauche pour un lot ou clic droit pour le maximum. Confirme le devis sur le bloc d’émeraude. Les 15 stations et les banques compatibles fonctionnent aussi dans les villes existantes, sans reconstruction.
+Dans une banque ou sur le quai du butin rare, repère la borne en cuivre marquée d’un **$ vert** avec `/apoc gps revente`. Un clic droit ouvre le [guichet de reprise](../docs/ground-zero.md#revendre-au-receleur). Dans ton inventaire, clic gauche pour un lot ou clic droit pour le maximum. Confirme le devis sur le bloc d’émeraude. Le réseau complet compte 60 guichets de métro. La reprise fonctionne aussi dans les stations et banques compatibles des villes existantes.
 
 `ResaleSites` vérifie les murs et les accès réels dans les chunks chargés. `ResaleDisplays` installe des décors temporaires. `ResaleService` contrôle les droits, la proximité, la vie, l’époque et le courant. `ResalePrices` valorise les objets ordinaires et ceux du scénario, puis limite la reprise selon la boutique et les lots configurés du métro. Après une modification des recettes, vérifier aussi la valeur des objets transformés. `Trade.resell` prépare la vente sur une copie de l’inventaire et ne valide que si tous les billets tiennent.
 
@@ -87,17 +87,23 @@ Fouille la cuisine pour trouver de l’eau scellée ou des fioles vides, parfois
 
 La migration de contenu 26 ajuste les tables de cuisine, de salle de bains, de logement ancien et de ferme. Elle conserve les poids et quantités personnalisés. Le butin déjà tiré reste en place jusqu’au réassort. La ville existante ne nécessite aucune reconstruction.
 
-## Métro automatique, carte et rues · alpha.78
+## Métro automatique, carte et rues · alpha.98
 
-Les 14 bouches ont un palier jaune et deux files de marches éclairées dès le trottoir. Sur une ville existante, la [procédure de rénovation](../docs/ground-zero.md#le-métro-automatique) permet d’élargir les marches et de dégager le quai sous chaque escalier en conservant la partie.
+Repère les **60 arrêts** et les **13 correspondances** sur le [plan interactif](https://drslid.github.io/DuckCatMine/metro/). La M1 orange traverse la ville d’ouest en est. Quatre boucles desservent le centre (M2 cyan), le nord (M3 verte), l’ouest (M4 violette) et les quartiers du sud et de l’est (M5 rose).
 
-Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet. La [M1 et la M2](../docs/ground-zero.md#le-métro-automatique) partagent une correspondance à République. La M1 dessert sept stations et la M2 en dessert huit en boucle. Les galeries de service rejoignent le tunnel entre République et Hôpital.
+Les 59 bouches ont un palier jaune et deux files de marches éclairées dès le trottoir. Sur une ville existante, la [procédure de rénovation](../docs/ground-zero.md#le-métro-automatique) permet d’élargir les marches et de dégager le quai sous chaque escalier en conservant la partie.
 
-Utilise `/apoc gps metro` pour trouver une entrée et `/apoc metro` pour lire les arrêts. L’escalier débouche sur un **quai extérieur**. Des parois vitrées séparent les quais des voies. Pour changer de direction, suis les panneaux **↓ Passage** et prends le petit escalier qui passe sous les rails. Les portes vitrées s’ouvrent en même temps que celles de la rame, uniquement sur le quai desservi.
+Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet.
+
+À République, la M1 et la M2 partagent la même entrée. Les [douze autres correspondances](../docs/ground-zero.md#changer-de-ligne-sans-remonter-dans-la-rue) passent sous les voies. Les galeries de service rejoignent le tunnel entre République et Hôpital.
+
+Utilise `/apoc gps metro` pour trouver une entrée ou `/apoc gps metro M3` pour viser la plus proche sur la M3. Avec `/apoc metro`, clique sur la ligne de ton choix. La commande `/apoc metro M4` affiche directement les arrêts et correspondances de la M4.
+
+L’escalier débouche sur un **quai extérieur**. Des parois vitrées séparent les quais des voies. Pour changer de direction, suis les panneaux **↓ Passage** et prends le petit escalier qui passe sous les rails. Les portes vitrées s’ouvrent en même temps que celles de la rame, uniquement sur le quai desservi.
 
 Chaque station neuve ou [rénovée](../docs/ground-zero.md#rénover-les-quais) dispose de trois bancs de trois places. À la place de l’ancien guichet vitré, trois blocs libres séparent le banc de la bande jaune. Depuis l’allée, fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever.
 
-Chaque station neuve ou rénovée compte **quatre distributeurs**, soit 60 sur le réseau complet. Les tarifs sont fixes dans le métro. Sur le quai, tape `/apoc gps eau` pour trouver une bouteille scellée à **4 $** ou `/apoc gps marché` pour consulter les offres d’eau, de rations et de dépannage. La ration coûte 7 $. La machine rose vend des bandages à 7 $, des fumigènes lumineux à 10 $ et de l’adrénaline à 12 $.
+Chaque station neuve ou rénovée compte **quatre distributeurs**, soit 240 sur le réseau complet. Les tarifs sont fixes dans le métro. Sur le quai, tape `/apoc gps eau` pour trouver une bouteille scellée à **4 $** ou `/apoc gps marché` pour consulter les offres d’eau, de rations et de dépannage. La ration coûte 7 $. La machine rose vend des bandages à 7 $, des fumigènes lumineux à 10 $ et de l’adrénaline à 12 $.
 
 La machine **BUTIN RARE** garde ses deux ou trois lots à **8 $** par défaut (`places.sublevel`). Aux Docks, aux Halles et à Fonderie, cherche-la dans la rame déraillée.
 
@@ -113,7 +119,7 @@ Les infectés restent à l’extérieur des deux voitures, même quand les porte
 
 À pied, passe derrière un obstacle opaque et change de cachette accroupi. Une patrouille cherche autour de la dernière position observée puis repart si elle ne retrouve aucune piste. Une lampe allumée, la toux ou un moteur peuvent te trahir.
 
-L’embarquement à pied fonctionne sur les lignes existantes sans reconstruire la carte. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](../docs/ground-zero.md#redessiner-le-terrain).
+L’embarquement à pied fonctionne sur les lignes existantes sans reconstruire la carte. Pour installer la M3, la M4 et la M5 dans toute une ancienne ville, fais une sauvegarde complète puis choisis [Redessiner le terrain → Ville neuve](../docs/ground-zero.md#redessiner-le-terrain). Cette opération remplace la ville et ce qui y est resté. Les survivants gardent leur vie, leur équipement porté et leur progression.
 
 ## 200 vagues · alpha.47
 
@@ -774,7 +780,7 @@ Pour remplacer la ville, suis la [procédure du panneau](../docs/ground-zero.md#
 | Commande | Permission |
 |---|---|
 | `/apocalypse join [ground_zero]`, `leave`, `status`, `infection`, `bag [open]` | `duckcat.apocalypse.play` (tous) |
-| `/apoc carnet`, `/apoc metro` | `duckcat.apocalypse.play` |
+| `/apoc carnet`, `/apoc metro [M1…M5]`, `/apoc gps metro [M1…M5]` | `duckcat.apocalypse.play` |
 | `/apocalypse recipes [objet]`, `stats`, `skills [up <compétence>]`, `intro [skip]` | `duckcat.apocalypse.play` |
 | `/apocalypse team create <nom>`, `invite <joueur>`, `accept`, `decline`, `leave`, `kick <joueur>`, `bags on|off`, `disband`, `info` | `duckcat.apocalypse.play` |
 | `/apocalypse admin status`, `enable`, `disable`, `reload`, `selftest` | `duckcat.apocalypse.admin` (OP) |

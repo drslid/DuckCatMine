@@ -181,6 +181,22 @@ public final class StatusWriter {
                 "amount", stack.getAmount())));
     }
 
+    // Older panels read M1 at the top level and M2 from "loop". Extra loops need every bend.
+    static Map<String, Object> metroPlan() {
+        return Map.of("line", "M1", "color", MetroNetwork.color("M1"), "y", Metro.FLOOR + 2,
+                "stations", MetroNetwork.M1, "loop", loop(MetroNetwork.M2, MetroNetwork.M2_CORNERS),
+                "loops", List.of(loop(MetroNetwork.M3, MetroNetwork.M3_CORNERS),
+                        loop(MetroNetwork.M4, MetroNetwork.M4_CORNERS), loop(MetroNetwork.M5, MetroNetwork.M5_CORNERS)),
+                "transfers", MetroNetwork.TRANSFERS.stream().map(t -> Map.of(
+                        "from", new MetroNetwork.Point(t.from().x(), t.from().z()),
+                        "to", new MetroNetwork.Point(t.to().x(), t.to().z()))).toList());
+    }
+
+    private static Map<String, Object> loop(List<MetroNetwork.Stop> stops, List<MetroNetwork.Point> corners) {
+        String line = stops.getFirst().line();
+        return Map.of("line", line, "color", MetroNetwork.color(line), "stations", stops, "corners", corners);
+    }
+
     private JsonObject snapshot(JsonObject live) {
         JsonObject root = new JsonObject();
         root.addProperty("version", VERSION);
@@ -203,10 +219,7 @@ public final class StatusWriter {
         root.addProperty("epoch", scenario.epoch());
         root.addProperty("generatedCity", scenario.generatedCity());
         root.addProperty("mapRendering", plugin.renderer().running());
-        // Keep the M1 fields readable by older panels. The loop needs its bends, not just its station centres.
-        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(Map.of(
-                "line", "M1", "y", Metro.FLOOR + 2, "stations", MetroNetwork.M1,
-                "loop", Map.of("line", "M2", "stations", MetroNetwork.M2, "corners", MetroNetwork.M2_CORNERS))));
+        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(metroPlan()));
         root.addProperty("problem", scenario.problem());
         root.addProperty("configProblem", plugin.configProblem());
         root.addProperty("database", plugin.database().healthy());

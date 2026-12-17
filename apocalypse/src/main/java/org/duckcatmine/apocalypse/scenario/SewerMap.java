@@ -3,6 +3,7 @@ package org.duckcatmine.apocalypse.scenario;
 import java.awt.image.BufferedImage;
 import org.bukkit.Material;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 
 /** Maintenance cut at foot level. Use actual blocks, even when a chunk predates the new network. */
 final class SewerMap {
@@ -24,8 +25,11 @@ final class SewerMap {
             case WAXED_WEATHERED_COPPER_GRATE -> 0x489F91;
             case WAXED_CUT_COPPER -> 0xAF8164;
             case YELLOW_TERRACOTTA -> 0xFFC943;
-            case ORANGE_CONCRETE -> 0xFF8225;
-            case CYAN_CONCRETE -> 0x16F4F4;
+            case ORANGE_CONCRETE -> MetroNetwork.color("M1");
+            case CYAN_CONCRETE -> MetroNetwork.color("M2");
+            case LIME_CONCRETE -> MetroNetwork.color("M3");
+            case PURPLE_CONCRETE -> MetroNetwork.color("M4");
+            case PINK_CONCRETE -> MetroNetwork.color("M5");
             default -> WALL;
         };
     }

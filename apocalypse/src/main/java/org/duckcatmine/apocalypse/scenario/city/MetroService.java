@@ -2,10 +2,13 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -16,6 +19,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Track;
 import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.Leg;
 import org.duckcatmine.apocalypse.scenario.city.MetroTimetable.Pose;
@@ -32,6 +36,7 @@ public final class MetroService {
     private final MetroSeats seats;
     private final MetroContacts contacts;
     private final Map<Leg, TextDisplay> boards = new HashMap<>();
+    private Set<MetroTimetable> visible = Set.of();
     private long lastTick = -1;
 
     public MetroService(DuckCatApocalypse plugin) {
@@ -69,7 +74,14 @@ public final class MetroService {
 
     void advance(World world, List<Player> observers, long tick) {
         var active = new ArrayList<Car>();
-        for (var table : MetroTimetable.LINES) {
+        var nearby = new LinkedHashSet<MetroTimetable>();
+        for (var player : observers) {
+            var at = player.getLocation();
+            nearby.addAll(MetroTimetable.nearby(at.getBlockX(), at.getBlockZ()));
+        }
+        for (var table : visible) if (!nearby.contains(table)) retire(table);
+        visible = nearby;
+        for (var table : visible) {
             for (Run run : table.runs) {
                 State state = run.at(tick);
                 Pose centre = table.pose(state.position());
@@ -87,7 +99,7 @@ public final class MetroService {
                         if (!trains.containsKey(run)) train.remove();
                     }
                 }
-                if (!near(observers, centre.x(), centre.z(), 64) || !train.move(world, run, state)) {
+                if (!near(observers, centre.x(), centre.z(), MetroTimetable.VIEW) || !train.move(world, run, state)) {
                     trains.remove(run);
                     train.remove();
                 } else {
@@ -109,7 +121,20 @@ public final class MetroService {
         }
         contacts.update(active);
         walking.tick(world, active, observers, tick);
-        screens.tick(world, active, observers, tick);
+        screens.tick(world, visible, active, observers, tick);
+    }
+
+    // A transfer, disconnect or teleport can put an entire circuit outside every observer's sector.
+    private void retire(MetroTimetable table) {
+        for (var run : table.runs) {
+            var train = trains.remove(run);
+            if (train != null) train.remove();
+        }
+        for (var leg : table.legs) {
+            var board = boards.remove(leg);
+            if (board != null) board.remove();
+            screens.remove(leg);
+        }
     }
 
     private static boolean near(List<Player> observers, double x, double z, int range) {
@@ -123,7 +148,8 @@ public final class MetroService {
     /** Level of a usable rail in a loaded chunk, or -1. Existing M1 stations can be one block higher. */
     public static int railLevel(World world, Track track) {
         if (clear(world, track, Metro.FLOOR)) return Metro.FLOOR;
-        if (Math.abs(track.z() - Metro.Z) == 2 && clear(world, track, Metro.FLOOR + 1)) return Metro.FLOOR + 1;
+        if (Math.abs(track.x()) <= Metro.END && Math.abs(track.z() - Metro.Z) == 2
+                && clear(world, track, Metro.FLOOR + 1)) return Metro.FLOOR + 1;
         return -1;
     }
 
@@ -152,6 +178,17 @@ public final class MetroService {
 
     private static String platformName(Track rail, int side) {
         return side == MetroCabin.platformSide(rail) ? "Quai extérieur" : "Quai central";
+    }
+
+    static String transfer(Stop station) {
+        String lines = MetroTransfers.connections(station);
+        return lines.isEmpty() ? "" : " · Correspondance " + lines;
+    }
+
+    static Component nextStop(Leg leg, int seconds) {
+        String line = leg.platform().stop().line();
+        return Component.text(line + " " + leg.direction(), TextColor.color(MetroNetwork.color(line)))
+                .append(Component.text(" · " + seconds + " s" + transfer(leg.next()), NamedTextColor.WHITE));
     }
 
     private static boolean clear(World world, Track track, int y) {
@@ -197,9 +234,9 @@ public final class MetroService {
             }
         }
         if (side == 0) status = "Quais indisponibles";
-        else status = platformName(platform, side) + "\n" + status;
+        else status = platformName(platform, side) + transfer(station) + "\n" + status;
         var text = Component.text(station.line() + "  " + station.name() + "  " + leg.direction(),
-                station.line().equals("M1") ? NamedTextColor.GOLD : NamedTextColor.AQUA)
+                TextColor.color(MetroNetwork.color(station.line())))
                 .append(Component.newline()).append(Component.text(status, NamedTextColor.WHITE));
         if (!text.equals(board.text())) board.text(text);
     }
@@ -246,7 +283,7 @@ public final class MetroService {
                 if (state.open()) {
                     var stop = state.leg().platform().stop();
                     for (Player p : walking.riders(front, rear))
-                        Text.info(p, stop.line() + " · " + stop.name() + (stop.sharedEntry() ? " · Correspondance M1 / M2" : "")
+                        Text.info(p, stop.line() + " · " + stop.name() + transfer(stop)
                                 + " · " + platformName(state.leg().platform(), front.platformSide())
                                 + (state.leg().terminus() ? " · Terminus, descente obligatoire." : " · Sors à pied."));
                 }
@@ -256,8 +293,10 @@ public final class MetroService {
             if (!state.stopped() && (last == null || state.age() / 20 != last.age() / 20)) {
                 var riders = walking.riders(front, rear);
                 plugin.noise().vehicle(at, 38, riders.isEmpty() ? null : riders.getFirst());
-                for (Player rider : riders) rider.sendActionBar(Component.text(line.route.line() + " "
-                        + state.leg().direction() + " · " + state.seconds() + " s", NamedTextColor.AQUA));
+                if (!riders.isEmpty()) {
+                    var message = nextStop(state.leg(), state.seconds());
+                    for (Player rider : riders) rider.sendActionBar(message);
+                }
             }
             last = state;
             return true;
@@ -312,6 +351,7 @@ public final class MetroService {
 
     public void stop() {
         lastTick = -1;
+        visible = Set.of();
         contacts.update(List.of());
         seats.stop();
         walking.stop();

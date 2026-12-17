@@ -17,7 +17,7 @@ final class MetroBarrier {
     private MetroBarrier() {}
 
     // One rectangle per straight run, overlapping at bends. Never enumerate a packet's bounding box.
-    private record Span(Axis along, int lo, int hi, int line) {
+    private record Span(Axis along, int lo, int hi, int line, Integer turnaround) {
         double u(Location at) { return along == Axis.X ? at.getX() : at.getZ(); }
         double v(Location at) { return (along == Axis.X ? at.getZ() : at.getX()) - line - .5; }
 
@@ -33,7 +33,8 @@ final class MetroBarrier {
                 return false;
             double t = a == b ? enter : Math.clamp(a / (a - b), enter, exit);
             int point = Math.clamp((int) Math.floor(start + (end - start) * t), lo, hi);
-            return along == Axis.X ? recessed.test(Math.clamp(point, -Metro.END, Metro.END), line)
+            // Only the two short extensions of M1 need a sample at the last actual rail.
+            return along == Axis.X ? recessed.test(turnaround == null ? point : turnaround, line)
                     : recessed.test(line, point);
         }
     }
@@ -46,13 +47,13 @@ final class MetroBarrier {
                 do { i++; } while (i < route.tracks().size() && route.at(i).dx() == a.dx() && route.at(i).dz() == a.dz());
                 var b = route.at(i);
                 result.add(a.dx() != 0
-                        ? new Span(Axis.X, Math.min(a.x(), b.x()), Math.max(a.x(), b.x()), a.z())
-                        : new Span(Axis.Z, Math.min(a.z(), b.z()), Math.max(a.z(), b.z()), a.x()));
+                        ? new Span(Axis.X, Math.min(a.x(), b.x()), Math.max(a.x(), b.x()), a.z(), null)
+                        : new Span(Axis.Z, Math.min(a.z(), b.z()), Math.max(a.z(), b.z()), a.x(), null));
             }
         }
         // Beyond both M1 turnarounds the bore extends four more blocks to the end wall.
-        result.add(new Span(Axis.X, -Metro.END - 4, -Metro.END, Metro.Z));
-        result.add(new Span(Axis.X, Metro.END, Metro.END + 4, Metro.Z));
+        result.add(new Span(Axis.X, -Metro.END - 4, -Metro.END, Metro.Z, -Metro.END));
+        result.add(new Span(Axis.X, Metro.END, Metro.END + 4, Metro.Z, Metro.END));
         return List.copyOf(result);
     }
 

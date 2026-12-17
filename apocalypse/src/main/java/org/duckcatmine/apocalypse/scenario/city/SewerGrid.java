@@ -117,7 +117,8 @@ final class SewerGrid {
                 var run = new Run(x, z, east, start, end, crossing, seed, shaft, link);
                 runs.add(run);
                 // Never carve into a service basement. These dry detours stay below ordinary cellar floors.
-                if (shaft == null && link == null && (seed & 3) == 0 && old.stream().noneMatch(s ->
+                if (shaft == null && link == null && (seed & 3) == 0
+                        && !Metro.entrance(run.wx(0, 4), run.wz(0, 4)) && old.stream().noneMatch(s ->
                         s.minX() <= x+10 && s.maxX() >= x-10 && s.minZ() <= z+10 && s.maxZ() >= z-10))
                     bypasses.add(run);
                 // No ambush on a ladder, at a junction, on a wet tile or in the metro passage.

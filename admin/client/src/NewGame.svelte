@@ -114,7 +114,7 @@
           <strong>Le Val, le Nether et l’End seront recréés.</strong>
           <p>Les constructions, les inventaires, les coffres de l’Ender, les maisons, les points de voyage et la progression du Val seront effacés pour tous. Ground Zero sera conservé.</p>
         {:else}
-          <strong>La ville sera reconstruite avec les lignes M1 et M2 du métro.</strong>
+          <strong>La ville sera reconstruite avec toutes les lignes du métro.</strong>
           <p>Bases, véhicules, inventaires de survie, sacs, vies, équipes, scores et menace seront effacés. Ground Zero rouvrira à la vague 0. Le Val d’Aube sera conservé.</p>
         {/if}
         <p>Déconnecte tous les joueurs des deux modes. Une sauvegarde complète sera vérifiée avant le redémarrage de Minecraft. Restaurer cette sauvegarde ramènera les deux mondes à cet instant.</p>

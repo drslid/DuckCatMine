@@ -1,7 +1,12 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Point;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Route;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Track;
@@ -16,6 +21,33 @@ final class MetroTimetable {
     // Let two ticks of deck motion plus a small input step reach the client before resyncing.
     static final double RIDER_DRIFT = 2 * SPEED + .07;
     static final List<MetroTimetable> LINES = MetroNetwork.ROUTES.stream().map(MetroTimetable::new).toList();
+    private static final Map<Stop, List<Leg>> PLATFORMS = LINES.stream().flatMap(line -> line.legs.stream())
+            .collect(Collectors.groupingBy(leg -> leg.platform.stop(), Collectors.toUnmodifiableList()));
+    static final int VIEW = 64;
+    private static final Map<Point, List<MetroTimetable>> SERVICE = serviceAreas();
+
+    static List<Leg> platforms(Stop stop) { return PLATFORMS.getOrDefault(stop, List.of()); }
+
+    // Index schedules once. Check exact train, screen and board distances only on nearby circuits.
+    private static Point cell(int x, int z) { return new Point(Math.floorDiv(x, VIEW), Math.floorDiv(z, VIEW)); }
+
+    private static Map<Point, List<MetroTimetable>> serviceAreas() {
+        var index = new HashMap<Point, List<MetroTimetable>>();
+        for (var table : LINES) {
+            var cells = new HashSet<Point>();
+            for (var rail : table.route.tracks()) cells.add(cell(rail.x(), rail.z()));
+            var area = new HashSet<Point>();
+            for (var p : cells) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+                area.add(new Point(p.x() + dx, p.z() + dz));
+            for (var point : area) index.computeIfAbsent(point, ignored -> new ArrayList<>()).add(table);
+        }
+        index.replaceAll((point, tables) -> List.copyOf(tables));
+        return Map.copyOf(index);
+    }
+
+    static List<MetroTimetable> nearby(int x, int z) {
+        return SERVICE.getOrDefault(cell(x, z), List.of());
+    }
 
     /** A few milliseconds of scheduler jitter would otherwise alternate a standstill and double speed.
      * Stay within one tick of the scenario clock and resynchronise after longer pauses. */
@@ -26,6 +58,11 @@ final class MetroTimetable {
     record Leg(int departure, int distance, int start, int travel, Track platform, Stop next) {
         int end() { return start + STOP + travel; }
         boolean terminus() { return platform.stop().equals(next); }
+        // Local v of the sign on the island, one block in from the actual rail.
+        int signSide() {
+            var s = platform.stop();
+            return s.vertical() ? Integer.signum(s.x() - platform.x()) : Integer.signum(platform.z() - s.z());
+        }
         String direction() {
             if (terminus()) return "Terminus";
             return "→ " + next.name();
@@ -66,7 +103,7 @@ final class MetroTimetable {
         }
         legs = List.copyOf(parts);
         period = time;
-        // At most a minute between consecutive services per platform. Stagger the two M2 directions.
+        // At most a minute between consecutive services. Stagger both directions on every loop.
         int count = Math.ceilDiv(period, 1200);
         var trains = new ArrayList<Run>();
         for (int i = 0; i < count; i++)

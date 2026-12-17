@@ -20,8 +20,8 @@ class ResaleSitesTest {
             long banks = city.venues().values().stream().filter(place -> place == PlaceType.BANK).count();
             assertTrue(banks > 0);
             assertEquals(banks, sites.stream().filter(s -> !s.metro()).count());
-            assertEquals(15, sites.stream().filter(ResaleSites.Site::metro).count());
-            assertEquals(14, sites.stream().filter(ResaleSites.Site::metro)
+            assertEquals(MetroNetwork.STOPS.size(), sites.stream().filter(ResaleSites.Site::metro).count());
+            assertEquals(StreetAtlas.ENTRIES.size(), sites.stream().filter(ResaleSites.Site::metro)
                     .map(s -> new Point(s.entryX(), s.entryZ())).distinct().count());
             var keys = new HashSet<Pos>();
             for (var site : sites) assertTrue(keys.add(new Pos(site.x(), site.y(), site.z())));

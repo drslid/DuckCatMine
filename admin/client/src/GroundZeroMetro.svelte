@@ -1,6 +1,6 @@
 <script lang="ts">
   import { demo } from './api';
-  import { entrance, mapIntent, metroPins, SEWER_Y, type Metro } from './metro';
+  import { entrance, mapIntent, metroColor, metroLines, metroPins, metroTransfers, SEWER_Y, type Metro } from './metro';
 
   let {
     plan, world, sliceY, disabled, showMetro = $bindable(), ask, choosePoint,
@@ -13,7 +13,13 @@
     ask: (intent: ReturnType<typeof mapIntent>) => void;
     choosePoint: (point: ReturnType<typeof entrance>) => void;
   } = $props();
-  const lines = $derived(plan.loop ? [plan, plan.loop] : [plan]);
+  const lines = $derived(metroLines(plan));
+  const transfers = $derived(metroTransfers(plan));
+  let selected = $state('M1');
+  const route = $derived(lines.find(l => l.line === selected) ?? plan);
+  const links = $derived(transfers.flatMap(({ from, to }) => from.line === route.line ? [{ from, to }]
+    : to.line === route.line ? [{ from: to, to: from }] : []));
+  const sectors = { M2: 'Centre', M3: 'Nord', M4: 'Ouest', M5: 'Sud et est' };
   const levels = $derived([
     { name: 'Surface', y: null },
     { name: 'Égouts', y: SEWER_Y },
@@ -34,16 +40,17 @@
     <ul class="map-key" aria-label="Légende des égouts">
       <li style:--swatch="#318eff">Eau</li>
       <li style:--swatch="#ffe377">Échelles et sorties</li>
-      <li style:--swatch="#ff8225">Accès M1</li>
-      {#if plan.loop}<li style:--swatch="#16f4f4">Accès M2</li>{/if}
+      {#each lines as line}
+        <li style:--swatch={metroColor(line)}>Accès {line.line}</li>
+      {/each}
       <li style:--swatch="#ff87cc">Réserves</li>
     </ul>
     <span>En jeu, <strong>/apoc gps egout</strong> indique la bouche d’égout la plus proche.</span>
   {:else}
     <button class="route" aria-pressed={showMetro} onclick={() => (showMetro = !showMetro)}>
-      <b>M1</b>{#if plan.loop}<b class="loop">M2</b>{/if} Tracé du métro
+      {#each lines as line}<b style:--line={metroColor(line)}>{line.line}</b>{/each} Tracé du métro
     </button>
-    <span>{metroPins(plan).length} entrées · {metroPins(plan, true).length} stations prévues</span>
+    <span>{metroPins(plan).length} entrées · {metroPins(plan, true).length} arrêts prévus</span>
     {#if plan.loop && sliceY === plan.y}
       <ul class="map-key" aria-label="Distributeurs du métro et tarifs">
         <li style:--swatch="#48c8ff">Eau 4 $</li>
@@ -55,22 +62,33 @@
   {/if}
   {#if sliceY !== SEWER_Y && showMetro}
     <details>
-      <summary>Plan et accès{plan.loop ? ' · Correspondance à République' : ''}</summary>
+      <summary>Plan et accès{transfers.length === 1 ? ' · 1 correspondance'
+        : transfers.length ? ' · ' + transfers.length + ' correspondances' : ''}</summary>
       <p>Choisis une station pour repérer son entrée en surface. Les anciens quartiers peuvent encore manquer de voies ou de quais.</p>
-      {#each lines as route}
-        <div class="line" class:loop={route.line === 'M2'}>
-          <strong><b>{route.line}</b>
-            {route.line === 'M2' ? 'Boucle dans les deux sens' : route.stations[0].name + ' ↔ ' + route.stations.at(-1)?.name}
-          </strong>
-          <ol class="stations">
-            {#each route.stations as station}
-              <li><button class="quiet" onclick={() => choosePoint(entrance(station, world, route.line))}>
-                {station.name} <span>X {station.entryX} · Z {station.entryZ}</span>
-              </button></li>
-            {/each}
-          </ol>
+      {#if lines.length > 1}
+        <div class="selector" role="group" aria-label="Ligne de métro">
+          {#each lines as line}
+            <button style:--line={metroColor(line)} aria-pressed={route.line === line.line}
+              onclick={() => selected = line.line}>{line.line}</button>
+          {/each}
         </div>
-      {/each}
+      {/if}
+      <div class="line" style:--line={metroColor(route)}>
+        <strong>{route.line} · {route.line === 'M1' ? route.stations[0].name + ' ↔ ' + route.stations.at(-1)?.name
+          : sectors[route.line] + ' · Boucle dans les deux sens'}</strong>
+        <ol class="stations">
+          {#each route.stations as station}
+            <li><button class="quiet" onclick={() => choosePoint(entrance(station, world, route.line))}>
+              {station.name} <span>X {station.entryX} · Z {station.entryZ}</span>
+              {#each links.filter(link => link.from.station === station) as { to }}
+                <span style:color={to.color}>↔ {to.line} {to.station.name !== station.name ? to.station.name : ''}</span>
+              {/each}
+            </button></li>
+          {/each}
+        </ol>
+        <p>En jeu, <strong>/apoc gps metro {route.line}</strong> indique la station la plus proche sur cette ligne.
+          {#if links.length}Les pointillés blancs indiquent les correspondances à pied.{/if}</p>
+      </div>
       {#if plan.loop}
         <p>L’escalier mène à un <strong>quai extérieur</strong>. Passe sous les voies pour rejoindre l’autre.
           Si l’ancien escalier gêne l’accès, l’afficheur indique le <strong>quai central</strong>.</p>
@@ -101,7 +119,6 @@
     margin-bottom: 12px;
     font-size: 12px;
     color: var(--muted);
-    --line: var(--metro-m1);
   }
   .metro-strip button {
     padding: 6px 9px;
@@ -165,7 +182,16 @@
       min-height: 44px;
     }
   }
-  .loop { --line: var(--metro-m2); }
+  .selector { display: flex; gap: 5px; margin: 12px 0; }
+  .selector button {
+    flex: 1;
+    color: var(--line);
+    border: 1px solid var(--line);
+    background: var(--input);
+    min-height: 40px;
+  }
+  .selector button[aria-pressed='true'] { background: var(--line); color: #102435; }
+  .metro-strip .route { flex-wrap: wrap; gap: 4px; }
   b {
     background: var(--line);
     color: #102435;
@@ -192,6 +218,7 @@
   .line strong { color: var(--line); }
   .stations button {
     flex-direction: column;
+    height: 100%;
     width: 100%;
     padding-inline: 4px;
     gap: 3px;

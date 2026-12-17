@@ -7,6 +7,7 @@ import java.util.Set;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Color;
 import org.bukkit.Location;
@@ -144,13 +145,16 @@ public final class StreetGuide implements Listener {
         return sign;
     }
 
-    private static Component forecast(Stop s, long tick) {
+    static Component forecast(Stop s, long tick) {
         var text = Component.text().append(Component.text(s.name() + " · passages prévus", NamedTextColor.WHITE));
         for (var row : StreetAtlas.timetable(s, tick)) {
-            var color = row.line().equals("M1") ? NamedTextColor.GOLD : NamedTextColor.AQUA;
+            var color = TextColor.color(MetroNetwork.color(row.line()));
             text.append(Component.newline()).append(Component.text(row.line() + " → " + row.next(), color))
                     .append(Component.text(row.seconds() == 0 ? "  maintenant" : "  " + row.seconds() + " s", NamedTextColor.WHITE));
         }
+        String lines = MetroTransfers.connections(s);
+        if (!s.sharedEntry() && !lines.isEmpty())
+            text.append(Component.newline()).append(Component.text("Correspondance " + lines, NamedTextColor.WHITE));
         return text.build();
     }
 

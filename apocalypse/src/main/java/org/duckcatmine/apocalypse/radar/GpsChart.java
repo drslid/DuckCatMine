@@ -70,17 +70,17 @@ final class GpsChart {
                 double angle = step * 2 * Math.PI / RadarMath.STEPS;
                 double edge = Math.min(58 / Math.abs(Math.sin(angle)), 47 / Math.abs(Math.cos(angle)));
                 RadarMath.draw(step, centre, (int) edge - (pin.icon() == Icon.LIT ? 7 : 0),
-                        (a, b) -> dot(a, b, guide ? Gps.GUIDE : pin.icon().color));
+                        (a, b) -> dot(a, b, guide ? Gps.GUIDE : pin.color()));
                 continue;
             }
             if (!handheld && personal) continue; // exterior bearings on the dial
             if (handheld ? u < 3 || u > 124 || v < 14 || v > 113 : Math.hypot(u - centre, v - centre) > centre - 4)
                 continue;
             if (pin.icon() == Icon.INFECTE) continue;
-            if (handheld || pin == gps.target()) icon(u, v, pin.icon());
+            if (handheld || pin == gps.target()) icon(u, v, pin);
             else {
                 dot(u - 1, v, INK); dot(u + 1, v, INK); dot(u, v - 1, INK); dot(u, v + 1, INK);
-                dot(u, v, pin.icon().color);
+                dot(u, v, pin.color());
             }
         }
         if (handheld) {
@@ -126,11 +126,11 @@ final class GpsChart {
         }
     }
 
-    void icon(int u, int v, Icon icon) {
+    void icon(int u, int v, Pin pin) {
         for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++)
             if (Math.abs(x) + Math.abs(y) < 6) dot(u + x, v + y, INK);
         for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++)
-            if ((icon.rows[y] & (16 >> x)) != 0) dot(u + x - 2, v + y - 2, icon.color);
+            if ((pin.icon().rows[y] & (16 >> x)) != 0) dot(u + x - 2, v + y - 2, pin.color());
     }
 
     private void dot(int x, int y, int color) {

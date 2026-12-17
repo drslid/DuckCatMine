@@ -3,17 +3,59 @@ package org.duckcatmine.apocalypse.scenario.city;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.Test;
 
 class MetroTimetableTest {
     @Test
+    void trainEntranceAndStairSignsAgreeOnDestinationsAndTransfers() {
+        var plain = PlainTextComponentSerializer.plainText();
+        for (var stop : MetroNetwork.STOPS) {
+            var links = new HashSet<String>();
+            for (var transfer : MetroNetwork.TRANSFERS) {
+                if (transfer.from().equals(stop)) links.add(transfer.to().line());
+                if (transfer.to().equals(stop)) links.add(transfer.from().line());
+            }
+            if (stop.sharedEntry()) links.add(stop.line().equals("M1") ? "M2" : "M1");
+            var sign = CityPopulator.stairsTransfer(stop);
+            assertEquals(links.isEmpty(), sign.isEmpty(), stop.name());
+            assertTrue(sign.length() <= 15);
+            var forecast = StreetGuide.forecast(stop, 0);
+            var text = plain.serialize(forecast);
+            for (String line : links) {
+                assertTrue(sign.contains(line), stop.name());
+                assertTrue(text.contains(line), stop.name());
+                assertTrue(MetroService.transfer(stop).contains(line), stop.name());
+            }
+            var color = TextColor.color(MetroNetwork.color(stop.line()));
+            for (var leg : MetroTimetable.platforms(stop)) {
+                if (leg.terminus()) continue;
+                var heading = stop.line() + " → " + leg.next().name();
+                assertTrue(text.contains(heading), text);
+                assertTrue(forecast.children().stream().anyMatch(row -> plain.serialize(row).equals(heading)
+                        && color.equals(row.color())));
+                var announcement = MetroService.nextStop(leg, 7);
+                assertEquals(color, announcement.color());
+                assertEquals(heading + " · 7 s" + MetroService.transfer(leg.next()), plain.serialize(announcement));
+            }
+        }
+    }
+
+    @Test
     void bothPlatformsServeEachStationAndRunsHaveRoomForTwoCars() {
         for (var stop : MetroNetwork.STOPS) {
-            var platforms = MetroTimetable.LINES.stream().flatMap(line -> line.legs.stream())
-                    .filter(leg -> leg.platform().stop().equals(stop)).toList();
+            var platforms = MetroTimetable.platforms(stop);
             assertEquals(2, platforms.size(), stop.name());
             assertEquals(-platforms.getFirst().platform().dx(), platforms.getLast().platform().dx());
             assertEquals(-platforms.getFirst().platform().dz(), platforms.getLast().platform().dz());
+            assertEquals(-platforms.getFirst().signSide(), platforms.getLast().signSide());
+            var frame = Metro.frame(null, stop);
+            for (var leg : platforms) {
+                assertEquals(1, Math.abs(leg.signSide()));
+                assertEquals(frame.worldX(0, 2 * leg.signSide()), leg.platform().x());
+                assertEquals(frame.worldZ(0, 2 * leg.signSide()), leg.platform().z());
+            }
         }
         for (var table : MetroTimetable.LINES) {
             for (int tick = 0; tick < table.period; tick++) {
@@ -25,6 +67,27 @@ class MetroTimetableTest {
                 }
             }
         }
+    }
+
+    @Test
+    void serviceIndexRetainsBothDirectionsAtTheVisibilityLimitAndSkipsDistantCircuits() {
+        int reach = MetroTimetable.VIEW;
+        for (var table : MetroTimetable.LINES) {
+            for (var rail : table.route.tracks()) {
+                for (int d : new int[]{-reach, 0, reach}) {
+                    assertTrue(MetroTimetable.nearby(rail.x() + d, rail.z()).contains(table));
+                    assertTrue(MetroTimetable.nearby(rail.x(), rail.z() + d).contains(table));
+                }
+            }
+        }
+        for (var stop : MetroNetwork.STOPS) {
+            var tables = MetroTimetable.nearby(stop.x(), stop.z());
+            assertTrue(tables.size() < MetroTimetable.LINES.size());
+            assertEquals(tables.size(), new HashSet<>(tables).size());
+            assertEquals(2, tables.stream().flatMap(t -> t.legs.stream())
+                    .filter(leg -> leg.platform().stop().equals(stop)).count(), stop.name());
+        }
+        assertTrue(MetroTimetable.nearby(-2000, 2000).isEmpty());
     }
 
     @Test

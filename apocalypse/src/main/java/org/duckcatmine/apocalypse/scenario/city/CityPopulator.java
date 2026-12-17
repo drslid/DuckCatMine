@@ -68,11 +68,12 @@ public final class CityPopulator extends BlockPopulator {
         animals(random, x0, z0, region, layout, terrain);
     }
 
-    /** Use the same stop order and direction as the moving trains, including the two return loops. */
+    /** Use the same stop order and direction as the moving trains, including both M1 turnarounds. */
     private static void metroSigns(LimitedRegion region, int x0, int z0) {
         for (var s : MetroNetwork.STOPS) {
             if (s.x() < x0 - 15 || s.x() > x0 + 30 || s.z() < z0 - 15 || s.z() > z0 + 30) continue;
             var frame = Metro.frame(null, s);
+            String connection = stairsTransfer(s);
             for (var bench : MetroFurniture.BENCHES) {
                 label(region, x0, z0, frame.worldX(bench.centre(), bench.aisle()), Metro.FLOOR + 4,
                         frame.worldZ(bench.centre(), bench.aisle()), MetroFurniture.benchLabel());
@@ -82,15 +83,15 @@ public final class CityPopulator extends BlockPopulator {
                         frame.worldZ(machine.signU(), machine.signV()), MetroFurniture.label(s, machine.market()));
             if (Metro.streetAccess(s))
                 label(region, x0, z0, frame.worldX(-12, 4), Terrain.CITY_Y + 4, frame.worldZ(-12, 4),
-                        "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(), "Quais · Y 45");
+                        "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(),
+                        s.sharedEntry() || connection.isEmpty() ? "Quais · Y 45" : connection);
             label(region, x0, z0, frame.worldX(0, -6), Metro.FLOOR + 2, frame.worldZ(0, -6),
                     s.line(), s.name(), "Quai indiqué", "sur l’afficheur");
             for (int v : new int[]{-4, 0, 6})
                 label(region, x0, z0, frame.worldX(-5, v), Metro.FLOOR + 4, frame.worldZ(-5, v),
-                        s.line(), v == 0 ? "Quais / Sortie" : "Autre quai", "↓ Passage ↓");
-            for (var service : MetroTimetable.LINES) for (var leg : service.legs) {
-                if (!leg.platform().stop().equals(s)) continue;
-                int side = s.vertical() ? leg.platform().dz() : leg.platform().dx();
+                        s.line(), v == 0 ? "Quais / Sortie" : "Autre quai", "↓ Passage ↓", connection);
+            for (var leg : MetroTimetable.platforms(s)) {
+                int side = leg.signSide();
                 label(region, x0, z0, frame.worldX(5, side), Metro.FLOOR + 4, frame.worldZ(5, side),
                         s.line(), leg.direction(), leg.terminus() ? "Descente" : "Portes · 10 s",
                         leg.terminus() ? "obligatoire" : "Entrée à pied");
@@ -98,12 +99,20 @@ public final class CityPopulator extends BlockPopulator {
         }
         label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.Z + 7, "République", "↓ Vers M2");
         label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.TRANSFER_Z - 7, "République", "↓ Vers M1", "et sortie");
+        MetroTransfers.labels(region, x0, z0);
+    }
+
+    /** République connects on the platform level. The other transfers start in the underpass. */
+    static String stairsTransfer(MetroNetwork.Stop stop) {
+        String lines = MetroTransfers.connections(stop);
+        if (lines.isEmpty()) return "";
+        return stop.sharedEntry() ? lines + " · Y " + (Metro.FLOOR + 1) : "Vers " + lines;
     }
 
     /** Only replace the exact old generated wording. Leave custom and damaged signs alone. */
     static void updatePlatformSign(org.bukkit.World world, MetroTimetable.Leg leg) {
         var station = leg.platform().stop();
-        int side = station.vertical() ? leg.platform().dz() : leg.platform().dx();
+        int side = leg.signSide();
         var frame = Metro.frame(null, station);
         replaceLabel(world, frame, 0, 2, -6,
                 List.of(station.line(), station.name(), "Quai central", "par le passage"),
@@ -133,7 +142,7 @@ public final class CityPopulator extends BlockPopulator {
         sign.update(false, false);
     }
 
-    private static void label(LimitedRegion region, int x0, int z0, int x, int y, int z, String... lines) {
+    static void label(LimitedRegion region, int x0, int z0, int x, int y, int z, String... lines) {
         if (x < x0 || z < z0 || x >= x0 + 16 || z >= z0 + 16 || !region.isInRegion(x, y, z)
                 || !(region.getBlockState(x, y, z) instanceof org.bukkit.block.Sign sign)) return;
         writeLabel(sign, lines);

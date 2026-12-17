@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { parse } from 'yaml';
 import { SETTINGS } from '../apocalypse.js';
-import { readDemoBestiary, readDemoWeaponLab } from './demo-assets.mjs';
+import { readDemoBestiary, readDemoMetro, readDemoWeaponLab } from './demo-assets.mjs';
 import { buildDemoEnvironment } from './src/bestiary-demo.ts';
 
 test('demo environment follows the public YAML fields with the API bounds', () => {
@@ -41,9 +41,11 @@ test('demo environment follows the public YAML fields with the API bounds', () =
 test('static demo shares its population, fleet and atmosphere across both polling routes', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   globalThis.__DEMO_BESTIARY__ = readDemoBestiary();
+  globalThis.__DEMO_METRO__ = readDemoMetro();
   globalThis.__DEMO_WEAPON_LAB__ = readDemoWeaponLab();
   t.after(() => {
     delete globalThis.__DEMO_BESTIARY__;
+    delete globalThis.__DEMO_METRO__;
     delete globalThis.__DEMO_WEAPON_LAB__;
   });
   // Resolve the adapter's extensionless Vite imports in Node without starting an HTTP server.
@@ -60,6 +62,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   const set = (key, value) => act('set', { key, value });
   const spawn = (kind, player = 'Sam') => act('spawn', { kind, player });
   const initial = await status();
+  assert.deepEqual(initial.metro, readDemoMetro());
   assert.equal(initial.threat.maxLevel, 200);
   assert.ok(initial.capabilities.includes('bed-spawns'));
   assert.ok(initial.capabilities.includes('survivor-gps'));

@@ -1,4 +1,4 @@
-survival-content-version: 20
+survival-content-version: 21
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -460,7 +460,7 @@ archetypes:
     armor: 0
     name: Loup infecté
     health: 16
-    damage: 4.0
+    damage: 2.0
     speed: 0.36
     follow-range: 24
     bite-chance: 0.4
@@ -482,7 +482,7 @@ archetypes:
     armor: 0
     name: Loup noir infecté
     health: 18
-    damage: 4.0
+    damage: 2.0
     speed: 0.44
     follow-range: 28
     bite-chance: 0.4

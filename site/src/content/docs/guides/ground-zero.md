@@ -252,7 +252,7 @@ Après le recrutement, laissez le PNJ en mode **Me suivre**. Attendez qu’il so
 
 ## Semer un loup noir infecté
 
-Surveillez les loups au pelage noir et aux yeux rouges. Sur terrain plat, ils courent plus vite que vous au sprint. Passez derrière un bâtiment pour couper leur ligne de vue, puis éloignez-vous accroupi en changeant de direction.
+Les loups infectés blancs et noirs infligent **un cœur de dégâts de base** avant le bonus de vague et l’armure. Surveillez ceux au pelage noir et aux yeux rouges. Sur terrain plat, ils courent plus vite que vous au sprint. Passez derrière un bâtiment pour couper leur ligne de vue, puis éloignez-vous accroupi en changeant de direction.
 
 ## Échapper à Némésis
 

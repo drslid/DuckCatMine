@@ -369,7 +369,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             var aside = getDataFolder().toPath().resolve("config.before-content-" + System.currentTimeMillis() + ".yml");
             java.nio.file.Files.copy(file.toPath(), aside);
             raw.save(file);
-            getLogger().info("Butin et recettes améliorés ; autres réglages conservés. Copie : " + aside.getFileName());
+            getLogger().info("Contenu de survie mis à jour. Copie de la configuration précédente dans " + aside.getFileName());
         } catch (Exception e) { getLogger().warning("Migration du contenu différée, config actuelle conservée : " + e.getMessage()); }
     }
 

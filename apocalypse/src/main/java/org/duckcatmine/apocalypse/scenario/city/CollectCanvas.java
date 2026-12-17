@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.bukkit.Material;
 import org.bukkit.block.data.BlockData;
 
 /** Replays structures to list where their searchable containers end up (later writes erase earlier ones). */
@@ -10,6 +11,15 @@ final class CollectCanvas implements Canvas {
     }
 
     private final Map<Spot, PlaceType> found = new LinkedHashMap<>();
+    private final Material filter;
+
+    CollectCanvas() {
+        this(null);
+    }
+
+    CollectCanvas(Material filter) {
+        this.filter = filter;
+    }
 
     Map<Spot, PlaceType> found() {
         return found;
@@ -31,6 +41,6 @@ final class CollectCanvas implements Canvas {
     public void container(int x, int y, int z, BlockData data, PlaceType place) {
         Spot spot = new Spot(x, y, z);
         found.remove(spot);
-        found.put(spot, place);
+        if (filter == null || data.getMaterial() == filter) found.put(spot, place);
     }
 }

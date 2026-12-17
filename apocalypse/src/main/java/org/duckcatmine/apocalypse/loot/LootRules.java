@@ -10,6 +10,27 @@ public final class LootRules {
     private LootRules() {
     }
 
+    private static final String PISTOL = "apocalypse:pistol";
+
+    static String houseFind(RandomGenerator random) {
+        return random.nextInt(10) < 3 ? PISTOL : null;
+    }
+
+    /** Reserve a slot before rolling. A full bedroom lot must not silently lower the 30% chance. */
+    static List<LootTable.Entry> search(ApocalypseConfig.Place place, int fixedRolls, int freeSlots,
+                                        RandomGenerator random, String find) {
+        int capacity = Math.min(freeSlots, place.rollsMax());
+        if (fixedRolls < 0 && PISTOL.equals(find) && capacity >= 2) {
+            var lot = search(place, fixedRolls, capacity - 1, random);
+            if (lot.stream().noneMatch(entry -> PISTOL.equals(entry.item())))
+                lot.add(new LootTable.Entry(PISTOL, 1, 1));
+            return lot;
+        }
+        var lot = search(place, fixedRolls, freeSlots, random);
+        if (fixedRolls < 0) ApartmentLoot.include(lot, place, freeSlots, find);
+        return lot;
+    }
+
     /** Preserve independent weighted finds. Reserve the final slot only when the lot still lacks a local item. */
     static List<LootTable.Entry> search(ApocalypseConfig.Place place, int fixedRolls, int freeSlots, RandomGenerator random) {
         int rolls = fixedRolls >= 0 ? fixedRolls : random.nextInt(place.rollsMin(), place.rollsMax() + 1);

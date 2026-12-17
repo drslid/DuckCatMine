@@ -14,6 +14,36 @@ import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 import org.junit.jupiter.api.Test;
 
 class PlaceLootTest {
+    @Test void housePistolsUseOneSharedDrawAndKeepTheRoomSpecialty() throws Exception {
+        var config = config();
+        var rng = new Random(85);
+        for (String id : List.of("bedroom", "house")) {
+            var table = config.place(id);
+            int armed = 0;
+            for (int i = 0; i < 10_000; i++) {
+                String find = LootRules.houseFind(rng);
+                if (find != null) armed++;
+                // A refill may retry the other items. It must keep the original pistol decision.
+                for (int attempt = 0; attempt < 2; attempt++) {
+                    int free = 2 + i % 26;
+                    var lot = LootRules.search(table, -1, free, rng, find);
+                    assertEquals(find == null ? 0 : 1, lot.stream().filter(e -> e.item().equals("apocalypse:pistol"))
+                            .mapToInt(LootTable.Entry::amount).sum());
+                    assertTrue(lot.stream().anyMatch(table.specialties().entries()::contains));
+                    assertTrue(lot.size() <= Math.min(free, table.rollsMax()));
+                }
+            }
+            assertEquals(.30, armed / 10_000.0, .015);
+            for (int free : List.of(0, 1)) {
+                var lot = LootRules.search(table, -1, free, rng, "apocalypse:pistol");
+                assertEquals(free, lot.size());
+                assertTrue(table.specialties().entries().containsAll(lot));
+            }
+            assertFalse(LootRules.search(table, 3, 27, rng, "apocalypse:pistol").stream()
+                    .anyMatch(e -> e.item().equals("apocalypse:pistol")));
+        }
+    }
+
     @Test void apartmentChancesRiseWithTheFloorAndTheCellarHasTheBestOdds() throws Exception {
         double base = config().loot().bonusRollChance();
         assertEquals(.03, ApartmentLoot.chance(0, base), 1e-10);

@@ -394,6 +394,12 @@ Maintiens le clic droit pendant 1,6 seconde pour boire. Relâcher avant la fin c
 
 La migration du contenu vers la version 23 s’applique aux tables existantes lors du démarrage. Elle conserve les réglages personnalisés et le réassort de 25 minutes. Les lots déjà ouverts changent à leur prochaine échéance. La ville reste en place.
 
+## Pistolets dans les maisons · alpha.85
+
+Fouille le **coffre de la chambre** des pavillons et des maisons en rangée. À la première fouille puis à chaque réassort, il a **30 % de chances** de contenir un pistolet de fortune chargé de 30 à 100 balles. Le tirage est partagé. Les tonneaux des autres chambres, les caves et les appartements gardent leur butin habituel.
+
+Le plan désigne un seul coffre par maison, même sur une carte existante. Le tirage réserve une case pour l’arme et conserve la spécialité du lieu. Si moins de deux cases sont disponibles, la spécialité reste prioritaire. Les coffres déjà fouillés attendent leur prochain réassort. La mise à jour ne nécessite aucune reconstruction.
+
 ## Réassort et butin par lieu · alpha.70
 
 Chaque coffre ou tonneau de fouille a son propre délai de **25 minutes de scénario actif** à partir du dernier tirage. Le premier accès après l’échéance renouvelle le butin pour tous. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance. Le jeu remplace les piles intactes et conserve les objets déplacés ou déposés. Les coffres des joueurs, les réserves converties en stockage, les largages et les trésors uniques suivent leurs propres règles.

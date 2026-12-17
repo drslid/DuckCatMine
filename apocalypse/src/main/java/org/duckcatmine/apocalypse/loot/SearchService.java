@@ -39,6 +39,7 @@ import org.bukkit.loot.Lootable;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.ApartmentCellarUpgrade;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
@@ -288,11 +289,11 @@ public final class SearchService implements Listener {
                 return restock(block, place, tile, inventory, now, market);
             }
             mark(block, place, now);
-            persist(block, fill(block, inventory, place, 3, null, market), market);
+            persist(block, fill(block, inventory, place, 3, null, market), place, market);
             return true;
         }
         mark(block, place, plugin.clock().now());
-        persist(block, fill(block, inventory, place, -1, null, market), market);
+        persist(block, fill(block, inventory, place, -1, null, market), place, market);
         if (place == PlaceType.SURVIVOR) plugin.alarms().breach(block.getLocation().add(.5, .5, .5));
         return true;
     }
@@ -303,11 +304,15 @@ public final class SearchService implements Listener {
             return stacks.values().stream().map(stack -> name.apply(stack) + "#" + stack.getAmount()).sorted().collect(java.util.stream.Collectors.joining(","));
         }
 
-        String signature(boolean vending) {
-            return stacks.entrySet().stream().map(e -> e.getKey() + "|" + name.apply(e.getValue()) + "|"
-                    + e.getValue().getAmount() + "|" + (vending
-                    ? "item:" + Base64.getEncoder().encodeToString(e.getValue().serializeAsBytes())
-                    : fingerprint(e.getValue()))).collect(java.util.stream.Collectors.joining(";"));
+        String signature(boolean snapshot) {
+            return stacks.entrySet().stream().map(e -> {
+                var stack = e.getValue();
+                String id = name.apply(stack);
+                String signature = snapshot
+                        ? "item:" + Base64.getEncoder().encodeToString(stack.serializeAsBytes())
+                        : fingerprint(stack);
+                return e.getKey() + "|" + id + "|" + stack.getAmount() + "|" + signature;
+            }).collect(java.util.stream.Collectors.joining(";"));
         }
     }
 
@@ -327,7 +332,6 @@ public final class SearchService implements Listener {
 
     /** Paper may reorder NBT components across restarts. Compare the decoded lot, including unique item IDs. */
     private boolean matches(ItemStack current, String signature, MetroMarket market) {
-        if (market == null) return fingerprint(current).equals(signature);
         if (signature.startsWith("item:")) {
             if (signature.length() > 16_384) return false;
             try {
@@ -336,15 +340,19 @@ public final class SearchService implements Listener {
                 return false;
             }
         }
+        if (market == null) return fingerprint(current).equals(signature);
         // Only the original sealed rare cabinets predate snapshots. Players cannot deposit into these
         // machines. Require the exact signed slot, item ID and quantity checked by restock, plus the allowlist.
         return market == MetroMarket.RARE && signature.matches("[0-9a-f]{64}")
                 && market.price(plugin.items().idOf(current)) > 0;
     }
 
-    private void persist(Block block, Lot lot, MetroMarket market) {
+    private void persist(Block block, Lot lot, PlaceType place, MetroMarket market) {
         if (!(block.getState() instanceof TileState tile)) return;
-        tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING, lot.signature(market != null));
+        // Paper can reorder components on the first inventory write or after a restart. Compare the
+        // entire residential lot by value so even a shirt left behind cannot block the next draw.
+        boolean snapshot = market != null || place == PlaceType.BEDROOM || place == PlaceType.HOUSE;
+        tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_sig"), PersistentDataType.STRING, lot.signature(snapshot));
         tile.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, "stock_key"), PersistentDataType.STRING, lot.key());
         tile.update(true, false);
     }
@@ -382,8 +390,33 @@ public final class SearchService implements Listener {
         if (foreign > 0 && (legacy || untouched.isEmpty())) return false;
         mark(block, place, now);
         for (int slot : untouched) inventory.setItem(slot, null);
-        persist(block, fill(block, inventory, place, -1, previous, market), market);
+        persist(block, fill(block, inventory, place, -1, previous, market), place, market);
         return true;
+    }
+
+    /** SelfTest supplies an empty test chest away from the residential plots. */
+    public String verifyPistolRestock(Container test) {
+        Block block = test.getBlock();
+        Inventory inventory = localInventory(test);
+        long interval = plugin.settings().search().refillMs();
+        var pistol = plugin.items().create(ItemRegistry.PISTOL, 1);
+        var deposit = plugin.items().create(ItemRegistry.PISTOL, 1);
+        mark(block, PlaceType.BEDROOM, plugin.clock().now());
+        inventory.setItem(0, pistol);
+        var outfit = plugin.items().create(ItemRegistry.OUTFIT_SCOUT, 1);
+        inventory.setItem(1, outfit);
+        persist(block, new Lot(java.util.Map.of(0, pistol, 1, outfit), this::nameOf), PlaceType.BEDROOM, null);
+        inventory.setItem(0, deposit);
+        age(block, interval);
+        if (!roll(block) || roll(block) || !deposit.equals(inventory.getItem(0)))
+            throw new IllegalStateException("Pistolet personnel confondu avec l'arme d'origine");
+        inventory.clear();
+        inventory.setItem(0, pistol);
+        persist(block, new Lot(java.util.Map.of(0, pistol), this::nameOf), PlaceType.BEDROOM, null);
+        age(block, interval);
+        if (!roll(block) || roll(block) || inventory.containsAtLeast(pistol, 1))
+            throw new IllegalStateException("Pistolet intact conservé ou dépôt écrasé");
+        return "Pistolet intact renouvelé une fois, arme personnelle conservée";
     }
 
     /** Makes the container due again by moving its last roll back in time (administration and self-test). */
@@ -417,8 +450,11 @@ public final class SearchService implements Listener {
         }
         String find = null;
         if (fixedRolls < 0 && block.getWorld().getGenerator() instanceof GroundZeroGenerator) {
-            var level = CityLayout.of(block.getWorld()).apartmentLevel(block.getX(), block.getY(), block.getZ());
+            var city = CityLayout.of(block.getWorld());
+            var level = city.apartmentLevel(block.getX(), block.getY(), block.getZ());
             if (level.isPresent()) find = ApartmentLoot.find(place, level.getAsInt(), plugin.settings().loot().bonusRollChance(), random);
+            else if (block.getType() == Material.CHEST && city.houseChest(block.getX(), block.getY(), block.getZ(), place))
+                find = LootRules.houseFind(random);
         }
         Lot lot = draw(inventory, place, fixedRolls, find);
         for (int attempt = 0; attempt < 4 && previous != null && lot.key().equals(previous) && !lot.stacks().isEmpty(); attempt++)

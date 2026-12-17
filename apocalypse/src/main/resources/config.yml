@@ -1,4 +1,4 @@
-survival-content-version: 28
+survival-content-version: 29
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -1541,7 +1541,7 @@ recipes:
     result: {item: apocalypse:pistol}
     ingredients: {"apocalypse:gun_parts": 2, "apocalypse:scrap": 4, "apocalypse:spring": 1, "apocalypse:tape": 2}
     noise: medium
-    usage: Clic droit pour tirer, F pour recharger avec des balles. Répare avant la fin de la barre d’usure.
+    usage: Clic gauche pour tirer, F pour recharger avec des balles. Répare avant la fin de la barre d’usure.
   auto_turret:
     station: workshop
     result: {item: apocalypse:auto_turret}
@@ -1565,19 +1565,19 @@ recipes:
     result: {item: apocalypse:shotgun}
     ingredients: {"apocalypse:gun_parts": 3, "apocalypse:scrap": 6, "apocalypse:spring": 2, "apocalypse:tape": 2}
     noise: medium
-    usage: Fusil à pompe, gerbe de 8 plombs à courte portée. Une balle par tir, 96 tirs avant réparation.
+    usage: Clic gauche pour tirer 8 plombs à courte portée. Une balle par tir, 96 tirs avant réparation.
   smg:
     station: workshop
     result: {item: apocalypse:smg}
     ingredients: {"apocalypse:gun_parts": 4, "apocalypse:scrap": 8, "apocalypse:spring": 3, "apocalypse:tape": 3}
     noise: medium
-    usage: Maintiens le clic droit pour tirer en automatique. Une balle par tir.
+    usage: Clic gauche pour tirer une balle. Maintiens le clic droit pour le tir automatique.
   rocket_launcher:
     station: workshop
     result: {item: apocalypse:rocket_launcher}
     ingredients: {"apocalypse:gun_parts": 8, "apocalypse:scrap": 16, "apocalypse:propellant": 6, "apocalypse:spring": 4, "apocalypse:tape": 4}
     noise: high
-    usage: "Trouvé chargé de 5 à 20 roquettes, rechargeable. Explosion de 6 blocs, sans dégât aux constructions."
+    usage: "Clic gauche pour tirer une roquette. Explosion sur 6 blocs, attention aux façades et barricades."
   ammo:
     station: workshop
     result: {item: apocalypse:ammo, amount: 12}
@@ -1914,7 +1914,7 @@ weapons:
   heavy_club: {damage: 7.5, attacks-per-second: 0.9, durability: 150, knockback: 0.6}
   fire_axe: {damage: 9.0, attacks-per-second: 0.8, durability: 180, knockback: 0.3}
 
-# Pistolet de fortune : clic droit pour tirer, touche d'échange de main (F) pour recharger.
+# Pistolet de fortune : clic gauche pour tirer, touche d'échange de main (F) pour recharger.
 pistol:
   damage: 8.0
   range: 80

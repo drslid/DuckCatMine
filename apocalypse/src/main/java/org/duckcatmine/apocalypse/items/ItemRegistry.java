@@ -187,13 +187,13 @@ public final class ItemRegistry {
         definitions.put("heavy_club", new Definition("Massue renforcée", NamedTextColor.YELLOW, "minecraft:mace", 1,
                 List.of("Lourde : frappe fort et repousse.")));
         definitions.put(PISTOL, new Definition("Pistolet de fortune", NamedTextColor.GOLD, "minecraft:crossbow", 1,
-                List.of("Clic droit : tirer. F : recharger avec tes balles.", "Répare à l’atelier avant de casser. Les tirs attirent les infectés.")));
+                List.of("Clic gauche pour tirer · F pour recharger", "Répare à l’atelier avant de casser. Les tirs attirent les infectés.")));
         definitions.put(SHOTGUN, new Definition("Fusil à pompe", NamedTextColor.GOLD, "minecraft:crossbow", 1,
-                List.of("Clic droit : gerbe de 8 plombs, portée courte.", "Une balle par tir · F : recharger · réparable à l'atelier.")));
+                List.of("Clic gauche · 8 plombs à courte portée", "Une balle par tir · F : recharger · réparable à l'atelier.")));
         definitions.put(SMG, new Definition("Mitraillette", NamedTextColor.GOLD, "minecraft:crossbow", 1,
-                List.of("Maintiens le clic droit : tir automatique.", "Une balle par tir · F : recharger · réparable à l'atelier.")));
+                List.of("Clic gauche · 1 balle. Clic droit maintenu · tir automatique.", "Une balle par tir · F : recharger · réparable à l'atelier.")));
         definitions.put(ROCKET_LAUNCHER,new Definition("Lance-roquettes",NamedTextColor.LIGHT_PURPLE,"minecraft:crossbow",1,
-                List.of("Clic droit : roquette explosive, longue portée.","F : recharger avec tes roquettes (20 au plus).","Explosion puissante sur 6 blocs · attention à la proximité !","Aucun dégât aux constructions · règles de PvP respectées.")));
+                List.of("Clic gauche · 1 roquette à longue portée","F : recharger avec tes roquettes (20 au plus).","Explosion puissante sur 6 blocs · attention à la proximité !","Attention aux façades et aux barricades.")));
         definitions.put(RADAR, new Definition("GPS de survie", NamedTextColor.AQUA, Material.FILLED_MAP, null, 1,
                 List.of("Nord en haut · orange lit · bleu survivants", "Points rouges · infectés en vue",
                         "/apoc gps · destinations · /apoc gps zoom")));
@@ -374,9 +374,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.LORE, manualLore.get(skill));
             stack.editPersistentDataContainer(data -> data.set(keys.manualId, PersistentDataType.STRING, UUID.randomUUID().toString()));
         } else {
-            List<Component> lore = new ArrayList<>();
-            for (String line : definition.lore()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-            stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+            applyLore(stack, definition);
         }
         if (NOTE.equals(id)) {
             List<String> note = NOTES.get(ThreadLocalRandom.current().nextInt(NOTES.size()));
@@ -626,6 +624,24 @@ public final class ItemRegistry {
         return id != null && DRINK_COLORS.containsKey(id);
     }
 
+    private static void applyLore(ItemStack stack, Definition definition) {
+        List<Component> lore = new ArrayList<>();
+        for (String line : definition.lore()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+    }
+
+    /** Refresh instructions after pickup, never while a weapon is part of a signed loot stock. */
+    public boolean refreshGunControls(ItemStack stack) {
+        String id = idOf(stack);
+        if (id == null || !GUNS.contains(id)) return false;
+        var lore = stack.getData(DataComponentTypes.LORE);
+        if (lore == null || lore.lines().isEmpty()
+                || !(lore.lines().getFirst() instanceof net.kyori.adventure.text.TextComponent first)
+                || !(first.content().startsWith("Clic droit : ") || first.content().startsWith("Maintiens le clic droit : "))) return false;
+        applyLore(stack, definitions.get(id));
+        return true;
+    }
+
     /** Weapons from before stored rounds: launchers keep their remaining rockets, guns get a found load once. */
     public boolean loadLegacyGun(ItemStack stack) {
         String id = idOf(stack);
@@ -638,9 +654,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.MAX_DAMAGE, org.duckcatmine.apocalypse.combat.Ammo.LAUNCHER_DURABILITY);
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
-        List<Component> lore = new ArrayList<>();
-        for (String line : definitions.get(id).lore()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
+        applyLore(stack, definitions.get(id));
         stack.editPersistentDataContainer(data -> {
             data.set(keys.magazine, PersistentDataType.INTEGER, rounds);
             data.set(keys.ammoReady, PersistentDataType.BOOLEAN, true);

@@ -76,6 +76,8 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 Chaque maison offre un seul tirage partagé entre tous les joueurs. Dans les immeubles, chaque coffre de chambre qui n’a pas reçu le bonus rare de l’étage a **40 % de chances** de contenir une arme.
 
+**Tirez au clic gauche.** Avec le pistolet, la mitraillette ou le lance-roquettes, chaque clic tire une balle ou une roquette. Le fusil à pompe tire une gerbe de huit plombs pour une seule balle. Pour le tir automatique de la mitraillette, maintenez le **clic droit**. Accroupissez-vous pour réduire le recul et appuyez sur **F** pour recharger.
+
 **Montez au grenier.** Dans les pavillons, cherchez l’échelle au fond du palier, près de la rambarde. La mansarde du verger abrite des provisions près du foin. Le chalet de la couturière cache du matériel de récupération près du métier à tisser. Dans la villa des terrasses, fouillez le tonneau du studio pour trouver des outils. Au fortin du guetteur, la première fouille du coffre du poste radio déclenche une alarme.
 
 Dans les maisons en rangée, repérez le haut pignon, les lucarnes ou le parapet en escalier. Près des chambres, suivez les lanternes du double escalier. Un tonneau de provisions, d’outils ou de matériaux vous attend sous le toit. Ces réserves se renouvellent après **25 minutes de jeu actif** par défaut.

@@ -9,6 +9,7 @@ import java.util.Set;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import io.papermc.paper.event.player.PlayerStopUsingItemEvent;
+import io.papermc.paper.event.player.PrePlayerAttackEntityEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.FluidCollisionMode;
@@ -37,7 +38,6 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
-import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
 /** Server-side firearms: wall-blocked rays, ordinary damage protections, rounds stored in the weapon, finite wear. */
@@ -62,24 +62,39 @@ public final class FirearmService implements Listener {
         return Gun.of(plugin.items().idOf(player.getInventory().getItemInMainHand()), plugin.settings());
     }
 
+    // Air clicks can arrive pre-cancelled by vanilla. Use the actual attack actions,
+    // not every arm swing (the client keeps sending punches while mining a block).
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onUse(PlayerInteractEvent event) {
-        if (event.getHand() != EquipmentSlot.HAND || (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK)) return;
+        if (event.getHand() != EquipmentSlot.HAND) return;
         Player player = event.getPlayer();
         Gun gun = held(player);
-        if (gun == null) return;
-        // A right click on a resale terminal must not discharge the gun being offered.
-        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && plugin.resale().isCounter(event.getClickedBlock())) return;
-        // Interact-air can arrive cancelled by vanilla because PAPER has no default action.
-        event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
-        boolean allowed = plugin.sessions().isSurvivor(player) && !player.isDead();
-        event.setUseItemInHand(allowed && gun.automatic() ? org.bukkit.event.Event.Result.ALLOW : org.bukkit.event.Event.Result.DENY);
+        if (gun == null || !plugin.sessions().isSurvivor(player)) return;
+        if (event.getAction().isLeftClick()) {
+            event.setCancelled(true);
+            fire(player);
+            return;
+        }
+        if (!gun.automatic() || !event.getAction().isRightClick()) return;
+        // Leave the block's own action and any existing denial intact (chests, doors, resale).
+        boolean allowed = event.getAction() == Action.RIGHT_CLICK_AIR && plugin.sessions().canAssist(player);
+        event.setUseItemInHand(allowed ? org.bukkit.event.Event.Result.ALLOW : org.bukkit.event.Event.Result.DENY);
         if (!allowed) return;
         fire(player);
-        if (gun.automatic() && held(player) != null) {
+        if (held(player) != null) {
             automatic.add(player.getUniqueId());
             if (firing == null) firing = plugin.getServer().getScheduler().runTaskTimer(plugin, this::autoTick, 2L, 2L);
         }
+    }
+
+    // In melee range Paper routes the click through attack(), before vanilla damage.
+    // Keep melee disabled even on an empty magazine, during reload or on cooldown.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onAttack(PrePlayerAttackEntityEvent event) {
+        Player player = event.getPlayer();
+        if (held(player) == null || !plugin.sessions().isSurvivor(player)) return;
+        event.setCancelled(true);
+        fire(player);
     }
 
     @EventHandler public void onStop(PlayerStopUsingItemEvent event) { automatic.remove(event.getPlayer().getUniqueId()); }
@@ -94,7 +109,7 @@ public final class FirearmService implements Listener {
             Gun gun = player == null ? null : held(player);
             if (gun == null || !gun.automatic() || !player.hasActiveItem() || player.getActiveItemHand() != EquipmentSlot.HAND
                     || !plugin.items().is(player.getActiveItem(), ItemRegistry.SMG)
-                    || !plugin.sessions().isSurvivor(player) || player.isDead()) { automatic.remove(id); continue; }
+                    || !plugin.sessions().canAssist(player)) { automatic.remove(id); continue; }
             fire(player);
             if (held(player) == null) automatic.remove(id);
         }
@@ -103,7 +118,7 @@ public final class FirearmService implements Listener {
 
     public void fire(Player player) {
         Gun stats = held(player);
-        if (stats == null || !plugin.sessions().isSurvivor(player) || player.isDead()) return;
+        if (stats == null || !plugin.sessions().canAssist(player)) return;
         long now = plugin.clock().now();
         if (nextShot.getOrDefault(player.getUniqueId(), 0L) > now) return;
         ItemStack weapon = player.getInventory().getItemInMainHand();
@@ -198,7 +213,7 @@ public final class FirearmService implements Listener {
     public boolean reload(Player player) {
         ItemStack weapon = player.getInventory().getItemInMainHand();
         Gun gun = held(player);
-        if (gun == null || reloads.containsKey(player.getUniqueId())) return false;
+        if (gun == null || !plugin.sessions().canAssist(player) || reloads.containsKey(player.getUniqueId())) return false;
         if (loaded(weapon) >= gun.capacity()) { Text.info(player, gun.label() + " déjà plein."); return false; }
         if (stock(player, gun.ammo()) == 0) {
             Text.warn(player, Gun.ROCKETS.equals(gun.ammo()) ? "Plus de roquettes : fouille les zones militaires et l'armurerie."
@@ -217,7 +232,7 @@ public final class FirearmService implements Listener {
     private void finishReload(UUID id, Reload reload) {
         reloads.remove(id);
         Player player = plugin.getServer().getPlayer(id);
-        if (player == null) return;
+        if (!plugin.sessions().canAssist(player)) return;
         ItemStack weapon = player.getInventory().getItemInMainHand();
         Gun gun = held(player);
         if (gun == null || !java.util.Objects.equals(reload.gunId(), weapon.getPersistentDataContainer().get(plugin.keys().gunId, PersistentDataType.STRING))) {
@@ -262,7 +277,9 @@ public final class FirearmService implements Listener {
         for(int slot=0;slot<inventory.getSize();slot++){
             ItemStack item=inventory.getItem(slot);
             boolean changed=org.duckcatmine.apocalypse.items.GunModels.apply(item,plugin.items().idOf(item));
-            if(plugin.items().loadLegacyGun(item)||changed)inventory.setItem(slot,item);
+            changed |= plugin.items().loadLegacyGun(item);
+            if (inventory instanceof org.bukkit.inventory.PlayerInventory) changed |= plugin.items().refreshGunControls(item);
+            if (changed) inventory.setItem(slot,item);
         }
     }
     @EventHandler public void onOpen(org.bukkit.event.inventory.InventoryOpenEvent event){

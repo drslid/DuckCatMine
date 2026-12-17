@@ -397,6 +397,19 @@ Les barrages de rue ont trois silhouettes. Une croix indique le triage, les band
 
 Pour installer tes propres bâtiments, consulte le [guide des structures](structures.md). Les constructions déjà générées restent en place. Une nouvelle partie Ground Zero après sauvegarde permet de parcourir la ville entière avec le même catalogue.
 
+## Tirer et recharger
+
+Arme en main principale, utilise la touche **Attaquer** (clic gauche par défaut) pour tirer. Appuie sur **F** pour recharger avec les munitions de ton inventaire. Accroupis-toi pour réduire le recul.
+
+| Arme | Un clic gauche | Conseil |
+| --- | --- | --- |
+| Pistolet | Une balle | Espace tes tirs pour ajuster ta visée. |
+| Fusil à pompe | Une gerbe de huit plombs pour une balle | Tire à courte portée pour concentrer les impacts. |
+| Mitraillette | Une balle | Vise au-delà des blocs à portée de main et maintiens le **clic droit** pour le tir automatique. Relâche pour arrêter. |
+| Lance-roquettes | Une roquette | Garde tes distances, l’explosion a un rayon de six blocs. |
+
+Le clic droit sur un coffre, une porte ou une borne reste disponible, même avec la mitraillette en main. Pour casser un bloc, range ton arme. Chaque tir attire les infectés vers ta position au moment du tir. Change de place avant de recharger.
+
 ## Repérer un infecté à l’oreille
 
 Les pas d’un marcheur s’effacent à 12 blocs. Son grognement reste bien présent à deux ou trois blocs, devient discret à l’autre bout d’une pièce et disparaît à 24 blocs. La hauteur compte aussi. Dans une cave, tu entends donc plus fort un infecté dans l’escalier qu’un autre plusieurs étages au-dessus.

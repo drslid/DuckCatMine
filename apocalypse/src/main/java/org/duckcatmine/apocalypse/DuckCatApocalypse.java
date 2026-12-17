@@ -397,9 +397,9 @@ public final class DuckCatApocalypse extends JavaPlugin {
             turrets.tick();
             alarms.tick();
             extraction.tick();
+            handLight.tick();
             sightings.tick();
             radar.tick();
-            handLight.tick();
             sewerAmbience.tick();
             bags.animate();
             dogs.guideTick();

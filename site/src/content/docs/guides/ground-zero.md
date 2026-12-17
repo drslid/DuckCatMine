@@ -350,6 +350,8 @@ Une cloche retentit et une barre apparaît en haut de l’écran. Vous avez **20
 
 Les lampadaires s’éteignent. **Franchissez la porte pour échapper au voile noir.** Le mur extérieur, le porche, le balcon et l’encadrement de la porte restent exposés. La visibilité habituelle revient dans les pièces, aux étages et à la cave.
 
+Depuis un bâtiment de la ville, **la rue reste noire** à travers les vitres, les fenêtres brisées et les autres ouvertures de la façade. Même avec une torche, vous perdez de vue les infectés derrière le voile et leurs points rouges disparaissent du GPS. L’effet s’affiche pour chaque joueur selon sa position, même sans pack. Les vitres restent intactes et les brèches restent franchissables. La ville existante en bénéficie sans reconstruction.
+
 Dans le métro, la verrière et les quatre marches à ciel ouvert restent exposées. Le voile disparaît à la cinquième marche, sous la chaussée. Il reste absent sur les quais, dans les rames et pendant les correspondances. Il revient en ressortant à l’air libre. Gardez une lampe pour les tunnels non éclairés.
 
 Dehors, une torche ou une lanterne atténue le voile bleu. Visez les Traqueurs et les Souriants, plus nombreux pendant l’éclipse. Une torche ordinaire les repousse jusqu’à **12 blocs**. Un mur arrête le faisceau.

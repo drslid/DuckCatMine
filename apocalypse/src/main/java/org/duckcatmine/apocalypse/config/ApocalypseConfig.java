@@ -237,7 +237,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.integer("refuge.center-z", 0, -100_000, 100_000),
                 read.integer("refuge.radius", 12, 6, 48));
         Infection infection = new Infection(
-                read.integer("infection.duration-seconds", 60, 10, 600) * 1000L,
+                read.integer("infection.duration-seconds", 180, 10, 600) * 1000L,
                 read.bool("infection.repeated-bites-reset-timer", false),
                 (float) read.decimal("infection.antidote-use-seconds", 2.0, 0.5, 10),
                 read.bool("infection.antidote-allow-sprint", true),

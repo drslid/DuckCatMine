@@ -308,6 +308,10 @@ function demoCold() {
     durationMinutes: gzSettings['cold-duration'],
   };
 }
+// This bite predates any settings edits. Keep the original duration for Sam's snapshot.
+const biteDuration = gzSettings['infection-seconds'];
+const bitePercent = 63;
+const biteAge = Math.ceil(biteDuration * bitePercent / 100);
 let signalId = 0;
 function signal(type: RadioEvent['signal'], kind: string, text: string, age = 0) {
   return { id: 'radio-demo-' + ++signalId, signal: type, kind, text, at: Date.now() - age * 1000 };
@@ -320,9 +324,9 @@ const gzEvents: { at: number; kind: string; text: string; id?: string; signal?: 
   signal('drop', 'drop', 'La caisse de ravitaillement a touché le sol. X −65 · Z −207.', 24),
   signal('generator', 'generator', 'Panne sèche à l’atelier sud. L’éclairage et les défenses sont coupés.', 29),
   {at:Date.now()-32000, kind:'survivor', text:'Alma appelle à l’aide dans le secteur ouest.'},
-  {at:Date.now()-38000, kind:'bite', text:'Sam a été mordu près de l’hôpital.'},
   {at:Date.now()-56000, kind:'death', text:'Noah a laissé son sac dans le quartier est.'},
-  { at: Date.now() - 80000, kind: 'join', text: 'Sam a rejoint Ground Zero' },
+  { at: Date.now() - biteAge * 1000, kind: 'bite', text: 'Sam a été mordu près de l’hôpital.' },
+  { at: Date.now() - (biteAge + 42) * 1000, kind: 'join', text: 'Sam a rejoint Ground Zero' },
   {
     at: Date.now() - 180000,
     kind: 'horde',
@@ -469,8 +473,8 @@ function demoApocalypse() {
         water:24,
         mainHand: { ...gzItems.find(i => i.id === 'pistol'), amount: 1 },
         offHand: { ...gzItems.find(i => i.id === 'smoke_flare'), amount: 2 },
-        infectionSeconds: cured ? null : 22,
-        infectionPercent: cured ? undefined : 63,
+        infectionSeconds: cured ? null : biteDuration - biteAge,
+        infectionPercent: cured ? undefined : bitePercent,
         infectionStage: cured ? undefined : 'Toux',
         team: 'Corbeaux',
         points: 95,

@@ -50,7 +50,7 @@ public final class ItemRegistry {
     /** Documents found in Ground Zero: story and hints, never game rules that the code does not apply. */
     private static final List<List<String>> NOTES = List.of(
             List.of("Journal, jour 3", "Ils ne dorment pas. Ils écoutent.", "Le moindre bruit les rameute.", "Je ne cours plus, je marche accroupi."),
-            List.of("Consigne NEXUS-13", "Morsure : 60 secondes pour l'antidote.", "Toutes les morsures n'infectent pas,", "mais une seule suffit."),
+            List.of("Consigne NEXUS-13", "Une morsure peut suffire.", "Vérifie le délai avec /apoc infection.", "Termine l’antidote avant 100 %."),
             List.of("Message griffonné", "Le laboratoire est au nord-est,", "au bout de la route de terre.", "N'y va pas seul."),
             List.of("Liste de courses", "Pain, piles, ruban adhésif,", "alcool à 90°…", "Tout est parti en deux heures."),
             List.of("Rapport de police", "Armurerie forcée, barreaux sciés.", "Il reste peut-être des douilles", "dans les caisses du fond."),

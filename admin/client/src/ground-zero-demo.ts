@@ -14,15 +14,6 @@ const definitions: [
   boolean | number,
 ][] = [
   [
-    'infection-seconds',
-    'integer',
-    10.0,
-    600.0,
-    'Délai pour finir un antidote après une morsure (s)',
-    'Infection',
-    60,
-  ],
-  [
     'bite-multiplier',
     'decimal',
     0.0,
@@ -347,7 +338,7 @@ export const gzPresets = {
   relaxed: {
     label: 'Détendu',
     values: {
-      'infection-seconds': 120,
+      'infection-seconds': 360,
       'bite-multiplier': 0.6,
       'medical-boost': 4,
       'bag-seconds': 600,
@@ -363,7 +354,7 @@ export const gzPresets = {
   normal: {
     label: 'Normal',
     values: {
-      'infection-seconds': 60,
+      'infection-seconds': 180,
       'bite-multiplier': 1,
       'medical-boost': 3,
       'bag-seconds': 300,
@@ -379,7 +370,7 @@ export const gzPresets = {
   nightmare: {
     label: 'Cauchemar',
     values: {
-      'infection-seconds': 45,
+      'infection-seconds': 135,
       'bite-multiplier': 1.5,
       'medical-boost': 1.5,
       'bag-seconds': 180,

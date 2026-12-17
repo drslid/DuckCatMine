@@ -82,6 +82,7 @@ export function buildDemoBestiary(config: Record<string, ConfiguredMob>) {
 // SettingsService paths used by the demo simulation. Only scalar values from
 // this list cross the build boundary, including the driver's tank capacity.
 const environmentFields: [string, string, Setting['kind'], number, number, string, string][] = [
+  ['infection-seconds', 'infection.duration-seconds', 'integer', 10, 600, 'Délai pour finir un antidote après une morsure (s)', 'Infection'],
   ['tool-chance', 'spawn.tool-chance', 'decimal', 0, 1, 'Chance de se réveiller avec un outil', 'Survie'],
   ['city-chance', 'spawn.city-chance', 'decimal', 0, 1, 'Part des réveils en ville', 'Monde'],
   ['protection-seconds', 'respawn.protection-seconds', 'integer', 0, 120, 'Protection au réveil (s)', 'Mort'],

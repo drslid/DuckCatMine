@@ -183,7 +183,8 @@ public final class ApocalypseCommand implements TabExecutor {
     private void guide(Player player) {
         Text.info(player, "— Guide de survie de Ground Zero —");
         Text.info(player, "/apoc meteo · L’éclipse agit dehors. Abrite-toi dans un bâtiment ou le métro. Purifie l’eau suspecte au feu de camp et reste silencieux sans lampe au passage de la horde.");
-        Text.warn(player, "Infection · " + plugin.settings().infection().durationMs() / 1000 + " s pour finir un antidote (barre rouge en haut)."
+        Text.warn(player, "Prochaine infection · " + Durations.clock(plugin.settings().infection().durationMs())
+                + " pour finir un antidote. Délai en cours · /apoc infection."
                 + " À 25 % la soif double, à 50 % la toux te trahit, à 80 % les hallucinations commencent et tu cours 15 % plus vite.");
         Text.warn(player, "À 100 % un Revenant porte ton sac. Toi ou un coéquipier devez l’éliminer avant de récupérer le matériel."
                 + " Délai total depuis la mort · " + Durations.clock(plugin.settings().death().bagLifetimeMs()) + " · /apoc bag");

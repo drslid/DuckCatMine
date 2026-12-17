@@ -32,7 +32,7 @@ class ApocalypseConfigTest {
     @Test
     void shippedConfigurationUsesTheReferenceRules() throws Exception {
         ApocalypseConfig config = ApocalypseConfig.parse(bundled());
-        assertEquals(60_000, config.infection().durationMs());
+        assertEquals(180_000, config.infection().durationMs());
         assertFalse(config.infection().repeatedBitesResetTimer());
         assertEquals(2.0f, config.infection().antidoteUseSeconds());
         assertEquals(600_000, config.death().bagLifetimeMs());
@@ -62,6 +62,16 @@ class ApocalypseConfigTest {
         }
         assertTrue(config.sector("starter").localCap() <= 3, "the starting district stays gentle");
         assertFalse(config.sector("starter").mix().containsKey("abomination"));
+    }
+
+    @Test
+    void missingPlayerIncubationDefaultsToThreeMinutesWithoutChangingFauna() throws Exception {
+        var settings = bundled();
+        settings.set("infection.duration-seconds", null);
+        var parsed = ApocalypseConfig.parse(settings);
+        assertEquals(180_000, parsed.infection().durationMs());
+        assertEquals(30, parsed.play().fauna().incubationMinSeconds());
+        assertEquals(60, parsed.play().fauna().incubationMaxSeconds());
     }
 
     @Test

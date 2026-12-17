@@ -26,6 +26,13 @@ class SettingsServiceTest {
     }
 
     @Test
+    void playerIncubationMatchesTheSelectedDifficulty() {
+        assertEquals(135, SettingsService.PRESETS.get("nightmare").get("infection-seconds"));
+        assertEquals(180, SettingsService.PRESETS.get("normal").get("infection-seconds"));
+        assertEquals(360, SettingsService.PRESETS.get("relaxed").get("infection-seconds"));
+    }
+
+    @Test
     void presetsOnlyUseKnownSettingsWithinBounds() {
         assertEquals(3, SettingsService.PRESETS.size());
         for (Map.Entry<String, Map<String, Object>> preset : SettingsService.PRESETS.entrySet()) {

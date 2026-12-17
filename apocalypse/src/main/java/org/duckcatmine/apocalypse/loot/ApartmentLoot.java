@@ -13,6 +13,14 @@ final class ApartmentLoot {
         return Math.min(1, base * (level == -1 ? 2 : (2 + level) / 8.0));
     }
 
+    /** A rare floor find always takes priority over a bedroom weapon, even in a two-slot lot. */
+    static String roomFind(PlaceType place, int level, double base, boolean chest, RandomGenerator random) {
+        String bonus = find(place, level, base, random);
+        if (bonus != null || !chest || level < 0 || (place != PlaceType.BEDROOM && place != PlaceType.HOUSE))
+            return bonus;
+        return LootRules.houseFind(random, true);
+    }
+
     static String find(PlaceType place, int level, double base, RandomGenerator random) {
         if (base <= 0 || random.nextDouble() >= chance(level, base)) return null;
         var choices = switch (place) {

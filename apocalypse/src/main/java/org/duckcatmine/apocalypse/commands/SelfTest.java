@@ -685,8 +685,8 @@ final class SelfTest {
             }
             return "4 tenues portées au torse avec un bonus chiffré unique : " + summary.toString().trim();
         });
-        check(lines, "pistolet de maison", () -> withTestContainer(plugin, world, Material.CHEST, PlaceType.BEDROOM,
-                plugin.search()::verifyPistolRestock));
+        check(lines, "armes des logements", () -> withTestContainer(plugin, world, Material.CHEST, PlaceType.BEDROOM,
+                plugin.search()::verifyWeaponRestock));
         check(lines, "réassort des fouilles", () -> {
             if (spots.isEmpty()) throw new IllegalStateException("aucun conteneur à tester");
             var spot = spots.getFirst();

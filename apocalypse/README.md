@@ -408,9 +408,19 @@ Maintiens le clic droit pendant 1,6 seconde pour boire. Relâcher avant la fin c
 
 La migration du contenu vers la version 23 s’applique aux tables existantes lors du démarrage. Elle conserve les réglages personnalisés et le réassort de 25 minutes. Les lots déjà ouverts changent à leur prochaine échéance. La ville reste en place.
 
-## Pistolets dans les maisons · alpha.85
+## Armes dans les logements · alpha.91
 
-Fouille le **coffre de la chambre** des pavillons et des maisons en rangée. À la première fouille puis à chaque réassort, il a **30 % de chances** de contenir un pistolet de fortune chargé de 30 à 100 balles. Le tirage est partagé. Les tonneaux des autres chambres, les caves et les appartements gardent leur butin habituel.
+Fouille le **coffre de la chambre** des pavillons, maisons en rangée et fermettes, ou le coffre principal des cabanes. À la première fouille puis à chaque réassort, tu as **80 % de chances de trouver une arme**. Les armes à feu contiennent déjà 30 à 100 balles.
+
+| Arme | Maison, cabane ou fermette | Chambre d’appartement sans bonus rare |
+| --- | ---: | ---: |
+| Pistolet de fortune | 30 % | 15 % |
+| Fusil à pompe | 20 % | 10 % |
+| Mitraillette | 10 % | 5 % |
+| Lame de récupération | 10 % | 5 % |
+| Massue renforcée | 10 % | 5 % |
+
+Dans les immeubles, le tirage rare de l’étage garde la priorité pour chaque coffre de chambre. Les tonneaux, les caves et les granges conservent leurs tables habituelles.
 
 Le plan désigne un seul coffre par maison, même sur une carte existante. Le tirage réserve une case pour l’arme et conserve la spécialité du lieu. Si moins de deux cases sont disponibles, la spécialité reste prioritaire. Les coffres déjà fouillés attendent leur prochain réassort. La mise à jour ne nécessite aucune reconstruction.
 
@@ -419,6 +429,8 @@ Le plan désigne un seul coffre par maison, même sur une carte existante. Le ti
 Chaque coffre ou tonneau de fouille a son propre délai de **25 minutes de scénario actif** à partir du dernier tirage. Le premier accès après l’échéance renouvelle le butin pour tous. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance. Le jeu remplace les piles intactes et conserve les objets déplacés ou déposés. Les coffres des joueurs, les réserves converties en stockage, les largages et les trésors uniques suivent leurs propres règles.
 
 Avec les tables par défaut, chaque nouveau lot contient au moins un objet typique du lieu. Cherche des billets à la banque, un ressort, un jerrican ou un kit de réparation au garage et des soins à la pharmacie. Le [guide de fouille](../docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) détaille les autres lieux.
+
+Depuis l’alpha.91, le jeu compare les objets des nouveaux lots à leur copie enregistrée. Un redémarrage de Paper peut modifier l’ordre des données d’un objet intact. Pour les anciennes réserves dont il ne reste qu’une empreinte, le jeu conserve tout objet qu’il ne reconnaît plus. Si une telle réserve reste bloquée après 25 minutes, récupère son contenu et rouvre-la vide.
 
 La migration de contenu 19 remplace le délai de référence de 60 minutes par 25 (`search.refill-minutes`) et conserve les autres valeurs personnalisées. Chaque liste `places.<lieu>.specialties` désigne des entrées de la table `loot` du lieu. Les poids et les quantités de ces entrées restent applicables.
 

@@ -99,6 +99,8 @@ public final class SurvivalJournal {
             body.add(line("Fioles et lait · dépannage jusqu’à 35 %.", NamedTextColor.GRAY));
             body.add(DialogBody.plainMessage(Component.text("[Guider vers l’eau · /apoc gps eau]", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/apoc gps eau")), 300));
+            body.add(DialogBody.plainMessage(Component.text("[Vendre au Receleur · /apoc gps revente]", NamedTextColor.GREEN)
+                    .clickEvent(ClickEvent.runCommand("/apoc gps revente")), 300));
         }
         if (infection != null) {
             int percent = plugin.infections().percent(player.getUniqueId());

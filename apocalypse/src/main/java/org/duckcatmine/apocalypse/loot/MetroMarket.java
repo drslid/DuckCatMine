@@ -33,7 +33,7 @@ public enum MetroMarket {
     List<Product> products() { return products; }
 
     /** Zero means that this item does not belong to this particular dispenser. */
-    int price(String id) {
+    public int price(String id) {
         if (id == null) return 0;
         if (this == RARE) return ApocalypseConfig.RARE_ITEMS.contains("apocalypse:" + id) ? MetroDispenser.PRICE : 0;
         for (var product : products) if (product.item().equals(id)) return product.price();

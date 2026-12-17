@@ -137,6 +137,18 @@ Les trouvailles rares dépendent de la pièce. Cherchez des pièces d’arme dan
 
 Le butin est commun aux joueurs et revient après **25 minutes de jeu actif** par défaut. Les caves intactes des immeubles récents s’aménagent pendant l’exploration, sans reconstruire la ville.
 
+## Revendre son butin au Receleur
+
+Il vous manque quelques billets pour acheter de l’eau ? Tapez **`/apoc gps revente`**. Les guichets du **Receleur** se trouvent dans les banques et les 15 stations de métro. Repérez la borne en cuivre au **$ vert**. Dans le métro, cherchez le quai du butin rare et utilisez le petit escalier **↓ Passage** si nécessaire.
+
+1. Faites un clic droit sur la borne puis sélectionnez un objet dans votre inventaire. Le clic gauche propose un lot. Le clic droit sélectionne tous les lots complets de la pile.
+2. Ajustez la quantité et vérifiez le paiement. Par exemple, avec 11 ferrailles vous pouvez en vendre 8 pour 2 $ et en garder 3.
+3. Cliquez sur le bloc d’émeraude pour recevoir vos billets ou fermez le menu pour tout garder.
+
+Un pain rapporte **1 $**, un manuel **6 $** et un pistolet **7 $** avec les réglages habituels. Les bottes neuves rapportent 3 $ en cuir, 4 $ en fer et 12 $ en diamant. L’usure réduit le prix. Retirez les objets équipés et videz vos contenants avant de les proposer. Si les billets ne tiennent pas dans votre inventaire, la vente est annulée.
+
+La vente d’un manuel retire son bonus. Le Receleur refuse les billets, le GPS, les objets techniques et les articles gratuits. En cas de panne, cherchez un autre quartier.
+
 ## Comparer les distributeurs de rue
 
 Tapez **`/apoc gps marché`** ou ouvrez le carnet. Le GPS compare les produits disponibles dans les rues chargées à 128 blocs. Pour chaque produit, il montre le meilleur tarif et, si elle existe, une option plus proche et plus chère. **Cliquez sur le prix** pour suivre le guidage. Un même article peut coûter le double d’une rue à l’autre.

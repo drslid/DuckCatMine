@@ -35,6 +35,12 @@ La [fouille des immeubles](../docs/ground-zero.md#fouiller-les-immeubles) donne 
 
 Les caves V8 ont une réserve grillagée, un local spécialisé et parfois une cache derrière un pilier. Dans les quartiers existants, le plugin aménage les caves modernes compatibles lorsque les joueurs approchent, sans réinitialiser les fouilles. Les bâtiments protégés et les caves transformées conservent leur état.
 
+## Le Receleur · alpha.88
+
+Dans une banque ou sur le quai du butin rare, repère la borne en cuivre marquée d’un **$ vert** avec `/apoc gps revente`. Un clic droit ouvre le [guichet de reprise](../docs/ground-zero.md#revendre-au-receleur). Dans ton inventaire, clic gauche pour un lot ou clic droit pour le maximum. Confirme le devis sur le bloc d’émeraude. Les 15 stations et les banques compatibles fonctionnent aussi dans les villes existantes, sans reconstruction.
+
+`ResaleSites` vérifie les murs et les accès réels dans les chunks chargés. `ResaleDisplays` installe des décors temporaires. `ResaleService` contrôle les droits, la proximité, la vie, l’époque et le courant. `ResalePrices` valorise les objets ordinaires et ceux du scénario, puis limite la reprise selon la boutique et les lots configurés du métro. Après une modification des recettes, vérifier aussi la valeur des objets transformés. `Trade.resell` prépare la vente sur une copie de l’inventaire et ne valide que si tous les billets tiennent.
+
 ## Distributeurs de rue · alpha.72
 
 Utilise `/apoc gps marché` pour comparer les offres à 128 blocs. Clique sur un tarif pour rejoindre le distributeur. `/apoc gps eau` indique la bouteille disponible la plus proche. Elle coûte **2 à 4 $** par défaut et rend 50 points d’hydratation. Le prix de base du panneau sert à calculer la fourchette, et un tarif de zéro reste gratuit.

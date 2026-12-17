@@ -35,6 +35,37 @@ class ResalePricesTest {
         assertNull(ResalePrices.vanilla("COMMAND_BLOCK", true, 64));
     }
 
+    @Test void fourMetalsKeepTheirValueWhenCompacted() {
+        var prices = Map.of("COPPER", 2, "IRON", 4, "GOLD", 18, "NETHERITE", 96);
+        prices.forEach((metal, unit) -> {
+            var ingot = ResalePrices.vanilla(metal + "_INGOT", false, 64);
+            var block = ResalePrices.vanilla(metal + "_BLOCK", true, 64);
+            assertEquals(new Price(1, unit), ingot, metal);
+            assertEquals(ingot.payout(9), block.payout(1), metal);
+            assertEquals(64 * 9 * unit, block.payout(64), metal);
+            if (!metal.equals("NETHERITE")) {
+                var nugget = ResalePrices.vanilla(metal + "_NUGGET", false, 64);
+                assertEquals(unit, nugget.payout(9), metal);
+            }
+        });
+        assertEquals(18, ResalePrices.vanilla("WAXED_COPPER_BLOCK", true, 64).payout(1));
+        int gold = ResalePrices.vanilla("GOLD_INGOT", false, 64).payout(4);
+        int scraps = ResalePrices.vanilla("NETHERITE_SCRAP", false, 64).payout(4);
+        assertEquals(gold + scraps, ResalePrices.vanilla("NETHERITE_INGOT", false, 64).payout(1));
+    }
+
+    @Test void goldNuggetsFromOneBankDrawSellImmediately() {
+        var gold = ResalePrices.vanilla("GOLD_NUGGET", false, 64);
+        assertEquals(2, gold.payout(1));
+        assertEquals(5, gold.saleAmount(5));
+        assertEquals(10, gold.payout(5));
+        for (String metal : List.of("COPPER", "IRON")) {
+            var nuggets = ResalePrices.vanilla(metal + "_NUGGET", false, 64);
+            assertEquals(0, nuggets.payout(8));
+            assertEquals(18, nuggets.saleAmount(19));
+        }
+    }
+
     @Test void scenarioEquipmentKeepsItsTierAndLosesValueWithWear() throws Exception {
         var config = ApocalypseConfig.parse(defaults());
         assertNull(ResalePrices.scenario(config, "cash", 64));

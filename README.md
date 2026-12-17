@@ -75,7 +75,7 @@ Each searchable chest or barrel restocks after **25 minutes of active play** by 
 
 **[Fire and reload](docs/ground-zero.md#tirer-et-recharger).** Left-click to fire one shot with the pistol, shotgun, SMG or rocket launcher. The shotgun fires eight pellets per shot. Hold right-click for automatic fire with the SMG. Press **F** to reload and crouch to reduce recoil.
 
-**[Sell your loot](docs/ground-zero.md#revendre-au-receleur).** Follow `/apoc gps revente` to a green counter in a bank or one of the 60 metro stops. Right-click the counter. Left-click an item in your own inventory for one lot or right-click it for the largest complete lot selection. Review the price and click the emerald block to collect your bills. You keep any remainder.
+**[Sell your loot](docs/ground-zero.md#revendre-au-receleur).** Follow `/apoc gps revente` to a green counter in a bank or one of the 60 metro stops. Right-click the counter. Left-click an item in your own inventory for one lot or right-click it for the largest complete lot selection. Review the price and click the emerald block to collect your bills. You keep any remainder. Hover over the gold ingot to see metal prices. Each gold ingot pays $18, and five gold nuggets from a bank pay $10.
 
 **Compare [street vending machines](docs/ground-zero.md#distributeurs-de-rue).** Type `/apoc gps marché` and click a price to navigate to a stocked machine. Look for red for supplies, cyan for medicine, purple for training and gold for exclusive NEXUS armour. Each address has its own prices. Street stock refreshes after an hour by default.
 

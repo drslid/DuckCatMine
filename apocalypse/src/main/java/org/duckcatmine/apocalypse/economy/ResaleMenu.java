@@ -66,6 +66,11 @@ final class ResaleMenu implements InventoryHolder {
                 "Tu gardes les unités en trop.", "Retire les objets équipés avant de les vendre."));
         inventory.setItem(15, button(Material.EMERALD, "Paiement en billets", NamedTextColor.GREEN,
                 "Vérifie le prix avant de confirmer.", "Les billets doivent tenir dans ton sac."));
+        inventory.setItem(18, button(Material.GOLD_INGOT, "Prix des lingots", NamedTextColor.GOLD,
+                "Cuivre · " + ResalePrices.COPPER + " $", "Fer · " + ResalePrices.IRON + " $",
+                "Or · " + ResalePrices.GOLD + " $", "Netherite · " + ResalePrices.NETHERITE + " $",
+                "Une pépite d’or vaut " + ResalePrices.GOLD_NUGGET + " $.",
+                "Un bloc vaut neuf lingots."));
         inventory.setItem(22, button(Material.WRITABLE_BOOK, hint, NamedTextColor.AQUA, "Ferme le menu pour quitter le guichet."));
     }
 

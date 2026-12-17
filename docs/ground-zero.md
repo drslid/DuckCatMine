@@ -117,6 +117,17 @@ Pour afficher un point rouge, le serveur estime le champ de vision avec un cône
 | 1 fusil à pompe | 14 $ |
 | 1 jetpack | 32 $ |
 
+**Métaux.** Survole le lingot d’or dans le menu du Receleur pour lire les tarifs. Les cinq pépites d’or d’un coffre de banque rapportent **10 $**. Tu peux les vendre immédiatement.
+
+| Métal | 1 lingot | 1 bloc | Reprise des pépites |
+| --- | ---: | ---: | ---: |
+| Cuivre | 2 $ | 18 $ | 9 pour 2 $ |
+| Fer | 4 $ | 36 $ | 9 pour 4 $ |
+| Or | **18 $** | **162 $** | 2 $ chacune |
+| Netherite | 96 $ | 864 $ | Aucune pépite |
+
+Un fragment de Netherite vaut 6 $. Les quatre fragments et quatre lingots d’or nécessaires à la fabrication du lingot rapportent le même montant que le produit fini. Pour les gros paiements, prévois de la place dans ton sac. Par exemple, les 162 billets d’un bloc d’or occupent trois cases si tu pars sans argent.
+
 Avec 11 ferrailles, le bouton **Maximum** vend 8 pièces pour 2 $ et t’en laisse 3. Les objets courants se négocient par lots, dont 64 blocs pour les gravats. L’usure réduit le prix des outils et des pièces d’armure. Les tarifs de reprise tiennent compte des offres de rue et du métro, y compris du nombre d’unités par lot. Les exemples utilisent les réglages par défaut.
 
 Le paiement se fait en billets dans ton inventaire. Si le paiement ne tient pas, tu gardes ton objet. Vendre un manuel retire son bonus. Vide les boîtes de Shulker et les sacs avant la vente. Les billets, la carte GPS, les objets techniques et les produits distribués gratuitement sont exclus. Un devis expire après une minute de jeu. Une panne, un guichet endommagé ou une base protégée peuvent rendre une adresse inaccessible.

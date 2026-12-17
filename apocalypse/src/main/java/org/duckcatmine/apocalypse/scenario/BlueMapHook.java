@@ -116,7 +116,7 @@ public final class BlueMapHook {
                         s.entryX(), s.entryZ())).toList();
         var sets = new LinkedHashMap<String, Object>();
         sets.put("gz-districts", group("Quartiers", layout, layout.districts(), 30));
-        sets.put("gz-sites", group("Services et ravitaillement", layout, layout.landmarks(), 18));
+        sets.put("gz-sites", group("Services et ravitaillement", layout, layout.destinations(), 18));
         sets.put("gz-metro", group("Métro · Accès prévus", layout, stations, 5));
         String generated = BEGIN + "\nmarker-sets: " + new Gson().toJson(sets) + "\n" + END;
         if (start < 0) return input + "\n" + generated + "\n";

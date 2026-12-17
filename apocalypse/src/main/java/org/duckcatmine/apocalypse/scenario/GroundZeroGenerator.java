@@ -17,13 +17,19 @@ import org.duckcatmine.apocalypse.scenario.city.Terrain;
 public final class GroundZeroGenerator extends ChunkGenerator {
     public static final int SURFACE = Terrain.CITY_Y;
     private final boolean modernStreets;
+    private final boolean expandedVenues;
 
     public GroundZeroGenerator() {
         this(false);
     }
 
     public GroundZeroGenerator(boolean modernStreets) {
+        this(modernStreets, true);
+    }
+
+    public GroundZeroGenerator(boolean modernStreets, boolean expandedVenues) {
         this.modernStreets = modernStreets;
+        this.expandedVenues = expandedVenues;
     }
 
     /** Fixed before Paper can request the first chunk, including during world creation. */
@@ -31,14 +37,16 @@ public final class GroundZeroGenerator extends ChunkGenerator {
         return modernStreets;
     }
 
+    public boolean expandedVenues() { return expandedVenues; }
+
     @Override
     public void generateSurface(WorldInfo info, Random random, int chunkX, int chunkZ, ChunkData data) {
-        CityLayout.of(info.getSeed(), modernStreets).generate(data, chunkX, chunkZ);
+        CityLayout.of(info.getSeed(), modernStreets, expandedVenues).generate(data, chunkX, chunkZ);
     }
 
     @Override
     public BiomeProvider getDefaultBiomeProvider(WorldInfo info) {
-        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets).terrain();
+        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets, expandedVenues).terrain();
         return new BiomeProvider() {
             @Override
             public Biome getBiome(WorldInfo worldInfo, int x, int y, int z) {
@@ -54,7 +62,7 @@ public final class GroundZeroGenerator extends ChunkGenerator {
 
     @Override
     public List<BlockPopulator> getDefaultPopulators(World world) {
-        return List.of(new CityPopulator(modernStreets));
+        return List.of(new CityPopulator(modernStreets, expandedVenues));
     }
 
     /** Stable point for Paper world creation. Individual players enter through BedSpawns. */

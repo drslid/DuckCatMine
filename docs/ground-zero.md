@@ -82,6 +82,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
 | Rejoindre une station | `/apoc gps metro` pour la plus proche ou `/apoc gps metro M3` pour la ligne verte. |
 | Rejoindre un service public | `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
+| Explorer les quartiers du plan V12 | `/apoc gps chasse`, `/apoc gps bibliotheque`, `/apoc gps serre`, `/apoc gps usine`, `/apoc gps camp`, `/apoc gps abri` |
 | Rentrer ou retrouver son équipement | `/apoc gps lit` ou `/apoc gps sac`. Un sac porté par un Revenant reste masqué. |
 | Suivre un signal en cours | `/apoc gps largage` ou `/apoc gps extraction` |
 | Couper le guidage | `/apoc gps stop` |
@@ -373,6 +374,18 @@ Les objets que tu as déplacés ou déposés restent à leur place. Les coffres 
 | Mairie | Accueil et archives | Radios, cartes, billets et fragments de trésor |
 | Banque | Guichets et salle des coffres | Billets, or et émeraudes |
 | Église catholique | Croix, bancs et autel | Bougies, livres, pain et pansements |
+| Chasse et plein air | Cible sous le pignon, tente et atelier de flèches | Arc de fortune, flèches, fil-piège, longue-vue, fusil à pompe rare |
+| Bibliothèque | Livre en façade, verrières et pupitre | Livres, notes, cartes, fragments de trésor et les cinq types de manuels |
+| Serre maraîchère | Nervures de cuivre, vitrages cassés et cultures | Légumes, baies, graines, poudre d’os, fioles vides et outils |
+| Usine de pièces | Cheminée rayée, convoyeur et palan | Ferraille, fer, ressorts, redstone, outils et pièces d’arme |
+| Camp de pillards | Tour de guet, tôles et brasero | Massue, lance, pièges, douilles, viande, whisky et armure |
+| Abri de défense civile | Triangle bleu, antenne et escalier balisé en orange | Rations, bandages, radio, fumigènes, antidote rare et équipement de patrouille |
+
+**Pour une première expédition**, tape `/apoc gps chasse`. Si tu trouves un arc, le jeu ajoute six flèches quand le lot n’en contient pas déjà et qu’il reste de la place. Au camp, grimpe à l’échelle à gauche de l’entrée pour inspecter les alentours. Le brasero de la cour réchauffe les survivants. Le camp est abandonné, mais les infectés peuvent y entrer.
+
+**Dans l’abri**, suis la bande orange au sol. En plus des trois réserves de surface, deux autres t’attendent en bas, dans la salle des machines et à l’infirmerie. Le dortoir ne sert pas de point de réveil. Ce bâtiment reste exposé aux infectés.
+
+Ces six destinations apparaissent dans les villes créées ou reconstruites à partir de l’alpha.100. Le GPS et les cartes du panneau indiquent leur entrée. Une ancienne partie garde ses enseignes et ses stocks. Pour changer le terrain en conservant la progression, utilise [Ville neuve](#redessiner-le-terrain) après sauvegarde.
 
 **Au bar**, compte 4 à 6 tirages avec au moins une boisson. **Au restaurant**, compte 5 à 7 tirages avec au moins un plat chaud. Les deux peuvent proposer les trois bouteilles. La bière est la plus courante, le whisky le plus rare. Les lots s’adaptent aux cases disponibles.
 

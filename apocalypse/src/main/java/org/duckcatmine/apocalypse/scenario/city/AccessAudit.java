@@ -432,7 +432,7 @@ final class AccessAudit {
         return doors;
     }
 
-    private static Set<Pos> verify(CityLayout.Placement p, BlueprintCanvas plan, boolean reversible) {
+    static Set<Pos> verify(CityLayout.Placement p, BlueprintCanvas plan, boolean reversible) {
         Frame f=new Frame(plan,p.minX(),p.minZ(),p.width(),p.depth(),p.front());
         int u=AccessKit.entry(p),y=p.floorY()+1;
         var start=new BlueprintCanvas.Pos(f.worldX(u,0),y,f.worldZ(u,0));

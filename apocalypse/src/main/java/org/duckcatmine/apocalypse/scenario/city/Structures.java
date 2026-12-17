@@ -8,7 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
-    static final int CURRENT = 11;
+    static final int CURRENT = 12;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {
@@ -29,7 +29,7 @@ final class Structures {
         Random r = new Random(p.seed());
         int y = p.floorY();
         if (revision >= 6 && p.kind() == CityLayout.Kind.SHOP) {
-            PlaceType type = layout.venues().get(p);
+            PlaceType type = layout.venues(revision).get(p);
             if (type != null) {
                 Venues.render(f, p, type);
                 AccessKit.approach(p, world, layout);

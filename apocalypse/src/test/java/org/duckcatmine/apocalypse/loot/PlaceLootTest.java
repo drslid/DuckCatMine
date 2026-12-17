@@ -330,6 +330,62 @@ class PlaceLootTest {
         }
     }
 
+    @Test void newStoresGuaranteeTheirOwnSuppliesAndKeepRareFindsOptional() throws Exception {
+        var config = config();
+        var rng = new Random(28);
+        var expected = Map.of(
+                "hunting", List.of("apocalypse:bow", "apocalypse:arrow", "apocalypse:snare", "apocalypse:blade"),
+                "library", List.of("minecraft:book", "apocalypse:note", "minecraft:map"),
+                "greenhouse", List.of("minecraft:carrot", "minecraft:potato", "minecraft:sweet_berries", "minecraft:melon_slice"),
+                "factory", List.of("apocalypse:scrap", "minecraft:iron_ingot", "minecraft:redstone", "apocalypse:spring"),
+                "raider_camp", List.of("apocalypse:heavy_club", "apocalypse:spear", "apocalypse:spike_trap", "apocalypse:casings"),
+                "bunker", List.of("apocalypse:ration", "apocalypse:bandage", "apocalypse:radio", "apocalypse:smoke_flare"));
+        for (String id : expected.keySet()) {
+            var table = config.place(id);
+            assertEquals(expected.get(id), table.specialties().entries().stream().map(LootTable.Entry::item).toList());
+            assertTrue(table.loot().entries().stream().noneMatch(e -> e.item().startsWith("apocalypse:nexus_")
+                    || e.item().startsWith("apocalypse:laser_turret")));
+            int armed = 0, training = 0, bullets = 0;
+            for (int i = 0; i < 4000; i++) {
+                var ids = LootRules.search(table, -1, 27, rng).stream().map(LootTable.Entry::item).toList();
+                if (ids.contains("apocalypse:pistol") || ids.contains("apocalypse:shotgun")) armed++;
+                if (ids.stream().anyMatch(item -> item.startsWith("apocalypse:manual_"))) training++;
+                if (ids.contains("apocalypse:ammo")) bullets++;
+            }
+            assertTrue(armed < 400 && bullets < 800, id);
+            if (id.equals("library")) assertTrue(training > 1300 && training < 2000, "Manuals per search: " + training);
+        }
+    }
+
+    @Test void huntingArrowsFillOnlySpareSpaceOnFreshStockAndRespectLocalTables() throws Exception {
+        var hunting = config().place("hunting");
+        var bow = new LootTable.Entry("apocalypse:bow", 1, 1);
+        var arrows = new LootTable.Entry("apocalypse:arrow", 1, 3);
+        var bows = new LootTable(List.of(bow));
+        var empty = new LootTable(List.of());
+        var rng = new Random(402);
+        for (var pool : List.of(bows, new LootTable(List.of(bow, arrows)))) {
+            var local = new ApocalypseConfig.Place(hunting.id(), 1, 2, pool, bows, 0, empty, 0, empty);
+            assertEquals(List.of(bow), LootRules.search(local, 1, 27, rng));
+            assertEquals(List.of(bow), LootRules.search(local, -1, 1, rng));
+            for (int i = 0; i < 300; i++) {
+                var lot = LootRules.search(local, -1, 27, rng);
+                assertTrue(pool.entries().containsAll(lot));
+                assertTrue(lot.contains(bow));
+                assertTrue(lot.size() <= 2);
+                if (pool != bows) assertEquals(2, lot.size());
+            }
+        }
+        int paired = 0;
+        for (int i = 0; i < 1000; i++) {
+            var lot = LootRules.search(hunting, -1, 27, rng);
+            if (lot.stream().noneMatch(e -> e.item().equals("apocalypse:bow"))) continue;
+            if (lot.stream().anyMatch(e -> e.item().equals("apocalypse:arrow") && e.amount() == 6)) paired++;
+            else assertEquals(hunting.rollsMax(), lot.size());
+        }
+        assertTrue(paired > 100);
+    }
+
     @Test void barGuaranteesADrinkAndRestaurantAHotDishOnEveryRefill() throws Exception {
         var config = config();
         var drinks = List.of("apocalypse:beer", "apocalypse:vodka", "apocalypse:whisky");

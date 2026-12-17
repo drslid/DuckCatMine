@@ -55,6 +55,12 @@ final class Storefronts {
             case ARMORY -> secured(f, y);
             default -> throw new IllegalArgumentException(type.name());
         }
+        stock(f, y, type);
+    }
+
+    /** Keep the V6 counter, shelf and rear chest positions clear of the historical V4 corners. */
+    static void stock(Frame f, int y, PlaceType type) {
+        int w = f.width(), d = f.depth();
         if (type != PlaceType.ARMORY) {
             f.container(1, y, 3, B.facing(Material.BARREL, BlockFace.SOUTH), type);
             f.container(w - 2, y, 5, B.facing(Material.BARREL, BlockFace.WEST), type);

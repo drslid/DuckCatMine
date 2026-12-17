@@ -213,7 +213,7 @@ Only on the disposable localhost installation with an empty server, the worker r
 docker compose exec -T -e TEST_WORLDS=both panel node - < tests/integration.cjs
 ```
 
-The test checks every spawn egg PNG, summons a cow over a loaded chunk and checks its position. It then verifies successive resets through the authenticated API, including the backup receipts, Val identity, Ground Zero generation, seven stations and wave zero. Use `TEST_WORLDS=icons` for the spawn check alone, or `zero` or `val` for a single reset. The Val-only test expects a city in preparation for the first wave.
+The test checks every spawn egg PNG, summons a cow over a loaded chunk and checks its position. It then verifies successive resets through the authenticated API, including the backup receipts, Val identity, Ground Zero generation, seven M1 stations, the six new venue types and wave zero. Keep the newly created city empty until the Val reset has taken its backup. This checks that the first terrain region is published even before a player joins or a map is rendered. Use `TEST_WORLDS=icons` for the spawn check alone, or `zero` or `val` for a single reset. The Val-only test expects a city in preparation for the first wave.
 
 On mobile and desktop, check **Nouvelle partie** in both headers. Escape must clear the password. A wrong password or the other mode’s confirmation must leave the worlds untouched. In the static demo use `demo` as the password.
 

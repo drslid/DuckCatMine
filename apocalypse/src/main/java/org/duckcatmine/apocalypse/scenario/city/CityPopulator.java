@@ -17,18 +17,24 @@ public final class CityPopulator extends BlockPopulator {
             Material.COPPER_ORE, Material.REDSTONE_ORE, Material.GOLD_ORE};
 
     private final boolean modernStreets;
+    private final boolean expandedVenues;
 
     public CityPopulator() {
         this(false);
     }
 
     public CityPopulator(boolean modernStreets) {
+        this(modernStreets, true);
+    }
+
+    public CityPopulator(boolean modernStreets, boolean expandedVenues) {
         this.modernStreets = modernStreets;
+        this.expandedVenues = expandedVenues;
     }
 
     @Override
     public void populate(WorldInfo info, Random random, int chunkX, int chunkZ, LimitedRegion region) {
-        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets);
+        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets, expandedVenues);
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0);

@@ -49,6 +49,14 @@ Le plan V7 réserve les collecteurs entre les îlots. Les trappes affleurent à 
 
 Les plans des versions antérieures restent disponibles pour identifier le butin. Une rénovation d’immeuble laisse les collecteurs et leurs réserves en place. Pour obtenir un réseau sans discontinuité dans une ville ancienne, [reconstruis le terrain après sauvegarde](ground-zero.md#redessiner-le-terrain).
 
+## Les établissements du plan V12
+
+Depuis l’alpha.100, les nouvelles villes enregistrent `meta.venue_plan=1`. Une ancienne ville sans ce marqueur garde sa répartition V6, même dans les secteurs inexplorés. La révision est indépendante de `street_plan`. Une révision inconnue suspend le scénario.
+
+Après les retraits de voirie, `Venues` cherche une parcelle par îlot près de 18 points répartis dans les quartiers. Il conserve la mairie, les écoles, les banques, les églises, les armureries et l’exemplaire le plus central de chaque commerce courant. `DistrictShops` produit les serres, bibliothèques, usines et boutiques de chasse. `Strongholds` produit les camps et les abris. Toutes les adresses réutilisent les trois emplacements de fouille de surface. Les abris ajoutent deux réserves au-dessus des égouts, avec un plancher à Y 60.
+
+La migration 28 ajoute les tables absentes et enrichit le butin standard du laboratoire, du restaurant et de la caserne. Une liste d’objets personnalisée garde ses poids et son ordre. Les nouveaux établissements sont produits par le code Java et laissent les modèles NBT locaux en place.
+
 ## Quartiers de la version 0.1.0-alpha.59
 
 Les quatre pavillons ont des paliers dégagés, les maisons en rangée ont des garde-corps autour des trémies et les étages des immeubles sont repérables au sol. Le [guide de fouille](ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) décrit les onze activités de quartier et les nouveaux barrages.

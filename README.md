@@ -63,7 +63,7 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
-**[Find water at home](docs/ground-zero.md#trouver-de-leau).** Kitchens can hold empty bottles, sealed water or both. Bathrooms sometimes have an empty bottle. Right-click a water source to fill it. Purify contaminated water at a lit campfire before drinking.
+**[Find water at home](docs/ground-zero.md#trouver-de-leau).** Kitchens can hold empty bottles, sealed water or both. Bathrooms sometimes have an empty bottle. Hold the bottle and right-click a tap or sink in a house or apartment, even when the basin is empty. Tap water restores hydration up to 35% with the city economy enabled. Purify contaminated water at a lit campfire before drinking.
 
 **Check the bedroom chest.** Each house has a **30% chance** of holding a loaded pistol when you first search that chest and again on each restock. Everyone shares the same draw. Extra bedrooms and barrels give no additional chances. Apartment buildings keep their own loot rules.
 

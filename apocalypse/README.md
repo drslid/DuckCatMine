@@ -49,9 +49,9 @@ Les distributeurs rouges vendent les vivres, les cyan les soins et les violets l
 
 Le passage à la révision 2 des appareils se fait sur les trottoirs lors du chargement du quartier. Les appareils existants conservent leur stock et leur échéance. Chaque tarif dépend du produit, de l’adresse et de la graine. Les offres violettes et or changent au réassort. La comparaison et le guidage consultent les disponibilités sans charger de tronçon ni déclencher la livraison.
 
-## Eau dans les logements · alpha.89
+## Eau dans les logements · alpha.90
 
-Fouille la cuisine pour trouver de l’eau scellée ou des fioles vides, parfois les deux. Regarde aussi dans la salle de bains pour une fiole. Fais un clic droit sur une source d’eau pour la remplir. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
+Fouille la cuisine pour trouver de l’eau scellée ou des fioles vides, parfois les deux. Regarde aussi dans la salle de bains pour une fiole. Fiole en main, fais un clic droit sur le robinet ou le lavabo du logement. Même une vasque vide fonctionne. L’eau du robinet dépanne jusqu’à 35 % d’hydratation avec l’économie active. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
 La migration de contenu 26 ajuste les tables de cuisine, de salle de bains, de logement ancien et de ferme. Elle conserve les poids et quantités personnalisés. Le butin déjà tiré reste en place jusqu’au réassort. La ville existante ne nécessite aucune reconstruction.
 

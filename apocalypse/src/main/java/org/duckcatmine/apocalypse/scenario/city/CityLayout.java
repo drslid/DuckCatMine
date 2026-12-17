@@ -178,10 +178,7 @@ public final class CityLayout {
                 if (probe.found() != null) return probe.found();
             }
         }
-        // Old revisions never existed on parcels given over to the belt road.
-        if (streets != null && urban(x, z)) return null;
-        List<Placement> previous = urban(x, z)
-                ? planCell(cellOf(x), cellOf(z), false).placements() : placementsAt(x, z);
+        List<Placement> previous = urban(x, z) ? previousUrbanPlots(x, z) : placementsAt(x, z);
         for (var placement : previous) {
             if (!placement.contains(x, z)) continue;
             ProbeCanvas probe = new ProbeCanvas(x, y, z);
@@ -191,6 +188,11 @@ public final class CityLayout {
             }
         }
         return null;
+    }
+
+    /** V1–3 parcels predate the belt road and only exist on the original street grid. */
+    List<Placement> previousUrbanPlots(int x, int z) {
+        return streets == null && urban(x, z) ? planCell(cellOf(x), cellOf(z), false).placements() : List.of();
     }
 
     /** One shared chest per house. A second bedroom barrel, a cellar or an apartment never gets a second draw. */

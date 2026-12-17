@@ -39,7 +39,7 @@ public final class SurvivalJournal {
         if (infection != null) return "Infection · " + Durations.clock(infection) + " au moment du relevé. "
                 + (antidote ? "Maintiens le clic droit avec ton antidote." : "Demande un antidote à un allié ou cherche une pharmacie.");
         if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau."
-                : "Fouille les cuisines et les salles de bains. Remplis une fiole par clic droit sur une source d’eau.";
+                : "Cherche une fiole vide en cuisine ou dans la salle de bains. Clic droit sur le robinet, le lavabo ou une source d’eau.";
         if (food <= 6) return "Mange pour reprendre ta course. Fouille les cuisines et les supermarchés.";
         if (!antidote) return "Prépare ta sortie. Cherche un antidote en pharmacie avant de t’éloigner.";
         if (rescue) return "Un appel reste sans réponse. Rejoins le survivant et fais un clic droit pour le recruter.";
@@ -73,8 +73,10 @@ public final class SurvivalJournal {
         int x = player.getLocation().getBlockX(), z = player.getLocation().getBlockZ();
         boolean bottle = false, antidote = false, dirty = false;
         for (var item : player.getInventory().getContents()) {
+            if (item == null || item.isEmpty()) continue;
             if (plugin.thirst().contaminated(item)) dirty = true;
-            else if (plugin.items().is(item, ItemRegistry.WATER)) bottle = true;
+            else if (plugin.items().is(item, ItemRegistry.WATER)
+                    || plugin.thirst().drink(item) == ThirstService.Drink.REFILL) bottle = true;
             if (plugin.items().is(item, ItemRegistry.ANTIDOTE)) antidote = true;
         }
         var rescue = plugin.survivors().snapshot().stream().filter(npc -> npc.owner() == null)

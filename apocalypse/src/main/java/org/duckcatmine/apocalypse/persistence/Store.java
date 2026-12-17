@@ -153,18 +153,26 @@ public final class Store {
         }
     }
 
-    /** Called only after applied_seq is durable. A retry or a normal exit cannot pay out again. */
+    /** Legacy flights applied CLASSIC and left a survivor profile to restore on the next entry. */
     public static int confirmExtraction(Connection c, UUID player, long seq) throws SQLException {
+        return confirmExtraction(c, player, seq, null);
+    }
+
+    /** Called only after applied_seq is durable. A direct flight keeps the same life in game. */
+    public static int confirmExtraction(Connection c, UUID player, long seq, String activeRun) throws SQLException {
         String id = player.toString();
         if (update(c, "UPDATE ops SET state='DONE' WHERE uuid=? AND seq=? AND type='LEAVE'"
                 + " AND payload=? AND state='PENDING'", id, seq, EXTRACTION) != 1) return 0;
+        if (activeRun != null && !activeRun.equals(player(c, player).currentRun()))
+            throw new SQLException("La vie du passager a changé pendant l’extraction.");
         if (update(c, "UPDATE runs SET points=points+? WHERE uuid=? AND state='ALIVE' AND run_id="
                 + "(SELECT current_run FROM players WHERE uuid=?) AND run_id="
                 + "(SELECT run_id FROM profiles WHERE uuid=? AND kind='APOCALYPSE' AND op_seq=?)",
                 EXTRACTION_POINTS, id, id, id, seq) != 1)
             throw new SQLException("Extraction sans profil de survie correspondant.");
         update(c, "UPDATE players SET career_points=career_points+?, extractions=extractions+1 WHERE uuid=?", EXTRACTION_POINTS, id);
-        deleteProfileBefore(c, player, "CLASSIC", seq);
+        if (activeRun == null) deleteProfileBefore(c, player, "CLASSIC", seq);
+        else deleteProfileWrittenBy(c, player, "APOCALYPSE", seq);
         return extractionCount(c, player);
     }
 

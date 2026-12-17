@@ -132,7 +132,7 @@ Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et v
 
 Les administrateurs peuvent régler le seuil de pénombre avec `perception.dark-light-level` (4 par défaut). Le voile suit la probabilité de bonus du butin (`loot.bonus-roll-chance`, 12 % par défaut), avec un tirage indépendant par infecté éligible. Le butin habituel reste intact.
 
-## Extraction · alpha.40
+## Extraction · alpha.77
 
 **Prépare le retour.** Dans le carnet, choisis **Extraction** ou tape `/apoc extraction`. Suis les coordonnées de la balise la plus proche. Trois sites existent en ville, sur l’héliport de l’hôpital et sur les deux parvis des commissariats. Le centre doit rester à ciel ouvert. Un toit revendiqué, une zone préservée ou un sol endommagé peuvent rendre la balise indisponible. Les anciennes villes reconnaissent le pavage des parvis sans rénovation.
 
@@ -154,9 +154,11 @@ En solo, lance directement le décompte. En équipe, un joueur lance après les 
 | 30 et 55 s | Cracheur et Sprinteurs |
 | 75, 90 et 105 s | Briseur, Cracheur et Sprinteurs, jusqu’à quatre infectés par vague |
 
-Sortir du cercle, mourir ou se déconnecter fait perdre sa place pour ce vol. Les autres peuvent tenir jusqu’au bout, même si le premier joueur est parti. Si tu as subi une morsure, termine l’antidote avant le départ. Une infection encore active empêche ta sortie. La fermeture du scénario ou la perte de la balise interrompt le vol.
+Sortir du cercle, mourir ou se déconnecter fait perdre sa place pour ce vol. Les autres peuvent tenir jusqu’au bout, même si le premier joueur est parti. Si tu as subi une morsure, termine l’antidote avant le départ. Une infection encore active empêche ton extraction. La fermeture du scénario ou la perte de la balise interrompt le vol.
 
-**Après le vol**, tu retrouves ton inventaire du Val d’Aube. Ton équipement et ce que tu portes restent dans Ground Zero. Au prochain départ, tu reprends la même vie sur ton dernier lit valide, avec tout ton butin. Chaque réussite apporte **150 points** à la vie et au cumul de carrière. La sortie habituelle `/apoc leave` reste disponible hors extraction et conserve ta position sans prime.
+**À la fin des deux minutes**, tu reviens directement à ton dernier lit dans Ground Zero. Tu conserves la même vie, ton équipement et tout ton butin. Si le lit est inutilisable, le jeu cherche une autre chambre sûre comme au réveil. Si aucun lit ne convient ou si la téléportation échoue, tu restes sur place sans prime.
+
+Chaque réussite apporte **150 points** à la vie et au cumul de carrière. Tu peux reprendre l’exploration immédiatement. Pour rentrer au Val d’Aube, utilise `/apoc leave` hors extraction. Cette sortie conserve ta position en ville sans accorder de prime.
 
 Ouvre **Schémas** dans le carnet ou utilise `/apoc recipes jetpack`. Les déblocages sont personnels et persistent après la mort. `/apoc stats` indique tes réussites. Un jetpack trouvé peut toujours être porté.
 
@@ -165,7 +167,7 @@ Ouvre **Schémas** dans le carnet ou utilise `/apoc recipes jetpack`. Les déblo
 | 1 | Turbine de jetpack (`jetpack_turbine`) | 6 ferrailles, 2 ressorts, 2 lingots de fer, 2 poudres de redstone |
 | 2 | Jetpack (`jetpack`) | 2 turbines, 4 tissus, 2 rubans techniques, 4 ferrailles |
 
-La migration de contenu v15 ajoute les recettes manquantes et conserve les personnalisations. SQLite initialise le compteur des anciennes carrières à zéro. En cas d’interruption pendant le changement d’inventaire, la reconnexion permet au journal de confirmer ou d’annuler l’opération. Attends cette vérification avant de réinitialiser les vies.
+La migration de contenu v15 ajoute les recettes manquantes et conserve les personnalisations. SQLite initialise le compteur des anciennes carrières à zéro. En cas d’interruption pendant le retour au lit, la reconnexion permet au journal de confirmer ou d’annuler l’opération. Attends cette vérification avant de réinitialiser les vies.
 
 ## Chantier · alpha.76
 

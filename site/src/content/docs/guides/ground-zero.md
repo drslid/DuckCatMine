@@ -347,11 +347,19 @@ Si vous mourez avant 100 %, cherchez votre sac au sol. À **100 %**, un Revenant
 2. Faites un clic droit sur le sac au sol ou tapez `/apoc bag open` à proximité. Le chef d’équipe peut autoriser le partage avec `/apoc team bags on`.
 3. Récupérez d’abord les objets essentiels. Les **10 minutes** du réglage par défaut commencent à la mort du joueur. Éliminer le Revenant ne relance pas le compteur.
 
+## Revenir à votre lit par extraction
+
+1. Tapez `/apoc extraction` et rejoignez la balise indiquée. Soignez toute infection avant l’appel.
+2. En équipe, vos coéquipiers s’inscrivent sur place avec `/apoc extraction pret`. Lancez le décompte avec `/apoc extraction lancer`, y compris en solo.
+3. Restez à **7 blocs maximum** de la balise pendant **deux minutes**. Si vous sortez du cercle, vous perdez votre place. En cas de morsure, prenez l’antidote avant la fin du décompte.
+
+À zéro, chacun revient directement à son dernier lit dans Ground Zero avec sa vie et son butin. Si le lit est inutilisable, le jeu cherche une autre chambre sûre. Si aucun lit ne convient ou si la téléportation échoue, vous restez sur place sans prime.
+
+Chaque extraction réussie rapporte **150 points**. La première débloque la recette de la turbine et la deuxième celle du jetpack. Vous pouvez repartir explorer la ville immédiatement.
+
 ## Revenir au Val d’Aube
 
 **Quitter la partie.** Mettez-vous à couvert puis tapez `/apoc leave`. Restez immobile et hors combat pendant dix secondes par défaut. Une infection bloque le départ jusqu’à la guérison. Vous retrouvez votre inventaire classique au Val d’Aube. Au prochain `/apoc join`, vous reprenez votre vie à l’endroit où vous l’avez quittée.
-
-**Extraire le butin.** Consultez `/apoc extraction` pour rejoindre un point d’évacuation. Sur place, vos coéquipiers s’inscrivent avec `/apoc extraction pret` et l’un de vous lance `/apoc extraction lancer`. Tenez deux minutes dans le cercle et soignez toute infection avant le départ. Si l’évacuation réussit, vous retournez au Val d’Aube. Lors de votre prochaine entrée dans Ground Zero, vous vous réveillez dans votre dernier lit valide avec votre butin. Reprendre une vie existante ne donne aucun nouvel outil.
 
 ## Accompagner une partie depuis le panneau
 

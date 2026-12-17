@@ -37,7 +37,7 @@ Règle **Chance de se réveiller avec un outil** à **0 %** pour que les joueurs
 2. Dans **Carte**, vérifie les noms sous **Départ simultané** puis clique sur **Départ · 5 s**. Un participant peut aussi taper `/apoc start`. Le compte à rebours est commun. Chaque nouveau joueur se réveille dans une chambre séparée.
 3. Pour retrouver le groupe, consulte le GPS qui s’affiche automatiquement. Les **flèches bleues** pointent vers les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. La **flèche orange** indique ton dernier lit. Tape `/apoc gps` pour associer les noms aux directions. Sans le pack, les flèches restent lisibles en mode texte.
 
-Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre le prochain point de réveil. Après un décès ou une extraction réussie, le joueur se réveille à ce lit ou dans une nouvelle chambre si le lit est inutilisable. Une sortie ordinaire avec `/apoc leave` conserve sa position en ville et son équipement pour la prochaine entrée.
+Un clic droit sur un lit entier, accessible et dégagé sous un toit enregistre le prochain point de réveil. Ce lit sert aussi de destination à l’[extraction](#suivre-une-extraction). Après un décès, le joueur y commence une nouvelle vie ou se réveille dans une autre chambre si le lit est inutilisable. Une sortie ordinaire avec `/apoc leave` conserve sa position en ville et son équipement pour la prochaine entrée.
 
 ## Lire le GPS
 
@@ -507,7 +507,9 @@ Le cœur sur le GPS en jeu avertit uniquement le joueur concerné, sans indiquer
 
 Active **Secours** pour suivre le vol et **Bruit** pour voir la portée de l’alarme. Les joueurs lancent l’appel dans Ground Zero depuis l’héliport ou un parvis. Pendant les deux minutes de défense, le journal signale le lancement, les renforts et le résultat. Un joueur hors du cercle perd sa place, même s’il y retourne. À l’arrivée, le nombre de joueurs évacués peut être inférieur au dernier effectif observé si une infection persiste.
 
-Pour guider un groupe, indique `/apoc extraction` en jeu. Les joueurs évacués reviennent au Val d’Aube. Au prochain `/apoc join`, ils retrouvent leur butin au réveil dans leur dernier lit valide. La [procédure d’extraction](../apocalypse/README.md#extraction--alpha40) explique les inscriptions et les deux schémas de l’atelier.
+Pour guider un groupe, indique `/apoc extraction` en jeu. À la fin du décompte, chaque survivant évacué revient directement à son dernier lit dans Ground Zero avec sa vie et son butin. Si le lit est inutilisable, le jeu cherche une autre chambre sûre. Si aucune chambre ne convient ou si la téléportation échoue, le joueur reste sur place sans prime.
+
+Chaque réussite rapporte **150 points**. La [procédure d’extraction](../apocalypse/README.md#extraction--alpha77) explique les inscriptions et les deux schémas de l’atelier. Pour rentrer au Val d’Aube, utilise `/apoc leave`.
 
 [Balise sur ordinateur](screens/ground-zero-extraction-desktop.png) · [Carte sur téléphone](screens/ground-zero-extraction-mobile.png) · [Vol sur le sonar](screens/ground-zero-extraction-sonar.png)
 

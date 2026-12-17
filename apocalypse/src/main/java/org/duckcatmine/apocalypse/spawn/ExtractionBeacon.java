@@ -25,6 +25,7 @@ record ExtractionBeacon(Interaction button, ItemDisplay icon, TextDisplay label)
             e.setBillboard(Display.Billboard.CENTER);
             e.setBrightness(new Display.Brightness(15, 15));
             e.text(Component.text("✦ EXTRACTION · 02:00\n", NamedTextColor.GOLD)
+                    .append(Component.text("Retour à ton lit avec ton butin\n", NamedTextColor.AQUA))
                     .append(Component.text("Clic droit · prêt\nMaj + clic droit · lancer", NamedTextColor.WHITE)));
         });
         var icon = world.spawn(at.clone().add(0, 0.55, 0), ItemDisplay.class, e -> {

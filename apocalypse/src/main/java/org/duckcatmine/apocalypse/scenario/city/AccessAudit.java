@@ -285,6 +285,42 @@ final class AccessAudit {
         return verify(p, plan, false);
     }
 
+    /** SelfTest on final chunk buffers, including any service exit cut after the building pass. */
+    static void verifyApartmentCellar(CityLayout.Placement p, BlueprintCanvas plan,
+                                      BlueprintCanvas previous, Function<Pos, BlockData> read) {
+        int floor = p.floorY(), y = floor - 3;
+        var additions = new BlueprintCanvas();
+        var f = new Frame(additions, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+        ApartmentCellar.render(p, f);
+        if (!plan.containers.entrySet().containsAll(previous.containers.entrySet())
+                || !plan.containers.entrySet().containsAll(additions.containers.entrySet())
+                || additions.containers.size() != (ApartmentCellar.extra(p) ? 3 : 2)
+                || !additions.containers.containsValue(PlaceType.STOCKPILE)
+                || !additions.containers.containsValue(ApartmentCellar.theme(p).stock))
+            throw new IllegalStateException("Fouilles déplacées ou manquantes " + p);
+        additions.blocks.forEach((at, block) -> {
+            if (at.y() < y || at.y() >= floor || !B.AIR.equals(previous.blocks.get(at)) || !block.equals(read.apply(at)))
+                throw new IllegalStateException("Mobilier de cave incompatible avec le terrain " + at);
+        });
+
+        var actual = new BlueprintCanvas();
+        for (int x = p.minX(); x <= p.maxX(); x++) for (int z = p.minZ(); z <= p.maxZ(); z++)
+            for (int h = y - 1; h <= floor + 2; h++) actual.set(x, h, z, read.apply(new Pos(x, h, z)));
+        int u = AccessKit.entry(p);
+        var start = new Pos(f.worldX(u, 0), floor + 1, f.worldZ(u, 0));
+        if (!stand(actual.blocks, start)) throw new IllegalStateException("Hall condamné " + start);
+        var reachable = walk(actual, start, at -> at.y() >= y && at.y() <= floor + 1 && actual.blocks.containsKey(at), true);
+        for (int lane = u; lane <= u + 1; lane++) for (int step = 0; step < 4; step++) {
+            var landing = new Pos(f.worldX(lane, 9 + step), y + step + 1, f.worldZ(lane, 9 + step));
+            if (!reachable.contains(landing)) throw new IllegalStateException("Escalier de cave bloqué " + landing);
+        }
+        for (var at : plan.containers.keySet()) if (at.y() == y) {
+            boolean accessible = false;
+            for (int[] d : DIRECTIONS) if (reachable.contains(new Pos(at.x() + d[0], y, at.z() + d[1]))) accessible = true;
+            if (!accessible) throw new IllegalStateException("Réserve de cave inaccessible " + at);
+        }
+    }
+
     /** SelfTest only. Check intact homes before any simulated breach, also against final chunk buffers. */
     static int verifyHomeDoors(CityLayout.Placement p, BlueprintCanvas plan, Function<Pos, BlockData> read) {
         int doors = 0;

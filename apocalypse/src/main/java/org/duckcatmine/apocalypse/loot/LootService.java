@@ -36,11 +36,13 @@ public final class LootService implements Listener {
     }
 
     /** The place, including a sublevel cache, decides the table. SearchService owns slots and refill markers. */
-    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots) {
+    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots, String apartmentFind) {
         ApocalypseConfig.Place table = plugin.settings().place(place.id());
         if (table == null || freeSlots == 0) return List.of();
         List<ItemStack> stacks = new ArrayList<>();
-        for (var entry : LootRules.search(table, fixedRolls, freeSlots, random)) {
+        var lot = LootRules.search(table, fixedRolls, freeSlots, random);
+        if (fixedRolls < 0) ApartmentLoot.include(lot, table, freeSlots, apartmentFind);
+        for (var entry : lot) {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
             if (stack != null) stacks.add(stack);
         }

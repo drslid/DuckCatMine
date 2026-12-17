@@ -468,6 +468,7 @@ final class SelfTest {
         check(lines, "relief GPS", () -> plugin.radar().selfTest(street(plugin, world)));
         check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "caves des immeubles", () -> plugin.sites().trialApartmentCellar(street(plugin, world).getBlock().getLocation().add(0, 166, 0)));
         check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
         check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "pression d’extraction", () -> plugin.threat().extractionTest(street(plugin, world).add(0, 200, 0)));
@@ -618,7 +619,7 @@ final class SelfTest {
             int[][] cells = {{0, 1}, {1, 0}, {-1, -1}, {1, 1}, {3, -3}, {-3, 2}, {2, 1}, {-2, -3}};
             for (int[] cell : cells) {
                 var candidates=new java.util.LinkedHashMap<String,CityLayout.ContainerSpot>();
-                for(int revision:new int[]{7,6,5,4,3,2,1}) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
+                for(int revision=8;revision>=1;revision--) for(var spot:layout.containers(cell[0],cell[1],revision)) candidates.putIfAbsent(spot.x()+":"+spot.y()+":"+spot.z(),spot);
                 for(var spot:candidates.values()) {
                     var block=world.getBlockAt(spot.x(),spot.y(),spot.z());Material type=block.getType();
                     if(type!=Material.CHEST && type!=Material.BARREL && type!=Material.DISPENSER) continue; // Destroyed loot containers are a supported player action.

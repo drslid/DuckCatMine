@@ -14,6 +14,54 @@ import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 import org.junit.jupiter.api.Test;
 
 class PlaceLootTest {
+    @Test void apartmentChancesRiseWithTheFloorAndTheCellarHasTheBestOdds() throws Exception {
+        double base = config().loot().bonusRollChance();
+        assertEquals(.03, ApartmentLoot.chance(0, base), 1e-10);
+        assertEquals(.135, ApartmentLoot.chance(7, base), 1e-10);
+        assertEquals(.24, ApartmentLoot.chance(-1, base), 1e-10);
+        assertEquals(1, ApartmentLoot.chance(-1, 1));
+        var rng = new Random(73);
+        int previous = 0;
+        for (int level : new int[]{0, 1, 2, 3, 4, 5, 6, 7, -1}) {
+            int finds = 0;
+            for (int i = 0; i < 25000; i++)
+                if (ApartmentLoot.find(PlaceType.BEDROOM, level, base, rng) != null) finds++;
+            assertTrue(finds > previous);
+            assertEquals(ApartmentLoot.chance(level, base), finds / 25000.0, .01);
+            previous = finds;
+        }
+        assertNull(ApartmentLoot.find(PlaceType.STOCKPILE, -1, 0, rng));
+        assertNull(ApartmentLoot.find(PlaceType.SUBLEVEL, -1, 1, rng));
+    }
+
+    @Test void apartmentFindsRespectRoomLimitsDepositsAndGoldMachineExclusives() throws Exception {
+        var config = config();
+        var rng = new Random(730);
+        for (var type : List.of(PlaceType.KITCHEN, PlaceType.BATHROOM, PlaceType.BEDROOM, PlaceType.HOUSE,
+                PlaceType.CELLAR, PlaceType.STOCKPILE, PlaceType.MOTORPOOL, PlaceType.TRIAGE, PlaceType.HARDWARE)) {
+            var table = config.place(type.id());
+            int hits = 0;
+            for (int i = 0; i < 600; i++) {
+                var find = ApartmentLoot.find(type, -1, 1, rng);
+                assertTrue(ApocalypseConfig.RARE_ITEMS.contains(find), find);
+                assertFalse(find.startsWith("apocalypse:nexus_"));
+                int free = i % 8;
+                var lot = LootRules.search(table, -1, free, rng);
+                var keep = lot.stream().filter(e -> e.item().equals("apocalypse:cash") || e.item().equals("apocalypse:water")
+                        || ApocalypseConfig.RARE_ITEMS.contains(e.item())).toList();
+                ApartmentLoot.include(lot, table, free, find);
+                assertTrue(lot.containsAll(keep));
+                assertTrue(lot.size() <= Math.min(free, table.rollsMax()));
+                if (free > 0) assertTrue(lot.stream().anyMatch(table.specialties().entries()::contains));
+                if (lot.stream().anyMatch(e -> e.item().equals(find))) hits++;
+                var snapshot = List.copyOf(lot);
+                ApartmentLoot.include(lot, table, free, find);
+                assertEquals(snapshot, lot);
+            }
+            assertTrue(hits > 250, type::id);
+        }
+    }
+
     private static boolean upgrade(String id) {
         return Skill.fromManual(id) != null || FieldGear.byId(id) != null;
     }

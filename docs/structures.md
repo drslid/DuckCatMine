@@ -81,6 +81,10 @@ Le lecteur accepte les données brutes ou gzip, dans la limite de 4 Mio avant et
 
 ## Butin et sous-sols
 
+Dans `places.<lieu>`, `cellar-extra` fixe le nombre de piles supplémentaires en cave, de 0 à 27. `cellar-supplies` sélectionne des objets de la table `loot` en conservant leurs poids et leurs quantités. Chaque objet peut compléter le lot une seule fois. La sélection privilégie les objets absents du tirage initial et exclut l’eau scellée, les billets et les objets de `RARE_ITEMS`. Le lot de base, les trouvailles rares et les bottes ont priorité sur les cases libres.
+
+Les anciennes configurations héritent des valeurs du plugin. Si tu avais personnalisé les limites de tirage d’un lieu, indique explicitement `cellar-extra` pour activer le complément à cet endroit. Une valeur de 0 le désactive. Les objets retirés d’une table restent absents. Aucune modification du plan de ville ou du réassort en cours n’est nécessaire.
+
 Le plancher de rue correspond à la première couche du fichier, sauf si la racine porte le champ entier `city_floor` entre 0 et 5. Une cave à cinq blocs sous la rue utilise `city_floor = 5`. Les vides creusés dans le terrain doivent contenir des blocs d’air explicites. Le relief rural est nivelé à partir de la hauteur médiane de la parcelle puis raccordé au terrain naturel.
 
 Le plugin détecte coffres, tonneaux, distributeurs et droppers. Pour une structure Java, le champ texte facultatif `city_loot` se place sur l’entrée de `blocks`, à côté de `pos` et `state`. Les éditeurs peuvent supprimer ces métadonnées lors d’un nouvel export. En leur absence, le dossier fournit la table de référence. Les tables se règlent dans `config.yml`, section `places`.
@@ -93,6 +97,8 @@ Le plugin détecte coffres, tonneaux, distributeurs et droppers. Pour une struct
 | Rame déraillée | `sublevel` |
 
 Les modèles modulaires utilisent des tables spécialisées. Par exemple, `garage` sélectionne `motorpool`, `hospital` sélectionne `triage` et `armory` sélectionne `reserve`. Les anciennes tables restent disponibles pour les bâtiments historiques. La première fouille d’une cache `survivor` déclenche une alarme. Le pied-de-biche ouvre les portes en fer prévues au plan de l’hôpital et du commissariat.
+
+Depuis l’alpha.94, le [complément des caves résidentielles](ground-zero.md#fouiller-les-caves) dépend aussi de l’emplacement. Les coffres de cave utilisent `cellar` ou `survivor`, les tonneaux de provisions `stockpile` et les locaux spécialisés des immeubles `motorpool`, `triage` ou `hardware`. Un grenier qui partage la même table garde ses quantités habituelles. Aucune régénération des structures n’est nécessaire.
 
 ## Reconstruire la bibliothèque intégrée
 

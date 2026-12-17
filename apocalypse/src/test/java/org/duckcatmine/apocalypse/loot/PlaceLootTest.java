@@ -204,6 +204,42 @@ class PlaceLootTest {
         }
     }
 
+    @Test void cellarsAddDistinctLocalSuppliesWithoutDisplacingNormalLootOrRareFinds() throws Exception {
+        var config = config();
+        var rng = new Random(94);
+        var extras = Map.of("cellar", 4, "stockpile", 2, "survivor", 3, "triage", 3,
+                "motorpool", 3, "hardware", 3, "house", 2, "garage", 3);
+        for (var type : PlaceType.values()) {
+            var table = config.place(type.id());
+            assertEquals(extras.getOrDefault(type.id(), 0), table.cellarExtra());
+            if (table.cellarExtra() == 0) continue;
+            for (int i = 0; i < 250; i++) {
+                int slots = i % 28;
+                var find = ApartmentLoot.find(type, -1, .12, rng);
+                var lot = LootRules.search(table, -1, slots, rng, find);
+                var original = List.copyOf(lot);
+                var extra = LootRules.cellarSupplies(table, lot, slots - lot.size(), rng);
+                assertEquals(original, lot);
+                assertEquals(Math.min(table.cellarExtra(), slots - lot.size()), extra.size());
+                assertEquals(extra.size(), extra.stream().map(LootTable.Entry::item).distinct().count());
+                assertTrue(table.loot().entries().containsAll(extra));
+                assertTrue(extra.stream().noneMatch(entry -> ApocalypseConfig.RARE_ITEMS.contains(entry.item())
+                        || List.of("apocalypse:cash", "apocalypse:water").contains(entry.item())));
+                if (type == PlaceType.CELLAR)
+                    assertTrue(extra.stream().noneMatch(e -> lot.stream().anyMatch(x -> x.item().equals(e.item()))));
+            }
+        }
+    }
+
+    @Test void smallCustomSupplyPoolCannotInventOrRepeatAnItemEvenWithDuplicateEntries() throws Exception {
+        var ordinary = config().place("cellar");
+        var torch = new LootTable.Entry("minecraft:torch", 1, 4);
+        var table = new ApocalypseConfig.Place(ordinary.id(), 1, 2, ordinary.loot(), ordinary.specialties(), 4,
+                new LootTable(List.of(torch, torch)));
+        assertTrue(LootRules.cellarSupplies(table, List.of(), 27, new Random(5)).isEmpty());
+        assertEquals(List.of(torch), LootRules.cellarSupplies(table, List.of(torch), 25, new Random(9)));
+    }
+
     @Test void stockAlwaysReflectsTheRoomWithoutExceedingItsSizeOrInventingItems() throws Exception {
         var config = config();
         var rng = new Random(4217);

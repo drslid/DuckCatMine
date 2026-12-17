@@ -57,13 +57,15 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Your first morning.** The six-second introduction opens in your room. You have 30 seconds of personal protection by default. Attacking ends it early. Each new life has a 50% chance of starting empty-handed and a 50% chance of getting a single shovel, pickaxe, axe or kitchen knife. Search houses and shops for supplies and weapons. [Adjust wake-up settings](docs/ground-zero.md#régler-le-réveil) · [Desktop](docs/screens/ground-zero-wake.png) · [Mobile](docs/screens/ground-zero-wake-mobile.png)
 
-**Read the shop signs.** Eleven [neighbourhood destinations](docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) have their own supplies. Look for repair kits in workshops, food in restaurants and cash at the bank. About one house in five has four extra cellar barrels. Watch for elevated guard posts at the city exits and leave room for the drive back.
+**Read the shop signs.** Eleven [neighbourhood destinations](docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) have their own supplies. Look for repair kits in workshops, food in restaurants and cash at the bank. Watch for elevated guard posts at the city exits and leave room for the drive back.
 
 **[Explore the attics](docs/ground-zero.md#fouiller-les-greniers).** Look for a ladder at the far end of the upstairs landing in the orchard house, the chalet, the glass-fronted villa and the fortified lookout. The lookout stash triggers an alarm on first search. In row houses with a steep gable, dormers or a stepped parapet, follow the lanterns up the stairs to a barrel of tools or supplies.
 
 In an active V8 city, visiting the neighbourhood upgrades eligible original roofs without a rebuild. Protected homes and conflicting player edits stay intact.
 
 **Search [apartment towers](docs/ground-zero.md#fouiller-les-immeubles).** The higher you climb, the better your odds of a rare find. Take the stairs down to the residents’ storage cage and a workshop, clinic or tool room. About one tower in five hides an extra stash behind a basement pillar.
+
+**[Check the cellar](docs/ground-zero.md#fouiller-les-caves).** With default settings and enough room, residential cellar chests hold 5–7 stacks. About one house in five has four extra supply barrels with 6–8 stacks each. Existing cities get the extra supplies on the first search or the next restock without a rebuild.
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 

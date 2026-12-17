@@ -36,18 +36,47 @@ public final class LootService implements Listener {
     }
 
     /** The place, including a sublevel cache, decides the table. SearchService owns slots and refill markers. */
-    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots, String find) {
+    List<ItemStack> containerLoot(PlaceType place, int fixedRolls, int freeSlots, String find, boolean cellar) {
         ApocalypseConfig.Place table = plugin.settings().place(place.id());
         if (table == null || freeSlots == 0) return List.of();
         List<ItemStack> stacks = new ArrayList<>();
         var lot = LootRules.search(table, fixedRolls, freeSlots, random, find);
-        for (var entry : lot) {
+        addEntries(stacks, lot);
+        addBoots(stacks, LootRules.bootsFromSearch(place, plugin.settings().loot().bonusRollChance(),
+                fixedRolls, stacks.size(), table.rollsMax(), freeSlots));
+        if (cellar && fixedRolls < 0)
+            addEntries(stacks, LootRules.cellarSupplies(table, lot, freeSlots - stacks.size(), random));
+        return stacks;
+    }
+
+    private void addEntries(List<ItemStack> stacks, List<LootTable.Entry> entries) {
+        for (var entry : entries) {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
             if (stack != null) stacks.add(stack);
         }
-        addBoots(stacks, LootRules.bootsFromSearch(place, plugin.settings().loot().bonusRollChance(),
-                fixedRolls, stacks.size(), table.rollsMax(), freeSlots));
-        return stacks;
+    }
+
+    /** Paper self-test with the active configuration and real ItemRegistry, without touching any live cache. */
+    public String verifyCellarSupplies() {
+        int checked = 0;
+        for (var place : List.of(PlaceType.CELLAR, PlaceType.SURVIVOR, PlaceType.STOCKPILE, PlaceType.TRIAGE,
+                PlaceType.MOTORPOOL, PlaceType.HARDWARE, PlaceType.HOUSE, PlaceType.GARAGE)) {
+            var table = plugin.settings().place(place.id());
+            int extra = table.cellarExtra();
+            if (extra == 0 || table.cellarSupplies().entries().size() < extra)
+                throw new IllegalStateException("Complément de cave manquant pour " + place);
+            for (int slots : new int[]{0, 1, 4, 27}) {
+                var lot = containerLoot(place, -1, slots, null, true);
+                if (lot.size() < Math.min(slots, table.rollsMin() + extra)
+                        || lot.size() > Math.min(slots, table.rollsMax() + extra))
+                    throw new IllegalStateException("Lot de cave incorrect pour " + place + " · " + lot.size());
+            }
+            if (containerLoot(place, 3, 27, null, true).size() != 3
+                    || containerLoot(place, -1, 27, null, false).size() > table.rollsMax())
+                throw new IllegalStateException("Complément de cave hors contexte " + place);
+            checked++;
+        }
+        return checked + " tables, réserve de cave limitée aux cases libres, lot historique inchangé";
     }
 
     /** One extra roll per lot or eligible kill, also with pre-existing loot tables. */

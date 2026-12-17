@@ -224,6 +224,31 @@ public final class CityLayout {
         return false;
     }
 
+    /** Only for already identified loot. An attic, shop or tunnel can share the same supply table. */
+    public boolean residentialCellar(int x, int y, int z, PlaceType place, Material material) {
+        boolean chest = material == Material.CHEST;
+        if (!chest && material != Material.BARREL) return false;
+        if (place == PlaceType.HOUSE || place == PlaceType.GARAGE) {
+            // SiteService stamped these two containers directly, before houses had a planned basement.
+            if (chest != (place == PlaceType.HOUSE)) return false;
+            for (var p : placementsAt(x, z)) if (CellarStock.corner(p, x, y, z)) return true;
+            for (var p : previousUrbanPlots(x, z)) if (CellarStock.corner(p, x, y, z)) return true;
+            return false;
+        }
+        if (chest ? place != PlaceType.CELLAR && place != PlaceType.SURVIVOR
+                : place != PlaceType.STOCKPILE && place != PlaceType.MOTORPOOL
+                && place != PlaceType.TRIAGE && place != PlaceType.HARDWARE) return false;
+        for (var p : placementsAt(x, z)) {
+            boolean pavilion = HomeRepairs.porch(p) && StructureLibrary.bundledHouses();
+            if (!pavilion && !RowAttics.supports(p) && !ApartmentCellar.supports(p)) continue;
+            if (y != p.floorY() - (pavilion ? 4 : 3)) continue;
+            var probe = new ProbeCanvas(x, y, z);
+            Structures.render(p, probe, this);
+            if (probe.found() == place) return true;
+        }
+        return false;
+    }
+
     /** Only the container row of an apartment, excluding its façade, roof, street and deeper tunnels. */
     public OptionalInt apartmentLevel(int x, int y, int z) {
         if (!urban(x, z)) return OptionalInt.empty();
@@ -456,6 +481,12 @@ public final class CityLayout {
                 java.util.function.Function<BlueprintCanvas.Pos, BlockData> read = at -> chunkAt.apply(at.x(), at.z())
                         .getBlockData(at.x() & 15, at.y(), at.z() & 15);
                 doors += AccessAudit.verifyHomeDoors(p, plan, read);
+                for (var entry : plan.containers.entrySet()) {
+                    var q = entry.getKey();
+                    boolean inCellar = sample.residentialCellar(q.x(), q.y(), q.z(), entry.getValue(), read.apply(q).getMaterial());
+                    if (inCellar != (q.y() < p.floorY()))
+                        throw new IllegalStateException("Étage de réserve incorrect " + q + " dans " + p);
+                }
                 if (AtticUpgrade.supports(p)) {
                     AccessAudit.verifyAttic(p, plan, read);
                     attics++;

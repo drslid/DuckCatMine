@@ -37,6 +37,12 @@ Dans les maisons en rangée à pignon, à lucarnes ou à parapet en escalier, su
 
 Le plan V9 conserve les lits et les anciennes fouilles. Dans une ville V8 active, `HomeRepairs` appelle `AtticUpgrade` à l’approche d’un joueur. La [migration des toitures](../docs/structures.md#greniers-du-plan-v9) exige un toit d’origine compatible et laisse de côté les bâtiments protégés ou en conflit. Elle fonctionne sans reconstruction.
 
+## Butin des caves résidentielles · alpha.94
+
+Les [réserves de cave](../docs/ground-zero.md#fouiller-les-caves) reçoivent un complément dans les cases libres. Avec les réglages par défaut, le coffre ordinaire passe de 1–3 à **5–7 piles**, celui du fortin de 2–4 à **5–7**, les tonneaux de provisions de 4–6 à **6–8** et les tonneaux spécialisés des immeubles de 1–3 à **4–6**.
+
+Les objets supplémentaires varient à chaque tirage. Ils n’ajoutent ni eau, ni billets, ni équipement rare. Le bonus des immeubles reste inchangé. Sur la carte existante, le complément arrive à la première fouille ou au réassort normal après 25 minutes de scénario actif par défaut. Les dépôts sont conservés.
+
 ## Immeubles et sous-sols · alpha.73
 
 La [fouille des immeubles](../docs/ground-zero.md#fouiller-les-immeubles) donne une chance de trouver un objet rare adapté à la pièce. Le tirage suit `loot.bonus-roll-chance`, multiplié par 0,25 au rez-de-chaussée, puis par 0,125 de plus à chaque étage, et par 2 au sous-sol. La valeur zéro désactive ce bonus. Les spécialités et les plafonds de piles restent prioritaires.
@@ -432,7 +438,7 @@ Fouille le **coffre de la chambre** des pavillons, maisons en rangée et fermett
 | Lame de récupération | 10 % | 5 % |
 | Massue renforcée | 10 % | 5 % |
 
-Dans les immeubles, le tirage rare de l’étage garde la priorité pour chaque coffre de chambre. Les tonneaux, les caves et les granges conservent leurs tables habituelles.
+Dans les immeubles, le tirage rare de l’étage garde la priorité pour chaque coffre de chambre. Le tirage d’arme de la chambre ne s’applique ni aux tonneaux, ni aux caves, ni aux granges.
 
 Le plan désigne un seul coffre par maison, même sur une carte existante. Le tirage réserve une case pour l’arme et conserve la spécialité du lieu. Si moins de deux cases sont disponibles, la spécialité reste prioritaire. Les coffres déjà fouillés attendent leur prochain réassort. La mise à jour ne nécessite aucune reconstruction.
 

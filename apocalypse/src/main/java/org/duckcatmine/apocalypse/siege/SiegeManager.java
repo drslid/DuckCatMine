@@ -12,6 +12,7 @@ import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -595,36 +596,62 @@ public final class SiegeManager implements Listener {
 
     // ------------------------------------------------------------------ repairs
 
-    /** Right-click a damaged block with the matching material: planks for wood, scrap for metal, stone for masonry. */
+    /** Manual repairs spend one held material. A hammer can patch the same block in a single pass. */
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onRepair(PlayerInteractEvent event) {
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getHand() != EquipmentSlot.HAND || event.getClickedBlock() == null) return;
-        if (event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY
-                || !plugin.sessions().isSurvivor(event.getPlayer())) return;
+        if (event.useInteractedBlock() == Event.Result.DENY || event.useItemInHand() == Event.Result.DENY) return;
+        Player player = event.getPlayer();
         Block clicked = event.getClickedBlock();
+        if (!plugin.sessions().isSurvivor(player) || clicked.getWorld() != player.getWorld() || !clicked.getLocation().isChunkLoaded()) return;
         Block key = clicked.getBlockData() instanceof Door door && door.getHalf() == Bisected.Half.TOP ? clicked.getRelative(0, -1, 0) : clicked;
         Damage state = damage.get(key);
-        if (state == null || !plugin.teams().mayAlterClaim(event.getPlayer(), clicked)) return;
-        Player player = event.getPlayer();
+        boolean hammer = plugin.items().is(event.getItem(), ItemRegistry.BUILD_HAMMER);
+        if (state == null && !hammer) return;
+        if (player.getGameMode() != GameMode.SURVIVAL || !plugin.sessions().canAssist(player)
+                || !player.hasPermission("duckcat.apocalypse.play") || !plugin.teams().mayAlterClaim(player, key)
+                || (clicked != key && !plugin.teams().mayAlterClaim(player, clicked)) || plugin.placed().unreadable(key)) return;
         ItemStack hand = player.getInventory().getItemInMainHand();
-        double restore = restore(state.category, hand);
-        if (restore <= 0) {
-            if (!hand.getType().isAir()) return;
-            player.sendActionBar(Component.text(hint(state.category), NamedTextColor.GRAY));
+        if (hammer && (hand.getAmount() != 1 || !plugin.items().is(hand, ItemRegistry.BUILD_HAMMER))) return;
+        if (state == null || state.points <= 0 || !state.category.equals(category(key))) {
+            if (hammer) player.sendActionBar(Component.text("Aucune fissure ici · repose les blocs détruits.", NamedTextColor.GRAY));
+            return;
+        }
+        MaterialCost cost = MaterialCost.of(state.category);
+        if (cost == null || protectedBlock(key)) return;
+        if (!hammer && !cost.matches(hand, plugin.items())) {
+            if (hand.isEmpty()) player.sendActionBar(Component.text("Fissure · " + cost.needed(state.points)
+                    + " × " + cost.label + " · clic droit à la main ou au marteau", NamedTextColor.GRAY));
             return;
         }
         event.setCancelled(true);
         long now = plugin.clock().now();
         if (nextRepair.getOrDefault(player.getUniqueId(), 0L) > now) return;
-        repair(state, restore);
+        int needed = cost.needed(state.points);
+        ItemStack[] supplies = hammer ? player.getInventory().getStorageContents() : null;
+        int used = hammer ? cost.take(supplies, needed, plugin.items()) : 1;
+        if (used == 0) {
+            player.sendActionBar(Component.text("Il manque " + needed + " × " + cost.label, NamedTextColor.YELLOW));
+            return;
+        }
+        try {
+            repair(state, used * cost.points);
+        } catch (PersistenceException e) {
+            plugin.getLogger().warning("Réparation non enregistrée · " + e.getMessage());
+            player.sendActionBar(Component.text("Sauvegarde indisponible · matériaux conservés.", NamedTextColor.RED));
+            return;
+        }
         nextRepair.put(player.getUniqueId(), now + 1000);
-        hand.setAmount(hand.getAmount() - 1);
+        if (hammer) player.getInventory().setStorageContents(supplies);
+        else hand.setAmount(hand.getAmount() - 1);
         Location center = key.getLocation().add(0.5, 0.5, 0.5);
         key.getWorld().playSound(center, "metal".equals(state.category) || "reinforced".equals(state.category)
                 ? Sound.BLOCK_ANVIL_USE : Sound.BLOCK_WOOD_PLACE, 0.8f, 1.2f);
         plugin.noise().emit(center, plugin.settings().play().noise().crafting(), player);
         int percent = (int) Math.round(100 * (1 - state.points / state.resistance));
-        player.sendActionBar(Component.text("Bloc consolidé : " + percent + " %", NamedTextColor.GREEN));
+        String report = "Bloc consolidé · " + percent + " %";
+        if (hammer) report += " · −" + used + " × " + cost.label + (used < needed ? " · manque " + (needed - used) : "");
+        player.sendActionBar(Component.text(report, hammer && used < needed ? NamedTextColor.YELLOW : NamedTextColor.GREEN));
     }
 
     private void repair(Damage state, double restore) {
@@ -663,26 +690,63 @@ public final class SiegeManager implements Listener {
         if (state != null) hide(state);
     }
 
-    private double restore(String category, ItemStack hand) {
-        if (hand == null || hand.getType().isAir()) return 0;
-        ItemRegistry items = plugin.items();
-        return switch (category) {
-            case "wood", "barricade", "soft" -> Tag.PLANKS.isTagged(hand.getType()) && items.idOf(hand) == null ? 12 : 0;
-            case "glass" -> hand.getType().isBlock() && hand.getType().name().contains("GLASS") && items.idOf(hand) == null ? 12 : 0;
-            case "metal", "reinforced" -> items.is(hand, "scrap") ? 60 : 0;
-            case "stone" -> (hand.getType() == Material.COBBLESTONE || hand.getType() == Material.BRICKS) && items.idOf(hand) == null ? 30 : 0;
-            default -> 0;
-        };
-    }
+    enum MaterialCost {
+        WOOD(12, "planches"), GLASS(12, "verre"), METAL(60, "ferraille"), STONE(30, "pierres ou briques");
 
-    private static String hint(String category) {
-        return switch (category) {
-            case "wood", "barricade", "soft" -> "Endommagé : clic droit avec des planches pour consolider.";
-            case "metal", "reinforced" -> "Endommagé : clic droit avec de la ferraille pour consolider.";
-            case "glass" -> "Endommagé : clic droit avec du verre pour consolider.";
-            case "stone" -> "Endommagé : clic droit avec de la pierre ou des briques pour consolider.";
-            default -> "Endommagé.";
-        };
+        final int points;
+        final String label;
+
+        MaterialCost(int points, String label) {
+            this.points = points;
+            this.label = label;
+        }
+
+        static MaterialCost of(String category) {
+            return switch (category) {
+                case "wood", "barricade", "soft" -> WOOD;
+                case "metal", "reinforced" -> METAL;
+                case "glass" -> GLASS;
+                case "stone" -> STONE;
+                default -> null;
+            };
+        }
+
+        int needed(double damage) {
+            return (int) Math.ceil(damage / points);
+        }
+
+        boolean matches(ItemStack stack, ItemRegistry items) {
+            if (stack == null || stack.isEmpty()) return false;
+            if (this == METAL) return items.is(stack, "scrap");
+            if (items.isScenarioItem(stack)) return false;
+            Material type = stack.getType();
+            return switch (this) {
+                case WOOD -> Tag.PLANKS.isTagged(type);
+                case GLASS -> type.isBlock() && type.name().contains("GLASS");
+                case STONE -> type == Material.COBBLESTONE || type == Material.BRICKS;
+                default -> false;
+            };
+        }
+
+        /** Stage a deduction without mutating live stacks before the siege transaction succeeds.
+         * Prefer cobblestone to bricks and panes to glass blocks. Named blocks stay available for manual use. */
+        int take(ItemStack[] storage, int needed, ItemRegistry items) {
+            int left = needed;
+            int passes = this == STONE || this == GLASS ? 2 : 1;
+            for (int pass = 0; pass < passes && left > 0; pass++) {
+                for (int i = 0; i < storage.length && left > 0; i++) {
+                    ItemStack stack = storage[i];
+                    if (!matches(stack, items) || (this != METAL && stack.hasItemMeta())) continue;
+                    boolean reserve = this == STONE && stack.getType() == Material.BRICKS
+                            || this == GLASS && !stack.getType().name().endsWith("GLASS_PANE");
+                    if (reserve != (pass == 1)) continue;
+                    int count = Math.min(left, stack.getAmount());
+                    storage[i] = count == stack.getAmount() ? null : stack.asQuantity(stack.getAmount() - count);
+                    left -= count;
+                }
+            }
+            return needed - left;
+        }
     }
 
     /** Paper trial with the test boss centred on a sky platform. Advance only the local charge timer. */
@@ -743,8 +807,30 @@ public final class SiegeManager implements Listener {
         }
     }
 
+    private void checkHammer() {
+        ItemRegistry items = plugin.items();
+        ItemStack hammer = items.create(ItemRegistry.BUILD_HAMMER, 1);
+        ItemStack bricks = ItemStack.of(Material.BRICKS, 3);
+        ItemStack named = ItemStack.of(Material.OAK_PLANKS);
+        named.editMeta(meta -> meta.displayName(Component.text("Souvenir")));
+        ItemStack[] supplies = {hammer, named, bricks, ItemStack.of(Material.COBBLESTONE),
+                ItemStack.of(Material.GLASS), ItemStack.of(Material.WHITE_STAINED_GLASS_PANE),
+                ItemStack.of(Material.IRON_NUGGET), ItemStack.of(Material.BIRCH_PLANKS), ItemStack.of(Material.OAK_PLANKS)};
+        if (MaterialCost.METAL.take(supplies, 1, items) != 0)
+            throw new IllegalStateException("fausse ferraille acceptée");
+        if (MaterialCost.STONE.take(supplies, 2, items) != 2 || supplies[3] != null
+                || supplies[2].getAmount() != 2 || bricks.getAmount() != 3)
+            throw new IllegalStateException("priorité des pierres ou modification du stock avant validation");
+        if (MaterialCost.GLASS.take(supplies, 1, items) != 1 || supplies[4] == null || supplies[5] != null)
+            throw new IllegalStateException("priorité des vitres");
+        if (MaterialCost.WOOD.take(supplies, 3, items) != 2 || supplies[7] != null || supplies[8] != null
+                || supplies[1] != named || !items.is(supplies[0], ItemRegistry.BUILD_HAMMER))
+            throw new IllegalStateException("réparation partielle ou conservation du marteau");
+    }
+
     /** Paper self-test in the empty sky. Two barricades exercise real PDC, SQLite and block changes. */
     public String trial(Block block) {
+        checkHammer();
         Block light = block.getRelative(1, 0, 0);
         for (Block b : List.of(block, light)) {
             if (!b.isEmpty() || hasDamage(b) || plugin.placed().get(b) != null || protectedBlock(b))
@@ -782,12 +868,17 @@ public final class SiegeManager implements Listener {
             state = damage.get(block);
             double total = BLAST_POINTS + breaker.siegePower();
             if (state == null || state.points != total) throw new IllegalStateException("coup du Briseur perdu");
-            double scrap = restore(state.category, plugin.items().create("scrap", 1));
-            repair(state, scrap);
+            MaterialCost cost = MaterialCost.of(state.category);
+            if (cost != MaterialCost.METAL || !cost.matches(plugin.items().create("scrap", 1), plugin.items()))
+                throw new IllegalStateException("mauvais matériau pour la barricade renforcée");
+            repair(state, cost.points);
             load();
             state = damage.get(block);
-            if (state == null || state.points != total - scrap) throw new IllegalStateException("réparation partielle perdue");
-            repair(state, scrap);
+            if (state == null || state.points != total - cost.points) throw new IllegalStateException("réparation partielle perdue");
+            ItemStack[] supplies = {plugin.items().create("scrap", 3)};
+            int used = cost.take(supplies, cost.needed(state.points), plugin.items());
+            if (used != 1 || supplies[0].getAmount() != 2) throw new IllegalStateException("surcoût du marteau");
+            repair(state, used * cost.points);
             light.setType(Material.DARK_OAK_FENCE, false);
             rebuilt(light);
             load();
@@ -806,7 +897,7 @@ public final class SiegeManager implements Listener {
                 plugin.mobs().forget(walker.getUniqueId());
                 walker.remove();
             }
-            return "Briseur, contact de l’Errant, siège actif sur la carte, fissures, brèche, relecture SQLite et réparations vérifiés";
+            return "Briseur, contact de l’Errant, siège actif sur la carte, fissures, brèche, relecture SQLite et réparations à la main et au marteau vérifiés";
         } finally {
             for (Block b : List.of(block, light)) {
                 damage.remove(b);

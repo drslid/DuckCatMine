@@ -92,6 +92,7 @@ final class SelfTest {
             if (!items[2].equals(ItemStack.deserializeBytes(items[2].serializeAsBytes()))) throw new IllegalStateException("objet seul modifié");
             return items.length + " emplacements relus à l'identique, vide compris";
         });
+        check(lines, "outils de chantier", () -> org.duckcatmine.apocalypse.crafting.BuildingTools.selfTest(plugin.items()));
         check(lines, "armes et fabrication", () -> {
             for (String id : ApocalypseConfig.WEAPONS) {
                 ItemStack weapon = plugin.items().create(id, 1);

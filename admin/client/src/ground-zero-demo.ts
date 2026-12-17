@@ -423,6 +423,9 @@ const demoItems: [string, string, string, number?][] = [
   ['smoke_flare', 'Fumigène lumineux', 'soul_lantern', 4],
   ['snare', 'Fil-piège', 'cobweb', 4],
   ['workshop', 'Atelier mécanique', 'smithing_table'],
+  ['build_hammer', 'Marteau de chantier', 'mace', 1],
+  ['tape_measure', 'Mètre ruban', 'lead', 1],
+  ['tool_belt', 'Ceinture de chantier', 'orange_bundle', 1],
   ['medical_station', 'Poste médical', 'brewing_stand'],
   ['barricade', 'Barricade légère', 'dark_oak_fence'],
   [

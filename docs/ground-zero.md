@@ -555,6 +555,24 @@ Le signal se répète toutes les huit secondes. Le calque **Bruit** montre l’a
 
 [Écran de gestion sur ordinateur](screens/ground-zero-nemesis-desktop.png) · [Vue sur téléphone](screens/ground-zero-nemesis-mobile.png) · [Détails du comportement](../apocalypse/README.md#némésis-apprend-de-ses-rencontres--alpha33)
 
+## Construire et réparer
+
+Fais un clic droit sur un **établi**, puis clique sur l’**échafaudage brillant** au centre de la rangée du bas. L’onglet **Construction** contient 31 recettes. Un clic fabrique un lot. **Maj + clic** fabrique jusqu’à huit lots selon tes réserves. Les chiffres et la touche de jet ne lancent aucune fabrication.
+
+La première ligne réunit neuf outils. Tu peux fabriquer une pioche, une hache, une pelle, une houe, des cisailles et un seau avec de la ferraille et, pour les outils à manche, des bâtons. Les trois autres outils sont réutilisables.
+
+| Outil | Coût à l’établi | Utilisation |
+| --- | --- | --- |
+| Mètre ruban | 1 ferraille et 1 tissu | Clic droit sur deux blocs opposés en moins de deux minutes. Les deux coins comptent. Accroupis-toi et fais un clic droit sur un bloc pour annuler. |
+| Ceinture de chantier | 3 tissus, 1 ruban technique et 2 ferrailles | Garde-la en main secondaire. À la dernière pose, une pile identique du sac prend la place de la pile vide. La barre rapide, les blocs renommés et les objets du scénario restent à leur place. |
+| Marteau de chantier | 1 planche, 3 ferrailles et 1 ruban technique | Clic droit sur une fissure. Il prélève les matériaux utiles dans ton inventaire et répare autant que possible. Il faut reposer les blocs détruits. |
+
+**Exemple de mesure.** Vise deux coins opposés d’une pièce de 7 × 5 blocs, avec trois blocs de hauteur. Le mètre indique 35 blocs pour une couche de sol et 60 pour les quatre murs, coins comptés une seule fois. Déduis les portes et les fenêtres. Le tracé est privé et limité à 64 blocs par axe.
+
+Pour les réparations, prends des planches pour le bois, des vitres ou du verre pour les fenêtres, des pierres ou des briques pour la maçonnerie et de la ferraille pour le métal. Le marteau consomme en priorité les vitres et les pierres. Une réparation fait du bruit et respecte les droits de l’équipe.
+
+Les autres recettes couvrent les accès, les charpentes, les murets, les fenêtres, l’éclairage et le rangement. Fouille les quincailleries, les caves, les ateliers de réparation et les entrepôts. Consulte les ingrédients en chemin avec `/apoc recettes construction`. Les flèches du catalogue donnent accès aux pages suivantes. La fabrication se fait à l’établi.
+
 ## Sous-sols et dégâts de siège
 
 Avec l’alpha.30, les nouveaux quartiers peuvent abriter des galeries entre les commissariats, les supermarchés et l’hôpital. Les zones de fouille et les embuscades souterraines sont indépendantes des étages. Les anciens chunks restent intacts. Sur une carte déjà explorée, les galeries peuvent donc s’interrompre.

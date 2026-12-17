@@ -13,12 +13,14 @@ public final class SurvivalUpgrade {
             "apocalypse:manual_vitality", "apocalypse:manual_strength", "apocalypse:manual_endurance",
             "apocalypse:manual_melee", "apocalypse:manual_breath", "apocalypse:medic_helmet",
             "apocalypse:impact_helmet", "apocalypse:combat_pants", "apocalypse:parkour_pants");
+    private static final Set<String> VERSION_22_ITEMS = Set.of("apocalypse:build_hammer", "apocalypse:tape_measure",
+            "apocalypse:tool_belt", "minecraft:iron_shovel", "minecraft:scaffolding", "minecraft:cobblestone");
 
     private SurvivalUpgrade() {}
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 21) return false;
+        if (version >= 22) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -194,13 +196,18 @@ public final class SurvivalUpgrade {
             if (!config.isSet(path)) copy(config, defaults, path);
         }
         if (version < 19) localStock(config, defaults);
-        if (version < 20) addTrainingLoot(config, defaults);
+        if (version < 20) addLoot(config, defaults, VERSION_20_ITEMS);
         // Only replace the former default. Missing entries already inherit the bundled damage.
-        for (String id : List.of(ApocalypseConfig.INFECTED_WOLF, ApocalypseConfig.INFECTED_BLACK_WOLF)) {
+        if (version < 21) for (String id : List.of(ApocalypseConfig.INFECTED_WOLF, ApocalypseConfig.INFECTED_BLACK_WOLF)) {
             String path = "archetypes." + id + ".damage";
             if (config.isSet(path) && config.getDouble(path) == 4.0) config.set(path, defaults.getDouble(path));
         }
-        config.set("survival-content-version", 21);
+        for (String id : defaults.getConfigurationSection("recipes").getKeys(false)) {
+            String path = "recipes." + id;
+            if (id.startsWith("construction_") && !config.isSet(path)) copy(config, defaults, path);
+        }
+        addLoot(config, defaults, VERSION_22_ITEMS);
+        config.set("survival-content-version", 22);
         return true;
     }
 
@@ -220,7 +227,7 @@ public final class SurvivalUpgrade {
     }
 
     /** Keep local weights, amounts and order. A replacement table need not adopt the city's new items. */
-    private static void addTrainingLoot(YamlConfiguration config, YamlConfiguration defaults) {
+    private static void addLoot(YamlConfiguration config, YamlConfiguration defaults, Set<String> additions) {
         for (String id : defaults.getConfigurationSection("places").getKeys(false)) {
             String path = "places." + id + ".loot";
             if (!config.isSet(path)) continue;
@@ -228,14 +235,14 @@ public final class SurvivalUpgrade {
             var loot = new ArrayList<>(config.getMapList(path));
             var present = new java.util.HashSet<>();
             loot.forEach(entry -> present.add(entry.get("item")));
-            // Require at least half the old catalogue, independent of weights and local additions.
+            // Compare against the original stock, even when upgrading across multiple releases.
             var original = reference.stream().map(entry -> entry.get("item"))
-                    .filter(item -> !VERSION_20_ITEMS.contains(item)).toList();
+                    .filter(item -> !VERSION_20_ITEMS.contains(item) && !VERSION_22_ITEMS.contains(item)).toList();
             if (original.isEmpty() || original.stream().filter(present::contains).count() * 2 < original.size()) continue;
             int before = loot.size();
             for (var entry : reference) {
                 Object item = entry.get("item");
-                if (VERSION_20_ITEMS.contains(item) && present.add(item)) loot.add(entry);
+                if (additions.contains(item) && present.add(item)) loot.add(entry);
             }
             if (loot.size() > before) config.set(path, loot);
         }

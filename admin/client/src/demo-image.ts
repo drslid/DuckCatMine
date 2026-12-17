@@ -1,5 +1,17 @@
 // Standalone demo artwork. The live catalogue uses locally extracted client icons.
 const equipment: Record<string, string> = {
+  lead: `<g shape-rendering="crispEdges">
+    <path fill="#4a3340" d="M3 9h4V5h14v4h5v11h6v9H14v-3H7v-4H3z"/>
+    <path fill="#e69d2b" d="M5 11h4V7h10v4h5v12H9v-3H5z"/>
+    <path fill="#ffe475" d="M8 11h10v3H8zM15 22h15v5H15z"/>
+    <path fill="#465060" d="M10 15h8v6h-8zM18 22h2v3h-2zM23 22h2v4h-2zM28 20h3v7h-3z"/>
+  </g>`,
+  orange_bundle: `<g shape-rendering="crispEdges">
+    <path fill="#4a2a27" d="M2 9h30v12H2zM6 17h22v11H6z"/>
+    <path fill="#ce6728" d="M3 11h28v6H3zM8 15h8v11H8zM19 15h7v11h-7z"/>
+    <path fill="#ffb24d" d="M8 16h8v4H8zM19 16h7v4h-7z"/>
+    <path fill="#bdd3d9" d="M12 5h4v11h-4zM7 3h12v5H7zM20 6h3v10h-3zM10 21h3v3h-3zM21 21h3v3h-3z"/>
+  </g>`,
   wooden_shovel: `<g shape-rendering="crispEdges">
     <path fill="#502f32" d="M3 28h3v-4h4v-4h4v-4h-2v-5h4V7h4V3h8v3h3v8h-4v4h-4v4h-5v-2h-2v4h-4v4H8v4H3z"/>
     <path fill="#b16940" d="M5 28h3v-3h4v-4h4v-4h-2v-4h4V9h4V5h5v3h2v5h-4v3h-4v3h-5v4h-4v4H8v3H5z"/>

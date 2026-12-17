@@ -76,6 +76,9 @@ public final class ItemRegistry {
     public static final String SMOKE_FLARE = "smoke_flare";
     public static final String SNARE = "snare";
     public static final String WORKSHOP = "workshop";
+    public static final String BUILD_HAMMER = "build_hammer";
+    public static final String TAPE_MEASURE = "tape_measure";
+    public static final String TOOL_BELT = "tool_belt";
     public static final String MEDICAL_STATION = "medical_station";
     public static final String BARRICADE = "barricade";
     public static final String BARRICADE_REINFORCED = "barricade_reinforced";
@@ -191,6 +194,12 @@ public final class ItemRegistry {
         definitions.put(SNARE, new Definition("Fil-piège", NamedTextColor.LIGHT_PURPLE, Material.SNOWBALL, "minecraft:cobweb", 4,
                 List.of("Clic droit pour lancer à l'entrée d'une pièce.",
                         "Le fil magique ralentit un infecté et prévient", "ton équipe. Un seul passage, 90 s au maximum.")));
+        definitions.put(BUILD_HAMMER, new Definition("Marteau de chantier", NamedTextColor.GOLD, "minecraft:mace", 1,
+                List.of("Clic droit sur une fissure pour réparer.", "Prélève les matériaux dans ton sac.")));
+        definitions.put(TAPE_MEASURE, new Definition("Mètre ruban", NamedTextColor.YELLOW, "minecraft:lead", 1,
+                List.of("Clic droit sur deux coins opposés.", "Accroupi + clic droit pour annuler.")));
+        definitions.put(TOOL_BELT, new Definition("Ceinture de chantier", NamedTextColor.AQUA, "minecraft:orange_bundle", 1,
+                List.of("En main secondaire, remplace la pile", "de blocs épuisée par une pile identique", "du sac, hors barre rapide.")));
         definitions.put(WORKSHOP, new Definition("Atelier mécanique", NamedTextColor.AQUA, Material.SMITHING_TABLE, null, 1,
                 List.of("À poser : armes à feu, munitions, barricades renforcées,", "leurres et réparations.")));
         definitions.put(MEDICAL_STATION, new Definition("Poste médical", NamedTextColor.AQUA, Material.BREWING_STAND, null, 1,

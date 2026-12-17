@@ -2,7 +2,10 @@ package org.duckcatmine.apocalypse.crafting;
 
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ItemLore;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -20,6 +23,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -30,6 +34,7 @@ import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.config.ApocalypseConfig.Recipe;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.survival.JetpackService;
 
@@ -61,21 +66,75 @@ public final class CraftingService implements Listener {
         }
     }
 
+    private static final int PAGE_SIZE = 45;
     private static final int VANILLA_SLOT = 45;
-    private static final int REPAIR_SLOT = 49;
+    static final int PREVIOUS_SLOT = 47;
+    static final int CENTER_SLOT = 49;
+    static final int NEXT_SLOT = 51;
     private static final int CLOSE_SLOT = 53;
+    private static final String TOOL_PREFIX = "construction_outil_";
+
+    /** Keep the same snapshot between pages. Crafting still validates the selected recipe against the live config. */
+    static final class Pages {
+        private final List<Recipe> main;
+        private final List<Recipe> construction;
+        private boolean building;
+        private int page;
+        private int returnPage;
+
+        Pages(Station station, String filter, Collection<Recipe> recipes) {
+            String query = filter == null ? "" : Normalizer.normalize(filter.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}+", "");
+            var available = recipes.stream()
+                    .filter(r -> station == Station.CATALOG || station.id.equals(r.station()))
+                    .sorted(Comparator.comparing(Recipe::id)).toList();
+            construction = available.stream().filter(Pages::isConstruction)
+                    .sorted(Comparator.comparing(r -> !r.id().startsWith(TOOL_PREFIX))).toList();
+            building = query.equals("construction") && !construction.isEmpty();
+            if (!query.isEmpty() && !building)
+                main = available.stream().filter(r -> r.id().contains(query) || r.result().item().contains(query)).toList();
+            else if (station == Station.WORKBENCH)
+                main = available.stream().filter(r -> !isConstruction(r)).toList();
+            else main = available;
+        }
+
+        private static boolean isConstruction(Recipe recipe) {
+            return Station.WORKBENCH.id.equals(recipe.station()) && recipe.id().startsWith("construction_");
+        }
+
+        private List<Recipe> active() { return building ? construction : main; }
+
+        int count() { return Math.max(1, Math.ceilDiv(active().size(), PAGE_SIZE)); }
+
+        List<Recipe> visible() {
+            int first = page * PAGE_SIZE;
+            return active().subList(first, Math.min(first + PAGE_SIZE, active().size()));
+        }
+
+        boolean navigate(int slot) {
+            if (slot == PREVIOUS_SLOT && page > 0) page--;
+            else if (slot == NEXT_SLOT && page + 1 < count()) page++;
+            else if (slot == CENTER_SLOT && !construction.isEmpty()) {
+                if (!building) returnPage = page;
+                building = !building;
+                page = building ? 0 : returnPage;
+            } else return false;
+            return true;
+        }
+    }
 
     private static final class Menu implements InventoryHolder {
         final Station station;
         final String run;
         final Predicate<Player> canUse;
-        final List<ApocalypseConfig.Recipe> recipes = new ArrayList<>();
+        final Pages pages;
         Inventory inventory;
 
-        Menu(Station station, String run, Predicate<Player> canUse) {
+        Menu(Station station, String run, Predicate<Player> canUse, Pages pages) {
             this.station = station;
             this.run = run;
             this.canUse = canUse;
+            this.pages = pages;
         }
 
         @Override
@@ -125,13 +184,8 @@ public final class CraftingService implements Listener {
     }
 
     private void open(Player player, Station station, String filter, Predicate<Player> canUse) {
-        Menu menu = new Menu(station, plugin.sessions().runOf(player), canUse);
-        for (ApocalypseConfig.Recipe recipe : plugin.settings().play().recipes().values()) {
-            if (station != Station.CATALOG && !recipe.station().equals(station.id)) continue;
-            if (filter != null && !recipe.id().contains(filter.toLowerCase(Locale.ROOT)) && !recipe.result().item().contains(filter.toLowerCase(Locale.ROOT)))
-                continue;
-            if (menu.recipes.size() < 45) menu.recipes.add(recipe);
-        }
+        Pages pages = new Pages(station, filter, plugin.settings().play().recipes().values());
+        Menu menu = new Menu(station, plugin.sessions().runOf(player), canUse, pages);
         menu.inventory = plugin.getServer().createInventory(menu, 54, Component.text(station.label()));
         render(player, menu);
         player.openInventory(menu.inventory);
@@ -140,9 +194,25 @@ public final class CraftingService implements Listener {
     private void render(Player player, Menu menu) {
         Inventory inventory = menu.inventory;
         inventory.clear();
-        int extractions = menu.recipes.stream().anyMatch(recipe -> requiredExtractions(recipe) > 0) ? plugin.progress().extractions(player) : 0;
-        for (int slot = 0; slot < menu.recipes.size(); slot++)
-            inventory.setItem(slot, icon(player, menu.recipes.get(slot), menu.station, extractions));
+        Pages pages = menu.pages;
+        List<Recipe> visible = pages.visible();
+        int extractions = visible.stream().anyMatch(recipe -> requiredExtractions(recipe) > 0) ? plugin.progress().extractions(player) : 0;
+        for (int slot = 0; slot < visible.size(); slot++)
+            inventory.setItem(slot, icon(player, visible.get(slot), menu.station, extractions));
+        if (pages.count() > 1) {
+            String position = "Page " + (pages.page + 1) + " sur " + pages.count();
+            if (pages.page > 0) inventory.setItem(PREVIOUS_SLOT, button(Material.ARROW, "← Page précédente", position));
+            if (pages.page + 1 < pages.count()) inventory.setItem(NEXT_SLOT, button(Material.ARROW, "Page suivante →", position));
+        }
+        if (pages.building) {
+            inventory.setItem(CENTER_SLOT, button(Material.BOOK, menu.station == Station.CATALOG
+                    ? "Retour au catalogue" : "Retour à l’établi", "Fermer l’onglet Construction."));
+        } else if (!pages.construction.isEmpty()) {
+            ItemStack tab = button(Material.SCAFFOLDING, "Construction", "Outils, accès et matériaux.",
+                    "Voir les recettes de chantier (" + pages.construction.size() + ").");
+            tab.setData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE, true);
+            inventory.setItem(CENTER_SLOT, tab);
+        }
         if (menu.station == Station.WORKBENCH)
             inventory.setItem(VANILLA_SLOT, button(Material.CRAFTING_TABLE, "Établi classique", "Recettes Minecraft habituelles."));
         if (menu.station == Station.WORKSHOP) {
@@ -150,7 +220,7 @@ public final class CraftingService implements Listener {
                     + plugin.settings().play().repair().restorePercent() + " % de son usure."));
             lines.add("Arme de mêlée : " + describe(plugin.settings().play().repair().melee()));
             lines.add("Pistolet : " + describe(plugin.settings().play().repair().pistol()));
-            inventory.setItem(REPAIR_SLOT, button(Material.ANVIL, "Réparer l'arme en main", lines.toArray(String[]::new)));
+            inventory.setItem(CENTER_SLOT, button(Material.ANVIL, "Réparer l'arme en main", lines.toArray(String[]::new)));
         }
         inventory.setItem(CLOSE_SLOT, button(Material.BARRIER, "Fermer"));
     }
@@ -179,6 +249,10 @@ public final class CraftingService implements Listener {
         if (blocked != null) lore.add(line(blocked, NamedTextColor.RED));
         else if (requiredExtractions(recipe) > 0) lore.add(line("Schéma permanent débloqué", NamedTextColor.AQUA));
         if (!recipe.usage().isEmpty()) lore.add(line(recipe.usage(), NamedTextColor.GRAY));
+        if (recipe.id().startsWith(TOOL_PREFIX) && plugin.items().isScenarioItem(icon)) {
+            ItemLore tips = icon.getData(DataComponentTypes.LORE);
+            if (tips != null) lore.addAll(tips.lines());
+        }
         lore.add(line("Ingrédients :", NamedTextColor.WHITE));
         boolean ready = true;
         for (Map.Entry<String, Integer> ingredient : recipe.ingredients().entrySet()) {
@@ -190,8 +264,8 @@ public final class CraftingService implements Listener {
         }
         lore.add(line("Poste : " + Station.labelOf(recipe.station()) + (recipe.noise().equals("none") ? "" : " — bruyant"), NamedTextColor.DARK_GRAY));
         if (blocked == null) {
-            if (station == Station.CATALOG) lore.add(line("Fabrique-le sur ce poste.", NamedTextColor.DARK_GRAY));
-            else lore.add(line(ready ? "Clic : fabriquer — Maj+clic : jusqu'à 8" : "Il manque des ingrédients.", ready ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY));
+            if (station == Station.CATALOG) lore.add(line("Catalogue en lecture seule.", NamedTextColor.DARK_GRAY));
+            else lore.add(line(ready ? "Clic pour fabriquer · Maj+clic pour 8 lots max." : "Il manque des ingrédients.", ready ? NamedTextColor.YELLOW : NamedTextColor.DARK_GRAY));
         }
         icon.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         return icon;
@@ -216,26 +290,66 @@ public final class CraftingService implements Listener {
         return String.join(", ", parts);
     }
 
-    /** Display name of an ingredient identifier. */
+    /** Keep the menu and crafting feedback in French, including vanilla item names. */
     private String name(String ingredient) {
-        if (ingredient.equals("#planks")) return "planches";
-        if (ingredient.equals("#logs")) return "bûches";
-        if (ingredient.equals("#wool")) return "laine";
-        ItemStack stack = plugin.items().resolve(ingredient, 1);
-        if (stack == null) return ingredient;
-        Component name = stack.getData(DataComponentTypes.ITEM_NAME);
-        return name != null ? net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(name)
-                : stack.getType().name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        if (ingredient.startsWith(ItemRegistry.NAMESPACE + ":")) {
+            String label = plugin.items().label(ingredient.substring(ItemRegistry.NAMESPACE.length() + 1));
+            return label == null ? ingredient : label;
+        }
+        return switch (ingredient) {
+            case "#planks" -> "Planches";
+            case "#logs" -> "Bûches";
+            case "#wool" -> "Laine";
+            case "minecraft:iron_pickaxe" -> "Pioche en fer";
+            case "minecraft:iron_axe" -> "Hache en fer";
+            case "minecraft:iron_shovel" -> "Pelle en fer";
+            case "minecraft:iron_hoe" -> "Houe en fer";
+            case "minecraft:shears" -> "Cisailles";
+            case "minecraft:bucket" -> "Seau";
+            case "minecraft:stick" -> "Bâton";
+            case "minecraft:oak_planks" -> "Planches de chêne";
+            case "minecraft:oak_slab" -> "Dalle en chêne";
+            case "minecraft:oak_stairs" -> "Escalier en chêne";
+            case "minecraft:oak_fence" -> "Barrière en chêne";
+            case "minecraft:oak_fence_gate" -> "Portillon en chêne";
+            case "minecraft:oak_trapdoor" -> "Trappe en chêne";
+            case "minecraft:oak_door" -> "Porte en chêne";
+            case "minecraft:scaffolding" -> "Échafaudage";
+            case "minecraft:ladder" -> "Échelle";
+            case "minecraft:glass" -> "Verre";
+            case "minecraft:glass_pane" -> "Vitre";
+            case "minecraft:cobblestone" -> "Pierres";
+            case "minecraft:cobblestone_wall" -> "Muret de pierres";
+            case "minecraft:stone_bricks" -> "Pierre taillée";
+            case "minecraft:torch" -> "Torche";
+            case "minecraft:lantern" -> "Lanterne";
+            case "minecraft:barrel" -> "Tonneau";
+            case "minecraft:chest" -> "Coffre";
+            case "minecraft:crafting_table" -> "Établi";
+            case "minecraft:furnace" -> "Fourneau";
+            case "minecraft:stonecutter" -> "Tailleur de pierre";
+            case "minecraft:iron_bars" -> "Barreaux de fer";
+            case "minecraft:string" -> "Ficelle";
+            case "minecraft:coal" -> "Charbon";
+            case "minecraft:sand" -> "Sable";
+            case "minecraft:iron_ingot" -> "Lingot de fer";
+            case "minecraft:redstone" -> "Poudre de redstone";
+            case "minecraft:crossbow" -> "Arbalète";
+            case "minecraft:glass_bottle" -> "Fiole";
+            default -> ingredient.replace("minecraft:", "").replace('_', ' ');
+        };
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onClick(InventoryClickEvent event) {
         if (!(event.getView().getTopInventory().getHolder(false) instanceof Menu menu)) return;
         event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || event.getClickedInventory() != menu.inventory) return;
+        // A drop, number key or double click must never order a second batch.
+        if (!menuClick(event.getClick())) return;
         int slot = event.getRawSlot();
-        if (menu.station == Station.CATALOG && slot != CLOSE_SLOT) return;
-        boolean usable = slot != CLOSE_SLOT && mayUse(player, menu);
+        if (!(event.getWhoClicked() instanceof Player player) || slot < 0 || slot >= menu.inventory.getSize()) return;
+        boolean catalogue = menu.station == Station.CATALOG;
+        boolean usable = slot != CLOSE_SLOT && (catalogue ? player.hasPermission("duckcat.apocalypse.play") : mayUse(player, menu));
         boolean vanilla = usable && slot == VANILLA_SLOT && menu.station == Station.WORKBENCH;
         if (!usable || vanilla) {
             // Bukkit finishes the click first. An extraction may replace both profile and view in the meantime.
@@ -248,14 +362,27 @@ public final class CraftingService implements Listener {
             });
             return;
         }
-        if (slot == REPAIR_SLOT && menu.station == Station.WORKSHOP) {
+        if (menu.pages.navigate(slot)) {
+            render(player, menu);
+            return;
+        }
+        if (catalogue) return;
+        if (slot == CENTER_SLOT && menu.station == Station.WORKSHOP) {
             repair(player);
             render(player, menu);
             return;
         }
-        if (slot < 0 || slot >= menu.recipes.size()) return;
-        craft(player, menu.recipes.get(slot), event.isShiftClick() ? 8 : 1);
+        List<Recipe> visible = menu.pages.visible();
+        if (slot >= visible.size()) return;
+        craft(player, visible.get(slot), event.isShiftClick() ? 8 : 1);
         render(player, menu);
+    }
+
+    static boolean menuClick(ClickType click) {
+        return switch (click) {
+            case LEFT, RIGHT, SHIFT_LEFT, SHIFT_RIGHT -> true;
+            default -> false;
+        };
     }
 
     @EventHandler(priority = EventPriority.HIGH)
@@ -284,15 +411,17 @@ public final class CraftingService implements Listener {
             return 0;
         }
         int made = 0;
+        batch:
         for (int k = 0; k < times; k++) {
             for (Map.Entry<String, Integer> ingredient : recipe.ingredients().entrySet()) {
-                if (count(player, ingredient.getKey()) < ingredient.getValue()) {
-                    if (made == 0) Text.warn(player, "Il manque : " + ingredient.getValue() + " × " + name(ingredient.getKey()) + ".");
-                    return made;
+                int missing = ingredient.getValue() - count(player, ingredient.getKey());
+                if (missing > 0) {
+                    if (made == 0) Text.warn(player, "Il manque " + missing + " × " + name(ingredient.getKey()) + ".");
+                    break batch;
                 }
             }
             ItemStack result = plugin.items().resolve(recipe.result().item(), recipe.result().amount());
-            if (result == null) return made;
+            if (result == null) break;
             for (Map.Entry<String, Integer> ingredient : recipe.ingredients().entrySet()) consume(player, ingredient.getKey(), ingredient.getValue());
             player.getInventory().addItem(result).values().forEach(rest -> player.getWorld().dropItemNaturally(player.getLocation(), rest));
             made++;

@@ -17,7 +17,7 @@ class SurvivalUpgradeTest {
     private static Set<String> trainingItems() {
         var ids = new HashSet<String>();
         for (var skill : ProgressService.Skill.values()) ids.add("apocalypse:" + skill.manualId());
-        for (var gear : FieldGear.values()) ids.add("apocalypse:" + gear.id());
+        for (var gear : FieldGear.values()) if (!gear.exclusive()) ids.add("apocalypse:" + gear.id());
         return ids;
     }
 

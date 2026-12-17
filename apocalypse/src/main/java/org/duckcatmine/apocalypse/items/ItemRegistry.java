@@ -473,7 +473,7 @@ public final class ItemRegistry {
             var slot = gear.material == Material.LEATHER_HELMET ? EquipmentSlotGroup.HEAD : EquipmentSlotGroup.LEGS;
             if (!is(stack, gear.id()) || stack.getAmount() != 1 || stack.getType() != gear.material
                     || dye == null || dye.color().asRGB() != gear.dye || equipped == null || equipped.slot().getGroup() != slot
-                    || attributes == null || attributes.modifiers().size() != 2)
+                    || attributes == null || attributes.modifiers().size() != gear.bonuses().size())
                 throw new IllegalStateException(gear.label + " invalide après sauvegarde");
             for (var bonus : gear.bonuses()) {
                 if (attributes.modifiers().stream().noneMatch(entry -> entry.getGroup() == slot
@@ -482,7 +482,7 @@ public final class ItemRegistry {
                     throw new IllegalStateException(gear.label + " · bonus incorrect pour " + bonus.attribute());
             }
         }
-        return "Deux casques et deux jambières · teintes, emplacements et huit bonus conservés après sauvegarde";
+        return "Trois casques et trois jambières · teintes, emplacements et bonus conservés après sauvegarde";
     }
 
     /** Colour and one numbered bonus, active only in the chest slot: nothing stacks, nothing survives taking the outfit off. */

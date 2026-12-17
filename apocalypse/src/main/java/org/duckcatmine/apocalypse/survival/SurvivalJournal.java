@@ -17,7 +17,9 @@ import org.duckcatmine.apocalypse.infection.InfectionRules;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
+import org.duckcatmine.apocalypse.economy.StreetMarket;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.radar.RadarService;
 
 /** Opt-in field notes, drawn from the survivor's current life and the city plan. Never loads a destination chunk. */
 public final class SurvivalJournal {
@@ -42,10 +44,12 @@ public final class SurvivalJournal {
         return "Repère une cache. Assemble trois fragments identiques puis tiens la carte en main.";
     }
 
-    static String waterTip(int balance, int price) {
+    static String waterTip(int balance, Integer price) {
+        if (price == null) return "Aucune bouteille disponible à proximité. Essaie une autre rue.";
         int missing = price - balance;
-        if (missing > 0) return "Il te manque " + missing + " $ pour l’eau. Cherche des billets dans les chambres et les rayons du marché.";
-        return "Distributeur rouge · Eau " + price + " $ · +50 points d’hydratation.";
+        String priceTag = "Distributeur rouge le plus proche · Eau " + price + " $";
+        if (missing > 0) return priceTag + " · Il te manque " + missing + " $. Compare les prix du quartier.";
+        return priceTag + " · +50 points d’hydratation.";
     }
 
     public static Component link() {
@@ -85,7 +89,10 @@ public final class SurvivalJournal {
         body.add(line(objective(infection, antidote, water, bottle, player.getFoodLevel(), rescue != null),
                 infection == null ? NamedTextColor.YELLOW : NamedTextColor.RED));
         if (rules.thirst() && plugin.thirst().vending()) {
-            body.add(line(waterTip(balance, economy.waterPrice()), NamedTextColor.AQUA));
+            Integer price = plugin.fixtures().shopsFor(player, RadarService.SHOP_RADIUS).stream()
+                    .filter(shop -> shop.prices().containsKey(ItemRegistry.WATER))
+                    .map(shop -> shop.prices().get(ItemRegistry.WATER)).findFirst().orElse(null);
+            body.add(line(waterTip(balance, price), NamedTextColor.AQUA));
             body.add(line("Fioles et lait · dépannage jusqu’à 35 %.", NamedTextColor.GRAY));
             body.add(DialogBody.plainMessage(Component.text("[Guider vers l’eau · /apoc gps eau]", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/apoc gps eau")), 300));
@@ -109,8 +116,12 @@ public final class SurvivalJournal {
             body.add(line(plugin.cold().summary(), NamedTextColor.AQUA));
         if (!forecast.phase().equals("idle"))
             body.add(line("À 100 % de froid, tes dents claquent. Mets du cuir ou cherche un toit ou un feu de camp.", NamedTextColor.WHITE));
-        if (economy.enabled()) body.add(line("Distributeurs · Eau " + economy.waterPrice() + " $ · Ration "
-                + economy.rationPrice() + " $", NamedTextColor.GRAY));
+        if (economy.enabled() && plugin.scenario().generatedCity()) {
+            body.add(line("Distributeurs · Eau " + StreetMarket.range(economy.waterPrice()) + " · Ration "
+                    + StreetMarket.range(economy.rationPrice()), NamedTextColor.GRAY));
+            body.add(DialogBody.plainMessage(Component.text("[Comparer les prix · /apoc gps marché]", NamedTextColor.GOLD)
+                    .clickEvent(ClickEvent.runCommand("/apoc gps marche")), 300));
+        }
         body.add(DialogBody.plainMessage(plugin.hudRadar().directions(player), 300));
         body.add(line("/apoc gps · destinations et carte en main. Points rouges · infectés en vue.", NamedTextColor.AQUA));
         body.add(line("Repère un lit à couvert et fais un clic droit pour changer de point de réveil.", NamedTextColor.GRAY));

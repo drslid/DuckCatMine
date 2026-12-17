@@ -61,6 +61,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
+**Compare [street vending machines](docs/ground-zero.md#distributeurs-de-rue).** Type `/apoc gps marché` and click a price to navigate to a stocked machine. Look for red for supplies, cyan for medicine, purple for training and gold for exclusive NEXUS armour. Each address has its own prices. Street stock refreshes after an hour by default.
+
 **[Train by looting](docs/ground-zero.md#manuels-et-équipement).** Look for skill manuals in schools. Right-click the air with a manual in your main hand to learn one rank for your current life, free of charge. Find a medic helmet in a hospital for an extra heart or wear parkour leggings from a clothing store to step over debris and survive longer falls.
 
 **Find each other.** Your GPS starts automatically. The center dot marks your position. Arrows outside the dial point to other visible survivors online across all teams (blue), your bed (orange) and your selected destination (yellow). Red dots mark infected you can see and disappear as soon as you lose sight of them. Use `/apoc gps` for names and destinations, `/apoc gps carte` for a north-up map with a dotted guidance line and `/apoc gps zoom` to change scale. Right-click an intact, sheltered bed to set a new respawn point. To return to Val d’Aube, use `/apoc leave` and stay still for ten seconds. Your next visit resumes where you left off.

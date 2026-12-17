@@ -27,9 +27,13 @@ Les apparitions naturelles en extérieur réservent un tirage de loup infecté s
 
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
-## Eau et distributeurs · alpha.53
+## Distributeurs de rue · alpha.72
 
-Fouille les chambres et les rayons du marché pour trouver des billets. Garde **3 $** pour une bouteille qui rend **50 points** d’hydratation. Le prix est réglable. Utilise `/apoc gps eau` ou le raccourci de ton carnet pour repérer le distributeur disponible le plus proche à 128 blocs maximum. Le GPS ignore les machines à sec, hors tension ou dans des secteurs déchargés.
+Utilise `/apoc gps marché` pour comparer les offres à 128 blocs. Clique sur un tarif pour rejoindre le distributeur. `/apoc gps eau` indique la bouteille disponible la plus proche. Elle coûte **2 à 4 $** par défaut et rend 50 points d’hydratation. Le prix de base du panneau sert à calculer la fourchette, et un tarif de zéro reste gratuit.
+
+Les distributeurs rouges vendent les vivres, les cyan les soins et les violets les manuels et l’équipement. Les distributeurs or vendent la tourelle laser d’or et alternent entre le casque Bastion et les jambières Percée. Ces deux pièces NEXUS sont exclusives aux machines or. Consulte le [tableau des prix](../docs/ground-zero.md#distributeurs-de-rue).
+
+Le passage à la révision 2 des appareils se fait sur les trottoirs lors du chargement du quartier. Les appareils existants conservent leur stock et leur échéance. Chaque tarif dépend du produit, de l’adresse et de la graine. Les offres violettes et or changent au réassort. La comparaison et le guidage consultent les disponibilités sans charger de tronçon ni déclencher la livraison.
 
 Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
@@ -371,7 +375,7 @@ La migration de contenu 19 remplace le délai de référence de 60 minutes par 2
 ## Économie de survie — alpha.21
 
 - **Billets** : l'argent est un objet physique (« Billet », pile de 64). On en trouve en fouillant (maisons, commerces, stations, postes de police, armureries, largages...), en prime de sauvetage (+25 $ la première fois qu'un survivant te rejoint) et il reste dans le sac de mort. Trajet de référence simulé par les tests : quatre maisons rapportent en moyenne plus de 20 $, de quoi payer une ration (6 $) **ou** les litres du retour en voiture (environ 10 $) dans plus de 9 sorties sur 10.
-- **Distributeurs** (rouge, voyant cyan) sur les trottoirs de plusieurs quartiers : un menu indique le produit, le prix et le stock (5 par produit, réassort toutes les 60 min) ; ration 6 $, bouteille d'eau 3 $. Dernier article vendu à un seul acheteur ; solde insuffisant ou inventaire plein : rien n'est débité.
+- **Distributeurs de rue**. Les stocks sont partagés. Chaque machine rouge reçoit par défaut cinq rations et cinq bouteilles. Les machines or et violettes reçoivent un exemplaire de chaque article affiché. Le premier accès après 60 minutes réelles déclenche le réassort. Une offre périmée ou déjà vendue, un solde insuffisant et un inventaire plein ne coûtent rien.
 - **Pompes** des stations-service : en voiture, le menu s'ouvre une seule fois à l'arrivée (jusqu'à ce que tu repartes) avec prix du litre (2 $), litres actuels, maximum du modèle et total ; on choisit la quantité (+/- 1, +/- 5, Plein) puis on confirme. À pied, clic droit sur la pompe avec un jerrican : même menu, limité à la place restante du bidon (18/20 L : 2 L).
 - **Pannes de quartier** : toutes les ~40 min, un quartier (une case de 48 blocs de la ville) perd le courant pendant 12 min : pompes, distributeurs et groupes affichent « HORS TENSION » et refusent toute vente sans débit. Le **groupe électrogène** orange du quartier repart avec 5 L d'un jerrican (clic droit), pour tout le monde. Siphonner une voiture reste possible. `/apocalypse admin outage <joueur> [minutes|stop]` provoque ou arrête une panne.
 - **Chiens** : un véhicule qui touche un chien (assis ou en mouvement, marche avant ou arrière, quel que soit le conducteur) le pousse sur un bloc libre à côté, sans lui retirer de vie.

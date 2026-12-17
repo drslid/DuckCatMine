@@ -77,6 +77,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Obtenir une carte, même sans pack | `/apoc gps carte` la place dans ta main secondaire si elle est libre, sinon dans ton inventaire. Tiens-la en main pour la lire. |
 | Voir une rue ou le quartier entier | `/apoc gps zoom` alterne entre 64, 256 et 128 blocs de largeur. La carte commence à 128. |
 | Acheter de l’eau | `/apoc gps eau` indique le distributeur en service le plus proche qui a de l’eau, dans les secteurs chargés à 128 blocs maximum. |
+| Comparer les tarifs | `/apoc gps marché` compare les offres en stock. Clique sur le prix pour lancer le guidage. |
 | Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
 | Rejoindre une station ou un service public | `/apoc gps metro`, `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
 | Rentrer ou retrouver son équipement | `/apoc gps lit` ou `/apoc gps sac`. Un sac porté par un Revenant reste masqué. |
@@ -89,9 +90,26 @@ Pour afficher un point rouge, le serveur estime le champ de vision avec un cône
 
 [Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
 
+## Distributeurs de rue
+
+Avec **`/apoc gps marché`**, compare les prix des distributeurs à 128 blocs dans les rues chargées. Le meilleur prix apparaît à gauche. Si une autre machine plus proche est plus chère, son tarif apparaît à droite. En cas d’égalité, le GPS retient la plus proche. Clique sur le prix choisi pour suivre la flèche jaune autour du cadran. `/apoc gps stop` arrête le guidage.
+
+| Couleur | Articles et prix par défaut | Stock par livraison |
+| --- | --- | --- |
+| Rouge · Vivres | Eau 2–4 $, ration 4–8 $ | 5 de chaque |
+| Cyan · Infirmerie | Bandage 5–9 $, adrénaline 9–15 $, antidote 30–46 $ | 3 bandages, 2 adrénalines, 1 antidote |
+| Violet · Équipement | Manuel 18–30 $, casque ou jambières 24–40 $ | 1 manuel et 1 équipement |
+| Or · NEXUS | Tourelle laser d’or 54–82 $, casque Bastion 72–108 $ ou jambières Percée 84–126 $ | 1 tourelle et 1 pièce exclusive |
+
+Le **casque Bastion** donne 4 points d’armure, 4 PV maximum et 25 % de résistance au recul. Les **jambières Percée** donnent 5 points d’armure et 15 % de vitesse d’attaque. Elles permettent de monter un bloc sans sauter et de tomber de trois blocs supplémentaires sans dégâts. Ces deux pièces alternent aux distributeurs or.
+
+Un **clic droit** ouvre la machine. Fais un **clic gauche** sur l’article. Confirme les achats violets, les achats or et les autres articles à partir de 30 $ avec le bouton vert. Échap annule la sélection. Si un autre joueur prend le dernier exemplaire avant toi, tu gardes tes billets.
+
+Les prix restent stables à la même adresse tant que les réglages sont inchangés. Chaque distributeur partage son stock entre les survivants. Les machines de rue se réapprovisionnent au premier accès après **60 minutes réelles** par défaut. Les distributeurs du métro gardent leur tarif de **8 $** et leur délai de **25 minutes de jeu actif**.
+
 ## Trouver de l’eau
 
-**Garde 3 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Une liasse de ces deux endroits paie une bouteille au tarif de référence. Le carnet (`/apoc carnet`) affiche ton solde et le prix actuel. Si une panne ou une rupture de stock te bloque, change de rue et relance `/apoc gps eau`. Le repère en forme de goutte apparaît uniquement pendant ce guidage.
+**Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 
 - **Une bouteille trouvée ou achetée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs. Le stock est commun à tous les joueurs.
 - **Une fiole remplie, de l’eau purifiée ou du lait** peuvent te tirer d’affaire. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. L’eau des égouts et celle recueillie à découvert pendant une pluie contaminée peuvent transmettre l’infection. Purifie-les au feu de camp allumé avant de boire.

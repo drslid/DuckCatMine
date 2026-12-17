@@ -455,6 +455,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             if(mobs!=null)mobs.applySettings(previous);
             if (progress != null && !previous.play().progression().equals(parsed.play().progression())) progress.refreshTier();
             items.reload(parsed);
+            if (fixtures != null && !previous.economy().equals(parsed.economy())) fixtures.refreshAll();
             reloadConfig();
             return List.of();
         } catch (ConfigException e) {

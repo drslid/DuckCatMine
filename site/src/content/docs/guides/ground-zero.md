@@ -100,7 +100,7 @@ Les deux lignes roulent jusqu’à **7,2 blocs par seconde**. Sur la M1, comptez
 
 Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovées font deux blocs de large dès le trottoir. Vous pouvez vous croiser sur les 20 marches éclairées.
 
-L’escalier débouche sur un **quai extérieur**. Pour rejoindre le quai d’en face, empruntez le passage sous les voies. Vérifiez le quai, la prochaine station et le temps d’attente sur l’afficheur. Les rames passent même à vide.
+L’escalier débouche sur un **quai extérieur**. Des parois vitrées séparent les quais des voies. Pour changer de direction, suivez les panneaux **↓ Passage** et descendez le petit escalier qui mène sous les rails. Les portes vitrées s’ouvrent avec la rame sur le quai desservi. Vérifiez le quai, la prochaine station et le temps d’attente sur l’afficheur. Les rames passent même à vide.
 
 **En attendant la rame**, approchez-vous d’un des trois bancs éclairés depuis l’allée. Faites un clic droit sur une place libre avec la main principale vide. Appuyez sur la touche d’accroupissement pour vous lever.
 

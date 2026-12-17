@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.bukkit.Axis;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -29,6 +30,8 @@ import org.duckcatmine.apocalypse.scenario.city.MetroService.Car;
 
 /** Pedestrians remain on foot. Station movement is native, including walking back out before departure. */
 final class MetroWalk implements Listener {
+    // The opposite track is four blocks away. A single boarding step must not skip its screen.
+    private static final double MAX_DOOR_STEP = 4 - MetroCabin.SIDE;
     private final DuckCatApocalypse plugin;
     private List<Car> cars = List.of();
     private final Map<UUID, Rider> riding = new HashMap<>();
@@ -80,18 +83,19 @@ final class MetroWalk implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void walk(PlayerMoveEvent event) {
-        if (cars.isEmpty() || !event.hasChangedPosition() || event instanceof PlayerTeleportEvent) return;
+        if (!event.hasChangedPosition() || event instanceof PlayerTeleportEvent) return;
         Player player = event.getPlayer();
         UUID id = player.getUniqueId();
         Location from = event.getFrom(), to = event.getTo();
-        if (from.getWorld() != cars.getFirst().world || player.isInsideVehicle()
-                || from.getY() >= DECK + 2.1 || from.getY() < DECK - 1.1
+        if (!MetroBarrier.level(from, to) || player.isInsideVehicle()
+                || !plugin.scenario().generatedCity() || !plugin.scenario().isScenarioWorld(from.getWorld())
                 || !plugin.sessions().canAssist(player)) return;
         Rider rider = riding.get(id);
         if (rider != null) {
             Car car = rider.car;
             MetroCabin start = car.local(from), end = car.local(to);
-            if (to.getY() > DECK + .10 || to.getY() < DECK - .08) {
+            if (to.getY() > DECK + .10 || to.getY() < DECK - .08
+                    || car.state.stopped() && Math.abs(end.x()) > MAX_DOOR_STEP) {
                 event.setCancelled(true);
             } else if (start.through(end, car.door()) && !end.overlaps()) {
                 riding.remove(id);
@@ -106,21 +110,46 @@ final class MetroWalk implements Listener {
             }
             return;
         }
+        boolean blocked = false;
         for (Car car : cars) {
+            if (from.getWorld() != car.world || from.getY() >= DECK + 2.1 || from.getY() < DECK - 1.1) continue;
             var start = car.local(from);
             var end = car.local(to);
             if (!start.hits(end)) continue;
             int side = car.door();
-            if (start.approaching(end, side) && !car.state.leg().terminus()
+            if (start.approaching(end, side) && Math.abs(start.x()) <= MAX_DOOR_STEP && !car.state.leg().terminus()
                     && Math.abs(from.getY() - DECK) <= .08 && Math.abs(to.getY() - DECK) <= .08) {
                 var accepted = passage(player, to, car, start, end);
-                if (accepted != null) board(player, car, accepted);
-                else event.setCancelled(true);
-            } else if (!start.overlaps() || end.overlaps()) {
-                event.setCancelled(true);
+                if (accepted != null) {
+                    board(player, car, accepted);
+                    return;
+                }
             }
-            return;
+            if (!start.overlaps() || end.overlaps()) {
+                blocked = true;
+                break;
+            }
         }
+        // The timetable can leave a platform empty for a minute. Only a successful boarding
+        // above may bypass its screens, even if neither train has been materialised.
+        Axis along = MetroBarrier.hit(from, to);
+        if (along != null ? !slide(player, from, to, along) : blocked) event.setCancelled(true);
+    }
+
+    /** Keep the parallel part of an ordinary diagonal step along the glass. Never snap a jump
+     * onto a platform, move through a second screen at a bend, or step into a stairwell. */
+    private boolean slide(Player player, Location from, Location to, Axis along) {
+        if (Math.abs(from.getY() - DECK) > .01 || Math.abs(to.getY() - DECK) > .01
+                || from.distanceSquared(to) > .25) return false;
+        Location next = to.clone();
+        if (along == Axis.X) next.setZ(from.getZ());
+        else next.setX(from.getX());
+        if (next.distanceSquared(from) < .0001 || MetroBarrier.hit(from, next) != null || !next.isChunkLoaded()
+                || !next.getWorld().getBlockAt(next.getBlockX(), Metro.FLOOR, next.getBlockZ()).getType().isOccluding())
+            return false;
+        for (Car car : cars)
+            if (from.getWorld() == car.world && car.local(from).hits(car.local(next))) return false;
+        return position(player, to, next.getX(), next.getZ());
     }
 
     // setTo would cause a second, unauthorised PLUGIN teleport. Use the same guarded

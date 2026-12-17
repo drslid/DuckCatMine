@@ -82,6 +82,12 @@ Check the full two-block doorway in both directions. Walk straight at 0.45, 0.55
 1. On a disposable city, board both cars with one survivor per car. Keep another survivor outside. Approach each open doorway, window and closing door with a walker or runner. Check that the infected stays outside. At melee distance, hits must hurt only the survivor on the platform. Repeat immediately after disembarking.
 2. Check both M2 directions through a bend and an M1 terminus. Place a stationary walker on the recessed rail ahead of a train, then a crawler in the path of the rear car. Check that both clear the train without going through a wall or losing the passengers. Try teleporting a walker into the car, then to the same horizontal coordinates on a different floor. Only the first teleport should fail.
 
+### Platform screens
+
+1. On a disposable city, check both sides of all 15 stations with no train present. Walk along the glass. Try a diagonal sprint, a jump, small steps and a detour around each end. Follow the **↓ Passage** stairs to the opposite platform and back. Check the transfer at République.
+2. Watch each doorway through arrival, the ten-second stop and departure. Only the served side should open. Walk through each open door in both directions. Check that the closed side blocks passage even with trains on both tracks. Test the island fallback with an older staircase.
+3. Leave and return to check that displays disappear and come back once. Check a legacy M1 with raised rails and no underpass. It should remain accessible without screens.
+
 ### Platform seats and vending machines
 
 1. Compare a fresh city with a disposable alpha.67 city after the [station upgrade](../docs/ground-zero.md#rénover-les-quais). Use the 15 station centres, including both République stops. Check that a changed block, a player marker, a protected area or a nonempty chest or barrel prevents the entire station update. Empty a searched chest before retrying. Check its original search time, stock and refill deadline after saving and restarting. Repeat the preview and expect `METRO_CURRENT`.

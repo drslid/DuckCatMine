@@ -188,6 +188,7 @@ final class AccessAudit {
                 if (!reachable.contains(landing) || !data(plan.blocks, landing.x(), y + 3, landing.z()).getMaterial().isAir())
                     throw new IllegalStateException("Porte de métro inaccessible " + s.accessLabel() + " " + landing);
             }
+            verifyOuterCrossing(plan, s, frame);
         }
         for (int lane = z + 8; lane <= Metro.TRANSFER_Z - 8; lane++)
             if (!reachable.contains(new Pos(3, y + 1, lane)))
@@ -239,6 +240,25 @@ final class AccessAudit {
                     throw new IllegalStateException("Renfoncement M1 inaccessible " + site.key());
             }
         }
+    }
+
+    /** The global walk can reach opposite platforms via another station. Require this station's two outer flights. */
+    private static void verifyOuterCrossing(BlueprintCanvas plan, MetroNetwork.Stop stop, Frame frame) {
+        int feet = Metro.FLOOR + 1;
+        var start = new Pos(frame.worldX(-2, -3), feet, frame.worldZ(-2, -3));
+        var opposite = new Pos(frame.worldX(-2, 3), feet, frame.worldZ(-2, 3));
+        var crossing = walk(plan, start, p -> {
+            int u = stop.vertical() ? p.z() - stop.z() : p.x() - stop.x();
+            int v = stop.vertical() ? stop.x() - p.x() : p.z() - stop.z();
+            if (u < -13 || u > -2 || v < -5 || v > 6 || !plan.blocks.containsKey(p)
+                    || plan.blocks.get(p) instanceof Rail || !plan.blocks.containsKey(new Pos(p.x(), p.y() + 1, p.z())))
+                return false;
+            if (u <= -11) return p.y() == Metro.UNDERPASS + 1;
+            if (u <= -6) return (v == -4 || v == 6) && p.y() == feet + (u + 6);
+            return Math.abs(v) >= 3 && p.y() == feet;
+        }, true);
+        if (!crossing.contains(opposite))
+            throw new IllegalStateException("Quais extérieurs non reliés par les escaliers de " + stop.accessLabel());
     }
 
     private static boolean metroHeadroom(BlockData block, int floor) {

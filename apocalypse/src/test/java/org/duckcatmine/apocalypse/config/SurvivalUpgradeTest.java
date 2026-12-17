@@ -23,6 +23,28 @@ class SurvivalUpgradeTest {
 
     private YamlConfiguration defaults() { return YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/config.yml"),StandardCharsets.UTF_8)); }
 
+    @Test void leftClickInstructionsPersistWithoutChangingCustomRecipesOrRestoringOldStock() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 28);
+        old.set("recipes.pistol.usage", "Clic droit pour tirer, F pour recharger avec des balles. Répare avant la fin de la barre d’usure.");
+        old.set("recipes.smg.usage", "Maintiens le clic droit pour tirer en automatique. Une balle par tir.");
+        old.set("recipes.shotgun.usage", "Réservé aux patrouilles.");
+        old.set("recipes.rocket_launcher", null);
+        old.set("places.library", null);
+        var reference = defaults();
+        assertTrue(SurvivalUpgrade.migrate(old, reference));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        for (String id : List.of("pistol", "shotgun", "smg", "rocket_launcher"))
+            assertTrue(reference.getString("recipes." + id + ".usage").contains("Clic gauche"));
+        assertEquals(reference.getString("recipes.pistol.usage"), saved.getString("recipes.pistol.usage"));
+        assertEquals(reference.getString("recipes.smg.usage"), saved.getString("recipes.smg.usage"));
+        assertEquals("Réservé aux patrouilles.", saved.getString("recipes.shotgun.usage"));
+        assertFalse(saved.isSet("recipes.rocket_launcher"));
+        assertFalse(saved.isSet("places.library"));
+        assertFalse(SurvivalUpgrade.migrate(saved, reference));
+    }
+
     private YamlConfiguration beforeNewVenues() {
         var old = defaults();
         old.set("survival-content-version", 27);

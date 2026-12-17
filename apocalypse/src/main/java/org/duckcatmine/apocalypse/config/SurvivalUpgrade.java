@@ -21,7 +21,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 28) return false;
+        if (version >= 29) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -223,14 +223,25 @@ public final class SurvivalUpgrade {
             String path = "recipes." + id;
             if (!config.isSet(path)) copy(config, defaults, path);
         }
-        for (String id : List.of("hunting", "library", "greenhouse", "factory", "raider_camp", "bunker")) {
-            String path = "places." + id;
-            if (!config.isSet(path)) copy(config, defaults, path);
+        if (version < 28) {
+            for (String id : List.of("hunting", "library", "greenhouse", "factory", "raider_camp", "bunker")) {
+                String path = "places." + id;
+                if (!config.isSet(path)) copy(config, defaults, path);
+            }
+            extendStandardStock(config, defaults, "firestation", Set.of("apocalypse:fire_axe", "apocalypse:bandage"));
+            extendStandardStock(config, defaults, "restaurant", Set.of("apocalypse:blade"));
+            extendStandardStock(config, defaults, "lab", Set.of("apocalypse:stimulant"));
         }
-        extendStandardStock(config, defaults, "firestation", Set.of("apocalypse:fire_axe", "apocalypse:bandage"));
-        extendStandardStock(config, defaults, "restaurant", Set.of("apocalypse:blade"));
-        extendStandardStock(config, defaults, "lab", Set.of("apocalypse:stimulant"));
-        config.set("survival-content-version", 28);
+        // Only replace the instructions shipped with the previous controls.
+        Map.of(
+                "pistol", "Clic droit pour tirer, F pour recharger avec des balles. Répare avant la fin de la barre d’usure.",
+                "shotgun", "Fusil à pompe, gerbe de 8 plombs à courte portée. Une balle par tir, 96 tirs avant réparation.",
+                "smg", "Maintiens le clic droit pour tirer en automatique. Une balle par tir.",
+                "rocket_launcher", "Trouvé chargé de 5 à 20 roquettes, rechargeable. Explosion de 6 blocs, sans dégât aux constructions.").forEach((id, previous) -> {
+            String path = "recipes." + id + ".usage";
+            if (previous.equals(config.getString(path))) config.set(path, defaults.getString(path));
+        });
+        config.set("survival-content-version", 29);
         return true;
     }
 

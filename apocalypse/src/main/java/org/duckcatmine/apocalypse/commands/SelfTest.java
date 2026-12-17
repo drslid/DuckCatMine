@@ -107,6 +107,14 @@ final class SelfTest {
             for (String id : ItemRegistry.GUNS) {
                 var gun = plugin.items().create(id, 1);
                 if (!gun.hasData(DataComponentTypes.MAX_DAMAGE) || gun.getData(DataComponentTypes.DAMAGE) != 0) throw new IllegalStateException("usure incorrecte : " + id);
+                gun.setData(DataComponentTypes.DAMAGE, 5);
+                var original = gun.clone();
+                var instruction = id.equals(ItemRegistry.SMG) ? "Maintiens le clic droit : tir automatique." : "Clic droit : tirer.";
+                gun.setData(DataComponentTypes.LORE, io.papermc.paper.datacomponent.item.ItemLore.lore(
+                        List.of(net.kyori.adventure.text.Component.text(instruction))));
+                gun = ItemStack.deserializeBytes(gun.serializeAsBytes());
+                if (!plugin.items().refreshGunControls(gun) || !original.equals(gun) || plugin.items().refreshGunControls(gun))
+                    throw new IllegalStateException("Mise à jour des commandes de tir incorrecte pour " + id);
             }
             if (!plugin.items().create(ItemRegistry.SMG,1).hasData(DataComponentTypes.CONSUMABLE)) throw new IllegalStateException("gâchette automatique absente");
             int recipes = 0;

@@ -12,10 +12,10 @@
   } from './ground-zero-settings';
   let { status, busy, act, ask }: any = $props();
   const weapons=[
-    {id:'pistol',name:'Pistolet',note:'Précis, maniable, un tir au clic droit. Une balle par tir, F pour recharger.',shots:120},
-    {id:'shotgun',name:'Fusil à pompe',note:'Une gerbe de huit plombs pour le combat rapproché, une balle par tir.',shots:96},
-    {id:'smg',name:'Mitraillette',note:'Maintiens le clic droit pour tirer en rafale. Mêmes balles que le pistolet.',shots:360},
-    {id:'rocket_launcher',name:'Lance-roquettes',note:'Les dégâts de siège touchent les façades et les barricades. Trouvé chargé de 5 à 20 roquettes, F pour recharger.',shots:60},
+    {id:'pistol',name:'Pistolet',note:'Une balle par clic gauche. Précis, avec un recul modéré.',shots:120},
+    {id:'shotgun',name:'Fusil à pompe',note:'Une gerbe de huit plombs par clic gauche. Une seule balle consommée.',shots:96},
+    {id:'smg',name:'Mitraillette',note:'Une balle par clic gauche. Maintiens le clic droit pour le tir automatique.',shots:360},
+    {id:'rocket_launcher',name:'Lance-roquettes',note:'Une roquette par clic gauche. Trouvé chargé de 5 à 20 roquettes. Attention aux façades et aux barricades.',shots:60},
   ];
   const disabled = $derived(!!busy || status.stale);
   const fields = $derived(
@@ -339,7 +339,7 @@
   {#if status.weaponModels}
     <details class="card bestiary"><summary><Icon name="shield" size={18}/><strong>L’arsenal de survie</strong><span>4 armes</span></summary>
       <div class="bestiary-grid arsenal">{#each weapons as weapon}<article><img src={asset(`weapons/${weapon.id}.svg`)} alt={weapon.name} width="84" height="84" loading="lazy"/><div><strong>{weapon.name}</strong><p>{weapon.note}</p><p>{status.items?.find((i:any)=>i.id===weapon.id)?.maxShots || weapon.shots} tirs · atelier mécanique</p></div></article>{/each}</div>
-      <p class="muted">Les tirs font monter la visée, surtout au fusil à pompe et au lance-roquettes. S’accroupir réduit le recul. Les modèles nécessitent le pack proposé à la connexion, sans mod. Les armes déjà possédées changent d’apparence en conservant leur usure. Les règles de PvP restent applicables.</p>
+      <p class="muted">Appuie sur <strong>F</strong> pour recharger. Accroupis-toi pour réduire le recul, surtout au fusil à pompe et au lance-roquettes. Les modèles nécessitent le pack proposé à la connexion, sans mod. Les armes déjà possédées changent d’apparence en conservant leur usure. Les règles de PvP restent applicables.</p>
     </details>
   {/if}
   <article class="card detailed">

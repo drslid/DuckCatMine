@@ -225,6 +225,15 @@ Select `/apoc gps labo` from the centre. Check the route on the dial and paper m
 
 Drive all four vehicles around each roundabout in both directions with keyboard and mouse steering. At parking speed, check clearance near a post. Test a frontal obstacle and a wall at higher speed. Keep the vehicle contact test pedestrian on foot even when vanilla would spawn a jockey.
 
+## Ground Zero firearm controls
+
+On an isolated city, equip a loaded pistol, shotgun, SMG and launcher in turn. Use a fresh target and allow the gun to cool down before each shot. Keep the launcher clear of players and buildings.
+
+1. Attack once in the air, against a block and at a nearby infected. Check that the magazine and durability each drop by one. The shotgun uses one round for all eight pellets. Check for a single noise pulse and no extra melee hit. Check the block before any rocket impact.
+2. Use a chest with the gun in hand. Check that the chest opens and ammunition stays unchanged. Check that attacking with a tool still mines normally.
+3. Hold Use with the SMG aimed beyond block reach. Check that repeated shots stop on release or weapon change. Press Swap Hands with spare rounds and check that reloading blocks firing and preserves the offhand.
+4. On an existing city, check a previously loaded weapon in a chest. Picking it up should update its instructions without changing its identity, wear or magazine.
+
 ## Laser cannons in Ground Zero
 
 In an empty, disposable and enabled scenario, use `scripts/apocalypse-test.sh cmd 'apocalypse admin turret-selftest'`. Allow up to 150 seconds. Match the returned `DCAPO_TEST` UUID to the new `data/plugins/DuckCatApocalypse/turret-selftest.json` report. Require `ok` and both firing sequences. The test uses the real tick loop, a solid wall, two isolated Nemesis targets at exactly 20 blocks, a healthy animal and an out-of-range infected.

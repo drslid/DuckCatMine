@@ -81,6 +81,8 @@ Each searchable chest or barrel restocks after **25 minutes of active play** by 
 
 **Redraw or rebuild.** In **Ground Zero → Gestion → Carte et rues**, choose **Carte 2D** to render the surface or the tracks at Y 46. **Ville neuve** backs up the server and replaces the Ground Zero dimension. The old city keeps its buildings, stored loot and vehicles. Players retain their lives and carried items. [Read the recovery steps](docs/ground-zero.md#redessiner-le-terrain) before rebuilding.
 
+**Listen for the handle.** Pursuers and Walkers dressed as guards, security officers or engineers can open wooden doors after seeing you. The click gives you one second to get out of sight. They leave the door open, so the rest of the horde can follow. [Learn how to lose a patrol](docs/ground-zero.md#semer-une-patrouille).
+
 **Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.
 
 **Admin map and sonar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Select a survivor to inspect nearby activity on the panel’s sonar. The [personal GPS](docs/ground-zero.md#lire-le-gps) uses each survivor’s own sightings and private bag markers. The bestiary reads base health, damage and movement speed from the running plugin.

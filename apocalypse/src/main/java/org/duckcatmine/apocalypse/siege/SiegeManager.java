@@ -37,6 +37,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -51,6 +52,7 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.mobs.HorrorRig;
 import org.duckcatmine.apocalypse.mobs.NemesisBreach;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 
@@ -251,6 +253,7 @@ public final class SiegeManager implements Listener {
         if (distance > MAX_TARGET_DISTANCE || distance < 1.2) return "distance " + distance;
         Block obstacle = obstacle(mob, target);
         if (obstacle == null) return "aucun obstacle";
+        if (obstacle.getBlockData() instanceof Door door && door.isOpen()) return "porte ouverte";
         String category = category(obstacle);
         if (category == null) return "bloc non attaquable " + obstacle.getType();
         if (protectedBlock(obstacle)) return "bloc protégé";
@@ -428,7 +431,11 @@ public final class SiegeManager implements Listener {
         if (kind == null || !plugin.settings().play().siege().resistance().containsKey(kind)) return null;
         if ("barricade".equals(kind))
             return new Breach(contact, contact.getBlockData().getAsString(), null, plugin.placed().get(contact));
-        if (!"wood".equals(kind) || !(contact.getBlockData() instanceof Door door) || door.isOpen()) return null;
+        return "wood".equals(kind) ? closedDoor(contact) : null;
+    }
+
+    private Breach closedDoor(Block contact) {
+        if (!(contact.getBlockData() instanceof Door door) || door.isOpen()) return null;
         Block base = door.getHalf() == Bisected.Half.BOTTOM ? contact : contact.getRelative(BlockFace.DOWN);
         Block top = base.getRelative(BlockFace.UP);
         if (base.getType() != top.getType() || protectedBlock(base) || protectedBlock(top)
@@ -437,6 +444,47 @@ public final class SiegeManager implements Listener {
                 || lower.getHalf() != Bisected.Half.BOTTOM || upper.getHalf() != Bisected.Half.TOP
                 || lower.isOpen() || upper.isOpen()) return null;
         return new Breach(base, lower.getAsString(), upper.getAsString(), null);
+    }
+
+    /** Handles require direct contact with the leaf, not just the cell containing the door. */
+    Breach handleAt(Mob mob, Location goal, long now) {
+        if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())
+                || goal == null || goal.getWorld() != mob.getWorld() || !mob.isValid() || mob.isDead()
+                || !plugin.mobs().tracks(mob) || plugin.bags().isCarrier(mob) || plugin.threat().marching(mob)
+                || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now
+                || !plugin.settings().play().siege().resistance().containsKey("wood")) return null;
+        Location from = mob.getLocation();
+        if (from.distanceSquared(goal) > MAX_TARGET_DISTANCE * MAX_TARGET_DISTANCE
+                || Math.abs(goal.getY() - from.getY()) > 2) return null;
+        Block contact = obstacle(mob, goal);
+        if (contact == null || !Tag.WOODEN_DOORS.isTagged(contact.getType())) return null;
+        Breach door = closedDoor(contact);
+        if (door == null) return null;
+        Block base = door.block(), top = base.getRelative(BlockFace.UP);
+        Door lower = (Door) base.getBlockData(), upper = (Door) top.getBlockData();
+        if (lower.isPowered() || upper.isPowered() || lower.getFacing() != upper.getFacing()
+                || lower.getHinge() != upper.getHinge() || !freeHandle(base) || !freeHandle(top)) return null;
+        Vector direction = goal.toVector().subtract(from.toVector()).setY(0);
+        return base.rayTrace(from.add(0, .8, 0), direction, Math.min(1.7, direction.length()),
+                org.bukkit.FluidCollisionMode.NEVER) == null ? null : door;
+    }
+
+    private boolean freeHandle(Block block) {
+        return !hasDamage(block) && !damage.containsKey(block) && !plugin.placed().unreadable(block)
+                && plugin.placed().claimsAt(block.getLocation()).isEmpty();
+    }
+
+    boolean open(Mob mob, HuntMemory<Location> hunt, Breach expected, long now) {
+        Block base = expected.block();
+        if (!new EntityInteractEvent(mob, base).callEvent() || !hunt.confirmed(now)
+                || !expected.equals(handleAt(mob, hunt.goal(now), now))) return false;
+        Block top = base.getRelative(BlockFace.UP);
+        Door lower = (Door) base.getBlockData(), upper = (Door) top.getBlockData();
+        lower.setOpen(true);
+        upper.setOpen(true);
+        base.setBlockData(lower, false);
+        top.setBlockData(upper, false);
+        return true;
     }
 
     public boolean smash(Mob mob, Location goal, Breach expected, long now) {

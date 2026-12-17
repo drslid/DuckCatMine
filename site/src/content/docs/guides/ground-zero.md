@@ -176,6 +176,10 @@ Les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et 
 
 ## Semer la meute
 
+**La poignée clique ?** Il vous reste une seconde pour quitter l’axe de la porte. Les **Poursuivants** et les **Errants en tenue de garde, d’agent de sécurité ou d’ingénieur** peuvent ouvrir une porte en bois après vous avoir vu. Ils la laissent ouverte et la meute peut suivre. Changez de pièce en silence.
+
+Les animaux ne savent jamais actionner une poignée. Une alarme seule ne suffit pas à provoquer l’ouverture. Les portes métalliques, les portes alimentées par la redstone et celles des bases revendiquées restent soumises aux règles ordinaires du siège.
+
 Avec le pack de Ground Zero, observez les épaules des infectés. En patrouille, ils avancent le dos courbé. Si l’un d’eux se tourne et tremble, il vient d’entendre un bruit. Accroupissez-vous et changez de rue à couvert.
 
 Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’endroit où il vous a vu. Ils peuvent perdre votre piste si vous repartez en silence. Pour dégager une sortie, lancez un minuteur dans une autre direction. La meute rejoint l’appareil dès la sonnerie. Si un infecté vous voit toujours, il continue à vous suivre.

@@ -206,6 +206,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "Kits · Applique les trois kits dans l’ordre. I barricade les fenêtres, II ajoute l’atelier (Maj + main vide), III ouvre le coffre d’équipe (main vide).");
         Text.info(player, "Discrétion : marche, course, casse et pose de blocs attirent les infectés. Accroupis-toi pour avancer sans bruit. Cache-toi et reste silencieux "
                 + (int) plugin.settings().play().perception().investigateSeconds() + " secondes pour les semer. S'ils te voient encore, ils poursuivent et peuvent enfoncer les obstacles.");
+        Text.info(player, "Portes · Les Poursuivants et les Errants en tenue de garde, d’agent de sécurité ou d’ingénieur savent ouvrir les portes en bois. Au clic de la poignée, tu as une seconde pour te cacher.");
         Text.info(player, "Camouflage · Clic droit avec un voile macabre ou reste accroupi 5 s sans bouger dans l’ombre. Les Errants et Rampants voient à 3 blocs pendant 60 s.");
         Text.info(player, "Courir, tirer ou marcher sous la pluie rompt le camouflage. Un cœur qui accélère sur le GPS signale un danger proche hors de vue.");
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");

@@ -99,6 +99,8 @@ Use the default bonus rate and then zero on the disposable copy. Check single sh
 
 ## Ground Zero stealth
 
+After the empty-world door check, use a disposable corridor with a two-block lintel. Let a Pursuer see you through an open wooden door. Close it and move away silently. Check the click, one second of warning, both halves opening together, natural passage and no damage. Reverse the approach and hinge. Repeat from three blocks away with a guard, security officer and engineer Walker. From farther away, the Walker may forget the trail before crossing. The handle must stay untouched for a plain Walker, an infected wolf, a noise-only lead, an iron door, a powered door, a claimed building or a cancelled interaction. Ordinary siege attacks remain independent.
+
 During an eclipse on a disposable city, keep one survivor outside and move another across the threshold in both directions. Check the porch, window overhang, open doorway, first interior block, upper room, balcony and cellar on mirrored and rotated houses. Repeat with a torch, without the pack and after teleportation. Verify the street mask and personal time change independently of real potion effects. Check that a lone canopy still blocks rain and leaves the eclipse visible. Descend each metro entrance in both lanes. The first four steps remain exposed, then the underground flight, platforms, trains, bends and transfers stay clear until the player steps outside again.
 
 After the empty-world checks, use a test survivor outside the Refuge with no spawn protection. Try both with and without the resource pack.

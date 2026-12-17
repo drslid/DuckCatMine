@@ -541,9 +541,13 @@ Le [réassort](#réassort-et-butin-par-lieu--alpha70) fonctionne même si tu res
 
 Les infectés enquêtent sur les bruits : **marche (5 blocs), course (10), casse (12), pose (8), verre (16)**, coffres, combat, tirs et moteurs. Accroupi, les pas restent silencieux ; tourner la caméra ou maintenir Sprint sans avancer ne fait pas de bruit.
 
-Après t'avoir vu, ils poursuivent et frappent les portes, vitres, barricades et murs construits qui les bloquent. Une fois caché, ils cherchent **ta dernière position vue ou entendue**, sans suivre tes déplacements à travers les murs. **30 secondes sans nouvelle vue ni bruit**, et la recherche ainsi que le siège cessent ; ils reprennent leur errance. Rester immobile en plein champ de vision ne suffit pas. Leurs propres coups et cris n'entretiennent pas indéfiniment la poursuite.
+**Écoute la poignée.** Après t’avoir vu, les Poursuivants et les Errants en tenue de garde, d’agent de sécurité ou d’ingénieur savent ouvrir une porte en bois. Le clic te laisse une seconde pour sortir de leur champ de vision. La porte reste ouverte et le reste de la meute peut suivre. Un bruit seul ne suffit pas à déclencher le geste. Si l’infecté perd ta piste avant l’ouverture, il lâche la poignée.
 
-Les conteneurs, postes de fabrication, terrain naturel, refuge et bases dont tous les membres sont absents conservent leurs protections. La recherche ne charge pas de chunks et ne recalcule un chemin qu'une fois par seconde. Ground Zero → Règles → **Discrétion** permet de régler à chaud le délai et les portées. Le délai commun remplace les anciennes durées `memory-seconds` par archétype, conservées en lecture pour compatibilité.
+Les animaux n’actionnent jamais les poignées. Les portes en métal, alimentées par la redstone, endommagées ou situées dans une base revendiquée échappent à ce geste. Les sièges restent possibles selon les protections habituelles. Désactiver les sièges coupe aussi l’ouverture par les infectés.
+
+Une fois à couvert, change de pièce en silence. Les infectés cherchent **ta dernière position vue ou entendue**. Avec les réglages par défaut, un Errant se souvient de toi pendant 6 secondes, un Sprinteur pendant 8 et un Poursuivant pendant 15. S’ils inspectent un emplacement vide, ils abandonnent cette piste au bout de deux secondes. Leurs propres coups et cris ne prolongent pas la poursuite.
+
+Les conteneurs, les postes de fabrication, le terrain naturel et les bases dont tous les membres sont absents conservent leurs protections. Dans Ground Zero → Règles → **Discrétion**, tu peux régler les portées et la durée maximale de recherche. Cette durée borne la mémoire propre à chaque espèce.
 
 ## Mini-arbalète automatique — alpha.7
 

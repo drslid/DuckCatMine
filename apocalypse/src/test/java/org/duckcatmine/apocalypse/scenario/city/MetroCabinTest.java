@@ -3,6 +3,9 @@ package org.duckcatmine.apocalypse.scenario.city;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 class MetroCabinTest {
@@ -41,7 +44,7 @@ class MetroCabinTest {
             var rail = leg.platform();
             var stop = rail.stop();
             int outer = MetroCabin.platformSide(rail);
-            for (int offset : new int[]{-2, 2}) {
+            for (int offset : new int[]{-3, -2, -1, 1, 2, 3}) {
                 int wallX = 2 * rail.x() - stop.x() + offset * rail.dx();
                 int wallZ = 2 * rail.z() - stop.z() + offset * rail.dz();
                 assertEquals(-outer, MetroCabin.boardingSide(rail, (x, z) -> x != wallX || z != wallZ));
@@ -51,8 +54,8 @@ class MetroCabinTest {
     }
 
     @Test void collisionCoversWindowsEndsAndStepsThatSkipOverTheWholeCar() {
-        var outside = new MetroCabin(1.4, .55);
-        var window = new MetroCabin(1.1, .55);
+        var outside = new MetroCabin(1.4, 1.14);
+        var window = new MetroCabin(1.1, 1.14);
         assertTrue(outside.hits(window));
         assertFalse(outside.through(window, 1));
         assertTrue(new MetroCabin(0, -2.3).hits(new MetroCabin(0, -1.9)));
@@ -85,8 +88,73 @@ class MetroCabinTest {
             assertTrue(step.atThreshold(side));
             assertFalse(step.atThreshold(0));
             assertFalse(step.atThreshold(-side));
-            assertFalse(new MetroCabin(x, .51).atThreshold(side));
+            assertFalse(new MetroCabin(x, .75).atThreshold(side));
             assertFalse(step.onMovingDeck());
+        }
+    }
+
+    @Test void leavesExposeTwoBlocksWithoutSlidingPastTheCarEnds() {
+        for (int end : new int[]{-1, 1}) {
+            var closed = new Transformation(new Vector3f(.84f, 1, end < 0 ? -1 : 0), new Quaternionf(),
+                    new Vector3f(.32f, .95f, 1), new Quaternionf());
+            for (int i = 0; i <= 10; i++) {
+                var leaf = MetroCar.slideLeaf(closed, end, i / 10f);
+                float start = leaf.getTranslation().z, finish = start + leaf.getScale().z;
+                assertEquals(i / 10f, end < 0 ? -finish : start, 1e-6);
+                assertTrue(start >= -MetroCar.INNER_Z && finish <= MetroCar.INNER_Z && start < finish);
+            }
+            assertEquals(closed, MetroCar.slideLeaf(closed, end, 0));
+        }
+    }
+
+    @Test void fullWidthAndDiagonalApproachesAreNativeOnBothSides() {
+        for (int side : new int[]{-1, 1}) for (double z : new double[]{-.7, -.55, .45, .68, .7}) {
+            var platform = new MetroCabin(side * 1.32, z);
+            var cabin = new MetroCabin(side * .42, z);
+            assertTrue(platform.approaching(cabin, side));
+            assertTrue(platform.through(cabin, side));
+            assertTrue(cabin.through(platform, side));
+            assertTrue(platform.through(new MetroCabin(side * .42, -z), side));
+            assertFalse(platform.approaching(cabin, -side));
+            assertFalse(platform.approaching(cabin, 0));
+        }
+    }
+
+    @Test void aClippedShoulderKeepsItsStrideWithoutAdmittingWindowsOrKnockback() {
+        for (int side : new int[]{-1, 1}) for (int direction : new int[]{-1, 1}) {
+            double lip = direction < 0 ? MetroCabin.SIDE : .5;
+            double start = side * (lip - direction * .02);
+            double end = side * (lip + direction * .12);
+            for (double z : new double[]{-.98, -.8, .75, .88}) {
+                var from = new MetroCabin(start, z);
+                var to = new MetroCabin(end, z);
+                assertFalse(from.betweenJambs(to, side));
+                var guided = from.guide(to, side);
+                assertNotNull(guided);
+                assertEquals(to.x(), guided.x());
+                assertTrue(guided.clear(side));
+                assertTrue(Math.abs(guided.z() - z) < .35);
+                assertNull(from.guide(to, 0));
+                assertNull(from.guide(to, -side));
+                assertNull(from.guide(new MetroCabin(start, z - .12), side));
+                assertNull(from.guide(new MetroCabin(start + side * direction * .8, z), side));
+            }
+            assertNull(new MetroCabin(start, 1.14).guide(new MetroCabin(end, 1.14), side));
+        }
+    }
+
+    @Test void aSmallShoulderContactCanWaitForTheBatchedMoveWithoutBoarding() {
+        for (int side : new int[]{-1, 1}) {
+            var partial = new MetroCabin(side * (MetroCabin.SIDE - .032), .88);
+            assertTrue(partial.nearEntrance(side));
+            assertFalse(partial.atThreshold(side));
+            assertFalse(partial.nearEntrance(-side));
+            assertFalse(partial.nearEntrance(0));
+            var next = new MetroCabin(partial.x() - side * .032, .88);
+            assertTrue(next.smallStepFrom(partial));
+            assertFalse(next.nearEntrance(side));
+            assertTrue(partial.approaching(next, side));
+            assertTrue(partial.guide(next, side).clear(side));
         }
     }
 

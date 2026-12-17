@@ -21,7 +21,7 @@ final class MetroCar {
     static final float SILL = .9375f;
     static final float HALF_WIDTH = .90f, HALF_LENGTH = 1.68f;
     static final float INNER_X = .80f, INNER_Z = 1.58f;
-    static final float HALF_OPENING = .72f, HEADROOM = 1.90f;
+    static final float HALF_OPENING = 1f, HEADROOM = 1.90f;
     // Lift just the rendered surface off the overlapping platform tiles to avoid flicker.
     private static final float DECK = SILL + 1f / 512;
     private static final float ROOF = DECK + HEADROOM;
@@ -88,14 +88,23 @@ final class MetroCar {
                 DECK + (upper ? HALF_DOOR : 0), end < 0 ? -HALF_OPENING : 0, LEAF_SCALE, HALF_DOOR, HALF_OPENING);
         var display = part(leaf, closed);
         display.setInterpolationDuration(1);
-        doors.add(new Slider(display, closed, side, end * HALF_OPENING));
+        doors.add(new Slider(display, closed, side, end));
     }
 
-    private record Slider(BlockDisplay display, Transformation closed, int side, float travel) {
+    // The part of each sliding leaf beyond the window disappears inside its pocket.
+    static Transformation slideLeaf(Transformation closed, int end, float fraction) {
+        float travel = fraction * HALF_OPENING;
+        float length = Math.min(HALF_OPENING, INNER_Z - travel);
+        var offset = new Vector3f(closed.getTranslation());
+        offset.z = end < 0 ? -travel - length : travel;
+        var size = new Vector3f(closed.getScale());
+        size.z = length;
+        return new Transformation(offset, closed.getLeftRotation(), size, closed.getRightRotation());
+    }
+
+    private record Slider(BlockDisplay display, Transformation closed, int side, int end) {
         void slide(float fraction) {
-            var offset = new Vector3f(closed.getTranslation()).add(0, 0, fraction * travel);
-            display.setTransformation(new Transformation(offset, closed.getLeftRotation(),
-                    closed.getScale(), closed.getRightRotation()));
+            display.setTransformation(slideLeaf(closed, end, fraction));
             display.setInterpolationDelay(0);
         }
     }

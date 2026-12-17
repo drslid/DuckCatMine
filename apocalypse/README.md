@@ -63,6 +63,8 @@ Fais un clic droit pour voir les articles et ton solde, puis un clic gauche sur 
 
 Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur. Vérifie l’afficheur au-dessus de ta voie. Si l’ancien escalier laisse trop peu de place, la rame dessert le quai central. Tu as **10 secondes** pour monter ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
 
+Depuis l’alpha.82, chaque porte s’ouvre sur **deux blocs de large**. Tu peux entrer ou sortir en biais. Si ton épaule accroche un montant, le jeu ajuste légèrement ton pas vers l’ouverture. Les rames déjà en service bénéficient de cette modification sans travaux sur les quais.
+
 Tu peux marcher dans ta voiture même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passe par le quai à l’arrêt suivant. Aux terminus de la M1, tout le monde descend. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
 
 Les infectés restent à l’extérieur des deux voitures, même quand les portes s’ouvrent. Une fois à bord, tu es à l’abri de leurs coups et morsures. Sur le quai, ils peuvent toujours t’attaquer.

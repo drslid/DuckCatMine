@@ -96,8 +96,10 @@ final class MetroWalk implements Listener {
             } else if (start.through(end, car.door()) && !end.overlaps()) {
                 riding.remove(id);
             } else if (car.state.stopped()) {
-                if (end.clear(car.door())) rider.place = end;
-                else event.setCancelled(true);
+                var accepted = passage(player, to, car, start, end);
+                if (accepted == null) event.setCancelled(true);
+                else if (accepted.overlaps()) rider.place = accepted;
+                else riding.remove(id);
             } else if (!end.onMovingDeck() && !MetroCabin.local(car.previous, to.getX(), to.getZ()).onMovingDeck()) {
                 // Late input can be valid in the preceding frame. Never cancel it back beyond the rear wall.
                 event.setCancelled(true);
@@ -108,14 +110,26 @@ final class MetroWalk implements Listener {
             var start = car.local(from);
             var end = car.local(to);
             if (!start.hits(end)) continue;
-            if (car.door() != 0 && !car.state.leg().terminus() && Math.abs(from.getY() - DECK) <= .08
-                    && Math.abs(to.getY() - DECK) <= .08 && start.through(end, car.door()) && end.clear(car.door())) {
-                board(player, car, end);
+            int side = car.door();
+            if (start.approaching(end, side) && !car.state.leg().terminus()
+                    && Math.abs(from.getY() - DECK) <= .08 && Math.abs(to.getY() - DECK) <= .08) {
+                var accepted = passage(player, to, car, start, end);
+                if (accepted != null) board(player, car, accepted);
+                else event.setCancelled(true);
             } else if (!start.overlaps() || end.overlaps()) {
                 event.setCancelled(true);
             }
             return;
         }
+    }
+
+    // setTo would cause a second, unauthorised PLUGIN teleport. Use the same guarded
+    // correction as the moving deck and keep the player's current look direction.
+    private MetroCabin passage(Player player, Location to, Car car, MetroCabin start, MetroCabin end) {
+        if (end.clear(car.door()) && start.betweenJambs(end, car.door())) return end;
+        var guided = start.guide(end, car.door());
+        if (guided == null || !position(player, to, guided.worldX(car.pose), guided.worldZ(car.pose))) return null;
+        return guided;
     }
 
     private void board(Player player, Car car, MetroCabin place) {
@@ -155,9 +169,10 @@ final class MetroWalk implements Listener {
                 for (Car car : active) {
                     var local = car.local(at);
                     if (local.overlaps()) {
-                        if (local.atThreshold(car.door()) && !car.state.leg().terminus() && Math.abs(at.getY() - DECK) <= .08)
-                            board(p, car, local);
-                        else exit(p, at, car, local.x() < 0 ? -1 : 1);
+                        if (local.nearEntrance(car.door()) && !car.state.leg().terminus() && Math.abs(at.getY() - DECK) <= .08) {
+                            // A partial step near the jamb needs the next move event to determine intent.
+                            if (local.atThreshold(car.door())) board(p, car, local);
+                        } else exit(p, at, car, local.x() < 0 ? -1 : 1);
                         break;
                     }
                 }
@@ -183,6 +198,7 @@ final class MetroWalk implements Listener {
             if (exit(p, at, car, car.platformSide())) riding.remove(p.getUniqueId());
             return;
         }
+        if (car.door() != 0 && !local.clear(car.door()) && local.smallStepFrom(rider.place)) return;
         // A person astride the closing leaves finishes the step on the nearer side.
         rider.place = local.clear(car.door()) ? local : local.inside();
         if (!rider.place.equals(local) || Math.abs(at.getY() - DECK) > .05)

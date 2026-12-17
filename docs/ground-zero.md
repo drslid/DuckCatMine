@@ -355,7 +355,7 @@ Depuis le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu 
 
 1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Pour aller sur le quai d’en face, emprunte le passage sous les voies. Les rails sont un bloc plus bas que le quai.
 2. L’afficheur au-dessus de chaque voie indique la prochaine station, le temps d’attente et le quai desservi. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
-3. Choisis l’une des deux voitures. Dans les deux sens, seules les portes côté **quai extérieur** s’ouvrent. Elles restent grandes ouvertes pendant **10 secondes**. Traverse le seuil à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
+3. Choisis l’une des deux voitures. Dans les deux sens, les portes côté **quai extérieur** s’ouvrent pendant **10 secondes**. L’ouverture fait deux blocs de large. Traverse à pied, même de biais, sans cliquer. Si tu frôles le montant, ton pas se décale légèrement vers l’ouverture. Deux signaux sonores annoncent la fermeture.
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
 5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 

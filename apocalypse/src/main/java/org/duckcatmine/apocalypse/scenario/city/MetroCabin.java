@@ -12,7 +12,8 @@ record MetroCabin(double x, double z) {
     static final double END = MetroCar.HALF_LENGTH + RADIUS;
     private static final double WALL = MetroCar.INNER_X - RADIUS;
     private static final double WINDOW = MetroCar.INNER_Z - RADIUS;
-    private static final double DOOR = MetroCar.HALF_OPENING - RADIUS;
+    private static final double DOOR = MetroCar.HALF_OPENING - RADIUS + 1e-6; // world/local round trip
+    private static final double SUB_STEP = .063;
 
     static MetroCabin local(Pose pose, double wx, double wz) {
         double dx = wx - pose.x(), dz = wz - pose.z();
@@ -33,7 +34,8 @@ record MetroCabin(double x, double z) {
         int outer = platformSide(rail);
         for (int side : new int[]{outer, -outer}) {
             boolean clear = true;
-            for (int car : new int[]{-2, 2}) {
+            // Each door straddles the three blocks centred on the car at offset ±2.
+            for (int car : new int[]{-3, -2, -1, 1, 2, 3}) {
                 for (int step = 1; step <= 2; step++) {
                     int x = rail.x() + car * rail.dx() + side * step * rail.dz();
                     int z = rail.z() + car * rail.dz() - side * step * rail.dx();
@@ -49,7 +51,19 @@ record MetroCabin(double x, double z) {
 
     // Paper can batch steps smaller than 1/16 block before firing the next move event.
     boolean atThreshold(int side) {
-        return side != 0 && Math.abs(x * side - SIDE) <= .063 && Math.abs(z) <= DOOR;
+        return nearEntrance(side) && Math.abs(z) <= DOOR;
+    }
+
+    boolean nearEntrance(int side) {
+        return side != 0 && Math.abs(x * side - SIDE) <= SUB_STEP && Math.abs(z) <= MetroCar.HALF_OPENING;
+    }
+
+    boolean approaching(MetroCabin to, int side) {
+        return (x * side >= SIDE || nearEntrance(side)) && to.x * side < x * side && to.overlaps();
+    }
+
+    boolean smallStepFrom(MetroCabin last) {
+        return Math.hypot(x - last.x, z - last.z) <= SUB_STEP;
     }
 
     boolean onMovingDeck() {
@@ -81,9 +95,38 @@ record MetroCabin(double x, double z) {
     boolean through(MetroCabin to, int side) {
         if (side == 0 || x == to.x || Math.max(x * side, to.x * side) < SIDE - 1e-5
                 || Math.min(x * side, to.x * side) >= SIDE || Math.min(x * side, to.x * side) < -WALL) return false;
-        double t = (side * SIDE - x) / (to.x - x);
+        return betweenJambs(to, side);
+    }
+
+    /** Check the swept shoulder at both faces, even when starting halfway through the door. */
+    boolean betweenJambs(MetroCabin to, int side) {
+        if (side == 0 || x == to.x || Math.max(x * side, to.x * side) <= WALL) return true;
+        double outer = Math.clamp((side * SIDE - x) / (to.x - x), 0, 1);
         double inner = Math.clamp((side * WALL - x) / (to.x - x), 0, 1);
-        return Math.abs(z + t * (to.z - z)) <= DOOR && Math.abs(z + inner * (to.z - z)) <= DOOR;
+        return Math.abs(z + outer * (to.z - z)) <= DOOR && Math.abs(z + inner * (to.z - z)) <= DOOR;
+    }
+
+    /** A shoulder caught on an open door slides inwards. Never draw someone through glass,
+     * along the platform, across the far wall, or out of a knockback. Called only on a blocked step. */
+    MetroCabin guide(MetroCabin to, int side) {
+        double from = x * side, next = to.x * side, across = next - from, along = to.z - z;
+        if (side == 0 || Math.min(from, next) >= SIDE || Math.max(from, next) <= WALL
+                || across == 0 || Math.abs(along) > 2 * Math.abs(across) || Math.hypot(across, along) > .5) return null;
+        boolean entering = across < 0;
+        double contact = Math.clamp(((entering ? SIDE : WALL) - from) / across, 0, 1);
+        if (Math.abs(z + along * contact) > MetroCar.HALF_OPENING) return null;
+
+        // Keep the requested stride. For a diagonal heading into the jamb, leave room for
+        // the next packet instead of repeatedly bouncing the player back to the same point.
+        double inset = DOOR - .04;
+        double guided = Math.clamp(to.z, -inset, inset);
+        double remaining = entering ? next - WALL : SIDE - next;
+        if (remaining > 0 && guided * along > 0) {
+            double drift = Math.abs(along / across);
+            double room = Math.min(.25, remaining * drift);
+            guided = Math.clamp(guided, -inset + room, inset - room);
+        }
+        return new MetroCabin(to.x, guided);
     }
 
     boolean clear(int side) {

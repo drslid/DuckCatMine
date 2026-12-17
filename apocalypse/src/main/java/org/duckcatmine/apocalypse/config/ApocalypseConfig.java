@@ -203,7 +203,8 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
         }
     }
 
-    public record Place(String id, int rollsMin, int rollsMax, LootTable loot, LootTable specialties) {
+    public record Place(String id, int rollsMin, int rollsMax, LootTable loot, LootTable specialties,
+                        int cellarExtra, LootTable cellarSupplies) {
     }
 
     public ApocalypseConfig {
@@ -328,7 +329,16 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             // A bundled specialty can be absent from an administrator's custom table. Never reintroduce it.
             var ids = root.getStringList(base + "specialties");
             LootTable specialties = new LootTable(table.entries().stream().filter(e -> ids.contains(e.item())).toList());
-            places.put(id, new Place(id, min, max, table, specialties));
+            int extra = read.integer(base + "cellar-extra", 0, 0, 27);
+            // Older custom roll limits remain authoritative until their owner opts into the supplement.
+            var defaults = read.defaults("places." + id);
+            if (!root.isSet(base + "cellar-extra") && defaults != null
+                    && (min != defaults.getInt("rolls-min") || max != defaults.getInt("rolls-max"))) extra = 0;
+            var supplies = root.getStringList(base + "cellar-supplies");
+            var cellar = new LootTable(table.entries().stream().filter(e -> supplies.contains(e.item())
+                    && !RARE_ITEMS.contains(e.item()) && !e.item().equals("apocalypse:water")
+                    && !e.item().equals("apocalypse:cash")).toList());
+            places.put(id, new Place(id, min, max, table, specialties, extra, cellar));
         }
 
         if (spawning.minDistance() >= spawning.maxDistance())

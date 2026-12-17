@@ -477,30 +477,33 @@ public final class SearchService implements Listener {
             return new Lot(placed, this::nameOf);
         }
         String find = null;
+        boolean cellar = false;
         if (fixedRolls < 0 && block.getWorld().getGenerator() instanceof GroundZeroGenerator) {
             var city = CityLayout.of(block.getWorld());
             var level = city.apartmentLevel(block.getX(), block.getY(), block.getZ());
             boolean chest = block.getType() == Material.CHEST;
+            cellar = city.residentialCellar(block.getX(), block.getY(), block.getZ(), place, block.getType())
+                    && (chest || level.orElse(0) != -1 || ApartmentCellarUpgrade.installed(block));
             if (level.isPresent())
                 find = ApartmentLoot.roomFind(place, level.getAsInt(), plugin.settings().loot().bonusRollChance(), chest, random);
             else if (chest && city.houseChest(block.getX(), block.getY(), block.getZ(), place))
                 find = LootRules.houseFind(random, false);
         }
-        Lot lot = draw(inventory, place, fixedRolls, find);
+        Lot lot = draw(inventory, place, fixedRolls, find, cellar);
         for (int attempt = 0; attempt < 4 && previous != null && lot.key().equals(previous) && !lot.stacks().isEmpty(); attempt++)
-            lot = draw(inventory, place, fixedRolls, find);
+            lot = draw(inventory, place, fixedRolls, find, cellar);
         for (var entry : lot.stacks().entrySet()) inventory.setItem(entry.getKey(), entry.getValue());
         return lot;
     }
 
-    private Lot draw(Inventory inventory, PlaceType place, int fixedRolls, String find) {
+    private Lot draw(Inventory inventory, PlaceType place, int fixedRolls, String find, boolean cellar) {
         java.util.Map<Integer, ItemStack> placed = new java.util.LinkedHashMap<>();
         List<Integer> free = new ArrayList<>();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack current = inventory.getItem(slot);
             if (current == null || current.isEmpty()) free.add(slot);
         }
-        for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size(), find))
+        for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size(), find, cellar))
             placed.put(free.remove(random.nextInt(free.size())), stack);
         return new Lot(placed, this::nameOf);
     }

@@ -129,6 +129,10 @@ Start with a disposable alpha.72 city and record the contents and refill deadlin
 
 Use the default bonus rate and then zero on the disposable copy. Check single shared lots, the 25-minute refill, preserved deposits, and the absence of apartment bonuses on roofs, in ordinary houses and in deeper tunnels. The two NEXUS armour pieces remain exclusive to gold vending machines.
 
+## Ground Zero cellar supplies
+
+On a disposable alpha.93 city, record the contents and deadlines of residential cellar chests and barrels, including a fortified house, a rich basement, the three apartment themes, attics and surface storage. Keep the old configuration on upgrade. Check two simultaneous viewers, a moved stack, a deposit and a nearly full container. Expect no early roll or second lot on reopening. At the 25-minute deadline, ordinary cellar chests gain four stacks, fortified chests and specialist barrels gain three, and supply barrels gain two if space permits. Confirm room-specific supplies, unchanged attic and shop limits, no additional water or cash and no changes to player storage. Repeat after a restart.
+
 ## Ground Zero attics
 
 On disposable V8 and fresh V9 cities, sample both street plans and all rotations. Record the beds, taps, existing loot coordinates, contents and refill times. Walk from the bedroom landing up the five rungs of each of the four detached houses or both lanes of the back stairs under the three terrace roofs. Open the attic cache, descend and repeat across a chunk boundary. Check the themed title, the first lookout alarm, the shared 25-minute refill and the original bedroom and cellar loot. During an eclipse, check the two dormer recesses, the ladder exit, the studio window, the street and the terrace.

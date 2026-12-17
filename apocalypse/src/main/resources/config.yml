@@ -518,6 +518,8 @@ archetypes:
 
 # Fouille : tables par type de lieu (rolls = nombre de piles tirées au remplissage).
 places:
+  # Dans les caves résidentielles, cellar-extra ajoute des piles distinctes au lot de base.
+  # cellar-supplies reprend les poids et quantités de loot. Mettre cellar-extra à 0 pour désactiver.
   # specialties désigne les objets typiques, choisis parmi les entrées de loot avec leurs poids et quantités.
   # Une liste vide désactive cette garantie. Les réserves sur carte et les largages gardent leur propre tirage.
   # Les manuels et protections sont des tirages ordinaires. Ils laissent la spécialité du lieu garantie.
@@ -562,6 +564,8 @@ places:
       - {item: apocalypse:manual_breath, weight: 1}
       - {item: apocalypse:silent_boots, weight: 0.25}
   cellar:
+    cellar-extra: 4
+    cellar-supplies: [apocalypse:scrap, minecraft:oak_planks, minecraft:iron_ingot, minecraft:torch, apocalypse:tape, minecraft:stone_pickaxe, apocalypse:tape_measure, apocalypse:build_hammer, apocalypse:crowbar]
     specialties: [minecraft:torch, minecraft:oak_planks, minecraft:stone_pickaxe, apocalypse:crowbar]
     rolls-min: 1
     rolls-max: 3
@@ -580,6 +584,8 @@ places:
       - {item: apocalypse:impact_helmet, weight: 2}
       - {item: apocalypse:manual_breath, weight: 1}
   survivor:
+    cellar-extra: 3
+    cellar-supplies: [apocalypse:ration, apocalypse:bandage, minecraft:torch, apocalypse:smoke_flare, apocalypse:fortify_kit]
     specialties: [apocalypse:ration, apocalypse:bandage, apocalypse:fortify_kit]
     rolls-min: 2
     rolls-max: 4
@@ -612,6 +618,8 @@ places:
       - {item: apocalypse:medic_helmet, weight: 2}
       - {item: apocalypse:parkour_pants, weight: 2}
   hardware:
+    cellar-extra: 3
+    cellar-supplies: [minecraft:iron_axe, minecraft:iron_shovel, minecraft:oak_planks, minecraft:scaffolding, minecraft:iron_ingot, minecraft:lantern, apocalypse:build_hammer, apocalypse:tape_measure]
     specialties: [minecraft:iron_pickaxe, minecraft:iron_axe, minecraft:iron_ingot, apocalypse:crowbar]
     rolls-min: 1
     rolls-max: 3
@@ -631,6 +639,8 @@ places:
       - {item: apocalypse:impact_helmet, weight: 3}
       - {item: apocalypse:manual_strength, weight: 2}
   triage:
+    cellar-extra: 3
+    cellar-supplies: [apocalypse:bandage, apocalypse:alcohol, apocalypse:stimulant]
     specialties: [apocalypse:bandage, apocalypse:syringe, apocalypse:stimulant, apocalypse:serum, apocalypse:inhibitor, apocalypse:antidote]
     rolls-min: 1
     rolls-max: 3
@@ -717,6 +727,8 @@ places:
       - {item: minecraft:torch, weight: 3, amount: 4}
       - {item: apocalypse:manual_endurance, weight: 1}
   motorpool:
+    cellar-extra: 3
+    cellar-supplies: [apocalypse:scrap, minecraft:iron_ingot, apocalypse:tape, apocalypse:crowbar, apocalypse:repair_kit]
     specialties: [apocalypse:jerrycan, apocalypse:repair_kit, apocalypse:spring]
     rolls-min: 1
     rolls-max: 3
@@ -731,6 +743,8 @@ places:
       - {item: apocalypse:manual_melee, weight: 3}
       - {item: apocalypse:impact_helmet, weight: 3}
   house:
+    cellar-extra: 2
+    cellar-supplies: [minecraft:bread, minecraft:apple, apocalypse:cloth, apocalypse:scrap, apocalypse:tape, apocalypse:bandage, minecraft:torch, minecraft:oak_planks]
     specialties: [apocalypse:cloth, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:cooked_porkchop]
     rolls-min: 5
     rolls-max: 9
@@ -766,6 +780,8 @@ places:
       - {item: apocalypse:manual_breath, weight: 0.5}
   # Réserves supplémentaires dans une partie des caves. L'eau potable reste rare.
   stockpile:
+    cellar-extra: 2
+    cellar-supplies: [apocalypse:ration, apocalypse:bandage, apocalypse:cloth, apocalypse:tape, apocalypse:scrap, minecraft:torch, minecraft:iron_ingot, apocalypse:repair_kit]
     specialties: [apocalypse:ration, apocalypse:bandage, apocalypse:repair_kit, minecraft:torch]
     rolls-min: 4
     rolls-max: 6
@@ -1063,6 +1079,8 @@ places:
       - {item: apocalypse:impact_helmet, weight: 4}
       - {item: apocalypse:combat_pants, weight: 3}
   garage:
+    cellar-extra: 3
+    cellar-supplies: [apocalypse:scrap, apocalypse:tape, minecraft:iron_ingot, minecraft:coal, minecraft:torch, minecraft:string, minecraft:shears, minecraft:stone_pickaxe]
     specialties: [apocalypse:jerrycan, apocalypse:repair_kit, apocalypse:spring]
     rolls-min: 1
     rolls-max: 3

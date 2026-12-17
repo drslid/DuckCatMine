@@ -294,6 +294,22 @@ Dans les **maisons en rangée**, repère le haut pignon, les lucarnes ou le para
 
 Le butin est partagé et revient après **25 minutes de jeu actif** par défaut. Sur une ville V8, approche-toi des maisons pendant la partie. Le serveur aménage les greniers compatibles sans reconstruire la ville. Il conserve les bâtiments protégés et renonce aux travaux si le toit d’origine ne correspond plus ou si des modifications gênent le passage.
 
+### Fouiller les caves
+
+Descends à la cave des pavillons et des maisons en rangée. Environ une maison sur cinq abrite **quatre tonneaux de provisions supplémentaires**. Prévois de la place dans le coffre du véhicule.
+
+Depuis l’alpha.94, les réserves de cave contiennent davantage de butin. Les quantités ci-dessous supposent les réglages par défaut et assez de cases libres.
+
+| Réserve | Piles de butin |
+| --- | --- |
+| Coffre de cave d’une maison ou d’un immeuble, y compris celui du fortin | 5 à 7 |
+| Tonneau de provisions d’une maison ou d’un immeuble | 6 à 8 |
+| Tonneau de l’atelier, de l’infirmerie ou du local du gardien | 4 à 6 |
+
+Le complément varie selon le lieu et le tirage. Tu peux trouver des vivres, des bandages, des outils, de la ferraille ou des matériaux. Il n’ajoute ni eau, ni billets, ni équipement rare. Le bonus rare des immeubles reste inchangé.
+
+Sur une carte existante, profite du complément dès la première fouille ou au prochain réassort, après **25 minutes de jeu actif** par défaut. Tes dépôts restent en place. Tu peux conserver la ville telle quelle.
+
 ### Fouiller les immeubles
 
 Depuis le hall, descends le double escalier au fond du couloir. À la cave, cherche le coffre près de l’établi, le tonneau du box grillagé et celui du local aménagé. **Dans environ un immeuble sur cinq**, un quatrième conteneur se cache sous une étagère derrière un pilier de basalte.
@@ -342,7 +358,7 @@ Les objets que tu as déplacés ou déposés restent à leur place. Les coffres 
 
 Maintiens le clic droit pendant **1,6 seconde** pour boire. Tu récupères une fiole vide. La bière, la vodka et le whisky provoquent **60 secondes d’ivresse** avec l’effet Nausée. Reboire relance la minute sans cumuler les durées. Le lait peut dissiper l’effet. Ces boissons ne désaltèrent pas. Garde de l’eau pour la soif et l’alcool médical pour l’artisanat.
 
-Descends à la cave des pavillons et des maisons en rangée. Environ une maison sur cinq abrite **quatre tonneaux supplémentaires**. Chacun donne quatre à six tirages avec les réglages par défaut. Tu peux y trouver des provisions, des soins, du matériel de réparation et parfois un fragment de trésor. Prévois de la place dans le coffre du véhicule. L’eau potable reste rare.
+[Fouille aussi les caves](#fouiller-les-caves). Les tonneaux de provisions peuvent contenir un kit de réparation ou un fragment de trésor. L’eau potable reste rare.
 
 Les barrages de rue ont trois silhouettes. Une croix indique le triage, les bandes orange annoncent des travaux et un portique jaune et noir signale une brèche. Les quatre contrôles militaires à la sortie de la ville ont des postes de guet et un couloir de circulation de cinq blocs de large. Utilise `/apoc gps barrage` pour rejoindre l’un de ces contrôles.
 

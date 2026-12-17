@@ -63,6 +63,23 @@ public final class LootRules {
         return lot;
     }
 
+    /** Extra supplies never displace a normal find. Prefer items missing from the lot, then
+     * fall back to the remaining supplies. Even duplicate table entries give only one extra stack per item. */
+    static List<LootTable.Entry> cellarSupplies(ApocalypseConfig.Place table, List<LootTable.Entry> base,
+                                               int available, RandomGenerator random) {
+        int count = Math.min(available, table.cellarExtra());
+        if (count <= 0 || base.isEmpty() || table.cellarSupplies().isEmpty()) return List.of();
+        var choices = new ArrayList<>(table.cellarSupplies().entries());
+        var extra = new ArrayList<LootTable.Entry>(count);
+        while (extra.size() < count && !choices.isEmpty()) {
+            var fresh = choices.stream().filter(e -> base.stream().noneMatch(b -> e.item().equals(b.item()))).toList();
+            var picked = new LootTable(fresh.isEmpty() ? choices : fresh).pick(random.nextDouble());
+            extra.add(picked);
+            choices.removeIf(e -> e.item().equals(picked.item()));
+        }
+        return extra;
+    }
+
     /** An independent draw keeps the guaranteed and bonus tables intact. */
     static boolean veil(String archetype, double chance, double roll) {
         return ("walker".equals(archetype) || "crawler".equals(archetype)) && roll < chance;

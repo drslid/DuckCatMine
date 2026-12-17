@@ -369,12 +369,9 @@ public final class SiteService implements Listener {
                     houses.put(p.minX() + ":" + p.minZ(), p);
         boolean complete = true;
         for (CityLayout.Placement house : houses.values()) {
-            // Modular plots own the entire basement, including their two-wide staircase.
-            if ((house.width() == 15 && house.depth() == 14)
-                    || (house.width() >= 12 && house.depth() >= 15)) continue;
+            if (!CellarStock.trapdoor(house)) continue;
             int bx = house.minX() + 2, bz = house.minZ() + 2;
             if ((bx >> 4) != chunk.getX() || (bz >> 4) != chunk.getZ()) continue; // owned by the chunk holding its corner
-            if (Math.floorMod(house.seed() >>> 11, 3L) != 0 || house.maxX() - house.minX() < 8 || house.maxZ() - house.minZ() < 8) continue;
             if (!world.isChunkLoaded((bx + 6) >> 4, (bz + 6) >> 4) || !world.isChunkLoaded((bx - 1) >> 4, (bz - 1) >> 4)) { complete = false; continue; }
             cellar(world, bx, bz, house.floorY());
         }

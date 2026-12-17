@@ -688,6 +688,7 @@ final class SelfTest {
         });
         check(lines, "armes des logements", () -> withTestContainer(plugin, world, Material.CHEST, PlaceType.BEDROOM,
                 plugin.search()::verifyWeaponRestock));
+        check(lines, "butin des caves", plugin.loot()::verifyCellarSupplies);
         check(lines, "réassort des fouilles", () -> {
             if (spots.isEmpty()) throw new IllegalStateException("aucun conteneur à tester");
             var spot = spots.getFirst();

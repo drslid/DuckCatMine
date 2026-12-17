@@ -65,6 +65,28 @@ class CityLayoutTest {
         }
     }
 
+    @Test void legacyTrapdoorSuppliesStayOnTheFourStampedCornersBelowTheHouse() {
+        var city = CityLayout.of(SEED, false);
+        var modern = CityLayout.of(SEED, true);
+        int checked = 0;
+        for (int i = -7; i <= 7; i++) for (int j = -7; j <= 7; j++) {
+            for (var p : city.previousUrbanPlots(i * CityLayout.CELL, j * CityLayout.CELL)) {
+                if (!CellarStock.trapdoor(p)) continue;
+                for (int u : List.of(2, 6)) for (int v : List.of(2, 6)) {
+                    int x = p.minX() + u, z = p.minZ() + v, y = p.floorY() - 4;
+                    assertTrue(city.residentialCellar(x, y, z, PlaceType.HOUSE, org.bukkit.Material.CHEST));
+                    assertTrue(city.residentialCellar(x, y, z, PlaceType.GARAGE, org.bukkit.Material.BARREL));
+                    assertFalse(city.residentialCellar(x, y, z, PlaceType.HOUSE, org.bukkit.Material.BARREL));
+                    assertFalse(city.residentialCellar(x, y + 1, z, PlaceType.HOUSE, org.bukkit.Material.CHEST));
+                    assertFalse(city.residentialCellar(x + 1, y, z, PlaceType.HOUSE, org.bukkit.Material.CHEST));
+                    assertFalse(modern.residentialCellar(x, y, z, PlaceType.HOUSE, org.bukkit.Material.CHEST));
+                }
+                checked++;
+            }
+        }
+        assertTrue(checked > 10);
+    }
+
     @Test void stockedCellarsAreOccasionalAndDoNotDependOnOrientation() {
         int rich = 0;
         for (int i = 0; i < 2000; i++) {

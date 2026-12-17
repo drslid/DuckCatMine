@@ -240,6 +240,36 @@ class SurvivalUpgradeTest {
         assertEquals("Mon coffre", result.get("vault_kit").usage());
     }
 
+    @Test void existingCitiesInheritCellarSuppliesWithoutRewritingCustomLimitsOrRestoringRemovedItems() throws Exception {
+        var old = defaults();
+        for (var id : List.of("cellar", "stockpile", "triage", "survivor")) {
+            old.set("places." + id + ".cellar-extra", null);
+            old.set("places." + id + ".cellar-supplies", null);
+        }
+        old.set("places.triage.rolls-max", 2);
+        old.set("places.stockpile.loot", List.of(Map.of("item", "apocalypse:cloth", "amount", 5, "weight", 2)));
+        var before = old.saveToString();
+        assertFalse(SurvivalUpgrade.migrate(old, defaults()));
+        var parsed = ApocalypseConfig.parse(old);
+        assertEquals(before, old.saveToString());
+        assertEquals(4, parsed.place("cellar").cellarExtra());
+        assertEquals(3, parsed.place("survivor").cellarExtra());
+        assertEquals(0, parsed.place("triage").cellarExtra());
+        var supplies = parsed.place("stockpile").cellarSupplies().entries();
+        assertEquals(1, supplies.size());
+        assertEquals("apocalypse:cloth", supplies.getFirst().item());
+        assertEquals(5, supplies.getFirst().amount());
+        old.set("places.cellar.cellar-extra", 0);
+        old.set("places.survivor.cellar-supplies", List.of("apocalypse:water", "apocalypse:ammo", "apocalypse:ration"));
+        old.set("places.house.cellar-supplies", List.of("apocalypse:cash"));
+        parsed = ApocalypseConfig.parse(old);
+        assertEquals(0, parsed.place("cellar").cellarExtra());
+        assertTrue(parsed.place("house").cellarSupplies().isEmpty());
+        assertEquals(1, parsed.place("survivor").cellarSupplies().entries().size());
+        old.set("places.cellar.cellar-extra", 28);
+        assertThrows(ConfigException.class, () -> ApocalypseConfig.parse(old));
+    }
+
     @Test void cityLootPreservesExistingTablesAndAddsMissingRoomRules() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 15);

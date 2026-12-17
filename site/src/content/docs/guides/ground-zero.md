@@ -80,7 +80,11 @@ Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une
 
 **Revenez après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille renouvelle son butin pour tous au premier accès après ce délai, ou dans la seconde suivante si vous le gardez ouvert. Les objets déplacés et déposés restent en place. Ce réassort exclut les stockages personnels, les largages et les trésors uniques.
 
-**Descendez à la cave.** Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux supplémentaires. Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
+**Descendez à la cave.** Avec les réglages par défaut et assez de cases libres, comptez 5 à 7 piles par coffre de cave, y compris au fortin. Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux de provisions. Chaque tonneau de provisions contient 6 à 8 piles si la place le permet.
+
+Les réserves de cave reçoivent des outils, des matériaux, des vivres ou des bandages selon le tirage. Ce complément ne contient ni eau, ni billets, ni équipement rare. Il arrive dès la première fouille ou au prochain réassort, sans reconstruire la ville.
+
+Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
 
 **Fouillez la cuisine avant de sortir.** Dans les maisons et les appartements, vous pouvez trouver une fiole vide, une bouteille d’eau scellée ou les deux. Regardez aussi dans la salle de bains pour une fiole. Les cabanes et les fermes peuvent également fournir de l’eau et des fioles.
 
@@ -145,7 +149,7 @@ Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → M�
 
 ## Fouiller les immeubles
 
-Au fond du hall, prenez le double escalier qui descend à la cave. Fouillez le coffre près de l’établi, le box grillagé et le local voisin. Une croix rouge signale une infirmerie, une enclume un atelier mécanique et une scie le local du gardien. **Environ une cave sur cinq** cache aussi un tonneau sous une étagère derrière un pilier de basalte.
+Au fond du hall, prenez le double escalier qui descend à la cave. Fouillez le coffre près de l’établi, le box grillagé et le local voisin. Une croix rouge signale une infirmerie, une enclume un atelier mécanique et une scie le local du gardien. Le tonneau de ce local contient 4 à 6 piles par défaut si la place le permet. **Environ une cave sur cinq** cache aussi un tonneau sous une étagère derrière un pilier de basalte.
 
 Les trouvailles rares dépendent de la pièce. Cherchez des pièces d’arme dans les ateliers, des antidotes dans les infirmeries et des jambières de voltige dans les chambres. À chaque nouveau lot, le tirage spécial a 3 % de chances au rez-de-chaussée, puis 1,5 point de plus par étage. Il atteint 13,5 % au septième et **24 % à la cave**. La spécialité du lieu reste prioritaire si la place manque.
 

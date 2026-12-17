@@ -216,6 +216,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "Camouflage · Clic droit avec un voile macabre ou reste accroupi 5 s sans bouger dans l’ombre. Les Errants et Rampants voient à 3 blocs pendant 60 s.");
         Text.info(player, "Courir, tirer ou marcher sous la pluie rompt le camouflage. Un cœur qui accélère sur le GPS signale un danger proche hors de vue.");
         Text.info(player, "Défense : /apocalypse recipes auto_turret — mini-arbalète automatique à poser, infectés à 8 blocs.");
+        Text.info(player, "Canons laser · /apoc recettes laser pour construire Aurore à l’établi, puis Pulsar à l’atelier mécanique.");
         Text.info(player, "Chantier · Ouvre Construction sur un établi. Consulte les plans avec /apoc recettes construction.");
         Text.info(player, "Armes : /apocalypse recipes (massues, hache, arc silencieux, pistolet, fusil à pompe, mitraillette, bombe artisanale, cocktail Molotov).");
         Text.info(player, "/apoc extraction — défends le cercle 2 min pour revenir à ton lit avec ton butin.");
@@ -865,6 +866,7 @@ public final class ApocalypseCommand implements TabExecutor {
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("recipes") || args[0].equalsIgnoreCase("recettes"))) {
             options.add("construction");
+            options.add("laser");
         } else if (args.length == 2 && args[0].equalsIgnoreCase("join")) {
             options.add(plugin.settings().scenario().id());
             options.add("solo");

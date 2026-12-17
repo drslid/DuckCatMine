@@ -21,7 +21,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 26) return false;
+        if (version >= 27) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -218,8 +218,12 @@ public final class SurvivalUpgrade {
             double seconds = config.getDouble(duration, 0);
             if (seconds == 45 || seconds == 60 || seconds == 120) config.set(duration, (int) seconds * 3);
         }
-        residentialWater(config, defaults);
-        config.set("survival-content-version", 26);
+        if (version < 26) residentialWater(config, defaults);
+        for (String id : List.of("laser_turret", "laser_turret_gold")) {
+            String path = "recipes." + id;
+            if (!config.isSet(path)) copy(config, defaults, path);
+        }
+        config.set("survival-content-version", 27);
         return true;
     }
 

@@ -323,7 +323,8 @@ public final class NoiseService implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {
-        if (event.getDamager() instanceof Player player && plugin.mobs().isScenarioMob(event.getEntity()))
+        if (event.getDamager() instanceof Player player && plugin.mobs().isScenarioMob(event.getEntity())
+                && !plugin.turrets().isLaserHit(event))
             emit(event.getEntity().getLocation(), plugin.settings().play().noise().melee(), player);
     }
 

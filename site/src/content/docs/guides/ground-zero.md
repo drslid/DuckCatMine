@@ -199,7 +199,7 @@ Tapez **`/apoc gps marché`** ou ouvrez le carnet. Le GPS compare les produits d
 | Rouge | Eau, ration | 2–4 $, 4–8 $ |
 | Cyan | Bandage, adrénaline, antidote | 5–9 $, 9–15 $, 30–46 $ |
 | Violet | Manuel, casque ou jambières | 18–30 $, 24–40 $ |
-| Or | Tourelle laser d’or, casque Bastion ou jambières Percée | 54–82 $, 72–108 $, 84–126 $ |
+| Or | Canon violet Pulsar, casque Bastion ou jambières Percée | 54–82 $, 72–108 $, 84–126 $ |
 
 La machine or propose une seule pièce NEXUS par livraison, en alternance. Le **casque Bastion** ajoute deux cœurs maximum, 4 d’armure et 25 % de résistance au recul. Les **jambières Percée** ajoutent 5 d’armure et 15 % de vitesse d’attaque. Elles permettent de franchir une marche d’un bloc sans sauter et de tomber de trois blocs supplémentaires sans dégâts.
 
@@ -272,6 +272,23 @@ La première rangée contient une pioche, une hache, une pelle, une houe, des ci
 | Marteau de chantier | 1 planche, 3 ferrailles et 1 ruban technique | Cliquez droit sur une fissure. Le marteau prélève les matériaux dans votre sac. Si vous en manquez, la réparation est partielle. Reposez les blocs détruits à la main. |
 
 Pour une pièce de 7 × 5 blocs sur trois blocs de hauteur, comptez **35 blocs pour le sol** et **60 pour les murs** avant de déduire les ouvertures. Le mètre inclut les deux coins sélectionnés et accepte jusqu’à 64 blocs par axe. Préparez ensuite les échelles, échafaudages, portes et vitrages depuis le même onglet.
+
+## Canons laser
+
+![Aperçu 3D des canons Aurore à optique carrée et Pulsar à cristal violet](/DuckCatMine/screens/ground-zero-lasers.webp)
+
+Ouvrez le carnet ou tapez **`/apoc recettes laser`**. Consultez les ingrédients puis fabriquez le canon en cliquant sur sa fiche au poste indiqué.
+
+| Modèle | Poste | Composants | Cadence | Némésis à pleine vie |
+| --- | --- | --- | --- | --- |
+| Aurore · blanc | Établi | 4 ferrailles, 2 lingots de fer, 1 ruban technique, 1 torche | 1 tir toutes les 2 s | 30 impacts |
+| Pulsar · violet | Atelier mécanique | 1 canon Aurore, 2 pièces d’arme, 2 ressorts, 4 poudres de redstone | 1 tir par seconde | 20 impacts |
+
+Fouillez les garages et les entrepôts. Cherchez les pièces d’arme au commissariat et aux barrages. L’amélioration consomme Aurore. Pour le récupérer, cassez son socle. Vous pouvez aussi trouver les deux modèles dans les caches au trésor et acheter Pulsar dans les distributeurs or.
+
+Posez le canon sur une surface plane avec un bloc d’air libre au-dessus du socle. Un toit plat convient. Il tire sans munitions sur l’infecté visible le plus proche à **20 blocs maximum**. Les murs bloquent les tirs. Les survivants et les animaux sains sont épargnés.
+
+Faites un clic droit à main vide sur le socle pour mettre en pause ou reprendre les tirs. Dans un bâtiment relié, le générateur doit fonctionner. Comptez quatre tourelles maximum par secteur de 16 × 16 blocs. Les anciens socles en fer et en or deviennent respectivement Aurore et Pulsar.
 
 ## Revendiquer un bâtiment
 

@@ -141,6 +141,8 @@ public final class SurvivalJournal {
                     .clickEvent(ClickEvent.runCommand("/apoc rue")), 300));
         }
         body.add(line("/apoc gps · destinations et carte en main. Points rouges · infectés en vue.", NamedTextColor.AQUA));
+        body.add(DialogBody.plainMessage(Component.text("[Canons Aurore et Pulsar · /apoc recettes laser]", NamedTextColor.LIGHT_PURPLE)
+                .clickEvent(ClickEvent.runCommand("/apoc recettes laser")), 300));
         body.add(line("Repère un lit à couvert et fais un clic droit pour changer de point de réveil.", NamedTextColor.GRAY));
         body.add(line("Discrétion · ! signale un pas risqué. Reste hors de vue jusqu’à OK. Avance accroupi ou marche en bottes silencieuses, sans sprinter.", NamedTextColor.GRAY));
         player.showDialog(dialog(body));

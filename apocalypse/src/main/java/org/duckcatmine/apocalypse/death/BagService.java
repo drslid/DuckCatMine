@@ -271,6 +271,13 @@ public final class BagService implements Listener {
         return mob instanceof Zombie && mob.getPersistentDataContainer().has(plugin.keys().carrierBag, PersistentDataType.STRING);
     }
 
+    /** A locked carrier must not monopolise a defence belonging to another team. */
+    public boolean canTargetCarrier(Player owner, Entity target) {
+        if (!isCarrier(target)) return true;
+        Bag bag = guardedBy(target);
+        return bag != null && eligible(owner, bag);
+    }
+
     private Bag guardedBy(Entity mob) {
         if (!isCarrier(mob)) return null;
         Bag bag = bags.get(mob.getPersistentDataContainer().get(plugin.keys().carrierBag, PersistentDataType.STRING));

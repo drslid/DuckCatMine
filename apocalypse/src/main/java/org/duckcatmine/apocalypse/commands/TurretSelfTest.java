@@ -13,12 +13,13 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Cow;
+import org.bukkit.entity.Mob;
 import org.bukkit.entity.Zombie;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 
-/** Real projectile integration check, scheduled across server ticks; refused while players are in the scenario. */
+/** Native bolts and two simultaneous laser lanes, scheduled across ticks on an empty test server. */
 final class TurretSelfTest {
     private static boolean running;
     private TurretSelfTest() {}
@@ -43,6 +44,8 @@ final class TurretSelfTest {
         final List<org.bukkit.Chunk> tickets = new ArrayList<>();
         final List<org.bukkit.Chunk> forced = new ArrayList<>();
         Block base;
+        final List<Lane> lanes = new ArrayList<>();
+        int frames;
         Zombie near, far;
         Cow friend;
         double hp, farHp, friendHp, pausedHp;
@@ -62,14 +65,14 @@ final class TurretSelfTest {
             int z = plugin.settings().refuge().centerZ() + plugin.settings().refuge().radius() + 120;
             int y = Math.min(world.getMaxHeight() - 12, world.getHighestBlockYAt(x,z) + 180);
             // Verify the complete arena before changing a single block.
-            for (int dx=-2;dx<=2;dx++) for (int dz=-1;dz<=12;dz++) for (int dy=-1;dy<=3;dy++)
+            for (int dx=-2;dx<=2;dx++) for (int dz=-1;dz<=21;dz++) for (int dy=-1;dy<=3;dy++)
                 if (!world.getBlockAt(x+dx,y+dy,z+dz).getType().isAir()) throw new IllegalStateException("Zone de test occupée.");
-            for (int cx=((x-2)>>4)-1;cx<=((x+2)>>4)+1;cx++) for (int cz=((z-1)>>4)-1;cz<=((z+12)>>4)+1;cz++) {
+            for (int cx=((x-2)>>4)-1;cx<=((x+2)>>4)+1;cx++) for (int cz=((z-1)>>4)-1;cz<=((z+21)>>4)+1;cz++) {
                 var chunk=world.getChunkAt(cx,cz); chunk.addPluginChunkTicket(plugin); tickets.add(chunk);
                 // Plugin tickets keep data resident; vanilla forced chunks also activate entity simulation with no players.
                 if (!chunk.isForceLoaded()) { chunk.setForceLoaded(true); forced.add(chunk); }
             }
-            for (int dx=-2;dx<=2;dx++) for (int dz=-1;dz<=12;dz++) put(world.getBlockAt(x+dx,y-1,z+dz),Material.SMOOTH_STONE);
+            for (int dx=-2;dx<=2;dx++) for (int dz=-1;dz<=21;dz++) put(world.getBlockAt(x+dx,y-1,z+dz),Material.SMOOTH_STONE);
             base=world.getBlockAt(x,y,z); put(base,Material.DISPENSER);
             for (int dx=-1;dx<=1;dx++) for (int dy=0;dy<=2;dy++) { Block b=world.getBlockAt(x+dx,y+dy,z+3); put(b,Material.BRICKS); wall.add(b); }
             near=infected(new Location(world,x+.5,y,z+5.5)); far=infected(new Location(world,x+.5,y,z+10.5));
@@ -130,14 +133,82 @@ final class TurretSelfTest {
             later(() -> {
                 require(plugin.turrets().hasVisual(base),"Modèle non reconstruit après réindexation.");
                 details.add("Pause conservée après réindexation ; retrait et reconstruction sans doublon.");
-                finish(true,"Autotest de la mini-arbalète réussi.");
+                plugin.placed().remove(base);
+                near.remove();
+                far.remove();
+                far = infected(base.getLocation().add(.5, 0, 21.5));
+                farHp = far.getHealth();
+                for (Block b : wall) b.setType(Material.BRICKS, false);
+                lanes.add(new Lane(-1, ItemRegistry.LASER_TURRET, Material.IRON_BLOCK, 30, 40));
+                lanes.add(new Lane(1, ItemRegistry.LASER_TURRET_GOLD, Material.GOLD_BLOCK, 20, 20));
+                later(() -> {
+                    for (Lane lane : lanes) require(lane.boss.getHealth() == lane.start && plugin.turrets().hasVisual(lane.block),
+                            lane.id + " · mur traversé ou canon absent");
+                    for (Block b : wall) b.setType(Material.AIR, false);
+                    later(this::lasers, 1);
+                }, 45);
             },5L);
+        }
+
+        /** Each boss is exactly 20 blocks from its cannon and just beyond the other cannon's range. */
+        final class Lane {
+            final String id;
+            final int expected, ticks;
+            final Block block;
+            final Mob boss;
+            final double start;
+            double previous;
+            int hits, last;
+
+            Lane(int side, String id, Material material, int expected, int ticks) {
+                this.id = id;
+                this.expected = expected;
+                this.ticks = ticks;
+                block = base.getRelative(side, 0, 0);
+                put(block, material);
+                require(plugin.turrets().placementProblem(block, id) == null, "Socle plat refusé");
+                boss = plugin.nemesis().trial(block.getLocation().add(.5, 0, 20.5));
+                require(boss != null, "Némésis indisponible");
+                entities.add(boss);
+                plugin.mobs().forget(boss.getUniqueId());
+                boss.setAI(false);
+                boss.setGravity(false);
+                boss.setSilent(true);
+                previous = start = boss.getHealth();
+                plugin.placed().put(block, new PlacedBlocks.Placed(id, owner, 0));
+            }
+
+            boolean done() {
+                if (previous == 0) return true;
+                double health = boss.getHealth();
+                if (health == previous) return false;
+                require(hits == 0 || frames - last == ticks, id + " · cadence " + (frames - last));
+                last = frames;
+                hits++;
+                require(Math.abs(health - start * (expected - hits) / expected) < .02, id + " · PV après tir " + hits + " = " + health);
+                previous = health;
+                if (health > 0) return false;
+                require(boss.isDead() && hits == expected, id + " · défaite en " + hits + " tirs");
+                details.add(id + " · Némésis à 20 blocs, " + hits + " tirs espacés de " + ticks + " ticks.");
+                return true;
+            }
+        }
+
+        void lasers() {
+            require(++frames < 1250, "Les canons n’ont pas terminé leur séquence");
+            require(far.isValid() && far.getHealth() == farHp && friend.isValid() && friend.getHealth() == friendHp,
+                    "Animal sain ou infecté hors portée touché");
+            boolean complete = true;
+            for (Lane lane : lanes) complete &= lane.done();
+            if (complete) finish(true, "Mini-arbalète, Aurore et Pulsar vérifiés.");
+            else later(this::lasers, 1);
         }
         static void require(boolean value,String message) { if(!value) throw new IllegalStateException(message); }
         void finish(boolean ok,String message) {
             if (ended) return;
             ended=true;
             if (base!=null) plugin.placed().remove(base);
+            for (Lane lane : lanes) plugin.placed().remove(lane.block);
             for (Entity e:entities) { e.remove(); plugin.mobs().forget(e.getUniqueId()); }
             for (Block b:blocks) b.setType(Material.AIR,false);
             for (var chunk:forced) chunk.setForceLoaded(false);
@@ -150,7 +221,7 @@ final class TurretSelfTest {
                 Files.writeString(temp,new Gson().toJson(Map.of("id",id,"ok",ok,"details",details,"at",System.currentTimeMillis())));
                 Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);
             } catch(Exception e) { plugin.getLogger().severe("Résultat du test de tourelle non écrit : "+e.getMessage()); }
-            plugin.getLogger().info((ok?"OK":"ÉCHEC")+" mini-arbalète : "+details);
+            plugin.getLogger().info((ok?"OK":"ÉCHEC")+" tourelles : "+details);
         }
     }
 }

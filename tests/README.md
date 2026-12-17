@@ -221,3 +221,9 @@ Use a disposable Ground Zero city. Try both street plans. Match the plate to the
 Select `/apoc gps labo` from the centre. Check the route on the dial and paper map, leave a turn behind, then switch between `direct` and `route`. Check the bed bearing, unknown terrain, another run and descent into the metro. Repeat with the pack declined. Temporary obstructions still require a detour.
 
 Drive all four vehicles around each roundabout in both directions with keyboard and mouse steering. At parking speed, check clearance near a post. Test a frontal obstacle and a wall at higher speed. Keep the vehicle contact test pedestrian on foot even when vanilla would spawn a jockey.
+
+## Laser cannons in Ground Zero
+
+In an empty, disposable and enabled scenario, use `scripts/apocalypse-test.sh cmd 'apocalypse admin turret-selftest'`. Allow up to 150 seconds. Match the returned `DCAPO_TEST` UUID to the new `data/plugins/DuckCatApocalypse/turret-selftest.json` report. Require `ok` and both firing sequences. The test uses the real tick loop, a solid wall, two isolated Nemesis targets at exactly 20 blocks, a healthy animal and an out-of-range infected.
+
+With survivors in the disposable city, check `/apoc recettes laser`, missing materials and both workstations. Reject plain iron as an upgrade input. Check upper and lower slabs, obstructions, generator shutdown, team controls, simultaneous beams and a locked Revenant. Confirm no duplicate displays or item returns after chunk reload and restart. Inspect both models with and without the resource pack.

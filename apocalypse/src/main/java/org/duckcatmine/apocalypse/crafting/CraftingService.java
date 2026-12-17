@@ -92,7 +92,7 @@ public final class CraftingService implements Listener {
                     .sorted(Comparator.comparing(r -> !r.id().startsWith(TOOL_PREFIX))).toList();
             building = query.equals("construction") && !construction.isEmpty();
             if (!query.isEmpty() && !building)
-                main = available.stream().filter(r -> r.id().contains(query) || r.result().item().contains(query)).toList();
+                main = available.stream().filter(r -> matches(r, query)).toList();
             else if (station == Station.WORKBENCH)
                 main = available.stream().filter(r -> !isConstruction(r)).toList();
             else main = available;
@@ -100,6 +100,20 @@ public final class CraftingService implements Listener {
 
         private static boolean isConstruction(Recipe recipe) {
             return Station.WORKBENCH.id.equals(recipe.station()) && recipe.id().startsWith("construction_");
+        }
+
+        private static boolean matches(Recipe recipe, String query) {
+            String result = recipe.result().item();
+            if (recipe.id().contains(query) || result.contains(query)) return true;
+            boolean white = result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.LASER_TURRET);
+            boolean violet = result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.LASER_TURRET_GOLD);
+            return switch (query) {
+                case "canon", "canons", "lasers" -> white || violet;
+                case "tourelle", "tourelles" -> white || violet || result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.AUTO_TURRET);
+                case "aurore", "blanc", "blanche" -> white;
+                case "pulsar", "violet", "violette" -> violet;
+                default -> false;
+            };
         }
 
         private List<Recipe> active() { return building ? construction : main; }
@@ -249,7 +263,9 @@ public final class CraftingService implements Listener {
         if (blocked != null) lore.add(line(blocked, NamedTextColor.RED));
         else if (requiredExtractions(recipe) > 0) lore.add(line("Schéma permanent débloqué", NamedTextColor.AQUA));
         if (!recipe.usage().isEmpty()) lore.add(line(recipe.usage(), NamedTextColor.GRAY));
-        if (recipe.id().startsWith(TOOL_PREFIX) && plugin.items().isScenarioItem(icon)) {
+        String item = plugin.items().idOf(icon);
+        if (item != null && (recipe.id().startsWith(TOOL_PREFIX) || item.equals(ItemRegistry.LASER_TURRET)
+                || item.equals(ItemRegistry.LASER_TURRET_GOLD))) {
             ItemLore tips = icon.getData(DataComponentTypes.LORE);
             if (tips != null) lore.addAll(tips.lines());
         }

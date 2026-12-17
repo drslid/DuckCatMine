@@ -155,6 +155,11 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - Distinguer propriété et électricité. `TeamService` vérifie les membres actuels. `BuildingGenerators` pilote les effets uniquement pour les secteurs chargés et le scénario actif. Le coffre du niveau III utilise l’inventaire natif du tonneau. Revérifier les droits au transfert et interdire les entonnoirs. Conserver la protection des bases hors ligne et la distinction entre balise et bâtiment dans `IndoorSpawns`.
 - Une amélioration doit respecter les exclusions, les accès, les dégâts et les blocs posés. Les fenêtres renforcées portent la valeur -1 pour éviter un objet gratuit à la casse. Garder les lampes temporaires côté client. Contrôler le plein, les droits, les trois niveaux, la coupure, les visites, la reprise après redémarrage et le démontage sur une copie isolée.
 
+### Canons laser
+
+- Garder les marqueurs historiques de `PlacedBlocks`. `TurretService` contrôle les supports plats, la pause, les droits du propriétaire, le courant, la ligne de vue et la portée de 20 blocs entre le pied du socle et celui de l’ennemi. Nettoyer chaque `LaserModel` au retrait et au déchargement. Les joueurs, les compagnons et les Revenants verrouillés restent protégés.
+- `LaserCannon` marque uniquement son impulsion dans la source de dégâts Paper. Garder les annulations et les récompenses natives. Vérifier `LaserCannonTest`, la migration v27 et `/apoc admin turret-selftest` sur copie jetable. Contrôler dans `turret-selftest.json` le nouvel identifiant, `ok` et les deux séquences complètes de 30 tirs blancs tous les 40 ticks et 20 tirs violets tous les 20 ticks.
+
 ### Objets de diversion
 
 - Pour les objets tactiques de `combat/ThrowableService`, vérifier le profil, la vie en cours et les droits de base au lancer et à l’impact. Isoler les identifiants des objets sans dégâts. Une valeur inconnue ne doit déclencher aucun effet.

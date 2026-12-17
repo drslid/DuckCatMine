@@ -55,6 +55,19 @@ final class MetroWalk implements Listener {
         return rider == null ? null : rider.car;
     }
 
+    /** A rider record alone can survive a step onto the platform until the next movement packet. */
+    boolean sheltered(Player player) {
+        Rider rider = riding.get(player.getUniqueId());
+        if (rider == null || player.isInsideVehicle() || !plugin.sessions().canAssist(player)
+                || !rider.run.equals(plugin.sessions().runOf(player))) return false;
+        Car car = rider.car;
+        Location at = player.getLocation();
+        if (at.getWorld() != car.world || Math.abs(at.getY() - DECK) > .25 || !cars.contains(car)) return false;
+        var local = car.local(at);
+        if (car.state.stopped()) return local.clear(car.door()) && !local.onPlatform(car.door());
+        return local.onMovingDeck() || MetroCabin.local(car.previous, at.getX(), at.getZ()).onMovingDeck();
+    }
+
     List<Player> riders(Car front, Car rear) {
         var result = new ArrayList<Player>();
         riding.forEach((id, rider) -> {

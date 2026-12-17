@@ -4,8 +4,8 @@ import java.util.Arrays;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.Mob;
-import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
+import org.duckcatmine.apocalypse.core.MobClearance;
 
 /** Solid envelope of the visible displays. The narrower wheel probes are for driving over terrain only. */
 record VehicleHull(double side, double rear, double front, double roof) {
@@ -66,13 +66,6 @@ record VehicleHull(double side, double rear, double front, double roof) {
 
     /** Never push or carry an infected through a wall, the world border or into an unloaded chunk. */
     static boolean clearPath(Mob mob, Location at) {
-        if (mob.getLocation().distanceSquared(at) > 6.25 || !at.getWorld().getWorldBorder().isInside(at)) return false;
-        double r = mob.getWidth() * .5;
-        BoundingBox swept = new BoundingBox(at.getX() - r, at.getY(), at.getZ() - r,
-                at.getX() + r, at.getY() + mob.getHeight(), at.getZ() + r).union(mob.getBoundingBox());
-        for (int x = (int) Math.floor(swept.getMinX()) >> 4; x <= (int) Math.floor(swept.getMaxX()) >> 4; x++)
-            for (int z = (int) Math.floor(swept.getMinZ()) >> 4; z <= (int) Math.floor(swept.getMaxZ()) >> 4; z++)
-                if (!at.getWorld().isChunkLoaded(x, z)) return false;
-        return !mob.wouldCollideUsing(swept);
+        return MobClearance.clear(mob, at, false);
     }
 }

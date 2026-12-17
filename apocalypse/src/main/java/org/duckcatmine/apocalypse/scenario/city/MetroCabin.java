@@ -58,16 +58,19 @@ record MetroCabin(double x, double z) {
 
     /** Test the full swept step, including a diagonal sprint or knockback that ends beyond the car. */
     boolean hits(MetroCabin to) {
-        if (overlaps() || to.overlaps()) return true;
-        if (x == to.x && Math.abs(x) >= SIDE || z == to.z && Math.abs(z) >= END) return false;
-        double enter = 0, exit = 1;
+        return hits(to, SIDE, END, 0, 1);
+    }
+
+    /** Intersect both horizontal slabs during the part of the step within the car's height. */
+    boolean hits(MetroCabin to, double side, double end, double enter, double exit) {
+        if (x == to.x && Math.abs(x) >= side || z == to.z && Math.abs(z) >= end) return false;
         if (x != to.x) {
-            double a = (-SIDE - x) / (to.x - x), b = (SIDE - x) / (to.x - x);
+            double a = (-side - x) / (to.x - x), b = (side - x) / (to.x - x);
             enter = Math.max(enter, Math.min(a, b));
             exit = Math.min(exit, Math.max(a, b));
         }
         if (z != to.z) {
-            double a = (-END - z) / (to.z - z), b = (END - z) / (to.z - z);
+            double a = (-end - z) / (to.z - z), b = (end - z) / (to.z - z);
             enter = Math.max(enter, Math.min(a, b));
             exit = Math.min(exit, Math.max(a, b));
         }

@@ -29,6 +29,7 @@ public final class MetroService {
     private final Map<Run, Train> trains = new HashMap<>();
     private final MetroWalk walking;
     private final MetroSeats seats;
+    private final MetroContacts contacts;
     private final Map<Leg, TextDisplay> boards = new HashMap<>();
     private long lastTick = -1;
 
@@ -36,11 +37,13 @@ public final class MetroService {
         this.plugin = plugin;
         walking = new MetroWalk(plugin);
         seats = new MetroSeats(plugin);
+        contacts = new MetroContacts(plugin);
     }
 
     public org.bukkit.event.Listener listener() { return walking; }
     public org.bukkit.event.Listener seatListener() { return seats; }
     public boolean aboard(Player player) { return walking.car(player) != null; }
+    public boolean sheltered(Player player) { return walking.sheltered(player); }
     public double headingX(Player player) {
         var car = walking.car(player);
         return car == null ? player.getLocation().getDirection().getX() : car.pose.dx();
@@ -93,6 +96,17 @@ public final class MetroService {
             }
             if (tick % 5 == 0) for (Leg leg : table.legs) board(world, observers, table, leg, tick);
         }
+        // Check the final poses of BOTH cars and neighbouring trains before moving an infected.
+        for (var it = trains.values().iterator(); it.hasNext();) {
+            Train train = it.next();
+            if (contacts.makeRoom(train.front, active) && contacts.makeRoom(train.rear, active)) continue;
+            // Same safety stop as a blocked track. Never crush a mob through a wall or carry it inside.
+            active.remove(train.front);
+            active.remove(train.rear);
+            it.remove();
+            train.remove();
+        }
+        contacts.update(active);
         walking.tick(world, active, observers, tick);
     }
 
@@ -295,6 +309,7 @@ public final class MetroService {
 
     public void stop() {
         lastTick = -1;
+        contacts.update(List.of());
         seats.stop();
         walking.stop();
         trains.values().forEach(Train::remove);

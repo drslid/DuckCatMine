@@ -25,6 +25,7 @@ final class MetroCar {
     // Lift just the rendered surface off the overlapping platform tiles to avoid flicker.
     private static final float DECK = SILL + 1f / 512;
     private static final float ROOF = DECK + HEADROOM;
+    static final double TOP = MetroCabin.DECK - SILL + ROOF + .08;
     private static final float HALF_DOOR = HEADROOM / 2;
     private static final float LEAF_SCALE = .32f;
     private static final float LEAF_INNER = HALF_WIDTH - LEAF_SCALE * 3 / 16;

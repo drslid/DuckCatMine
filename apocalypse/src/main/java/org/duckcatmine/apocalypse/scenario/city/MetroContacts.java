@@ -1,0 +1,90 @@
+package org.duckcatmine.apocalypse.scenario.city;
+
+import io.papermc.paper.entity.TeleportFlag;
+import io.papermc.paper.event.entity.EntityMoveEvent;
+import java.util.List;
+import org.bukkit.Location;
+import org.bukkit.entity.Mob;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityTeleportEvent;
+import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.core.MobClearance;
+import org.duckcatmine.apocalypse.scenario.city.MetroService.Car;
+
+/** The display entities have no collision of their own. Doors admit pedestrians only. */
+final class MetroContacts implements Listener {
+    private final DuckCatApocalypse plugin;
+    private List<Car> cars = List.of();
+
+    MetroContacts(DuckCatApocalypse plugin) { this.plugin = plugin; }
+
+    void update(List<Car> active) {
+        // Registering EntityMoveEvent permanently would make Paper produce it in every world.
+        if (cars.isEmpty() && !active.isEmpty()) plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        else if (!cars.isEmpty() && active.isEmpty()) HandlerList.unregisterAll(this);
+        cars = active;
+    }
+
+    private boolean infected(Mob mob) {
+        return mob.isValid() && !mob.isDead() && !mob.isInsideVehicle() && plugin.mobs().isScenarioMob(mob);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void move(EntityMoveEvent event) {
+        if (cars.isEmpty() || !(event.getEntity() instanceof Mob mob) || !event.hasChangedPosition()
+                || mob.getWorld() != cars.getFirst().world) return;
+        Location from = event.getFrom(), to = event.getTo();
+        if (Math.min(from.getY(), to.getY()) >= MetroCar.TOP
+                || Math.max(from.getY(), to.getY()) + mob.getHeight() <= MetroHull.BASE || !infected(mob)) return;
+        for (Car car : cars) {
+            var hull = MetroHull.of(car.pose, mob.getWidth(), mob.getHeight());
+            if (!hull.hits(from, to) || hull.contains(from)) continue;
+            // Keep the last safe position on the approach side. Do not snap a fast mob through the far wall.
+            event.setCancelled(true);
+            return;
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void teleport(EntityTeleportEvent event) {
+        Location to = event.getTo();
+        if (cars.isEmpty() || to == null || to.getWorld() != cars.getFirst().world
+                || !(event.getEntity() instanceof Mob mob) || !infected(mob)) return;
+        if (occupied(cars, mob, to)) event.setCancelled(true);
+    }
+
+    private static boolean occupied(List<Car> active, Mob mob, Location at) {
+        for (Car other : active)
+            if (MetroHull.of(other.pose, mob.getWidth(), mob.getHeight()).contains(at)) return true;
+        return false;
+    }
+
+    /** Also handle a train advancing on a stationary infected, a bend, or a car appearing nearby. */
+    boolean makeRoom(Car car, List<Car> active) {
+        double reach = Math.hypot(MetroCar.HALF_LENGTH, MetroCar.HALF_WIDTH);
+        for (Mob mob : car.world.getNearbyEntitiesByType(Mob.class, car.location().add(0, 1.5, 0), reach, 1.5, reach)) {
+            if (!infected(mob)) continue;
+            var at = mob.getLocation();
+            var hull = MetroHull.of(car.pose, mob.getWidth(), mob.getHeight());
+            if (!hull.contains(at)) continue;
+            var local = car.local(at);
+            int side = local.x() < 0 ? -1 : 1;
+            if (displace(active, mob, hull.beside(at, side))) continue;
+            // Only a mob in the middle of the rail may step to either side.
+            if (Math.abs(local.x()) < .5 && displace(active, mob, hull.beside(at, -side))) continue;
+            if (!displace(active, mob, hull.beyond(at))) return false;
+        }
+        return true;
+    }
+
+    private static boolean displace(List<Car> active, Mob mob, Location to) {
+        if (occupied(active, mob, to) || !MobClearance.clear(mob, to, true)) return false;
+        var velocity = mob.getVelocity();
+        if (!mob.teleport(to, TeleportFlag.EntityState.RETAIN_PASSENGERS)) return false;
+        mob.setVelocity(velocity.setX(0).setZ(0));
+        return true;
+    }
+}

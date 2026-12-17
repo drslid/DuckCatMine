@@ -99,7 +99,8 @@ public final class MobListener implements Listener {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || plugin.mobs().slamming()
                 || !(event.getDamager() instanceof Mob mob) || !(event.getEntity() instanceof LivingEntity target)
                 || !plugin.mobs().isScenarioMob(mob)) return;
-        if (!plugin.mobs().canSee(mob, target)) event.setCancelled(true);
+        if (target instanceof Player player && plugin.metro().sheltered(player)
+                || !plugin.mobs().canSee(mob, target)) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

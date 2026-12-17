@@ -1178,7 +1178,7 @@ public final class MobService {
         for (Player player : mob.getWorld().getPlayers()) {
             if (player.isDead() || !plugin.sessions().isSurvivor(player) || plugin.protection().isProtected(player)) continue;
             Location at = player.getLocation();
-            if (at.distanceSquared(center) > radius * radius) continue;
+            if (at.distanceSquared(center) > radius * radius || plugin.metro().sheltered(player)) continue;
             slamming = true;
             try {
                 player.damage(damage, source);

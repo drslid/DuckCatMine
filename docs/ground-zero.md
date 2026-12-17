@@ -274,6 +274,8 @@ Avec le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu en
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
 5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 
+**En cas de poursuite**, franchis complètement le seuil. Les infectés restent dehors, même pendant les dix secondes d’ouverture. Dans les deux voitures, les parois te protègent des coups et des morsures. Vérifie le quai avant de descendre, les infectés peuvent t’y attendre.
+
 **Pour t’asseoir**, approche-toi d’un banc depuis l’allée. Fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever. Chaque station neuve ou rénovée compte neuf places réparties sur trois bancs éclairés. À Gare du Sud comme sur les autres quais, le banc qui remplace le guichet vitré garde trois blocs de passage jusqu’à la bande jaune. Les deux autres bancs disposent de deux blocs libres devant les sièges.
 
 **Pour récupérer du butin rare**, cherche l’enseigne lumineuse **BUTIN RARE**. Le réseau complet compte 15 distributeurs, un par station neuve ou rénovée. Aux Docks, aux Halles et à Fonderie, entre dans la rame déraillée. Un clic droit te donne gratuitement un lot, par exemple un sérum, un antidote ou un fragment de carte. Si ton inventaire est plein, le lot reste disponible.

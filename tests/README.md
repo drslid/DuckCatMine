@@ -69,6 +69,11 @@ Use an isolated, generated city with the current DuckCatApocalypse build. Run `t
 5. Use a dark service bay. Break line of sight, crouch past an opaque wall and leave the last seen position. Check that the infected inspects the empty spot and leaves, then responds to a fresh sound or a new sighting. Repeat in daylight and from behind at close range. Test the train noise and ensure a surveyed bay stays clear after reloading the chunk.
 6. Only on the disposable stack, verify refusal while the city is open, a player is connected or a bag remains. Close Ground Zero, disconnect everyone, then rebuild from **Gestion → Carte et rues**. Check the full backup, retained dimension and SQLite copy, changed world ID, incremented epoch, unchanged profiles and paused status. Confirm an old terrain-only restore cannot cross epochs. Refresh the map before reopening.
 
+### Infected and metro passengers
+
+1. On a disposable city, board both cars with one survivor per car. Keep another survivor outside. Approach each open doorway, window and closing door with a walker or runner. Check that the infected stays outside. At melee distance, hits must hurt only the survivor on the platform. Repeat immediately after disembarking.
+2. Check both M2 directions through a bend and an M1 terminus. Place a stationary walker on the recessed rail ahead of a train, then a crawler in the path of the rear car. Check that both clear the train without going through a wall or losing the passengers. Try teleporting a walker into the car, then to the same horizontal coordinates on a different floor. Only the first teleport should fail.
+
 ### Platform seats and rare supplies
 
 1. Compare a fresh city with a disposable alpha.67 city after the [station upgrade](../docs/ground-zero.md#rénover-les-quais). Use the 15 station centres, including both République stops. Check that a changed block, a player marker, a protected area or a nonempty chest or barrel prevents the entire station update. Empty a searched chest before retrying. Check its original search time, stock and refill deadline after saving and restarting. Repeat the preview and expect `METRO_CURRENT`.

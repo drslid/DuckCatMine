@@ -33,7 +33,7 @@ Fouille les chambres et les rayons du marché pour trouver des billets. Garde **
 
 Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
-## Métro automatique, carte et rues · alpha.68
+## Métro automatique, carte et rues · alpha.69
 
 Les 14 bouches ont un palier jaune et deux files de marches éclairées dès le trottoir. Sur une ville existante, la [procédure de rénovation](../docs/ground-zero.md#le-métro-automatique) permet d’élargir les marches et de dégager le quai sous chaque escalier en conservant la partie.
 
@@ -48,6 +48,8 @@ Les **15 distributeurs de butin rare** sont gratuits. Aux Docks, aux Halles et �
 Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur. Vérifie l’afficheur au-dessus de ta voie. Si l’ancien escalier laisse trop peu de place, la rame dessert le quai central. Tu as **10 secondes** pour monter ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
 
 Tu peux marcher dans ta voiture même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passe par le quai à l’arrêt suivant. Aux terminus de la M1, tout le monde descend. Une voie coupée arrête le trajet. Le bruit du métro peut attirer les infectés jusque dans les tunnels.
+
+Les infectés restent à l’extérieur des deux voitures, même quand les portes s’ouvrent. Une fois à bord, tu es à l’abri de leurs coups et morsures. Sur le quai, ils peuvent toujours t’attaquer.
 
 À pied, passe derrière un obstacle opaque et change de cachette accroupi. Une patrouille cherche autour de la dernière position observée puis repart si elle ne retrouve aucune piste. Une lampe allumée, la toux ou un moteur peuvent te trahir.
 

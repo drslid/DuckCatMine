@@ -4,9 +4,25 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
 import java.util.Map;
+import org.duckcatmine.apocalypse.persistence.Store;
 import org.junit.jupiter.api.Test;
 
 class ProgressServiceTest {
+    @Test void onlyExactManualIdsCanTeachARank() {
+        for (var skill : ProgressService.Skill.values())
+            assertEquals(skill, ProgressService.Skill.fromManual(skill.manualId()));
+        for (String id : List.of("manual_", "vitality", "manual_force", "manual_breath_2", "book"))
+            assertEquals(null, ProgressService.Skill.fromManual(id));
+    }
+
+    @Test void aManualFundsOnlyTheSpecificRankEvenAfterCostsChange() {
+        var ranks = ProgressService.decode("strength=3,melee=2", 3);
+        var books = List.of(new Store.StudiedRank("strength", 2), new Store.StudiedRank("melee", 1));
+        assertEquals(150 + 600 + 300, ProgressService.spent(ranks, List.of(150, 300, 600), books));
+        assertEquals(50 + 200 + 100, ProgressService.spent(ranks, List.of(50, 100, 200), books));
+        assertEquals(50, ProgressService.spent(ranks, List.of(50), books));
+    }
+
     @Test
     void skillsRoundTripAndStayBounded() {
         Map<ProgressService.Skill, Integer> ranks = ProgressService.decode("melee=2,breath=1", 3);
@@ -25,9 +41,9 @@ class ProgressServiceTest {
     @Test
     void spentPointsFollowTheRankCosts() {
         List<Integer> costs = List.of(150, 300, 600);
-        assertEquals(0, ProgressService.spent(ProgressService.decode("", 3), costs));
-        assertEquals(150 + 300 + 150, ProgressService.spent(ProgressService.decode("melee=2,endurance=1", 3), costs));
-        assertEquals(3 * (150 + 300 + 600), ProgressService.spent(ProgressService.decode("melee=3,endurance=3,breath=3", 3), costs));
+        assertEquals(0, ProgressService.spent(ProgressService.decode("", 3), costs, List.of()));
+        assertEquals(150 + 300 + 150, ProgressService.spent(ProgressService.decode("melee=2,endurance=1", 3), costs, List.of()));
+        assertEquals(3 * (150 + 300 + 600), ProgressService.spent(ProgressService.decode("melee=3,endurance=3,breath=3", 3), costs, List.of()));
     }
 
     @Test
@@ -38,7 +54,7 @@ class ProgressServiceTest {
         var ranks = ProgressService.decode("force=2,vitalite=4,melee=1", 3);
         assertEquals("vitality=3,strength=2,melee=1", ProgressService.encode(ranks));
         assertEquals(ranks, ProgressService.decode(ProgressService.encode(ranks), 3));
-        assertEquals(1050 + 450 + 150, ProgressService.spent(ranks, List.of(150, 300, 600)));
+        assertEquals(1050 + 450 + 150, ProgressService.spent(ranks, List.of(150, 300, 600), List.of()));
     }
 
     @Test

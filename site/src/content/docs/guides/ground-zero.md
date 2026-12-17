@@ -118,6 +118,20 @@ Ouvrez **Compétences** dans le carnet ou tapez `/apoc skills`. Dépensez vos po
 
 Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou fouillez les commerces et les commissariats. Leur bonus va de 6 % à la première vague à 22 % à la vague 200. Seule la paire équipée agit sur votre vitesse.
 
+### Quels lieux fouiller pour progresser ?
+
+Une **école** peut contenir chacun des cinq manuels. Tenez le livre en main principale et faites un **clic droit dans le vide** pour gagner un rang gratuit jusqu’à la fin de votre vie. Si la compétence est déjà au maximum, le livre reste dans votre inventaire. Vérifiez vos rangs avec `/apoc skills`.
+
+| Votre objectif | Objets à chercher | Lieux |
+| --- | --- | --- |
+| Encaisser davantage | Vitalité (+4 PV), casque de secouriste (+2 PV max et +1 d’armure) | Hôpital, pharmacie |
+| Combattre les infectés | Force (+20 % de dégâts contre eux), Mêlée (+8 % au corps à corps) | Commissariat, armurerie |
+| Tenir une entrée | Casque antiémeute (+3 d’armure, +25 % de résistance au recul), jambières d’assaut (+4 d’armure, +12 % de vitesse d’attaque) | Commissariat, barrage militaire |
+| Traverser les décombres | Endurance (+3 % de vitesse), jambières de voltige pour franchir un bloc sans sauter et gagner trois blocs de chute sans dégâts | Commerces, boutique de vêtements |
+| Explorer sous l’eau | Souffle (+1 en respiration sous l’eau) | Caserne de pompiers, cave |
+
+Les équipements agissent tant que vous les portez. Vous pouvez les combiner avec les bottes et le jetpack. Les neuf objets figurent aussi parmi les lots des distributeurs du métro à **8 $**, des caisses de ravitaillement et des caches au trésor. En chasse, un Bondisseur peut laisser des jambières de voltige.
+
 ## Lire ses jauges en exploration
 
 Avec l’alpha.45, équipez le jetpack pour voir vos réserves en haut de l’écran. Un jerrican de **20 L** permet **2 min 30 s de poussée**. La jauge passe au jaune à 30 secondes et au rouge à 10 secondes. Relâchez la touche de saut pour économiser votre essence.

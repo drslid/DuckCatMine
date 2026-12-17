@@ -9,6 +9,8 @@ public final class Keys {
 
     public final NamespacedKey worldId;
     public final NamespacedKey item;
+    /** Unique copy of a skill manual, also stored in read_manuals on redemption. */
+    public final NamespacedKey manualId;
     public final NamespacedKey archetype;
     /** A horde keeps its origin after the director releases its approach chunks. */
     public final NamespacedKey horde;
@@ -68,6 +70,7 @@ public final class Keys {
     public Keys(Plugin plugin) {
         worldId = new NamespacedKey(plugin, "world_id");
         item = new NamespacedKey(plugin, "item");
+        manualId = new NamespacedKey(plugin, "manual_id");
         archetype = new NamespacedKey(plugin, "archetype");
         horde = new NamespacedKey(plugin, "horde");
         bag = new NamespacedKey(plugin, "bag");

@@ -1,4 +1,4 @@
-survival-content-version: 19
+survival-content-version: 20
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -519,6 +519,7 @@ archetypes:
 places:
   # specialties désigne les objets typiques, choisis parmi les entrées de loot avec leurs poids et quantités.
   # Une liste vide désactive cette garantie. Les réserves sur carte et les largages gardent leur propre tirage.
+  # Les manuels et protections sont des tirages ordinaires. Ils laissent la spécialité du lieu garantie.
   # Pièces des bâtiments modulaires. Les tables des anciens quartiers restent personnalisables.
   kitchen:
     specialties: [apocalypse:ration, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:mushroom_stew]
@@ -553,6 +554,8 @@ places:
       - {item: minecraft:leather_boots, weight: 5}
       - {item: apocalypse:outfit_scout, weight: 2}
       - {item: apocalypse:ammo, weight: 1, amount: 3}
+      - {item: apocalypse:manual_endurance, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 1}
   cellar:
     specialties: [minecraft:torch, minecraft:oak_planks, minecraft:stone_pickaxe, apocalypse:crowbar]
     rolls-min: 1
@@ -566,6 +569,9 @@ places:
       - {item: apocalypse:spring, weight: 3}
       - {item: minecraft:stone_pickaxe, weight: 3}
       - {item: apocalypse:crowbar, weight: 3}
+      - {item: apocalypse:manual_melee, weight: 4}
+      - {item: apocalypse:impact_helmet, weight: 2}
+      - {item: apocalypse:manual_breath, weight: 1}
   survivor:
     specialties: [apocalypse:ration, apocalypse:bandage, apocalypse:fortify_kit]
     rolls-min: 2
@@ -578,6 +584,10 @@ places:
       - {item: apocalypse:ammo, weight: 4, amount: 6}
       - {item: apocalypse:smoke_flare, weight: 2}
       - {item: apocalypse:fortify_kit, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 1}
+      - {item: apocalypse:manual_vitality, weight: 1}
+      - {item: apocalypse:medic_helmet, weight: 1}
+      - {item: apocalypse:combat_pants, weight: 1}
   firestation:
     specialties: [minecraft:iron_axe, minecraft:chainmail_chestplate, apocalypse:outfit_rescuer, apocalypse:crowbar]
     rolls-min: 2
@@ -591,6 +601,9 @@ places:
       - {item: apocalypse:fortify_kit, weight: 3}
       - {item: apocalypse:power_kit, weight: 1}
       - {item: apocalypse:crowbar, weight: 3}
+      - {item: apocalypse:manual_breath, weight: 3}
+      - {item: apocalypse:medic_helmet, weight: 2}
+      - {item: apocalypse:parkour_pants, weight: 2}
   hardware:
     specialties: [minecraft:iron_pickaxe, minecraft:iron_axe, minecraft:iron_ingot, apocalypse:crowbar]
     rolls-min: 1
@@ -603,6 +616,8 @@ places:
       - {item: minecraft:lantern, weight: 4}
       - {item: apocalypse:fortify_kit, weight: 2}
       - {item: apocalypse:crowbar, weight: 4}
+      - {item: apocalypse:impact_helmet, weight: 3}
+      - {item: apocalypse:manual_strength, weight: 2}
   triage:
     specialties: [apocalypse:bandage, apocalypse:syringe, apocalypse:stimulant, apocalypse:serum, apocalypse:inhibitor, apocalypse:antidote]
     rolls-min: 1
@@ -616,6 +631,9 @@ places:
       - {item: apocalypse:serum, weight: 3}
       - {item: apocalypse:antidote, weight: 2}
       - {item: apocalypse:stimulant, weight: 5}
+      - {item: apocalypse:manual_vitality, weight: 8}
+      - {item: apocalypse:medic_helmet, weight: 5}
+      - {item: apocalypse:manual_breath, weight: 3}
   patrol:
     specialties: [apocalypse:ammo, apocalypse:pistol, apocalypse:smg, apocalypse:shotgun, apocalypse:radio]
     rolls-min: 2
@@ -630,6 +648,10 @@ places:
       - {item: apocalypse:outfit_patrol, weight: 4}
       - {item: apocalypse:smoke_flare, weight: 6}
       - {item: apocalypse:radio, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 2}
+      - {item: apocalypse:manual_melee, weight: 2}
+      - {item: apocalypse:impact_helmet, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 1}
   quarantine:
     specialties: [apocalypse:ammo, apocalypse:smg, apocalypse:shotgun, apocalypse:pipe_bomb]
     rolls-min: 2
@@ -644,6 +666,10 @@ places:
       - {item: apocalypse:smoke_flare, weight: 6}
       - {item: apocalypse:radio, weight: 3}
       - {item: apocalypse:pipe_bomb, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 2}
+      - {item: apocalypse:manual_melee, weight: 1}
+      - {item: apocalypse:impact_helmet, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 3}
   reserve:
     specialties: [apocalypse:ammo, apocalypse:smg, apocalypse:shotgun, apocalypse:pistol]
     rolls-min: 2
@@ -658,6 +684,9 @@ places:
       - {item: apocalypse:smoke_flare, weight: 5}
       - {item: apocalypse:radio, weight: 2}
       - {item: apocalypse:pipe_bomb, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 3}
+      - {item: apocalypse:manual_melee, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 3}
   market:
     specialties: [apocalypse:ration, minecraft:bread, minecraft:baked_potato, minecraft:cooked_beef]
     rolls-min: 2
@@ -673,6 +702,7 @@ places:
       - {item: minecraft:oak_planks, weight: 4, amount: 5}
       - {item: apocalypse:barricade, weight: 3}
       - {item: minecraft:torch, weight: 3, amount: 4}
+      - {item: apocalypse:manual_endurance, weight: 1}
   motorpool:
     specialties: [apocalypse:jerrycan, apocalypse:repair_kit, apocalypse:spring]
     rolls-min: 1
@@ -685,6 +715,8 @@ places:
       - {item: minecraft:iron_ingot, weight: 4, amount: 2}
       - {item: apocalypse:tape, weight: 3}
       - {item: apocalypse:crowbar, weight: 5}
+      - {item: apocalypse:manual_melee, weight: 3}
+      - {item: apocalypse:impact_helmet, weight: 3}
   house:
     specialties: [apocalypse:cloth, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:cooked_porkchop]
     rolls-min: 5
@@ -717,6 +749,8 @@ places:
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:timer, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 1}
+      - {item: apocalypse:manual_endurance, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 0.5}
   # Réserves supplémentaires dans une partie des caves. L'eau potable reste rare.
   stockpile:
     specialties: [apocalypse:ration, apocalypse:bandage, apocalypse:repair_kit, minecraft:torch]
@@ -733,6 +767,11 @@ places:
       - {item: apocalypse:repair_kit, weight: 2}
       - {item: apocalypse:inhibitor, weight: 2}
       - {item: apocalypse:treasure_fragment, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 1}
+      - {item: apocalypse:manual_melee, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 1}
+      - {item: apocalypse:impact_helmet, weight: 1}
+      - {item: apocalypse:parkour_pants, weight: 1}
   # Commerces et services de quartier. Les armureries utilisent la table armory existante.
   cafe:
     specialties: [minecraft:cookie, minecraft:cocoa_beans, minecraft:sugar]
@@ -778,6 +817,8 @@ places:
       - {item: apocalypse:spring, weight: 6, amount: 2}
       - {item: minecraft:iron_ingot, weight: 5, amount: 2}
       - {item: apocalypse:jerrycan, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 2}
+      - {item: apocalypse:impact_helmet, weight: 2}
   clothing:
     specialties: [minecraft:leather_boots, minecraft:leather_leggings, minecraft:leather_chestplate, apocalypse:outfit_scout, apocalypse:outfit_rescuer]
     rolls-min: 2
@@ -790,6 +831,8 @@ places:
       - {item: minecraft:string, weight: 5, amount: 3}
       - {item: apocalypse:outfit_scout, weight: 1}
       - {item: apocalypse:outfit_rescuer, weight: 1}
+      - {item: apocalypse:parkour_pants, weight: 3}
+      - {item: apocalypse:combat_pants, weight: 2}
   restaurant:
     specialties: [minecraft:cooked_chicken, minecraft:cooked_cod, minecraft:baked_potato, minecraft:mushroom_stew]
     rolls-min: 2
@@ -812,6 +855,11 @@ places:
       - {item: minecraft:compass, weight: 2}
       - {item: apocalypse:bandage, weight: 4}
       - {item: apocalypse:note, weight: 4}
+      - {item: apocalypse:manual_vitality, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 1}
+      - {item: apocalypse:manual_endurance, weight: 1}
+      - {item: apocalypse:manual_melee, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 1}
   town_hall:
     specialties: [apocalypse:note, minecraft:paper, minecraft:map]
     rolls-min: 3
@@ -823,6 +871,8 @@ places:
       - {item: apocalypse:radio, weight: 3}
       - {item: apocalypse:cash, weight: 5, amount: 5}
       - {item: apocalypse:treasure_fragment, weight: 2}
+      - {item: apocalypse:manual_endurance, weight: 1}
+      - {item: apocalypse:manual_vitality, weight: 1}
   bank:
     specialties: [apocalypse:cash]
     rolls-min: 2
@@ -834,6 +884,7 @@ places:
       - {item: minecraft:emerald, weight: 2}
       - {item: minecraft:paper, weight: 4, amount: 3}
       - {item: apocalypse:treasure_fragment, weight: 2}
+      - {item: apocalypse:impact_helmet, weight: 2}
   church:
     specialties: [minecraft:candle, minecraft:book]
     rolls-min: 2
@@ -845,6 +896,8 @@ places:
       - {item: apocalypse:bandage, weight: 7}
       - {item: apocalypse:cloth, weight: 5, amount: 2}
       - {item: apocalypse:note, weight: 3}
+      - {item: apocalypse:manual_vitality, weight: 2}
+      - {item: apocalypse:manual_breath, weight: 2}
   shop:
     specialties: [apocalypse:cash, minecraft:bread, minecraft:cookie, minecraft:carrot]
     rolls-min: 5
@@ -872,6 +925,8 @@ places:
       - {item: apocalypse:ammo, weight: 2, amount: 6}
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:treasure_fragment, weight: 0.6}
+      - {item: apocalypse:manual_endurance, weight: 2}
+      - {item: apocalypse:parkour_pants, weight: 2}
   supermarket:
     specialties: [minecraft:bread, minecraft:cooked_beef, minecraft:baked_potato, minecraft:apple, minecraft:carrot, minecraft:pumpkin_pie]
     rolls-min: 7
@@ -899,6 +954,7 @@ places:
       - {item: apocalypse:alarm_clock, weight: 2}
       - {item: apocalypse:timer, weight: 2}
       - {item: apocalypse:treasure_fragment, weight: 0.6}
+      - {item: apocalypse:manual_endurance, weight: 1}
   pharmacy:
     specialties: [apocalypse:bandage, apocalypse:alcohol, apocalypse:syringe, apocalypse:inhibitor, apocalypse:serum, apocalypse:antidote]
     rolls-min: 1
@@ -917,6 +973,8 @@ places:
       - {item: apocalypse:note, weight: 4}
       - {item: minecraft:paper, weight: 6, amount: 2}
       - {item: minecraft:glass_bottle, weight: 3, amount: 2}
+      - {item: apocalypse:manual_vitality, weight: 18}
+      - {item: apocalypse:medic_helmet, weight: 6}
   hospital:
     specialties: [apocalypse:bandage, apocalypse:syringe, apocalypse:serum, apocalypse:inhibitor, apocalypse:antidote]
     rolls-min: 1
@@ -934,6 +992,9 @@ places:
       - {item: apocalypse:antidote, weight: 4}
       - {item: apocalypse:note, weight: 6}
       - {item: minecraft:glass_bottle, weight: 4, amount: 2}
+      - {item: apocalypse:manual_vitality, weight: 16}
+      - {item: apocalypse:medic_helmet, weight: 13}
+      - {item: apocalypse:manual_breath, weight: 7}
   police:
     specialties: [apocalypse:ammo, apocalypse:pistol, apocalypse:shotgun, apocalypse:smg, apocalypse:outfit_patrol]
     rolls-min: 4
@@ -972,6 +1033,10 @@ places:
       - {item: minecraft:iron_boots, weight: 2}
       - {item: apocalypse:water, weight: 0.5}
       - {item: apocalypse:treasure_fragment, weight: 1.5}
+      - {item: apocalypse:manual_strength, weight: 3}
+      - {item: apocalypse:manual_melee, weight: 3}
+      - {item: apocalypse:impact_helmet, weight: 4}
+      - {item: apocalypse:combat_pants, weight: 3}
   garage:
     specialties: [apocalypse:jerrycan, apocalypse:repair_kit, apocalypse:spring]
     rolls-min: 1
@@ -998,6 +1063,8 @@ places:
       - {item: apocalypse:repair_kit, weight: 6}
       - {item: apocalypse:ammo, weight: 3, amount: 6}
       - {item: apocalypse:treasure_fragment, weight: 1}
+      - {item: apocalypse:impact_helmet, weight: 12}
+      - {item: apocalypse:manual_melee, weight: 10}
   warehouse:
     specialties: [apocalypse:scrap, minecraft:oak_planks, minecraft:iron_ingot, minecraft:ladder]
     rolls-min: 4
@@ -1023,6 +1090,9 @@ places:
       - {item: apocalypse:jerrycan, weight: 3}
       - {item: apocalypse:water, weight: 0.5}
       - {item: apocalypse:treasure_fragment, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 4}
+      - {item: apocalypse:impact_helmet, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 2}
   gas_station:
     specialties: [apocalypse:jerrycan, apocalypse:repair_kit]
     rolls-min: 1
@@ -1047,6 +1117,8 @@ places:
       - {item: apocalypse:repair_kit, weight: 4}
       - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 1}
+      - {item: apocalypse:manual_melee, weight: 10}
+      - {item: apocalypse:impact_helmet, weight: 10}
   farm:
     specialties: [minecraft:wheat, minecraft:carrot, minecraft:potato, minecraft:beetroot, minecraft:wheat_seeds, minecraft:egg]
     rolls-min: 1
@@ -1075,6 +1147,8 @@ places:
       - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:jerrycan, weight: 3}
       - {item: apocalypse:treasure_fragment, weight: 1.2}
+      - {item: apocalypse:manual_endurance, weight: 7}
+      - {item: apocalypse:manual_strength, weight: 7}
   lab:
     specialties: [apocalypse:serum, apocalypse:inhibitor, apocalypse:syringe, apocalypse:antidote]
     rolls-min: 1
@@ -1093,6 +1167,10 @@ places:
       - {item: apocalypse:gun_parts, weight: 3}
       - {item: minecraft:glass_bottle, weight: 6, amount: 2}
       - {item: apocalypse:ammo, weight: 3, amount: 12}
+      - {item: apocalypse:manual_vitality, weight: 18}
+      - {item: apocalypse:manual_strength, weight: 12}
+      - {item: apocalypse:manual_breath, weight: 10}
+      - {item: apocalypse:medic_helmet, weight: 10}
   military:
     specialties: [apocalypse:ammo, apocalypse:rocket, apocalypse:gun_parts, apocalypse:casings, apocalypse:propellant]
     rolls-min: 1
@@ -1125,6 +1203,10 @@ places:
       - {item: minecraft:iron_boots, weight: 2}
       - {item: apocalypse:water, weight: 1}
       - {item: apocalypse:treasure_fragment, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 12}
+      - {item: apocalypse:manual_melee, weight: 10}
+      - {item: apocalypse:combat_pants, weight: 14}
+      - {item: apocalypse:impact_helmet, weight: 12}
 
   # Armurerie (prison, bunker) : beaucoup d'armes, de munitions et d'armures.
   armory:
@@ -1152,6 +1234,10 @@ places:
       - {item: minecraft:shield, weight: 5}
       - {item: apocalypse:bandage, weight: 6, amount: 2}
       - {item: apocalypse:water, weight: 0.75}
+      - {item: apocalypse:manual_melee, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 1}
+      - {item: apocalypse:impact_helmet, weight: 1}
   # Caisse de ravitaillement larguée : vivres et armes.
   airdrop:
     rolls-min: 8
@@ -1173,6 +1259,15 @@ places:
       - {item: minecraft:iron_helmet, weight: 3}
       - {item: apocalypse:pipe_bomb, weight: 3, amount: 2}
       - {item: apocalypse:jerrycan, weight: 4}
+      - {item: apocalypse:manual_vitality, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 1}
+      - {item: apocalypse:manual_endurance, weight: 1}
+      - {item: apocalypse:manual_melee, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 1}
+      - {item: apocalypse:medic_helmet, weight: 1}
+      - {item: apocalypse:impact_helmet, weight: 1}
+      - {item: apocalypse:combat_pants, weight: 1}
+      - {item: apocalypse:parkour_pants, weight: 1}
   # Réserves techniques sous les bâtiments. Peu de piles, toutes issues des objets rares.
   sublevel:
     specialties: [apocalypse:serum, apocalypse:antidote, apocalypse:inhibitor, apocalypse:treasure_fragment, apocalypse:arsenal_fragment, apocalypse:outfit_scout, apocalypse:outfit_rescuer]
@@ -1187,6 +1282,15 @@ places:
       - {item: apocalypse:arsenal_fragment, weight: 5}
       - {item: apocalypse:outfit_scout, weight: 2}
       - {item: apocalypse:outfit_rescuer, weight: 2}
+      - {item: apocalypse:manual_vitality, weight: 2}
+      - {item: apocalypse:manual_strength, weight: 2}
+      - {item: apocalypse:manual_endurance, weight: 2}
+      - {item: apocalypse:manual_melee, weight: 2}
+      - {item: apocalypse:manual_breath, weight: 3}
+      - {item: apocalypse:medic_helmet, weight: 2}
+      - {item: apocalypse:impact_helmet, weight: 2}
+      - {item: apocalypse:combat_pants, weight: 2}
+      - {item: apocalypse:parkour_pants, weight: 3}
   # Cache d'une carte au trésor : la tourelle laser est ajoutée en plus de ce butin.
   cache:
     rolls-min: 5
@@ -1200,6 +1304,15 @@ places:
       - {item: minecraft:diamond_chestplate, weight: 2}
       - {item: minecraft:diamond_helmet, weight: 2}
       - {item: minecraft:iron_leggings, weight: 4}
+      - {item: apocalypse:manual_vitality, weight: 1}
+      - {item: apocalypse:manual_strength, weight: 1}
+      - {item: apocalypse:manual_endurance, weight: 0.5}
+      - {item: apocalypse:manual_melee, weight: 1}
+      - {item: apocalypse:manual_breath, weight: 0.5}
+      - {item: apocalypse:medic_helmet, weight: 1}
+      - {item: apocalypse:impact_helmet, weight: 1}
+      - {item: apocalypse:combat_pants, weight: 1}
+      - {item: apocalypse:parkour_pants, weight: 1}
 
 clock:
   checkpoint-seconds: 5

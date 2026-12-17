@@ -84,6 +84,38 @@ class StoreTest {
         return run;
     }
 
+    @Test void aManualPaysForOneRankOnOneLivingProfileWithoutMintingPoints() {
+        String run = life();
+        UUID book = UUID.randomUUID();
+        var learned = new Store.StudiedRank("vitality", 1);
+        db.call(c -> {
+            Store.addPoints(c, run, alex, 157);
+            assertFalse(Store.study(c, UUID.randomUUID(), run, book, learned, "vitality=1"));
+            assertTrue(Store.study(c, alex, run, book, learned, "vitality=1"));
+            assertFalse(Store.study(c, alex, run, UUID.randomUUID(), learned, "vitality=2"));
+            return null;
+        });
+        db.close();
+        open();
+        db.call(c -> {
+            assertFalse(Store.study(c, alex, run, book, new Store.StudiedRank("vitality", 2), "vitality=2"));
+            assertEquals("vitality=1", Store.progress(c, run).skills());
+            assertEquals(157, Store.progress(c, run).points());
+            assertEquals(157, Store.career(c, alex).careerPoints());
+            assertEquals(List.of(learned), Store.studiedRanks(c, run));
+            return null;
+        });
+        die(run, "manual-test");
+        String next = life();
+        db.call(c -> {
+            assertFalse(Store.study(c, alex, run, UUID.randomUUID(), new Store.StudiedRank("breath", 1), "breath=1"));
+            assertFalse(Store.study(c, alex, next, book, learned, "vitality=1"));
+            assertTrue(Store.studiedRanks(c, next).isEmpty());
+            assertTrue(Store.study(c, alex, next, UUID.randomUUID(), learned, "vitality=1"));
+            return null;
+        });
+    }
+
     private void die(String run, String deathId) {
         db.call(c -> {
             Store.insertDeath(c, new Store.DeathRow(deathId, alex, run, "TEST", "ground_zero", 1, 65, 2, 5_000, null));

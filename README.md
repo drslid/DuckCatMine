@@ -61,6 +61,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
+**[Train by looting](docs/ground-zero.md#manuels-et-équipement).** Look for skill manuals in schools. Right-click the air with a manual in your main hand to learn one rank for your current life, free of charge. Find a medic helmet in a hospital for an extra heart or wear parkour leggings from a clothing store to step over debris and survive longer falls.
+
 **Find each other.** Your GPS starts automatically. The center dot marks your position. Arrows outside the dial point to other visible survivors online across all teams (blue), your bed (orange) and your selected destination (yellow). Red dots mark infected you can see and disappear as soon as you lose sight of them. Use `/apoc gps` for names and destinations, `/apoc gps carte` for a north-up map with a dotted guidance line and `/apoc gps zoom` to change scale. Right-click an intact, sheltered bed to set a new respawn point. To return to Val d’Aube, use `/apoc leave` and stay still for ten seconds. Your next visit resumes where you left off.
 
 **Listen for line 7.** Type `/apoc radio suivre` to start the [radio mission](site/src/content/docs/guides/ground-zero.md#les-voix-de-la-ligne-7). Collect the driver’s three messages, then go to **Place du terminus** for the final recording. In older cities, the walls still stand and the original entrance sign now reads **ÉVACUÉ**. Infected can follow you inside.

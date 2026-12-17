@@ -65,6 +65,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Fouilles et distributeurs
 
+- Conserver l’identité de chaque manuel (`Keys.manualId`, UUID en chaîne) dans les sacs et les inventaires. Enregistrer `read_manuals` et le nouveau rang dans une transaction. Exclure uniquement les rangs lus du calcul de dépense. Vérifier la réutilisation, la nouvelle vie, le cumul avec les achats et les bonus de `FieldGear` après restauration du profil.
+
 - Dans `SearchService`, calculer les 25 minutes par conteneur sur l’horloge active. Tester le coffre ouvert par deux survivants et le premier accès après échéance. Conserver les dépôts et les anciennes signatures de stock. Ne pas charger de chunk pour le réassort.
 - Dans `MetroDispenser`, revérifier la génération du lot, le prix, le solde et la place avant la vente. Tester deux acheteurs sur le même lot et une offre périmée. Aligner les prix de `MetroFurniture` et du panneau. Contrôler les spécialités avec `PlaceLootTest` et les anciennes configurations avec `SurvivalUpgradeTest`.
 

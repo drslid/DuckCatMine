@@ -86,6 +86,9 @@ public final class LootService implements Listener {
             event.getDrops().add(plugin.items().create(ItemRegistry.MACABRE_VEIL, 1));
         }
         addBoots(event.getDrops(), LootRules.bootsFromKill(archetype.id(), plugin.settings().loot().bonusRollChance()));
+        String training = LootRules.trainingDrop(archetype.id(), plugin.settings().loot().bonusRollChance(), random);
+        if (training != null && event.getDrops().stream().noneMatch(drop -> plugin.items().is(drop, training)))
+            event.getDrops().add(plugin.items().create(training, 1));
         String run = plugin.sessions().runOf(credited);
         if (run != null) plugin.database().submit(c -> {
             Store.addKill(c, run);

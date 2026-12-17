@@ -47,6 +47,35 @@ public final class LootRules {
         };
     }
 
+    /** One shared training drop for a credited kill. The configured bonus rate also controls these drops. */
+    static String trainingDrop(String archetype, double bonus, RandomGenerator random) {
+        double chance = switch (archetype) {
+            case "runner", "crawler" -> bonus / 4;
+            case "jumper", "stalker", "spitter", "howler", "smiler" -> bonus / 2;
+            case "breaker", "bloated" -> bonus;
+            case "abomination" -> bonus * 3;
+            case "nemesis" -> bonus * 10;
+            default -> 0;
+        };
+        if (chance <= 0 || random.nextDouble() >= chance) return null;
+        return switch (archetype) {
+            case "runner" -> "manual_endurance";
+            case "crawler" -> "manual_breath";
+            case "jumper" -> "parkour_pants";
+            case "stalker" -> "manual_melee";
+            case "spitter", "bloated" -> random.nextBoolean() ? "medic_helmet" : "manual_vitality";
+            case "howler", "breaker" -> random.nextBoolean() ? "impact_helmet" : "manual_strength";
+            case "smiler" -> "combat_pants";
+            case "abomination", "nemesis" -> switch (random.nextInt(4)) {
+                case 0 -> "combat_pants";
+                case 1 -> "manual_strength";
+                case 2 -> "manual_vitality";
+                default -> "manual_melee";
+            };
+            default -> null;
+        };
+    }
+
     /** A possible extra pair only on a fresh lot. Never replace a table drop or exceed the configured size. */
     static double bootsFromSearch(PlaceType place, double bonus, int fixedRolls, int filled, int maxRolls, int freeSlots) {
         if (fixedRolls >= 0 || filled <= 0 || filled >= Math.min(maxRolls, freeSlots)) return 0;

@@ -553,6 +553,30 @@ public final class Store {
         return update(c, "UPDATE runs SET skills = ? WHERE run_id = ? AND state = 'ALIVE'", skills, runId) == 1;
     }
 
+    public record StudiedRank(String skill, int rank) {}
+
+    public static List<StudiedRank> studiedRanks(Connection c, String run) throws SQLException {
+        List<StudiedRank> result = new ArrayList<>();
+        try (var s = c.prepareStatement("SELECT skill, rank FROM read_manuals WHERE run_id = ?")) {
+            s.setString(1, run);
+            try (var rows = s.executeQuery()) {
+                while (rows.next()) result.add(new StudiedRank(rows.getString(1), rows.getInt(2)));
+            }
+        }
+        return result;
+    }
+
+    /** Redeem one physical copy and save its rank together. Neither score nor career points are currency here. */
+    public static boolean study(Connection c, UUID player, String run, UUID manual, StudiedRank learned, String skills)
+            throws SQLException {
+        if (update(c, "INSERT INTO read_manuals(manual_id, run_id, skill, rank)"
+                + " SELECT ?, r.run_id, ?, ? FROM runs r JOIN players p ON p.uuid=r.uuid AND p.current_run=r.run_id"
+                + " WHERE r.uuid=? AND r.run_id=? AND r.state='ALIVE' ON CONFLICT DO NOTHING",
+                manual.toString(), learned.skill(), learned.rank(), player.toString(), run) != 1) return false;
+        if (!setSkills(c, run, skills)) throw new SQLException("Vie introuvable pendant la lecture du manuel");
+        return true;
+    }
+
     public static Career career(Connection c, UUID player) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("SELECT lives, best_survival_ms, career_points FROM players WHERE uuid = ?")) {
             s.setString(1, player.toString());

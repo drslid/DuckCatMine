@@ -73,6 +73,9 @@ final class Schema {
             statement.execute("CREATE TABLE IF NOT EXISTS team_members (uuid TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES teams(team_id),"
                     + " joined_sys_ms INTEGER NOT NULL)");
             statement.execute("CREATE INDEX IF NOT EXISTS team_members_team ON team_members(team_id)");
+            statement.execute("CREATE TABLE IF NOT EXISTS read_manuals (manual_id TEXT PRIMARY KEY,"
+                    + " run_id TEXT NOT NULL REFERENCES runs(run_id), skill TEXT NOT NULL, rank INTEGER NOT NULL CHECK (rank > 0),"
+                    + " UNIQUE(run_id, skill, rank)) WITHOUT ROWID");
             statement.execute("CREATE TABLE IF NOT EXISTS nemesis_damage (epoch INTEGER NOT NULL, encounter TEXT NOT NULL,"
                     + " kind TEXT PRIMARY KEY CHECK (kind IN ('BULLET','EXPLOSION','FIRE')),"
                     + " damage REAL NOT NULL CHECK (damage > 0)) WITHOUT ROWID");

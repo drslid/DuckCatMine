@@ -190,6 +190,8 @@ final class SelfTest {
             }
         });
         check(lines, "bottes de rapidité", plugin.items()::selfTestSpeedBoots);
+        check(lines, "manuels de compétence", plugin.items()::selfTestManuals);
+        check(lines, "casques et jambières", plugin.items()::selfTestFieldGear);
         check(lines, "discrétion et décrochage", () -> plugin.mobs().verifyStealth(street(plugin, world).getBlock().getLocation().add(.5, 200, .5)));
         check(lines, "puissance des vagues", () -> plugin.mobs().verifyThreat(street(plugin, world)));
         check(lines, "archétypes", () -> {

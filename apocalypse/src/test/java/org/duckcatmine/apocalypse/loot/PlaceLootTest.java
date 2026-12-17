@@ -8,10 +8,56 @@ import java.util.List;
 import java.util.Random;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.items.FieldGear;
+import org.duckcatmine.apocalypse.progress.ProgressService.Skill;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 import org.junit.jupiter.api.Test;
 
 class PlaceLootTest {
+    private static boolean upgrade(String id) {
+        return Skill.fromManual(id) != null || FieldGear.byId(id) != null;
+    }
+
+    @Test void upgradesAreWorthSearchingForAtSpecialistsAndRarerAtHome() throws Exception {
+        var config = config();
+        var rng = new Random(710);
+        for (String id : List.of("bedroom", "school", "hospital", "clothing", "armory", "sublevel", "cache", "airdrop")) {
+            var place = config.place(id);
+            int hits = 0;
+            for (int i = 0; i < 5000; i++) {
+                var lot = LootRules.search(place, -1, 27, rng);
+                if (lot.stream().anyMatch(e -> upgrade(e.item().substring(e.item().indexOf(':') + 1)))) hits++;
+            }
+            int percent = hits / 50;
+            int expected = switch (id) {
+                case "bedroom" -> 8;
+                case "sublevel", "cache", "airdrop" -> 51;
+                default -> 32;
+            };
+            assertEquals(expected, percent, 7, id);
+        }
+    }
+
+    @Test void eligibleSpecialInfectedCanDropTheNineUpgradesAndNoOtherItem() {
+        var rng = new Random(71);
+        var found = new java.util.HashSet<String>();
+        for (String mob : List.of("runner", "crawler", "jumper", "stalker", "spitter", "howler", "smiler", "breaker",
+                "bloated", "nemesis", "abomination")) {
+            assertNull(LootRules.trainingDrop(mob, 0, rng));
+            for (int i = 0; i < 500; i++) {
+                String drop = LootRules.trainingDrop(mob, .12, rng);
+                if (mob.equals("nemesis")) assertNotNull(drop);
+                if (drop == null) continue;
+                assertTrue(upgrade(drop));
+                assertTrue(ApocalypseConfig.RARE_ITEMS.contains("apocalypse:" + drop));
+                found.add(drop);
+            }
+        }
+        assertEquals(9, found.size());
+        assertNull(LootRules.trainingDrop("walker", 1, rng));
+        assertNull(LootRules.trainingDrop("unknown", 1, rng));
+    }
+
     private static ApocalypseConfig config() throws Exception {
         try (var reader = new InputStreamReader(PlaceLootTest.class.getResourceAsStream("/config.yml"), StandardCharsets.UTF_8)) {
             return ApocalypseConfig.parse(YamlConfiguration.loadConfiguration(reader));

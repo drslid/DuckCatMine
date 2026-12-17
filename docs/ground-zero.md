@@ -124,6 +124,31 @@ Ouvre **Compétences** dans `/apoc carnet` ou utilise `/apoc skills`. Les trois 
 
 Les points et les rangs personnels suivent ta vie quand tu changes de monde. Tu les perds à la mort. Les points gagnés sur les infectés augmentent à chaque vague et se partagent selon la contribution de chacun.
 
+### Manuels et équipement
+
+L’école peut contenir les cinq manuels. Prends un livre en **main principale** et fais un **clic droit dans le vide**. Tu gagnes un rang pour cette vie, sans dépenser de points ni modifier ton score. Un clic sur un coffre ne lit pas le livre. Consulte tes rangs avec `/apoc skills`. Si tu as déjà le maximum, tu gardes le manuel et tu peux l’offrir à un coéquipier.
+
+| Manuel | Gain par lecture avec les réglages par défaut | Où chercher en priorité |
+| --- | --- | --- |
+| Vitalité | +4 PV maximum, soit deux cœurs remplis | Hôpital, pharmacie, laboratoire |
+| Force | +20 % de dégâts contre les infectés | Commissariat, armurerie, barrage militaire |
+| Endurance | +3 % de vitesse de déplacement | École, commerces, mairie |
+| Mêlée | +8 % de dégâts au corps à corps | Garage, armurerie, commissariat |
+| Souffle | +1 en respiration sous l’eau | Caserne de pompiers, hôpital, cave |
+
+Les casques et les jambières laissent libres les emplacements du jetpack et des bottes. Leur bonus disparaît dès que tu les retires.
+
+| Équipement | Effet quand tu le portes | Où chercher |
+| --- | --- | --- |
+| Casque de secouriste | +2 PV maximum et +1 d’armure | Pharmacie, hôpital, caserne |
+| Casque antiémeute | +3 d’armure et +25 % de résistance au recul | Commissariat, garage, barrage |
+| Jambières de voltige | Franchis une marche d’un bloc sans sauter et tombe de trois blocs supplémentaires sans dégâts. Aucune armure. | Boutique de vêtements, caserne |
+| Jambières d’assaut | +4 d’armure et +12 % de vitesse d’attaque en mêlée | Armurerie, poste de garde, boutique de vêtements |
+
+Les neuf objets peuvent aussi se trouver dans les **largages**, les **caches au trésor** et les **distributeurs du métro** à 8 $ le lot. Avec les tables par défaut, environ un stock de distributeur sur deux propose au moins une amélioration. Ce stock est partagé.
+
+Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habituel. Le Sprinteur peut donner un manuel d’Endurance, le Bondisseur des jambières de voltige. Avec les réglages par défaut, une élimination créditée de Némésis donne toujours une amélioration pour le groupe.
+
 ### Trouver les bottes de rapidité
 
 Les Sprinteurs et les Bondisseurs ont chacun 12 % de chance de laisser une paire et Némésis 60 %, avec les réglages par défaut et une élimination créditée. Cherche aussi dans les commerces, les entrepôts, les commissariats et les zones militaires. Le tirage supplémentaire exige une place libre dans le lot du conteneur. Chaque paire conserve son rang. Équipe-la aux pieds pour activer le bonus de vitesse, compatible avec Endurance.

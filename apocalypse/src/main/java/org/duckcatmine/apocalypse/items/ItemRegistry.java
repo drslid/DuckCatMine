@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -31,6 +32,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.Keys;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.loot.LootTable;
+import org.duckcatmine.apocalypse.progress.ProgressService.Skill;
 import org.duckcatmine.apocalypse.survival.JetpackService;
 
 /**
@@ -116,6 +118,11 @@ public final class ItemRegistry {
     public ItemRegistry(Keys keys, ApocalypseConfig config) {
         this.keys = keys;
         this.config = config;
+        for (Skill skill : Skill.values()) {
+            definitions.put(skill.manualId(), new Definition(skill.manualName(), NamedTextColor.LIGHT_PURPLE,
+                    "minecraft:enchanted_book", 1, List.of("Clic droit dans le vide · main principale.",
+                    "Un rang gratuit pour cette vie.", "Au rang maximum, le manuel reste dans ton sac.")));
+        }
         definitions.put(ANTIDOTE, new Definition("Antidote NEXUS", NamedTextColor.GREEN, "minecraft:experience_bottle", 4,
                 List.of("Arrête l'infection NEXUS-13 si l'administration", "se termine avant la fin du compte à rebours.",
                         "Maintiens le clic droit. Sans effet si tu n'es pas infecté.")));
@@ -274,6 +281,9 @@ public final class ItemRegistry {
                     List.of("Aux pieds · +" + boots.percent + " % de vitesse de marche et de sprint.",
                             "Le bonus s’ajoute à l’endurance.", "Les nouvelles paires suivent le niveau de menace.")));
         }
+        for (FieldGear gear : FieldGear.values()) {
+            definitions.put(gear.id(), new Definition(gear.label, gear.color, gear.material, null, 1, gear.lore));
+        }
         definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, "minecraft:emerald", 64,
                 List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
@@ -318,6 +328,12 @@ public final class ItemRegistry {
         if (definition.model() != null) stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(definition.model()));
         stack.setData(DataComponentTypes.MAX_STACK_SIZE, definition.maxStack());
         List<Component> lore = new ArrayList<>();
+        Skill skill = Skill.fromManual(id);
+        if (skill != null) {
+            lore.add(Component.text(skill.perRank(config.play().progression()), NamedTextColor.GREEN)
+                    .decoration(TextDecoration.ITALIC, false));
+            stack.editPersistentDataContainer(data -> data.set(keys.manualId, PersistentDataType.STRING, UUID.randomUUID().toString()));
+        }
         for (String line : definition.lore()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         if (NOTE.equals(id)) {
@@ -381,6 +397,8 @@ public final class ItemRegistry {
         if (OUTFITS.contains(id)) outfit(stack, id);
         SpeedBoots boots = SpeedBoots.byId(id);
         if (boots != null) speedBoots(stack, boots);
+        FieldGear gear = FieldGear.byId(id);
+        if (gear != null) gear.apply(stack);
         if (WATER.equals(id)) {
             stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
                     .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
@@ -391,6 +409,32 @@ public final class ItemRegistry {
         stack.setAmount(Math.max(1, Math.min(amount, definition.maxStack())));
         if (JERRYCAN.equals(id)) setFuel(stack, 0);
         return stack;
+    }
+
+    public UUID manualId(ItemStack stack) {
+        if (Skill.fromManual(idOf(stack)) == null) return null;
+        var data = stack.getPersistentDataContainer();
+        if (!data.has(keys.manualId, PersistentDataType.STRING)) return null;
+        try {
+            return UUID.fromString(data.get(keys.manualId, PersistentDataType.STRING));
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
+    public String selfTestManuals() {
+        for (Skill skill : Skill.values()) {
+            ItemStack book = create(skill.manualId(), 2);
+            UUID copy = manualId(book);
+            ItemStack restored = ItemStack.deserializeBytes(book.serializeAsBytes());
+            if (copy == null || !copy.equals(manualId(restored)) || restored.getAmount() != 1
+                    || restored.getMaxStackSize() != 1 || Skill.fromManual(idOf(restored)) != skill
+                    || copy.equals(manualId(create(skill.manualId(), 1))))
+                throw new IllegalStateException("Identité du manuel perdue pour " + skill.manualName());
+            restored.editPersistentDataContainer(data -> data.remove(keys.manualId));
+            if (manualId(restored) != null) throw new IllegalStateException("Manuel sans numéro accepté");
+        }
+        return Skill.values().length + " manuels identifiés après sérialisation, copies distinctes";
     }
 
     /** Like outfits, use one native slot-bound modifier. No ticking or persistent player effect. */
@@ -418,6 +462,27 @@ public final class ItemRegistry {
                 throw new IllegalStateException("Bonus de vitesse incorrect pour les bottes " + tier);
         }
         return "Cinq paires de rapidité, de +6 % à +22 %, bonus limité aux pieds après sauvegarde";
+    }
+
+    public String selfTestFieldGear() {
+        for (FieldGear gear : FieldGear.values()) {
+            ItemStack stack = ItemStack.deserializeBytes(loot(NAMESPACE + ":" + gear.id(), 2).serializeAsBytes());
+            var dye = stack.getData(DataComponentTypes.DYED_COLOR);
+            var equipped = stack.getData(DataComponentTypes.EQUIPPABLE);
+            var attributes = stack.getData(DataComponentTypes.ATTRIBUTE_MODIFIERS);
+            var slot = gear.material == Material.LEATHER_HELMET ? EquipmentSlotGroup.HEAD : EquipmentSlotGroup.LEGS;
+            if (!is(stack, gear.id()) || stack.getAmount() != 1 || stack.getType() != gear.material
+                    || dye == null || dye.color().asRGB() != gear.dye || equipped == null || equipped.slot().getGroup() != slot
+                    || attributes == null || attributes.modifiers().size() != 2)
+                throw new IllegalStateException(gear.label + " invalide après sauvegarde");
+            for (var bonus : gear.bonuses()) {
+                if (attributes.modifiers().stream().noneMatch(entry -> entry.getGroup() == slot
+                        && entry.attribute() == bonus.attribute() && entry.modifier().getOperation() == bonus.operation()
+                        && Math.abs(entry.modifier().getAmount() - bonus.amount()) < 1e-6))
+                    throw new IllegalStateException(gear.label + " · bonus incorrect pour " + bonus.attribute());
+            }
+        }
+        return "Deux casques et deux jambières · teintes, emplacements et huit bonus conservés après sauvegarde";
     }
 
     /** Colour and one numbered bonus, active only in the chest slot: nothing stacks, nothing survives taking the outfit off. */

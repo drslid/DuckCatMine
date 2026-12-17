@@ -3,16 +3,22 @@ package org.duckcatmine.apocalypse.config;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /** Targeted content migration. Other game rules and custom loot entries are preserved. */
 public final class SurvivalUpgrade {
+    private static final Set<String> VERSION_20_ITEMS = Set.of(
+            "apocalypse:manual_vitality", "apocalypse:manual_strength", "apocalypse:manual_endurance",
+            "apocalypse:manual_melee", "apocalypse:manual_breath", "apocalypse:medic_helmet",
+            "apocalypse:impact_helmet", "apocalypse:combat_pants", "apocalypse:parkour_pants");
+
     private SurvivalUpgrade() {}
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 19) return false;
+        if (version >= 20) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -187,6 +193,13 @@ public final class SurvivalUpgrade {
             String path = "places." + id;
             if (!config.isSet(path)) copy(config, defaults, path);
         }
+        if (version < 19) localStock(config, defaults);
+        addTrainingLoot(config, defaults);
+        config.set("survival-content-version", 20);
+        return true;
+    }
+
+    private static void localStock(YamlConfiguration config, YamlConfiguration defaults) {
         if (!config.isSet("search.refill-minutes") || config.getInt("search.refill-minutes") == 60)
             config.set("search.refill-minutes", defaults.getInt("search.refill-minutes"));
         // Some earlier cities only inherited the underground stock from the bundled defaults.
@@ -199,8 +212,28 @@ public final class SurvivalUpgrade {
                     .filter(item -> items.stream().anyMatch(entry -> item.equals(entry.get("item")))).toList();
             if (!typical.isEmpty()) config.set(path + ".specialties", typical);
         }
-        config.set("survival-content-version", 19);
-        return true;
+    }
+
+    /** Keep local weights, amounts and order. A replacement table need not adopt the city's new items. */
+    private static void addTrainingLoot(YamlConfiguration config, YamlConfiguration defaults) {
+        for (String id : defaults.getConfigurationSection("places").getKeys(false)) {
+            String path = "places." + id + ".loot";
+            if (!config.isSet(path)) continue;
+            var reference = defaults.getMapList(path);
+            var loot = new ArrayList<>(config.getMapList(path));
+            var present = new java.util.HashSet<>();
+            loot.forEach(entry -> present.add(entry.get("item")));
+            // Require at least half the old catalogue, independent of weights and local additions.
+            var original = reference.stream().map(entry -> entry.get("item"))
+                    .filter(item -> !VERSION_20_ITEMS.contains(item)).toList();
+            if (original.isEmpty() || original.stream().filter(present::contains).count() * 2 < original.size()) continue;
+            int before = loot.size();
+            for (var entry : reference) {
+                Object item = entry.get("item");
+                if (VERSION_20_ITEMS.contains(item) && present.add(item)) loot.add(entry);
+            }
+            if (loot.size() > before) config.set(path, loot);
+        }
     }
 
     /** Only replace the previous reference bottle, never a custom weight, stack or removed entry. */
@@ -237,8 +270,10 @@ public final class SurvivalUpgrade {
                         .ifPresent(entry -> loot.set(index, entry));
             }
             // Only untouched room tables gain bills. Keep local substitutes and their relative odds.
+            var withoutCash = current.stream().filter(e -> !"apocalypse:cash".equals(e.get("item"))).toList();
             if ((place.equals("bedroom") || place.equals("market"))
-                    && loot.equals(current.stream().filter(e -> !"apocalypse:cash".equals(e.get("item"))).toList()))
+                    && (loot.equals(withoutCash) || loot.equals(withoutCash.stream()
+                            .filter(e -> !VERSION_20_ITEMS.contains(e.get("item"))).toList())))
                 config.set(path, current);
             else if (!loot.equals(config.getMapList(path))) config.set(path, loot);
         }

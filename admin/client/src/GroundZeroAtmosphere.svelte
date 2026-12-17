@@ -16,7 +16,7 @@
   const occupied = $derived(status.cold && status.cold.phase !== 'idle');
   const events = [
     { id: 'eclipse', label: 'Nuit d’éclipse', detail: 'Nuit et brouillard dehors. Visibilité normale dans les bâtiments et le métro. Garde une lampe pour les tunnels sombres.' },
-    { id: 'rain', label: 'Pluie contaminée', detail: 'L’eau à ciel ouvert devient dangereuse. Il faut trouver un toit.' },
+    { id: 'rain', label: 'Pluie contaminée', detail: 'Un toit ou un véhicule protège de la pluie. L’eau à ciel ouvert reste contaminée.' },
     { id: 'migration', label: 'Horde migratoire', detail: '32 Errants traversent la ville. Le bruit et la lumière les attirent.' },
   ];
   const march = $derived(sky.kind === 'migration' && !warning);

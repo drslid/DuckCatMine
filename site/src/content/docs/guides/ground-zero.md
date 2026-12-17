@@ -441,7 +441,9 @@ Dehors, une torche ou une lanterne atténue le voile bleu. Visez les Traqueurs e
 
 ### Pluie contaminée
 
-Cherchez un toit solide. Un sous-sol convient aussi. Un arbre laisse passer la pluie. Après **15 secondes** à découvert, vous perdez un point de vie, puis un autre toutes les cinq secondes. Dès que vous êtes à couvert, les dégâts cessent et votre jauge redescend.
+Après **15 secondes** à découvert, vous perdez un point de vie, puis un autre toutes les cinq secondes. Abritez-vous sous un toit solide, dans un sous-sol ou dans une rame de métro. Un arbre laisse passer la pluie.
+
+**Toutes les places des véhicules vous protègent**, même sur une moto à l’arrêt. Une fois à bord, les dégâts cessent et la jauge se vide deux fois plus vite qu’elle ne se remplit. Si vous redescendez sous la pluie, elle repart du niveau restant.
 
 L’eau prélevée à ciel ouvert pendant l’averse reste contaminée dans une bouteille ou un seau. **Faites un clic droit sur un feu de camp allumé** avec le récipient en main, même après le retour du beau temps. Boire l’eau suspecte comporte par défaut un risque de 35 % d’infection. Si la barre d’infection apparaît, terminez un antidote avant la fin du compte à rebours.
 

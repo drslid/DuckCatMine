@@ -11,7 +11,7 @@ final class Atmosphere {
 
     enum Event {
         ECLIPSE("Nuit d’éclipse", "Dehors, vise les Traqueurs et les Souriants avec ta lampe. Entre dans un bâtiment ou le métro pour échapper au brouillard."),
-        RAIN("Pluie contaminée", "Mets-toi sous un toit. Purifie l’eau suspecte sur un feu de camp allumé."),
+        RAIN("Pluie contaminée", "Cherche un toit ou monte dans un véhicule. Purifie l’eau suspecte au feu de camp."),
         MIGRATION("Horde migratoire", "Éteins ta lumière, accroupis-toi et laisse passer la colonne.");
 
         final String label, hint;

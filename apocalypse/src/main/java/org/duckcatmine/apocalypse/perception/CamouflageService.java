@@ -194,6 +194,7 @@ public final class CamouflageService implements Listener {
     /** Contaminated rain is sent to the client and may be active on a clear server day. */
     private boolean wet(Player player, Location at) {
         return (plugin.threat().raining() || at.getWorld().hasStorm())
+                && !plugin.vehicles().isRiding(player)
                 && !IndoorSpawns.sheltered(at.clone().add(0, player.getEyeHeight(), 0));
     }
 

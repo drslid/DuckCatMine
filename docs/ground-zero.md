@@ -805,6 +805,8 @@ Le signal est personnel. Il utilise les commerces déjà présents sans remplace
 
 Dans **Ground Zero → Gestion**, choisis une scène et confirme pour lancer le préavis de 20 secondes. **Annuler le préavis** évite le déclenchement. **Arrêter l’événement** lève une alerte en cours. Le bandeau reste visible dans les autres onglets. Retrouve l’historique dans **Journal** et l’exposition à la pluie dans la fiche d’un survivant.
 
+**Pluie contaminée.** Monte dans une berline, une camionnette, un 4×4 ou sur une moto. Chaque place protège, même à l’arrêt. Comme sous un toit ou dans une rame de métro, les dégâts cessent et la jauge redescend deux fois plus vite qu’elle ne monte. Si tu ressors sous la pluie, l’exposition reprend au niveau restant. Pense à purifier l’eau prélevée à ciel ouvert.
+
 ![Gestion des trois alertes avec les données de démonstration](screens/ground-zero-atmosphere-desktop.png)
 
 **Réglages météo** ouvre **Règles → Survie**. Les réglages s’appliquent à l’alerte suivante. Le [guide de survie](../site/src/content/docs/guides/ground-zero.md#réagir-aux-alertes-de-la-ville) détaille les gestes à faire en jeu.

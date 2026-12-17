@@ -62,7 +62,25 @@ final class ContaminatedRain {
         }
     }
 
-    private record State(WeatherType previous, Exposure exposure) {}
+    static final class State {
+        final WeatherType previous;
+        final Exposure exposure;
+        private WeatherType applied;
+
+        State(WeatherType previous, long now) {
+            this.previous = previous;
+            exposure = new Exposure(now);
+        }
+
+        // Display entities do not stop the client's rain. Change only this rider's
+        // weather on boarding and exit, leaving any later override from another plugin alone.
+        WeatherType change(WeatherType current, boolean aboard) {
+            WeatherType next = aboard ? WeatherType.CLEAR : WeatherType.DOWNFALL;
+            if (next == applied || (applied != null && current != applied)) return null;
+            applied = next;
+            return current == next ? null : next;
+        }
+    }
     private final Map<UUID, State> weather = new HashMap<>();
     private final Map<UUID, Integer> lastTap = new HashMap<>();
     private final DuckCatApocalypse plugin;
@@ -85,14 +103,16 @@ final class ContaminatedRain {
                 leave(player);
                 continue;
             }
+            boolean aboard = plugin.vehicles().isRiding(player) || plugin.metro().sheltered(player);
+            boolean sheltered = aboard || IndoorSpawns.sheltered(player.getEyeLocation());
             State state = weather.computeIfAbsent(player.getUniqueId(), id -> {
-                WeatherType previous = player.getPlayerWeather();
-                player.setPlayerWeather(WeatherType.DOWNFALL);
-                Text.warn(player, "Pluie contaminée · À couvert ! Purifie l’eau prélevée dehors sur un feu de camp allumé.");
-                return new State(previous, new Exposure(now));
+                Text.warn(player, sheltered
+                        ? "Pluie contaminée · Tu es à couvert. Purifie l’eau prélevée dehors."
+                        : "Pluie contaminée · Cherche un toit ou monte dans un véhicule. Purifie l’eau prélevée dehors.");
+                return new State(player.getPlayerWeather(), now);
             });
-            Location at = player.getLocation();
-            boolean sheltered = IndoorSpawns.sheltered(player.getEyeLocation());
+            WeatherType change = state.change(player.getPlayerWeather(), aboard);
+            if (change != null) player.setPlayerWeather(change);
             Exposure gauge = state.exposure;
             int before = gauge.percent();
             boolean damage = gauge.sample(now, sheltered);
@@ -101,10 +121,11 @@ final class ContaminatedRain {
                     player.sendActionBar(Component.text("À couvert · Tu es au sec.", NamedTextColor.GREEN));
                 continue;
             }
+            Location at = player.getLocation();
             player.spawnParticle(Particle.FALLING_SPORE_BLOSSOM, at.clone().add(0, 2.7, 0), 15, 2.5, 1, 2.5, .01);
             if (seconds % 5 == 0 || damage) {
                 player.playSound(at, Sound.WEATHER_RAIN, SoundCategory.WEATHER, .5f, .65f);
-                player.sendActionBar(Component.text("Pluie contaminée · " + gauge.percent() + " % · Cherche un toit !",
+                player.sendActionBar(Component.text("Pluie contaminée · " + gauge.percent() + " % · Abri ou véhicule !",
                         gauge.percent() < 65 ? NamedTextColor.YELLOW : NamedTextColor.RED));
             }
             if (damage) player.damage(1, DamageSource.builder(DamageType.MAGIC).build());
@@ -114,7 +135,7 @@ final class ContaminatedRain {
     void leave(Player player) {
         lastTap.remove(player.getUniqueId());
         State state = weather.remove(player.getUniqueId());
-        if (state == null || player.getPlayerWeather() != WeatherType.DOWNFALL) return;
+        if (state == null || player.getPlayerWeather() != state.applied) return;
         if (state.previous == null) player.resetPlayerWeather();
         else player.setPlayerWeather(state.previous);
     }

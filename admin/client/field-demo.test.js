@@ -203,7 +203,11 @@ test('static demo shares its population, fleet and atmosphere across both pollin
     const active = await status();
     assert.equal(active.atmosphere.phase, 'active');
     assert.equal(active.atmosphere.kind, kind);
-    if (kind === 'rain') assert.equal(active.survivors.find(s => s.name === 'Sam').rainExposure, 100);
+    if (kind === 'rain') {
+      assert.match(active.atmosphere.hint, /véhicule/);
+      assert.equal(active.survivors.find(s => s.inVehicle).rainExposure, 0);
+      assert.equal(active.survivors.find(s => s.name === 'Sam').rainExposure, 100);
+    }
     if (kind === 'migration') {
       assert.equal(active.atmosphere.count, 32);
       assert.equal(active.atmosphere.routeLength, 600);

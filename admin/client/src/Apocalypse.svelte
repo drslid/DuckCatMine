@@ -1041,10 +1041,15 @@
             </section>
           {/if}
           {#if sky?.kind === 'rain' && sky.phase === 'active' && survivor.rainExposure != null}
-            <div class="exposure" class:frozen={survivor.rainExposure >= 100}>
+            {@const aboard = radarPlayer?.inVehicle ?? survivor.inVehicle}
+            <div class="exposure" class:frozen={!aboard && survivor.rainExposure >= 100}>
               <span>Pluie contaminée <strong>{survivor.rainExposure} %</strong></span>
               <progress max="100" value={survivor.rainExposure} aria-label="Exposition à la pluie"></progress>
-              {#if survivor.rainExposure >= 100}Dégâts à ciel ouvert.{/if}
+              {#if aboard}
+                <small>À l’abri dans le véhicule.</small>
+              {:else if survivor.rainExposure >= 100}
+                Dégâts à ciel ouvert.
+              {/if}
             </div>
           {/if}
           {#if cold?.phase === 'active' && survivor.cold}

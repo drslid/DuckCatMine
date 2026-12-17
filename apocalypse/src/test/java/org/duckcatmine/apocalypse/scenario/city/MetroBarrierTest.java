@@ -1,0 +1,64 @@
+package org.duckcatmine.apocalypse.scenario.city;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import org.bukkit.Axis;
+import org.bukkit.Location;
+import org.junit.jupiter.api.Test;
+
+class MetroBarrierTest {
+    private static Axis crossing(Location from, Location to) {
+        return MetroBarrier.hit(from, to, (x, z) -> MetroNetwork.track(x, z) != null);
+    }
+
+    private static Location at(MetroNetwork.Track rail, double u, double v, double y) {
+        return new Location(null, rail.x() + .5 + u * rail.dx() + v * rail.dz(), y,
+                rail.z() + .5 + u * rail.dz() - v * rail.dx());
+    }
+
+    @Test void noCrossingEitherWayEvenAtBendsAndBeyondTheLastM1Rails() {
+        for (var route : MetroNetwork.ROUTES) for (var rail : route.tracks()) {
+            for (int side : new int[]{-1, 1})
+                assertNotNull(crossing(at(rail, 0, side * 1.5, 45), at(rail, 0, -side * 1.5, 45)), rail::toString);
+        }
+        for (int sign : new int[]{-1, 1}) {
+            double x = sign * (Metro.END + 4) + .5;
+            assertEquals(Axis.X, crossing(new Location(null, x, 45, Metro.Z - 2),
+                    new Location(null, x, 45, Metro.Z + 3)));
+        }
+    }
+
+    @Test void platformsAndUnderpassesStayWalkableWithOrWithoutTrains() {
+        int platforms = 0;
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            var rail = leg.platform();
+            var axis = rail.dx() == 0 ? Axis.Z : Axis.X;
+            platforms++;
+            for (double side : new double[]{-1.21, 1.21}) {
+                assertNull(crossing(at(rail, -6, side, 45), at(rail, 6, side, 45)));
+                assertNull(crossing(at(rail, 0, side, 45), at(rail, 0, side, 46.25)));
+                for (int door : new int[]{-2, 2}) {
+                    var start = at(rail, door, side, 45);
+                    assertEquals(axis, crossing(start, at(rail, door, 0, 44)));
+                    assertEquals(axis, crossing(start, at(rail, door + .3, side * .9, 45.4)));
+                    assertEquals(axis, crossing(at(rail, door, side, 47.5), at(rail, door + 1, -side, 46)));
+                    assertNull(MetroBarrier.hit(start, at(rail, door, 0, 45), (x, z) -> false));
+                }
+            }
+            assertNull(crossing(at(rail, -12, -6, 40), at(rail, -12, 6, 41.25)));
+            assertNull(crossing(at(rail, 0, -6, 50), at(rail, 0, 6, 51)));
+            assertNotNull(crossing(at(rail, -4, -7, 45), at(rail, 4, 7, 45)));
+        }
+        assertEquals(2 * MetroNetwork.STOPS.size(), platforms);
+    }
+
+    @Test void allowAnEmbeddedPedestrianToRetreatButNotCrossThroughTheCentre() {
+        var rail = MetroNetwork.track(0, Metro.track(1));
+        for (int sign : new int[]{-1, 1}) {
+            var start = at(rail, 0, sign * 1.16, 45);
+            assertNull(crossing(start, at(rail, .2, sign * 1.4, 45)));
+            assertNotNull(crossing(start, at(rail, 0, -sign * 1.4, 45)));
+            assertNotNull(crossing(start, at(rail, 0, sign * 1.1, 45)));
+        }
+    }
+}

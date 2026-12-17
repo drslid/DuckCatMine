@@ -28,6 +28,7 @@ public final class MetroService {
     private final DuckCatApocalypse plugin;
     private final Map<Run, Train> trains = new HashMap<>();
     private final MetroWalk walking;
+    private final MetroScreens screens = new MetroScreens();
     private final MetroSeats seats;
     private final MetroContacts contacts;
     private final Map<Leg, TextDisplay> boards = new HashMap<>();
@@ -108,6 +109,7 @@ public final class MetroService {
         }
         contacts.update(active);
         walking.tick(world, active, observers, tick);
+        screens.tick(world, active, observers, tick);
     }
 
     private static boolean near(List<Player> observers, double x, double z, int range) {
@@ -313,6 +315,7 @@ public final class MetroService {
         contacts.update(List.of());
         seats.stop();
         walking.stop();
+        screens.stop();
         trains.values().forEach(Train::remove);
         trains.clear();
         boards.values().forEach(TextDisplay::remove);

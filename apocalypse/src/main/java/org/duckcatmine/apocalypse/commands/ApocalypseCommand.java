@@ -112,7 +112,7 @@ public final class ApocalypseCommand implements TabExecutor {
                 }
                 Text.info(player, "M1 · Ouest ← " + String.join(" · ", MetroNetwork.M1.stream().map(MetroNetwork.Stop::name).toList()) + " → Est");
                 Text.info(player, "M2 · Boucle ↔ " + String.join(" · ", MetroNetwork.M2.stream().map(MetroNetwork.Stop::name).toList()) + " ↔ Atelier");
-                Text.info(player, "Correspondance à République. Suis les panneaux et emprunte le passage sous les voies.");
+                Text.info(player, "Pour changer de quai, suis les panneaux ↓ Passage et descends le petit escalier sous les voies. Correspondance à République.");
                 Text.info(player, "Attends sur le quai extérieur de ta voie. Vérifie le quai sur l’afficheur. Tu as 10 s pour monter ou descendre à pied.");
                 Text.info(player, "Deux signaux annoncent la fermeture. Tu peux marcher dans ta voiture pendant le trajet.");
                 Text.info(player, "Banc · Clic droit à main vide depuis l’allée pour t’asseoir. Accroupis-toi pour te lever.");

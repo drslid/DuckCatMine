@@ -51,7 +51,7 @@ Les 14 bouches ont un palier jaune et deux files de marches éclairées dès le 
 
 Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diagonales et à la rocade. Les rues résidentielles, les impasses et les passages piétons varient avec la graine. Compare [les deux plans](../docs/ground-zero.md#choisir-son-itinéraire) pour choisir ton trajet. La [M1 et la M2](../docs/ground-zero.md#le-métro-automatique) partagent une correspondance à République. La M1 dessert sept stations et la M2 en dessert huit en boucle. Les galeries de service rejoignent le tunnel entre République et Hôpital.
 
-Utilise `/apoc gps metro` pour trouver une entrée et `/apoc metro` pour lire les arrêts. L’escalier débouche sur un **quai extérieur**. Pour prendre l’autre direction, emprunte le passage sous les voies.
+Utilise `/apoc gps metro` pour trouver une entrée et `/apoc metro` pour lire les arrêts. L’escalier débouche sur un **quai extérieur**. Des parois vitrées séparent les quais des voies. Pour changer de direction, suis les panneaux **↓ Passage** et prends le petit escalier qui passe sous les rails. Les portes vitrées s’ouvrent en même temps que celles de la rame, uniquement sur le quai desservi.
 
 Chaque station neuve ou [rénovée](../docs/ground-zero.md#rénover-les-quais) dispose de trois bancs de trois places. À la place de l’ancien guichet vitré, trois blocs libres séparent le banc de la bande jaune. Depuis l’allée, fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever.
 

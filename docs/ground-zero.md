@@ -359,9 +359,9 @@ Depuis l’alpha.83, les deux lignes atteignent **7,2 blocs par seconde** à 20 
 | M1 orange | Les Docks → Briqueterie → Halles → République → Hôpital → Fonderie → Terminus Est |
 | M2 cyan | Atelier → République → Archives → Jardin Est → Verrerie → Gare du Sud → Marché Sud → Université → Atelier |
 
-1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Pour aller sur le quai d’en face, emprunte le passage sous les voies. Les rails sont un bloc plus bas que le quai.
+1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Des parois vitrées bloquent la traversée des voies, même entre deux rames. Pour rejoindre le quai d’en face, suis les panneaux **↓ Passage**, descends le petit escalier et passe sous les rails.
 2. L’afficheur au-dessus de chaque voie indique la prochaine station, le temps d’attente et le quai desservi. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
-3. Choisis l’une des deux voitures. Dans les deux sens, les portes côté **quai extérieur** s’ouvrent pendant **10 secondes**. L’ouverture fait deux blocs de large. Traverse à pied, même de biais, sans cliquer. Si tu frôles le montant, ton pas se décale légèrement vers l’ouverture. Deux signaux sonores annoncent la fermeture.
+3. Choisis l’une des deux voitures. Dans les deux sens, les portes côté **quai extérieur** s’ouvrent pendant **10 secondes**. Les portes vitrées s’ouvrent en même temps que celles des voitures. L’ouverture fait deux blocs de large. Traverse à pied, même de biais, sans cliquer. Si tu frôles le montant, ton pas se décale légèrement vers l’ouverture. Deux signaux sonores annoncent la fermeture.
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
 5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 
@@ -388,7 +388,7 @@ Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, 
 
 Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
 
-**Sur une ligne existante**, tu peux monter à pied sans reconstruire la carte. Depuis l’alpha.67, si le support de l’ancien escalier laisse trop peu de place sur le quai extérieur, l’afficheur indique **quai central** pour la voie concernée. Rejoins-le par le passage sous les voies. Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
+**Sur une ligne existante**, tu peux monter à pied sans reconstruire la carte. Depuis l’alpha.86, les parois vitrées apparaissent automatiquement dans les stations à voies encaissées. Les toutes premières stations M1 à rails surélevés gardent leur accès libre faute de passage inférieur. Depuis l’alpha.67, si le support de l’ancien escalier laisse trop peu de place sur le quai extérieur, l’afficheur indique **quai central** pour la voie concernée. Rejoins-le par le passage sous les voies. Sur les anciennes voies continues de la M1, les rames circulent automatiquement malgré les anciens leviers. Pour ajouter les tronçons manquants dans une ancienne ville, consulte [Redessiner le terrain](#redessiner-le-terrain).
 
 <details>
 <summary>Administration · Élargir une entrée et dégager le quai sans reconstruire la ville</summary>

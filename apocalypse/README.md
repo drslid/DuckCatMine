@@ -348,6 +348,12 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 - **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
 - **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
 
+## Manuels et équipement · alpha.71
+
+Les [cinq manuels et quatre équipements](../docs/ground-zero.md#manuels-et-équipement) sont disponibles sans reconstruction. Les nouveaux tirages de 34 tables et certaines éliminations créditées peuvent donner ces objets. La migration de contenu 20 ajoute les entrées absentes aux tables qui conservent au moins la moitié des références habituelles. Elle conserve les poids déjà définis. Les équipements et manuels se donnent aussi depuis le catalogue de Ground Zero.
+
+Un manuel est identifié par `manual_id` dans le PDC. `read_manuals` associe chaque exemplaire lu à une vie, une compétence et un rang. La lecture et la mise à jour des compétences se font dans une transaction. Seuls les rangs achetés déduisent des points disponibles. Les points de carrière et le classement ne changent pas à la lecture. Les manuels non lus restent échangeables.
+
 ## Réassort et butin par lieu · alpha.70
 
 Chaque coffre ou tonneau de fouille a son propre délai de **25 minutes de scénario actif** à partir du dernier tirage. Le premier accès après l’échéance renouvelle le butin pour tous. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance. Le jeu remplace les piles intactes et conserve les objets déplacés ou déposés. Les coffres des joueurs, les réserves converties en stockage, les largages et les trésors uniques suivent leurs propres règles.

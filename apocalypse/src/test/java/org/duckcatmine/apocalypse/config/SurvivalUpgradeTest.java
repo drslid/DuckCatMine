@@ -3,13 +3,24 @@ package org.duckcatmine.apocalypse.config;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.duckcatmine.apocalypse.items.FieldGear;
+import org.duckcatmine.apocalypse.progress.ProgressService;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SurvivalUpgradeTest {
+    private static Set<String> trainingItems() {
+        var ids = new HashSet<String>();
+        for (var skill : ProgressService.Skill.values()) ids.add("apocalypse:" + skill.manualId());
+        for (var gear : FieldGear.values()) ids.add("apocalypse:" + gear.id());
+        return ids;
+    }
+
     private YamlConfiguration defaults() { return YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/config.yml"),StandardCharsets.UTF_8)); }
     @Test void upgradesOldContentOnceWithoutReplacingCustomRules() throws Exception {
         var c = defaults(); c.set("survival-content-version",null); c.set("recipes.shotgun",null); c.set("recipes.smg",null);
@@ -248,10 +259,12 @@ class SurvivalUpgradeTest {
         old.set("survival-content-version", 16);
         old.set("economy.water-price", 8);
         old.set("thirst.minutes", 20);
+        var training = trainingItems();
         for (String id : List.of("market", "bedroom", "airdrop")) {
             String path = "places." + id + ".loot";
             var entries = new ArrayList<>(old.getMapList(path));
-            if (!id.equals("airdrop")) entries.removeIf(e -> "apocalypse:cash".equals(e.get("item")));
+            entries.removeIf(e -> training.contains(e.get("item"))
+                    || !id.equals("airdrop") && "apocalypse:cash".equals(e.get("item")));
             entries.replaceAll(e -> !"apocalypse:water".equals(e.get("item")) ? e
                     : id.equals("market") ? Map.of("item", "apocalypse:water", "weight", 11)
                     : Map.of("item", "apocalypse:water", "weight", 14, "amount", 3));
@@ -306,7 +319,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(config, defaults()));
         var saved = new YamlConfiguration();
         saved.loadFromString(config.saveToString());
-        assertEquals(19, saved.getInt("survival-content-version"));
+        assertEquals(defaults().getInt("survival-content-version"), saved.getInt("survival-content-version"));
         assertEquals(1, saved.getInt("places.cafe.rolls-min"));
         assertEquals(6, saved.getMapList("places.shop.loot").getFirst().get("weight"));
         for (String id : added) {
@@ -339,5 +352,60 @@ class SurvivalUpgradeTest {
         assertTrue(settings.place("garage").specialties().isEmpty());
         assertEquals(custom, saved.getMapList("places.garage.loot"));
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+    }
+
+    @Test void versionNineteenReceivesTheSameTrainingLootAsANewCityOnce() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 19);
+        old.set("search.refill-minutes", 60); // Explicit local tuning after the v19 migration.
+        var items = trainingItems();
+        var places = old.getConfigurationSection("places").getKeys(false);
+        for (String id : places) {
+            String path = "places." + id + ".loot";
+            old.set(path, old.getMapList(path).stream().filter(e -> !items.contains(e.get("item"))).toList());
+        }
+        var defaults = defaults();
+        assertTrue(SurvivalUpgrade.migrate(old, defaults));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(20, saved.getInt("survival-content-version"));
+        assertEquals(60, saved.getInt("search.refill-minutes"));
+        for (String id : places) {
+            String path = "places." + id + ".loot";
+            assertEquals(defaults.getMapList(path), saved.getMapList(path), id);
+        }
+        var config = ApocalypseConfig.parse(saved);
+        for (String id : List.of("sublevel", "cache", "airdrop")) {
+            var upgrades = config.place(id).loot().entries().stream().filter(e -> items.contains(e.item())).toList();
+            assertEquals(items.size(), upgrades.size(), id);
+            assertEquals(items, upgrades.stream().map(e -> e.item()).collect(java.util.stream.Collectors.toSet()), id);
+            assertTrue(upgrades.stream().allMatch(e -> e.amount() == 1 && ApocalypseConfig.RARE_ITEMS.contains(e.item())), id);
+        }
+        String first = saved.saveToString();
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults));
+        assertEquals(first, saved.saveToString());
+    }
+
+    @Test void trainingLootKeepsLocalWeightsAndLeavesReplacementTablesAlone() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 19);
+        var custom = List.of(Map.of("item", "minecraft:coal", "weight", 19, "amount", 4));
+        old.set("places.hospital.loot", custom);
+        old.set("places.hospital.specialties", List.of());
+        var school = new ArrayList<>(old.getMapList("places.school.loot"));
+        var items = trainingItems();
+        school.removeIf(e -> items.contains(e.get("item")) || "minecraft:compass".equals(e.get("item")));
+        school.set(0, Map.of("item", "minecraft:book", "weight", 88, "amount", 5));
+        school.add(Map.of("item", "apocalypse:manual_endurance", "weight", 31));
+        old.set("places.school.loot", school);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(custom, old.getMapList("places.hospital.loot"));
+        assertTrue(old.getStringList("places.hospital.specialties").isEmpty());
+        var result = old.getMapList("places.school.loot");
+        assertEquals(school, result.subList(0, school.size()));
+        assertEquals(school.size() + 4, result.size());
+        assertEquals(1, result.stream().filter(e -> "apocalypse:manual_endurance".equals(e.get("item"))).count());
+        assertFalse(result.stream().anyMatch(e -> "minecraft:compass".equals(e.get("item"))));
+        ApocalypseConfig.parse(old);
     }
 }

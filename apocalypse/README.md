@@ -41,7 +41,7 @@ Dans une ville neuve, quatre giratoires relient le boulevard circulaire aux diag
 
 Utilise `/apoc gps metro` pour trouver une entrée et `/apoc metro` pour lire les arrêts. L’escalier débouche sur un **quai extérieur**. Pour prendre l’autre direction, emprunte le passage sous les voies.
 
-Chaque station neuve ou [rénovée](../docs/ground-zero.md#rénover-les-quais) dispose de deux bancs de trois places. Depuis l’allée, fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever.
+Chaque station neuve ou [rénovée](../docs/ground-zero.md#rénover-les-quais) dispose de trois bancs de trois places. À la place de l’ancien guichet vitré, trois blocs libres séparent le banc de la bande jaune. Depuis l’allée, fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever.
 
 Les **15 distributeurs de butin rare** sont gratuits. Aux Docks, aux Halles et à Fonderie, cherche dans la rame déraillée. Un clic droit retire un lot du stock partagé. Par défaut, la table `places.sublevel` fournit deux ou trois lots par machine. Le prochain accès après 60 minutes de scénario actif renouvelle le stock (`search.refill-minutes`).
 

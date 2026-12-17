@@ -71,6 +71,10 @@ public final class CityPopulator extends BlockPopulator {
         for (var s : MetroNetwork.STOPS) {
             if (s.x() < x0 - 15 || s.x() > x0 + 30 || s.z() < z0 - 15 || s.z() > z0 + 30) continue;
             var frame = Metro.frame(null, s);
+            for (var bench : MetroFurniture.BENCHES) {
+                label(region, x0, z0, frame.worldX(bench.centre(), bench.aisle()), Metro.FLOOR + 4,
+                        frame.worldZ(bench.centre(), bench.aisle()), MetroFurniture.benchLabel());
+            }
             label(region, x0, z0, frame.worldX(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V + 1),
                     Metro.FLOOR + 2, frame.worldZ(MetroFurniture.MACHINE_U, MetroFurniture.MACHINE_V + 1), MetroFurniture.label(s));
             if (Metro.streetAccess(s))

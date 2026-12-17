@@ -27,14 +27,24 @@ final class MetroFurnitureUpgrade {
         var previous = new BlueprintCanvas();
         var target = new BlueprintCanvas();
         Metro.station(Metro.frame(previous, stop), stop, true);
-        Metro.station(Metro.frame(target, stop), stop, false);
+        var frame = Metro.frame(target, stop);
+        Metro.station(frame, stop, false);
+        // Check the whole seating area, even where empty air is identical in both plans.
+        // A player-built obstruction must not be erased, nor leave an inaccessible seat behind.
+        var clearance = new java.util.HashSet<BlueprintCanvas.Pos>();
+        for (var bench : MetroFurniture.BENCHES) {
+            for (int u = bench.centre() - 1; u <= bench.centre() + 1; u++)
+                for (int row = 0; row <= bench.depth(); row++)
+                    for (int h = 0; h <= 3; h++)
+                        clearance.add(new BlueprintCanvas.Pos(frame.worldX(u, bench.row(row)), Metro.FLOOR + h,
+                                frame.worldZ(u, bench.row(row))));
+        }
         List<Change> changes = new ArrayList<>();
         for (var entry : target.blocks.entrySet()) {
             var pos = entry.getKey();
             var original = previous.blocks.get(pos);
             var desired = entry.getValue();
-            if (desired.equals(original) && !(pos.y() == Metro.FLOOR + 1
-                    && MetroFurniture.seatAt(stop, pos.x(), pos.z()))) continue;
+            if (desired.equals(original) && !clearance.contains(pos)) continue;
             if (original == null || !world.isChunkLoaded(pos.x() >> 4, pos.z() >> 4)
                     || plugin.renovator().protectedArea(world, pos.x(), pos.z()))
                 throw new IllegalStateException("Quai protégé ou indisponible " + pos);
@@ -65,7 +75,8 @@ final class MetroFurnitureUpgrade {
                 if (!block.getBlockData().equals(change.desired()))
                     throw new IllegalStateException("Écriture incomplète à " + stop.name());
                 if (block.getState() instanceof Sign sign) {
-                    CityPopulator.writeLabel(sign, MetroFurniture.label(stop));
+                    CityPopulator.writeLabel(sign, block.getY() == Metro.FLOOR + 4
+                            ? MetroFurniture.benchLabel() : MetroFurniture.label(stop));
                     if (!sign.update(false, false)) throw new IllegalStateException("Échec de l’enseigne.");
                 } else if (change.before() instanceof Container reserve) {
                     var outlet = (Container) block.getState();

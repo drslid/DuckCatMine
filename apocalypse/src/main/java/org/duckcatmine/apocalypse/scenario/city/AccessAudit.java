@@ -196,7 +196,16 @@ final class AccessAudit {
             for (var bench : MetroFurniture.BENCHES) for (int u = bench.centre() - 1; u <= bench.centre() + 1; u++) {
                 int bx = frame.worldX(u, bench.v()), bz = frame.worldZ(u, bench.v());
                 var aisle = new Pos(frame.worldX(u, bench.aisle()), y + 1, frame.worldZ(u, bench.aisle()));
-                if (!reachable.contains(aisle) || !MetroFurniture.seatAt(s, bx, bz)
+                for (int row = 1; row <= bench.depth(); row++) {
+                    int ax = frame.worldX(u, bench.row(row)), az = frame.worldZ(u, bench.row(row));
+                    if (!reachable.contains(new Pos(ax, y + 1, az))
+                            || !data(plan.blocks, ax, y, az).getMaterial().isSolid()
+                            || !data(plan.blocks, ax, y + 1, az).getMaterial().isAir()
+                            || !data(plan.blocks, ax, y + 2, az).getMaterial().isAir()
+                            || !data(plan.blocks, ax, y + 3, az).getMaterial().isAir())
+                        throw new IllegalStateException("Espace devant le banc obstrué " + s.accessLabel() + " " + ax + "/" + az);
+                }
+                if (!MetroFurniture.seatAt(s, bx, bz)
                         || !(data(plan.blocks, bx, y + 1, bz) instanceof Stairs step)
                         || step.getMaterial() != MetroFurniture.wood(s)
                         || bx - step.getFacing().getModX() != aisle.x() || bz - step.getFacing().getModZ() != aisle.z()

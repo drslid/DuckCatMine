@@ -14,12 +14,15 @@ import static org.duckcatmine.apocalypse.scenario.city.Metro.FLOOR;
 /** Station-local coordinates. The north hall keeps the historical M1 search position, even inside a wreck. */
 public final class MetroFurniture {
     static final int MACHINE_U = 10, MACHINE_V = -6;
-    record Bench(int centre, int v) {
+    record Bench(int centre, int v, int depth) {
         BlockFace back() { return v < 0 ? BlockFace.NORTH : BlockFace.SOUTH; }
-        int aisle() { return v - Integer.signum(v); }
+        int row(int distance) { return v - distance * Integer.signum(v); }
+        int aisle() { return row(1); }
+        boolean contains(int u, int side) { return v == side && Math.abs(u - centre) <= 1; }
     }
 
-    static final List<Bench> BENCHES = List.of(new Bench(-9, -7), new Bench(-3, 7));
+    // At u=-9 the third row is the down staircase. The former ticket booth opens onto three full rows.
+    static final List<Bench> BENCHES = List.of(new Bench(-9, -7, 2), new Bench(-3, -7, 3), new Bench(-3, 7, 2));
 
     private MetroFurniture() {}
 
@@ -29,6 +32,10 @@ public final class MetroFurniture {
 
     static String[] label(Stop stop) {
         return new String[]{stop.line() + " • SECOURS", "BUTIN RARE", "Clic droit", "↓ Retirer ↓"};
+    }
+
+    static String[] benchLabel() {
+        return new String[]{"↓ 3 PLACES ↓", "Pour t’asseoir", "Clic droit", "à main vide"};
     }
 
     static void render(Frame f, Stop stop, boolean wreck) {
@@ -46,6 +53,7 @@ public final class MetroFurniture {
             f.fill(u - 1, FLOOR + 2, wall, u + 1, FLOOR + 2, wall, colour);
             f.fill(u - 2, FLOOR + 4, v, u + 2, FLOOR + 4, v, B.slab(Material.POLISHED_DEEPSLATE_SLAB, true));
             f.set(u, FLOOR + 4, v, lamp);
+            f.set(u, FLOOR + 4, bench.aisle(), B.facing(Material.WARPED_WALL_SIGN, bench.back().getOppositeFace()));
         }
 
         // Recessed illuminated outlet inside a wreck, full-width cabinet in the open hall.
@@ -67,24 +75,33 @@ public final class MetroFurniture {
     }
 
     static boolean seatAt(Stop stop, int x, int z) {
+        return benchAt(stop, x, z) != null;
+    }
+
+    static Bench benchAt(Stop stop, int x, int z) {
         int u = stop.vertical() ? z - stop.z() : x - stop.x();
         int v = stop.vertical() ? stop.x() - x : z - stop.z();
         for (var bench : BENCHES)
-            if (v == bench.v() && Math.abs(u - bench.centre()) <= 1) return true;
-        return false;
+            if (bench.contains(u, v)) return bench;
+        return null;
     }
 
     public static boolean isSeat(Block block) {
+        return seat(block) != null;
+    }
+
+    static Bench seat(Block block) {
         if (block.getY() != FLOOR + 1 || !(block.getBlockData() instanceof Stairs step)
                 || step.getHalf() != Bisected.Half.BOTTOM || step.getShape() != Stairs.Shape.STRAIGHT
-                || block.getRelative(0, -1, 0).getType() != Material.POLISHED_BLACKSTONE_BRICKS) return false;
+                || block.getRelative(0, -1, 0).getType() != Material.POLISHED_BLACKSTONE_BRICKS) return null;
         for (var stop : MetroNetwork.STOPS) {
-            if (block.getType() != wood(stop) || !seatAt(stop, block.getX(), block.getZ())) continue;
-            var back = step.getFacing();
-            return stop.vertical() ? (block.getX() - stop.x()) * back.getModX() == 7
-                    : (block.getZ() - stop.z()) * back.getModZ() == 7;
+            if (block.getType() != wood(stop)) continue;
+            Bench bench = benchAt(stop, block.getX(), block.getZ());
+            if (bench == null) continue;
+            int alongV = stop.vertical() ? -step.getFacing().getModX() : step.getFacing().getModZ();
+            return alongV == Integer.signum(bench.v()) ? bench : null;
         }
-        return false;
+        return null;
     }
 
     /** Resolve the outlet, lit screen, colour band or sign without loading a neighbouring chunk. */

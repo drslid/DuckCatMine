@@ -278,7 +278,7 @@ public final class Metro {
         if (legacyFurniture) out.fill(-10, y + 1, -7, -8, y + 1, -7, B.stairs(Material.DARK_OAK_STAIRS, BlockFace.NORTH, false));
         out.set(0, y + 2, -6, B.facing(Material.WARPED_WALL_SIGN, BlockFace.SOUTH));
         boolean derailed = m1 && nearest(s.x()).derailed();
-        ticketOffice(out, derailed);
+        if (legacyFurniture) legacyTicketOffice(out, derailed);
         boolean wreck = derailed && carriage(out, nearest(s.x()));
         if (m1 && legacyFurniture) {
             // Keep the historical M1 loot coordinates, including the overturned carriages.
@@ -306,7 +306,8 @@ public final class Metro {
         return StructureLibrary.render("subway", p, new Frame(out, 5, -7, 7, 4, p.front()), PlaceType.SUBLEVEL);
     }
 
-    private static void ticketOffice(Frame out, boolean derailed) {
+    /** Match the obsolete counter, glass and fare readers when upgrading an existing station. */
+    private static void legacyTicketOffice(Frame out, boolean derailed) {
         int x = -5, y = FLOOR;
         var metal = B.of(Material.WAXED_EXPOSED_CUT_COPPER);
         var window = B.pane(Material.LIGHT_BLUE_STAINED_GLASS_PANE, true);
@@ -389,7 +390,7 @@ public final class Metro {
         }
     }
 
-    /** The two République concourses share a street entrance. Keep the stairs and ticket booths intact. */
+    /** The two République concourses share a street entrance. Keep the stairs and waiting areas intact. */
     private static void transfer(Canvas out) {
         int start = Z + 8, end = TRANSFER_Z - 8;
         out.fill(1, FLOOR, start, 5, FLOOR + 4, end, B.of(Material.QUARTZ_BRICKS));

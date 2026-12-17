@@ -483,7 +483,8 @@ public final class CityLayout {
         }
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
                 + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
-                + " stations, 90 places et 15 distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
+                + " stations, " + (MetroNetwork.STOPS.size() * MetroFurniture.BENCHES.size() * 3) + " places et "
+                + MetroNetwork.STOPS.size() + " distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
                 + AccessAudit.verifyCollectors(this, world);
     }
 

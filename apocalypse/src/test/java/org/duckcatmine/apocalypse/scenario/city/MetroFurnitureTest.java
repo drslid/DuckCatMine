@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MetroFurnitureTest {
-    @Test void sixSeatsPerStationFaceClearAislesOutsideBothTracks() {
+    @Test void nineSeatsPerStationFaceClearAislesOutsideBothTracks() {
         var seats = new HashSet<MetroNetwork.Point>();
         for (var stop : MetroNetwork.STOPS) {
             var frame = Metro.frame(null, stop);
@@ -16,11 +16,22 @@ class MetroFurnitureTest {
                     boolean seat = MetroFurniture.seatAt(stop, x, z);
                     assertEquals(Math.abs(u - bench.centre()) < 2, seat, "armrests must not be seats");
                     if (seat) assertTrue(seats.add(new MetroNetwork.Point(x, z)));
-                    assertNull(MetroNetwork.track(frame.worldX(u, bench.aisle()), frame.worldZ(u, bench.aisle())));
+                    for (int row = 1; row <= bench.depth(); row++)
+                        assertNull(MetroNetwork.track(frame.worldX(u, bench.row(row)), frame.worldZ(u, bench.row(row))));
                 }
             }
         }
-        assertEquals(90, seats.size());
+        assertEquals(135, seats.size());
+    }
+
+    @Test void gareDuSudReplacesTheEnclosedTicketOfficeWithThreeAccessibleSeats() {
+        var stop = MetroNetwork.M2.stream().filter(s -> s.name().equals("Gare du Sud")).findFirst().orElseThrow();
+        for (int x = 44; x <= 46; x++) {
+            var bench = MetroFurniture.benchAt(stop, x, 257);
+            assertNotNull(bench);
+            assertEquals(3, bench.depth());
+            for (int z = 258; z <= 260; z++) assertFalse(MetroFurniture.seatAt(stop, x, z));
+        }
     }
 
     @Test void rareOutletsPreserveM1LocationsAndRotateWithM2() {

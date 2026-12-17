@@ -66,7 +66,7 @@
       {#if plan.loop}
         <p>L’escalier mène à un <strong>quai extérieur</strong>. Passe sous les voies pour rejoindre l’autre.
           Si l’ancien escalier gêne l’accès, l’afficheur indique le <strong>quai central</strong>.</p>
-        <p>Sur les quais neufs ou rénovés, deux bancs offrent trois places chacun. Depuis l’allée, fais un
+        <p>Chaque station neuve ou rénovée compte neuf places. Le banc qui remplace le guichet vitré donne sur une allée de trois blocs. Fais un
           <strong>clic droit à main vide</strong> pour t’asseoir. Accroupis-toi pour te lever.</p>
         <p>Sur la coupe du métro, repère en magenta le distributeur <strong>BUTIN RARE</strong> de chaque station.
           Un clic droit retire un lot gratuit. Les deux ou trois lots sont partagés entre les survivants.</p>

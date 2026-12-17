@@ -41,8 +41,9 @@ public final class MetroSeats implements Listener {
                 || !player.getInventory().getItemInMainHand().isEmpty() || player.isInsideVehicle()
                 || player.getGameMode() != GameMode.SURVIVAL || !plugin.sessions().canAssist(player)
                 || !plugin.scenario().generatedCity() || plugin.metro().aboard(player)
-                || !(block.getBlockData() instanceof Stairs stairs) || !MetroFurniture.isSeat(block)
-                || plugin.placed().get(block) != null || plugin.placed().unreadable(block)
+                || !(block.getBlockData() instanceof Stairs stairs)) return;
+        var bench = MetroFurniture.seat(block);
+        if (bench == null || plugin.placed().get(block) != null || plugin.placed().unreadable(block)
                 || !plugin.teams().mayAlterClaim(player, block)) return;
 
         event.setCancelled(true);
@@ -54,7 +55,8 @@ public final class MetroSeats implements Listener {
         }
         BlockFace front = stairs.getFacing().getOppositeFace();
         Location origin = block.getLocation();
-        if (!withinReach(player.getLocation(), origin, front) || !block.getRelative(BlockFace.UP).isEmpty()
+        if (!withinReach(player.getLocation(), origin, front, bench.depth())
+                || !block.getRelative(BlockFace.UP).isEmpty() || !block.getRelative(0, 2, 0).isEmpty()
                 || aisle(block, front) == null) {
             Text.warn(player, "Approche-toi de la place depuis l’allée dégagée.");
             return;
@@ -82,10 +84,12 @@ public final class MetroSeats implements Listener {
                 .setDirection(front.getDirection());
     }
 
-    static boolean withinReach(Location player, Location origin, BlockFace front) {
+    static boolean withinReach(Location player, Location origin, BlockFace front, int depth) {
         if (player.getWorld() != origin.getWorld() || Math.abs(player.getY() - origin.getY()) > .55) return false;
         double dx = player.getX() - origin.getX() - .5, dz = player.getZ() - origin.getZ() - .5;
-        return dx * front.getModX() + dz * front.getModZ() >= .25 && dx * dx + dz * dz <= 2.25 * 2.25;
+        double ahead = dx * front.getModX() + dz * front.getModZ();
+        double sideways = dz * front.getModX() - dx * front.getModZ();
+        return ahead >= .25 && ahead <= depth + .5 && Math.abs(sideways) <= 1.5;
     }
 
     private static Location aisle(Block seat, BlockFace front) {

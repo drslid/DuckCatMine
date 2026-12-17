@@ -12,7 +12,7 @@ class InfectionRulesTest {
     @Test
     void stagesUseTheSavedIntervalDownToTheLastMillisecond() {
         long start = 10_000_000;
-        for (long duration : new long[]{10_000, 60_000, 600_000}) {
+        for (long duration : new long[]{10_000, 60_000, 135_000, 180_000, 360_000, 600_000}) {
             long deadline = start + duration;
             assertEquals(0, InfectionRules.percent(start, deadline, start - 1));
             for (int threshold : new int[]{25, 50, 80, 100}) {

@@ -42,6 +42,10 @@ Run the plugin checks from `AGENTS.md`, the Node HTTP smoke test and the Svelte 
 3. Move Sam beside Alex, then remove Alex from the team between selection and dispatch. Check that the second move fails. Send an accented private message, verify only Sam receives it and check both audits for absence of the text and encoded argument.
 4. Open Lea’s profile, locate the Revenant and follow the selected bag through release. Check two simultaneous bags, the UUID after a name change, the Y coordinate, expiry and a new city epoch. Check that a stale snapshot hides the gauges, buttons and locations. Robin must retain the classic controls.
 
+## Ground Zero player infection timing
+
+On a disposable server, apply each preset and check the first countdown after a new infection. Expect 02:15 for Nightmare, 03:00 for Normal and 06:00 for Relaxed. Confirm the same values through `/apoc guide` and the panel. On Normal, expect fever at 45 seconds, cough at 90 and hallucinations at 144. While a player is infected, change `infection-seconds` to 135. Check that the stored deadline stays fixed, including after a reconnect. Cure the player and verify the next infection uses 135 seconds. Check that the remaining-time warnings still fire at 30, 10 and 5 seconds.
+
 ## Ground Zero extraction
 
 Use a disposable Ground Zero city with the default settings. Run the empty-world checks from `AGENTS.md` before connecting any clients. `SelfTest` verifies the generated pads, the temporary beacon, the siren, a late wave and the Némésis signal. `HorrorSelfTest` checks native navigation after the first physics ticks.

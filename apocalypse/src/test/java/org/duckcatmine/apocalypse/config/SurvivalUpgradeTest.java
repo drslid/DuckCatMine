@@ -39,11 +39,35 @@ class SurvivalUpgradeTest {
     }
     @Test void partialProductionConfigKeepsDefaultsAndExplicitOverrides() throws Exception {
         var c=new YamlConfiguration(); c.set("config-version",2); c.set("spawning.global-cap",42);
+        c.set("infection.duration-seconds", 60);
         assertTrue(SurvivalUpgrade.migrate(c,defaults()));
         assertEquals(42,c.getInt("spawning.global-cap"));
         assertTrue(c.getMapList("places.police.loot").size() > 3);
         assertTrue(c.isSet("recipes.shotgun.result.item"));
-        ApocalypseConfig.parse(c);
+        assertEquals(180_000, ApocalypseConfig.parse(c).infection().durationMs());
+    }
+
+    @Test void versionTwentyFourOnlyExtendsTheFormerPlayerIncubationPresetsOnce() throws Exception {
+        var reference = defaults();
+        for (var pair : Map.of(45, 135, 60, 180, 120, 360, 77, 77, 135, 135).entrySet()) {
+            var old = defaults();
+            old.set("survival-content-version", 24);
+            old.set("infection.duration-seconds", pair.getKey());
+            old.set("fauna.incubation-min-seconds", 45);
+            old.set("fauna.incubation-max-seconds", 120);
+            old.set("places.clothing.loot", old.getMapList("places.clothing.loot").stream()
+                    .filter(e -> !"apocalypse:silent_boots".equals(e.get("item"))).toList());
+            var expected = new YamlConfiguration();
+            expected.loadFromString(old.saveToString());
+            expected.set("survival-content-version", reference.getInt("survival-content-version"));
+            expected.set("infection.duration-seconds", pair.getValue());
+            assertTrue(SurvivalUpgrade.migrate(old, reference));
+            assertEquals(expected.saveToString(), old.saveToString());
+            assertEquals(pair.getValue() * 1000L, ApocalypseConfig.parse(old).infection().durationMs());
+            old.set("infection.duration-seconds", 60);
+            assertFalse(SurvivalUpgrade.migrate(old, reference));
+            assertEquals(60, old.getInt("infection.duration-seconds"));
+        }
     }
     @Test void versionTwoOnlyAddsTurretRecipeAndKeepsLootAndCustomRecipes() throws Exception {
         var c=defaults(); c.set("survival-content-version",2); c.set("recipes.auto_turret",null);

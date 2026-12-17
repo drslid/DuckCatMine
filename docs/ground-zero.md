@@ -544,6 +544,10 @@ Chaque réussite rapporte **150 points**. La [procédure d’extraction](../apoc
 
 ## Infection et Revenant
 
+Depuis l’alpha.84, les joueurs ont **2 min 15 s en Cauchemar**, **3 min en Normal** ou **6 min en Détendu** pour terminer un antidote. Cela vaut pour les morsures infectieuses et l’eau contaminée. L’antidote demande toujours deux secondes par défaut.
+
+Dans **Ground Zero → Règles → Infection**, ajuste le délai des prochaines infections de 10 à 600 secondes. La commande `/apoc admin set infection-seconds 135` applique par exemple 2 min 15 s sans changer les autres règles. Au premier démarrage, la migration convertit uniquement les anciennes durées de 45, 60 et 120 secondes. Les autres valeurs, les délais des PNJ et ceux des animaux restent inchangés.
+
 Clique sur l’alerte d’infection pour ouvrir la fiche du survivant le plus pressé. La jauge reprend le pourcentage et le stade calculés par le serveur. Elle suit la durée enregistrée au début de la contamination même si tu modifies la durée des prochaines infections. Sur un ancien plugin, le panneau garde le compte à rebours disponible.
 
 - **25 %** · La fièvre double la consommation d’eau quand la soif est activée.

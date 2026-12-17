@@ -1,4 +1,4 @@
-survival-content-version: 24
+survival-content-version: 25
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -23,7 +23,7 @@ refuge:
   radius: 12
 
 infection:
-  duration-seconds: 60
+  duration-seconds: 180
   repeated-bites-reset-timer: false
   antidote-use-seconds: 2.0
   # Le mouvement n'interrompt pas l'administration ; ces réglages gardent une chance de fuite.

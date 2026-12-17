@@ -9,6 +9,7 @@ import { buildDemoEnvironment } from './src/bestiary-demo.ts';
 
 test('demo environment follows the public YAML fields with the API bounds', () => {
   const config = parse(readFileSync(new URL('../../apocalypse/src/main/resources/config.yml', import.meta.url), 'utf8'));
+  config.infection['duration-seconds'] = 210;
   config.vehicles['tank-litres'] = 57;
   config.vehicles.secret = 'private';
   config.threat.atmosphere['rain-seconds'] = 75;
@@ -17,6 +18,7 @@ test('demo environment follows the public YAML fields with the API bounds', () =
   config.spawn['tool-chance'] = 0.325;
   config.spawn['city-chance'] = 0;
   const demo = buildDemoEnvironment(config);
+  assert.equal(demo.settings['infection-seconds'], 210);
   assert.equal(demo.settings['tool-chance'], 0.325);
   assert.equal(demo.settings['city-chance'], 0);
   assert.equal(demo.settings['leave-seconds'], 10);
@@ -68,6 +70,16 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.equal(initial.settings['tool-chance'], 0.5);
   assert.equal(initial.settings['city-chance'], 0.65);
   assert.equal(initial.settings['bed-respawn'], undefined);
+  assert.equal(initial.settings['infection-seconds'], 180);
+  assert.deepEqual(['relaxed', 'normal', 'nightmare'].map(id =>
+    initial.presets[id].values['infection-seconds']), [360, 180, 135]);
+  const sam = initial.survivors.find(s => s.name === 'Sam');
+  const bite = initial.events.find(e => e.kind === 'bite');
+  assert.equal(initial.generatedAt - bite.at, 114_000);
+  assert.deepEqual([sam.infectionSeconds, sam.infectionPercent, sam.infectionStage], [66, 63, 'Toux']);
+  await set('infection-seconds', 135);
+  assert.equal((await status()).survivors.find(s => s.name === 'Sam').infectionSeconds, 66);
+  await set('infection-seconds', 180);
   await assert.rejects(set('bed-respawn', false));
   await assert.rejects(set('tool-chance', 1.5));
   await set('tool-chance', 0.28);

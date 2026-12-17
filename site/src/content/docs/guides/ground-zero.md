@@ -352,7 +352,7 @@ Sur un serveur 26.4 natif, des **marcheurs givrés** peuvent aussi apparaître d
 
 ## Reconnaître une infection
 
-Après une morsure ou une contamination par l’eau, surveillez la barre rouge ou tapez `/apoc infection`. Vous avez **60 secondes par défaut**. Un antidote demande deux secondes pour agir. Terminez-le avant 100 %. Vous en trouverez notamment à la pharmacie et à l’hôpital. Un coéquipier accroupi peut aussi vous administrer une dose avec un clic droit.
+Après une morsure ou une contamination par l’eau, surveillez la barre rouge ou tapez `/apoc infection`. Vous avez **3 min en mode Normal**, **2 min 15 s en Cauchemar** et **6 min en Détendu**. Si la difficulté change en cours d’infection, votre compte à rebours garde son échéance. Un antidote demande deux secondes pour agir. Terminez-le avant 100 %. Vous en trouverez notamment à la pharmacie et à l’hôpital. Un coéquipier accroupi peut aussi vous administrer une dose avec un clic droit.
 
 | Seuil | Ce qui change | Votre priorité |
 | --- | --- | --- |

@@ -151,15 +151,15 @@ public final class SettingsService {
 
     private static Map<String, Map<String, Object>> presets() {
         Map<String, Map<String, Object>> presets = new LinkedHashMap<>();
-        presets.put("relaxed", Map.ofEntries(Map.entry("infection-seconds", 120), Map.entry("bite-multiplier", 0.6),
+        presets.put("relaxed", Map.ofEntries(Map.entry("infection-seconds", 360), Map.entry("bite-multiplier", 0.6),
                 Map.entry("medical-boost", 4.0), Map.entry("bag-seconds", 600), Map.entry("protection-seconds", 45),
                 Map.entry("density", 1.0), Map.entry("per-tick", 1), Map.entry("global-cap", 50), Map.entry("night-bonus", 1),
                 Map.entry("threat-per-hour", 1.5), Map.entry("fauna-share", 0.1)));
-        presets.put("normal", Map.ofEntries(Map.entry("infection-seconds", 60), Map.entry("bite-multiplier", 1.0),
+        presets.put("normal", Map.ofEntries(Map.entry("infection-seconds", 180), Map.entry("bite-multiplier", 1.0),
                 Map.entry("medical-boost", 3.0), Map.entry("bag-seconds", 300), Map.entry("protection-seconds", 30),
                 Map.entry("density", 3.5), Map.entry("per-tick", 4), Map.entry("global-cap", 200), Map.entry("night-bonus", 2),
                 Map.entry("threat-per-hour", 3.0), Map.entry("fauna-share", 0.15)));
-        presets.put("nightmare", Map.ofEntries(Map.entry("infection-seconds", 45), Map.entry("bite-multiplier", 1.5),
+        presets.put("nightmare", Map.ofEntries(Map.entry("infection-seconds", 135), Map.entry("bite-multiplier", 1.5),
                 Map.entry("medical-boost", 1.5), Map.entry("bag-seconds", 180), Map.entry("protection-seconds", 15),
                 Map.entry("density", 5.0), Map.entry("per-tick", 5), Map.entry("global-cap", 300), Map.entry("night-bonus", 4),
                 Map.entry("threat-per-hour", 6.0), Map.entry("fauna-share", 0.25)));

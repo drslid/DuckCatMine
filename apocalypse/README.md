@@ -2,7 +2,7 @@
 
 > Cette branche cible Minecraft Java 26.4 et Paper 65 alpha. Pour un monde existant, lis le [guide de migration](../docs/minecraft-26.4.md) avant de le lancer. Les résultats historiques ci-dessous indiquent leur version de test.
 
-Extension optionnelle de DuckCatMine : un scénario de survie horrifique dans un monde dédié, où une morsure laisse 60 secondes pour finir un antidote et où la mort fait perdre tout ce que l'on porte et toute la progression de la vie, pendant que les constructions restent dans le monde.
+Ground Zero est un scénario de survie horrifique dans un monde dédié de DuckCatMine. Après une morsure infectieuse, tu as trois minutes par défaut pour terminer un antidote. La mort met fin à ta progression de la vie en cours. Les constructions restent en place et ton équipe peut retrouver ton sac.
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
@@ -233,15 +233,15 @@ Tu peux maintenir trois fils. Le quatrième remplace le plus ancien. Les animaux
 
 ## Infection et Revenant · alpha.36
 
-La barre rouge, `/apoc infection`, le carnet et la [fiche du panneau](../docs/ground-zero.md#infection-et-revenant) suivent l’avancement de NEXUS-13. Les seuils restent proportionnels à la durée de l’infection. Avec le réglage de 60 secondes, les symptômes se cumulent ainsi.
+La barre rouge, `/apoc infection`, le carnet et la [fiche du panneau](../docs/ground-zero.md#infection-et-revenant) suivent l’avancement de NEXUS-13. Les seuils restent proportionnels à la durée de l’infection. Tu as **2 min 15 s en Cauchemar**, **3 min en Normal** et **6 min en Détendu**. Le tableau indique le temps écoulé en Normal.
 
 | Temps écoulé | Stade | Effet en jeu |
 | --- | --- | --- |
 | 0 s | Incubation | Termine un antidote avant la fin du compte à rebours. |
-| 15 s | 25 % · Fièvre | La consommation d’eau double si la soif est activée. Le sprint coûte toujours davantage. |
-| 30 s | 50 % · Toux | Hors protection, une première quinte survient après 1 à 3 secondes. Les suivantes sont espacées de 4 à 8 secondes. Les infectés entendent la toux à 24 blocs, même si tu restes accroupi. |
-| 48 s | 80 % · Hallucinations | Des pas se rapprochent derrière toi, à 7, 5 puis 3 blocs. Seul ton client les entend. La vision se rétrécit et l’adrénaline ajoute 15 % de vitesse. |
-| 60 s | 100 % · Zombification | La vie s’achève. Un Revenant prend ton sac. |
+| 45 s | 25 % · Fièvre | La consommation d’eau double si la soif est activée. Le sprint coûte toujours davantage. |
+| 1 min 30 s | 50 % · Toux | Hors protection, une première quinte survient après 1 à 3 secondes. Les suivantes sont espacées de 4 à 8 secondes. Les infectés entendent la toux à 24 blocs, même si tu restes accroupi. |
+| 2 min 24 s | 80 % · Hallucinations | Des pas se rapprochent derrière toi, à 7, 5 puis 3 blocs. Seul ton client les entend. La vision se rétrécit et l’adrénaline ajoute 15 % de vitesse. |
+| 3 min | 100 % · Zombification | La vie s’achève. Un Revenant prend ton sac. |
 
 L’antidote met fin aux symptômes. La vision de l’éclipse garde la priorité dans la rue. L’adrénaline est un modificateur temporaire qui disparaît aussi à la sortie du scénario.
 
@@ -651,7 +651,7 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 | Monde dédié `ground_zero`, refuge public muré, règles de jeu propres au monde | Terminé | Paper 26.3 build 202 réel : création, blocs du refuge, redémarrage |
 | Entrée/sortie avec inventaire séparé (objets, armure, main secondaire, XP, effets, santé, faim, position, mode de jeu) | Implémenté | Journal et reprise testés unitairement ; **non testé en jeu** |
 | Frontière : téléportations de plugins, `/home`, `/spawn`, `/warp`, boutons du guide, portails, coffre de l'Ender, lit, mode de jeu | Implémenté | **Non testé en jeu** |
-| Morsure : 60 s en temps réel, barre de boss, alertes à 30/10/5 s, morsures suivantes sans effet sur le compte à rebours | Implémenté | Règles testées unitairement ; **non testé en jeu** |
+| Morsure avec 3 min par défaut sur l’horloge du scénario, barre de boss, alertes à 30/10/5 s, morsures suivantes sans effet sur le compte à rebours | Implémenté | Règles testées unitairement ; **non testé en jeu** |
 | Antidote NEXUS : 2 s, sans ralentissement, une dose consommée seulement si la guérison est validée | Implémenté | **Non testé en jeu** (composants `consumable`/`use_effects` à confirmer avec un client) |
 | Mort : fin de la vie, sac de 10 min, porté par un Revenant à 100 % d’infection, nouvelle vie sous la même identité | Implémenté | Base testée unitairement ; **non testé en jeu** |
 | Mort par infection hors ligne, reprise à la reconnexion | Implémenté | **Non testé en jeu** |
@@ -676,7 +676,7 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 - Méfie-toi des animaux qui traînent, toussent et ralentissent : ils ont été mordus et deviendront hostiles. Leur morsure t'infecte comme celle d'un infecté.
 - À plusieurs : `/apocalypse team create <nom>`, puis `invite`. Pas de dégâts entre coéquipiers ; un coéquipier peut reprendre ton sac si le chef l'autorise, et n'importe quel survivant peut t'injecter un antidote (accroupi, clic droit). Le PvP est désactivé sauf annonce contraire.
 - Chaque infecté éliminé rapporte des points à ceux qui l'ont blessé. Dépense-les en compétences (`/apocalypse skills`) : vitalité, force, endurance, mêlée et souffle. Les rangs personnels sont perdus à la mort.
-- Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure laisse 60 secondes pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
+- Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure infectieuse laisse 3 minutes par défaut pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
 - Repère les infectés spéciaux : le sprinteur hurle avant de foncer puis s'essouffle ; le hurleur se fige pour crier (frappe-le pour l'interrompre) ; le briseur est lent mais encaisse ; l'abomination prépare une frappe au sol, écarte-toi.
 - À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu te réveilles sur ton dernier lit valide et dois retourner chercher ton sac. Tes constructions et tes coffres restent.
 - `/apocalypse bag` donne la position et le temps restant (aucune téléportation) ; `/apocalypse bag open` ouvre ton sac à portée si son apparence a disparu.

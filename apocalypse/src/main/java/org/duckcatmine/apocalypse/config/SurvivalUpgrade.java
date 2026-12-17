@@ -21,7 +21,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 24) return false;
+        if (version >= 25) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -211,8 +211,12 @@ public final class SurvivalUpgrade {
             addLoot(config, defaults, VERSION_22_ITEMS);
         }
         if (version < 23) for (String id : List.of("bar", "restaurant")) refreshments(config, defaults, id);
-        for (String id : List.of("clothing", "bedroom", "patrol")) addLoot(config, defaults, VERSION_24_ITEMS, id);
-        config.set("survival-content-version", 24);
+        if (version < 24) for (String id : List.of("clothing", "bedroom", "patrol")) addLoot(config, defaults, VERSION_24_ITEMS, id);
+        // Migrate only the previous player presets. Do not truncate invalid values or retune custom durations.
+        String duration = "infection.duration-seconds";
+        double seconds = config.getDouble(duration, 0);
+        if (seconds == 45 || seconds == 60 || seconds == 120) config.set(duration, (int) seconds * 3);
+        config.set("survival-content-version", 25);
         return true;
     }
 

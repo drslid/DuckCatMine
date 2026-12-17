@@ -10,14 +10,9 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Container;
 import org.bukkit.block.TileState;
-import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.Directional;
-import org.bukkit.block.data.MultipleFacing;
-import org.bukkit.block.data.Waterlogged;
-import org.bukkit.block.data.type.Stairs;
 import org.bukkit.generator.LimitedRegion;
 import org.bukkit.persistence.PersistentDataType;
-import org.bukkit.util.BoundingBox;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Keys;
 import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
@@ -85,19 +80,6 @@ public final class AtticUpgrade {
         return world.getBlockAt(pos.x(), pos.y(), pos.z());
     }
 
-    private static boolean untouched(DuckCatApocalypse plugin, Block block) {
-        return !plugin.placed().unreadable(block) && plugin.placed().get(block) == null && !plugin.siege().hasDamage(block);
-    }
-
-    // Vanilla recalculates connections and stair corners as neighbouring chunks finish.
-    private static boolean matches(BlockData expected, BlockData live) {
-        if (expected.equals(live)) return true;
-        if (expected.getMaterial() != live.getMaterial() || live instanceof Waterlogged w && w.isWaterlogged()) return false;
-        if (expected instanceof Stairs a && live instanceof Stairs b)
-            return a.getFacing() == b.getFacing() && a.getHalf() == b.getHalf();
-        return live instanceof MultipleFacing || live instanceof org.bukkit.block.data.type.Wall;
-    }
-
     // The original upstairs wall can be missing even when every changed block still matches V8.
     private static boolean supported(World world, Pos at, Directional ladder, BlueprintCanvas before, BlueprintCanvas after) {
         var face = ladder.getFacing().getOppositeFace();
@@ -105,7 +87,7 @@ public final class AtticUpgrade {
         var wall = after.blocks.get(back);
         if (wall == null || !wall.getMaterial().isOccluding()) return false;
         // A changed support is checked by the normal edit pass and built along with the ladder.
-        return !wall.equals(before.blocks.get(back)) || matches(wall, block(world, back).getBlockData());
+        return !wall.equals(before.blocks.get(back)) || HomeRepairs.matches(wall, block(world, back).getBlockData());
     }
 
     private static boolean upgrade(DuckCatApocalypse plugin, World world, CityLayout city, Placement p, NamespacedKey marker) {
@@ -128,50 +110,26 @@ public final class AtticUpgrade {
             if (old.equals(next)) continue;
             var b = block(world, at);
             var live = b.getBlockData();
-            if (!untouched(plugin, b) || !world.getWorldBorder().isInside(b.getLocation())) return true;
-            if (matches(next, live)) {
+            if (!HomeRepairs.untouched(plugin, b) || !world.getWorldBorder().isInside(b.getLocation())) return true;
+            if (HomeRepairs.matches(next, live)) {
                 if (at.equals(goal) && (!(b.getState(false) instanceof TileState tile) || !installed(tile))) return true;
                 continue;
             }
-            if (!matches(old, live) || b.getState(false) instanceof TileState || before.containers.containsKey(at)
+            if (!HomeRepairs.matches(old, live) || b.getState(false) instanceof TileState || before.containers.containsKey(at)
                     || after.containers.containsKey(at) && !at.equals(goal)) return true;
             // Do not recreate a removed cache in an already generated V9 roof, even before its first visit.
             if (at.y() >= goal.y() - 1 && old.getMaterial().isSolid()
                     && (at.x() >> 4) == (goal.x() >> 4) && (at.z() >> 4) == (goal.z() >> 4)) legacyRoof = true;
             edits.add(new Edit(at, live, next, after.containers.get(at)));
         }
-        if (!edits.isEmpty()) {
-            if (!legacyRoof && edits.stream().anyMatch(e -> e.pos().equals(goal))) return true;
-            var bounds = new BoundingBox(p.minX(), p.floorY() + 1, p.minZ(), p.maxX() + 1, p.floorY() + 22, p.maxZ() + 1);
-            for (var entity : world.getNearbyEntities(bounds)) {
-                var box = entity.getBoundingBox().expand(0, .1, 0);
-                for (var edit : edits) {
-                    var q = edit.pos();
-                    if (box.overlaps(new BoundingBox(q.x(), q.y(), q.z(), q.x() + 1, q.y() + 1, q.z() + 1))) return false;
-                }
+        if (!legacyRoof && edits.stream().anyMatch(e -> e.pos().equals(goal))) return true;
+        return HomeRepairs.commit(world, p, marker, edits, (edit, b) -> {
+            if (edit.pos().equals(goal)) {
+                var tile = (TileState) b.getState();
+                stamp(tile);
+                if (!tile.update(false, false)) throw new IllegalStateException("Réserve du grenier non identifiée");
             }
-        }
-        int written = 0;
-        try {
-            for (var edit : edits) {
-                var b = block(world, edit.pos());
-                b.setBlockData(edit.after(), false);
-                written++;
-                if (edit.pos().equals(goal)) {
-                    var tile = (TileState) b.getState();
-                    stamp(tile);
-                    if (!tile.update(false, false)) throw new IllegalStateException("Réserve du grenier non identifiée");
-                }
-            }
-            data.set(marker, PersistentDataType.BYTE, (byte) 1);
-        } catch (RuntimeException failure) {
-            while (written > 0) {
-                var edit = edits.get(--written);
-                block(world, edit.pos()).setBlockData(edit.before(), false);
-            }
-            throw failure;
-        }
-        return true;
+        });
     }
 
     /** Paper self-test in the isolated sky fixture. Keep its completion key separate from real plots. */
@@ -190,7 +148,7 @@ public final class AtticUpgrade {
         points.addAll(next.blocks.keySet());
         points.removeIf(q -> !p.contains(q.x(), q.z()));
         if (!plugin.scenario().isScenarioWorld(world) || data.has(marker) || HomeRepairs.protectedBuilding(plugin, world, p)
-                || points.stream().anyMatch(q -> !block(world, q).isEmpty() || !untouched(plugin, block(world, q))))
+                || points.stream().anyMatch(q -> !block(world, q).isEmpty() || !HomeRepairs.untouched(plugin, block(world, q))))
             throw new IllegalStateException("Zone de test du grenier indisponible");
         var target = block(world, stash(p));
         try {

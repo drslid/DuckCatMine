@@ -479,6 +479,7 @@ final class SelfTest {
         check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "caves des immeubles", () -> plugin.sites().trialApartmentCellar(street(plugin, world).getBlock().getLocation().add(0, 166, 0)));
+        check(lines, "styles des immeubles", () -> plugin.sites().trialApartments(street(plugin, world).getBlock().getLocation().add(0, 140, 0)));
         check(lines, "greniers des maisons", () -> plugin.sites().trialAttic(street(plugin, world).getBlock().getLocation().add(0, 140, 0)));
         check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
         check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));
@@ -689,6 +690,7 @@ final class SelfTest {
         check(lines, "armes des logements", () -> withTestContainer(plugin, world, Material.CHEST, PlaceType.BEDROOM,
                 plugin.search()::verifyWeaponRestock));
         check(lines, "butin des caves", plugin.loot()::verifyCellarSupplies);
+        check(lines, "butin des appartements", plugin.loot()::verifyApartmentSupplies);
         check(lines, "réassort des fouilles", () -> {
             if (spots.isEmpty()) throw new IllegalStateException("aucun conteneur à tester");
             var spot = spots.getFirst();

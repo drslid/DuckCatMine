@@ -251,14 +251,26 @@ public final class CityLayout {
 
     /** Only the container row of an apartment, excluding its façade, roof, street and deeper tunnels. */
     public OptionalInt apartmentLevel(int x, int y, int z) {
-        if (!urban(x, z)) return OptionalInt.empty();
+        var p = apartmentAt(x, y, z);
+        return p == null ? OptionalInt.empty() : OptionalInt.of((y - p.floorY() - 1) / 4);
+    }
+
+    /** Supply theme for an identified apartment container. Cellars keep their own tables. */
+    public String apartmentStyle(int x, int y, int z) {
+        var p = apartmentAt(x, y, z);
+        if (p == null || y <= p.floorY() || !ApartmentStyles.supports(p)) return null;
+        return ApartmentStyles.style(p.seed()).name().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private Placement apartmentAt(int x, int y, int z) {
+        if (!urban(x, z)) return null;
         for (var p : cell(cellOf(x), cellOf(z)).placements()) {
             if (p.kind() != Kind.APARTMENT || x <= p.minX() || x >= p.maxX() || z <= p.minZ() || z >= p.maxZ()) continue;
             int height = y - p.floorY() - 1;
             if (height % 4 == 0 && height >= -4 && height < 4 * Homes.storeys(p.seed()))
-                return OptionalInt.of(height / 4);
+                return p;
         }
-        return OptionalInt.empty();
+        return null;
     }
 
     List<Placement> placementsAt(int x, int z) {

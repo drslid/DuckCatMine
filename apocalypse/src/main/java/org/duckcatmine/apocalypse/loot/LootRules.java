@@ -63,17 +63,52 @@ public final class LootRules {
         return lot;
     }
 
-    /** Extra supplies never displace a normal find. Prefer items missing from the lot, then
-     * fall back to the remaining supplies. Even duplicate table entries give only one extra stack per item. */
-    static List<LootTable.Entry> cellarSupplies(ApocalypseConfig.Place table, List<LootTable.Entry> base,
-                                               int available, RandomGenerator random) {
-        int count = Math.min(available, table.cellarExtra());
-        if (count <= 0 || base.isEmpty() || table.cellarSupplies().isEmpty()) return List.of();
-        var choices = new ArrayList<>(table.cellarSupplies().entries());
+    /** A single source per container. HOUSE can be an old flat, a cellar or an ordinary home. */
+    enum Reserve {
+        NONE, CELLAR,
+        MANSARD("minecraft:bread", "apocalypse:cloth", "minecraft:oak_planks"),
+        GARDEN("minecraft:apple", "minecraft:mushroom_stew", "minecraft:leather_boots", "apocalypse:bandage"),
+        LOFT("minecraft:baked_potato", "minecraft:leather_helmet", "apocalypse:alcohol", "apocalypse:scrap"),
+        MODERN("apocalypse:ration", "minecraft:leather_chestplate", "apocalypse:bandage", "apocalypse:tape");
+
+        private final List<String> preferred;
+
+        Reserve(String... preferred) {
+            this.preferred = List.of(preferred);
+        }
+
+        static Reserve apartment(PlaceType place, String style) {
+            if (place != PlaceType.BEDROOM && place != PlaceType.KITCHEN
+                    && place != PlaceType.BATHROOM && place != PlaceType.HOUSE) return NONE;
+            return switch (style) {
+                case "mansard" -> MANSARD;
+                case "garden" -> GARDEN;
+                case "loft" -> LOFT;
+                case "modern" -> MODERN;
+                case null, default -> NONE;
+            };
+        }
+    }
+
+    /** Never displace normal finds. Prefer missing items, giving the building style first choice.
+     * Even duplicate table entries give only one extra stack per item. */
+    static List<LootTable.Entry> supplies(ApocalypseConfig.Place table, List<LootTable.Entry> base,
+                                          int available, Reserve reserve, RandomGenerator random) {
+        if (reserve == Reserve.NONE || available <= 0 || base.isEmpty()) return List.of();
+        boolean cellar = reserve == Reserve.CELLAR;
+        int count = Math.min(available, cellar ? table.cellarExtra() : table.apartmentExtra());
+        var pool = cellar ? table.cellarSupplies() : table.apartmentSupplies();
+        if (count <= 0 || pool.isEmpty()) return List.of();
+        var choices = new ArrayList<>(pool.entries());
         var extra = new ArrayList<LootTable.Entry>(count);
         while (extra.size() < count && !choices.isEmpty()) {
             var fresh = choices.stream().filter(e -> base.stream().noneMatch(b -> e.item().equals(b.item()))).toList();
-            var picked = new LootTable(fresh.isEmpty() ? choices : fresh).pick(random.nextDouble());
+            var candidates = fresh.isEmpty() ? choices : fresh;
+            if (extra.isEmpty() && !reserve.preferred.isEmpty()) {
+                var matching = candidates.stream().filter(e -> reserve.preferred.contains(e.item())).toList();
+                if (!matching.isEmpty()) candidates = matching;
+            }
+            var picked = new LootTable(candidates).pick(random.nextDouble());
             extra.add(picked);
             choices.removeIf(e -> e.item().equals(picked.item()));
         }

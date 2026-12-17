@@ -43,6 +43,12 @@ Les [réserves de cave](../docs/ground-zero.md#fouiller-les-caves) reçoivent un
 
 Les objets supplémentaires varient à chaque tirage. Ils n’ajoutent ni eau, ni billets, ni équipement rare. Le bonus des immeubles reste inchangé. Sur la carte existante, le complément arrive à la première fouille ou au réassort normal après 25 minutes de scénario actif par défaut. Les dépôts sont conservés.
 
+## Quatre styles d’immeubles · alpha.95
+
+[Les Mansardes, les Jardins, les Forges et les Verrières](../docs/ground-zero.md#fouiller-les-immeubles) se reconnaissent à leurs façades, paliers et toits. Les étages habités gagnent jusqu’à **dix piles par niveau**. Chaque appartement reçoit deux piles dans sa cuisine, deux dans sa chambre et une dans sa salle de bains si la place le permet.
+
+Les [travaux du plan V10](../docs/structures.md#immeubles-du-plan-v10) se font en approchant des immeubles compatibles. Les fouilles conservent leurs coordonnées, leurs échéances et les dépôts. Les nouvelles quantités s’appliquent dès la première fouille ou au prochain réassort, même si la façade reste protégée.
+
 ## Immeubles et sous-sols · alpha.73
 
 La [fouille des immeubles](../docs/ground-zero.md#fouiller-les-immeubles) donne une chance de trouver un objet rare adapté à la pièce. Le tirage suit `loot.bonus-roll-chance`, multiplié par 0,25 au rez-de-chaussée, puis par 0,125 de plus à chaque étage, et par 2 au sous-sol. La valeur zéro désactive ce bonus. Les spécialités et les plafonds de piles restent prioritaires.

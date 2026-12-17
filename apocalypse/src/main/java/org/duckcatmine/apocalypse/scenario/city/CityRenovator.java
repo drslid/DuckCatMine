@@ -29,7 +29,7 @@ public final class CityRenovator {
     private final DuckCatApocalypse plugin;
     private BukkitTask task;
     private final List<org.bukkit.Chunk> tickets = new ArrayList<>();
-    private record Shell(Map<Pos, BlockData> current, Map<Pos, BlockData> previous) {}
+    private record Shell(Map<Pos, BlockData> current, Map<Pos, BlockData> previous, Map<Pos, BlockData> apartmentsV9) {}
     private final LinkedHashMap<Placement, Shell> facades = new LinkedHashMap<>(16, .75f, true);
     private List<RenovationAreas.Area> excluded = List.of();
     private String protectionProblem;
@@ -59,11 +59,16 @@ public final class CityRenovator {
                 if (p.kind() == Kind.SHOP || !facadeOf(p).equals(facadeOf(p, 3)) && layout.unchangedPlot(p)) {
                     previous = facadeBlocks(p, BuildingUpgrade.reference(p, layout, 3), 3);
                 }
-                shell = new Shell(facadeBlocks(p, plan), previous);
+                // Claimed towers can keep their old cladding indefinitely, including across chunk seams.
+                var tower = ApartmentStyles.supports(p)
+                        ? facadeBlocks(p, BuildingUpgrade.reference(p, layout, 9)) : Map.<Pos, BlockData>of();
+                shell = new Shell(facadeBlocks(p, plan), previous, tower);
                 if (facades.size() >= 24) facades.pollFirstEntry();
                 facades.put(p, shell);
             }
             var pos = new Pos(x, y, z);
+            var oldTower = shell.apartmentsV9().get(pos);
+            if (oldTower != null && matchesFacade(oldTower, block.getBlockData())) return true;
             // A stable plot may still have the old storefront. Don't expose an interior wall at
             // the former façade line just because it happens to use the same masonry.
             var current = shell.current().get(pos);

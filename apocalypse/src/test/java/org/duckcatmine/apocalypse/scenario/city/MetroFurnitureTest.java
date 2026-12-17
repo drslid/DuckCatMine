@@ -1,11 +1,32 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class MetroFurnitureTest {
+    @Test void onlyOriginalRareLotNoticesNeedThePriceOnBothLines() {
+        for (var stop : MetroNetwork.STOPS) {
+            var old = new ArrayList<Component>(List.of(Component.text(stop.line() + " • SECOURS"),
+                    Component.text("BUTIN RARE"), Component.text("Clic droit"), Component.text("↓ Retirer ↓")));
+            assertTrue(MetroFurniture.legacyLabel(stop, old));
+            var label = MetroFurniture.label(stop);
+            assertArrayEquals(new String[]{stop.line() + " • SECOURS", "BUTIN RARE", "Clic droit", "8 $ / lot"}, label);
+            old.set(3, Component.text(label[3]));
+            assertFalse(MetroFurniture.legacyLabel(stop, old));
+            old.set(3, Component.text("↓ Retirer ↓"));
+            old.set(1, Component.text("BUTIN RARE", NamedTextColor.GOLD));
+            assertFalse(MetroFurniture.legacyLabel(stop, old));
+            old.set(1, Component.text("Dépôt privé"));
+            assertFalse(MetroFurniture.legacyLabel(stop, old));
+        }
+    }
+
     @Test void nineSeatsPerStationFaceClearAislesOutsideBothTracks() {
         var seats = new HashSet<MetroNetwork.Point>();
         for (var stop : MetroNetwork.STOPS) {

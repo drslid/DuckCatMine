@@ -63,6 +63,11 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 - `ServiceNetwork` dessine les sous-sols dans `CityLayout.generate`. Conserver les clés historiques de surface et distinguer les étages dans `IndoorSpawns`. Vérifier les trajets aller-retour et les coffres avec `AccessAudit.verifyNetwork`, puis contrôler les chunks produits sur Paper. Un plan en mémoire peut être correct alors que le générateur ne le dessine pas.
 - Pour tout dégât de façade, vérifier la parcelle, les protections et la limite commune de `SiegeManager`. Préserver les fenêtres en `GLASS_PANE` que `CityRenovator` reconnaît pour les sièges. `SiegeLedger` indexe `siege_damage` par chunk. Conserver les dégâts à la rénovation comme au redémarrage, jusqu’à réparation. Maintenir le contrôle de correspondance dans `admin/terrain.py` pour les retours du terrain seul. Tester `CityLayoutTest`, `IndoorSitesTest`, `StoreTest` et les réparations sur Paper.
 
+### Fouilles et distributeurs
+
+- Dans `SearchService`, calculer les 25 minutes par conteneur sur l’horloge active. Tester le coffre ouvert par deux survivants et le premier accès après échéance. Conserver les dépôts et les anciennes signatures de stock. Ne pas charger de chunk pour le réassort.
+- Dans `MetroDispenser`, revérifier la génération du lot, le prix, le solde et la place avant la vente. Tester deux acheteurs sur le même lot et une offre périmée. Aligner les prix de `MetroFurniture` et du panneau. Contrôler les spécialités avec `PlaceLootTest` et les anciennes configurations avec `SurvivalUpgradeTest`.
+
 ### Carte et rues, métro et infiltration
 
 - Depuis le plan V7, `SewerGrid` réserve les axes, les dérivations et les sorties. Générer après le métro avec `SewerWorks`, `Manholes` et `SewerTransfers`. Conserver les clés historiques des galeries et les clés `sewer_` des embuscades distinctes. Les passages sous les parcelles laissent Y 59 intact. À chaque changement, contrôler `SewerGridTest`, `IndoorSitesTest`, `AccessAudit.verifyCollectors` et les vraies marches dans `SewerTransfers.verify`. Vérifier les deux plans de rues.
@@ -137,6 +142,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Véhicules
 
+- Les moteurs enregistrés exigent les deux marqueurs `vehicleSounds` et `recordedEngines`. Garder les cadences séparées pour les anciens packs et les joueurs sans pack. Vérifier `VehicleAudioTest`, `HorrorPackTest` et la correspondance des fichiers OGG avec le pack publié.
 - Conserver la compatibilité des clés `vehicle_state` et `vehicle_hold` sur la carrosserie. Avant tout remplacement, fermer les vues et transférer les octets du coffre avec `VehicleHold.takeSnapshot` et `restore`. Ne jamais écraser une cargaison illisible. Tester le changement de carrosserie et la récupération après redémarrage.
 - Distinguer une interaction avec le véhicule garé de la commande de la pompe au volant. Revérifier la session, le monde, le prix et la place avant tout débit. Conserver les pompes reconnues par `CityLayout.pumps` sur les anciens plans. Vérifier la migration avec `SurvivalUpgradeTest`.
 - `VehiclePhysics` calcule le bruit avant la collision. `NoiseService.vehicle` publie la position sonore. Les supports temporaires de `VehicleClingers` doivent libérer leurs passagers à l’arrêt et au déchargement du monde. Vérifier les quatre modèles, les soutes, les infectés et l’économie dans `SelfTest`. Seules les jauges publiques d’un occupant accompagnent sa position sur la carte.

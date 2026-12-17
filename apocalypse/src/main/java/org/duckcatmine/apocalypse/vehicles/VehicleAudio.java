@@ -15,14 +15,37 @@ public final class VehicleAudio {
     private VehicleAudio() {}
 
     static final Clip START = new Clip("start", .85f, 1f);
+    static final Clip RECORDED_START = recorded("start", .85f, 24);
     static final Clip STOP = new Clip("stop", .58f, 1f);
     static final Clip HORN = new Clip("horn", 1f, 1f);
 
-    record Clip(String action, float volume, float pitch) {
-        // motors.py adds a 120 ms fade beyond the 600 ms interval. Pitch alters playback duration.
-        int ticks() { return Math.round(12 / pitch); }
+    record Clip(String action, float volume, float pitch, int ticks) {
+        // The original synthetic loops crossfade for 120 ms beyond a 600 ms step.
+        Clip(String action, float volume, float pitch) {
+            this(action, volume, pitch, Math.round(12 / pitch));
+        }
         String id(String model) { return "duckcatmine:vehicle." + model + "." + action; }
         int range() { return switch (action) { case "idle" -> 24; case "horn" -> 64; default -> 40; }; }
+    }
+
+    // Recorded road engines have 1.20 s of sound plus a 160 ms crossfade. Choose the integer
+    // tick interval first so the client plays exactly one step before the next fade starts.
+    private static Clip recorded(String action, float volume, int ticks) {
+        return new Clip(action, volume, 24f / ticks, ticks);
+    }
+
+    static Clip recordedEngine(double speed, double roadLimit, boolean accelerating) {
+        if (Math.abs(speed) < .014) return recorded("idle", .49f, 24);
+        boolean reverse = speed < 0;
+        double limit = reverse ? VehiclePhysics.MAX_REVERSE : roadLimit;
+        float pace = (float) Math.clamp(Math.abs(speed) / limit, 0, 1);
+        if (accelerating && !reverse) {
+            // The recording already contains a rise in RPM. Only shift its pitch between gears.
+            float load = Math.clamp((pace - .35f) / .35f, 0f, 1f);
+            return recorded("rev", .80f + .07f * load, 26 - Math.round(4 * load));
+        }
+        float cruise = reverse ? pace * .5f : pace;
+        return recorded("drive", .59f + .15f * cruise, 28 - Math.round(8 * cruise));
     }
 
     static Clip engine(double speed, double roadLimit, boolean accelerating) {
@@ -39,15 +62,22 @@ public final class VehicleAudio {
     }
 
     static void road(DuckCatApocalypse plugin, Vehicle car, Location hood, Clip clip) {
+        road(plugin, car, hood, clip, clip);
+    }
+
+    /** Each listener hears exactly one bank. A null clip means its next tick hasn't arrived. */
+    static void road(DuckCatApocalypse plugin, Vehicle car, Location hood, Clip clip, Clip fallback) {
         if (!car.model.drivable() || !plugin.scenario().isEnabled()) return;
         Entity body = car.body == null ? null : car.world.getEntity(car.body);
         Set<Player> tracking = body != null && body.isValid() && !body.isSilent() ? body.getTrackedBy() : Set.of();
-        String key = clip.id(car.model.name().toLowerCase(Locale.ROOT));
-        int radius = clip.range();
+        String key = clip == null ? null : clip.id(car.model.name().toLowerCase(Locale.ROOT));
+        int radius = (clip == null ? fallback : clip).range();
         for (Player listener : car.world.getPlayers()) {
             if (listener.getLocation().distanceSquared(hood) > radius * radius) continue;
             if (!plugin.horrorModels().vehicleSoundsReady(listener.getUniqueId())) {
-                vanilla(listener, hood, car.model, clip);
+                if (fallback != null) vanilla(listener, hood, car.model, fallback);
+            } else if (clip == null) {
+                continue;
             } else if (tracking.contains(listener)) {
                 listener.playSound(body, key, SoundCategory.NEUTRAL, clip.volume, clip.pitch);
             } else {

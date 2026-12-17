@@ -3,10 +3,35 @@ package org.duckcatmine.apocalypse.loot;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
+import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 
 public final class LootRules {
     private LootRules() {
+    }
+
+    /** Preserve independent weighted finds. Reserve the final slot only when the lot still lacks a local item. */
+    static List<LootTable.Entry> search(ApocalypseConfig.Place place, int fixedRolls, int freeSlots, RandomGenerator random) {
+        int rolls = fixedRolls >= 0 ? fixedRolls : random.nextInt(place.rollsMin(), place.rollsMax() + 1);
+        int count = Math.min(rolls, freeSlots);
+        var lot = new ArrayList<LootTable.Entry>(count);
+        var local = place.specialties();
+        boolean needsLocal = !local.isEmpty();
+        for (int i = 0; i < count; i++) {
+            // A one-stack roll may still yield a bottle or a rare find. Allow a second stack within the same cap.
+            boolean roomForExtra = count == 1 && fixedRolls < 0 && Math.min(place.rollsMax(), freeSlots) > 1;
+            var pool = needsLocal && i == count - 1 && !roomForExtra ? local : place.loot();
+            var entry = pool.pick(random.nextDouble());
+            // Two buyers should have a choice. Do not inflate the odds of rare water in street containers.
+            if (place.id().equals(PlaceType.SUBLEVEL.id()) && lot.contains(entry)) {
+                var choices = new LootTable(pool.entries().stream().filter(e -> !lot.contains(e)).toList());
+                if (!choices.isEmpty()) entry = choices.pick(random.nextDouble());
+            }
+            lot.add(entry);
+            if (local.entries().contains(entry)) needsLocal = false;
+        }
+        if (needsLocal && count > 0) lot.add(local.pick(random.nextDouble()));
+        return lot;
     }
 
     /** An independent draw keeps the guaranteed and bonus tables intact. */

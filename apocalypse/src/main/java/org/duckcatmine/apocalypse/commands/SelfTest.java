@@ -576,31 +576,8 @@ final class SelfTest {
         check(lines, "commerces, édifices et caves", () ->
                 org.duckcatmine.apocalypse.scenario.city.VenueAudit.verify(world));
         check(lines, "sous-sols et galeries techniques", () -> layout.verifyUnderground(world));
-        check(lines, "distributeur du métro", () -> withTestContainer(plugin, world, Material.DISPENSER, PlaceType.SUBLEVEL, tile -> {
-            var service = new MetroDispenser(plugin);
-            var bag = Bukkit.createInventory(null, 9);
-            for (int i = 0; i < bag.getSize(); i++) bag.setItem(i, ItemStack.of(Material.STONE, 64));
-            Block machine = tile.getBlock();
-            var full = service.dispense(machine, bag);
-            var table = plugin.settings().place(PlaceType.SUBLEVEL.id());
-            if (full.status() != MetroDispenser.Status.FULL || full.remaining() < table.rollsMin()
-                    || full.remaining() > table.rollsMax()) throw new IllegalStateException("stock initial ou refus incorrect");
-            for (int left = full.remaining() - 1; left >= 0; left--) {
-                bag.clear();
-                var lot = service.dispense(machine, bag);
-                if (lot.status() != MetroDispenser.Status.OK || lot.remaining() != left || !lot.item().equals(bag.getItem(0))
-                        || !ApocalypseConfig.RARE_ITEMS.contains("apocalypse:" + plugin.items().idOf(lot.item())))
-                    throw new IllegalStateException("lot rare non livré");
-            }
-            bag.clear();
-            var empty = service.dispense(machine, bag);
-            if (empty.status() != MetroDispenser.Status.EMPTY || !bag.isEmpty() || empty.refillInMs() <= 0)
-                throw new IllegalStateException("stock épuisé non respecté");
-            plugin.search().age(machine, plugin.settings().search().refillMs() + 1);
-            if (service.dispense(machine, bag).status() != MetroDispenser.Status.OK)
-                throw new IllegalStateException("réassort absent");
-            return full.remaining() + " lots rares, sac plein, épuisement et réassort";
-        }));
+        check(lines, "distributeur du métro", () -> withTestContainer(plugin, world, Material.DISPENSER, PlaceType.SUBLEVEL,
+                tile -> new MetroDispenser(plugin).selfTest(tile.getBlock())));
         check(lines, "réserve souterraine", () -> {
             var sample = layout.containers(3, -3).stream().filter(s -> s.place() == PlaceType.SUBLEVEL).findFirst().orElseThrow();
             return withTestBarrel(plugin, world, sample, barrel -> {
@@ -692,12 +669,12 @@ final class SelfTest {
             }
             return "4 tenues portées au torse avec un bonus chiffré unique : " + summary.toString().trim();
         });
-        check(lines, "réassort horaire", () -> {
+        check(lines, "réassort des fouilles", () -> {
             if (spots.isEmpty()) throw new IllegalStateException("aucun conteneur à tester");
             var spot = spots.getFirst();
             return withTestBarrel(plugin, world, spot, container -> {
                 Block block = container.getBlock();
-                long hour = plugin.settings().search().refillMs();
+                long interval = plugin.settings().search().refillMs();
                 plugin.search().roll(block);
                 List<String> first = new ArrayList<>();
                 for (ItemStack stack : container.getInventory().getContents()) if (stack != null) first.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
@@ -706,20 +683,30 @@ final class SelfTest {
                 for (int slot = 0; slot < container.getInventory().getSize() && free < 0; slot++) if (container.getInventory().getItem(slot) == null) free = slot;
                 if (free < 0) throw new IllegalStateException("conteneur plein : dépôt impossible à tester");
                 container.getInventory().setItem(free, ItemStack.of(Material.DIAMOND, 2));
-                plugin.search().age(block, hour - 60_000L);
-                if (plugin.search().roll(block)) throw new IllegalStateException("réassort à 59 min");
-                List<String> at59 = new ArrayList<>();
-                for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) at59.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
-                if (!at59.equals(first)) throw new IllegalStateException("lot modifié avant l'échéance");
-                plugin.search().age(block, hour + 1_000L);
-                if (!plugin.search().roll(block)) throw new IllegalStateException("pas de réassort à 60 min");
-                if (plugin.search().roll(block)) throw new IllegalStateException("réassort répété dans la même heure");
+                plugin.search().age(block, interval - 1_000L);
+                if (plugin.search().roll(block)) throw new IllegalStateException("réassort avant échéance");
+                List<String> beforeDeadline = new ArrayList<>();
+                for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) beforeDeadline.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
+                if (!beforeDeadline.equals(first)) throw new IllegalStateException("lot modifié avant l'échéance");
+                plugin.search().age(block, interval);
+                if (!plugin.search().roll(block)) throw new IllegalStateException("pas de réassort à échéance");
+                if (plugin.search().roll(block)) throw new IllegalStateException("réassort répété dans la même période");
                 ItemStack kept = container.getInventory().getItem(free);
                 if (kept == null || kept.getType() != Material.DIAMOND || kept.getAmount() != 2) throw new IllegalStateException("dépôt écrasé par le réassort");
                 List<String> second = new ArrayList<>();
                 for (ItemStack stack : container.getInventory().getContents()) if (stack != null && stack.getType() != Material.DIAMOND) second.add(plugin.items().idOf(stack) + "/" + stack.getType() + "x" + stack.getAmount());
                 if (second.isEmpty()) throw new IllegalStateException("aucun nouveau lot");
-                return first.size() + " pile(s) à 59 min inchangées, " + second.size() + " nouvelle(s) à 60 min, dépôt conservé, un seul réassort par période";
+                // A renamed stack in its original slot is now a player deposit, even at the same quantity.
+                var inventory = container.getInventory();
+                int changed = 0;
+                while (changed == free || inventory.getItem(changed) == null) changed++;
+                var renamed = inventory.getItem(changed).clone();
+                renamed.editMeta(meta -> meta.displayName(net.kyori.adventure.text.Component.text("Dépôt personnel")));
+                inventory.setItem(changed, renamed.clone());
+                plugin.search().age(block, interval);
+                plugin.search().roll(block);
+                if (!renamed.equals(inventory.getItem(changed))) throw new IllegalStateException("objet personnalisé écrasé");
+                return first.size() + " pile(s) inchangées avant échéance, " + second.size() + " nouvelle(s) à " + interval / 60_000 + " min, dépôt conservé, un seul réassort par période";
             });
         });
         check(lines, "apparitions à l'extérieur", () -> {
@@ -767,10 +754,9 @@ final class SelfTest {
                 if (((Container)second.getState(false)).getInventory().all(Material.DIAMOND).values().stream().mapToInt(ItemStack::getAmount).sum()!=3) throw new IllegalStateException("dépôt du coffre double modifié");
                 org.duckcatmine.apocalypse.loot.SearchService.localInventory((Container)first.getState(false)).clear();
                 SearchServiceDeposit(first,Material.DIAMOND,5);
-                // A chunk reload after the refill interval must preserve a player's non-empty storage.
+                // The due half of a double chest converted to storage must preserve player deposits.
                 var snapshot = (org.bukkit.block.TileState)first.getState();
                 snapshot.getPersistentDataContainer().set(plugin.keys().searchRolled,org.bukkit.persistence.PersistentDataType.LONG,plugin.clock().now()-plugin.settings().search().refillMs()-1);snapshot.update(true,false);
-                plugin.search().onChunkLoad(new org.bukkit.event.world.ChunkLoadEvent(first.getChunk(),false));
                 if (plugin.search().roll(first)) throw new IllegalStateException("coffre de stockage réassorti");
                 if (org.duckcatmine.apocalypse.loot.SearchService.localInventory((Container)first.getState(false)).getItem(0).getAmount()!=5) throw new IllegalStateException("stockage écrasé");
                 if (!first.breakNaturally(ItemStack.of(Material.IRON_AXE))) throw new IllegalStateException("casse refusée");

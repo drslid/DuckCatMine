@@ -200,7 +200,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
         }
     }
 
-    public record Place(String id, int rollsMin, int rollsMax, LootTable loot) {
+    public record Place(String id, int rollsMin, int rollsMax, LootTable loot, LootTable specialties) {
     }
 
     public ApocalypseConfig {
@@ -248,7 +248,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                 read.integer("loot.contribution-window-seconds", 30, 5, 300) * 1000L,
                 read.decimal("loot.bonus-roll-chance", 0.12, 0, 1),
                 read.decimal("loot.medical-boost", 3, 0.25, 10));
-        Search search = new Search(read.integer("search.refill-minutes", 60, 1, 1440) * 60_000L);
+        Search search = new Search(read.integer("search.refill-minutes", 25, 1, 1440) * 60_000L);
         Spawning spawning = new Spawning(
                 read.bool("spawning.enabled", true),
                 read.integer("spawning.interval-seconds", 3, 1, 60),
@@ -321,7 +321,11 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
             int min = read.integer(base + "rolls-min", 1, 0, 27);
             int max = read.integer(base + "rolls-max", 3, 1, 27);
             if (min > max) read.errors.add(base + "rolls-min doit être inférieur ou égal à rolls-max.");
-            places.put(id, new Place(id, min, max, boostMedical(read.table(base + "loot", true), loot.medicalBoost())));
+            LootTable table = boostMedical(read.table(base + "loot", true), loot.medicalBoost());
+            // A bundled specialty can be absent from an administrator's custom table. Never reintroduce it.
+            var ids = root.getStringList(base + "specialties");
+            LootTable specialties = new LootTable(table.entries().stream().filter(e -> ids.contains(e.item())).toList());
+            places.put(id, new Place(id, min, max, table, specialties));
         }
 
         if (spawning.minDistance() >= spawning.maxDistance())

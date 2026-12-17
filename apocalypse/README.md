@@ -33,7 +33,7 @@ Fouille les chambres et les rayons du marché pour trouver des billets. Garde **
 
 Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
-## Métro automatique, carte et rues · alpha.69
+## Métro automatique, carte et rues · alpha.70
 
 Les 14 bouches ont un palier jaune et deux files de marches éclairées dès le trottoir. Sur une ville existante, la [procédure de rénovation](../docs/ground-zero.md#le-métro-automatique) permet d’élargir les marches et de dégager le quai sous chaque escalier en conservant la partie.
 
@@ -43,7 +43,9 @@ Utilise `/apoc gps metro` pour trouver une entrée et `/apoc metro` pour lire le
 
 Chaque station neuve ou [rénovée](../docs/ground-zero.md#rénover-les-quais) dispose de trois bancs de trois places. À la place de l’ancien guichet vitré, trois blocs libres séparent le banc de la bande jaune. Depuis l’allée, fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever.
 
-Les **15 distributeurs de butin rare** sont gratuits. Aux Docks, aux Halles et à Fonderie, cherche dans la rame déraillée. Un clic droit retire un lot du stock partagé. Par défaut, la table `places.sublevel` fournit deux ou trois lots par machine. Le prochain accès après 60 minutes de scénario actif renouvelle le stock (`search.refill-minutes`).
+Les **15 distributeurs BUTIN RARE** du métro vendent chaque lot **8 $**. Aux Docks, aux Halles et à Fonderie, cherche dans la rame déraillée. Fais un clic droit pour voir les lots et ton solde, puis un clic gauche sur le lot à acheter. En cas de panne, de solde insuffisant, d’inventaire plein ou de lot déjà vendu, tu gardes tes billets.
+
+Par défaut, chaque machine propose deux ou trois lots partagés entre les survivants (`places.sublevel`). Le premier accès après **25 minutes de scénario actif** renouvelle le stock. Les distributeurs existants fonctionnent sans reconstruction. À l’approche du quai, les enseignes d’origine intactes et hors zone protégée affichent le prix.
 
 Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur. Vérifie l’afficheur au-dessus de ta voie. Si l’ancien escalier laisse trop peu de place, la rame dessert le quai central. Tu as **10 secondes** pour monter ou descendre à pied, sans cliquer. Deux signaux sonores annoncent la fermeture.
 
@@ -243,7 +245,11 @@ Le [guide du panneau](../docs/ground-zero.md#événements-atmosphériques) décr
 
 ## Expéditions en véhicule · alpha.34
 
-Avec le [pack 1.10.0](../resource-pack/README.md#sons-des-véhicules), tu peux reconnaître le moteur de chaque modèle dès le démarrage. Monte au volant et avance ou recule pour démarrer. Freine avec **Saut** et reste au volant pour entendre le ralenti. **Sprint** actionne le klaxon. Descendre coupe le moteur. Ces sons fonctionnent dans une ville existante sans reconstruction.
+Le [pack 1.11.0](../resource-pack/README.md#sons-des-véhicules) utilise des enregistrements sous licence CC0 pour les quatre moteurs routiers. [Écoute la berline essence feutrée, la moto légère de 150 cm³, la camionnette turbo diesel et le 4×4 diesel de piste](../site/public/audio/moteurs-ground-zero.mp3). Les klaxons et les sons du métro restent inchangés.
+
+Avance ou recule pour démarrer. Freine avec **Saut** et reste au volant pour entendre le ralenti. **Sprint** actionne le klaxon. Descendre coupe le moteur. Aucune reconstruction de la ville n’est nécessaire.
+
+Dans le manifeste du pack 1.11.0, `recordedEngines` indique au plugin la cadence à utiliser pour les enregistrements. Le pack 1.10.0 reste utilisable avec son manifeste d’origine, ses moteurs de synthèse et leur cadence initiale.
 
 En voiture, à moto, en camionnette ou en 4×4, tu peux traverser les haies, les buissons et les feuilles sans les casser. Les roues restent au sol. Méfie-toi des troncs et des souches cachés dans le feuillage, même en marche arrière.
 
@@ -342,9 +348,16 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 - **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
 - **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
 
-## Réassort, arsenal, trésors et tenues — alpha.22
+## Réassort et butin par lieu · alpha.70
 
-- **Réassort toutes les 60 minutes** (réglage `search.refill-minutes`, migré de 30 à 60) : le butin généré d'un coffre ou tonneau de fouille est renouvelé à l'échéance, même dans un secteur occupé, au premier accès (deux joueurs voient le même nouveau lot). Les piles du lot précédent que personne n'a touchées sont remplacées par un lot différent quand la table le permet ; ce qu'un joueur a déposé ou déplacé garde sa place et le nouveau butin n'occupe que les cases libres. Un coffre vidé et transformé en stockage n'est pas réassorti.
+Chaque coffre ou tonneau de fouille a son propre délai de **25 minutes de scénario actif** à partir du dernier tirage. Le premier accès après l’échéance renouvelle le butin pour tous. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance. Le jeu remplace les piles intactes et conserve les objets déplacés ou déposés. Les coffres des joueurs, les réserves converties en stockage, les largages et les trésors uniques suivent leurs propres règles.
+
+Avec les tables par défaut, chaque nouveau lot contient au moins un objet typique du lieu. Cherche des billets à la banque, un ressort, un jerrican ou un kit de réparation au garage et des soins à la pharmacie. Le [guide de fouille](../docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) détaille les autres lieux.
+
+La migration de contenu 19 remplace le délai de référence de 60 minutes par 25 (`search.refill-minutes`) et conserve les autres valeurs personnalisées. Chaque liste `places.<lieu>.specialties` désigne des entrées de la table `loot` du lieu. Les poids et les quantités de ces entrées restent applicables.
+
+## Arsenal, trésors et tenues — alpha.22
+
 - **Fragments et plan d'arsenal** : une nouvelle famille de fragments (« Fragment de plan d'arsenal », trouvés surtout dans les postes de police, casernes, entrepôts et garages) ; trois de la même famille s'assemblent (clic droit) en un « Plan d'arsenal » qui guide vers une cache marquée de béton bleu, riche en armes et en munitions (au moins une arme et deux boîtes de cartouches). Mélanger des fragments de trésor et d'arsenal ne valide aucune recette.
 - **Cartes au trésor** : la cache contient toujours une tourelle laser, **60 $**, une pièce d'équipement rare (jetpack ou armure de diamant) et de bons objets, **jamais de nourriture ni de boisson** (pomme dorée retirée). Seul le coffre portant la marque de la carte la valide : un coffre voisin ne compte pas.
 - **Tenues** (au torse, bonus chiffré tant qu'elles sont portées, sans cumul) : patrouille +4 PV max, manutentionnaire +2 dégâts de mêlée, éclaireur +12 % de vitesse de marche et de sprint, sauveteur nage +60 % et +4 s de souffle. Trouvables à l'hôpital, au commissariat, en entrepôt, dans les garages, fermes et casernes.
@@ -494,7 +507,7 @@ Depuis alpha.13, `spawning.indoor-chance` active séparément les rencontres lim
 
 Les coffres et tonneaux de fouille acceptent les dépôts, glisser-déposer, Maj+clic et entonnoirs. Tu peux les casser : Minecraft fait tomber leur contenu. Un coffre non encore ouvert reçoit son butin une seule fois avant la casse. Les coffres doubles gardent des marqueurs séparés par moitié ; une extension posée par un joueur ne génère pas de loot.
 
-Le réassort reste réservé aux inventaires entièrement vides après le délai actif et un rechargement de chunk : aucun dépôt n'est effacé. Le refuge et les protections contre les explosions restent applicables.
+Le [réassort](#réassort-et-butin-par-lieu--alpha70) fonctionne même si tu restes dans le quartier. Tes dépôts restent en place.
 
 ## Discrétion et recherche — alpha.8
 
@@ -571,7 +584,7 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 | Ground Zero généré : ville de 1 200 blocs (25 × 25 îlots) autour du refuge, rues marquées, voitures, barricades, lampadaires ; puis campagne vallonnée, forêts, lacs, fermes, cabanes, 4 barrages militaires, 4 stations-service et le complexe NEXUS ; bordure de 3 072 blocs | Terminé | Paper 26.3 réel : génération de 2 200 × 2 200 blocs, rendus vus du dessus et en coupe ; tests du plan (déterminisme, aucun bâtiment sur la rue ni superposé) |
 | Secteurs : quartier du refuge, résidentiel, centre-ville, zone industrielle, abords de l'hôpital, périphérie, campagne, complexe NEXUS | Terminé | Tests unitaires du plan |
 | Bâtiments meublés et fouillables : maisons (1-2 étages), immeubles (3-5 étages, échelles), commerces, supermarchés, pharmacies, garages, entrepôts, hôpital (3 étages, héliport), postes de police (armurerie), ruines, parcs, fermes, laboratoire | Terminé | Autotest : 129 conteneurs générés retrouvés et identifiés sur 8 îlots |
-| Fouille : butin par type de lieu (12 tables), tiré à la première ouverture et partagé, jamais retiré à la réouverture ; réapprovisionnement après 30 min de scénario actif, seulement vide et quand plus personne n'est dans les parages ; dépôts, entonnoirs et casse par les joueurs autorisés ; réassort sans effacer le stockage ; un coffre posé par un joueur ne devient jamais un conteneur de fouille | Implémenté | Autotest (tirage unique, remise à zéro) ; **non testé en jeu** |
+| Fouille par type de lieu. Le butin partagé se renouvelle après 25 min de scénario actif par défaut. Les dépôts et les coffres personnels sont préservés. | Implémenté | Autotest de tirage et réassort sur copie jetable |
 | Six archétypes : errant, poursuivant (fouille la dernière position connue), sprinteur (rafale annoncée puis essoufflement), hurleur (cri préparé, interrompu par un coup, attire les voisins, 2 renforts plafonnés), briseur (lent, robuste), abomination (frappe au sol annoncée, longue récupération, une seule en vie) | Implémenté | Autotest : statistiques et vitesses réelles ; **comportements non testés en jeu** |
 | 17 apparences indépendantes du comportement (voir le manifeste) | Implémenté | Autotest : 17 apparences sans armure ni effet de jeu |
 | Morsure aléatoire : chaque coup reçu a une chance d'être une morsure (25 à 50 % selon l'archétype, environ 1 sur 3 en moyenne) ; signal discret (barre de boss, message court, son léger) | Implémenté | Configuration testée ; **non testé en jeu** |

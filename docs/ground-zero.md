@@ -193,7 +193,11 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 
 ### Où fouiller dans les nouveaux quartiers
 
-Repère les enseignes au-dessus des portes. La mairie est proche du centre et les commerces courants se retrouvent dans plusieurs quartiers. Les trouvailles varient à chaque fouille.
+Repère les enseignes au-dessus des portes. La mairie est proche du centre et les commerces courants se retrouvent dans plusieurs quartiers. Avec les réglages par défaut, chaque nouveau lot contient au moins un objet typique du lieu. À la banque, tu trouves une liasse de **8 $**, de quoi acheter un lot rare dans le métro. Pour remettre un véhicule en état, cherche au garage ou à l’atelier un kit de réparation, un ressort ou un jerrican. Pour te soigner, vise la pharmacie.
+
+**Reviens après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille compte le temps depuis son propre tirage. Les pauses du scénario suspendent le décompte. Le premier accès après l’échéance renouvelle le butin pour tous les survivants. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance.
+
+Les objets que tu as déplacés ou déposés restent à leur place. Les coffres personnels, les réserves transformées en stockage, les largages et les trésors uniques sont exclus du réassort.
 
 | Lieu | Repère | Butin possible |
 | --- | --- | --- |
@@ -202,9 +206,9 @@ Repère les enseignes au-dessus des portes. La mairie est proche du centre et le
 | Salon de coiffure | Colonne tricolore, miroirs et fauteuils | Cisailles, tissu, teinture et bandages |
 | Atelier de réparation | Portique orange, marquage au sol | Pièces, ruban, kits de réparation et jerrycans |
 | Boutique de vêtements | Portants et cabines | Tenues, bottes, fil et tissu |
-| Armurerie | Façade grise et comptoir grillagé | Une réserve d’équipement au fond |
+| Armurerie | Façade grise et comptoir grillagé | Pistolet, fusil à pompe ou mitraillette |
 | Restaurant | Salle et cuisine carrelée | Poulet, poisson, pommes de terre et rations |
-| École | Tableau et pupitres | Livres, pommes, boussoles et notes |
+| École | Tableau et pupitres | Livres, papier, boussoles, pommes et notes |
 | Mairie | Accueil et archives | Radios, cartes, billets et fragments de trésor |
 | Banque | Guichets et salle des coffres | Billets, or et émeraudes |
 | Église catholique | Croix, bancs et autel | Bougies, livres, pain et pansements |
@@ -223,11 +227,19 @@ Les cris des Hurleurs portent plus loin. Le rugissement de Némésis et le grond
 
 ## Reconnaître un moteur
 
-Avec le [pack 1.10.0](../resource-pack/README.md#sons-des-véhicules), écoute le véhicule à l’arrêt. La berline essence ronronne, le bicylindre de la moto bat par à-coups, le diesel de la camionnette claque et le V8 du 4×4 gronde dans les graves.
+Le [pack 1.11.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrais enregistrements pour les quatre moteurs routiers. Dans [l’extrait de 54 secondes](../site/public/audio/moteurs-ground-zero.mp3), écoute chaque véhicule démarrer, tourner au ralenti, accélérer puis s’arrêter.
+
+| Début | Véhicule | Repère sonore |
+| --- | --- | --- |
+| 0:00 | Berline essence | Ralenti feutré et montée en régime douce |
+| 0:12 | Moto légère de 150 cm³ | Pulsations rapides et accélération franche |
+| 0:24 | Camionnette turbo diesel | Claquement régulier qui s’adoucit en roulant |
+| 0:36 | 4×4 diesel de piste | Battement grave et reprise marquée |
+| 0:48 | Métro | Ventilation, traction électrique, roulement et freinage |
 
 Le moteur démarre au premier mouvement en avant ou en arrière. Freine avec **Saut** et reste au volant pour entendre le ralenti. Utilise **Sprint** pour klaxonner. Descends pour couper le moteur. Une épave reste silencieuse.
 
-Le réglage du volume et le choix d’accepter le pack sont personnels. Les infectés entendent toujours les mêmes signaux. Une accélération ou un moteur endommagé les attire de plus loin.
+Les klaxons et les sons du métro restent inchangés. Le pack 1.10.0 conserve ses moteurs de synthèse et leur cadence d’origine. Le réglage du volume et le choix d’accepter le pack sont personnels. Les infectés entendent toujours les mêmes signaux. Une accélération ou un moteur endommagé les attire de plus loin.
 
 ## Emmener un survivant en véhicule
 
@@ -261,7 +273,7 @@ Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démon
 
 Depuis l’alpha.63, tu peux croiser un autre survivant dès le palier jaune. Sur les entrées neuves ou rénovées, l’escalier fait **deux blocs de large** sur les 20 marches. Les lanternes encastrées laissent trois blocs libres au-dessus des marches.
 
-Avec le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu entends la ventilation. Au départ, le moteur électrique monte en régime puis le roulement des roues sur les rails prend le relais.
+Depuis le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu entends la ventilation. Au départ, le moteur électrique monte en régime puis le roulement des roues sur les rails prend le relais.
 
 | Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
 | --- | --- |
@@ -278,9 +290,9 @@ Avec le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu en
 
 **Pour t’asseoir**, approche-toi d’un banc depuis l’allée. Fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever. Chaque station neuve ou rénovée compte neuf places réparties sur trois bancs éclairés. À Gare du Sud comme sur les autres quais, le banc qui remplace le guichet vitré garde trois blocs de passage jusqu’à la bande jaune. Les deux autres bancs disposent de deux blocs libres devant les sièges.
 
-**Pour récupérer du butin rare**, cherche l’enseigne lumineuse **BUTIN RARE**. Le réseau complet compte 15 distributeurs, un par station neuve ou rénovée. Aux Docks, aux Halles et à Fonderie, entre dans la rame déraillée. Un clic droit te donne gratuitement un lot, par exemple un sérum, un antidote ou un fragment de carte. Si ton inventaire est plein, le lot reste disponible.
+**Prévois 8 $ par lot.** Repère l’enseigne lumineuse **BUTIN RARE**. Le réseau complet compte 15 distributeurs, un par station neuve ou rénovée. Aux Docks, aux Halles et à Fonderie, entre dans la rame déraillée. Fais un **clic droit** pour consulter ton solde et les lots disponibles. Fais un **clic gauche** sur le lot à acheter, par exemple un sérum, un antidote ou un fragment de carte. Tu gardes tes billets en cas de panne, de solde insuffisant, d’inventaire plein ou de lot déjà vendu.
 
-Les survivants se partagent **deux ou trois lots** par machine avec les réglages par défaut. Quand elle est vide, la machine indique le temps restant avant le réassort. Le délai de 60 minutes commence au tirage du stock et s’arrête pendant les pauses du scénario. Le premier accès après l’échéance renouvelle le stock.
+Par défaut, les survivants se partagent **deux ou trois lots** par machine. Chacune renouvelle son stock au premier accès après **25 minutes de jeu actif**, même s’il reste un lot. Une machine vide indique le temps restant. Si un autre joueur achète le lot que tu regardais, rouvre le menu pour voir ce qui reste.
 
 Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des embuscades peuvent surgir des renfoncements.
 

@@ -242,6 +242,7 @@ class PackTest(unittest.TestCase):
         root = ROOT / 'admin/public/packs'
         manifest = json.loads((root / 'manifest.json').read_text())
         self.assertIs(manifest['vehicleSounds'], True)
+        self.assertIs(manifest['recordedEngines'], True)
         expected = {f'vehicle.{model}.{action}' for model in ('sedan', 'motorbike', 'van', 'jeep')
                     for action in ('start', 'idle', 'drive', 'rev', 'stop', 'horn')}
         expected.update('vehicle.metro.' + action for action in ('start', 'idle', 'drive', 'stop'))
@@ -265,13 +266,23 @@ class PackTest(unittest.TestCase):
                 self.assertEqual(int.from_bytes(data[header + 12:header + 16], 'little'), 22050)
                 last = data.rindex(b'OggS')
                 frames = int.from_bytes(data[last + 6:last + 14], 'little')
-                self.assertEqual(frames, round(22050 * (.46 if key.endswith('.horn') else .72)), key)
+                if key.endswith('.horn') or '.metro.' in key:
+                    duration = .46 if key.endswith('.horn') else .72
+                    with zipfile.ZipFile(root / 'duckcatmine-horror-55de3999864c8a41.zip') as previous:
+                        self.assertTrue(data == previous.read(f'assets/duckcatmine/sounds/{path}.ogg'), key)
+                else:
+                    duration = 1.36
+                    source = build.ROOT / 'engines' / (path.removeprefix('vehicle/') + '.ogg')
+                    self.assertTrue(data == source.read_bytes(), key)
+                self.assertEqual(frames, round(22050 * duration), key)
                 payloads.add(hashlib.sha256(data[last:]).digest())
             self.assertEqual(len(payloads), 28)
 
-    def test_engine_fades_and_sample_levels(self):
+    def test_metro_and_horn_fades_and_sample_levels(self):
         self.assertEqual(motors.STEP * 20, 12)
         for model, action, _ in motors.events():
+            if model != 'metro' and action != 'horn':
+                continue
             buf = list(motors.samples(model, action))
             self.assertEqual((buf[0], buf[-1]), (0, 0))
             self.assertLess(max(map(abs, buf)), 26000)

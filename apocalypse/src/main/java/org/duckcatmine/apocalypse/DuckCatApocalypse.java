@@ -402,6 +402,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             fixtures.tick();
             sessions.tickLeaves();
             if (ticks % TICKS_PER_SECOND == 0) {
+                search.refreshOpen();
                 cold.tick();
                 noise.tick();
                 generators.tick();

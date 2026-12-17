@@ -12,7 +12,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 18) return false;
+        if (version >= 19) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -182,12 +182,24 @@ public final class SurvivalUpgrade {
             if (!config.isSet(path)) copy(config, defaults, path);
         }
         if (version < 17) waterSupplies(config, defaults);
-        for (String id : List.of("cafe", "bar", "salon", "repair_shop", "clothing", "restaurant",
+        if (version < 18) for (String id : List.of("cafe", "bar", "salon", "repair_shop", "clothing", "restaurant",
                 "school", "town_hall", "bank", "church", "stockpile")) {
             String path = "places." + id;
             if (!config.isSet(path)) copy(config, defaults, path);
         }
-        config.set("survival-content-version", 18);
+        if (!config.isSet("search.refill-minutes") || config.getInt("search.refill-minutes") == 60)
+            config.set("search.refill-minutes", defaults.getInt("search.refill-minutes"));
+        // Some earlier cities only inherited the underground stock from the bundled defaults.
+        if (!config.isSet("places.sublevel")) copy(config, defaults, "places.sublevel");
+        for (String id : defaults.getConfigurationSection("places").getKeys(false)) {
+            String path = "places." + id;
+            if (!config.isSet(path) || config.isSet(path + ".specialties")) continue;
+            var items = config.getMapList(path + ".loot");
+            var typical = defaults.getStringList(path + ".specialties").stream()
+                    .filter(item -> items.stream().anyMatch(entry -> item.equals(entry.get("item")))).toList();
+            if (!typical.isEmpty()) config.set(path + ".specialties", typical);
+        }
+        config.set("survival-content-version", 19);
         return true;
     }
 

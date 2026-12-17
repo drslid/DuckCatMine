@@ -60,7 +60,11 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 [Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
 
-Lisez l’enseigne au-dessus des portes. Les ateliers ont des pièces et des kits, les boutiques de vêtements des tenues et les salons de coiffure des cisailles et des bandages. Cherchez à manger au café ou au restaurant. Les bars et les banques contiennent souvent des billets. Les écoles et la mairie renferment des documents, les églises des bougies et des soins. Dans les armureries, fouillez la réserve du fond.
+Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque nouveau lot comprend au moins un objet typique du lieu. Cherchez les billets à la banque, les armes à feu à l’armurerie et les soins à la pharmacie. Au garage, vous trouverez un ressort, un jerrican ou un kit de réparation. Les écoles fournissent des livres, du papier ou des boussoles, les églises des livres ou des bougies.
+
+Cherchez à manger au café ou au restaurant, des tenues dans les boutiques de vêtements, des cisailles dans les salons de coiffure et des documents à la mairie.
+
+**Revenez après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille renouvelle son butin pour tous au premier accès après ce délai, ou dans la seconde suivante si vous le gardez ouvert. Les objets déplacés et déposés restent en place. Ce réassort exclut les stockages personnels, les largages et les trésors uniques.
 
 **Descendez à la cave.** Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux supplémentaires. Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
 
@@ -92,9 +96,9 @@ L’escalier débouche sur un **quai extérieur**. Pour rejoindre le quai d’en
 
 **En attendant la rame**, approchez-vous d’un des trois bancs éclairés depuis l’allée. Faites un clic droit sur une place libre avec la main principale vide. Appuyez sur la touche d’accroupissement pour vous lever.
 
-**Cherchez l’enseigne BUTIN RARE.** Chaque station neuve ou rénovée possède un distributeur gratuit. Aux Docks, aux Halles et à Fonderie, il se trouve dans une rame déraillée. Un clic droit retire un lot. Le stock de deux ou trois lots est partagé entre les survivants. Par défaut, il se renouvelle au premier accès après 60 minutes de jeu actif.
+**Gardez 8 $ pour un lot rare.** Repérez l’enseigne **BUTIN RARE** dans chacune des 15 stations. Aux Docks, aux Halles et à Fonderie, cherchez dans la rame déraillée. Faites un clic droit pour voir les lots, puis un clic gauche sur celui que vous voulez acheter. En cas de panne, de solde insuffisant ou d’inventaire plein, vous gardez vos billets. Par défaut, chaque distributeur propose deux ou trois lots partagés et renouvelle son stock au premier accès après 25 minutes de jeu actif.
 
-Avec le pack 1.10.0, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
+Avec le pack de ressources, écoutez le freinage à l’approche du quai. À l’arrêt, vous entendez la ventilation. Au départ, le moteur électrique laisse progressivement place au roulement sur les rails.
 
 1. **Montez à pied.** Dans les deux sens, les portes des deux voitures s’ouvrent uniquement côté quai extérieur pendant **10 secondes**. Avancez dans la voiture sans cliquer. Deux signaux sonores annoncent la fermeture.
 2. **Circulez dans votre voiture**, même quand la rame roule. Les deux voitures sont séparées. Pour changer de voiture, passez par le quai à l’arrêt suivant.
@@ -195,11 +199,13 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 
 ### Reconnaître un véhicule à l’oreille
 
-Avec le pack 1.10.0, vous pouvez distinguer le quatre-cylindres essence de la berline, le bicylindre de la moto, le diesel de la camionnette et le V8 du 4×4. Pour écouter le ralenti, avancez ou reculez une première fois, puis immobilisez le véhicule avec **Saut**. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
+Le pack 1.11.0 utilise de vrais enregistrements de moteurs. Comparez le ronronnement feutré de la berline essence aux pulsations rapides de la moto légère de 150 cm³. La camionnette turbo diesel tourne à un rythme régulier. Le 4×4 diesel de piste gronde à la reprise. Les klaxons et les sons du métro restent inchangés.
 
-<audio controls preload="none" aria-label="Moteurs de Ground Zero, extrait de 30 secondes" src="/DuckCatMine/audio/moteurs-ground-zero.mp3" style="width:100%;max-width:34rem"></audio>
+<audio controls preload="none" aria-label="Moteurs de Ground Zero et métro, extrait de 54 secondes" src="/DuckCatMine/audio/moteurs-ground-zero.mp3" style="width:100%;max-width:34rem"></audio>
 
-**Dans cet extrait** · 0:00 berline · 0:06 moto · 0:12 camionnette · 0:18 4×4 · 0:24 métro.
+**Dans cet extrait** · 0:00 berline · 0:12 moto · 0:24 camionnette · 0:36 4×4 · 0:48 métro.
+
+Pour écouter le ralenti, avancez ou reculez une première fois, puis immobilisez le véhicule avec **Saut**. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
 
 Même si vous baissez le volume ou refusez le pack, les infectés peuvent toujours entendre le véhicule.
 

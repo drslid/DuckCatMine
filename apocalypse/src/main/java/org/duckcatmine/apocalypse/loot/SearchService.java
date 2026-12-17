@@ -1,7 +1,10 @@
 package org.duckcatmine.apocalypse.loot;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
@@ -27,7 +30,6 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -38,13 +40,13 @@ import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 
 /**
  * Searchable containers of the generated city (spec §10): loot shared by the world, rolled once at the first opening
- * and kept through reconnections and chunk reloads; an emptied container is restocked after the configured active time,
- * only once nobody is around (its chunk was unloaded). Deposits and normal player breaking are allowed; non-empty
- * storage is never cleared by a refill. Containers placed by players never become searchable.
+ * and kept through reconnections and chunk reloads. Refresh open lots in place and closed ones on access.
+ * Never advance the clock on a chunk load, or replace a player's storage.
  */
 public final class SearchService implements Listener {
     public static final int SCENT_RADIUS = 32;
@@ -125,7 +127,8 @@ public final class SearchService implements Listener {
         Block block = target.getBlock();
         if (!candidate(block) || !(block.getState(false) instanceof Container tile) || tile.isLocked()) return false;
         var data = tile.getPersistentDataContainer();
-        if (data.has(plugin.keys().playerPlaced) || data.has(plugin.keys().searchRolled) || plugin.supplyDrops().isDelivery(tile)
+        if (data.has(plugin.keys().playerPlaced) || (data.has(plugin.keys().searchRolled) && !due(data, plugin.clock().now()))
+                || plugin.supplyDrops().isDelivery(tile) || block.getType() == Material.DISPENSER && MetroFurniture.dispenserAt(block) != null
                 || plugin.placed().get(block) != null || !plugin.teams().mayAlterClaim(owner, block)) return false;
         // A vanilla loot table can populate on inventory access. Never inspect such inventories.
         if (tile instanceof Lootable loot && loot.getLootTable() != null) return false;
@@ -163,11 +166,17 @@ public final class SearchService implements Listener {
                     || !localInventory((Container) near.getState(false)).isEmpty())
                 throw new IllegalStateException("Piste incorrecte ou butin tiré pendant la recherche");
             if (!roll(near) || available(null, nearest)) throw new IllegalStateException("Piste maintenue après fouille");
+            localInventory((Container) near.getState(false)).clear();
+            if (available(null, nearest)) throw new IllegalStateException("Piste avant réassort");
             Location second = scan(null, origin);
             if (second == null || !far.equals(second.getBlock())) throw new IllegalStateException("Deuxième piste incorrecte");
             far.setType(Material.AIR, false);
             if (available(null, second) || scan(null, origin) != null)
                 throw new IllegalStateException("Piste maintenue après destruction");
+            age(near, plugin.settings().search().refillMs());
+            if (!available(null, nearest) || !localInventory((Container) near.getState(false)).isEmpty()
+                    || !roll(near) || roll(near))
+                throw new IllegalStateException("Réassort en secteur occupé ou pistage incorrect");
             for (var material : List.of(Material.DISPENSER, Material.DROPPER)) {
                 far.setType(material, false);
                 mark(far, PlaceType.KITCHEN, null);
@@ -231,7 +240,27 @@ public final class SearchService implements Listener {
         if (title != null && event.titleOverride() == null) event.titleOverride(title);
     }
 
-    /** Rolls the loot of a searchable container that is due (first search or hourly restock); returns true when it did. */
+    private boolean due(PersistentDataContainer data, long now) {
+        Long rolled = data.get(plugin.keys().searchRolled, PersistentDataType.LONG);
+        return rolled != null && now - rolled >= plugin.settings().search().refillMs();
+    }
+
+    /** A player can keep a chest open across the deadline. Only inspect survivors' current views, never scan the city. */
+    public void refreshOpen() {
+        var world = plugin.scenario().world();
+        if (world == null || !plugin.scenario().isEnabled() || !plugin.clock().running()) return;
+        for (Player player : world.getPlayers()) {
+            if (!plugin.sessions().canAssist(player)) continue;
+            Inventory top = player.getOpenInventory().getTopInventory();
+            for (Block block : blocks(top)) {
+                if (block.getWorld() == world && block.getLocation().isChunkLoaded() && candidate(block)
+                        && block.getState(false) instanceof Container tile && due(tile.getPersistentDataContainer(), plugin.clock().now()))
+                    roll(block);
+            }
+        }
+    }
+
+    /** The shared lot is generated at most once per active interval. */
     public boolean roll(Block block) {
         PlaceType place = identify(block);
         if (place == null || !(block.getState(false) instanceof Container tile)) return false;
@@ -240,8 +269,7 @@ public final class SearchService implements Listener {
         if (data.has(plugin.keys().searchRolled)) {
             long now = plugin.clock().now();
             if (data.has(new org.bukkit.NamespacedKey(plugin, "stock_v2"))) {
-                Long rolledAt = data.get(plugin.keys().searchRolled, PersistentDataType.LONG);
-                if (rolledAt == null || now - rolledAt < plugin.settings().search().refillMs()) return false;
+                if (!due(data, now)) return false;
                 return restock(block, place, tile, inventory, now);
             }
             mark(block, place, now);
@@ -261,7 +289,17 @@ public final class SearchService implements Listener {
         }
 
         String signature() {
-            return stacks.entrySet().stream().map(e -> e.getKey() + "|" + name.apply(e.getValue()) + "|" + e.getValue().getAmount()).collect(java.util.stream.Collectors.joining(";"));
+            return stacks.entrySet().stream().map(e -> e.getKey() + "|" + name.apply(e.getValue()) + "|"
+                    + e.getValue().getAmount() + "|" + fingerprint(e.getValue())).collect(java.util.stream.Collectors.joining(";"));
+        }
+    }
+
+    /** Fuel, wear, names and other components distinguish a deposit from a generated stack of the same size. */
+    private static String fingerprint(ItemStack stack) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(stack.serializeAsBytes()));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
         }
     }
 
@@ -278,7 +316,7 @@ public final class SearchService implements Listener {
     }
 
     /**
-     * Hourly restock: stacks of the previous lot that nobody touched are replaced by a new, different lot (when the table
+     * Restock: stacks of the previous lot that nobody touched are replaced by a new, different lot (when the table
      * allows it); anything a player deposited or moved keeps its slot, and new loot only takes free slots. A chest the
      * players emptied and turned into storage (nothing of the lot left, their own items inside) is left alone.
      */
@@ -290,11 +328,12 @@ public final class SearchService implements Listener {
         if (signature != null && !signature.isEmpty()) {
             for (String part : signature.split(";")) {
                 String[] fields = part.split("\\|");
-                if (fields.length != 3) continue;
+                if (fields.length != 3 && fields.length != 4) continue;
                 try {
                     int slot = Integer.parseInt(fields[0]);
                     ItemStack current = inventory.getItem(slot);
-                    if (current != null && nameOf(current).equals(fields[1]) && current.getAmount() == Integer.parseInt(fields[2])) untouched.add(slot);
+                    if (current != null && nameOf(current).equals(fields[1]) && current.getAmount() == Integer.parseInt(fields[2])
+                            && (fields.length == 3 || fingerprint(current).equals(fields[3]))) untouched.add(slot);
                 } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
                     // A damaged record keeps the stack: nothing is lost.
                 }
@@ -347,24 +386,6 @@ public final class SearchService implements Listener {
         for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size()))
             placed.put(free.remove(random.nextInt(free.size())), stack);
         return new Lot(placed, this::nameOf);
-    }
-
-    /** Restock happens only for empty containers, once their chunk is loaded again (nobody was around). */
-    @EventHandler
-    public void onChunkLoad(ChunkLoadEvent event) {
-        if (event.isNewChunk() || !plugin.scenario().isScenarioWorld(event.getWorld())) return;
-        long now = plugin.clock().now();
-        long refill = plugin.settings().search().refillMs();
-        for (BlockState state : event.getChunk().getTileEntities(SearchService::candidate, false)) {
-            if (!(state instanceof Container container)) continue;
-            PersistentDataContainer data = container.getPersistentDataContainer();
-            String place = data.get(plugin.keys().searchPlace, PersistentDataType.STRING);
-            Long rolled = data.get(plugin.keys().searchRolled, PersistentDataType.LONG);
-            if (place == null || rolled == null || data.has(plugin.keys().playerPlaced) || now - rolled < refill) continue;
-            if (!container.getInventory().isEmpty()) continue;
-            PlaceType type = PlaceType.byId(place);
-            if (type != null) mark(state.getBlock(), type, null);
-        }
     }
 
     /** Double-click on an item of a container: it goes straight into the player's inventory (the first click picked it up). */

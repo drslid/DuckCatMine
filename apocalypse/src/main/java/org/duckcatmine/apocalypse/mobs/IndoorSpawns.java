@@ -8,6 +8,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.EclipseRoom;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.RenovationAreas;
 
@@ -57,7 +58,11 @@ public final class IndoorSpawns {
     }
 
     public static boolean inTunnel(CityLayout layout, int x, int y, int z) {
-        if (Metro.inTunnel(x, y, z) || layout.inSewer(x, y, z)) return true;
+        return Metro.inTunnel(x, y, z) || inServiceNetwork(layout, x, y, z);
+    }
+
+    private static boolean inServiceNetwork(CityLayout layout, int x, int y, int z) {
+        if (layout.inSewer(x, y, z)) return true;
         if (y < CityLayout.SUBLEVEL_Y || y > CityLayout.SUBLEVEL_Y + 3) return false;
         var site = layout.interiorAt(x, CityLayout.SUBLEVEL_Y + 1, z);
         return site != null && site.underground();
@@ -69,21 +74,55 @@ public final class IndoorSpawns {
         return covered(at.getWorld(), at.getBlockX(), at.getBlockY(), at.getBlockZ());
     }
 
-    /** A tunnel stays indoors even below a shaft. In a damaged room, a narrow hole between
-     * two surviving roof sections lets rain through without turning the room into a street. */
+    /** Rain only needs a roof. The eclipse ends on entering a room or the underground network. */
     public static boolean eclipseShelter(Location feet, boolean generatedCity) {
         World world = feet.getWorld();
-        if (world == null) return false;
+        if (world == null || !feet.isChunkLoaded()) return false;
         int y = feet.getBlockY();
         return eclipseShelter(generatedCity ? CityLayout.of(world) : null, feet.getBlockX(), y, feet.getBlockZ(),
-                (x, z) -> covered(world, x, y + 1, z));
+                (x, z) -> covered(world, x, y + 1, z), (x, z) -> wall(world, x, y + 1, z));
     }
 
-    static boolean eclipseShelter(CityLayout city, int x, int y, int z, BiPredicate<Integer, Integer> roof) {
-        if (city != null && inTunnel(city, x, y, z)) return true;
-        if (roof.test(x, z)) return true;
-        if (city == null || city.interiorAt(x, y, z) == null) return false;
-        return roof.test(x - 1, z) && roof.test(x + 1, z) || roof.test(x, z - 1) && roof.test(x, z + 1);
+    static boolean eclipseShelter(CityLayout city, int x, int y, int z, BiPredicate<Integer, Integer> roof,
+                                  BiPredicate<Integer, Integer> wall) {
+        if (city != null) {
+            if (Metro.outdoorEntrance(x, y, z)) return false;
+            if (Metro.eclipseShelter(x, y, z) || inServiceNetwork(city, x, y, z)) return true;
+            switch (EclipseRoom.at(city, x, y, z)) {
+                case OUTSIDE -> { return false; }
+                case INSIDE -> {
+                    if (roof.test(x, z)) return true;
+                    // A breached ceiling or double stairwell can leave a gap between intact spans.
+                    for (int d = 1; d <= 2; d++)
+                        if (roof.test(x - d, z) && roof.test(x + d, z) || roof.test(x, z - d) && roof.test(x, z + d))
+                            return true;
+                    return false;
+                }
+                case UNMAPPED -> { /* Test an actual player-built room below. */ }
+            }
+        }
+        // Player-built shelters may have an open entrance. A canopy against a wall is still outdoors.
+        if (!roof.test(x, z)) return false;
+        int sides = 0;
+        for (BlockFace face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+            for (int d = 1; d <= 8; d++) {
+                int px = x + d * face.getModX(), pz = z + d * face.getModZ();
+                if (wall.test(px, pz)) {
+                    if (++sides == 3) return true;
+                    break;
+                }
+                if (!roof.test(px, pz)) break;
+            }
+        }
+        return false;
+    }
+
+    private static boolean wall(World world, int x, int y, int z) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;
+        var block = world.getBlockAt(x, y, z);
+        var type = block.getType();
+        return Tag.DOORS.isTagged(type) || !block.isPassable() && !Tag.LEAVES.isTagged(type)
+                && !Tag.FENCES.isTagged(type) && !Tag.WALLS.isTagged(type) && block.getBoundingBox().getHeight() >= .99;
     }
 
     private static boolean covered(World world, int x, int height, int z) {

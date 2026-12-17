@@ -285,7 +285,9 @@ Une cloche retentit et une barre apparaît en haut de l’écran. Vous avez **20
 
 ### Nuit d’éclipse
 
-Les lampadaires s’éteignent. **La nuit sans lune et le brouillard de l’éclipse ne touchent que l’extérieur.** Entrez dans une maison, un autre bâtiment ou le métro pour retrouver la visibilité habituelle. Gardez une lampe à portée de main pour les souterrains non éclairés.
+Les lampadaires s’éteignent. **Franchissez la porte pour échapper au voile noir.** Le mur extérieur, le porche, le balcon et l’encadrement de la porte restent exposés. La visibilité habituelle revient dans les pièces, aux étages et à la cave.
+
+Dans le métro, la verrière et les quatre marches à ciel ouvert restent exposées. Le voile disparaît à la cinquième marche, sous la chaussée. Il reste absent sur les quais, dans les rames et pendant les correspondances. Il revient en ressortant à l’air libre. Gardez une lampe pour les tunnels non éclairés.
 
 Dehors, une torche ou une lanterne atténue le voile bleu. Visez les Traqueurs et les Souriants, plus nombreux pendant l’éclipse. Une torche ordinaire les repousse jusqu’à **12 blocs**. Un mur arrête le faisceau.
 

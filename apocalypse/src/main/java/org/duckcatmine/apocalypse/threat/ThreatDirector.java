@@ -138,7 +138,7 @@ public final class ThreatDirector {
     }
 
     public boolean eclipseFor(Player player) {
-        return eclipse() && exposed(player) && !plugin.metro().aboard(player) && eclipseAt(player.getLocation());
+        return eclipse() && exposed(player) && !plugin.metro().sheltered(player) && eclipseAt(player.getLocation());
     }
 
     public boolean raining() { return sky.active(Event.RAIN); }

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { demoMap, entrance, mapIntent, metroPins, metroPlan, metroRoutes, metroView, rebuildIssue, SEWER_Y, sewerPoint } from './src/metro.ts';
-import { demoMetro } from './src/metro-demo.ts';
+import demoMetro from '../../apocalypse/src/test/resources/metro-plan.json' with { type: 'json' };
 
 const status = {
   world: 'ground_zero', generatedCity: true, capabilities: ['metro', 'terrain-rebuild'],
@@ -23,8 +23,9 @@ test('metro plans are bounded, optional and specific to generated cities', () =>
 });
 
 test('M2 closes through all its corners and shares the République entrance with M1', () => {
-  const plan = metroPlan({ ...status, metro: demoMetro });
-  assert.deepEqual(plan, demoMetro);
+  const { loops, transfers, ...legacy } = demoMetro;
+  const plan = metroPlan({ ...status, metro: legacy });
+  assert.deepEqual(plan, legacy);
   const [main, loop, transfer] = metroRoutes(plan);
   assert.equal(main.points.length, 7);
   assert.equal(loop.points.length, 9);
@@ -40,6 +41,46 @@ test('M2 closes through all its corners and shares the République entrance with
   const shared = pins.find(p => p.station.name === 'République');
   assert.deepEqual(entrance(shared.station, status.world, shared.line),
     { world: 'ground_zero', x: -10, z: -116, label: 'M1 / M2 · République' });
+});
+
+test('all five lines follow the Paper plan with one pin per entrance and distinct route colours', () => {
+  const plan = metroPlan({ ...status, metro: demoMetro });
+  assert.deepEqual(plan, demoMetro);
+  const routes = metroRoutes(plan);
+  const lines = routes.filter(r => r.line !== 'transfer');
+  assert.deepEqual(lines.map(r => r.line), ['M1', 'M2', 'M3', 'M4', 'M5']);
+  assert.equal(new Set(lines.map(r => r.color)).size, 5);
+  const platforms = metroPins(plan, true);
+  assert.equal(platforms.length, 60);
+  assert.equal(metroPins(plan).length, 59);
+  for (const route of lines) {
+    assert.match(route.color, /^#[0-9a-f]{6}$/);
+    if (route.line !== 'M1') assert.deepEqual(route.points[0], route.points.at(-1));
+    for (const pin of platforms.filter(p => p.line === route.line)) {
+      assert.equal(pin.color, route.color);
+      const { x, z, entryX, entryZ } = pin.station;
+      assert.ok(Math.max(...[x, z, entryX, entryZ].map(Math.abs)) < 640);
+      assert.ok(route.points.slice(1).some((b, i) => {
+        const a = route.points[i];
+        return (a.x === b.x || a.z === b.z) && (x - a.x) * (x - b.x) <= 0 && (z - a.z) * (z - b.z) <= 0;
+      }), pin.station.name);
+    }
+  }
+  const links = routes.filter(r => r.line === 'transfer');
+  assert.equal(links.length, 13);
+  for (const { points: [a, b] } of links) assert.ok(a.x === b.x || a.z === b.z);
+  assert.ok(links.some(({ points: [a, b] }) => a.x === -492 && b.x === -492 && a.z === -168 && b.z === -120));
+});
+
+test('invalid loops and disconnected footpaths are ignored without hiding valid stations', () => {
+  const [m3, m4, m5] = demoMetro.loops;
+  const read = overrides => metroPlan({ ...status, metro: { ...demoMetro, ...overrides } });
+  assert.deepEqual(read({ loops: [null, m4, m4] }).loops, [m4]);
+  assert.deepEqual(read({ loops: [m3, { ...m4, color: 'var(--fake)' }, m5] }).loops, [m3, m5]);
+  assert.deepEqual(read({ loops: [m3, m4, m5, m3] }).loops, undefined);
+  const invalid = [null, {}, { from: m3.stations[0], to: m3.stations[1] }, { from: m4.stations[0], to: m5.stations[0] }];
+  assert.deepEqual(read({ transfers: invalid }).transfers, []);
+  assert.equal(read({ transfers: Array(33).fill(demoMetro.transfers[0]) }).transfers, undefined);
 });
 
 test('a malformed or diagonal M2 route never hides the legacy M1 view', () => {
@@ -64,6 +105,17 @@ test('metro view removes surface markers without touching sonar data', () => {
   assert.equal(live.infectedPositions.length, 2);
   assert.equal(metroView(live, null), live);
   assert.equal(metroView(status, status.metro), status);
+});
+
+test('only the three-wide transfer passages extend the live metro cut below the rails', () => {
+  const rows = [
+    { x: -493, y: 40, z: -145 }, { x: -491.1, y: 41, z: -145 }, { x: -189, y: 42, z: 129 },
+    { x: -490, y: 40, z: -145 }, { x: -492, y: 39, z: -145 }, { x: -189, y: 40, z: 130 },
+    { x: 0, y: 40, z: -108 }, { y: 40 },
+  ];
+  const live = { ...status, map: { sliceY: 46 }, survivors: rows };
+  assert.deepEqual(metroView(live, demoMetro).survivors, rows.slice(0, 3));
+  assert.deepEqual(metroView(live, status.metro).survivors, []);
 });
 
 test('sewer cut keeps water and both gallery levels without moving the sonar or exposing cellars', () => {

@@ -42,7 +42,7 @@ final class MetroCar {
         pose = at.clone();
         pose.setPitch(0);
         try {
-            build("M1".equals(line) ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE, front);
+            build(MetroNetwork.concrete(line), front);
             lightLamps();
         } catch (RuntimeException | Error failure) {
             remove();

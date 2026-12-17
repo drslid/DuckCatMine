@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,14 +23,14 @@ final class MetroScreens {
     private static final float HEIGHT = 2.25f;
     private final Map<Leg, Screens> visible = new IdentityHashMap<>();
 
-    void tick(World world, List<Car> active, List<Player> observers, long tick) {
-        for (var table : MetroTimetable.LINES) for (Leg leg : table.legs) {
+    void tick(World world, Collection<MetroTimetable> lines, List<Car> active, List<Player> observers, long tick) {
+        for (var table : lines) for (Leg leg : table.legs) {
             Screens screens = visible.get(leg);
             Track rail = leg.platform();
             if (!near(rail, observers, screens == null ? 32 : 40) || !loaded(world, rail)
                     || ((screens == null || tick % 10 == 0) && !complete(world, rail))
                     || (screens != null && !screens.valid(world))) {
-                if (screens != null) visible.remove(leg).remove();
+                if (screens != null) remove(leg);
                 continue;
             }
             // A scheduled train may be absent, for instance after a safety stop.
@@ -43,6 +44,11 @@ final class MetroScreens {
             if (screens == null) visible.put(leg, new Screens(world, rail, opening));
             else screens.slide(opening);
         }
+    }
+
+    void remove(Leg leg) {
+        var screens = visible.remove(leg);
+        if (screens != null) screens.remove();
     }
 
     void stop() {
@@ -75,6 +81,7 @@ final class MetroScreens {
 
     // At either M1 terminus the tail swings across the glass up to 3.17 blocks before the bend.
     static float reach(Track rail, int direction) {
+        if (!rail.stop().line().equals("M1")) return 14.5f;
         return Math.min(14.5f, Metro.END - rail.x() * rail.dx() * direction - 3.5f);
     }
 
@@ -106,7 +113,7 @@ final class MetroScreens {
             this.rail = rail;
             this.opening = opening;
             anchor = new Location(world, rail.x() + .5, MetroCabin.DECK, rail.z() + .5);
-            Material stripe = rail.stop().line().equals("M1") ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE;
+            Material stripe = MetroNetwork.concrete(rail.stop().line());
             float start = -reach(rail, -1), end = reach(rail, 1);
             try {
                 for (int side : new int[]{-1, 1}) {

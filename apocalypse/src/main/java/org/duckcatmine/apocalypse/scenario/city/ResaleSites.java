@@ -40,7 +40,7 @@ public final class ResaleSites {
                     || blocks.get(x, y + 1, z) != (metro ? Material.WHITE_CONCRETE : Material.IRON_BARS)) return false;
             if (metro) {
                 var band = blocks.get(x, y + 2, z);
-                if (band != Material.ORANGE_CONCRETE && band != Material.CYAN_CONCRETE) return false;
+                if (!MetroNetwork.isStripe(band)) return false;
             }
             // Room for the shallow cabinet, its sign and a full standing tile behind it.
             for (int d = 1; d <= 2; d++) {

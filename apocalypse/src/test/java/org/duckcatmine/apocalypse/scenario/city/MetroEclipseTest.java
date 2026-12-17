@@ -37,7 +37,7 @@ class MetroEclipseTest {
             for (int v : new int[]{3, 6})
                 assertFalse(Metro.eclipseShelter(f.worldX(-6, v), 61, f.worldZ(-6, v)), stop::accessLabel);
         }
-        assertEquals(14, entrances);
+        assertEquals(StreetAtlas.ENTRIES.size(), entrances);
     }
 
     @Test void stairsToTheIslandAndServiceGalleriesHaveNoHalfStepGaps() {

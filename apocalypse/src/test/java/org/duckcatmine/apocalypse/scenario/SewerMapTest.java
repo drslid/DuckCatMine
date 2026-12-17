@@ -12,11 +12,14 @@ class SewerMapTest {
         assertEquals(56, SewerMap.LEVEL);
         var colours = Set.of(SewerMap.colour(Material.AIR, Material.ORANGE_CONCRETE),
                 SewerMap.colour(Material.AIR, Material.CYAN_CONCRETE),
+                SewerMap.colour(Material.AIR, Material.LIME_CONCRETE),
+                SewerMap.colour(Material.AIR, Material.PURPLE_CONCRETE),
+                SewerMap.colour(Material.AIR, Material.PINK_CONCRETE),
                 SewerMap.colour(Material.AIR, Material.WATER),
                 SewerMap.colour(Material.AIR, Material.YELLOW_TERRACOTTA),
                 SewerMap.colour(Material.BARREL, Material.DEEPSLATE_TILES),
                 SewerMap.colour(Material.LADDER, Material.YELLOW_TERRACOTTA));
-        assertEquals(6, colours.size());
+        assertEquals(9, colours.size());
         assertEquals(SewerMap.colour(Material.STONE, Material.STONE), SewerMap.colour(Material.STONE, Material.WATER));
     }
 

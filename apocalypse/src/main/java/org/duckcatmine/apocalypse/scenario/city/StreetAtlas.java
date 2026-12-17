@@ -22,8 +22,7 @@ final class StreetAtlas {
         "des Lilas", "du Lavoir", "des Verriers", "des Aciéries", "du Levant", "du Fort",
         "des Cèdres", "des Potiers", "des Vignes", "de la Plaine"
     };
-    static final List<Stop> ENTRIES = MetroNetwork.STOPS.stream()
-            .filter(s -> !s.line().equals("M2") || !s.sharedEntry()).toList();
+    static final List<Stop> ENTRIES = MetroNetwork.STOPS.stream().filter(Metro::streetAccess).toList();
 
     private StreetAtlas() {}
 

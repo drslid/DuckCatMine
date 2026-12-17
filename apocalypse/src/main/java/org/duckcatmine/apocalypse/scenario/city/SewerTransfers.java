@@ -14,9 +14,16 @@ import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
 final class SewerTransfers {
     private SewerTransfers() {}
 
-    // Horizontal stations only. Skip the two République halls and the dense central service basements.
+    // Only on a row with a collector one cell south. Keep the dense service basements clear.
     static final List<Link> LINKS = MetroNetwork.STOPS.stream()
-            .filter(s -> !s.vertical() && (s.line().equals("M1") ? Math.abs(s.x()) >= 288 : s.z() > 0))
+            .filter(s -> !s.vertical() && switch (s.line()) {
+                case "M1" -> Math.abs(s.x()) >= 288;
+                case "M2" -> s.z() > 0;
+                case "M3" -> s.z() == -504;
+                case "M4" -> s.z() == 504;
+                case "M5" -> s.z() == 360 || s.z() == 504;
+                default -> false;
+            })
             .map(Link::new).toList();
 
     /** x,z mark the first flat tile of the upper gallery, outside the two lintels. */
@@ -69,7 +76,7 @@ final class SewerTransfers {
             if (out instanceof ChunkCanvas c && !c.touches(x - 2, link.bottom(), x + 2, link.z())) continue;
             var shell = B.of(Material.DEEPSLATE_BRICKS);
             var step = B.stairs(Material.DEEPSLATE_TILE_STAIRS, BlockFace.SOUTH, false);
-            var colour = B.of(link.stop().line().equals("M1") ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+            var colour = B.of(MetroNetwork.concrete(link.stop().line()));
             var duct = B.of(Material.WAXED_WEATHERED_CUT_COPPER);
             var light = B.of(Material.SEA_LANTERN);
             for (int z = link.bottom() + 1; z < link.z(); z++) {

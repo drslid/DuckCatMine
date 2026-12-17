@@ -32,6 +32,7 @@ import org.bukkit.map.MinecraftFont;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.economy.FixtureService.Shop;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
@@ -88,9 +89,11 @@ public final class RadarService implements Listener {
     private static final int PAGE_SIZE = 6;
     public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "route", "direct", "stop");
+    public static final List<String> METRO_LINES = MetroNetwork.STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
     private static final class Settings {
         final String run;
         Icon goal;
+        String metroLine;
         Offer vending;
         long nextShopScan;
         final RoadGuide guide = new RoadGuide();
@@ -130,7 +133,8 @@ public final class RadarService implements Listener {
 
     /** Vendors in a generated city follow the GPS layer. Galleries retain street guidance. */
     public static boolean metroLevel(Location at) {
-        return GpsTerrain.Level.at(at, true) == GpsTerrain.Level.METRO;
+        var level = GpsTerrain.Level.at(at, true);
+        return level == GpsTerrain.Level.METRO || level == GpsTerrain.Level.PASSAGE;
     }
 
     /** The dial and handheld map share one scan per second, only while guiding to a dispenser. */
@@ -143,7 +147,7 @@ public final class RadarService implements Listener {
             if (requested != null || now >= pref.nextShopScan) {
                 var shops = plugin.fixtures().shopsFor(player, SHOP_RADIUS);
                 Offer selected = goal == Icon.EAU ? nearestWater(shops) : find(shops, pref.vending.key());
-                if (requested != null && selected == null) return Gps.read(plugin, player, goal, handheld, null);
+                if (requested != null && selected == null) return Gps.read(plugin, player, goal, handheld, null, null);
                 pref.vending = selected;
                 pref.nextShopScan = now + 1000;
                 if (goal == Icon.MARCHE && selected == null) {
@@ -157,7 +161,7 @@ public final class RadarService implements Listener {
                     pin = Gps.shopPin(goal, player.getLocation(), at, pref.vending.price() + " $ · " + productName(pref.vending.product()));
             }
         }
-        Gps gps = Gps.read(plugin, player, goal, handheld, pin);
+        Gps gps = Gps.read(plugin, player, goal, handheld, pin, pref.metroLine);
         if (!pref.byRoad || gps.target() == null || !plugin.scenario().generatedCity()) return gps;
         Location at = player.getLocation();
         if (GpsTerrain.Level.at(at, true) != GpsTerrain.Level.SURFACE) return gps;
@@ -307,7 +311,7 @@ public final class RadarService implements Listener {
                     && city.inSewer(at.getBlockX(), at.getBlockY(), at.getBlockZ())) shortName = "Égouts";
             strip(chart, 0, "N  " + (int) (128 * scale) + "m  " + shortName, 0xb8ede7);
             strip(chart, 117, bottom, gps.target() == null ? 0xc3e6ee : Gps.GUIDE);
-            if (gps.target() != null) chart.icon(121, 122, gps.target().icon());
+            if (gps.target() != null) chart.icon(121, 122, gps.target());
         }
         return chart;
     }
@@ -332,6 +336,7 @@ public final class RadarService implements Listener {
     static String action(String option) {
         String key = option.toLowerCase(Locale.ROOT);
         return switch (key) {
+            case "métro" -> "metro";
             case "égout", "egouts", "égouts" -> "egout";
             case "marché" -> "marche";
             case "vendre", "receleur", "vente" -> "revente";
@@ -339,7 +344,7 @@ public final class RadarService implements Listener {
         };
     }
 
-    public void command(Player player, String option) {
+    public void command(Player player, String option, String line) {
         if (!plugin.sessions().canAssist(player)) {
             Text.error(player, "GPS indisponible pendant cette transition.");
             return;
@@ -364,6 +369,7 @@ public final class RadarService implements Listener {
             }
             case "stop" -> {
                 pref.goal = null;
+                pref.metroLine = null;
                 pref.vending = null;
                 Text.info(player, "Guidage désactivé.");
             }
@@ -374,7 +380,8 @@ public final class RadarService implements Listener {
                 Text.info(player, pref.byRoad
                         ? "La flèche jaune suit les rues en surface. Garde un œil sur les obstacles. [direct] pour le cap à vol d’oiseau."
                         : "La flèche jaune indique le cap direct. [route] pour suivre les rues en surface.");
-                Text.info(player, "Égouts · jaune pour les accès, bleu pour les canaux, orange vers M1 et cyan vers M2.");
+                Text.info(player, "Égouts · Jaune pour les accès, bleu pour les canaux. Suis la couleur de ta ligne de métro.");
+                Text.info(player, "M1 orange · M2 cyan · M3 verte · M4 violette · M5 rose");
                 var buttons = Component.text();
                 for (String name : COMMANDS) {
                     var color = switch (name) {
@@ -390,6 +397,13 @@ public final class RadarService implements Listener {
             default -> {
                 if (!COMMANDS.contains(action)) { Text.error(player, "Ouvre /apoc gps pour choisir une destination."); return; }
                 Icon goal = Icon.valueOf(action.toUpperCase(Locale.ROOT));
+                if (goal == Icon.METRO) {
+                    if (line != null && !METRO_LINES.contains(line.toUpperCase(Locale.ROOT))) {
+                        Text.error(player, "Choisis une ligne de M1 à M5 ou tape /apoc gps metro pour l’entrée la plus proche.");
+                        return;
+                    }
+                    pref.metroLine = line == null ? null : line.toUpperCase(Locale.ROOT);
+                }
                 if ((goal == Icon.EAU || goal == Icon.REVENTE) && !plugin.settings().economy().enabled()) {
                     Text.info(player, "Les commerces sont désactivés.");
                     return;
@@ -490,7 +504,8 @@ public final class RadarService implements Listener {
                 .map(rgb -> color(rgb)).distinct().count() != 4)
             throw new IllegalStateException("Sol, trottoir, sentier et verdure confondus sur la carte en main");
         if (java.util.stream.IntStream.of(GpsTerrain.FLOOR, GpsTerrain.WATER, GpsTerrain.LADDER, GpsTerrain.EXIT,
-                GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.GRATE, GpsTerrain.RAIL).map(rgb -> color(rgb)).distinct().count() != 8)
+                GpsTerrain.M1, GpsTerrain.M2, GpsTerrain.M3, GpsTerrain.M4, GpsTerrain.M5, GpsTerrain.GRATE,
+                GpsTerrain.RAIL).map(rgb -> color(rgb)).distinct().count() != 11)
             throw new IllegalStateException("Repères des égouts confondus sur la carte en main");
         return "surface, égouts, carte en main et palette des rues vérifiées sans charger de chunk";
     }

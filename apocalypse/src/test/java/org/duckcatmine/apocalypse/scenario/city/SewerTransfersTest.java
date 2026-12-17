@@ -8,7 +8,7 @@ import org.bukkit.block.BlockFace;
 import org.junit.jupiter.api.Test;
 
 class SewerTransfersTest {
-    @Test void stairsReachBothLinesAwayFromRunningRailsAndStreetFlights() {
+    @Test void stairsReachAllLinesAwayFromRunningRailsAndStreetFlights() {
         var connected = new HashSet<String>();
         for (var link : SewerTransfers.LINKS) {
             var stop = link.stop();
@@ -36,8 +36,10 @@ class SewerTransfersTest {
             assertEquals(CityLayout.SUBLEVEL_Y, y);
             assertEquals(CityLayout.SUBLEVEL_Y - Metro.FLOOR, rises);
         }
-        assertEquals(Set.of("Les Docks", "Briqueterie", "Fonderie", "Terminus Est", "Atelier",
-                "Archives", "Marché Sud", "Gare du Sud", "Verrerie"), connected);
+        assertTrue(connected.containsAll(Set.of("Les Docks", "Briqueterie", "Fonderie", "Terminus Est", "Atelier",
+                "Archives", "Marché Sud", "Gare du Sud", "Verrerie")));
+        assertEquals(Set.of("M1", "M2", "M3", "M4", "M5"), SewerTransfers.LINKS.stream()
+                .map(link -> link.stop().line()).collect(java.util.stream.Collectors.toSet()));
     }
 
     @Test void signsAtBothLandingsFaceArrivingPedestrians() {

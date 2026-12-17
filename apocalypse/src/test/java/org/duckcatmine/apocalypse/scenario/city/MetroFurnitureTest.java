@@ -43,7 +43,7 @@ class MetroFurnitureTest {
                 }
             }
         }
-        assertEquals(135, seats.size());
+        assertEquals(9 * MetroNetwork.STOPS.size(), seats.size());
     }
 
     @Test void gareDuSudReplacesTheEnclosedTicketOfficeWithThreeAccessibleSeats() {
@@ -69,7 +69,7 @@ class MetroFurnitureTest {
             assertEquals(PlaceType.SUBLEVEL, city.placeAt(x, Metro.FLOOR + 1, z));
             assertFalse(MetroFurniture.seatAt(stop, x, z));
         }
-        assertEquals(15, outlets.size());
+        assertEquals(MetroNetwork.STOPS.size(), outlets.size());
     }
 
     @Test void allThreeKiosksFaceTheStreetLandingAndNeverReplaceRareLootOrSewerAccess() {
@@ -95,8 +95,8 @@ class MetroFurnitureTest {
                 assertEquals(market.priceLabel(), text[3]);
             }
         }
-        assertEquals(45, outlets.size());
-        assertEquals(45, MetroFurniture.supplies().size());
+        assertEquals(3 * MetroNetwork.STOPS.size(), outlets.size());
+        assertEquals(3 * MetroNetwork.STOPS.size(), MetroFurniture.supplies().size());
         assertEquals(outlets, new HashSet<>(MetroFurniture.supplies()));
     }
 }

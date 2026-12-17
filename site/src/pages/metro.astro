@@ -1,0 +1,212 @@
+---
+import network from '../../../apocalypse/src/test/resources/metro-plan.json';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const lines = [network, network.loop, ...network.loops];
+const districts = ['Transversale', 'Centre', 'Nord', 'Ouest', 'Sud et est'];
+const rgb = (n: number) => '#' + n.toString(16).padStart(6, '0');
+const stations = lines.flatMap(l => l.stations);
+const coords = (p: {x:number, z:number}) => p.x + ',' + p.z;
+const [first,second] = stations.filter(p => p.name === 'République');
+const links = [...network.transfers,{from:first,to:second}];
+const hubs = new Set(links.flatMap(l => [coords(l.from), coords(l.to)]));
+const index = (p: {x:number, z:number}) => stations.findIndex(s => coords(p) === coords(s));
+const options = stations.map((p,i) => ({...p, i})).sort((a,b) => a.name.localeCompare(b.name, 'fr'));
+const edges: {a:number,b:number,points:string,line:string,color:string}[] = [];
+// Follow the centreline through the same bends as the generated tracks.
+for (const l of lines) {
+  const ring = 'corners' in l;
+  const path = ring ? [...l.corners, l.corners[0]] : [l.stations[0], l.stations.at(-1)!];
+  const points = path.slice(1).flatMap((q,i) => {
+    const p = path[i];
+    const distance = (s:typeof p) => Math.abs(s.x-p.x) + Math.abs(s.z-p.z);
+    const on = l.stations.filter(s => (s.x-p.x)*(s.x-q.x)<=0 && (s.z-p.z)*(s.z-q.z)<=0);
+    return [...(ring ? [p] : []), ...on.sort((a,b) => distance(a)-distance(b))];
+  });
+  const start = points.findIndex(p => index(p) >= 0);
+  const ordered = ring ? [...points.slice(start), ...points.slice(0,start+1)] : points;
+  let previous = 0;
+  for (let k=1; k<ordered.length; k++) if (index(ordered[k]) >= 0) {
+    edges.push({a:index(ordered[previous]), b:index(ordered[k]), line:l.line,
+      points:ordered.slice(previous,k+1).map(coords).join(' '), color:rgb(l.color)});
+    previous = k;
+  }
+}
+for (const {from,to} of links) edges.push({a:index(from),b:index(to),points:coords(from)+' '+coords(to),line:'',color:'#f9f4dc'});
+if (edges.length !== stations.length-1+links.length || edges.some(e=>e.a<0 || e.b<0)) throw new Error('Desserte incomplète');
+function label(p:typeof stations[number]) {
+  if (p.vertical) {
+    const right = p.x < -400 || (p.x > 0 && p.x < 400 && p.name !== 'Jardin Est') || p.name === 'Université' || p.name === 'Plage Ouest';
+    return {x:right ? 16 : -16, y:6, 'text-anchor': right ? 'start' : 'end'};
+  }
+  if (p.name === 'Belvédère') return {x:0, y:32, 'text-anchor':'middle'};
+  if (p.line === 'M1') {
+    if (p.name==='Halles') return {x:-14, y:29, 'text-anchor':'end'};
+    if (p.name==='Hôpital') return {x:0, y:-18, 'text-anchor':'middle'};
+    return {x:12, y:-18, 'text-anchor':'start'};
+  }
+  const above = p.z < -125 || p.z === 360 || p.z === 264;
+  return {x:0, y:above ? -17 : 30, 'text-anchor':'middle'};
+}
+---
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Plan du métro de Ground Zero · DuckCatMine</title>
+  <meta name="theme-color" content="#10181e" />
+  <style is:inline>
+    *{box-sizing:border-box} body{margin:0;background:#0d141a;color:#ecf0ea;font:16px/1.45 system-ui,sans-serif}
+    main{max-width:1520px;margin:auto;padding:20px 4vw} header,.tools,.lines,.row{display:flex;align-items:center;gap:12px}
+    header{justify-content:space-between;margin-bottom:20px} header a{color:#cad2d4;text-decoration:none}
+    .brand,.micro{font:bold 12px monospace;letter-spacing:1.6px;text-transform:uppercase} .brand{color:#e9bb78}
+    h1{font-size:clamp(28px,3vw,48px);letter-spacing:-.04em;margin:4px 0 0;line-height:1.15}
+    .grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,26vw,390px);gap:22px;align-items:start}
+    .sheet,aside{border:1px solid #394852;border-radius:12px;background:#141e25;overflow:hidden}
+    .tools{padding:10px 14px;justify-content:space-between;background:#1a2730;border-bottom:1px solid #34424a}
+    .lines{gap:7px;flex-wrap:wrap;font-size:13px;font-weight:600}.lines span{white-space:nowrap;margin-right:6px}
+    b.badge{color:#0c141b;background:var(--ink);font:bold 14px monospace;display:inline-block;padding:3px 6px;border-radius:4px}
+    .board{overflow:auto;background-color:#101a21;background-image:linear-gradient(#28384155 1px,transparent 1px),linear-gradient(90deg,#28384155 1px,transparent 1px);background-size:4% 4%}
+    .board:has(svg.large){max-height:75vh}
+    svg{width:100%;display:block} svg.large{width:145%;min-width:1060px}
+    polyline{fill:none;stroke-width:9;stroke-linecap:round;stroke-linejoin:round} polyline.walk{stroke-width:5;stroke-dasharray:3 10}
+    .chosen polyline:not(.selected){opacity:.25}.chosen polyline.selected{stroke-width:12}.chosen polyline.walk.selected{stroke-width:7}
+    g{cursor:pointer} g text{fill:#fff;font-size:17px;font-weight:650;paint-order:stroke;stroke-width:6px;stroke:#101a21;stroke-linejoin:round}
+    .stop{fill:#101a21;stroke-width:4} .hub{fill:white;stroke:#101a21} g.chosenStop .stop,g:hover .stop{stroke:white;fill:#ec6046;stroke-width:5;r:11}
+    .mapnote{padding:12px 16px;font-size:13px;color:#c3d4d7;border-top:1px solid #34424a}
+    aside{padding:22px} h2{margin:0 0 14px;font-size:21px} select,button{font:inherit;background:#25343e;color:#fff;border:1px solid #536470;border-radius:6px;padding:8px 10px;cursor:pointer}
+    button{font-size:14px;white-space:nowrap}button:hover,select:hover{background:#324753}select{width:100%;margin:5px 0 12px}
+    label,.micro{color:#b4cad3}label{font-size:14px}.row{justify-content:space-between}.row button{flex:1}
+    section{margin-top:20px;border-top:1px solid #394852;padding-top:20px}
+    p{margin:10px 0 0} small{color:#b6c8ce;font-size:14px;display:block;margin:4px 0 0}
+    .leg{padding:11px 0 11px 14px;border-left:3px solid var(--ink);margin:14px 0}
+    .leg strong{display:block;color:var(--ink)}.leg.walk{border-left-style:dotted}
+    .end{color:#edce95;font-weight:bold}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid #ffbd5b;outline-offset:3px}
+    @media(max-width:850px){.grid{grid-template-columns:1fr;gap:14px}main{padding:14px}.board{max-height:60vh}aside{padding:16px}header{margin-bottom:14px}header a{font-size:13px}.lines{font-size:0;gap:4px}.lines span{margin-right:0}svg:not(.large) g text{font-size:30px}svg:not(.large) g:not(.chosenStop) text{display:none}.mapnote{font-size:12px;padding:8px 12px}}
+  </style>
+</head>
+<body>
+<main>
+<header>
+  <div><div class="brand">DuckCatMine / Ground Zero</div><h1>Plan du métro</h1></div>
+  <a href={base+'/guides/ground-zero/#prendre-le-métro-ou-disparaître-à-pied'}>Guide de survie ↗</a>
+</header>
+<div class="grid">
+  <div class="sheet">
+    <div class="tools">
+      <div class="lines">{lines.map((l,i)=><span><b class="badge" style={'--ink:'+rgb(l.color)}>{l.line}</b> {districts[i]}</span>)}</div>
+      <button id="zoom" aria-pressed="false">Agrandir ＋</button>
+    </div>
+    <div class="board">
+      <svg viewBox="-636 -572 1272 1144" role="img" aria-label="Les cinq lignes du métro. Les correspondances à pied sont en pointillés.">
+        {edges.map(e=><polyline class={e.line ? 'rail' : 'walk'} stroke={e.color} points={e.points} />)}
+        {stations.map((p,i)=><g transform={'translate('+p.x+' '+p.z+')'} data-stop={i}>
+          <title>{p.line+' · '+p.name+' · Entrée '+p.entryX+' / '+p.entryZ}</title>
+          <circle r="19" fill="transparent" />
+          <circle class:list={['stop',{hub:hubs.has(coords(p))}]} stroke={rgb(lines.find(l=>l.line===p.line)!.color)} r={hubs.has(coords(p)) ? 10 : 7}/>
+          <text {...label(p)}>{p.name==='République' && p.line==='M1' ? '' : p.name}</text>
+        </g>)}
+      </svg>
+    </div>
+    <div class="mapnote">Nord en haut · Les pointillés indiquent un changement de ligne à pied. Sélectionnez deux stations sur le plan ou dans les listes.</div>
+  </div>
+  <aside>
+    <h2>Mon itinéraire</h2>
+    {['Départ','Arrivée'].map((title,i)=><label>{title}<select id={i?'to':'from'}>
+      <option value="">Choisir une station</option>
+      {options.map(p=><option value={p.i}>{p.name} · {p.line}</option>)}
+    </select></label>)}
+    <div class="row"><button id="reverse">⇅ Inverser</button><button id="clear">Effacer</button></div>
+    <section aria-live="polite" id="directions"></section>
+    <section>
+      <div class="micro">Sur le quai</div>
+      <p>Vérifiez le prochain arrêt sur l’afficheur. Les portes restent ouvertes <strong>10 secondes</strong>.</p>
+      <small>Dans le jeu, tapez /apoc metro pour retrouver les lignes. Le plan représente une ville entièrement reconstruite.</small>
+    </section>
+  </aside>
+</div>
+</main>
+<script define:vars={{stations,edges}}>
+  const byId = id => document.getElementById(id);
+  const from = byId('from'), to = byId('to'), directions = byId('directions');
+  const svg = document.querySelector('.board svg'), paths = [...svg.querySelectorAll('polyline')];
+  const stops = [...svg.querySelectorAll('[data-stop]')];
+  // Penalise long transfers and changes of train. These are route preferences, not live timings.
+  const graph = stations.map(() => []);
+  edges.forEach(({a,b,line,color},index) => {
+    const gap = Math.hypot(stations[a].x-stations[b].x, stations[a].z-stations[b].z);
+    for(const [start,end] of [[a,b],[b,a]]) graph[start].push({start,end,line,color,index,cost:line?1:2+gap/48});
+  });
+  function route(a,b) {
+    const dist = stations.map(()=>Infinity), prev = [], queue = new Set(graph.keys());
+    dist[a] = 0;
+    while(queue.size) {
+      const current = [...queue].reduce((i,j)=>dist[i]<dist[j]?i:j);
+      if(current===b) break;
+      queue.delete(current);
+      for(const edge of graph[current]) {
+        const d=dist[current]+edge.cost;
+        if(d<dist[edge.end]) { dist[edge.end]=d;prev[edge.end]=edge; }
+      }
+    }
+    const result=[];
+    for(let i=b;i!==a;i=prev[i].start) result.unshift(prev[i]);
+    return result;
+  }
+  function text(parent,tag,value,cls='') {
+    const el = document.createElement(tag);el.className=cls;el.textContent=value;parent.append(el);return el;
+  }
+  function update() {
+    directions.replaceChildren();
+    stops.forEach((g,i)=>g.classList.toggle('chosenStop',[from.value,to.value].includes(String(i))));
+    paths.forEach(p=>p.classList.remove('selected'));
+    svg.classList.remove('chosen');
+    if(!from.value) {
+      text(directions,'strong','5 lignes · 59 entrées');
+      text(directions,'p','Choisissez votre départ pour lire les coordonnées de la bouche de métro.');
+      text(directions,'small','Essayez un trajet de Glacière à Campus.');
+      return;
+    }
+    const a=stations[+from.value], b=stations[+to.value];
+    text(directions,'div','Entrée · '+a.name,'micro');
+    text(directions,'p','X '+a.entryX+'  /  Z '+a.entryZ,'end');
+    if(!to.value || a===b) {
+      text(directions,'p',a===b && to.value?'Vous êtes déjà à destination.':'Choisissez une arrivée pour voir les quais et les changements.');
+      return;
+    }
+    const trip = route(+from.value,+to.value);
+    svg.classList.add('chosen');
+    for(let i=0; i<trip.length;) {
+      const e=trip[i], next=stations[e.end];let count=0,last;
+      do { last=trip[i++];paths[last.index].classList.add('selected');count++; }
+      while(e.line && trip[i]?.line===e.line);
+      const step=text(directions,'div','',e.line?'leg':'leg walk');
+      step.style.setProperty('--ink',e.color);
+      if(e.line) {
+        text(step,'strong',e.line+' · vers '+next.name);
+        text(step,'span','Descendez à la station '+stations[last.end].name);
+        text(step,'small',count+' arrêt'+(count>1?'s':''));
+      } else {
+        text(step,'strong','À pied vers '+next.line+' · '+next.name);
+        text(step,'small',next.name==='République'?'Suivez le couloir au niveau du quai.':'Descendez au passage sous les voies et suivez la bande de couleur.');
+      }
+    }
+    text(directions,'p','Sortie · '+b.name,'micro');
+    text(directions,'p','X '+b.entryX+'  /  Z '+b.entryZ,'end');
+  }
+  from.onchange=to.onchange=update;
+  stops.forEach((g,i)=>g.onclick=()=>{
+    if(!from.value || to.value) { from.value=i;to.value=''; } else to.value=i;
+    update();
+  });
+  byId('reverse').onclick=()=>{ [from.value,to.value]=[to.value,from.value];update(); };
+  byId('clear').onclick=()=>{from.value=to.value='';update();};
+  byId('zoom').onclick=e=>{
+    const large=svg.classList.toggle('large');
+    e.currentTarget.textContent=large?'Réduire −':'Agrandir ＋';
+    e.currentTarget.setAttribute('aria-pressed',String(large));
+  };
+  update();
+</script>
+</body>
+</html>

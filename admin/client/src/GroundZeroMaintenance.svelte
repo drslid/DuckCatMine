@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { metroPins, metroPlan, mapIntent, rebuildIssue, SEWER_Y } from './metro';
+  import { metroLines, metroPins, metroPlan, mapIntent, rebuildIssue, SEWER_Y } from './metro';
   import { demo } from './api';
   let { status, busy, report, act, ask, openMaintenance }: any = $props();
   let radius = $state(640),
@@ -63,7 +63,7 @@
             <select bind:value={view}>
               <option value="surface">Surface</option>
               {#if status.generatedCity}<option value="egouts">Égouts · Y {SEWER_Y}</option>{/if}
-              {#if metro}<option value="metro">Métro {metro.loop ? 'M1 et M2' : 'M1'} · Y {metro.y}</option>{/if}
+              {#if metro}<option value="metro">Métro {metroLines(metro).map(l => l.line).join(' · ')} · Y {metro.y}</option>{/if}
               <option value="custom" disabled={demo}>Coupe libre</option>
             </select>
           </label>
@@ -76,7 +76,7 @@
             ? 'Choisis la zone Ville pour couvrir tout le réseau.'
             : 'Les anciens quartiers peuvent encore manquer de galeries.'}</p>
         {:else if view === 'metro' && metro}
-          <p class="notice">{metroPins(metro).length} stations prévues. {radius < 640
+          <p class="notice">{metroPins(metro).length} entrées prévues. {imageRadius < 640
             ? 'Choisis la zone Ville pour couvrir tout le réseau.'
             : 'Les anciens quartiers peuvent encore être dépourvus de métro.'}</p>
         {/if}

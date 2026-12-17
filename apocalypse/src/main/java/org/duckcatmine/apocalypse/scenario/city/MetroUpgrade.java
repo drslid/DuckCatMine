@@ -24,7 +24,7 @@ final class MetroUpgrade {
 
     private static BlueprintCanvas plan(Stop stop, boolean legacy) {
         var plan = new BlueprintCanvas();
-        Metro.stairs(Metro.frame(plan, stop), stop.line().equals("M1"), legacy);
+        Metro.stairs(Metro.frame(plan, stop), stop.line(), legacy);
         return plan;
     }
 

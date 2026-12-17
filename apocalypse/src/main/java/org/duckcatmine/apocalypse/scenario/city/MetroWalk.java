@@ -163,7 +163,7 @@ final class MetroWalk implements Listener {
 
     private void board(Player player, Car car, MetroCabin place) {
         riding.put(player.getUniqueId(), new Rider(car, plugin.sessions().runOf(player), place));
-        Text.info(player, car.line.route.line() + " " + car.state.leg().direction()
+        Text.info(player, car.line.route.line() + " " + car.state.leg().direction() + MetroService.transfer(car.state.leg().next())
                 + " · Sors à pied quand les portes s’ouvrent.");
     }
 

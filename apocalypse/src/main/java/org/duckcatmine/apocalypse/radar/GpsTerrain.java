@@ -8,24 +8,29 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
+import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
 /** Main-thread cache of public surfaces. No entities, container contents, buried rooms or chunk tickets. */
 final class GpsTerrain {
-    static final int UNKNOWN = 0x0C1C24, WALL = 0x182732, STREET = 0x243440, RAIL = 0x4DDDC5;
+    static final int UNKNOWN = 0x0C1C24, WALL = 0x182732, STREET = 0x243440, RAIL = 0xA7BEC4;
     static final int CURB = 0x54676B, FOOTPATH = 0xA57758, GREEN = 0x385F49;
     static final int FLOOR = 0x657D87, WATER = 0x335ED8, GRATE = 0x598D70;
-    static final int LADDER = 0xFFF990, EXIT = 0xDAB32F, M1 = 0xF08D36, M2 = 0x18B6C4;
+    static final int LADDER = 0xFFF990, EXIT = 0xDAB32F;
+    static final int M1 = MetroNetwork.color("M1"), M2 = MetroNetwork.color("M2"), M3 = MetroNetwork.color("M3"),
+            M4 = MetroNetwork.color("M4"), M5 = MetroNetwork.color("M5");
     private static final int LOW = 0x576B7F, MID = 0x7D879E, HIGH = 0x987D79;
 
     static boolean roof(int color) { return color == LOW || color == MID || color == HIGH; }
 
     static boolean stripe(int color) {
-        return color == LADDER || color == EXIT || color == WATER || color == M1 || color == M2;
+        return color == LADDER || color == EXIT || color == WATER
+                || color == M1 || color == M2 || color == M3 || color == M4 || color == M5;
     }
 
     enum Level {
-        SURFACE(0, "Surface"), TUNNELS(CityLayout.SUBLEVEL_Y, "Galeries"), METRO(Metro.FLOOR, "Métro");
+        SURFACE(0, "Surface"), TUNNELS(CityLayout.SUBLEVEL_Y, "Galeries"), METRO(Metro.FLOOR, "Métro"),
+        PASSAGE(Metro.UNDERPASS, "Passage");
         final int floor;
         final String label;
         Level(int floor, String label) { this.floor = floor; this.label = label; }
@@ -33,6 +38,8 @@ final class GpsTerrain {
         static Level at(Location at, boolean city) {
             if (!city || Math.abs(at.getX()) > CityLayout.CITY_EDGE || Math.abs(at.getZ()) > CityLayout.CITY_EDGE
                     || at.getY() >= Terrain.CITY_Y - 1) return SURFACE;
+            if (at.getBlockY() > Metro.UNDERPASS && at.getBlockY() <= Metro.UNDERPASS + 3
+                    && Metro.inTunnel(at.getBlockX(), at.getBlockY(), at.getBlockZ())) return PASSAGE;
             return at.getY() <= Metro.FLOOR + 6 ? METRO : TUNNELS;
         }
     }
@@ -96,10 +103,12 @@ final class GpsTerrain {
             if (feet.name().endsWith("_STAIRS")) return 0xF9BA65;
             if (feet.isSolid() || world.getType(x, level.floor + 2, z).isSolid()) return WALL;
             int marker = undergroundMarker(feet);
+            if (marker == RAIL) return railColor(x, z);
             if (marker != 0) return marker;
             // The drainage channel and recessed rails occupy the floor itself, one below the walkway.
             Material floor = world.getType(x, level.floor, z);
             marker = undergroundMarker(floor);
+            if (marker == RAIL) return railColor(x, z);
             if (marker != 0) return marker;
             return floor.isSolid() ? FLOOR : UNKNOWN;
         }
@@ -126,6 +135,11 @@ final class GpsTerrain {
         };
     }
 
+    private static int railColor(int x, int z) {
+        var track = MetroNetwork.track(x, z);
+        return track == null ? RAIL : MetroNetwork.color(track.line());
+    }
+
     static int undergroundMarker(Material block) {
         return switch (block) {
             case RAIL, POWERED_RAIL, DETECTOR_RAIL -> RAIL;
@@ -134,6 +148,9 @@ final class GpsTerrain {
             case WATER -> WATER;
             case ORANGE_CONCRETE -> M1;
             case CYAN_CONCRETE -> M2;
+            case LIME_CONCRETE -> M3;
+            case PURPLE_CONCRETE -> M4;
+            case PINK_CONCRETE -> M5;
             case WAXED_WEATHERED_COPPER_GRATE, WAXED_CUT_COPPER -> GRATE;
             default -> 0;
         };

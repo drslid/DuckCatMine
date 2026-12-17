@@ -1,6 +1,5 @@
 import { activeArchetypes, spawnBlock, spawnPlayers } from './bestiary';
-import { demoMetro as metro } from './metro-demo';
-import { demoMap } from './metro';
+import { demoMap, type Metro } from './metro';
 import { lastWave, rewards, threatLevel, waveHealth, wavePreview } from './threat';
 import { validateBroadcast, type RadioEvent } from './emergency-radio';
 import { valid, type Setting } from './ground-zero-settings';
@@ -12,6 +11,8 @@ import {
   forecasts, migrationDuration, migrationSize,
 } from './ground-zero-demo';
 declare const __DEMO_WEAPON_LAB__: WeaponLab;
+declare const __DEMO_METRO__: Metro;
+const metro = __DEMO_METRO__;
 const meta = {
   diamond: ['Diamant', 'other'],
   elytra: ['Élytres', 'tools'],

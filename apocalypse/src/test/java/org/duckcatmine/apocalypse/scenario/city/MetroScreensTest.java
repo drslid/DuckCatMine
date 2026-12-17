@@ -33,7 +33,8 @@ class MetroScreensTest {
             var rail = leg.platform();
             for (int direction : new int[]{-1, 1}) {
                 float limit = MetroScreens.reach(rail, direction);
-                boolean bend = Math.abs(rail.x() + direction * rail.dx() * 15) == Metro.END;
+                boolean bend = rail.stop().line().equals("M1")
+                        && Math.abs(rail.x() + direction * rail.dx() * 15) == Metro.END;
                 assertEquals(bend ? 11.5f : 14.5f, limit);
                 for (int i = 0; i <= 1700; i++) {
                     var car = table.carPose(leg.departure() + direction * i / 100d);

@@ -52,6 +52,17 @@ class MetroBarrierTest {
         assertEquals(2 * MetroNetwork.STOPS.size(), platforms);
     }
 
+    @Test void suburbanTracksRequireTheirOwnLoadedRailBeyondTheM1Turnarounds() {
+        for (int sign : new int[]{-1, 1}) {
+            var rail = MetroNetwork.ROUTES.stream().flatMap(route -> route.tracks().stream())
+                    .filter(t -> t.dx() != 0 && sign * t.x() > Metro.END + 8).findFirst().orElseThrow();
+            var a = at(rail, 0, 1.5, 45);
+            var b = at(rail, 0, -1.5, 45);
+            assertEquals(Axis.X, MetroBarrier.hit(a, b, (x, z) -> x == rail.x() && z == rail.z()));
+            assertNull(MetroBarrier.hit(a, b, (x, z) -> Math.abs(x) == Metro.END));
+        }
+    }
+
     @Test void allowAnEmbeddedPedestrianToRetreatButNotCrossThroughTheCentre() {
         var rail = MetroNetwork.track(0, Metro.track(1));
         for (int sign : new int[]{-1, 1}) {

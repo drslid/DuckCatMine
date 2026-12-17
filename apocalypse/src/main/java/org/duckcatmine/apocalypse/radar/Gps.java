@@ -69,7 +69,8 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         }
     }
 
-    record Pin(Icon icon, String name, double dx, double dz) {
+    record Pin(Icon icon, String name, double dx, double dz, int color) {
+        Pin(Icon icon, String name, double dx, double dz) { this(icon, name, dx, dz, icon.color); }
         double squared() { return dx * dx + dz * dz; }
         long metres() { return Math.round(Math.sqrt(squared())); }
         int direction(float yaw) { return RadarMath.bearing(dx, dz, yaw); }
@@ -118,7 +119,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         return nearest;
     }
 
-    static Gps read(DuckCatApocalypse plugin, Player viewer, Icon goal, boolean handheld, Pin shop) {
+    static Gps read(DuckCatApocalypse plugin, Player viewer, Icon goal, boolean handheld, Pin shop, String metroLine) {
         Location at = viewer.getLocation();
         Location bed = plugin.beds().marker(viewer.getUniqueId(), at.getWorld());
         List<Contact> contacts = new ArrayList<>();
@@ -138,7 +139,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                         || Math.abs(landmark.z() - z) > 132)) continue;
                 pins.add(new Pin(icon, landmark.label(), landmark.x() + .5 - x, landmark.z() + .5 - z));
             }
-            metroPins(pins, x, z, underground);
+            metroPins(pins, x, z, underground, goal == Icon.METRO, metroLine);
             if (goal == Icon.REVENTE || handheld) {
                 var site = plugin.resale().nearest(viewer);
                 if (site != null) pins.add(resalePin(site, at));
@@ -174,13 +175,15 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 contacts, pins, nearest(pins, goal), at.getYaw());
     }
 
-    static void metroPins(List<Pin> pins, double x, double z, boolean underground) {
+    static void metroPins(List<Pin> pins, double x, double z, boolean underground, boolean guiding, String line) {
         for (var station : MetroNetwork.STOPS) {
+            if (guiding && line != null && !line.equals(station.line())) continue;
             // République has two platforms but just one street entrance.
-            if (!underground && station.line().equals("M2") && station.sharedEntry()) continue;
+            if (!underground && station.sharedEntry() && !station.line().equals("M1") && (!guiding || line == null)) continue;
             int sx = underground ? station.x() : station.entryX(), sz = underground ? station.z() : station.entryZ();
+            if (!guiding && (Math.abs(sx - x) > 132 || Math.abs(sz - z) > 132)) continue;
             String label = underground ? station.line() + " · " + station.name() : station.accessLabel();
-            pins.add(new Pin(Icon.METRO, label, sx + .5 - x, sz + .5 - z));
+            pins.add(new Pin(Icon.METRO, label, sx + .5 - x, sz + .5 - z, MetroNetwork.color(station.line())));
         }
     }
 

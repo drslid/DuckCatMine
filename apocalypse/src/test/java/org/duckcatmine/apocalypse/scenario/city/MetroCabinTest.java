@@ -36,7 +36,7 @@ class MetroCabinTest {
                 assertFalse(step.clear(0));
             }
         }
-        assertEquals(30, platforms.size());
+        assertEquals(2 * MetroNetwork.STOPS.size(), platforms.size());
     }
 
     @Test void anObstructionAtEitherCarSelectsTheSameSafeSideForTheWholeTrain() {

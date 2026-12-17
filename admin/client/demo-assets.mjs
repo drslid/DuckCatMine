@@ -14,6 +14,11 @@ export function readDemoWeaponLab() {
   return JSON.parse(readFileSync(file, 'utf8'));
 }
 
+export function readDemoMetro() {
+  const file = new URL('../../apocalypse/src/test/resources/metro-plan.json', import.meta.url);
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
 export function copyDemoAssets(directory) {
   for(const folder of ['horror','weapons']){
     mkdirSync(resolve(directory,folder),{recursive:true});

@@ -56,6 +56,13 @@ final class StreetPlan {
 
         neighbourhoods(seed);
         for (int[] p : new int[][]{{-216,-168}, {216,-168}, {-216,168}, {216,120}}) circle(p[0], p[1]);
+        // Continue a pavement through a verge or a missing road. Never cut into a real lane.
+        for (var stop : StreetAtlas.ENTRIES) {
+            var frame = Metro.frame(null, stop);
+            for (int u = -13; u <= 11; u++) for (int v = 4; v <= 5; v++) {
+                put(frame.worldX(u, v), frame.worldZ(u, v), Surface.WALK);
+            }
+        }
     }
 
     static boolean through(boolean east, int line) {

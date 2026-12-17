@@ -9,7 +9,7 @@ import org.bukkit.block.data.Rail;
 import org.duckcatmine.apocalypse.loot.MetroMarket;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite;
 
-/** M1 and M2. All coordinates are world coordinates. Rendering is clipped, deterministic and generation-only. */
+/** Metro infrastructure. All coordinates are world coordinates. Rendering is clipped, deterministic and generation-only. */
 public final class Metro {
     public static final int FLOOR = 44;
     public static final int UNDERPASS = FLOOR - 5;
@@ -38,14 +38,34 @@ public final class Metro {
         return entranceOffset(x, z) != Integer.MIN_VALUE;
     }
 
-    /** Zero is the first tread. Include the same pavement margin used by the street generator. */
-    private static int entranceOffset(int x, int z) {
-        for (var s : MetroNetwork.STOPS) {
-            int u = s.vertical() ? z - s.entryZ() : x - s.entryX();
-            int v = s.vertical() ? s.entryX() - x : z - s.entryZ();
-            if (u >= -3 && u <= 21 && (v == 0 || v == 1)) return u;
+    /** Street generation tests every column. Only allocate a tile for chunks containing steps. */
+    private static final class Entrances {
+        static final int EDGE = Math.ceilDiv(CityLayout.CITY_EDGE + CityLayout.ROAD_HALF, 16);
+        static final int SIDE = 2 * EDGE + 1;
+        static final byte[][] STEPS = steps();
+
+        static int index(int x, int z) { return ((z >> 4) + EDGE) * SIDE + (x >> 4) + EDGE; }
+
+        private static byte[][] steps() {
+            var result = new byte[SIDE * SIDE][];
+            for (var s : StreetAtlas.ENTRIES) {
+                var f = frame(null, s);
+                for (int u = -13; u <= 11; u++) for (int v = 4; v <= 5; v++) {
+                    int x = f.worldX(u, v), z = f.worldZ(u, v), i = index(x, z);
+                    if (result[i] == null) result[i] = new byte[256];
+                    result[i][(z & 15) * 16 + (x & 15)] = (byte) (u + 14);
+                }
+            }
+            return result;
         }
-        return Integer.MIN_VALUE;
+    }
+
+    /** Zero is the first tread. Offsets -3 through 21 include the pavement margin. */
+    private static int entranceOffset(int x, int z) {
+        if (x < -CityLayout.CITY_EDGE || x > CityLayout.CITY_EDGE || z < -CityLayout.CITY_EDGE || z > CityLayout.CITY_EDGE) return Integer.MIN_VALUE;
+        var tile = Entrances.STEPS[Entrances.index(x, z)];
+        int value = tile == null ? 0 : tile[(z & 15) * 16 + (x & 15)];
+        return value == 0 ? Integer.MIN_VALUE : value - 4;
     }
 
     /** The sign, glass canopy and first open steps are still part of the street. */
@@ -81,6 +101,7 @@ public final class Metro {
             return y <= floor + 3 && (y > floor || includeTreads && z < LANDING_Z && y == floor);
         }
         if (y <= UNDERPASS || y > FLOOR + 4) return false;
+        if (y <= UNDERPASS + 3 && MetroTransfers.contains(x, z)) return true;
         if (y == FLOOR && MetroNetwork.track(x, z) != null) return true;
         for (var s : MetroNetwork.STOPS) {
             int u = s.vertical() ? z - s.z() : x - s.x();
@@ -183,11 +204,13 @@ public final class Metro {
         private static List<Tube> tubes() {
             var tubes = new ArrayList<Tube>();
             tubes.add(new Tube(-END, Z, END, Z));
-            var previous = MetroNetwork.M2_CORNERS.getLast();
-            for (var p : MetroNetwork.M2_CORNERS) {
-                tubes.add(new Tube(Math.min(previous.x(), p.x()), Math.min(previous.z(), p.z()),
-                        Math.max(previous.x(), p.x()), Math.max(previous.z(), p.z())));
-                previous = p;
+            for (var loop : MetroNetwork.LOOPS) {
+                var previous = loop.getLast();
+                for (var p : loop) {
+                    tubes.add(new Tube(Math.min(previous.x(), p.x()), Math.min(previous.z(), p.z()),
+                            Math.max(previous.x(), p.x()), Math.max(previous.z(), p.z())));
+                    previous = p;
+                }
             }
             return List.copyOf(tubes);
         }
@@ -221,6 +244,7 @@ public final class Metro {
         }
         if (!(out instanceof ChunkCanvas c) || c.touches(LINK - 2, LINK_Z, LINK + 2, Z - 4)) interchange(out);
         if (!(out instanceof ChunkCanvas c) || c.touches(1, Z + 7, 5, TRANSFER_Z - 7)) transfer(out);
+        MetroTransfers.render(out);
         if (onLine) rails(out);
     }
 
@@ -265,7 +289,7 @@ public final class Metro {
     }
 
     static boolean streetAccess(MetroNetwork.Stop stop) {
-        return stop.z() != TRANSFER_Z;
+        return !stop.sharedEntry() || stop.line().equals("M1");
     }
 
     static void station(Frame out, MetroNetwork.Stop s, boolean legacyFurniture) {
@@ -275,7 +299,7 @@ public final class Metro {
         var lamp = B.of(Material.SEA_LANTERN);
         var yellow = B.of(Material.YELLOW_CONCRETE);
         boolean m1 = s.line().equals("M1");
-        var accent = B.of(m1 ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+        var accent = B.of(MetroNetwork.concrete(s.line()));
         out.fill(-15, y, -8, 15, y + 6, 8, B.of(Material.STONE_BRICKS));
         out.fill(-15, y + 1, -4, 15, y + 4, 4, B.AIR);
         out.fill(-14, y + 1, -7, 14, y + 5, 7, B.AIR);
@@ -321,7 +345,7 @@ public final class Metro {
             out.set(8, y + 3, -7, lamp);
         }
         if (!legacyFurniture) MetroFurniture.render(out, s, wreck);
-        if (streetAccess(s)) stairs(out, m1, false);
+        if (streetAccess(s)) stairs(out, s.line(), false);
         underpass(out);
     }
 
@@ -352,7 +376,7 @@ public final class Metro {
     }
 
     /** The old profile is read only by the console upgrade to identify unmodified entrances. */
-    static void stairs(Frame out, boolean m1, boolean legacy) {
+    static void stairs(Frame out, String line, boolean legacy) {
         var tread = B.stairs(Material.STONE_BRICK_STAIRS, BlockFace.WEST, false);
         var support = B.of(Material.DEEPSLATE_BRICKS);
         int start = -10, street = Terrain.CITY_Y;
@@ -377,7 +401,7 @@ public final class Metro {
         out.fill(start - 2, street, 4, start - 1, street, legacy ? 4 : 5, B.of(Material.YELLOW_CONCRETE));
         out.fill(start - 2, street + 1, 4, start - 1, street + 3, legacy ? 4 : 5, B.AIR);
         // A glass and copper canopy with an illuminated line marker.
-        var colour = B.of(m1 ? Material.ORANGE_CONCRETE : Material.CYAN_CONCRETE);
+        var colour = B.of(MetroNetwork.concrete(line));
         out.fill(start - 1, street + 4, 4, start + 5, street + 4, 5, colour);
         out.fill(start, street + 4, 4, start + 3, street + 4, 4, B.of(Material.LIGHT_BLUE_STAINED_GLASS));
         out.fill(start, street + 4, 5, start + 3, street + 4, 5, B.of(Material.WAXED_WEATHERED_CUT_COPPER));

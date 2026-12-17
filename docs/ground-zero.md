@@ -63,7 +63,7 @@ Le décompte suit la recherche la plus longue. Il peut raccourcir après inspect
 
 ### Lire la carte en main
 
-Sur la carte en main, le nord reste en haut et la flèche blanche suit ton regard. Les routes, les trottoirs, les toits, l’eau et la végétation se dessinent progressivement dans les secteurs chargés. En descendant sous la ville, tu passes au plan des galeries puis à celui du métro. Les rails apparaissent en turquoise.
+Sur la carte en main, le nord reste en haut et la flèche blanche suit ton regard. Les routes, les trottoirs, les toits, l’eau et la végétation se dessinent progressivement dans les secteurs chargés. En descendant sous la ville, tu passes au plan des galeries puis à celui du métro. Les rails reprennent la couleur de chaque [ligne de métro](#le-métro-automatique).
 
 | Vers la station République | Sur le quai de la ligne M1 |
 | --- | --- |
@@ -80,7 +80,8 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Revendre du butin | [Le Receleur](#revendre-au-receleur) reprend ton équipement contre des billets. Lance `/apoc gps revente`. |
 | Comparer les tarifs | `/apoc gps marché` compare les offres en stock. Clique sur le prix pour lancer le guidage. |
 | Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
-| Rejoindre une station ou un service public | `/apoc gps metro`, `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
+| Rejoindre une station | `/apoc gps metro` pour la plus proche ou `/apoc gps metro M3` pour la ligne verte. |
+| Rejoindre un service public | `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
 | Rentrer ou retrouver son équipement | `/apoc gps lit` ou `/apoc gps sac`. Un sac porté par un Revenant reste masqué. |
 | Suivre un signal en cours | `/apoc gps largage` ou `/apoc gps extraction` |
 | Couper le guidage | `/apoc gps stop` |
@@ -99,7 +100,7 @@ Pour afficher un point rouge, le serveur estime le champ de vision avec un cône
 
 ## Revendre au Receleur
 
-À court de billets pour acheter de l’eau ou faire le plein ? Le Receleur a installé des **guichets de reprise** derrière les grilles des banques et sur le quai du distributeur de butin rare dans les **15 stations de métro**. Cherche le **$ vert** sur la caisse blindée en cuivre.
+À court de billets pour acheter de l’eau ou faire le plein ? Le Receleur a installé des **guichets de reprise** derrière les grilles des banques et sur le quai du distributeur de butin rare dans les **60 stations de métro** du réseau complet. Cherche le **$ vert** sur la caisse blindée en cuivre.
 
 1. Tape **`/apoc gps revente`** ou utilise le bouton du carnet. La flèche te guide vers une entrée, puis vers le guichet. Au métro, suis **↓ Passage** pour changer de quai. Le GPS vérifie les adresses lointaines à l’approche.
 2. Fais un **clic droit sur la borne**. Dans ton inventaire, fais un clic gauche sur l’objet pour proposer un lot ou un clic droit pour sélectionner tous les lots complets de la pile. Enlève d’abord les bottes que tu portes.
@@ -419,13 +420,16 @@ Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. A
 
 À partir de l’alpha.60, tape `/apoc gps egout` pour trouver la bouche d’égout la plus proche dans les secteurs chargés. Si le GPS ne trouve rien, avance de quelques rues. Il vérifie la trappe et chaque barreau. Sur le trottoir, cherche une **plaque vert-de-gris** entre une bande jaune et une ampoule en cuivre. Ouvre-la au clic droit, descends le long de l’échelle et referme derrière toi.
 
-Sous la rue, suis la passerelle ou la bande de pierre sombre. L’eau reste contaminée. À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. La ligne de métro indique la prochaine direction à suivre jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
+Sous la rue, suis la passerelle ou la bande de pierre sombre. L’eau reste contaminée. À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. Dans une ville neuve, **24 escaliers** relient les égouts au métro. Suis la direction indiquée pour ta ligne jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
 
 | Repère | Destination |
 | --- | --- |
 | Jaune | Passerelle sèche et échelle vers la rue |
 | Orange | M1 par Les Docks, Briqueterie, Fonderie ou Terminus Est |
 | Cyan | M2 par Atelier, Archives, Verrerie, Gare du Sud ou Marché Sud |
+| Vert | M3 par Glacière, Les Pins, Remparts, Belvédère, Observatoire, Neiges ou Fort Nord |
+| Violet | M4 par Stade |
+| Rose | M5 par Les Genêts, Salines, Littoral, Les Bains, Marché Neuf, Midi ou Rosiers |
 
 Les salles de pompage peuvent contenir un tonneau de butin rare. Les Rampants et les Traqueurs décharnés peuvent surgir des tronçons obscurs. Pour couper la ligne de vue, passe derrière les pompes et ressors par l’autre ouverture. Les gouttes résonnent et tu peux entendre une rame passer sous tes pieds. Ces sons d’ambiance ne révèlent pas ta position.
 
@@ -433,30 +437,57 @@ Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démon
 
 ## Le métro automatique
 
-À partir de l’alpha.57, les rames circulent dans les deux sens, même à vide. Tape `/apoc gps metro` pour rejoindre une bouche de métro et `/apoc metro` pour lire l’ordre des arrêts. Le réseau complet comporte 14 entrées en surface. **République** dessert les deux lignes.
+Depuis l’alpha.98, le métro compte **5 lignes, 60 arrêts et 13 correspondances**. Repère ton trajet sur le [plan interactif](https://drslid.github.io/DuckCatMine/metro/). La M1 traverse la ville d’ouest en est. La M2 dessert le centre, la M3 le nord, la M4 l’ouest et la M5 le sud et l’est. Les rames circulent dans les deux sens, même à vide.
+
+- Tape `/apoc gps metro` pour rejoindre l’entrée la plus proche. Avec `/apoc gps metro M3`, tu limites la recherche à la ligne verte.
+- Tape `/apoc metro` puis clique sur une ligne, ou lance directement `/apoc metro M4` pour lire les arrêts et les correspondances de la ligne violette. Clique sur **[GPS]** pour rejoindre cette ligne.
+
+Le réseau complet compte **59 entrées** en surface. Dans le carré où X et Z vont de −600 à 600 inclus, une entrée se trouve toujours à **197 blocs au plus à vol d’oiseau**. Les détours par les rues peuvent rallonger le trajet.
+
+Pour installer les trois nouvelles lignes dans toute une **ville existante**, fais une sauvegarde complète puis utilise [Redessiner le terrain → Ville neuve](#redessiner-le-terrain). Cette opération remplace les constructions et les objets laissés sur place.
 
 Depuis l’alpha.63, tu peux croiser un autre survivant dès le palier jaune. Sur les entrées neuves ou rénovées, l’escalier fait **deux blocs de large** sur les 20 marches. Les lanternes encastrées laissent trois blocs libres au-dessus des marches.
 
 Depuis le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu entends la ventilation. Au départ, le moteur électrique monte en régime puis le roulement des roues sur les rails prend le relais.
 
-Depuis l’alpha.83, les deux lignes atteignent **7,2 blocs par seconde** à 20 ticks par seconde. Sur la M1, compte **21 secondes de trajet entre République et Hôpital**, accélération et freinage compris.
+Les rames des cinq lignes atteignent **7,2 blocs par seconde** à 20 ticks par seconde. Sur la M1, compte **21 secondes de trajet entre République et Hôpital**, accélération et freinage compris.
 
 | Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
 | --- | --- |
 | M1 orange | Les Docks → Briqueterie → Halles → République → Hôpital → Fonderie → Terminus Est |
 | M2 cyan | Atelier → République → Archives → Jardin Est → Verrerie → Gare du Sud → Marché Sud → Université → Atelier |
+| M3 verte | Glacière → Les Pins → Remparts → Belvédère → Observatoire → Neiges → Fort Nord → Cèdres → Fourneaux → Aciéries → Les Forges → Sanatorium → Tisserands → Chapelle → Scierie → Vieux Port → Les Grues → Glacière |
+| M4 violette | Entrepôts → La Fabrique → Poste → Campus → Moulins → Les Dunes → Stade → Phare → Canal → Écluses → Bassin → Entrepôts |
+| M5 rose | Potiers → Levant → Vignes → La Plaine → Parc Est → Citadelle → Les Genêts → Salines → Littoral → Les Bains → Plage Ouest → Marché Neuf → Midi → Rosiers → Lavoir → Orangerie → Les Lilas → Potiers |
+
+### Monter dans une rame
 
 1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Des parois vitrées bloquent la traversée des voies, même entre deux rames. Pour rejoindre le quai d’en face, suis les panneaux **↓ Passage**, descends le petit escalier et passe sous les rails.
 2. L’afficheur au-dessus de chaque voie indique la prochaine station, le temps d’attente et le quai desservi. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
 3. Choisis l’une des deux voitures. Dans les deux sens, les portes côté **quai extérieur** s’ouvrent pendant **10 secondes**. Les portes vitrées s’ouvrent en même temps que celles des voitures. L’ouverture fait deux blocs de large. Traverse à pied, même de biais, sans cliquer. Si tu frôles le montant, ton pas se décale légèrement vers l’ouverture. Deux signaux sonores annoncent la fermeture.
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
-5. À ta station, attends l’ouverture puis marche vers le quai. À République, suis le couloir vers l’autre ligne. La M2 tourne en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
+5. À ta station, attends l’ouverture puis marche vers le quai. Les lignes M2 à M5 tournent en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
+
+### Changer de ligne sans remonter dans la rue
+
+À **République**, la M1 et la M2 partagent une entrée et un couloir au niveau des quais. Pour les douze autres correspondances, descends le petit escalier **↓ Passage**. Les panneaux indiquent la ligne à rejoindre, la station d’arrivée et la distance à parcourir.
+
+| Lignes | Stations reliées à pied dans les deux sens |
+| --- | --- |
+| M1 et M3 | Les Docks ↔ Vieux Port, Briqueterie ↔ Scierie, Halles ↔ Chapelle, Fonderie ↔ Les Forges, Terminus Est ↔ Aciéries |
+| M1 et M4 | Les Docks ↔ Entrepôts, Briqueterie ↔ La Fabrique |
+| M1 et M5 | Terminus Est ↔ Levant |
+| M2 et M4 | Université ↔ Campus |
+| M2 et M5 | Jardin Est ↔ Orangerie, Gare du Sud ↔ Midi |
+| M4 et M5 | Les Dunes ↔ Plage Ouest |
+
+### À bord et sur les quais
 
 **En cas de poursuite**, franchis complètement le seuil. Les infectés restent dehors, même pendant les dix secondes d’ouverture. Dans les deux voitures, les parois te protègent des coups et des morsures. Vérifie le quai avant de descendre, les infectés peuvent t’y attendre.
 
 **Pour t’asseoir**, approche-toi d’un banc depuis l’allée. Fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever. Chaque station neuve ou rénovée compte neuf places réparties sur trois bancs éclairés. À Gare du Sud comme sur les autres quais, le banc qui remplace le guichet vitré garde trois blocs de passage jusqu’à la bande jaune. Les deux autres bancs disposent de deux blocs libres devant les sièges.
 
-**Avec 11 $, tu peux acheter une bouteille et une ration.** Les 15 stations neuves ou rénovées comptent chacune quatre distributeurs, soit 60 sur le réseau complet. Les tarifs sont les mêmes sur les deux lignes.
+**Avec 11 $, tu peux acheter une bouteille et une ration.** Chaque station neuve ou rénovée compte quatre distributeurs, soit 240 sur le réseau complet. Les tarifs sont les mêmes sur les cinq lignes.
 
 | Repère sur la coupe Y 46 | Articles | Prix | Stock par défaut |
 | --- | --- | --- | --- |
@@ -480,7 +511,7 @@ Les horaires suivent l’horloge du scénario. Les wagons et les portes apparais
 <details>
 <summary>Administration · Élargir une entrée et dégager le quai sans reconstruire la ville</summary>
 
-Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés et que les rénovations soient terminées. Utilise la console ou RCON. Les coordonnées X Z désignent la première marche en surface. Depuis l’alpha.64, une enseigne de commerce prévue au-dessus du palier reste en place avec son texte. Les exclusions de quartier restent prioritaires.
+Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés et que les rénovations soient terminées. Utilise la console ou RCON. Pour les 14 entrées historiques de la M1 et de la M2, les coordonnées X Z désignent la première marche en surface. Depuis l’alpha.64, une enseigne de commerce prévue au-dessus du palier reste en place avec son texte. Les exclusions de quartier restent prioritaires.
 
 | M1 | X Z | M2 | X Z |
 | --- | --- | --- | --- |
@@ -498,7 +529,7 @@ Fais une sauvegarde complète, attends que tous les joueurs soient déconnectés
 
 </details>
 
-Dans **Carte**, active **Métro** pour afficher les deux tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails apparaissent en orange et le tracé de la M2 en cyan. La légende indique la couleur et le tarif des quatre types de distributeurs. Actualise la coupe après une rénovation pour repérer les machines installées.
+Dans **Carte**, active **Métro** pour afficher les cinq tracés prévus. La **Coupe Y 46** affiche les blocs réellement présents et les contacts proches de cet étage. Les rails reprennent la couleur de leur ligne. La légende indique la couleur et le tarif des quatre types de distributeurs. Actualise la coupe après une rénovation pour repérer les machines installées.
 
 [Voir les entrées en surface dans la démo](screens/ground-zero-metro-surface.png)
 
@@ -512,7 +543,7 @@ Les indications sur les bancs et les distributeurs figurent dans **Plan et accè
 
 Depuis l’alpha.68, tu peux installer les bancs et les distributeurs station par station sans reconstruire la ville. Fais une sauvegarde complète, attends la fin des rénovations et la déconnexion de tous les joueurs. Utilise la console ou RCON.
 
-La commande `metro-furniture` utilise le **centre de la station**. Les coordonnées du panneau désignent l’entrée en surface. À République, les deux lignes partagent une entrée mais chacune a ses propres quais à rénover.
+Pour rénover les 15 stations historiques de la M1 et de la M2, la commande `metro-furniture` utilise le **centre de la station**. Les coordonnées du panneau désignent l’entrée en surface. À République, les deux lignes partagent une entrée mais chacune a ses propres quais à rénover.
 
 | M1 | Centre X Z | M2 | Centre X Z |
 | --- | --- | --- | --- |
@@ -546,13 +577,13 @@ Le bouton **Nouvelle partie** se trouve en haut de chaque mode. Vérifie le nom 
 | Bouton | Effet | Confirmation |
 | --- | --- | --- |
 | **Val d’Aube → Nouvelle partie** | Recrée le Val, le Nether et l’End. Remet à zéro les constructions, les tours, les inventaires, les coffres personnels, les maisons, les destinations, les progrès et les statistiques du Val. La graine change si elle est laissée vide dans la configuration. | `EFFACER VAL` |
-| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les deux lignes de métro. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
+| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les cinq lignes de métro. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
 | **Ground Zero → Gestion → Carte et rues → Ville neuve** | Remplace seulement la ville. Les vies, les objets portés et la progression sont conservés. Le scénario reste fermé. | `RECONSTRUIRE` |
 | **Gestion → Réinitialiser les vies uniquement** | Garde la ville et les constructions. Termine les vies et remet à zéro leurs inventaires et sacs. | `RECOMMENCER` |
 
 1. Demande à tous les survivants de revenir au Val avec `/apoc leave`. Un joueur qui a quitté la partie en ville doit se reconnecter pour récupérer son inventaire classique et terminer toute opération en attente. Laisse ensuite le serveur vide.
 2. Choisis le mode, clique sur **Nouvelle partie**, saisis ton mot de passe du panneau et la confirmation indiquée. Clique sur **Effacer et reconstruire**. Les réglages du serveur et les comptes du panneau sont conservés. Une nouvelle partie du Val conserve les vies et l’équipement de Ground Zero.
-3. Attends le résultat dans le panneau. Le serveur partagé redémarre, ce qui interrompt brièvement les deux modes. Sur Ground Zero, rejoins la ville avec `/apoc join`. Pour vérifier les voies, choisis **Carte → Métro → Coupe Y 46** ou demande la **Carte 2D** au niveau **Métro M1 et M2**, zone **Ville**.
+3. Attends le résultat dans le panneau. Le serveur partagé redémarre, ce qui interrompt brièvement les deux modes. Sur Ground Zero, rejoins la ville avec `/apoc join`. Pour vérifier les voies, choisis **Carte → Métro → Coupe Y 46** ou demande la **Carte 2D** au niveau du métro (Y 46), zone **Ville**.
 
 Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde également les anciens fichiers dans le dossier `backups/val-…` ou `backups/ground-zero-…` indiqué dans le résultat. Ces dossiers sont à conserver tant que la nouvelle partie n’est pas validée. Une restauration complète depuis **Sauvegardes → Serveur** ramène **les deux modes** à la date de l’archive. Si le redémarrage ou la confirmation échoue, vérifie la génération et le journal avant de relancer. Ne remplace jamais isolément la dimension ou la base de données du scénario.
 
@@ -560,7 +591,7 @@ Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde ég
 
 Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
 
-Pour obtenir [le nouveau tracé des rues](#choisir-son-itinéraire) dans une partie existante, choisis **Ville neuve**. Une mise à jour du plugin, un rendu de la carte ou une rénovation conservent le plan de ta ville, y compris dans les secteurs encore inexplorés.
+Pour obtenir [le nouveau tracé des rues](#choisir-son-itinéraire) et les cinq lignes de métro dans une partie existante, choisis **Ville neuve**. Une mise à jour du plugin, un rendu de la carte ou une rénovation conservent le plan de ta ville, y compris dans les secteurs encore inexplorés.
 
 - **Carte 2D** actualise l’image de surface, du métro ou d’une hauteur libre. Elle conserve les bâtiments et peut générer des tronçons inexplorés. Prévois un moment calme pour couvrir les 1 280 blocs de la ville.
 - **Actualiser les rues existantes** lance les travaux de rénovation avec leurs protections. Les nouveaux décors de façade et les tunnels complets apparaissent à la génération.

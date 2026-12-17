@@ -300,7 +300,8 @@ public final class CityLayout {
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
         if (revision >= 3) {
-            for (var station : revision >= 7 ? MetroNetwork.STOPS : MetroNetwork.M1) {
+            var stops = revision >= 11 ? MetroNetwork.STOPS : revision >= 7 ? MetroNetwork.ORIGINAL : MetroNetwork.M1;
+            for (var station : stops) {
                 var frame = Metro.frame(null, station);
                 for (var machine : MetroFurniture.MACHINES) {
                     if (revision < 8 && machine != MetroFurniture.RARE) continue;
@@ -579,7 +580,7 @@ public final class CityLayout {
         record Section(int x, int z) {}
         var sections = new java.util.HashMap<Section, List<BlueprintCanvas.Pos>>();
         for (var at : plan.blocks.keySet()) {
-            // Include the entire two-line network, its lowered track beds, street stairs and transfer.
+            // Include the entire metro network, its lowered track beds, street stairs and transfers.
             if (at.y() > Metro.FLOOR + 6 && !Metro.entrance(at.x(), at.z()) && !SewerTransfers.footprint(at.x(), at.z())
                     && !(Math.abs(at.x() - Metro.LINK) <= 2 && at.z() >= Metro.LINK_Z - 1 && at.z() <= Metro.Z - 4))
                 continue;
@@ -601,8 +602,10 @@ public final class CityLayout {
         }
         return report + ", escaliers et coffres générés dans les chunks, M1 · " + Metro.STATIONS.size() + " stations, "
                 + Metro.RECESSES.size() + " renfoncements, M2 · " + MetroNetwork.M2.size()
-                + " stations, " + (MetroNetwork.STOPS.size() * MetroFurniture.BENCHES.size() * 3) + " places et "
-                + (MetroNetwork.STOPS.size() * MetroFurniture.MACHINES.size()) + " distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails et correspondance à République, "
+                + " stations, M3 · " + MetroNetwork.M3.size() + ", M4 · " + MetroNetwork.M4.size() + ", M5 · " + MetroNetwork.M5.size()
+                + ", " + (MetroNetwork.TRANSFERS.size() + 1) + " correspondances, "
+                + (MetroNetwork.STOPS.size() * MetroFurniture.BENCHES.size() * 3) + " places et "
+                + (MetroNetwork.STOPS.size() * MetroFurniture.MACHINES.size()) + " distributeurs, entrées sur deux files, voies en contrebas, passages sous les rails, "
                 + AccessAudit.verifyCollectors(this, world);
     }
 

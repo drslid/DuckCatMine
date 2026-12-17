@@ -130,7 +130,7 @@ class CityLayoutTest {
     }
 
     @Test
-    void bothLinesUsePavementsAndShareOneStreetEntranceAtRepublique() {
+    void allLinesUsePavementsAndShareOneStreetEntranceAtRepublique() {
         var access = new HashSet<MetroNetwork.Point>();
         for (var s : MetroNetwork.STOPS) {
             var point = new MetroNetwork.Point(s.entryX(), s.entryZ());
@@ -154,11 +154,11 @@ class CityLayoutTest {
                 }
             }
         }
-        assertEquals(14, access.size());
+        assertEquals(59, access.size());
     }
 
     @Test
-    void metroUpgradeAcceptsOnlyTheFourteenStreetCoordinatesAndResolvesTheSharedEntranceOnce() {
+    void metroUpgradeAcceptsOnlyRealStreetCoordinatesAndResolvesTheSharedEntranceOnce() {
         var targets = new HashSet<MetroNetwork.Stop>();
         for (var s : MetroNetwork.STOPS) {
             var entrance = MetroUpgrade.entrance(s.entryX(), s.entryZ());
@@ -171,8 +171,8 @@ class CityLayoutTest {
             assertThrows(IllegalArgumentException.class, () -> MetroUpgrade.entrance(s.x(), s.z()));
             assertThrows(IllegalArgumentException.class, () -> MetroUpgrade.entrance(s.entryX() + 1, s.entryZ()));
         }
-        assertEquals(14, targets.size());
-        assertEquals(2, targets.stream().filter(MetroNetwork.Stop::vertical).count());
+        assertEquals(59, targets.size());
+        assertEquals(MetroNetwork.STOPS.stream().filter(MetroNetwork.Stop::vertical).count(), targets.stream().filter(MetroNetwork.Stop::vertical).count());
     }
 
     @Test

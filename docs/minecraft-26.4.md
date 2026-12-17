@@ -4,11 +4,11 @@ Le code source cible [Minecraft Java 26.4](https://www.minecraft.net/en-us/artic
 
 [Paper déconseille les builds instables en production](https://docs.papermc.io/misc/downloads-service/). Pour accueillir des clients 26.4 sur un serveur 26.3 sans convertir le monde, [ViaVersion 5.13.0](https://github.com/ViaVersion/ViaVersion/releases/tag/5.13.0) propose la traduction du protocole. Les blocs et contenus natifs de 26.4 demandent un serveur 26.4.
 
-## Conserver Paper 26.3 stable avec Ground Zero alpha.48
+## Conserver Paper 26.3 stable avec Ground Zero alpha.98
 
-Le 13 décembre 2026, [les builds Paper 26.4](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds) vont jusqu’au build 66 alpha. La [26.4.1 RC 1 de Mojang](https://feedback.minecraft.net/hc/en-us/articles/51053298222477-Minecraft-Java-Edition-26-4-1-Release-Candidate-1) concerne le téléversement vers Realms. Pour une ville existante sous Paper 26.3 build 202, on peut déjà déployer le [métro M1](ground-zero.md#redessiner-le-terrain) et la [nouvelle partie](ground-zero.md#nouvelle-partie) sans changer de serveur ni convertir de monde.
+Le 13 décembre 2026, [les builds Paper 26.4](https://fill.papermc.io/v3/projects/paper/versions/26.4/builds) vont jusqu’au build 66 alpha. La [26.4.1 RC 1 de Mojang](https://feedback.minecraft.net/hc/en-us/articles/51053298222477-Minecraft-Java-Edition-26-4-1-Release-Candidate-1) concerne le téléversement vers Realms. Pour une ville existante sous Paper 26.3 build 202, on peut déjà déployer le [métro M1 à M5](ground-zero.md#le-métro-automatique) et la [nouvelle partie](ground-zero.md#nouvelle-partie) sans changer de serveur ni convertir de monde.
 
-Pour reproduire la compilation de compatibilité de l’alpha.48, utilise cette branche, Java 25 et Maven. Ces commandes Bash extraient la version validée de Ground Zero dans un répertoire temporaire, puis reviennent aux dépendances, aux sons et au générateur compatibles avec 26.3. Les sources de travail restent intactes.
+Pour reproduire la compilation de compatibilité de l’alpha.98, utilise cette branche, Java 25 et Maven. Ces commandes Bash extraient la version validée de Ground Zero dans un répertoire temporaire, puis reviennent aux dépendances, aux sons et au générateur compatibles avec 26.3. Les sources de travail restent intactes.
 
 ```bash
 set -euo pipefail

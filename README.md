@@ -63,6 +63,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
+**Check the bedroom chest.** Each house has a **30% chance** of holding a loaded pistol when you first search that chest and again on each restock. Everyone shares the same draw. Extra bedrooms and barrels give no additional chances. Apartment buildings keep their own loot rules.
+
 **Compare [street vending machines](docs/ground-zero.md#distributeurs-de-rue).** Type `/apoc gps marché` and click a price to navigate to a stocked machine. Look for red for supplies, cyan for medicine, purple for training and gold for exclusive NEXUS armour. Each address has its own prices. Street stock refreshes after an hour by default.
 
 **[Train by looting](docs/ground-zero.md#manuels-et-équipement).** Look for skill manuals in schools. Right-click the air with a manual in your main hand to learn one rank for your current life, free of charge. Find a medic helmet in a hospital for an extra heart or wear parkour leggings from a clothing store to step over debris and survive longer falls.

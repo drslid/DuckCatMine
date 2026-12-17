@@ -262,6 +262,10 @@ Les caves modernes restées intactes sont aménagées au passage des joueurs. Un
 
 ### Où fouiller dans les nouveaux quartiers
 
+Dans les pavillons et les maisons en rangée, ouvre le **coffre de la chambre**. En moyenne, **3 maisons sur 10** y cachent un pistolet chargé. Chaque maison a un seul tirage pour tous les joueurs, renouvelé avec le butin de ce coffre. Les tonneaux et les autres chambres ne multiplient pas les chances. Les immeubles conservent leurs propres tirages par étage.
+
+Sur une carte antérieure à l’alpha.85, le jeu conserve les anciens objets qu’il ne peut plus distinguer d’un dépôt personnel. Si un coffre de fouille reste bloqué après 25 minutes de jeu actif, récupère tout son contenu, ferme-le et rouvre-le. Les nouveaux lots restent identifiables après redémarrage.
+
 Repère les enseignes au-dessus des portes. La mairie est proche du centre et les commerces courants se retrouvent dans plusieurs quartiers. Avec les réglages par défaut, chaque nouveau lot contient au moins un objet typique du lieu. À la banque, tu trouves une liasse de **8 $**, de quoi acheter un lot rare dans le métro. Pour remettre un véhicule en état, cherche au garage ou à l’atelier un kit de réparation, un ressort ou un jerrican. Pour te soigner, vise la pharmacie.
 
 **Reviens après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille compte le temps depuis son propre tirage. Les pauses du scénario suspendent le décompte. Le premier accès après l’échéance renouvelle le butin pour tous les survivants. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance.

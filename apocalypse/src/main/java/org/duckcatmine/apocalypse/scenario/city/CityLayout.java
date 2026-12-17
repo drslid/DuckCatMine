@@ -193,6 +193,35 @@ public final class CityLayout {
         return null;
     }
 
+    /** One shared chest per house. A second bedroom barrel, a cellar or an apartment never gets a second draw. */
+    public boolean houseChest(int x, int y, int z, PlaceType place) {
+        if ((place != PlaceType.BEDROOM && place != PlaceType.HOUSE) || !urban(x, z)) return false;
+        var target = new CollectCanvas.Spot(x, y, z);
+        int i = cellOf(x), j = cellOf(z);
+        if (houseChest(cell(i, j), target, Structures.CURRENT)) return true;
+        // V1–3 used smaller parcels and the generic HOUSE table. V2 and V3 share the same chests.
+        if (place != PlaceType.HOUSE || streets != null) return false;
+        var previous = planCell(i, j, false);
+        return houseChest(previous, target, 3) || houseChest(previous, target, 1);
+    }
+
+    private boolean houseChest(Cell cell, CollectCanvas.Spot target, int revision) {
+        for (var p : cell.placements()) {
+            if ((p.kind() != Kind.HOUSE_SMALL && p.kind() != Kind.HOUSE_LARGE)
+                    || !p.contains(target.x(), target.z())) continue;
+            var chests = new CollectCanvas(Material.CHEST);
+            Structures.renderRevision(p, chests, this, revision);
+            // Authored houses can contain several chests. Use stable plan order, never the order of visits.
+            CollectCanvas.Spot first = null;
+            for (var entry : chests.found().entrySet()) {
+                if (entry.getValue() == PlaceType.BEDROOM) return target.equals(entry.getKey());
+                if (first == null && entry.getValue() == PlaceType.HOUSE) first = entry.getKey();
+            }
+            if (target.equals(first)) return true;
+        }
+        return false;
+    }
+
     /** Only the container row of an apartment, excluding its façade, roof, street and deeper tunnels. */
     public OptionalInt apartmentLevel(int x, int y, int z) {
         if (!urban(x, z)) return OptionalInt.empty();
@@ -393,7 +422,7 @@ public final class CityLayout {
     public String verifyStructures(org.bukkit.World world) {
         String report = StructureLibrary.verify();
         var sample = CityLayout.of(4242, modernStreets());
-        int count = 0, doors = 0;
+        int count = 0, doors = 0, houseChests = 0;
         var cellars = java.util.EnumSet.noneOf(ApartmentCellar.Theme.class);
         boolean extra = false;
         // The two tower blocks include the sewer staircase and a rack with a hidden barrel.
@@ -425,6 +454,15 @@ public final class CityLayout {
                 java.util.function.Function<BlueprintCanvas.Pos, BlockData> read = at -> chunkAt.apply(at.x(), at.z())
                         .getBlockData(at.x() & 15, at.y(), at.z() & 15);
                 doors += AccessAudit.verifyHomeDoors(p, plan, read);
+                var selected = plan.containers.entrySet().stream().filter(entry -> {
+                    var at = entry.getKey();
+                    return sample.houseChest(at.x(), at.y(), at.z(), entry.getValue());
+                }).toList();
+                boolean home = p.kind() == Kind.HOUSE_SMALL || p.kind() == Kind.HOUSE_LARGE;
+                if (selected.size() != (home ? 1 : 0) || home && (selected.getFirst().getValue() != PlaceType.BEDROOM
+                        || read.apply(selected.getFirst().getKey()).getMaterial() != Material.CHEST))
+                    throw new IllegalStateException("Coffre principal de maison incohérent " + p);
+                if (home) houseChests++;
                 if (ApartmentCellar.supports(p)) {
                     AccessAudit.verifyApartmentCellar(p, plan, BuildingUpgrade.reference(p, sample, 7), read);
                     cellars.add(ApartmentCellar.theme(p));
@@ -434,7 +472,7 @@ public final class CityLayout {
         }
         if (cellars.size() != ApartmentCellar.Theme.values().length || !extra)
             throw new IllegalStateException("Échantillon incomplet des caves d’immeubles");
-        return report + ", " + count + " conteneurs et " + doors + " portes vérifiés dans les chunks, "
+        return report + ", " + count + " conteneurs dont " + houseChests + " coffres principaux de maison, " + doors + " portes vérifiées dans les chunks, "
                 + cellars.size() + " variantes de caves d’immeubles et cache supplémentaire, "
                 + CityLayout.of(4242, true).verifyStreets(world) + " colonnes de voirie vérifiées";
     }

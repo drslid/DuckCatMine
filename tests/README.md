@@ -93,6 +93,8 @@ Check the full two-block doorway in both directions. Walk straight at 0.45, 0.55
 
 ### Location-specific loot and restocking
 
+On disposable cities with both street plans, count houses separately from apartments. Check one eligible bedroom chest per house, including models with a second bedroom barrel. Over many first openings and refills expect about 30% of houses to yield one loaded pistol (30–100 rounds). The default bedroom lot must still contain a local item and at most two stacks. Verify that a second player sees the same pistol, reopening does not replace a taken weapon, and a single free slot is reserved for local loot. Player storage and apartment bonuses must stay unchanged.
+
 1. On a disposable world with the default tables, check freshly rolled containers for at least one local item. Look for cash at a bank, a firearm at a gun shop and a spring, jerrycan or repair kit at a garage. Check that a school supplies a book, paper or compass and a church supplies a book or candle.
 2. Open a generated chest with two players. Move one stack and deposit another item. Keep the chest open for 25 active minutes. Both players should see the same refill within one second of the deadline, with both reserved slots intact. Open a barrel later and check that its deadline is independent. Leave it closed past its deadline, then open it twice and verify a single refill.
 3. Repeat with a player chest, a generated chest emptied and used for personal storage, an airdrop and a one-time treasure. None should receive a periodic loot refill.

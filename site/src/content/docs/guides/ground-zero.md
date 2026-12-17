@@ -60,6 +60,8 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 [Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
 
+**Cherchez le coffre de la chambre.** Dans les pavillons et les maisons en rangée, il contient un pistolet déjà chargé dans **3 maisons sur 10 en moyenne**. Un seul tirage vaut pour toute la maison et tous les joueurs. Le coffre retrouve ses 30 % de chances au prochain réassort, après 25 minutes de jeu actif par défaut.
+
 Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque nouveau lot comprend au moins un objet typique du lieu. Cherchez les billets à la banque, les armes à feu à l’armurerie et les soins à la pharmacie. Au garage, vous trouverez un ressort, un jerrican ou un kit de réparation. Les écoles fournissent des livres, du papier ou des boussoles, les églises des livres ou des bougies.
 
 Cherchez des biscuits au café, des tenues dans les boutiques de vêtements, des cisailles dans les salons de coiffure et des documents à la mairie.

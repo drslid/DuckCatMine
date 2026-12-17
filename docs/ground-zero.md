@@ -263,16 +263,20 @@ Les objets que tu as déplacés ou déposés restent à leur place. Les coffres 
 | Lieu | Repère | Butin possible |
 | --- | --- | --- |
 | Café | Auvent vert, comptoir et bibliothèque | Biscuits, cacao, miel et billets |
-| Bar | Banquettes et juke-box | Bouteilles vides, alcool, billets et disque rare |
+| Bar | Banquettes et juke-box | Bière, vodka, whisky, pain, pommes de terre, billets et disque rare |
 | Salon de coiffure | Colonne tricolore, miroirs et fauteuils | Cisailles, tissu, teinture et bandages |
 | Atelier de réparation | Portique orange, marquage au sol | Pièces, ruban, kits de réparation et jerrycans |
 | Boutique de vêtements | Portants et cabines | Tenues, bottes, fil et tissu |
 | Armurerie | Façade grise et comptoir grillagé | Pistolet, fusil à pompe ou mitraillette |
-| Restaurant | Salle et cuisine carrelée | Poulet, poisson, pommes de terre et rations |
+| Restaurant | Salle et cuisine carrelée | Poulet, cabillaud, pommes de terre, soupe de champignons, rations et boissons |
 | École | Tableau et pupitres | Livres, papier, boussoles, pommes et notes |
 | Mairie | Accueil et archives | Radios, cartes, billets et fragments de trésor |
 | Banque | Guichets et salle des coffres | Billets, or et émeraudes |
 | Église catholique | Croix, bancs et autel | Bougies, livres, pain et pansements |
+
+**Au bar**, compte 4 à 6 tirages avec au moins une boisson. **Au restaurant**, compte 5 à 7 tirages avec au moins un plat chaud. Les deux peuvent proposer les trois bouteilles. La bière est la plus courante, le whisky le plus rare. Les lots s’adaptent aux cases disponibles.
+
+Maintiens le clic droit pendant **1,6 seconde** pour boire. Tu récupères une fiole vide. La bière, la vodka et le whisky provoquent **60 secondes d’ivresse** avec l’effet Nausée. Reboire relance la minute sans cumuler les durées. Le lait peut dissiper l’effet. Ces boissons ne désaltèrent pas. Garde de l’eau pour la soif et l’alcool médical pour l’artisanat.
 
 Descends à la cave des pavillons et des maisons en rangée. Environ une maison sur cinq abrite **quatre tonneaux supplémentaires**. Chacun donne quatre à six tirages avec les réglages par défaut. Tu peux y trouver des provisions, des soins, du matériel de réparation et parfois un fragment de trésor. Prévois de la place dans le coffre du véhicule. L’eau potable reste rare.
 

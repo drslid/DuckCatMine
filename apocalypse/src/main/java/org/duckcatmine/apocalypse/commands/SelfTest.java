@@ -486,6 +486,7 @@ final class SelfTest {
         check(lines, "sac du Revenant", () -> plugin.bags().carrierTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "éclipse et faisceau", () -> plugin.handLight().eclipseTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "pluie et purification", () -> plugin.thirst().rainTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "boissons de bar", plugin.thirst()::verifyBarDrinks);
         check(lines, "migration", () -> plugin.threat().migrationTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "infectés sur les véhicules", () -> {
             // Keep both mounts inside the loaded street chunk even when the street itself runs along the chunk edge.

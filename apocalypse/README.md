@@ -376,6 +376,14 @@ Les [cinq manuels et quatre équipements](../docs/ground-zero.md#manuels-et-équ
 
 Un manuel est identifié par `manual_id` dans le PDC. `read_manuals` associe chaque exemplaire lu à une vie, une compétence et un rang. La lecture et la mise à jour des compétences se font dans une transaction. Seuls les rangs achetés déduisent des points disponibles. Les points de carrière et le classement ne changent pas à la lecture. Les manuels non lus restent échangeables.
 
+## Bars et restaurants · alpha.80
+
+Chaque lot de bar offre 4 à 6 tirages dont au moins une boisson. Au restaurant, les 5 à 7 tirages comprennent au moins un plat chaud. Les lots s’adaptent aux cases libres. La bière (`beer`) est la plus fréquente, devant la vodka (`vodka`) et le whisky (`whisky`). Les trois bouteilles se trouvent dans les deux lieux, par piles de quatre au maximum.
+
+Maintiens le clic droit pendant 1,6 seconde pour boire. Relâcher avant la fin conserve la bouteille. Le jeu rend une fiole vide et applique **Nausée I pendant 60 secondes**. Une nouvelle bouteille relance les 1 200 ticks sans cumul. Le lait peut dissiper l’effet. La jauge de soif reste inchangée. L’alcool médical (`alcohol`) reste réservé aux recettes.
+
+La migration du contenu vers la version 23 s’applique aux tables existantes lors du démarrage. Elle conserve les réglages personnalisés et le réassort de 25 minutes. Les lots déjà ouverts changent à leur prochaine échéance. La ville reste en place.
+
 ## Réassort et butin par lieu · alpha.70
 
 Chaque coffre ou tonneau de fouille a son propre délai de **25 minutes de scénario actif** à partir du dernier tirage. Le premier accès après l’échéance renouvelle le butin pour tous. Si tu gardes le coffre ouvert, le nouveau lot apparaît dans la seconde qui suit l’échéance. Le jeu remplace les piles intactes et conserve les objets déplacés ou déposés. Les coffres des joueurs, les réserves converties en stockage, les largages et les trésors uniques suivent leurs propres règles.

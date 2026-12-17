@@ -5,6 +5,7 @@ import io.papermc.paper.datacomponent.item.AttackRange;
 import io.papermc.paper.datacomponent.item.Consumable;
 import io.papermc.paper.datacomponent.item.ItemAttributeModifiers;
 import io.papermc.paper.datacomponent.item.ItemLore;
+import io.papermc.paper.datacomponent.item.PotionContents;
 import io.papermc.paper.datacomponent.item.UseEffects;
 import io.papermc.paper.datacomponent.item.Weapon;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
@@ -20,6 +21,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Color;
 import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.attribute.Attribute;
@@ -105,6 +107,8 @@ public final class ItemRegistry {
     public static final String MACABRE_VEIL = "macabre_veil";
     public static final String JETPACK_TURBINE = "jetpack_turbine";
     public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
+    public static final String BEER = "beer", VODKA = "vodka", WHISKY = "whisky";
+    private static final Map<String, Integer> DRINK_COLORS = Map.of(BEER, 0xF5B532, VODKA, 0xD5F6FF, WHISKY, 0xAA4A12);
     /** Worn on the chest: each gives one numbered bonus that exists only while it is worn. */
     public static final String OUTFIT_PATROL = "outfit_patrol", OUTFIT_HANDLER = "outfit_handler", OUTFIT_SCOUT = "outfit_scout", OUTFIT_RESCUER = "outfit_rescuer";
     public static final Set<String> OUTFITS = Set.of(OUTFIT_PATROL, OUTFIT_HANDLER, OUTFIT_SCOUT, OUTFIT_RESCUER);
@@ -145,6 +149,11 @@ public final class ItemRegistry {
                 List.of("Composant : munitions. Objet de jeu abstrait.")));
         definitions.put("alcohol", new Definition("Alcool médical", NamedTextColor.WHITE, "minecraft:honey_bottle", 8,
                 List.of("Composant médical : bandages.")));
+        List<String> drinks = List.of("Maintiens le clic droit pour boire.", "Ivresse pendant 60 s · Ne désaltère pas.",
+                "Une autre bouteille relance la minute.");
+        definitions.put(BEER, new Definition("Bière", NamedTextColor.YELLOW, "minecraft:potion", 4, drinks));
+        definitions.put(VODKA, new Definition("Vodka", NamedTextColor.AQUA, "minecraft:potion", 4, drinks));
+        definitions.put(WHISKY, new Definition("Whisky", NamedTextColor.GOLD, "minecraft:potion", 4, drinks));
         definitions.put("syringe", new Definition("Seringue", NamedTextColor.AQUA, "minecraft:end_rod", 8,
                 List.of("Composant médical : antidote.")));
         definitions.put("serum", new Definition("Sérum NEXUS scellé", NamedTextColor.LIGHT_PURPLE, "minecraft:dragon_breath", 4,
@@ -408,9 +417,18 @@ public final class ItemRegistry {
         if (boots != null) speedBoots(stack, boots);
         FieldGear gear = FieldGear.byId(id);
         if (gear != null) gear.apply(stack);
-        if (WATER.equals(id)) {
-            stack.setData(DataComponentTypes.CONSUMABLE, Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
-                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false).build());
+        Integer tint = DRINK_COLORS.get(id);
+        if (WATER.equals(id) || tint != null) {
+            var drink = Consumable.consumable().consumeSeconds(1.6f).animation(ItemUseAnimation.DRINK)
+                    .sound(Sound.ENTITY_GENERIC_DRINK).hasConsumeParticles(false);
+            if (tint != null) {
+                // Only tint the bottle. A base water potion would bypass the survival economy.
+                stack.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents()
+                        .customColor(Color.fromRGB(tint)).build());
+                drink.addEffect(ConsumeEffect.applyStatusEffects(List.of(
+                        new PotionEffect(PotionEffectType.NAUSEA, 60 * 20, 0, false, false, true)), 1.0f));
+            }
+            stack.setData(DataComponentTypes.CONSUMABLE, drink.build());
             stack.setData(DataComponentTypes.USE_REMAINDER, io.papermc.paper.datacomponent.item.UseRemainder.useRemainder(ItemStack.of(Material.GLASS_BOTTLE)));
         }
         if (RADAR.equals(id)) radarConfigurer.accept(stack);
@@ -537,6 +555,11 @@ public final class ItemRegistry {
 
     public boolean is(ItemStack stack, String id) {
         return id.equals(idOf(stack));
+    }
+
+    public boolean isAlcoholicDrink(ItemStack stack) {
+        String id = idOf(stack);
+        return id != null && DRINK_COLORS.containsKey(id);
     }
 
     /** Weapons from before stored rounds: launchers keep their remaining rockets, guns get a found load once. */

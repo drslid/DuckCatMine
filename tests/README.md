@@ -91,6 +91,10 @@ Use an isolated, generated city with the current DuckCatApocalypse build. Run `t
 2. Open a generated chest with two players. Move one stack and deposit another item. Keep the chest open for 25 active minutes. Both players should see the same refill within one second of the deadline, with both reserved slots intact. Open a barrel later and check that its deadline is independent. Leave it closed past its deadline, then open it twice and verify a single refill.
 3. Repeat with a player chest, a generated chest emptied and used for personal storage, an airdrop and a one-time treasure. None should receive a periodic loot refill.
 
+### Bar and restaurant drinks
+
+In a disposable city, check both first opening and refill. With default rules and enough space, a bar should offer 4–6 draws including a drink and a restaurant 5–7 including a hot meal. Check a player deposit survives a refill. Try beer, vodka and whisky in each hand with a full hunger bar. Release early, then finish a bottle. Expect one empty glass, no hydration gain and 1,200 ticks of nausea. A second bottle refreshes the same effect. Check the last bottle, milk, medical alcohol, cancellation and switching back to a clean classic profile. Search for `boisson` in the panel catalogue and check the three colours and maximum quantity of four.
+
 ### Apartment basements
 
 Start with a disposable alpha.72 city and record the contents and refill deadlines of the original cellar chests. Visit apartment towers on alpha.73 and check the stairs, the route to the sewers, the storage cage and all three types of workroom. Confirm the extra stash only appears in selected towers. Include an exclusion, a claimed tower, a modified staircase and an unmarked private barrel on a planned loot position. None of those rooms should be populated. Break a new barrel, restart and revisit. Verify no replacement and no change to the original chests. Compare with newly generated chunks, including a tower spanning chunk boundaries.

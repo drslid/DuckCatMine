@@ -12,7 +12,8 @@ class ProfileSnapshotTest {
     @Test
     void roundTripKeepsEveryField() {
         ProfileSnapshot original = new ProfileSnapshot(new byte[]{1, 2, 3, 4}, 12, 0.5f, 340, 17.5, 18, 3.2f, 1.1f, 40, 280,
-                List.of(new ProfileSnapshot.Effect("minecraft:speed", 600, 1, false, true, true)),
+                List.of(new ProfileSnapshot.Effect("minecraft:speed", 600, 1, false, true, true),
+                        new ProfileSnapshot.Effect("minecraft:nausea", 853, 0, false, false, true)),
                 "ground_zero", 10.5, 65, -20.5, 90f, 10f, "SURVIVAL");
         ProfileSnapshot copy = ProfileSnapshot.decode(original.encode());
         assertArrayEquals(original.items(), copy.items());

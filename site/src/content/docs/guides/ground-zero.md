@@ -62,7 +62,11 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque nouveau lot comprend au moins un objet typique du lieu. Cherchez les billets à la banque, les armes à feu à l’armurerie et les soins à la pharmacie. Au garage, vous trouverez un ressort, un jerrican ou un kit de réparation. Les écoles fournissent des livres, du papier ou des boussoles, les églises des livres ou des bougies.
 
-Cherchez à manger au café ou au restaurant, des tenues dans les boutiques de vêtements, des cisailles dans les salons de coiffure et des documents à la mairie.
+Cherchez des biscuits au café, des tenues dans les boutiques de vêtements, des cisailles dans les salons de coiffure et des documents à la mairie.
+
+**Une faim de loup ?** Le restaurant offre 5 à 7 tirages par lot, dont au moins un plat chaud. Au bar, comptez 4 à 6 tirages, dont au moins une boisson. Les lots s’adaptent aux cases libres. Les deux établissements peuvent proposer de la bière, de la vodka et, plus rarement, du whisky.
+
+Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une fiole vide. Chaque bouteille provoque **60 secondes d’ivresse**. L’effet Nausée fait tanguer la vue selon vos réglages de distorsion. Une autre bouteille relance la minute. Ces boissons ne désaltèrent pas. Gardez une bouteille d’eau pour le trajet.
 
 **Revenez après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille renouvelle son butin pour tous au premier accès après ce délai, ou dans la seconde suivante si vous le gardez ouvert. Les objets déplacés et déposés restent en place. Ce réassort exclut les stockages personnels, les largages et les trésors uniques.
 

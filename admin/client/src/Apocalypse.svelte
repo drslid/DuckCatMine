@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { BagFocus } from './biometrics';
   import { nemesisLabel } from './bestiary';
+  import { barDrinks } from './bar-drinks';
   import { activeWave, increase, lastWave, threatLevel, threatLimit, wavePreview } from './threat';
   import { onMount, tick } from 'svelte';
   import { api, demo, fold, iconUrl, asset } from './api';
@@ -234,7 +235,7 @@
   let map = $derived(status?.map);
   let items = $derived<any[]>(
     (status?.items || []).filter((item: any) =>
-      fold(item.name + ' ' + item.id).includes(fold(search)),
+      fold(item.name + ' ' + item.id + (barDrinks.has(item.id) ? ' boisson alcool bar restaurant ivresse' : '')).includes(fold(search)),
     ),
   );
   let chosenItem = $derived(
@@ -519,6 +520,8 @@
     });
   }
   function itemIcon(item: any) {
+    const bottle = barDrinks.get(item.id);
+    if (bottle) return bottle;
     if (
       status?.weaponModels &&
       ['pistol', 'shotgun', 'smg', 'rocket_launcher'].includes(item.id)
@@ -1123,6 +1126,9 @@
             {#if !items.length}<p class="muted small">
                 Aucun objet correspondant.
               </p>{/if}
+            {#if barDrinks.has(itemId) && items.some((item) => item.id === itemId)}
+              <p class="muted small">Ivresse pendant 60 s. Une autre bouteille relance la minute. Ne désaltère pas.</p>
+            {/if}
             <form
               class="give-form"
               onsubmit={(e) => {

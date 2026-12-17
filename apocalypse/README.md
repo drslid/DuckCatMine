@@ -49,7 +49,11 @@ Les distributeurs rouges vendent les vivres, les cyan les soins et les violets l
 
 Le passage à la révision 2 des appareils se fait sur les trottoirs lors du chargement du quartier. Les appareils existants conservent leur stock et leur échéance. Chaque tarif dépend du produit, de l’adresse et de la graine. Les offres violettes et or changent au réassort. La comparaison et le guidage consultent les disponibilités sans charger de tronçon ni déclencher la livraison.
 
-Les bouteilles deviennent rares dans les logements, les commerces et les largages. La migration de contenu 17 conserve les réglages locaux, les quantités personnalisées et les inventaires déjà tirés. Aucune reconstruction de la carte n’est nécessaire. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
+## Eau dans les logements · alpha.89
+
+Fouille la cuisine pour trouver de l’eau scellée ou des fioles vides, parfois les deux. Regarde aussi dans la salle de bains pour une fiole. Fais un clic droit sur une source d’eau pour la remplir. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
+
+La migration de contenu 26 ajuste les tables de cuisine, de salle de bains, de logement ancien et de ferme. Elle conserve les poids et quantités personnalisés. Le butin déjà tiré reste en place jusqu’au réassort. La ville existante ne nécessite aucune reconstruction.
 
 ## Métro automatique, carte et rues · alpha.78
 

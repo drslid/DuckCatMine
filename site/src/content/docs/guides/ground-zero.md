@@ -74,9 +74,13 @@ Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une
 
 **Descendez à la cave.** Environ un pavillon ou une maison en rangée sur cinq cache quatre tonneaux supplémentaires. Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
 
+**Fouillez la cuisine avant de sortir.** Dans les maisons et les appartements, vous pouvez trouver une fiole vide, une bouteille d’eau scellée ou les deux. Regardez aussi dans la salle de bains pour une fiole. Les cabanes et les fermes peuvent également fournir de l’eau et des fioles.
+
+Pour remplir une fiole vide, faites un **clic droit sur une source d’eau**. Si l’eau est contaminée, faites un clic droit sur un feu de camp allumé avec la fiole en main avant de boire.
+
 **Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde. Tapez `/apoc gps eau` pour trouver une machine en service qui a encore des bouteilles. Cherchez les distributeurs rouges dans la rue et les machines bleu clair dans le métro.
 
-Une bouteille achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum. Les bouteilles sont rares en cuisine. Cherchez-y surtout à manger.
+Une bouteille scellée achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum.
 
 Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
 

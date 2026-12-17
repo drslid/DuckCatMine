@@ -312,6 +312,58 @@ class SurvivalUpgradeTest {
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
     }
 
+    private static void beforeResidentialWater(YamlConfiguration old) {
+        var rooms = List.of("kitchen", "bathroom", "house", "farm");
+        for (String id : rooms) {
+            String path = "places." + id + ".loot";
+            var stock = new ArrayList<>(old.getMapList(path));
+            if (!id.equals("house")) stock.removeIf(e -> "minecraft:glass_bottle".equals(e.get("item")));
+            stock.replaceAll(e -> switch (e.get("item").toString()) {
+                case "apocalypse:water" -> id.equals("farm") ? Map.of("item", e.get("item"), "weight", 1)
+                        : Map.of("item", e.get("item"), "weight", 0.5);
+                case "minecraft:glass_bottle" -> Map.of("item", e.get("item"), "weight", 2);
+                default -> e;
+            });
+            old.set(path, stock);
+        }
+    }
+
+    @Test void versionTwentyFiveUpdatesResidentialWaterOnceWithoutReplayingIncubation() throws Exception {
+        var old = defaults();
+        beforeResidentialWater(old);
+        old.set("survival-content-version", 25);
+        old.set("infection.duration-seconds", 60);
+        var reference = defaults();
+        assertTrue(SurvivalUpgrade.migrate(old, reference));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var actual = ApocalypseConfig.parse(saved);
+        assertEquals(60_000, actual.infection().durationMs());
+        assertEquals(ApocalypseConfig.parse(reference).places(), actual.places());
+        assertFalse(SurvivalUpgrade.migrate(saved, reference));
+    }
+
+    @Test void residentialWaterKeepsLocalWeightsAmountsAndRemovedEntries() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 25);
+        var house = new ArrayList<>(old.getMapList("places.house.loot"));
+        house.removeIf(e -> "apocalypse:water".equals(e.get("item")));
+        house.add(Map.of("item", "minecraft:glass_bottle", "weight", 2, "amount", 3));
+        old.set("places.house.loot", house);
+        var kitchen = new ArrayList<>(old.getMapList("places.kitchen.loot"));
+        kitchen.removeIf(e -> "minecraft:glass_bottle".equals(e.get("item")));
+        kitchen.set(0, Map.of("item", "apocalypse:water", "weight", 0.25));
+        old.set("places.kitchen.loot", kitchen);
+        var replacement = List.of(Map.of("item", "minecraft:iron_ingot", "weight", 5));
+        old.set("places.farm.loot", replacement);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(house, old.getMapList("places.house.loot"));
+        assertEquals(replacement, old.getMapList("places.farm.loot"));
+        var migrated = old.getMapList("places.kitchen.loot");
+        assertEquals(kitchen, migrated.subList(0, kitchen.size()));
+        assertEquals(Map.of("item", "minecraft:glass_bottle", "weight", 8), migrated.getLast());
+    }
+
     @Test void waterIsScarcePerContainerAndRoomCashPaysForOneBottle() throws ConfigException {
         var config = ApocalypseConfig.parse(defaults());
         for (var place : config.places().values()) {
@@ -380,6 +432,7 @@ class SurvivalUpgradeTest {
 
     @Test void versionNineteenReceivesTheSameTrainingLootAsANewCityOnce() throws Exception {
         var old = defaults();
+        beforeResidentialWater(old);
         old.set("survival-content-version", 19);
         old.set("search.refill-minutes", 60); // Explicit local tuning after the v19 migration.
         var items = trainingItems();

@@ -19,11 +19,24 @@ import org.duckcatmine.apocalypse.scenario.city.ResaleSites.Site;
 import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
 /** Private bearings and chart features, in world blocks relative to the viewer. */
-record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw) {
+record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw, RoadGuide.Leg road) {
     static final int ORANGE = 0xffaa32, BLUE = 0x4fb4ff, GUIDE = 0xfff45a;
     record Contact(String name, int direction) {}
 
     Gps(Integer bed, List<Contact> players) { this(bed, players, List.of(), null, 180); }
+    Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float yaw) {
+        this(bed, players, pins, target, yaw, null);
+    }
+
+    Gps following(RoadGuide.Leg leg) {
+        return leg == null ? this : new Gps(bed, players, pins, target, yaw, leg);
+    }
+
+    int direction(float heading) {
+        return road == null ? target.direction(heading) : RadarMath.bearing(road.dx(), road.dz(), heading);
+    }
+
+    long metres() { return road == null ? target.metres() : road.metres(); }
 
     // Five rows of five pixels, also used for the legend on the handheld map.
     enum Icon {
@@ -181,8 +194,8 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
             for (Contact p : players)
                 line.append(Component.text("  " + RadarMath.symbol(p.direction()) + " " + p.name(), TextColor.color(BLUE)));
         }
-        if (target != null) line.append(Component.text("  " + RadarMath.symbol(target.direction(yaw)) + " "
-                + target.name + " " + target.metres() + " m", TextColor.color(GUIDE)));
+        if (target != null) line.append(Component.text("  " + RadarMath.symbol(direction(yaw))
+                + (road == null ? " " : " Route · ") + target.name + " " + metres() + " m", TextColor.color(GUIDE)));
         Pin infected = nearest(pins, Icon.INFECTE);
         if (infected != null) {
             long count = pins.stream().filter(pin -> pin.icon == Icon.INFECTE).count();

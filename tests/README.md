@@ -213,3 +213,11 @@ docker compose exec -T -e TEST_WORLDS=both panel node - < tests/integration.cjs
 The test checks every spawn egg PNG, summons a cow over a loaded chunk and checks its position. It then verifies successive resets through the authenticated API, including the backup receipts, Val identity, Ground Zero generation, seven stations and wave zero. Use `TEST_WORLDS=icons` for the spawn check alone, or `zero` or `val` for a single reset. The Val-only test expects a city in preparation for the first wave.
 
 On mobile and desktop, check **Nouvelle partie** in both headers. Escape must clear the password. A wrong password or the other mode’s confirmation must leave the worlds untouched. In the static demo use `demo` as the password.
+
+## Street navigation and vehicle handling
+
+Use a disposable Ground Zero city. Try both street plans. Match the plate to the approaching lane, right-click its post with an empty hand and compare `/apoc rue` with the journal shortcut. Check the private copy action, GPS buttons, claimed or missing posts and removal on pause. At République expect four forecasts, one at each M1 terminus and two elsewhere. Check both north-facing M2 entrances. Only a platform with an actual train may confirm boarding.
+
+Select `/apoc gps labo` from the centre. Check the route on the dial and paper map, leave a turn behind, then switch between `direct` and `route`. Check the bed bearing, unknown terrain, another run and descent into the metro. Repeat with the pack declined. Temporary obstructions still require a detour.
+
+Drive all four vehicles around each roundabout in both directions with keyboard and mouse steering. At parking speed, check clearance near a post. Test a frontal obstacle and a wall at higher speed. Keep the vehicle contact test pedestrian on foot even when vanilla would spawn a jockey.

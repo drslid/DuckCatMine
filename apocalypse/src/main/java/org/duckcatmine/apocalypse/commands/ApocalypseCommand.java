@@ -105,6 +105,9 @@ public final class ApocalypseCommand implements TabExecutor {
                     Text.info(player, "À 100 % de froid, les infectés entendent tes dents claquer. Un toit, du cuir ou un feu de camp allumé à 3 blocs te protègent.");
                 }
             }
+            case "rue" -> {
+                if (!plugin.streetGuide().locate(player)) Text.info(player, "Rejoins la ville de Ground Zero pour te repérer.");
+            }
             case "metro" -> {
                 if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().generatedCity()) {
                     Text.info(player, "Le métro dessert la ville générée de Ground Zero.");
@@ -161,6 +164,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apocalypse guide — règles, fouille, antidotes et voitures");
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
+        Text.info(sender, "/apoc rue — adresse à copier, horaires du métro et raccourcis GPS");
         Text.info(sender, "/apoc metro — lignes M1 et M2, correspondance et embarquement");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
@@ -857,7 +861,7 @@ public final class ApocalypseCommand implements TabExecutor {
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         List<String> options = new ArrayList<>();
         if (args.length == 1) {
-            options.addAll(List.of("join", "group", "start", "leave", "extraction", "gps", "guide", "carnet", "metro", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "recettes", "team", "stats", "skills", "intro", "help"));
+            options.addAll(List.of("join", "group", "start", "leave", "extraction", "gps", "rue", "guide", "carnet", "metro", "radio", "alertes", "effets", "meteo", "froid", "status", "infection", "bag", "recipes", "recettes", "team", "stats", "skills", "intro", "help"));
             if (sender.hasPermission(ADMIN)) options.add("admin");
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("recipes") || args[0].equalsIgnoreCase("recettes"))) {
             options.add("construction");

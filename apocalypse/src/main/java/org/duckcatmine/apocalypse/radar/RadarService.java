@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 import org.bukkit.Bukkit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -86,18 +87,31 @@ public final class RadarService implements Listener {
     public static final int SHOP_RADIUS = 128;
     private static final int PAGE_SIZE = 6;
     public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
-            "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "stop");
+            "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "route", "direct", "stop");
     private static final class Settings {
         final String run;
         Icon goal;
         Offer vending;
         long nextShopScan;
+        final RoadGuide guide = new RoadGuide();
+        boolean byRoad = true;
         double scale = 1;
         long issued = -60_000;
         Settings(String run) { this.run = run; }
     }
     private final Map<UUID, Settings> settings = new HashMap<>();
     private final GpsTerrain terrain = new GpsTerrain();
+    private final Semaphore planning = new Semaphore(2);
+
+    /** Bound worker and queue usage together. A busy planner retries on the next HUD refresh. */
+    private boolean submit(Runnable calculation) {
+        if (!planning.tryAcquire()) return false;
+        plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> {
+            try { calculation.run(); }
+            finally { planning.release(); }
+        });
+        return true;
+    }
 
     private Settings settings(Player player) {
         String run = plugin.sessions().runOf(player);
@@ -143,7 +157,12 @@ public final class RadarService implements Listener {
                     pin = Gps.shopPin(goal, player.getLocation(), at, pref.vending.price() + " $ · " + productName(pref.vending.product()));
             }
         }
-        return Gps.read(plugin, player, goal, handheld, pin);
+        Gps gps = Gps.read(plugin, player, goal, handheld, pin);
+        if (!pref.byRoad || gps.target() == null || !plugin.scenario().generatedCity()) return gps;
+        Location at = player.getLocation();
+        if (GpsTerrain.Level.at(at, true) != GpsTerrain.Level.SURFACE) return gps;
+        return gps.following(pref.guide.follow(CityLayout.of(at.getWorld()), at.getX(), at.getZ(),
+                gps.target(), plugin.clock().now(), this::submit));
     }
 
     record Offer(Shop shop, String product) {
@@ -276,7 +295,7 @@ public final class RadarService implements Listener {
         if (handheld) {
             var sector = city == null ? null : city.sectorAt(at.getBlockX(), at.getBlockZ());
             String bottom = gps.target() == null ? "X " + at.getBlockX() + "  Z " + at.getBlockZ()
-                    : gps.target().metres() + "m " + gps.target().name();
+                    : (gps.road() == null ? "" : "Route ") + gps.metres() + "m " + gps.target().name();
             String shortName = sector == null || level != GpsTerrain.Level.SURFACE ? level.label : switch (sector) {
                 case RESIDENTIAL -> "Residences";
                 case INDUSTRIAL -> "Industrie";
@@ -337,6 +356,12 @@ public final class RadarService implements Listener {
                 pref.scale = pref.scale == 1 ? .5 : pref.scale == .5 ? 2 : 1;
                 Text.info(player, "Carte en main · largeur " + (int) (128 * pref.scale) + " m · nord en haut.");
             }
+            case "route", "direct" -> {
+                pref.byRoad = action.equals("route");
+                Text.info(player, pref.byRoad
+                        ? "Guidage par les rues activé. La flèche jaune suit le trajet en surface, puis le cap final."
+                        : "Cap direct vers la destination. /apoc gps route pour suivre les rues.");
+            }
             case "stop" -> {
                 pref.goal = null;
                 pref.vending = null;
@@ -346,12 +371,14 @@ public final class RadarService implements Listener {
                 player.sendMessage(plugin.hudRadar().directions(player));
                 Text.info(player, "Orange · lit    Bleu · survivants    Points rouges · infectés en vue");
                 Text.info(player, "Discrétion · ! un pas peut alerter. BRUIT · entendu. PISTE · reste caché. VU · coupe la vue. OK · fin de recherche.");
-                Text.info(player, "Suis la flèche jaune autour du cadran ou les pointillés sur la carte en main.");
+                Text.info(player, pref.byRoad
+                        ? "La flèche jaune suit les rues en surface. Garde un œil sur les obstacles. [direct] pour le cap à vol d’oiseau."
+                        : "La flèche jaune indique le cap direct. [route] pour suivre les rues en surface.");
                 Text.info(player, "Égouts · jaune pour les accès, bleu pour les canaux, orange vers M1 et cyan vers M2.");
                 var buttons = Component.text();
                 for (String name : COMMANDS) {
                     var color = switch (name) {
-                        case "carte", "zoom" -> NamedTextColor.AQUA;
+                        case "carte", "zoom", "route", "direct" -> NamedTextColor.AQUA;
                         case "stop" -> NamedTextColor.GRAY;
                         default -> NamedTextColor.YELLOW;
                     };

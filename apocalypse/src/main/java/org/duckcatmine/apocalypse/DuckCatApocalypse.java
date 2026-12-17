@@ -19,6 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.duckcatmine.apocalypse.commands.ApocalypseCommand;
 import org.duckcatmine.apocalypse.scenario.city.MetroService;
+import org.duckcatmine.apocalypse.scenario.city.StreetGuide;
 import org.duckcatmine.apocalypse.combat.FirearmService;
 import org.duckcatmine.apocalypse.combat.ThrowableService;
 import org.duckcatmine.apocalypse.crafting.CraftingService;
@@ -105,6 +106,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private DepartureService departures;
     private ExtractionService extraction;
     private final MetroService metro = new MetroService(this);
+    private final StreetGuide streetGuide = new StreetGuide(this);
     private SiegeManager siege;
     private ThreatDirector threat;
     private FaunaService fauna;
@@ -289,6 +291,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(throwables, this);
         events.registerEvents(vehicles, this);
         events.registerEvents(metro.listener(), this);
+        events.registerEvents(streetGuide, this);
         events.registerEvents(metro.seatListener(), this);
         events.registerEvents(siege, this);
         events.registerEvents(fauna, this);
@@ -410,6 +413,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             sessions.tickLeaves();
             if (ticks % TICKS_PER_SECOND == 0) {
                 resale.tick();
+                streetGuide.tick();
                 search.refreshOpen();
                 cold.tick();
                 noise.tick();
@@ -476,6 +480,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if (beds != null) beds.stop();
         if (saddlebags != null) saddlebags.closeAll();
         metro.stop();
+        streetGuide.stop();
         if (dogs != null) dogs.stop();
         if (horses != null) horses.stop();
         if (extraction != null) extraction.stop();
@@ -662,6 +667,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     }
 
     public MetroService metro() { return metro; }
+    public StreetGuide streetGuide() { return streetGuide; }
     public ExtractionService extraction() { return extraction; }
     public DepartureService departures() { return departures; }
     public StatusWriter status() { return status; }

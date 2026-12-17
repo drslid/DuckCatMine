@@ -153,21 +153,27 @@ public final class MobService {
     }
 
     public Zombie spawn(String archetypeId, Appearance appearance, Location location) {
-        return spawn(archetypeId, appearance, location, Wardrobe.entityClass(appearance));
+        return spawn(archetypeId, appearance, location, Wardrobe.entityClass(appearance), true);
     }
 
     Zombie spawnFrostbite(Appearance fallback, Location location) {
         return frostbiteClass == null ? spawn(ApocalypseConfig.WALKER, fallback, location)
-                : spawn(ApocalypseConfig.WALKER, fallback, location, frostbiteClass);
+                : spawn(ApocalypseConfig.WALKER, fallback, location, frostbiteClass, true);
     }
 
-    private Zombie spawn(String archetypeId, Appearance appearance, Location location, Class<? extends Zombie> type) {
+    /** Vehicle collision test only. Vanilla spawn randomization can give even a subsequently adult zombie a mount. */
+    public Zombie trialPedestrian(String archetypeId, Location location) {
+        return spawn(archetypeId, Appearance.CITIZEN, location, Wardrobe.entityClass(Appearance.CITIZEN), false);
+    }
+
+    private Zombie spawn(String archetypeId, Appearance appearance, Location location, Class<? extends Zombie> type,
+                         boolean randomizeData) {
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
         if (archetype == null) return null;
         Tracked state = new Tracked(archetype.id());
         // Adopted animals can share an archetype, but never this ability.
         if (type != frostbiteClass && DoorHandle.capable(archetype.id(), appearance)) state.handle = new DoorHandle();
-        Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM,
+        Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData,
                 mob -> configure(mob, archetype, appearance, type == frostbiteClass, state.handle != null));
         tracked.put(zombie.getUniqueId(), state);
         if ("abomination".equals(archetype.id()))

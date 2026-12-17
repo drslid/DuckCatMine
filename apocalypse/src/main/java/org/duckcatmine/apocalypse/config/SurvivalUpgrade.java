@@ -18,7 +18,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 20) return false;
+        if (version >= 21) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -194,8 +194,13 @@ public final class SurvivalUpgrade {
             if (!config.isSet(path)) copy(config, defaults, path);
         }
         if (version < 19) localStock(config, defaults);
-        addTrainingLoot(config, defaults);
-        config.set("survival-content-version", 20);
+        if (version < 20) addTrainingLoot(config, defaults);
+        // Only replace the former default. Missing entries already inherit the bundled damage.
+        for (String id : List.of(ApocalypseConfig.INFECTED_WOLF, ApocalypseConfig.INFECTED_BLACK_WOLF)) {
+            String path = "archetypes." + id + ".damage";
+            if (config.isSet(path) && config.getDouble(path) == 4.0) config.set(path, defaults.getDouble(path));
+        }
+        config.set("survival-content-version", 21);
         return true;
     }
 

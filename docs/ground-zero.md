@@ -621,7 +621,7 @@ Au rez-de-chaussée du laboratoire, vers X 960 et Z −963, les quatre vitrines 
 
 Dans **Ground Zero → Bestiaire**, cherche une créature par son nom ou son rôle. Chaque fiche présente son comportement, un point faible et ses réactions au bruit et à la lumière. La fiche de Némésis distingue son absence, son approche et sa présence. Pendant la traque, tu vois ses PV restants et sa résistance actuelle.
 
-Le **loup noir infecté** se reconnaît à son pelage noir et à ses yeux rouges. Sur terrain plat, il rattrape un joueur au sprint. Coupe sa ligne de vue à l’angle d’un bâtiment, puis déplace-toi accroupi pour qu’il perde ta trace. Il apparaît naturellement en extérieur.
+Les loups infectés blancs et noirs infligent **2 points de dégâts de base** par attaque, soit un cœur avant le bonus de vague et l’armure. Le **loup noir infecté** se reconnaît à son pelage noir et à ses yeux rouges. Sur terrain plat, il rattrape un joueur au sprint. Coupe sa ligne de vue à l’angle d’un bâtiment, puis déplace-toi accroupi pour qu’il perde ta trace. Il apparaît naturellement en extérieur.
 
 **Essayer une rencontre.** Dans la [démo](https://drslid.github.io/DuckCatMine/demo/#apocalypse), sélectionne Némésis et choisis Sam. Clique sur **Spawner près d’un joueur**. Au relevé suivant son arrivée, la fiche indique sa résistance fictive de 30 % aux balles. La carte et le sonar du panneau reprennent les mêmes positions que le bestiaire. Recharge la page pour réinitialiser la démo.
 

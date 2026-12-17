@@ -368,7 +368,7 @@ class SurvivalUpgradeTest {
         assertTrue(SurvivalUpgrade.migrate(old, defaults));
         var saved = new YamlConfiguration();
         saved.loadFromString(old.saveToString());
-        assertEquals(20, saved.getInt("survival-content-version"));
+        assertEquals(defaults.getInt("survival-content-version"), saved.getInt("survival-content-version"));
         assertEquals(60, saved.getInt("search.refill-minutes"));
         for (String id : places) {
             String path = "places." + id + ".loot";
@@ -384,6 +384,42 @@ class SurvivalUpgradeTest {
         String first = saved.saveToString();
         assertFalse(SurvivalUpgrade.migrate(saved, defaults));
         assertEquals(first, saved.saveToString());
+    }
+
+    @Test void versionTwentyHalvesBothWolfAttacksWithoutChangingOtherRules() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 20);
+        old.set("archetypes.infected_wolf.damage", 4);
+        old.set("archetypes.infected_black_wolf.damage", 4.0);
+        old.set("archetypes.infected_livestock.damage", 4.0);
+        // An operator removed the manuals after the v20 migration.
+        old.set("places.cache.loot", old.getMapList("places.cache.loot").stream()
+                .filter(row -> !row.get("item").toString().startsWith("apocalypse:manual_")).toList());
+        var expected = new YamlConfiguration();
+        expected.loadFromString(old.saveToString());
+        expected.set("survival-content-version", 21);
+        expected.set("archetypes.infected_wolf.damage", 2.0);
+        expected.set("archetypes.infected_black_wolf.damage", 2.0);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(expected.saveToString(), old.saveToString());
+        var parsed = ApocalypseConfig.parse(old);
+        assertEquals(2, parsed.archetype(ApocalypseConfig.INFECTED_WOLF).damage());
+        assertEquals(2, parsed.archetype(ApocalypseConfig.INFECTED_BLACK_WOLF).damage());
+        old.set("archetypes.infected_wolf.damage", 4.0);
+        assertFalse(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(4, old.getDouble("archetypes.infected_wolf.damage"));
+    }
+
+    @Test void customWolfDamageSurvivesWhileMissingBlackWolfInheritsTheNewDefault() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 20);
+        old.set("archetypes.infected_wolf.damage", 1.25);
+        old.set("archetypes.infected_black_wolf", null);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var parsed = ApocalypseConfig.parse(old);
+        assertEquals(1.25, parsed.archetype(ApocalypseConfig.INFECTED_WOLF).damage());
+        assertEquals(2, parsed.archetype(ApocalypseConfig.INFECTED_BLACK_WOLF).damage());
+        assertFalse(old.isSet("archetypes.infected_black_wolf.damage"));
     }
 
     @Test void trainingLootKeepsLocalWeightsAndLeavesReplacementTablesAlone() throws Exception {

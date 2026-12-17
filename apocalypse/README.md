@@ -25,6 +25,8 @@ Les [survivants en mode Me suivre](../docs/ground-zero.md#emmener-un-survivant-e
 
 Les apparitions naturelles en extérieur réservent un tirage de loup infecté sur quatre au **loup noir infecté**. Le plafond de la faune reste commun. Par défaut, quatre loups noirs au maximum peuvent être présents simultanément. La section `archetypes.infected_black_wolf` de `config.yml` règle ses caractéristiques, dont ses 18 PV de base et sa vitesse de 0,44. Le bestiaire du panneau affiche les valeurs actives.
 
+Les deux loups infectés infligent **2 points de dégâts de base** avant le multiplicateur de vague et l’armure. Au passage à la version 21 du contenu, les valeurs de 4 points dans `archetypes.infected_wolf.damage` et `archetypes.infected_black_wolf.damage` passent à 2. Les autres valeurs restent inchangées.
+
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
 ## Immeubles et sous-sols · alpha.73

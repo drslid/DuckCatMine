@@ -356,6 +356,7 @@ final class SelfTest {
             try {
                 wolf.setTamed(true);
                 plugin.fauna().transform(wolf);
+                checkWolfDamage(plugin, wolf, FaunaService.WOLF);
                 double health = plugin.threat().health(plugin.settings().archetype(FaunaService.WOLF).health());
                 var max = wolf.getAttribute(Attribute.MAX_HEALTH);
                 if (wolf.isTamed() || !FaunaService.WOLF.equals(plugin.mobs().archetypeOf(wolf))
@@ -364,8 +365,10 @@ final class SelfTest {
                 // Simulate loading an injured wolf saved with the old vanilla maximum.
                 max.setBaseValue(8);
                 wolf.setHealth(4);
+                wolf.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(4);
                 plugin.mobs().forget(wolf.getUniqueId());
                 plugin.fauna().onLoad(new EntitiesLoadEvent(wolf.getChunk(), List.of(wolf)));
+                checkWolfDamage(plugin, wolf, FaunaService.WOLF);
                 if (!plugin.mobs().tracks(wolf) || max.getBaseValue() != health || Math.abs(wolf.getHealth() - max.getValue() / 2) > .001)
                     throw new IllegalStateException("vie du loup blessé incorrecte à la reprise");
                 return "maximum configuré après conversion et blessure conservée après reprise";
@@ -380,6 +383,7 @@ final class SelfTest {
             try {
                 if (!(spawned instanceof Wolf wolf) || !Wolf.Variant.BLACK.equals(wolf.getVariant()))
                     throw new IllegalStateException("Pelage noir absent à l’apparition");
+                checkWolfDamage(plugin, wolf, FaunaService.BLACK_WOLF);
                 var speed = wolf.getAttribute(Attribute.MOVEMENT_SPEED);
                 double configured = plugin.settings().archetype(FaunaService.BLACK_WOLF).speed();
                 wolf.setHealth(wolf.getHealth() / 2);
@@ -387,7 +391,9 @@ final class SelfTest {
                 plugin.mobs().forget(wolf.getUniqueId());
                 wolf.setVariant(Wolf.Variant.PALE);
                 speed.setBaseValue(0.1);
+                wolf.getAttribute(Attribute.ATTACK_DAMAGE).setBaseValue(4);
                 plugin.fauna().onLoad(new EntitiesLoadEvent(wolf.getChunk(), List.of(wolf)));
+                checkWolfDamage(plugin, wolf, FaunaService.BLACK_WOLF);
                 if (!plugin.mobs().tracks(wolf) || !plugin.fauna().isInfectedAnimal(wolf)
                         || !FaunaService.BLACK_WOLF.equals(plugin.mobs().archetypeOf(wolf))
                         || !Wolf.Variant.BLACK.equals(wolf.getVariant()) || Math.abs(speed.getBaseValue() - configured) > 1e-6
@@ -814,6 +820,13 @@ final class SelfTest {
 
     private static void SearchServiceDeposit(Block block, Material material, int count) {
         org.duckcatmine.apocalypse.loot.SearchService.localInventory((Container)block.getState(false)).setItem(0,ItemStack.of(material,count));
+    }
+
+    private static void checkWolfDamage(DuckCatApocalypse plugin, Wolf wolf, String id) {
+        double expected = plugin.settings().archetype(id).damage() * plugin.threat().damageMultiplier();
+        double actual = wolf.getAttribute(Attribute.ATTACK_DAMAGE).getValue();
+        if (Math.abs(actual - expected) > 1e-6)
+            throw new IllegalStateException(id + " inflige " + actual + " dégâts au lieu de " + expected);
     }
 
     private static Location street(DuckCatApocalypse plugin, World world) {

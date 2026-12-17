@@ -263,7 +263,7 @@ class SurvivalUpgradeTest {
         for (String id : List.of("market", "bedroom", "airdrop")) {
             String path = "places." + id + ".loot";
             var entries = new ArrayList<>(old.getMapList(path));
-            entries.removeIf(e -> training.contains(e.get("item"))
+            entries.removeIf(e -> training.contains(e.get("item")) || "apocalypse:silent_boots".equals(e.get("item"))
                     || !id.equals("airdrop") && "apocalypse:cash".equals(e.get("item")));
             entries.replaceAll(e -> !"apocalypse:water".equals(e.get("item")) ? e
                     : id.equals("market") ? Map.of("item", "apocalypse:water", "weight", 11)
@@ -362,7 +362,8 @@ class SurvivalUpgradeTest {
         var places = old.getConfigurationSection("places").getKeys(false);
         for (String id : places) {
             String path = "places." + id + ".loot";
-            old.set(path, old.getMapList(path).stream().filter(e -> !items.contains(e.get("item"))).toList());
+            old.set(path, old.getMapList(path).stream().filter(e -> !items.contains(e.get("item"))
+                    && !"apocalypse:silent_boots".equals(e.get("item"))).toList());
         }
         var defaults = defaults();
         assertTrue(SurvivalUpgrade.migrate(old, defaults));
@@ -512,6 +513,53 @@ class SurvivalUpgradeTest {
         assertEquals(List.of("minecraft:bread"), old.getStringList("places.restaurant.specialties"));
         assertEquals(2, settings.place("restaurant").rollsMin());
         assertEquals(4, settings.place("restaurant").rollsMax());
+    }
+
+    @Test void versionTwentyThreeAddsSilentBootsOnceWithoutReplayingRefreshments() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 23);
+        old.set("places.bar.rolls-min", 2);
+        old.set("places.bar.rolls-max", 4);
+        for (String id : List.of("clothing", "bedroom", "patrol")) {
+            String path = "places." + id + ".loot";
+            old.set(path, old.getMapList(path).stream().filter(e -> !"apocalypse:silent_boots".equals(e.get("item"))).toList());
+        }
+        var reference = defaults();
+        assertTrue(SurvivalUpgrade.migrate(old, reference));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        assertEquals(reference.getInt("survival-content-version"), saved.getInt("survival-content-version"));
+        assertEquals(2, saved.getInt("places.bar.rolls-min"));
+        assertEquals(4, saved.getInt("places.bar.rolls-max"));
+        for (String id : reference.getConfigurationSection("places").getKeys(false)) {
+            String path = "places." + id + ".loot";
+            assertEquals(reference.getMapList(path), saved.getMapList(path), id);
+        }
+        ApocalypseConfig.parse(saved);
+        assertFalse(SurvivalUpgrade.migrate(saved, reference));
+    }
+
+    @Test void silentBootsMigrationKeepsLocalWeightsAndCustomTables() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 23);
+        var custom = List.of(Map.of("item", "minecraft:iron_boots", "weight", 7));
+        old.set("places.patrol.loot", custom);
+        var clothing = new ArrayList<>(old.getMapList("places.clothing.loot"));
+        clothing.removeIf(e -> "apocalypse:silent_boots".equals(e.get("item")));
+        clothing.addFirst(Map.of("item", "apocalypse:silent_boots", "weight", 0.5));
+        old.set("places.clothing.loot", clothing);
+        var bedroom = new ArrayList<>(old.getMapList("places.bedroom.loot"));
+        bedroom.removeIf(e -> Set.of("apocalypse:manual_endurance", "apocalypse:silent_boots").contains(e.get("item")));
+        bedroom.set(0, Map.of("item", "apocalypse:cash", "weight", 11, "amount", 7));
+        old.set("places.bedroom.loot", bedroom);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(custom, old.getMapList("places.patrol.loot"));
+        assertEquals(clothing, old.getMapList("places.clothing.loot"));
+        var result = old.getMapList("places.bedroom.loot");
+        assertEquals(bedroom, result.subList(0, bedroom.size()));
+        assertEquals(bedroom.size() + 1, result.size());
+        assertEquals("apocalypse:silent_boots", result.getLast().get("item"));
+        ApocalypseConfig.parse(old);
     }
 
     @Test void trainingLootKeepsLocalWeightsAndLeavesReplacementTablesAlone() throws Exception {

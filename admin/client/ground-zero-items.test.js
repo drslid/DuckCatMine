@@ -13,11 +13,11 @@ test('the demo distinguishes decoys, building upgrades, extraction equipment and
     'decoy', 'sonic_decoy', 'smoke_flare', 'snare',
     'generator', 'fortify_kit', 'power_kit', 'vault_kit',
     'jetpack_turbine', 'jetpack', 'macabre_veil',
-    'build_hammer', 'tape_measure', 'tool_belt',
+    'build_hammer', 'tape_measure', 'tool_belt', 'silent_boots',
   ].map((id) =>
     gzItems.find((item) => item.id === id),
   );
-  assert.deepEqual(items.map((item) => item.maxStack), [8, 4, 4, 4, 1, 1, 1, 1, 4, 1, 4, 1, 1, 1]);
+  assert.deepEqual(items.map((item) => item.maxStack), [8, 4, 4, 4, 1, 1, 1, 1, 4, 1, 4, 1, 1, 1, 1]);
   assert.equal(new Set(items.map((item) => item.name)).size, items.length);
   assert.equal(new Set(items.map((item) => image(item.icon))).size, items.length);
   for (const { icon } of items) assert.equal(catalogue.meta[icon].icon, true, icon);

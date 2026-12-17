@@ -133,7 +133,7 @@ public final class SurvivalJournal {
         body.add(DialogBody.plainMessage(plugin.hudRadar().directions(player), 300));
         body.add(line("/apoc gps · destinations et carte en main. Points rouges · infectés en vue.", NamedTextColor.AQUA));
         body.add(line("Repère un lit à couvert et fais un clic droit pour changer de point de réveil.", NamedTextColor.GRAY));
-        body.add(line("Discrétion · ! signale un pas risqué. Reste hors de vue et silencieux jusqu’à OK. Avance accroupi.", NamedTextColor.GRAY));
+        body.add(line("Discrétion · ! signale un pas risqué. Reste hors de vue jusqu’à OK. Avance accroupi ou marche en bottes silencieuses, sans sprinter.", NamedTextColor.GRAY));
         player.showDialog(dialog(body));
     }
 

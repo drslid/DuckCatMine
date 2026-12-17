@@ -2,7 +2,17 @@ package org.duckcatmine.apocalypse.perception;
 
 /** Sampled once per second: turning the camera and teleports are not footsteps. Sneaking is quiet. */
 public final class Footsteps {
-    public enum Sound { NONE, WALK, SPRINT }
+    public enum Sound {
+        NONE, WALK, SPRINT;
+
+        double reach(boolean silentBoots, double walk, double sprint) {
+            return switch (this) {
+                case NONE -> 0;
+                case WALK -> silentBoots ? 0 : walk;
+                case SPRINT -> sprint;
+            };
+        }
+    }
     private Footsteps() {}
     public static Sound sound(double horizontalSquared, boolean onGround, boolean sneaking, boolean sprinting, boolean riding) {
         if (!onGround || sneaking || riding || horizontalSquared < .04 || horizontalSquared > 100) return Sound.NONE;

@@ -81,6 +81,7 @@ public final class ItemRegistry {
     public static final String BUILD_HAMMER = "build_hammer";
     public static final String TAPE_MEASURE = "tape_measure";
     public static final String TOOL_BELT = "tool_belt";
+    public static final String SILENT_BOOTS = "silent_boots";
     public static final String MEDICAL_STATION = "medical_station";
     public static final String BARRICADE = "barricade";
     public static final String BARRICADE_REINFORCED = "barricade_reinforced";
@@ -294,6 +295,9 @@ public final class ItemRegistry {
                 List.of("Veste légère de randonneur.", "Porté : +12 % de vitesse de marche et de sprint.")));
         definitions.put(OUTFIT_RESCUER, new Definition("Tenue de sauveteur", NamedTextColor.RED, Material.LEATHER_CHESTPLATE, null, 1,
                 List.of("Combinaison de sauvetage.", "Porté : nage 60 % plus vite, 4 s de souffle en plus.")));
+        definitions.put(SILENT_BOOTS, new Definition("Bottes silencieuses", NamedTextColor.AQUA, Material.LEATHER_BOOTS, null, 1,
+                List.of("Aux pieds · Les infectés n’entendent plus ta marche.",
+                        "Reste hors de vue. Le sprint reste audible.")));
         for (SpeedBoots boots : SpeedBoots.values()) {
             definitions.put(boots.id(), new Definition("Bottes de rapidité " + boots.name(), boots.color, Material.LEATHER_BOOTS, null, 1,
                     List.of("Aux pieds · +" + boots.percent + " % de vitesse de marche et de sprint.",
@@ -413,6 +417,8 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
         if (OUTFITS.contains(id)) outfit(stack, id);
+        if (SILENT_BOOTS.equals(id)) stack.setData(DataComponentTypes.DYED_COLOR,
+                io.papermc.paper.datacomponent.item.DyedItemColor.dyedItemColor(Color.fromRGB(0x204441)));
         SpeedBoots boots = SpeedBoots.byId(id);
         if (boots != null) speedBoots(stack, boots);
         FieldGear gear = FieldGear.byId(id);

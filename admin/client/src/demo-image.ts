@@ -1,5 +1,12 @@
 // Standalone demo artwork. The live catalogue uses locally extracted client icons.
 const equipment: Record<string, string> = {
+  leather_boots: `<g shape-rendering="crispEdges">
+    <path fill="#102b30" d="M5 5h11v24H1V19h4zM18 5h11v14h4v10H18z"/>
+    <path fill="#286059" d="M7 7h7v18H3v-4h4zM20 7h7v14h4v4H20z"/>
+    <path fill="#62ada0" d="M7 7h7v4H7zM20 7h7v4h-7zM3 21h6v2H3zM25 21h6v2h-6z"/>
+    <path fill="#d2af72" d="M7 14h5v2H7zM22 14h5v2h-5zM3 25h11v2H3zM20 25h11v2H20z"/>
+    <path fill="#a3e6cf" d="M7 7h3v2H7zM20 7h3v2h-3z"/>
+  </g>`,
   lead: `<g shape-rendering="crispEdges">
     <path fill="#4a3340" d="M3 9h4V5h14v4h5v11h6v9H14v-3H7v-4H3z"/>
     <path fill="#e69d2b" d="M5 11h4V7h10v4h5v12H9v-3H5z"/>

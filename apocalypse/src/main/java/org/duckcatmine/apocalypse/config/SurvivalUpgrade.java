@@ -15,12 +15,13 @@ public final class SurvivalUpgrade {
             "apocalypse:impact_helmet", "apocalypse:combat_pants", "apocalypse:parkour_pants");
     private static final Set<String> VERSION_22_ITEMS = Set.of("apocalypse:build_hammer", "apocalypse:tape_measure",
             "apocalypse:tool_belt", "minecraft:iron_shovel", "minecraft:scaffolding", "minecraft:cobblestone");
+    private static final Set<String> VERSION_24_ITEMS = Set.of("apocalypse:silent_boots");
 
     private SurvivalUpgrade() {}
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 23) return false;
+        if (version >= 24) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -209,8 +210,9 @@ public final class SurvivalUpgrade {
             }
             addLoot(config, defaults, VERSION_22_ITEMS);
         }
-        for (String id : List.of("bar", "restaurant")) refreshments(config, defaults, id);
-        config.set("survival-content-version", 23);
+        if (version < 23) for (String id : List.of("bar", "restaurant")) refreshments(config, defaults, id);
+        for (String id : List.of("clothing", "bedroom", "patrol")) addLoot(config, defaults, VERSION_24_ITEMS, id);
+        config.set("survival-content-version", 24);
         return true;
     }
 
@@ -266,7 +268,8 @@ public final class SurvivalUpgrade {
         loot.forEach(entry -> present.add(entry.get("item")));
         // Compare against the original stock, even when upgrading across multiple releases.
         var original = reference.stream().map(entry -> entry.get("item"))
-                .filter(item -> !VERSION_20_ITEMS.contains(item) && !VERSION_22_ITEMS.contains(item) && !additions.contains(item)).toList();
+                .filter(item -> !VERSION_20_ITEMS.contains(item) && !VERSION_22_ITEMS.contains(item)
+                        && !VERSION_24_ITEMS.contains(item) && !additions.contains(item)).toList();
         if (original.isEmpty() || original.stream().filter(present::contains).count() * 2 < original.size()) return false;
         int before = loot.size();
         for (var entry : reference) {
@@ -314,7 +317,8 @@ public final class SurvivalUpgrade {
             var withoutCash = current.stream().filter(e -> !"apocalypse:cash".equals(e.get("item"))).toList();
             if ((place.equals("bedroom") || place.equals("market"))
                     && (loot.equals(withoutCash) || loot.equals(withoutCash.stream()
-                            .filter(e -> !VERSION_20_ITEMS.contains(e.get("item"))).toList())))
+                            .filter(e -> !VERSION_20_ITEMS.contains(e.get("item"))
+                                    && !VERSION_24_ITEMS.contains(e.get("item"))).toList())))
                 config.set(path, current);
             else if (!loot.equals(config.getMapList(path))) config.set(path, loot);
         }

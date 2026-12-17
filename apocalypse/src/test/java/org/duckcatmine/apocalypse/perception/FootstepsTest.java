@@ -5,6 +5,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class FootstepsTest {
+    @Test void silentBootsDampenWalkingOnlyAndRespectConfiguredRanges() {
+        var walk = Footsteps.sound(16, true, false, false, false);
+        var sprint = Footsteps.sound(30, true, false, true, false);
+        assertEquals(0, walk.reach(true, 7, 18));
+        assertEquals(7, walk.reach(false, 7, 18));
+        assertEquals(18, sprint.reach(true, 7, 18));
+        assertEquals(0, sprint.reach(true, 7, 0));
+        assertEquals(0, Footsteps.Sound.NONE.reach(false, 7, 18));
+    }
+
     @Test void walkingAndRunningAreDifferentNoises() {
         assertEquals(Footsteps.Sound.WALK,Footsteps.sound(16,true,false,false,false));
         assertEquals(Footsteps.Sound.SPRINT,Footsteps.sound(30,true,false,true,false));

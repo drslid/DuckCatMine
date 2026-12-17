@@ -122,6 +122,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Camouflage et radar
 
+- Utiliser la même portée dans `NoiseService.stepReach` pour la jauge et les pas émis. Seules les `silent_boots` authentifiées aux pieds neutralisent `WALK`. Préserver le sprint, les bruits explicites, la vue et les pistes déjà enregistrées. Vérifier `FootstepsTest`, le contrôle Paper des bottes et la migration du butin.
+
 - `perception/CamouflageService` associe l’effet à la vie et à l’époque de la ville. Garder la posture indépendante du bruit des pas et vérifier le mouvement réel lors de la pluie, même sur laine. Un tir réussi rompt le voile avant la diffusion du bruit, y compris si son rayon est nul.
 - Appliquer le contrôle de vue dans `MobService` et à l’acquisition native. Conserver la mémoire du dernier contact, l’audition et les règles du Revenant. Les habits cosmétiques de `Wardrobe` restent distincts du voile, attribué par `LootService` après validation de la participation.
 - `Keys.horde` identifie en `STRING` le groupe d’origine après la fin des réservations de chunks. Pour la migration, interroger `ThreatDirector.marching`. Le battement du `HudRadarService` reste privé et n’alimente jamais `NoiseService`. Couvrir les deux modes d’affichage, la visibilité, les hordes distinctes et la limite stricte de 15 blocs.

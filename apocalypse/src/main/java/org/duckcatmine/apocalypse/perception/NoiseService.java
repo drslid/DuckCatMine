@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.perception;
 
+import io.papermc.paper.datacomponent.DataComponentTypes;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,9 +23,12 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.NemesisService;
 import org.duckcatmine.apocalypse.survival.HandLight;
 
@@ -234,8 +238,33 @@ public final class NoiseService implements Listener {
     /** What a regular step would sound like here if the survivor stood up. Never emits a sound. */
     public double stepReach(Player player) {
         if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround() || muffled(player.getLocation())) return 0;
+        var sound = player.isSprinting() && !sneaking(player) ? Footsteps.Sound.SPRINT : Footsteps.Sound.WALK;
+        return stepReach(sound, player.getInventory().getBoots());
+    }
+
+    /** The GPS forecast and real steps use the same equipment and hearing rules. */
+    private double stepReach(Footsteps.Sound sound, ItemStack boots) {
         var noise = plugin.settings().play().noise();
-        return player.isSprinting() && !sneaking(player) ? noise.sprint() : noise.walk();
+        return sound.reach(plugin.items().is(boots, ItemRegistry.SILENT_BOOTS), noise.walk(), noise.sprint());
+    }
+
+    public String verifySilentBoots() {
+        var items = plugin.items();
+        ItemStack pair = ItemStack.deserializeBytes(items.loot("apocalypse:silent_boots", 2).serializeAsBytes());
+        var wearable = pair.getData(DataComponentTypes.EQUIPPABLE);
+        if (!items.is(pair, ItemRegistry.SILENT_BOOTS) || pair.getAmount() != 1 || pair.getMaxStackSize() != 1
+                || pair.getType() != Material.LEATHER_BOOTS || !pair.hasData(DataComponentTypes.DYED_COLOR)
+                || wearable == null || wearable.slot() != EquipmentSlot.FEET)
+            throw new IllegalStateException("Bottes silencieuses invalides après sauvegarde");
+        ItemStack imitation = pair.clone();
+        imitation.editPersistentDataContainer(data -> data.remove(plugin.keys().item));
+        var noise = plugin.settings().play().noise();
+        if (stepReach(Footsteps.Sound.WALK, pair) != 0 || stepReach(Footsteps.Sound.SPRINT, pair) != noise.sprint()
+                || stepReach(Footsteps.Sound.WALK, imitation) != noise.walk()
+                || stepReach(Footsteps.Sound.WALK, items.create("speed_boots", 1)) != noise.walk()
+                || stepReach(Footsteps.Sound.WALK, null) != noise.walk())
+            throw new IllegalStateException("Portée des pas incorrecte selon l’équipement");
+        return "Marche silencieuse après sauvegarde, sprint inchangé, imitation sans effet";
     }
 
     /** Once per second, compare ground positions. Camera rotation and a held sprint key are silent. */
@@ -243,7 +272,6 @@ public final class NoiseService implements Listener {
         var world = plugin.scenario().world();
         if (world == null || !plugin.scenario().isEnabled()) { footsteps.clear(); return; }
         var present = new java.util.HashSet<UUID>();
-        var rules = plugin.settings().play().noise();
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player)) continue;
             present.add(player.getUniqueId());
@@ -264,8 +292,8 @@ public final class NoiseService implements Listener {
             }
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
             if (sound == Footsteps.Sound.NONE) continue;
-            if (muffled(at)) continue;
-            emit(at, sound == Footsteps.Sound.SPRINT ? rules.sprint() : rules.walk(), player, Sound.STEP);
+            double radius = stepReach(sound, player.getInventory().getBoots());
+            if (radius > 0 && !muffled(at)) emit(at, radius, player, Sound.STEP);
         }
         footsteps.keySet().retainAll(present);
         noisyUntil.values().removeIf(until -> until < plugin.clock().now());

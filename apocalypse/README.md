@@ -376,6 +376,14 @@ Les [cinq manuels et quatre équipements](../docs/ground-zero.md#manuels-et-équ
 
 Un manuel est identifié par `manual_id` dans le PDC. `read_manuals` associe chaque exemplaire lu à une vie, une compétence et un rang. La lecture et la mise à jour des compétences se font dans une transaction. Seuls les rangs achetés déduisent des points disponibles. Les points de carrière et le classement ne changent pas à la lecture. Les manuels non lus restent échangeables.
 
+## Bottes silencieuses · alpha.81
+
+Équipe les **bottes silencieuses** à la place des bottes de rapidité pour marcher debout sans alerter les infectés. Cherche cette paire vert sombre en boutique de vêtements, au poste de garde ou dans une chambre. Le panneau la propose dans **Donner un objet** sous le nom **Bottes silencieuses** (`silent_boots`).
+
+La jauge de discrétion et la carte des bruits tiennent compte de la paire portée. Les sons de pas du client Minecraft restent possibles. Le sprint, les tirs et la fouille restent audibles pour les infectés. Ils peuvent toujours te voir et suivre une piste antérieure.
+
+La migration du contenu vers la version 24 complète les tables de butin compatibles. Les bottes peuvent apparaître dès la prochaine fouille ou au réassort habituel, sans reconstruction de la ville.
+
 ## Bars et restaurants · alpha.80
 
 Chaque lot de bar offre 4 à 6 tirages dont au moins une boisson. Au restaurant, les 5 à 7 tirages comprennent au moins un plat chaud. Les lots s’adaptent aux cases libres. La bière (`beer`) est la plus fréquente, devant la vodka (`vodka`) et le whisky (`whisky`). Les trois bouteilles se trouvent dans les deux lieux, par piles de quatre au maximum.

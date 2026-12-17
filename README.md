@@ -103,6 +103,8 @@ Each searchable chest or barrel restocks after **25 minutes of active play** by 
 
 **Monitor a survivor.** Open **Joueurs → Profil** to check health, water, infection, camouflage, held items and jetpack fuel. Cure an infection, move a survivor beside a teammate or send a private radio message. A fallen player's profile links to the bag or its carrier on the city map. [Operator guide](docs/ground-zero.md#moniteur-de-survie) · [Desktop](docs/screens/ground-zero-monitor-desktop.png) · [Mobile](docs/screens/ground-zero-monitor-mobile.png)
 
+**Move quietly.** Look for [silent boots](docs/ground-zero.md#marcher-en-bottes-silencieuses) in clothing shops, guard posts and bedrooms. Equip them to walk upright without alerting infected. They can still hear you sprint or fire a weapon.
+
 **Move unseen.** Crouch without moving for five seconds in the dark or use a Macabre Veil to reduce Walker and Crawler sight to three blocks for one minute. Sprinting, shooting or walking in rain breaks cover. A private heartbeat pulses faster when a hidden Stalker, Némésis or horde closes in within fifteen blocks. [Stealth guide](apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41)
 
 **Survive [200 waves](docs/ground-zero.md#les-200-vagues).** Preview a wave under **Ground Zero → Règles → Menace**. Each wave raises infected health, damage and kill rewards. Every 20 waves all survivors gain extra health and strength against infected. Spend points in `/apoc skills` and look for five tiers of speed boots.

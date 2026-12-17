@@ -98,7 +98,11 @@ Le [catalogue de bâtiments](../docs/structures.md) charge les plans NBT et Spon
 
 Avec le [pack 1.10.0](../resource-pack/README.md), le ciel rougit et la brume se concentre au loin. Les bords de l’écran passent du vert au rouge et ondulent à mesure que l’infection progresse. Tape `/apoc effets off` pour couper ces effets ou `/apoc effets on` pour les rétablir. Le jeu mémorise ce choix.
 
-La nuit sans lune et le brouillard de l’éclipse restent actifs le long des murs et sous les auvents. Franchis la porte pour retrouver la visibilité habituelle dans les pièces et à la cave. Dans le métro, le voile disparaît à partir de la cinquième marche, sous la chaussée, et reste absent jusque dans les rames. Garde une torche ou une lanterne pour les tunnels non éclairés.
+La nuit sans lune et le brouillard de l’éclipse restent actifs le long des murs et sous les auvents. Franchis la porte pour retrouver la visibilité habituelle dans les pièces et à la cave.
+
+Depuis l’intérieur des bâtiments de la ville, la rue reste noire à travers les fenêtres et les ouvertures de la façade, même avec une torche. Briser une vitre ne lève pas le voile. Chaque joueur voit l’effet selon sa position, même sans pack. Les blocs et leurs collisions restent inchangés, sans reconstruction de la ville.
+
+Dans le métro, le voile disparaît à partir de la cinquième marche, sous la chaussée, et reste absent jusque dans les rames. Garde une torche ou une lanterne pour les tunnels non éclairés.
 
 Les créatures et les carrosseries suivent la lumière du décor. Seuls les feux des véhicules en marche reçoivent un éclairage supplémentaire. Les anciennes carrosseries compatibles sont converties à l’arrêt, au rythme maximal de deux par tick. La conversion conserve le contenu du coffre.
 
@@ -142,7 +146,7 @@ Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants pe
 
 **Écouter le cœur.** Un Némésis, un Traqueur ou une horde hors de vue à moins de **15 blocs** fait pulser un cœur sur le GPS. Le rythme s’accélère par paliers de trois blocs, d’un battement toutes les 1,5 s à un battement toutes les 0,5 s. Seul le joueur concerné l’entend. Les infectés ne le perçoivent pas. Le battement ne révèle ni la direction ni le nombre des infectés.
 
-Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et vérifie la vue sur la tête ou le torse. Un mur ou la fumée masquent le danger, une vitre permet de le voir. Repérer un membre de la horde proche suffit à faire taire son alerte. Une deuxième horde cachée ou un Traqueur dans ton dos peuvent toujours déclencher un battement. Sans pack, le GPS en mode texte affiche le cœur et le temps de camouflage.
+Le serveur estime ton regard avec un cône de 110° orienté vers ta visée et vérifie la vue sur la tête ou le torse. Un mur ou la fumée masquent le danger. Tu peux normalement voir les infectés à travers une vitre. Dès que le voile de l’éclipse te les cache, leurs points rouges disparaissent du GPS. Repérer un membre de la horde proche suffit à faire taire son alerte. Une deuxième horde cachée ou un Traqueur dans ton dos peuvent toujours déclencher un battement. Sans pack, le GPS en mode texte affiche le cœur et le temps de camouflage.
 
 Les administrateurs peuvent régler le seuil de pénombre avec `perception.dark-light-level` (4 par défaut). Le voile suit la probabilité de bonus du butin (`loot.bonus-roll-chance`, 12 % par défaut), avec un tirage indépendant par infecté éligible. Le butin habituel reste intact.
 

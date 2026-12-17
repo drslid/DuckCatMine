@@ -34,6 +34,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.mobs.IndoorSpawns;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
+import org.duckcatmine.apocalypse.scenario.city.EclipseWindows;
 
 /** Personal night, fog and lights are sent to clients only. The server clock, blocks and potion state stay intact. */
 public final class HandLight implements Listener {
@@ -42,6 +43,7 @@ public final class HandLight implements Listener {
     private static final long MIDNIGHT = 18_000;
     private static final long DAY = 24_000;
     private final DuckCatApocalypse plugin;
+    private final EclipseWindows windows;
     private final Map<UUID, Night> nights = new HashMap<>();
     private final Set<UUID> crossing = new HashSet<>();
     private Map<Location, Integer> lit = Map.of();
@@ -49,7 +51,12 @@ public final class HandLight implements Listener {
 
     public HandLight(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        windows = new EclipseWindows(plugin);
         clearEffects();
+    }
+
+    public boolean obscured(Player viewer, Location eye, Location target) {
+        return windows.obscured(viewer, eye, target);
     }
 
     public boolean effectsEnabled(Player player) {
@@ -162,6 +169,7 @@ public final class HandLight implements Listener {
 
     private void leave(Player player) {
         crossing.remove(player.getUniqueId());
+        windows.clear(player);
         restoreNight(player);
         GroundZeroLens.apply(player.postEffects(), null);
     }
@@ -192,10 +200,12 @@ public final class HandLight implements Listener {
             if (current == null || !plugin.scenario().isScenarioWorld(current.getWorld()) || !eligible(current)) return;
             boolean exposed = plugin.threat().eclipseFor(current);
             if (exposed != nights.containsKey(id)) syncNight(current, true, exposed, level(current));
+            else windows.sync(current, !exposed);
         }, 1L);
     }
 
     private void syncNight(Player player, boolean eligible, boolean exposed, int level) {
+        windows.sync(player, eligible && !exposed && plugin.threat().eclipse());
         if (exposed != nights.containsKey(player.getUniqueId()))
             plugin.fixtures().refreshStreetLights(player, exposed);
         if (exposed) nights.computeIfAbsent(player.getUniqueId(), id -> new Night(player)).fog(player, level > 0, ticks % 4 == 0);
@@ -298,6 +308,7 @@ public final class HandLight implements Listener {
 
     public void endEclipse() {
         crossing.clear();
+        windows.clear();
         nights.forEach((id, night) -> {
             Player player = Bukkit.getPlayer(id);
             if (player != null) night.restore(player);
@@ -341,6 +352,10 @@ public final class HandLight implements Listener {
             if (!IndoorSpawns.eclipseShelter(at, true) || !IndoorSpawns.eclipseShelter(at, false)
                     || IndoorSpawns.eclipseShelter(at.clone().add(0, 4, 0), true))
                 throw new IllegalStateException("Intérieur et toit non distingués");
+            Block window = at.getBlock().getRelative(1, 1, 0);
+            window.setType(Material.GLASS_PANE, false);
+            EclipseWindows.verify(at);
+            if (window.getType() != Material.GLASS_PANE) throw new IllegalStateException("Vitre remplacée");
             ceiling.setType(Material.OAK_LEAVES, false);
             if (IndoorSpawns.eclipseShelter(at, true)) throw new IllegalStateException("Feuillage pris pour un toit");
         } finally {
@@ -376,6 +391,6 @@ public final class HandLight implements Listener {
                 mob.remove();
             }
         }
-        return "Rue, toit vitré, feuillage et retour dehors vérifiés, Traqueur et Souriant en fuite, marcheur indifférent, faisceau bloqué par un mur";
+        return "Rue, toit vitré, fenêtre noire privée, feuillage et retour dehors vérifiés, Traqueur et Souriant en fuite, marcheur indifférent, faisceau bloqué par un mur";
     }
 }

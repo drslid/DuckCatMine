@@ -87,7 +87,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 
 Les pointillés jaunes apparaissent uniquement sur la carte en main. Ils indiquent le cap vers le signal le plus proche à vol d’oiseau. À toi de trouver les entrées. Les icônes de service indiquent les adresses prévues par le plan de la ville. Les véhicules libres à moins de 24 blocs apparaissent sur la carte en main.
 
-Pour afficher un point rouge, le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse de l’infecté est visible. Les vitres laissent passer le regard. Les murs, la fumée et l’obscurité limitent la détection. L’éclipse réduit aussi la portée en extérieur. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
+Pour afficher un point rouge, le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse de l’infecté est visible. Tu peux normalement repérer un infecté à travers une vitre. Les murs, la fumée et l’obscurité limitent la détection. Pendant l’éclipse, la portée baisse dehors et les points rouges disparaissent dès que le voile noir te cache les infectés de la rue. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
 
 [Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
 
@@ -241,6 +241,8 @@ Avec le [pack Ground Zero 1.10.0](../resource-pack/README.md), le ciel devient �
 Pour repérer une infection, observe les bords de l’écran. La fièvre colore les bords en vert à **25 %**. Un liseré rouge apparaît à **50 %** et les contours se dédoublent à **80 %**. Le centre du viseur reste net.
 
 **La nuit et le brouillard de l’éclipse ne s’appliquent qu’à l’extérieur.** Dehors, une torche ou une lanterne atténue le voile sans dévoiler la lune. Longer un mur, passer sous un balcon ou rester dans l’encadrement d’une porte te laisse exposé. Franchis la porte pour retrouver la visibilité habituelle dans les pièces, les étages et les caves. La pluie peut traverser un petit trou dans le toit sans que le voile revienne dans la pièce.
+
+**Depuis un bâtiment de la ville, la rue reste noire** à travers les vitres et les ouvertures de la façade, même si tu tiens une torche ou qu’une fenêtre est brisée. L’effet est propre à chaque joueur et fonctionne sans pack. Les vitres restent en place et tu peux toujours passer par une brèche assez grande. Tu n’as pas besoin de reconstruire la ville.
 
 **Dans le métro**, le voile reste visible sous la verrière et sur les quatre premières marches à ciel ouvert. Il disparaît à la cinquième marche, sous la chaussée, et reste absent dans les couloirs, sur les quais et dans les rames, y compris en virage. Il revient en remontant à l’air libre. Garde une lampe pour les tunnels naturellement sombres.
 

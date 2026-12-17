@@ -11,8 +11,8 @@ import nbtlib
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = {
-    'houses/orchard': 'Maison du verger', 'houses/heath': 'Villa des landes',
-    'houses/lockdown': 'Maison barricadée', 'houses/hill': 'Villa des hauteurs',
+    'houses/orchard': 'Mansarde du verger', 'houses/heath': 'Chalet de la couturière',
+    'houses/lockdown': 'Fortin du guetteur', 'houses/hill': 'Villa des terrasses',
     'hospital/emergency': 'Hôpital central', 'police/watch': 'Commissariat',
     'firestation/ladder': 'Caserne de pompiers', 'shops/market': 'Supermarché',
     'gasstation/forecourt': 'Station-service', 'military/triage': 'Camp de quarantaine',
@@ -24,7 +24,7 @@ TABLES = {
     'firestation': 'Caserne', 'shops': 'Commerce', 'gasstation': 'Station-service',
     'military': 'Barrage militaire', 'subway': 'Métro', 'wrecks': 'Épave',
     'kitchen': 'Cuisine', 'bedroom': 'Chambre', 'bathroom': 'Salle de bains',
-    'garage': 'Garage', 'cellar': 'Cave', 'survivor': 'Cache sous alarme',
+    'garage': 'Garage', 'cellar': 'Cave', 'survivor': 'Cache sous alarme', 'stockpile': 'Provisions',
     'armory': 'Armurerie', 'sublevel': 'Réserve souterraine', 'gas_station': 'Station-service',
     'hardware': 'Quincaillerie', 'supermarket': 'Supermarché',
 }
@@ -46,7 +46,10 @@ def model(path, root):
         cell = [x, y - floor, z, idx]
         if block in ('barrel', 'chest', 'trapped_chest', 'dispenser', 'dropper'):
             table = str(row.get('city_loot', path.parent.name))
-            cell.append(TABLES.get(table, table))
+            label = TABLES.get(table, table)
+            if key.startswith('houses/') and y - floor == 11:
+                label = {'cellar': 'Récupération', 'hardware': 'Outillage'}.get(table, label)
+            cell.append(label)
         blocks.append(cell)
     w, h, d = map(int, doc['size'])
     return dict(name=NAMES.get(key, path.stem.replace('_', ' ').capitalize()),

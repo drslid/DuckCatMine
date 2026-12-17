@@ -29,10 +29,21 @@ final class EclipseFacade {
         var result = new ArrayList<BoundingBox>();
         int base = p.floorY(), roof = base + BuildingPower.envelope(p).height() + 2;
         // Include dormers and the high stained glass of the church, even above the walkable floors.
-        if (garage != null || p.kind() == Kind.SHOP) roof = Math.max(roof, base + 14);
+        if (p.kind() == Kind.SHOP) roof = Math.max(roof, base + 14);
+        if (garage != null) roof = base + 19;
+        if (RowAttics.supports(p)) roof = RowAttics.floorY(p) + 10;
         int split = garage != null ? 6 : p.kind() == Kind.FIRE_STATION ? 8 : 0;
         outline(result, p, garage, 1, base - 4, split == 0 ? roof : base + split);
-        if (split != 0) outline(result, p, garage, split, base + split, roof);
+        if (split != 0) outline(result, p, garage, split, base + split, garage == null ? roof : base + 10);
+        if (garage != null) outline(result, p, garage, 11, base + 10, roof);
+        if (RowAttics.supports(p) && (p.seed() & 4) != 0) {
+            // The central dormer is recessed by one block. Mask the sill immediately behind its glass.
+            var f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
+            int mid = p.width() / 2, low = RowAttics.floorY(p) + 1;
+            int x = f.worldX(mid, 1) + Math.max(0, p.front().getModX());
+            int z = f.worldZ(mid, 1) + Math.max(0, p.front().getModZ());
+            result.add(wall(x, z, x + Math.abs(p.front().getModZ()), z + Math.abs(p.front().getModX()), low, low + 2));
+        }
         result.add(new BoundingBox(p.minX(), roof, p.minZ(), p.maxX() + 1, roof + EDGE, p.maxZ() + 1));
         return result;
     }

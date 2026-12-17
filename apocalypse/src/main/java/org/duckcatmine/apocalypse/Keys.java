@@ -8,6 +8,7 @@ public final class Keys {
     public static final NamespacedKey SCENARIO = new NamespacedKey("duckcatmine", "scenario");
     /** A generated apartment storeroom. LimitedRegion has no plugin instance during generation. */
     public static final NamespacedKey APARTMENT_CELLAR = new NamespacedKey("duckcatmine", "apartment_cellar");
+    public static final NamespacedKey ATTIC = new NamespacedKey("duckcatmine", "attic");
 
     public final NamespacedKey worldId;
     public final NamespacedKey item;

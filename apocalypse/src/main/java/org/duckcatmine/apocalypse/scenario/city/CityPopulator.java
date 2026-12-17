@@ -41,6 +41,7 @@ public final class CityPopulator extends BlockPopulator {
                 if (Math.max(Math.abs(i), Math.abs(j)) > CityLayout.CITY_CELLS) continue;
                 for (var p : layout.cell(i, j).placements()) {
                     if (ApartmentCellar.supports(p)) ApartmentCellarUpgrade.populate(region, x0, z0, p);
+                    if (AtticUpgrade.supports(p)) AtticUpgrade.populate(region, x0, z0, p);
                     if (p.kind() != CityLayout.Kind.SHOP) continue;
                     Frame f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
                     int mid = p.width() / 2;

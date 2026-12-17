@@ -58,11 +58,17 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 ## Trouver des provisions et un passage
 
-[Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les réserves et les caves.
+[Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les greniers et les caves.
 
 **Cherchez le coffre de la chambre.** En moyenne, **8 maisons sur 10 cachent une arme**. Sur dix maisons, comptez trois pistolets, deux fusils à pompe, une mitraillette, une lame de récupération et une massue renforcée. Les armes à feu contiennent déjà **30 à 100 balles**. Pensez aussi aux cabanes et aux habitations des fermes.
 
 Chaque maison offre un seul tirage partagé entre tous les joueurs. Dans les immeubles, chaque coffre de chambre qui n’a pas reçu le bonus rare de l’étage a **40 % de chances** de contenir une arme.
+
+**Montez au grenier.** Dans les pavillons, cherchez l’échelle au fond du palier, près de la rambarde. La mansarde du verger abrite des provisions près du foin. Le chalet de la couturière cache du matériel de récupération près du métier à tisser. Dans la villa des terrasses, fouillez le tonneau du studio pour trouver des outils. Au fortin du guetteur, la première fouille du coffre du poste radio déclenche une alarme.
+
+Dans les maisons en rangée, repérez le haut pignon, les lucarnes ou le parapet en escalier. Près des chambres, suivez les lanternes du double escalier. Un tonneau de provisions, d’outils ou de matériaux vous attend sous le toit. Ces réserves se renouvellent après **25 minutes de jeu actif** par défaut.
+
+Sur une carte V8, approchez-vous des maisons pendant la partie. Le serveur aménage les greniers compatibles sans reconstruire la ville. Il laisse les maisons protégées en l’état et ne remplace le toit d’origine que si les travaux respectent vos constructions.
 
 Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque nouveau lot comprend au moins un objet typique du lieu. Cherchez les billets à la banque, les armes à feu à l’armurerie et les soins à la pharmacie. Au garage, vous trouverez un ressort, un jerrican ou un kit de réparation. Les écoles fournissent des livres, du papier ou des boussoles, les églises des livres ou des bougies.
 

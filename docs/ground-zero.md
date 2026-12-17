@@ -279,6 +279,21 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 - Certains immeubles montent jusqu’à huit étages. Suis les escaliers jusqu’aux campements sur les toits. Les passages en planches relient des terrasses de même hauteur.
 - À la Bourse, rejoins la cave de l’immeuble près de **X −142, Z −10**. L’escalier débouche sur les caillebotis des égouts. Garde une lampe à portée de main. L’eau du canal reste contaminée même par temps sec.
 
+### Fouiller les greniers
+
+Dans les pavillons, monte à l’étage et suis la rambarde jusqu’à l’échelle. Avance en haut des barreaux pour prendre pied. Chaque grenier contient une réserve de plus, indépendante du tirage d’arme de la chambre.
+
+| Pavillon | Repère depuis la rue | Où fouiller |
+| --- | --- | --- |
+| Mansarde du verger | Toit d’ardoise et deux lucarnes en cuivre | Tonneau de provisions près du foin |
+| Fortin du guetteur | Tour de guet et antenne | Coffre du poste radio. La première fouille déclenche une alarme |
+| Chalet de la couturière | Toit très pentu et charpente apparente | Coffre près du métier à tisser, avec du matériel de récupération |
+| Villa des terrasses | Façade vitrée et toits en gradins | Tonneau d’outillage dans le studio d’écoute |
+
+Dans les **maisons en rangée**, repère le haut pignon, les lucarnes ou le parapet en escalier. Suis les lanternes du double escalier près des chambres. En haut, cherche le tonneau près de la lampe posée sur l’étagère. Deux maisons au toit identique peuvent abriter des provisions, des outils ou du matériel de récupération.
+
+Le butin est partagé et revient après **25 minutes de jeu actif** par défaut. Sur une ville V8, approche-toi des maisons pendant la partie. Le serveur aménage les greniers compatibles sans reconstruire la ville. Il conserve les bâtiments protégés et renonce aux travaux si le toit d’origine ne correspond plus ou si des modifications gênent le passage.
+
 ### Fouiller les immeubles
 
 Depuis le hall, descends le double escalier au fond du couloir. À la cave, cherche le coffre près de l’établi, le tonneau du box grillagé et celui du local aménagé. **Dans environ un immeuble sur cinq**, un quatrième conteneur se cache sous une étagère derrière un pilier de basalte.

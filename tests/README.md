@@ -129,6 +129,12 @@ Start with a disposable alpha.72 city and record the contents and refill deadlin
 
 Use the default bonus rate and then zero on the disposable copy. Check single shared lots, the 25-minute refill, preserved deposits, and the absence of apartment bonuses on roofs, in ordinary houses and in deeper tunnels. The two NEXUS armour pieces remain exclusive to gold vending machines.
 
+## Ground Zero attics
+
+On disposable V8 and fresh V9 cities, sample both street plans and all rotations. Record the beds, taps, existing loot coordinates, contents and refill times. Walk from the bedroom landing up the five rungs of each of the four detached houses or both lanes of the back stairs under the three terrace roofs. Open the attic cache, descend and repeat across a chunk boundary. Check the themed title, the first lookout alarm, the shared 25-minute refill and the original bedroom and cellar loot. During an eclipse, check the two dormer recesses, the ladder exit, the studio window, the street and the terrace.
+
+Visit occupied, protected and player-modified plots on the V8 copy. Check that the conversion waits for occupants, skips protected or conflicting work, and never turns unmarked storage into loot. Check the attic marker after generation, migration and restart, including after removing a looted cache. Verify that a custom houses folder disables the built-in pavilion upgrade.
+
 ## Ground Zero stealth
 
 Walk on stone behind a wall within four blocks of an idle Walker. Compare bare feet, a renamed pair, speed boots, silent boots in the backpack and silent boots equipped. Only the equipped silent pair should remove the walking warning, the new noise marker and the Walker's reaction. Sprint and fire a shot with the pair equipped. Both should leave audible leads. Equipping the boots during an investigation must leave the existing search intact. Remove them and check the warning again. The local Minecraft step sound can still play.

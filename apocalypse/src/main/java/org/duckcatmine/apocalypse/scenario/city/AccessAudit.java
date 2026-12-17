@@ -85,6 +85,15 @@ final class AccessAudit {
         reachable.add(start);
         while (!queue.isEmpty()) {
             var at = queue.removeFirst();
+            for (int dy = -1; dy <= 1; dy += 2) {
+                var next = new Pos(at.x(), at.y() + dy, at.z());
+                if (!reachable.contains(next) && allowed.test(next)
+                        && rung(plan.blocks, at.x(), Math.min(at.y(), next.y()), at.z())
+                        && stand(plan.blocks, next)) {
+                    reachable.add(next);
+                    queue.add(next);
+                }
+            }
             for (int[] d : DIRECTIONS) for (int dy = -1; dy <= 1; dy++) {
                 var next = new BlueprintCanvas.Pos(at.x() + d[0], at.y() + dy, at.z() + d[1]);
                 if (reachable.contains(next) || !allowed.test(next)) continue;
@@ -311,6 +320,27 @@ final class AccessAudit {
         return verify(p, plan, false);
     }
 
+    /** Rebuild the walk from the actual chunk buffers. A diagonal reach from the floor below is not a landing. */
+    static void verifyAttic(CityLayout.Placement p, BlueprintCanvas plan, Function<Pos, BlockData> read) {
+        var goal = AtticUpgrade.stash(p);
+        var actual = new BlueprintCanvas();
+        actual.containers.putAll(plan.containers);
+        for (int x = p.minX(); x <= p.maxX(); x++) for (int z = p.minZ(); z <= p.maxZ(); z++)
+            for (int y = p.floorY() - 5; y <= goal.y() + 2; y++) {
+                var at = new Pos(x, y, z);
+                actual.blocks.put(at, read.apply(at));
+            }
+        var walk = verify(p, actual, true);
+        if (!plan.containers.containsKey(goal) || actual.blocks.get(goal).getMaterial() != plan.blocks.get(goal).getMaterial())
+            throw new IllegalStateException("Réserve du grenier absente " + goal);
+        for (int[] d : DIRECTIONS) {
+            var landing = new Pos(goal.x() + d[0], goal.y(), goal.z() + d[1]);
+            if (walk.contains(landing) && data(actual.blocks, landing.x(), landing.y() - 1, landing.z()).getMaterial().isSolid())
+                return;
+        }
+        throw new IllegalStateException("Pas de palier devant la réserve du grenier " + goal);
+    }
+
     /** SelfTest on final chunk buffers, including any service exit cut after the building pass. */
     static void verifyApartmentCellar(CityLayout.Placement p, BlueprintCanvas plan,
                                       BlueprintCanvas previous, Function<Pos, BlockData> read) {
@@ -431,9 +461,21 @@ final class AccessAudit {
     private static BlockData data(Map<BlueprintCanvas.Pos,BlockData> plan,int x,int y,int z) {
         return plan.getOrDefault(new BlueprintCanvas.Pos(x,y,z),B.AIR);
     }
-    private static boolean stand(Map<BlueprintCanvas.Pos,BlockData> plan,BlueprintCanvas.Pos pos) {
-        BlockData floor=data(plan,pos.x(),pos.y()-1,pos.z());
-        return (floor.getMaterial().isSolid() || floor instanceof Stairs || floor instanceof org.bukkit.block.data.type.Slab) && !(floor instanceof Door) && clear(data(plan,pos.x(),pos.y(),pos.z())) && clear(data(plan,pos.x(),pos.y()+1,pos.z()));
+    private static boolean rung(Map<Pos,BlockData> plan, int x, int y, int z) {
+        var block = data(plan, x, y, z);
+        if (block.getMaterial() != Material.LADDER || !(block instanceof Directional ladder)) return false;
+        var back = ladder.getFacing().getOppositeFace();
+        return data(plan, x + back.getModX(), y, z + back.getModZ()).getMaterial().isOccluding();
+    }
+    private static boolean stand(Map<Pos,BlockData> plan, Pos pos) {
+        int x = pos.x(), y = pos.y(), z = pos.z();
+        var floor = data(plan, x, y - 1, z);
+        boolean solid = (floor.getMaterial().isSolid() || floor instanceof Stairs || floor instanceof org.bukkit.block.data.type.Slab)
+                && !(floor instanceof Door);
+        boolean climbing = rung(plan, x, y, z);
+        return (solid || climbing || rung(plan, x, y - 1, z))
+                && (climbing || clear(data(plan, x, y, z)))
+                && (clear(data(plan, x, y + 1, z)) || rung(plan, x, y + 1, z));
     }
     private static boolean clear(BlockData block) {
         Material m=block.getMaterial();

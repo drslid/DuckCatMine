@@ -42,6 +42,41 @@ class StructureTemplateTest {
     }
 
     @Test
+    void atticAddsExactlyOneThemedCacheAboveTheOldHouseWithoutMovingItsBedsOrStorage() throws IOException {
+        var resources = Path.of("src/main/resources");
+        var themes = java.util.Map.of("heath", PlaceType.CELLAR, "hill", PlaceType.HARDWARE,
+                "lockdown", PlaceType.SURVIVOR, "orchard", PlaceType.STOCKPILE);
+        for (var entry : themes.entrySet()) {
+            String file = "houses/" + entry.getKey() + ".nbt";
+            var old = parse(Files.readAllBytes(resources.resolve("history/v8").resolve(file)));
+            var house = parse(Files.readAllBytes(resources.resolve("structures").resolve(file)));
+            var garage = StructureLibrary.Garage.of(house);
+            assertEquals(StructureLibrary.Garage.of(old), garage);
+            for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+                var p = new CityLayout.Placement(CityLayout.Kind.HOUSE_LARGE, -31, -8, 15, 14, face, 0, 64);
+                var before = new BlueprintCanvas();
+                var after = new BlueprintCanvas();
+                var f = new Frame(after, p.minX(), p.minZ(), 15, 14, face);
+                old.draw(new Frame(before, p.minX(), p.minZ(), 15, 14, face), 64, PlaceType.HOUSE);
+                house.draw(f, 64, PlaceType.HOUSE);
+                int cache = garage.mirrored() ? 11 : 3, ladder = garage.mirrored() ? 6 : 8;
+                var pos = new Pos(f.worldX(cache, 6), 75, f.worldZ(cache, 6));
+                assertEquals(entry.getValue(), after.containers.remove(pos));
+                assertEquals(before.containers, after.containers);
+                before.blocks.forEach((at, block) -> {
+                    if (block.getMaterial().name().endsWith("_BED") || before.containers.containsKey(at))
+                        assertEquals(block.getAsString(), after.blocks.get(at).getAsString());
+                });
+                for (int h = 6; h <= 10; h++)
+                    assertEquals(Material.LADDER, after.blocks.get(new Pos(f.worldX(ladder, 10), 64 + h, f.worldZ(ladder, 10))).getMaterial());
+                assertEquals(EclipseRoom.INSIDE, EclipseRoom.at(p, pos.x(), pos.y(), pos.z(), garage));
+                assertEquals(EclipseRoom.INSIDE, EclipseRoom.at(p, f.worldX(ladder, 10), 75, f.worldZ(ladder, 10), garage));
+                assertEquals(EclipseRoom.OUTSIDE, EclipseRoom.at(p, f.worldX(14 - cache, 6), 75, f.worldZ(14 - cache, 6), garage));
+            }
+        }
+    }
+
+    @Test
     void eclipseStartsOutsideTheActualFacadeOfEveryMirroredAndRotatedHouse() throws IOException {
         for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
             var template = parse(Files.readAllBytes(Path.of("src/main/resources/structures/houses", name + ".nbt")));

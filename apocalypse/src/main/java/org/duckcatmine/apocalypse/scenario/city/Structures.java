@@ -8,7 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
-    static final int CURRENT = 8;
+    static final int CURRENT = 9;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {
@@ -36,7 +36,7 @@ final class Structures {
                 return true;
             }
         }
-        if (revision >= 4 && modular(p, f, layout)) {
+        if (revision >= 4 && modular(p, f, layout, revision)) {
             if (revision >= 6) CellarStock.render(p, f, true);
             AccessKit.approach(p, world, layout);
             return true;
@@ -69,11 +69,12 @@ final class Structures {
             CellarStock.render(p, f, false);
         }
         if (revision >= 8) ApartmentCellar.render(p, f);
+        if (revision >= 9 && RowAttics.supports(p)) RowAttics.render(p, f);
         if(revision>=3) AccessKit.approach(p,world,layout);
         return false;
     }
 
-    private static boolean modular(CityLayout.Placement p, Frame f, CityLayout layout) {
+    private static boolean modular(CityLayout.Placement p, Frame f, CityLayout layout, int revision) {
         // Terrain.pad chose a dry median foundation. Blend its edges only beyond the urban grid.
         if (p.kind() == CityLayout.Kind.CHECKPOINT || p.kind() == CityLayout.Kind.GAS_STATION) {
             if (!CityLayout.urban(p.minX(), p.minZ())) flatten(f, layout, p.floorY(), 5);
@@ -83,6 +84,13 @@ final class Structures {
                 if (p.width() != 15 || p.depth() != 14) yield false;
                 // The yard is rendered first. Clear tree branches and fences inside the footprint.
                 f.fill(0, p.floorY() + 1, 0, p.width() - 1, p.floorY() + 9, p.depth() - 1, B.AIR);
+                if (revision < 9 && StructureLibrary.bundledHouses()) {
+                    var old = StructureLibrary.previousHouse(p.seed());
+                    if (old != null) {
+                        old.draw(f, p.floorY(), PlaceType.HOUSE);
+                        yield true;
+                    }
+                }
                 yield StructureLibrary.render("houses", p, f, PlaceType.HOUSE);
             }
             case HOSPITAL -> StructureLibrary.render("hospital", p, f, PlaceType.HOSPITAL);

@@ -37,6 +37,7 @@ final class HomeRepairs {
 
     void visit(DuckCatApocalypse plugin, World world, CityLayout city) {
         int budget = 6;
+        long start = System.nanoTime();
         int n = CityLayout.CITY_CELLS;
         for (var player : world.getPlayers()) {
             int cx = CityLayout.cellOf(player.getLocation().getBlockX());
@@ -50,8 +51,10 @@ final class HomeRepairs {
                     boolean done = inspect(plugin, world, city, p);
                     // This migration has its own revision, including in towers with repaired entrances.
                     if (ApartmentCellar.supports(p)) done &= ApartmentCellarUpgrade.inspect(plugin, world, p);
+                    if (AtticUpgrade.supports(p)) done &= AtticUpgrade.inspect(plugin, world, city, p);
                     if (done) checked.add(p);
-                    if (--budget == 0) return;
+                    // Finish each roof atomically, then leave the rest of a busy neighbourhood for the next visit.
+                    if (--budget == 0 || done && System.nanoTime() - start >= 5_000_000L) return;
                 }
             }
         }

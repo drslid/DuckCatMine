@@ -85,7 +85,7 @@ public final class RadarService implements Listener {
 
     public static final int SHOP_RADIUS = 128;
     private static final int PAGE_SIZE = 6;
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "essence", "metro", "egout",
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "sac", "lit", "largage", "extraction", "stop");
     private static final class Settings {
         final String run;
@@ -315,6 +315,7 @@ public final class RadarService implements Listener {
         return switch (key) {
             case "égout", "egouts", "égouts" -> "egout";
             case "marché" -> "marche";
+            case "vendre", "receleur", "vente" -> "revente";
             default -> key;
         };
     }
@@ -362,8 +363,8 @@ public final class RadarService implements Listener {
             default -> {
                 if (!COMMANDS.contains(action)) { Text.error(player, "Ouvre /apoc gps pour choisir une destination."); return; }
                 Icon goal = Icon.valueOf(action.toUpperCase(Locale.ROOT));
-                if (goal == Icon.EAU && !plugin.settings().economy().enabled()) {
-                    Text.info(player, "Les distributeurs sont désactivés.");
+                if ((goal == Icon.EAU || goal == Icon.REVENTE) && !plugin.settings().economy().enabled()) {
+                    Text.info(player, "Les commerces sont désactivés.");
                     return;
                 }
                 Gps gps = read(player, goal, false);
@@ -372,11 +373,16 @@ public final class RadarService implements Listener {
                         case EAU -> "Aucun distributeur d’eau disponible dans un rayon de " + SHOP_RADIUS + " m. "
                                 + (metroLevel(player.getLocation()) ? "Essaie à la prochaine station." : "Essaie dans une autre rue.");
                         case EGOUT -> "Aucune bouche d’égout accessible dans les secteurs chargés. Essaie dans une autre rue.";
+                        case REVENTE -> "Aucun guichet de revente accessible. Vérifie le courant dans le quartier.";
                         default -> "Aucun signal disponible pour cette destination.";
                     });
                     return;
                 }
                 pref.goal = goal;
+                if (goal == Icon.REVENTE) {
+                    Text.info(player, "Le Receleur · Cherche le guichet vert dans une banque ou sur le quai du butin rare.");
+                    Text.info(player, "Clic droit sur la borne. Dans ton sac, choisis un lot avec le clic gauche ou la pile avec le clic droit.");
+                }
                 player.sendMessage(gps.text(false));
                 return;
             }

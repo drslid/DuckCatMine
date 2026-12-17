@@ -66,6 +66,40 @@ public final class Trade {
         return room >= goods.getAmount();
     }
 
+    /** Prepare both sides on copies. Storage entries can be live mirrors of the player's items. */
+    Result resell(Inventory seller, int slot, ItemStack expected, int amount, int credit) {
+        ItemStack[] next = seller.getStorageContents();
+        if (slot < 0 || slot >= next.length || expected == null || expected.isEmpty()
+                || !expected.equals(next[slot]) || items.is(expected, CASH)
+                || amount <= 0 || amount > expected.getAmount() || credit <= 0) return Result.SOLD_OUT;
+        if (expected.getAmount() == amount) next[slot] = null;
+        else {
+            next[slot] = expected.clone();
+            next[slot].setAmount(expected.getAmount() - amount);
+        }
+        ItemStack bill = items.create(CASH, 1);
+        int limit = Math.min(seller.getMaxStackSize(), bill.getMaxStackSize());
+        int left = credit;
+        // Fill existing bills first, then empty slots, including the slot freed by this sale.
+        for (int i = 0; i < next.length && left > 0; i++) {
+            ItemStack stack = next[i];
+            if (stack == null || !stack.isSimilar(bill) || stack.getAmount() >= limit) continue;
+            int count = Math.min(left, limit - stack.getAmount());
+            next[i] = stack.clone();
+            next[i].setAmount(stack.getAmount() + count);
+            left -= count;
+        }
+        for (int i = 0; i < next.length && left > 0; i++) {
+            if (next[i] != null && !next[i].isEmpty()) continue;
+            next[i] = bill.clone();
+            next[i].setAmount(Math.min(left, limit));
+            left -= next[i].getAmount();
+        }
+        if (left > 0) return Result.FULL;
+        seller.setStorageContents(next);
+        return Result.OK;
+    }
+
     /** One purchase of {@code goods} for {@code price} bills out of a stock that the caller reads and writes. */
     public Result buy(Inventory buyer, ItemStack goods, int price, IntSupplier stock, IntConsumer setStock) {
         if (stock.getAsInt() <= 0) return Result.SOLD_OUT;

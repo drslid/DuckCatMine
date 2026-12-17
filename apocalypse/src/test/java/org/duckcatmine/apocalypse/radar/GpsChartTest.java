@@ -16,6 +16,20 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
 import org.junit.jupiter.api.Test;
 
 class GpsChartTest {
+    @Test void resaleGuidesToStreetEntrancesThenToTheCabinetOnThePlatform() {
+        assertTrue(RadarService.COMMANDS.contains("revente"));
+        for (String action : List.of("vente", "VENDRE", "receleur"))
+            assertEquals("revente", RadarService.action(action));
+        var site = new org.duckcatmine.apocalypse.scenario.city.ResaleSites.Site(2, 45, -128,
+                org.bukkit.block.BlockFace.SOUTH, true, "M1", -10, -116);
+        var street = Gps.resalePin(site, new Location(null, -10.5, 65, -115.5));
+        var platform = Gps.resalePin(site, new Location(null, 2.5, 45, -125));
+        assertEquals(Icon.REVENTE, street.icon());
+        assertEquals(1, street.metres());
+        assertEquals(2, platform.metres());
+        assertTrue(platform.name().contains("Receleur"));
+    }
+
     @Test void sewerGuidanceSkipsUnavailableShaftsWithoutLookingBeyondTheNearestUsableOne() {
         assertTrue(RadarService.COMMANDS.contains("egout"));
         for (String alias : List.of("egout", "Égout", "égouts", "EGOUTS"))

@@ -15,6 +15,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.SublevelEntry;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
+import org.duckcatmine.apocalypse.scenario.city.ResaleSites.Site;
 import org.duckcatmine.apocalypse.scenario.city.Terrain;
 
 /** Private bearings and chart features, in world blocks relative to the viewer. */
@@ -28,6 +29,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
     enum Icon {
         SOINS(0x64ffad, 4,4,31,4,4), VIVRES(0xaff674, 17,31,14,0,10), EAU(0x52d5ff, 4,14,31,23,14),
         MARCHE(0xffda73, 31,21,31,17,31),
+        REVENTE(0x74ffac, 14,20,14,5,14),
         ESSENCE(0xffc448, 28,21,31,23,28), POLICE(0x829aff, 31,21,17,14,4),
         CASERNE(0xff8050, 4,6,21,31,14), BARRAGE(0xf5c097, 17,31,21,31,17),
         LABO(0xc69eff, 14,4,10,17,31), METRO(0x3ceae2, 17,27,21,17,17),
@@ -63,6 +65,14 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
     static Pin nearest(List<Pin> pins, Icon icon) {
         if (icon == null) return null;
         return pins.stream().filter(p -> p.icon == icon).min(Comparator.comparingDouble(Pin::squared)).orElse(null);
+    }
+
+    static Pin resalePin(Site site, Location at) {
+        double dx = site.entryX() + .5 - at.getX(), dz = site.entryZ() + .5 - at.getZ();
+        boolean entrance = site.metro() ? !RadarService.metroLevel(at) : dx * dx + dz * dz > 36;
+        if (entrance) return new Pin(Icon.REVENTE, "Entrée · " + site.name(), dx, dz);
+        Location counter = site.at(at.getWorld());
+        return new Pin(Icon.REVENTE, "Receleur · " + site.name(), counter.getX() - at.getX(), counter.getZ() - at.getZ());
     }
 
     static Pin shopPin(Icon goal, Location at, Location machine, String label) {
@@ -116,6 +126,10 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 pins.add(new Pin(icon, landmark.label(), landmark.x() + .5 - x, landmark.z() + .5 - z));
             }
             metroPins(pins, x, z, underground);
+            if (goal == Icon.REVENTE || handheld) {
+                var site = plugin.resale().nearest(viewer);
+                if (site != null) pins.add(resalePin(site, at));
+            }
         }
         if (handheld) for (var vehicle : plugin.vehicles().positions(at.getWorld())) {
             if (vehicle.occupied() || vehicle.model().equals("wreck") || Math.abs(at.getY() - vehicle.y()) > 4) continue;

@@ -86,6 +86,7 @@ public final class AlarmService implements Listener {
         ItemStack item = event.getItem();
         String id = plugin.items().idOf(item);
         if (!ItemRegistry.ALARM_CLOCK.equals(id) && !ItemRegistry.TIMER.equals(id)) return;
+        if (plugin.resale().isCounter(event.getClickedBlock())) return;
         event.setCancelled(true);
         int next = nextDelay(delays(id), delayOf(item, id));
         item.editPersistentDataContainer(data -> data.set(delay, PersistentDataType.INTEGER, next));

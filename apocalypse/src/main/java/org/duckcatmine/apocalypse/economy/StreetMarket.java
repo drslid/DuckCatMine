@@ -40,7 +40,7 @@ public enum StreetMarket {
 
     record Offer(String id, String label, int price, int capacity) {}
 
-    private static int low(int base) {
+    static int low(int base) {
         return base == 0 ? 0 : Math.max(1, base - Math.max(1, base / 3));
     }
 

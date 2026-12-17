@@ -68,6 +68,8 @@ public final class FirearmService implements Listener {
         Player player = event.getPlayer();
         Gun gun = held(player);
         if (gun == null) return;
+        // A right click on a resale terminal must not discharge the gun being offered.
+        if (event.getAction() == Action.RIGHT_CLICK_BLOCK && plugin.resale().isCounter(event.getClickedBlock())) return;
         // Interact-air can arrive cancelled by vanilla because PAPER has no default action.
         event.setUseInteractedBlock(org.bukkit.event.Event.Result.DENY);
         boolean allowed = plugin.sessions().isSurvivor(player) && !player.isDead();

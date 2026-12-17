@@ -77,6 +77,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Obtenir une carte, même sans pack | `/apoc gps carte` la place dans ta main secondaire si elle est libre, sinon dans ton inventaire. Tiens-la en main pour la lire. |
 | Voir une rue ou le quartier entier | `/apoc gps zoom` alterne entre 64, 256 et 128 blocs de largeur. La carte commence à 128. |
 | Acheter de l’eau | `/apoc gps eau` indique le distributeur en service le plus proche qui a de l’eau, dans les secteurs chargés à 128 blocs maximum. |
+| Revendre du butin | [Le Receleur](#revendre-au-receleur) reprend ton équipement contre des billets. Lance `/apoc gps revente`. |
 | Comparer les tarifs | `/apoc gps marché` compare les offres en stock. Clique sur le prix pour lancer le guidage. |
 | Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
 | Rejoindre une station ou un service public | `/apoc gps metro`, `/apoc gps police`, `/apoc gps caserne`, `/apoc gps barrage`, `/apoc gps labo` |
@@ -89,6 +90,28 @@ Les pointillés jaunes apparaissent uniquement sur la carte en main. Ils indique
 Pour afficher un point rouge, le serveur estime le champ de vision avec un cône de 110° autour du regard et vérifie que la tête ou le torse de l’infecté est visible. Les vitres laissent passer le regard. Les murs, la fumée et l’obscurité limitent la détection. L’éclipse réduit aussi la portée en extérieur. La portée maximale est de 48 blocs, avec 32 contacts par joueur. Le réglage du champ de vision de ton client peut différer.
 
 [Propositions pour les prochaines parties](gps-propositions.md) · plans des étages visités, radio d’équipe et autonomie du trajet retour.
+
+## Revendre au Receleur
+
+À court de billets pour acheter de l’eau ou faire le plein ? Le Receleur a installé des **guichets de reprise** derrière les grilles des banques et sur le quai du distributeur de butin rare dans les **15 stations de métro**. Cherche le **$ vert** sur la caisse blindée en cuivre.
+
+1. Tape **`/apoc gps revente`** ou utilise le bouton du carnet. La flèche te guide vers une entrée, puis vers le guichet. Au métro, suis **↓ Passage** pour changer de quai. Le GPS vérifie les adresses lointaines à l’approche.
+2. Fais un **clic droit sur la borne**. Dans ton inventaire, fais un clic gauche sur l’objet pour proposer un lot ou un clic droit pour sélectionner tous les lots complets de la pile. Enlève d’abord les bottes que tu portes.
+3. Ajuste la quantité. Vérifie le nombre vendu, le prix total et le nouveau solde. Confirme par un **clic gauche sur le bloc d’émeraude**. Tu peux aussi annuler ou fermer le menu sans rien céder.
+
+| Exemple de reprise | Billets reçus |
+| --- | ---: |
+| 1 pain | 1 $ |
+| 4 ferrailles ou 6 balles | 1 $ |
+| 1 paire de bottes en cuir, en fer ou en diamant, neuves | 3, 4 ou 12 $ |
+| 1 manuel de compétence | 6 $ |
+| 1 pistolet | 7 $ |
+| 1 fusil à pompe | 14 $ |
+| 1 jetpack | 32 $ |
+
+Avec 11 ferrailles, le bouton **Maximum** vend 8 pièces pour 2 $ et t’en laisse 3. Les objets courants se négocient par lots, dont 64 blocs pour les gravats. L’usure réduit le prix des outils et des pièces d’armure. Les tarifs de reprise tiennent compte des offres de rue et du métro, y compris du nombre d’unités par lot. Les exemples utilisent les réglages par défaut.
+
+Le paiement se fait en billets dans ton inventaire. Si le paiement ne tient pas, tu gardes ton objet. Vendre un manuel retire son bonus. Vide les boîtes de Shulker et les sacs avant la vente. Les billets, la carte GPS, les objets techniques et les produits distribués gratuitement sont exclus. Un devis expire après une minute de jeu. Une panne, un guichet endommagé ou une base protégée peuvent rendre une adresse inaccessible.
 
 ## Distributeurs de rue
 

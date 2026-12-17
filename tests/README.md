@@ -88,6 +88,12 @@ Check the full two-block doorway in both directions. Walk straight at 0.45, 0.55
 2. Watch each doorway through arrival, the ten-second stop and departure. Only the served side should open. Walk through each open door in both directions. Check that the closed side blocks passage even with trains on both tracks. Test the island fallback with an older staircase.
 3. Leave and return to check that displays disappear and come back once. Check a legacy M1 with raised rails and no underpass. It should remain accessible without screens.
 
+### Resale counters
+
+1. On a disposable world, try `/apoc gps revente` on both street plans. Check bank entrances, both platforms of République, the wrecks and both M1 termini. On an existing city check each support against the real blocks, verify the nearby chest stays usable, then unload the chunk and check the cabinet disappears. Distant bearings must never load chunks.
+2. Try a stack of eleven scrap. Left-click it to select four, right-click for eight, then cancel. Confirm the maximum for two bills and three items left. Repeat with 63 bills, full storage, an item freeing its own slot, insufficient space, changed inventory, exchanged serial numbers, double-click, dragging, number keys and a quote older than 60 seconds. Never discard an unpaid item or spill bills.
+3. Test ordinary items, worn boots, a backpack manual, cash, a GPS, a filled bundle and a filled shulker. Verify the manual bonus disappears after the sale. Compare each resale price against the cheapest available purchase per unit. Test a zero-price shop and large rare metro lots. Reject sales after a change of life or world, walking away, loss of base access, power failure and damage to the support. Confirm the classic world is unaffected.
+
 ### Platform seats and vending machines
 
 1. Compare a fresh city with a disposable alpha.67 city after the [station upgrade](../docs/ground-zero.md#rénover-les-quais). Use the 15 station centres, including both République stops. Check that a changed block, a player marker, a protected area or a nonempty chest or barrel prevents the entire station update. Empty a searched chest before retrying. Check its original search time, stock and refill deadline after saving and restarting. Repeat the preview and expect `METRO_CURRENT`.

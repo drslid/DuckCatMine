@@ -65,6 +65,8 @@ Each searchable chest or barrel restocks after **25 minutes of active play** by 
 
 **Check the bedroom chest.** Each house has a **30% chance** of holding a loaded pistol when you first search that chest and again on each restock. Everyone shares the same draw. Extra bedrooms and barrels give no additional chances. Apartment buildings keep their own loot rules.
 
+**[Sell your loot](docs/ground-zero.md#revendre-au-receleur).** Follow `/apoc gps revente` to a green counter in a bank or one of the 15 metro stations. Right-click the counter. Left-click an item in your own inventory for one lot or right-click it for the largest complete lot selection. Review the price and click the emerald block to collect your bills. You keep any remainder.
+
 **Compare [street vending machines](docs/ground-zero.md#distributeurs-de-rue).** Type `/apoc gps marché` and click a price to navigate to a stocked machine. Look for red for supplies, cyan for medicine, purple for training and gold for exclusive NEXUS armour. Each address has its own prices. Street stock refreshes after an hour by default.
 
 **[Carry skill manuals](docs/ground-zero.md#manuels-et-équipement).** Search schools for manuals. Each distinct book in your inventory, hotbar or offhand adds one rank automatically, even above the purchase cap. Two Vitality manuals raise your maximum health by four hearts. You still need to heal to fill them. Check your ranks with `/apoc skills`. Putting a book in a chest removes its bonus.

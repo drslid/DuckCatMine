@@ -11,6 +11,8 @@ import io.papermc.paper.datacomponent.item.Weapon;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +30,7 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.inventory.EquipmentSlotGroup;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
@@ -119,18 +122,23 @@ public final class ItemRegistry {
 
     private final Keys keys;
     private final Map<String, Definition> definitions = new LinkedHashMap<>();
+    private final Map<Skill, ItemLore> manualLore = new EnumMap<>(Skill.class);
+    private final ItemLore redeemedLore = ItemLore.lore(List.of(Component.text(
+            "Déjà lu. Cet exemplaire ne donne plus de bonus.", NamedTextColor.GRAY)
+            .decoration(TextDecoration.ITALIC, false)));
     private volatile ApocalypseConfig config;
     private java.util.function.Consumer<ItemStack> radarConfigurer = item -> {};
     public void radarConfigurer(java.util.function.Consumer<ItemStack> configure) { radarConfigurer = configure; }
 
     public ItemRegistry(Keys keys, ApocalypseConfig config) {
         this.keys = keys;
-        this.config = config;
         for (Skill skill : Skill.values()) {
             definitions.put(skill.manualId(), new Definition(skill.manualName(), NamedTextColor.LIGHT_PURPLE,
-                    "minecraft:enchanted_book", 1, List.of("Clic droit dans le vide · main principale.",
-                    "Un rang gratuit pour cette vie.", "Au rang maximum, le manuel reste dans ton sac.")));
+                    "minecraft:enchanted_book", 1, List.of("Actif dans ton inventaire ou en main secondaire.",
+                    "Chaque exemplaire ajoute un rang, même au maximum.",
+                    "Si tu le déposes, tu perds son bonus.")));
         }
+        reload(config);
         definitions.put(ANTIDOTE, new Definition("Antidote NEXUS", NamedTextColor.GREEN, "minecraft:experience_bottle", 4,
                 List.of("Arrête l'infection NEXUS-13 si l'administration", "se termine avant la fin du compte à rebours.",
                         "Maintiens le clic droit. Sans effet si tu n'es pas infecté.")));
@@ -318,6 +326,14 @@ public final class ItemRegistry {
 
     public void reload(ApocalypseConfig config) {
         this.config = config;
+        for (Skill skill : Skill.values()) {
+            var lines = new ArrayList<Component>();
+            lines.add(Component.text(skill.perRank(config.play().progression()), NamedTextColor.GREEN)
+                    .decoration(TextDecoration.ITALIC, false));
+            for (String line : definitions.get(skill.manualId()).lore())
+                lines.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            manualLore.put(skill, ItemLore.lore(lines));
+        }
     }
 
     public Set<String> ids() {
@@ -349,15 +365,15 @@ public final class ItemRegistry {
         stack.setData(DataComponentTypes.ITEM_NAME, Component.text(definition.name(), definition.color()));
         if (definition.model() != null) stack.setData(DataComponentTypes.ITEM_MODEL, Key.key(definition.model()));
         stack.setData(DataComponentTypes.MAX_STACK_SIZE, definition.maxStack());
-        List<Component> lore = new ArrayList<>();
         Skill skill = Skill.fromManual(id);
         if (skill != null) {
-            lore.add(Component.text(skill.perRank(config.play().progression()), NamedTextColor.GREEN)
-                    .decoration(TextDecoration.ITALIC, false));
+            stack.setData(DataComponentTypes.LORE, manualLore.get(skill));
             stack.editPersistentDataContainer(data -> data.set(keys.manualId, PersistentDataType.STRING, UUID.randomUUID().toString()));
+        } else {
+            List<Component> lore = new ArrayList<>();
+            for (String line : definition.lore()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+            stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         }
-        for (String line : definition.lore()) lore.add(Component.text(line, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
-        stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
         if (NOTE.equals(id)) {
             List<String> note = NOTES.get(ThreadLocalRandom.current().nextInt(NOTES.size()));
             stack.setData(DataComponentTypes.ITEM_NAME, Component.text("Note : " + note.getFirst(), definition.color()));
@@ -445,14 +461,43 @@ public final class ItemRegistry {
     }
 
     public UUID manualId(ItemStack stack) {
-        if (Skill.fromManual(idOf(stack)) == null) return null;
+        return Skill.fromManual(idOf(stack)) == null ? null : manualSerial(stack);
+    }
+
+    private UUID manualSerial(ItemStack stack) {
+        if (stack.getAmount() != 1 || stack.getMaxStackSize() != 1) return null;
         var data = stack.getPersistentDataContainer();
         if (!data.has(keys.manualId, PersistentDataType.STRING)) return null;
         try {
-            return UUID.fromString(data.get(keys.manualId, PersistentDataType.STRING));
+            String raw = data.get(keys.manualId, PersistentDataType.STRING);
+            return raw.length() == 36 ? UUID.fromString(raw) : null;
         } catch (IllegalArgumentException ex) {
             return null;
         }
+    }
+
+    /** Only the player's storage and off hand count. Never inspect a menu, cursor or nested container. */
+    public Map<Skill, Integer> carriedManuals(PlayerInventory inventory, Set<String> redeemed) {
+        return carriedManuals(inventory.getStorageContents(), inventory.getItemInOffHand(), redeemed);
+    }
+
+    private Map<Skill, Integer> carriedManuals(ItemStack[] storage, ItemStack offhand, Set<String> redeemed) {
+        var counts = new EnumMap<Skill, Integer>(Skill.class);
+        var seen = new HashSet<UUID>();
+        for (int i = 0; i <= storage.length; i++) {
+            ItemStack stack = i == storage.length ? offhand : storage[i];
+            if (stack == null || stack.getType() != Material.PAPER) continue;
+            Skill skill = Skill.fromManual(idOf(stack));
+            if (skill == null) continue;
+            UUID copy = manualSerial(stack);
+            if (copy == null) continue;
+            boolean retired = !redeemed.isEmpty() && redeemed.contains(copy.toString());
+            // Migrate old instructions in place, keeping the copy's identity, name and other components.
+            ItemLore current = retired ? redeemedLore : manualLore.get(skill);
+            if (!current.equals(stack.getData(DataComponentTypes.LORE))) stack.setData(DataComponentTypes.LORE, current);
+            if (!retired && seen.add(copy)) counts.merge(skill, 1, Integer::sum);
+        }
+        return counts;
     }
 
     public String selfTestManuals() {
@@ -466,8 +511,17 @@ public final class ItemRegistry {
                 throw new IllegalStateException("Identité du manuel perdue pour " + skill.manualName());
             restored.editPersistentDataContainer(data -> data.remove(keys.manualId));
             if (manualId(restored) != null) throw new IllegalStateException("Manuel sans numéro accepté");
+            ItemStack second = create(skill.manualId(), 1);
+            book.unsetData(DataComponentTypes.LORE);
+            var storage = new ItemStack[]{book, book.clone(), null, restored, ItemStack.of(Material.PAPER)};
+            if (!carriedManuals(storage, second, Set.of()).equals(Map.of(skill, 2))
+                    || !copy.equals(manualId(book)) || !manualLore.get(skill).equals(book.getData(DataComponentTypes.LORE))
+                    || !carriedManuals(storage, null, Set.of()).equals(Map.of(skill, 1))
+                    || !carriedManuals(storage, null, Set.of(copy.toString())).isEmpty()
+                    || !redeemedLore.equals(book.getData(DataComponentTypes.LORE)))
+                throw new IllegalStateException("Cumul passif ou retrait incorrect pour " + skill.manualName());
         }
-        return Skill.values().length + " manuels identifiés après sérialisation, copies distinctes";
+        return Skill.values().length + " manuels passifs, cumul, retrait, doublons et anciennes lectures vérifiés";
     }
 
     /** Like outfits, use one native slot-bound modifier. No ticking or persistent player effect. */

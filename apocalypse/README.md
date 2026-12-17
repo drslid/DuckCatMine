@@ -372,11 +372,15 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 - **Icônes** : le billet (émeraude), le fragment de plan d'arsenal (teinture bleue) et le jetpack (élytre) ne se confondent plus avec la ferraille, le pansement et les tenues (cuir teint).
 - **Éclairage public** : pendant une panne de quartier, les lanternes des rues du quartier s'éteignent pour les joueurs qui les voient, et se rallument avec le courant.
 
-## Manuels et équipement · alpha.71
+## Manuels et équipement
 
 Les [cinq manuels et quatre équipements](../docs/ground-zero.md#manuels-et-équipement) sont disponibles sans reconstruction. Les nouveaux tirages de 34 tables et certaines éliminations créditées peuvent donner ces objets. La migration de contenu 20 ajoute les entrées absentes aux tables qui conservent au moins la moitié des références habituelles. Elle conserve les poids déjà définis. Les équipements et manuels se donnent aussi depuis le catalogue de Ground Zero.
 
-Un manuel est identifié par `manual_id` dans le PDC. `read_manuals` associe chaque exemplaire lu à une vie, une compétence et un rang. La lecture et la mise à jour des compétences se font dans une transaction. Seuls les rangs achetés déduisent des points disponibles. Les points de carrière et le classement ne changent pas à la lecture. Les manuels non lus restent échangeables.
+Chaque manuel dans les 36 cases de l’inventaire, barre rapide comprise, ou en main secondaire donne **un rang passif**. Le jeu applique le bonus automatiquement et conserve le livre. Deux exemplaires de la même compétence donnent deux rangs. Les bonus de compétences différentes s’appliquent ensemble. Ils s’ajoutent aux achats même au-delà du plafond et apparaissent dans `/apoc skills`.
+
+Le bonus cesse dès que tu retires le livre. Un manuel sur le curseur, dans un coffre ou dans un sac déposé reste inactif. Tu peux le transmettre à un coéquipier ou le récupérer dans ton sac après ta mort. La Vitalité augmente les PV maximum sans rendre de vie.
+
+Le plugin compte chaque identifiant `manual_id` du PDC une seule fois. Les nouveaux bonus dépendent de l’inventaire et ne modifient ni les points disponibles ni le classement. Les rangs obtenus avant la mise à jour et enregistrés dans `read_manuals` restent acquis pour la vie en cours. Une copie restaurée d’un livre déjà consommé ne donne aucun bonus supplémentaire. Seuls les rangs achetés coûtent des points.
 
 ## Bottes silencieuses · alpha.81
 
@@ -606,7 +610,7 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 | Bases : dans le rayon d'une balise, les autres survivants ne peuvent ni casser, ni poser, ni ouvrir les conteneurs posés ou les stations (les coffres de fouille de la ville restent ouverts à tous) ; les infectés n'assiègent pas une base dont toute l'équipe est absente | Implémenté | **Non testé en jeu** |
 | Sacs : récupérables par les coéquipiers si le chef l'autorise (`/apocalypse team bags on|off`, autorisé par défaut), jamais par les autres | Implémenté | **Non testé en jeu** |
 | Antidote injecté à un autre survivant mordu : accroupi, clic droit sur lui antidote en main, 2 s sans s'éloigner ; une dose consommée seulement si la guérison est validée ; ne ranime jamais une vie terminée | Implémenté | **Non testé en jeu** |
-| Points partagés en fonction des dégâts réels. Vitalité, force, endurance, mêlée et souffle ont trois rangs par défaut. Les compétences de la vie restent réservées à Ground Zero. | Implémenté | Tests de progression et vérification sur Paper avec joueur simulé |
+| Points partagés en fonction des dégâts réels. Chaque compétence propose trois rangs à acheter par défaut. Les manuels transportés ajoutent des rangs passifs. Les compétences restent réservées à Ground Zero. | Implémenté | Tests de progression et vérification sur Paper avec joueur simulé |
 | Introduction d'environ 50 s à la première entrée (NEXUS-13, alarme, rupture, radio du refuge, réveil, « Survis jusqu'à la prochaine aube. ») dans le refuge protégé, puis largage ; ignorable (`/apocalypse intro skip`), rejouable depuis le refuge sans morsure, reprise si on se déconnecte pendant ; les survivants qui avaient déjà joué ne la voient pas d'office | Implémenté | Test de migration ; **non testé en jeu** |
 
 ## Ce que contient J4
@@ -681,7 +685,7 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 - Plus le monde est joué, plus la menace monte : plus d'infectés autour de toi et plus de spéciaux. Des gémissements lointains annoncent une horde ; un coup de feu la fait venir plus tôt. La nuit, ils sont plus nombreux.
 - Méfie-toi des animaux qui traînent, toussent et ralentissent : ils ont été mordus et deviendront hostiles. Leur morsure t'infecte comme celle d'un infecté.
 - À plusieurs : `/apocalypse team create <nom>`, puis `invite`. Pas de dégâts entre coéquipiers ; un coéquipier peut reprendre ton sac si le chef l'autorise, et n'importe quel survivant peut t'injecter un antidote (accroupi, clic droit). Le PvP est désactivé sauf annonce contraire.
-- Chaque infecté éliminé rapporte des points à ceux qui l'ont blessé. Dépense-les en compétences (`/apocalypse skills`) : vitalité, force, endurance, mêlée et souffle. Les rangs personnels sont perdus à la mort.
+- Chaque infecté éliminé rapporte des points à ceux qui l’ont blessé. Dépense-les avec `/apocalypse skills` pour progresser en vitalité, force, endurance, mêlée et souffle. À ta mort, tu perds les rangs achetés. Récupère tes manuels dans ton sac pour retrouver leurs bonus.
 - Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure infectieuse laisse 3 minutes par défaut pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
 - Repère les infectés spéciaux : le sprinteur hurle avant de foncer puis s'essouffle ; le hurleur se fige pour crier (frappe-le pour l'interrompre) ; le briseur est lent mais encaisse ; l'abomination prépare une frappe au sol, écarte-toi.
 - À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu te réveilles sur ton dernier lit valide et dois retourner chercher ton sac. Tes constructions et tes coffres restent.
@@ -713,7 +717,7 @@ Pour remplacer la ville, suis la [procédure du panneau](../docs/ground-zero.md#
 |---|---|
 | `/apocalypse join [ground_zero]`, `leave`, `status`, `infection`, `bag [open]` | `duckcat.apocalypse.play` (tous) |
 | `/apoc carnet`, `/apoc metro` | `duckcat.apocalypse.play` |
-| `/apocalypse recipes [objet]`, `stats`, `skills [up <endurance|melee|breath>]`, `intro [skip]` | `duckcat.apocalypse.play` |
+| `/apocalypse recipes [objet]`, `stats`, `skills [up <compétence>]`, `intro [skip]` | `duckcat.apocalypse.play` |
 | `/apocalypse team create <nom>`, `invite <joueur>`, `accept`, `decline`, `leave`, `kick <joueur>`, `bags on|off`, `disband`, `info` | `duckcat.apocalypse.play` |
 | `/apocalypse admin status`, `enable`, `disable`, `reload`, `selftest` | `duckcat.apocalypse.admin` (OP) |
 | `apocalypse admin metro-furniture preview <x> <z>` puis `confirm` avec les mêmes coordonnées du [centre de station](../docs/ground-zero.md#rénover-les-quais) | Console ou RCON uniquement |

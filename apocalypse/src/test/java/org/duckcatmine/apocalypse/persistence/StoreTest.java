@@ -84,10 +84,11 @@ class StoreTest {
         return run;
     }
 
-    @Test void aManualPaysForOneRankOnOneLivingProfileWithoutMintingPoints() {
+    @Test void aRedeemedLegacyManualStaysIneligibleAfterRestartAndDeath() {
         String run = life();
         UUID book = UUID.randomUUID();
         var learned = new Store.StudiedRank("vitality", 1);
+        assertTrue(db.call(Store::redeemedManuals).isEmpty());
         db.call(c -> {
             Store.addPoints(c, run, alex, 157);
             assertFalse(Store.study(c, UUID.randomUUID(), run, book, learned, "vitality=1"));
@@ -103,6 +104,7 @@ class StoreTest {
             assertEquals(157, Store.progress(c, run).points());
             assertEquals(157, Store.career(c, alex).careerPoints());
             assertEquals(List.of(learned), Store.studiedRanks(c, run));
+            assertEquals(java.util.Set.of(book.toString()), Store.redeemedManuals(c));
             return null;
         });
         die(run, "manual-test");
@@ -111,6 +113,7 @@ class StoreTest {
             assertFalse(Store.study(c, alex, run, UUID.randomUUID(), new Store.StudiedRank("breath", 1), "breath=1"));
             assertFalse(Store.study(c, alex, next, book, learned, "vitality=1"));
             assertTrue(Store.studiedRanks(c, next).isEmpty());
+            assertTrue(Store.redeemedManuals(c).contains(book.toString()));
             assertTrue(Store.study(c, alex, next, UUID.randomUUID(), learned, "vitality=1"));
             return null;
         });

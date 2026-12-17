@@ -138,17 +138,21 @@ Par défaut, tous les survivants gagnent **2 PV maximum et 10 % de dégâts cont
 | 150 | 64,7 | 5,682 | 34 | +70 % | IV · +18 % |
 | 200 | 79,7 | 6,582 | 40 | +100 % | V · +22 % |
 
-Ouvre **Compétences** dans `/apoc carnet` ou utilise `/apoc skills`. Les trois rangs coûtent 150, 300 puis 600 points par compétence. **Vitalité** ajoute 4 PV par rang et remplit ces nouveaux cœurs. **Force** ajoute 20 % de dégâts contre les infectés par rang. À la vague 200, avec les deux compétences au maximum, tu atteins **52 PV et ×2,6 de dégâts** avant les autres bonus. Le Souriant ignore l’armure. Les cœurs supplémentaires peuvent te sauver. Némésis reste mortel au contact.
+Ouvre **Compétences** dans `/apoc carnet` ou utilise `/apoc skills`. Par défaut, tu peux acheter trois rangs par compétence pour 150, 300 puis 600 points. **Vitalité** ajoute 4 PV maximum par rang. **Force** ajoute 20 % de dégâts contre les infectés par rang. À la vague 200, avec trois rangs achetés dans chacune de ces compétences, tu atteins **52 PV et ×2,6 de dégâts** avant les manuels et l’équipement. Le Souriant ignore l’armure. Les cœurs supplémentaires peuvent te sauver. Némésis reste mortel au contact.
 
-Les points et les rangs personnels suivent ta vie quand tu changes de monde. Tu les perds à la mort. Les points gagnés sur les infectés augmentent à chaque vague et se partagent selon la contribution de chacun.
+Tes points et tes rangs achetés restent acquis pour la vie en cours, même si tu changes de monde. Si tu avais déjà lu des manuels avant la mise à jour, les rangs obtenus restent aussi valables jusqu’à ta mort. Les points gagnés sur les infectés augmentent à chaque vague et se partagent selon la contribution de chacun.
 
 ### Manuels et équipement
 
-L’école peut contenir les cinq manuels. Prends un livre en **main principale** et fais un **clic droit dans le vide**. Tu gagnes un rang pour cette vie, sans dépenser de points ni modifier ton score. Un clic sur un coffre ne lit pas le livre. Consulte tes rangs avec `/apoc skills`. Si tu as déjà le maximum, tu gardes le manuel et tu peux l’offrir à un coéquipier.
+L’école peut contenir les cinq types de manuels. **Chaque exemplaire que tu transportes ajoute automatiquement un rang** à sa compétence. Garde-le dans l’une des 36 cases de ton inventaire, barre rapide comprise, ou en main secondaire. Aucun clic à faire. Le livre reste intact et tes points restent disponibles.
 
-| Manuel | Gain par lecture avec les réglages par défaut | Où chercher en priorité |
+Les bonus se cumulent, même au-delà du plafond d’achat. Avec trois rangs de Force achetés, deux manuels de Force et un manuel de Vitalité, tu obtiens cinq rangs de Force et un rang de Vitalité. Vérifie le total avec `/apoc skills`.
+
+Le bonus disparaît dès que tu retires le livre. Un manuel sur le curseur, dans un coffre ou dans un sac au sol ne compte pas. Si tu récupères tes manuels après ta mort, leurs bonus reprennent. Un manuel de Vitalité augmente tes PV maximum sans te soigner, même si tu le poses puis le reprends.
+
+| Manuel | Gain par exemplaire transporté avec les réglages par défaut | Où chercher en priorité |
 | --- | --- | --- |
-| Vitalité | +4 PV maximum, soit deux cœurs remplis | Hôpital, pharmacie, laboratoire |
+| Vitalité | +4 PV maximum, soit deux cœurs à remplir | Hôpital, pharmacie, laboratoire |
 | Force | +20 % de dégâts contre les infectés | Commissariat, armurerie, barrage militaire |
 | Endurance | +3 % de vitesse de déplacement | École, commerces, mairie |
 | Mêlée | +8 % de dégâts au corps à corps | Garage, armurerie, commissariat |

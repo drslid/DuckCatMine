@@ -156,7 +156,7 @@ Faites un clic droit sur la machine, puis un clic gauche sur l’objet. Pour les
 
 Dans l’alpha.47, chaque vague augmente la vie et les dégâts des infectés. À chaque palier de 20 vagues, toute l’équipe gagne 2 PV maximum et 10 % de dégâts supplémentaires contre les infectés. Même si vous arrivez en cours de partie, vous profitez des paliers déjà franchis.
 
-Ouvrez **Compétences** dans le carnet ou tapez `/apoc skills`. Dépensez vos points en **Vitalité** pour obtenir deux cœurs par rang ou en **Force** pour infliger 20 % de dégâts supplémentaires aux infectés par rang. Ces rangs personnels durent une vie.
+Ouvrez **Compétences** dans le carnet ou tapez `/apoc skills`. Dépensez vos points en **Vitalité** pour obtenir deux cœurs par rang ou en **Force** pour infliger 20 % de dégâts supplémentaires aux infectés par rang. Les rangs achetés et ceux obtenus en lisant un manuel avant la mise à jour restent acquis jusqu’à votre mort.
 
 Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou fouillez les commerces et les commissariats. Leur bonus va de 6 % à la première vague à 22 % à la vague 200. Seule la paire équipée agit sur votre vitesse.
 
@@ -164,11 +164,15 @@ Pour vous infiltrer, cherchez les **bottes silencieuses** dans les boutiques de 
 
 ### Quels lieux fouiller pour progresser ?
 
-Une **école** peut contenir chacun des cinq manuels. Tenez le livre en main principale et faites un **clic droit dans le vide** pour gagner un rang gratuit jusqu’à la fin de votre vie. Si la compétence est déjà au maximum, le livre reste dans votre inventaire. Vérifiez vos rangs avec `/apoc skills`.
+Une **école** peut contenir les cinq types de manuels. Gardez-les dans les 36 cases de votre inventaire, barre rapide comprise, ou en main secondaire. **Chaque exemplaire ajoute un rang automatiquement**, sans clic ni dépense de points. Vous conservez le livre.
+
+Vous pouvez combiner plusieurs compétences et dépasser les trois rangs achetables par défaut. Avec trois rangs de Force achetés et deux manuels de Force, vous passez au rang cinq. Vérifiez vos bonus avec `/apoc skills`.
+
+Le bonus disparaît dès que le livre quitte votre inventaire et vos mains. Un manuel sur le curseur, dans un coffre ou dans un sac au sol reste inactif. Récupérez-le pour retrouver son bonus. La Vitalité augmente vos PV maximum sans vous soigner.
 
 | Votre objectif | Objets à chercher | Lieux |
 | --- | --- | --- |
-| Encaisser davantage | Vitalité (+4 PV), casque de secouriste (+2 PV max et +1 d’armure) | Hôpital, pharmacie |
+| Encaisser davantage | Vitalité (+4 PV max), casque de secouriste (+2 PV max et +1 d’armure) | Hôpital, pharmacie |
 | Combattre les infectés | Force (+20 % de dégâts contre eux), Mêlée (+8 % au corps à corps) | Commissariat, armurerie |
 | Tenir une entrée | Casque antiémeute (+3 d’armure, +25 % de résistance au recul), jambières d’assaut (+4 d’armure, +12 % de vitesse d’attaque) | Commissariat, barrage militaire |
 | Traverser les décombres | Endurance (+3 % de vitesse), jambières de voltige pour franchir un bloc sans sauter et gagner trois blocs de chute sans dégâts | Commerces, boutique de vêtements |

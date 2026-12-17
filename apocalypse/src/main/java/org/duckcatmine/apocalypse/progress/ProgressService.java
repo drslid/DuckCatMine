@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -16,14 +17,10 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
-import org.bukkit.inventory.EquipmentSlot;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
@@ -86,12 +83,14 @@ public final class ProgressService implements Listener {
         }
     }
 
-    private static final class Life {
+    static final class Life {
         final String run;
         final int extractions;
         int points;
         long startedAt;
+        // Only permanent ranks for this life are encoded or charged against its points.
         final Map<Skill, Integer> ranks = new LinkedHashMap<>();
+        Map<Skill, Integer> manuals = Map.of();
         final List<Store.StudiedRank> studied;
 
         Life(String run, int extractions, List<Store.StudiedRank> studied) {
@@ -99,12 +98,17 @@ public final class ProgressService implements Listener {
             this.extractions = extractions;
             this.studied = studied;
         }
+
+        int effective(Skill skill) {
+            return ranks.getOrDefault(skill, 0) + manuals.getOrDefault(skill, 0);
+        }
     }
 
     private record Hit(double damage, long at, String run) {
     }
 
     private final DuckCatApocalypse plugin;
+    private final Set<String> redeemedManuals;
     private final Map<UUID, Life> lives = new HashMap<>();
     private final Map<UUID, Map<UUID, Hit>> contributions = new HashMap<>();
     private final NamespacedKey vitalityKey;
@@ -114,6 +118,7 @@ public final class ProgressService implements Listener {
 
     public ProgressService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
+        redeemedManuals = plugin.database().call(Store::redeemedManuals);
         vitalityKey = new NamespacedKey(plugin, "skill_vitality");
         enduranceKey = new NamespacedKey(plugin, "skill_endurance");
         meleeKey = new NamespacedKey(plugin, "skill_melee");
@@ -214,11 +219,31 @@ public final class ProgressService implements Listener {
         return life == null ? 0 : Math.max(0, plugin.clock().now() - life.startedAt);
     }
 
-    /** Skill ranks of the current life by skill id (for the panel). */
+    /** Reconcile the final inventory, including swaps with an open container and programmatic transfers. */
+    public void tick() {
+        var world = plugin.scenario().world();
+        if (world == null || !plugin.scenario().isEnabled()) return;
+        for (Player player : world.getPlayers()) {
+            if (plugin.sessions().canAssist(player)) activeLife(player);
+        }
+    }
+
+    private Life activeLife(Player player) {
+        Life life = life(player);
+        if (life == null || player.isDead() || plugin.sessions().isTransitioning(player)) return life;
+        var carried = plugin.items().carriedManuals(player.getInventory(), redeemedManuals);
+        if (!life.manuals.equals(carried)) {
+            life.manuals = carried;
+            applyBonuses(player, life, player.getHealth());
+        }
+        return life;
+    }
+
+    /** Effective ranks, including carried manuals, for the panel. */
     public Map<String, Integer> ranks(Player player) {
         Map<String, Integer> result = new LinkedHashMap<>();
-        Life life = plugin.sessions().isSurvivor(player) ? life(player) : null;
-        if (life != null) life.ranks.forEach((skill, rank) -> result.put(skill.id, rank));
+        Life life = plugin.sessions().isSurvivor(player) ? activeLife(player) : null;
+        if (life != null) for (Skill skill : Skill.values()) result.put(skill.id, life.effective(skill));
         return result;
     }
 
@@ -237,9 +262,9 @@ public final class ProgressService implements Listener {
                 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())) return;
         Player attacker = event.getDamageSource().getCausingEntity() instanceof Player p ? p : ProtectionListener.attacker(event.getDamager());
         if (attacker == null || attacker.isDead() || !plugin.sessions().isSurvivor(attacker)) return;
-        Life life = life(attacker);
+        Life life = activeLife(attacker);
         if (life == null) return;
-        double factor = strength(plugin.threat().tier(), life.ranks.getOrDefault(Skill.STRENGTH, 0), rules().strengthPerRank());
+        double factor = strength(plugin.threat().tier(), life.effective(Skill.STRENGTH), rules().strengthPerRank());
         if (factor > 1) event.setDamage(event.getDamage() * factor);
     }
 
@@ -333,7 +358,7 @@ public final class ProgressService implements Listener {
             Text.info(player, "Les compétences n'existent que dans Ground Zero.");
             return;
         }
-        Life life = life(player);
+        Life life = activeLife(player);
         if (life == null) return;
         if (args.length >= 3 && args[1].equalsIgnoreCase("up")) {
             Skill skill = Skill.byId(args[2]);
@@ -341,19 +366,19 @@ public final class ProgressService implements Listener {
                 Text.error(player, "Utilise vitalite, force, endurance, melee ou breath.");
                 return;
             }
-            upgrade(player, life, skill, null);
+            upgrade(player, life, skill);
             return;
         }
         int available = available(life);
         Text.info(player, "Cette vie · " + available + " points disponibles sur " + life.points + " · Rangs perdus à la mort.");
-        Text.info(player, "Manuels lus · " + life.studied.size() + " · Clic droit dans le vide avec un manuel pour gagner un rang gratuit.");
+        Text.info(player, "Manuels · +1 rang par exemplaire dans ton inventaire ou en main secondaire, même après le dernier achat.");
         Text.info(player, waveBonus());
         Text.info(player, "Bottes de rapidité " + SpeedBoots.forRank(plugin.threat().rank()).name()
                 + " · Fouille les commerces ou traque un Sprinteur.");
         for (Skill skill : Skill.values()) {
             int rank = life.ranks.getOrDefault(skill, 0);
-            Component line = Component.text("• " + skill.label + " " + rank + "/" + rules().maxRank() + " · "
-                    + skill.perRank(rules()) + " par rang ", NamedTextColor.GRAY);
+            Component line = Component.text("• " + rankLabel(life, skill) + " · " + skill.perRank(rules())
+                    + " par rang ", NamedTextColor.GRAY);
             if (rank < rules().maxRank()) {
                 int cost = cost(life, skill);
                 line = line.append(Component.text("[+1 : " + cost + " pts]", available >= cost ? NamedTextColor.GREEN : NamedTextColor.DARK_GRAY)
@@ -363,29 +388,14 @@ public final class ProgressService implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
-    public void study(PlayerInteractEvent event) {
-        // A right click in air may be pre-cancelled by vanilla. Never spend a book on a block interaction.
-        if (event.getAction() != Action.RIGHT_CLICK_AIR || event.getHand() != EquipmentSlot.HAND
-                || event.useItemInHand() == Event.Result.DENY) return;
-        Skill skill = Skill.fromManual(plugin.items().idOf(event.getItem()));
-        if (skill == null) return;
-        Player player = event.getPlayer();
-        if (!plugin.scenario().isScenarioWorld(player.getWorld())) return;
-        event.setCancelled(true);
-        if (!plugin.sessions().canAssist(player)) return;
-        var hand = player.getInventory().getItemInMainHand();
-        if (hand.getAmount() != 1 || !hand.isSimilar(event.getItem())) return;
-        UUID manual = plugin.items().manualId(hand);
-        if (manual == null) {
-            Text.warn(player, "Manuel illisible. Aucun objet consommé.");
-            return;
-        }
-        Life life = life(player);
-        if (life != null) upgrade(player, life, skill, manual);
+    private String rankLabel(Life life, Skill skill) {
+        int carried = life.manuals.getOrDefault(skill, 0);
+        String label = skill.label + " " + life.ranks.getOrDefault(skill, 0) + "/" + rules().maxRank();
+        return carried == 0 ? label : label + " + " + carried + (carried == 1 ? " manuel" : " manuels")
+                + " = " + life.effective(skill);
     }
 
-    private void upgrade(Player player, Life life, Skill skill, UUID manual) {
+    private void upgrade(Player player, Life life, Skill skill) {
         int rank = life.ranks.getOrDefault(skill, 0);
         if (rank >= rules().maxRank()) {
             Text.info(player, skill.label + " est déjà au maximum.");
@@ -393,7 +403,7 @@ public final class ProgressService implements Listener {
         }
         int available = available(life);
         int cost = cost(life, skill);
-        if (manual == null && available < cost) {
+        if (available < cost) {
             Text.error(player, "Il manque " + (cost - available) + " points pour " + skill.label + " " + (rank + 1) + ".");
             return;
         }
@@ -401,29 +411,21 @@ public final class ProgressService implements Listener {
         next.put(skill, rank + 1);
         String encoded = encode(next);
         String run = life.run;
-        UUID owner = player.getUniqueId();
-        Store.StudiedRank learned = new Store.StudiedRank(skill.id, rank + 1);
         boolean saved;
         try {
-            saved = plugin.database().call(c -> manual == null ? Store.setSkills(c, run, encoded)
-                    : Store.study(c, owner, run, manual, learned, encoded));
+            saved = plugin.database().call(c -> Store.setSkills(c, run, encoded));
         } catch (PersistenceException e) {
             Text.error(player, "Sauvegarde indisponible. Aucun rang attribué.");
             return;
         }
         if (!saved) {
-            Text.error(player, manual == null ? "Vie inactive." : "Manuel déjà lu ou vie inactive. Aucun objet consommé.");
+            Text.error(player, "Vie inactive.");
             return;
-        }
-        if (manual != null) {
-            life.studied.add(learned);
-            player.getInventory().setItemInMainHand(null);
         }
         life.ranks.put(skill, rank + 1);
         applyProfile(player, player.getHealth() + (skill == Skill.VITALITY ? rules().vitalityPerRank() : 0));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.2f);
-        Text.good(player, skill.label + " · rang " + (rank + 1) + "/" + rules().maxRank() + " · "
-                + skill.perRank(rules()) + (manual == null ? "" : " · Manuel lu, aucun point dépensé."));
+        Text.good(player, rankLabel(life, skill) + " · " + skill.perRank(rules()));
     }
 
     private static String number(double value) {
@@ -457,21 +459,28 @@ public final class ProgressService implements Listener {
 
     /** Inventory restoration can clamp HP to 20 before the survivor's transient modifiers have been installed. */
     public void applyProfile(Player player, double health) {
+        Life life = plugin.sessions().isSurvivor(player) && !player.isDead() ? life(player) : null;
+        if (life == null) {
+            clear(player);
+            return;
+        }
+        life.manuals = plugin.items().carriedManuals(player.getInventory(), redeemedManuals);
+        applyBonuses(player, life, health);
+        if (health > ProfileCodec.maxHealth(player)) restoreEquipmentHealth(player, life, health);
+    }
+
+    private void applyBonuses(Player player, Life life, double health) {
         clear(player);
-        if (!plugin.sessions().isSurvivor(player) || player.isDead()) return;
-        Life life = life(player);
-        if (life == null) return;
         ApocalypseConfig.Progression rules = rules();
-        double extra = bonusHealth(plugin.threat().tier(), life.ranks.getOrDefault(Skill.VITALITY, 0), rules.vitalityPerRank());
+        double extra = bonusHealth(plugin.threat().tier(), life.effective(Skill.VITALITY), rules.vitalityPerRank());
         modifier(player, Attribute.MAX_HEALTH, vitalityKey, extra, AttributeModifier.Operation.ADD_NUMBER);
         double restored = Math.min(ProfileCodec.maxHealth(player), health);
         if (restored > 0 && player.getHealth() != restored) player.setHealth(restored);
-        if (health > restored) restoreEquipmentHealth(player, life, health);
-        modifier(player, Attribute.MOVEMENT_SPEED, enduranceKey, life.ranks.getOrDefault(Skill.ENDURANCE, 0) * rules.endurancePerRank(),
+        modifier(player, Attribute.MOVEMENT_SPEED, enduranceKey, life.effective(Skill.ENDURANCE) * rules.endurancePerRank(),
                 AttributeModifier.Operation.MULTIPLY_SCALAR_1);
-        modifier(player, Attribute.ATTACK_DAMAGE, meleeKey, life.ranks.getOrDefault(Skill.MELEE, 0) * rules.meleePerRank(),
+        modifier(player, Attribute.ATTACK_DAMAGE, meleeKey, life.effective(Skill.MELEE) * rules.meleePerRank(),
                 AttributeModifier.Operation.MULTIPLY_SCALAR_1);
-        modifier(player, Attribute.OXYGEN_BONUS, breathKey, life.ranks.getOrDefault(Skill.BREATH, 0) * rules.breathPerRank(),
+        modifier(player, Attribute.OXYGEN_BONUS, breathKey, life.effective(Skill.BREATH) * rules.breathPerRank(),
                 AttributeModifier.Operation.ADD_NUMBER);
     }
 
@@ -485,11 +494,13 @@ public final class ProgressService implements Listener {
         long sequence = plugin.sessions().appliedSeq(player);
         int epoch = plugin.scenario().epoch();
         double before = player.getHealth();
+        int vitality = life.effective(Skill.VITALITY);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             Player current = plugin.getServer().getPlayer(id);
             if (current != player || current.isDead() || current.getHealth() != before
                     || epoch != plugin.scenario().epoch() || sequence != plugin.sessions().appliedSeq(current)
                     || !plugin.sessions().isSurvivor(current) || !life.run.equals(plugin.sessions().runOf(current))
+                    || vitality != life.effective(Skill.VITALITY)
                     || !Objects.equals(helmet, current.getInventory().getHelmet())
                     || !Objects.equals(chest, current.getInventory().getChestplate())) return;
             double target = Math.min(ProfileCodec.maxHealth(current), requested);
@@ -527,7 +538,7 @@ public final class ProgressService implements Listener {
         UUID id = player.getUniqueId();
         Store.Career career = plugin.database().call(c -> Store.career(c, id));
         if (plugin.sessions().isSurvivor(player)) {
-            Life life = life(player);
+            Life life = activeLife(player);
             String run = plugin.sessions().runOf(player);
             Store.Progress stored = run == null ? null : plugin.database().call(c -> Store.progress(c, run));
             if (life != null && stored != null) {
@@ -535,7 +546,7 @@ public final class ProgressService implements Listener {
                 Text.info(player, "Vie en cours : " + Durations.clock(alive) + " | éliminations : " + stored.kills() + " | points : " + life.points
                         + " (disponibles : " + available(life) + ")");
                 StringBuilder skills = new StringBuilder("Compétences :");
-                for (Skill skill : Skill.values()) skills.append(' ').append(skill.label).append(' ').append(life.ranks.getOrDefault(skill, 0)).append('/').append(rules().maxRank());
+                for (Skill skill : Skill.values()) skills.append(' ').append(rankLabel(life, skill));
                 Text.info(player, skills + " — /apocalypse skills");
             }
         }

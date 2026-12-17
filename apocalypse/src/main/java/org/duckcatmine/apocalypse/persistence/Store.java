@@ -5,7 +5,9 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.duckcatmine.apocalypse.death.SlotState;
 import org.duckcatmine.apocalypse.journal.OpState;
@@ -574,7 +576,16 @@ public final class Store {
         return result;
     }
 
-    /** Redeem one physical copy and save its rank together. Neither score nor career points are currency here. */
+    /** Fixed legacy ledger. A pre-upgrade inventory snapshot may still hold a consumed manual. */
+    public static Set<String> redeemedManuals(Connection c) throws SQLException {
+        Set<String> copies = new HashSet<>();
+        try (var s = c.prepareStatement("SELECT manual_id FROM read_manuals"); var rows = s.executeQuery()) {
+            while (rows.next()) copies.add(rows.getString(1));
+        }
+        return Set.copyOf(copies);
+    }
+
+    /** Legacy transaction retained for compatibility tests. Carried manuals never write to this table. */
     public static boolean study(Connection c, UUID player, String run, UUID manual, StudiedRank learned, String skills)
             throws SQLException {
         if (update(c, "INSERT INTO read_manuals(manual_id, run_id, skill, rank)"

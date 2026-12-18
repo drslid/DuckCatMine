@@ -113,7 +113,7 @@ final class SelfTest {
                 gun.setData(DataComponentTypes.LORE, io.papermc.paper.datacomponent.item.ItemLore.lore(
                         List.of(net.kyori.adventure.text.Component.text(instruction))));
                 gun = ItemStack.deserializeBytes(gun.serializeAsBytes());
-                if (!plugin.items().refreshGunControls(gun) || !original.equals(gun) || plugin.items().refreshGunControls(gun))
+                if (!plugin.items().refreshPlayerLore(gun) || !original.equals(gun) || plugin.items().refreshPlayerLore(gun))
                     throw new IllegalStateException("Mise à jour des commandes de tir incorrecte pour " + id);
             }
             if (!plugin.items().create(ItemRegistry.SMG,1).hasData(DataComponentTypes.CONSUMABLE)) throw new IllegalStateException("gâchette automatique absente");

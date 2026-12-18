@@ -49,13 +49,17 @@ import org.duckcatmine.apocalypse.radar.RadarService;
 public final class ThirstService implements Listener {
     static final double EMERGENCY_LIMIT = .35;
     enum Drink {
-        SEALED(.50), PURIFIED(.50), REFILL(.35), MILK(.20);
+        SEALED(.50), BEER(SEALED.gain / 2), PURIFIED(.50), REFILL(.35), MILK(.20);
 
         private final double gain;
         Drink(double gain) { this.gain = gain; }
 
+        boolean limited(boolean vending) {
+            return vending && this != SEALED && this != BEER;
+        }
+
         double after(double current, boolean vending) {
-            double limit = vending && this != SEALED ? EMERGENCY_LIMIT : 1;
+            double limit = limited(vending) ? EMERGENCY_LIMIT : 1;
             return Math.max(current, Math.min(limit, current + gain));
         }
     }
@@ -158,25 +162,30 @@ public final class ThirstService implements Listener {
         Player player = event.getPlayer();
         if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player)
                 || plugin.sessions().isTransitioning(player) || player.isDead() || plugin.intro().playing(player)) return;
-        if (plugin.items().isAlcoholicDrink(event.getItem())) {
-            player.sendActionBar(Component.text("Ivresse · 60 s · L’alcool ne désaltère pas", NamedTextColor.GOLD));
+        ItemStack item = event.getItem();
+        Drink drink = drink(item);
+        if (drink == null) {
+            if (plugin.items().isAlcoholicDrink(item))
+                player.sendActionBar(Component.text("Ivresse · 60 s · Ne désaltère pas", NamedTextColor.GOLD));
             return;
         }
-        Drink drink = drink(event.getItem());
-        if (drink == null) return;
+        String message = "";
         if (plugin.settings().play().survival().thirst()) {
             boolean vending = vending();
             double level = drink.after(level(player), vending);
             set(player, level);
-            String message = "Hydratation · " + Math.round(level * 100) + " %";
-            if (vending && drink != Drink.SEALED)
-                message += " · Secours limité à 35 % · /apoc gps eau";
-            player.sendActionBar(Component.text(message, NamedTextColor.AQUA));
+            message = "Hydratation · " + Math.round(level * 100) + " %";
+            if (drink.limited(vending)) message += " · Secours limité à 35 % · /apoc gps eau";
         }
-        if (contaminated(event.getItem())) plugin.infections().drinkContaminated(player);
+        if (drink == Drink.BEER) message += message.isEmpty() ? "Ivresse · 60 s" : " · Ivresse · 60 s";
+        if (!message.isEmpty())
+            player.sendActionBar(Component.text(message, drink == Drink.BEER ? NamedTextColor.GOLD : NamedTextColor.AQUA));
+        if (contaminated(item)) plugin.infections().drinkContaminated(player);
     }
 
     Drink drink(ItemStack item) {
+        if (plugin.items().is(item, ItemRegistry.BEER)) return Drink.BEER;
+        if (plugin.items().isAlcoholicDrink(item)) return null;
         if (contaminated(item)) return Drink.REFILL;
         if (plugin.items().is(item, ItemRegistry.WATER))
             return item.getPersistentDataContainer().has(plugin.keys().purifiedWater, PersistentDataType.BYTE)
@@ -208,7 +217,8 @@ public final class ThirstService implements Listener {
             var tint = bottle.getData(DataComponentTypes.POTION_CONTENTS);
             var empty = bottle.getData(DataComponentTypes.USE_REMAINDER);
             if (!items.is(bottle, id) || !items.isAlcoholicDrink(bottle) || bottle.getAmount() != 4
-                    || drink(bottle) != null || contaminated(bottle) || tint == null || tint.customColor() == null
+                    || drink(bottle) != (id.equals(ItemRegistry.BEER) ? Drink.BEER : null)
+                    || contaminated(bottle) || tint == null || tint.customColor() == null
                     || !colors.add(tint.customColor().asRGB()) || !tint.allEffects().isEmpty()
                     || empty == null || empty.transformInto().getType() != Material.GLASS_BOTTLE
                     || use == null || use.animation() != ItemUseAnimation.DRINK || use.consumeSeconds() != 1.6f
@@ -226,7 +236,14 @@ public final class ThirstService implements Listener {
                 || items.isAlcoholicDrink(water) || drink(water) != Drink.SEALED
                 || !water.getData(DataComponentTypes.CONSUMABLE).consumeEffects().isEmpty())
             throw new IllegalStateException("Confusion avec l’eau ou l’alcool médical");
-        return "Trois teintes, ivresse de 60 s, fiole rendue, eau et alcool médical distincts";
+        ItemStack beer = items.create(ItemRegistry.BEER, 2);
+        ItemStack legacy = beer.clone();
+        legacy.setData(DataComponentTypes.LORE, items.create(ItemRegistry.VODKA, 1).getData(DataComponentTypes.LORE));
+        if (drink(legacy) != Drink.BEER || !items.refreshPlayerLore(legacy) || !beer.equals(legacy)
+                || items.refreshPlayerLore(legacy) || drink(beer).after(.5, true) != .75
+                || drink(beer).after(0, true) * 2 != drink(water).after(0, true))
+            throw new IllegalStateException("Hydratation ou étiquette de la bière incorrecte");
+        return "Bière +25, eau +50, vodka et whisky +0, ivresse de 60 s et fiole rendue";
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)

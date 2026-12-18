@@ -160,7 +160,9 @@ public final class ItemRegistry {
                 List.of("Composant médical : bandages.")));
         List<String> drinks = List.of("Maintiens le clic droit pour boire.", "Ivresse pendant 60 s · Ne désaltère pas.",
                 "Une autre bouteille relance la minute.");
-        definitions.put(BEER, new Definition("Bière", NamedTextColor.YELLOW, "minecraft:potion", 4, drinks));
+        definitions.put(BEER, new Definition("Bière", NamedTextColor.YELLOW, "minecraft:potion", 4,
+                List.of("Maintiens le clic droit pour boire.", "Hydratation +25 points · Ivresse pendant 60 s.",
+                        "Une autre bouteille relance la minute.")));
         definitions.put(VODKA, new Definition("Vodka", NamedTextColor.AQUA, "minecraft:potion", 4, drinks));
         definitions.put(WHISKY, new Definition("Whisky", NamedTextColor.GOLD, "minecraft:potion", 4, drinks));
         definitions.put("syringe", new Definition("Seringue", NamedTextColor.AQUA, "minecraft:end_rod", 8,
@@ -630,11 +632,18 @@ public final class ItemRegistry {
         stack.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
     }
 
-    /** Refresh instructions after pickup, never while a weapon is part of a signed loot stock. */
-    public boolean refreshGunControls(ItemStack stack) {
+    /** Refresh instructions after pickup, never while an item is part of a signed loot stock. */
+    public boolean refreshPlayerLore(ItemStack stack) {
         String id = idOf(stack);
-        if (id == null || !GUNS.contains(id)) return false;
+        if (id == null || !BEER.equals(id) && !GUNS.contains(id)) return false;
         var lore = stack.getData(DataComponentTypes.LORE);
+        if (BEER.equals(id)) {
+            if (lore == null || lore.lines().size() != 3
+                    || !(lore.lines().get(1) instanceof net.kyori.adventure.text.TextComponent line)
+                    || !line.content().equals("Ivresse pendant 60 s · Ne désaltère pas.")) return false;
+            applyLore(stack, definitions.get(BEER));
+            return true;
+        }
         if (lore == null || lore.lines().isEmpty()
                 || !(lore.lines().getFirst() instanceof net.kyori.adventure.text.TextComponent first)
                 || !(first.content().startsWith("Clic droit : ") || first.content().startsWith("Maintiens le clic droit : "))) return false;

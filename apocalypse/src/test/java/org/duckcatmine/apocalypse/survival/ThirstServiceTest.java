@@ -18,6 +18,16 @@ class ThirstServiceTest {
         assertEquals(1, Drink.SEALED.after(.85, true));
     }
 
+    @Test void beerRestoresHalfABottleEvenAboveTheEmergencyLimit() {
+        for (boolean vending : new boolean[]{true, false}) {
+            assertFalse(Drink.BEER.limited(vending));
+            assertEquals(.25, Drink.BEER.after(0, vending));
+            assertEquals(Drink.SEALED.after(.4, vending),
+                    Drink.BEER.after(Drink.BEER.after(.4, vending), vending), 1e-8);
+            assertEquals(1, Drink.BEER.after(.92, vending));
+        }
+    }
+
     @Test void withoutVendingThePreviousGainsAndFullRefillRemainAvailable() {
         assertEquals(.85, Drink.REFILL.after(.5, false), 1e-8);
         assertEquals(1, Drink.PURIFIED.after(.5, false));

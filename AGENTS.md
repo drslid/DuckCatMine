@@ -124,7 +124,7 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Événements atmosphériques
 
-- Distinguer les boissons de bar (`beer`, `vodka`, `whisky`) de l’alcool médical (`alcohol`) et de l’eau. La consommation native rend la fiole et applique 1 200 ticks de nausée. Ne pas décompter une seconde bouteille côté plugin. Vérifier les spécialités, les réglages locaux et la migration du contenu avec `PlaceLootTest`, `SurvivalUpgradeTest` et le contrôle Paper des boissons.
+- Distinguer les boissons de bar (`beer`, `vodka`, `whisky`) de l’alcool médical (`alcohol`) et de l’eau. La consommation native rend la fiole et applique 1 200 ticks de nausée. Seule la bière rend la moitié du gain de l’eau scellée, jusqu’à 100 %, même avec les distributeurs actifs. Actualiser les anciennes étiquettes dans l’inventaire du survivant sans modifier les lots de fouille. Ne pas décompter une seconde bouteille côté plugin. Vérifier les spécialités, les réglages locaux et la migration du contenu avec `PlaceLootTest`, `SurvivalUpgradeTest` et le contrôle Paper des boissons.
 
 - Garder les bouteilles scellées distinctes des fioles remplies, du lait et de l’eau purifiée (`Keys.purifiedWater` en `BYTE`). Le plafond de secours de 35 % ne doit jamais abaisser la jauge. Il s’applique uniquement dans une ville générée avec économie active. Le GPS eau lit les machines chargées sans déclencher le réassort. Tester le prix, les stocks indépendants, la panne et la purification dans `SelfTest`. Vérifier les chances par conteneur après tous les tirages dans `SurvivalUpgradeTest`.
 

@@ -139,6 +139,8 @@ Tapez `/apoc gps egout` pour rejoindre la trappe intacte la plus proche dans les
 
 Dans les galeries, gardez les pieds au sec et suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande de la couleur de votre ligne. Les 24 raccordements aux quais desservent les cinq lignes. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
 
+**Besoin d’eau ?** Dans les passages latéraux, faites le tour de la grille en cuivre. Fiole vide en main, faites un clic droit sur l’un des deux robinets ou sur la vasque ou la pierre moussue juste dessous. L’eau est contaminée même à couvert. Faites un clic droit sur un feu de camp allumé avec la fiole pour la purifier.
+
 Aux carrefours, écoutez les pas. Une patrouille peut réunir **jusqu’à trois infectés rapides**. Si vous ne les avez pas alertés, accroupissez-vous derrière une pompe pour les laisser passer. Gardez une issue en vue.
 
 Près du pilier en cuivre au **sud-est** de la salle, cherchez le tonneau. Une réserve complète contient **9 à 13 piles**, dont un manuel, une pièce d’équipement rare, une arme à feu, 32 à 48 munitions et des soins. Un second manuel est possible. Le butin est partagé et revient après 25 minutes de jeu actif. Les réserves s’installent dans les salles intactes à votre approche. Dans le panneau, choisissez **Carte → Égouts · Y 56** pour repérer les échelles en jaune et les réserves en rose.

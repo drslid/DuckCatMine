@@ -467,6 +467,8 @@ Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. A
 
 Sous la rue, suis la passerelle ou la bande de pierre sombre. L’eau reste contaminée. À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. Dans une ville neuve, **24 escaliers** relient les égouts au métro. Suis la direction indiquée pour ta ligne jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
 
+**Remplis tes fioles dans les passages latéraux.** Contourne la grille en cuivre et cherche les deux petits robinets. Fiole en verre vide en main, fais un clic droit sur le crochet, la vasque ou la pierre moussue juste dessous. Chaque clic remplit une fiole, même si la vasque est vide. Garde une case libre si tu en tiens plusieurs. L’eau des égouts reste contaminée même par temps sec. Avant de boire, vise un feu de camp allumé avec la fiole et fais un clic droit pour la purifier.
+
 | Repère | Destination |
 | --- | --- |
 | Jaune | Passerelle sèche et échelle vers la rue |

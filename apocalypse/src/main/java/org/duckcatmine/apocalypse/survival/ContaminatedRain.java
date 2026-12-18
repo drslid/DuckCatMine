@@ -41,6 +41,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.IndoorSpawns;
 import org.duckcatmine.apocalypse.scenario.city.ResidentialTaps;
+import org.duckcatmine.apocalypse.scenario.city.SewerTaps;
 import org.duckcatmine.apocalypse.scenario.city.Sewers;
 
 /** Personal weather and source sampling. No world-wide storm or scan of all water blocks. */
@@ -284,8 +285,13 @@ final class ContaminatedRain {
         if ((!bucket && hand.getType() != Material.GLASS_BOTTLE) || plugin.items().isScenarioItem(hand)) return;
         boolean rain = plugin.threat().raining();
         if (!rain && !plugin.scenario().generatedCity()) return;
-        Block basin = !bucket && clicked != null && plugin.scenario().generatedCity()
-                ? ResidentialTaps.basin(plugin, clicked) : null;
+        Block basin = null;
+        boolean sewerTap = false;
+        if (!bucket && clicked != null && plugin.scenario().generatedCity()) {
+            basin = SewerTaps.basin(plugin, clicked);
+            sewerTap = basin != null;
+            if (!sewerTap) basin = ResidentialTaps.basin(plugin, clicked);
+        }
         Block source;
         if (basin != null) {
             // Draw from the plumbing, never from the cauldron's stored levels. Block vanilla's second use.
@@ -315,7 +321,7 @@ final class ContaminatedRain {
             Text.warn(player, "Libère une case pour le récipient rempli.");
             return;
         }
-        boolean dirty = basin == null || rain && exposedColumn(basin);
+        boolean dirty = basin == null || sewerTap || rain && exposedColumn(basin);
         ItemStack filled = dirty ? dirtyWater(bucket) : tapWater();
         if (basin == null && source.getType() == Material.WATER_CAULDRON && !drawCauldron(player, source, bucket)) return;
         if (slot < 0) inventory.setItem(event.getHand(), filled);

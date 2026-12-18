@@ -94,7 +94,7 @@ Cherchez des biscuits au café, des tenues dans les boutiques de vêtements, des
 
 **Une faim de loup ?** Le restaurant offre 5 à 7 tirages par lot, dont au moins un plat chaud. Au bar, comptez 4 à 6 tirages, dont au moins une boisson. Les lots s’adaptent aux cases libres. Les deux établissements peuvent proposer de la bière, de la vodka et, plus rarement, du whisky.
 
-Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une fiole vide. Chaque bouteille provoque **60 secondes d’ivresse**. L’effet Nausée fait tanguer la vue selon vos réglages de distorsion. Une autre bouteille relance la minute. La bière rend **25 points d’hydratation**, soit la moitié d’une bouteille d’eau scellée. La vodka et le whisky ne désaltèrent pas.
+Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une fiole vide. Chaque bouteille provoque **60 secondes d’ivresse**. L’effet Nausée fait tanguer la vue selon vos réglages de distorsion. Vous subissez **la moitié des dégâts** après le calcul de l’armure. Une autre bouteille relance la minute sans cumuler la réduction. Le lait met fin à l’ivresse et à la protection. La bière rend **25 points d’hydratation**, soit la moitié d’une bouteille d’eau scellée. La vodka et le whisky ne désaltèrent pas.
 
 **Revenez après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille renouvelle son butin pour tous au premier accès après ce délai, ou dans la seconde suivante si vous le gardez ouvert. Les objets déplacés et déposés restent en place. Ce réassort exclut les stockages personnels, les largages et les trésors uniques.
 

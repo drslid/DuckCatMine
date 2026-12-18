@@ -164,22 +164,17 @@ public final class ThirstService implements Listener {
                 || plugin.sessions().isTransitioning(player) || player.isDead() || plugin.intro().playing(player)) return;
         ItemStack item = event.getItem();
         Drink drink = drink(item);
-        if (drink == null) {
-            if (plugin.items().isAlcoholicDrink(item))
-                player.sendActionBar(Component.text("Ivresse · 60 s · Ne désaltère pas", NamedTextColor.GOLD));
-            return;
-        }
-        String message = "";
+        if (drink == null) return;
         if (plugin.settings().play().survival().thirst()) {
             boolean vending = vending();
             double level = drink.after(level(player), vending);
             set(player, level);
-            message = "Hydratation · " + Math.round(level * 100) + " %";
+            // The confirmed alcohol effect reports both the new level and the damage reduction.
+            if (drink == Drink.BEER) return;
+            String message = "Hydratation · " + Math.round(level * 100) + " %";
             if (drink.limited(vending)) message += " · Secours limité à 35 % · /apoc gps eau";
+            player.sendActionBar(Component.text(message, NamedTextColor.AQUA));
         }
-        if (drink == Drink.BEER) message += message.isEmpty() ? "Ivresse · 60 s" : " · Ivresse · 60 s";
-        if (!message.isEmpty())
-            player.sendActionBar(Component.text(message, drink == Drink.BEER ? NamedTextColor.GOLD : NamedTextColor.AQUA));
         if (contaminated(item)) plugin.infections().drinkContaminated(player);
     }
 
@@ -230,6 +225,12 @@ public final class ThirstService implements Listener {
             if (!effect.getType().equals(PotionEffectType.NAUSEA) || effect.getDuration() != 1200
                     || effect.getAmplifier() != 0 || !effect.hasIcon())
                 throw new IllegalStateException("Ivresse invalide · " + id);
+            var legacy = bottle.clone();
+            legacy.setData(DataComponentTypes.LORE, io.papermc.paper.datacomponent.item.ItemLore.lore(List.of(
+                    Component.text("Maintiens le clic droit pour boire."), Component.text("Ivresse pendant 60 s · Ne désaltère pas."),
+                    Component.text("Une autre bouteille relance la minute."))));
+            if (!items.refreshPlayerLore(legacy) || !bottle.equals(legacy) || items.refreshPlayerLore(legacy))
+                throw new IllegalStateException("Étiquette de bar incorrecte · " + id);
         }
         ItemStack alcohol = items.create("alcohol", 1), water = items.create(ItemRegistry.WATER, 1);
         if (items.isAlcoholicDrink(alcohol) || alcohol.hasData(DataComponentTypes.CONSUMABLE)
@@ -237,10 +238,7 @@ public final class ThirstService implements Listener {
                 || !water.getData(DataComponentTypes.CONSUMABLE).consumeEffects().isEmpty())
             throw new IllegalStateException("Confusion avec l’eau ou l’alcool médical");
         ItemStack beer = items.create(ItemRegistry.BEER, 2);
-        ItemStack legacy = beer.clone();
-        legacy.setData(DataComponentTypes.LORE, items.create(ItemRegistry.VODKA, 1).getData(DataComponentTypes.LORE));
-        if (drink(legacy) != Drink.BEER || !items.refreshPlayerLore(legacy) || !beer.equals(legacy)
-                || items.refreshPlayerLore(legacy) || drink(beer).after(.5, true) != .75
+        if (drink(beer).after(.5, true) != .75
                 || drink(beer).after(0, true) * 2 != drink(water).after(0, true))
             throw new IllegalStateException("Hydratation ou étiquette de la bière incorrecte");
         return "Bière +25, eau +50, vodka et whisky +0, ivresse de 60 s et fiole rendue";

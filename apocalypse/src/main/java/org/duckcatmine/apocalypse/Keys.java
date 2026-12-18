@@ -27,6 +27,8 @@ public final class Keys {
     public final NamespacedKey postEffectsOff;
     public final NamespacedKey appliedSeq;
     public final NamespacedKey run;
+    /** Life which acquired the current nausea by drinking a bar bottle. */
+    public final NamespacedKey drunkRun;
     public final NamespacedKey appearance;
     /** Place type of a generated searchable container, set the first time it is identified. */
     public final NamespacedKey searchPlace;
@@ -85,6 +87,7 @@ public final class Keys {
         postEffectsOff = new NamespacedKey(plugin, "post_effects_off");
         appliedSeq = new NamespacedKey(plugin, "applied_seq");
         run = new NamespacedKey(plugin, "run");
+        drunkRun = new NamespacedKey(plugin, "drunk_run");
         appearance = new NamespacedKey(plugin, "appearance");
         searchPlace = new NamespacedKey(plugin, "search_place");
         searchRolled = new NamespacedKey(plugin, "search_rolled");

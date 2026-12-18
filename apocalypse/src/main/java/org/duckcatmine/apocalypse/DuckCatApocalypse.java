@@ -309,6 +309,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(departures, this);
         events.registerEvents(extraction, this);
         events.registerEvents(thirst, this);
+        events.registerEvents(new org.duckcatmine.apocalypse.survival.Intoxication(this), this);
         events.registerEvents(handLight, this);
         events.registerEvents(jetpacks, this);
         events.registerEvents(dogs, this);

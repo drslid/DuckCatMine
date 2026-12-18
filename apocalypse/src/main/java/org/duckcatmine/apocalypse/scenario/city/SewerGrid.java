@@ -6,7 +6,9 @@ import static org.duckcatmine.apocalypse.scenario.city.CityLayout.SUBLEVEL_Y;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.block.BlockFace;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.ContainerSpot;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.InteriorSite;
@@ -17,6 +19,7 @@ import org.duckcatmine.apocalypse.scenario.city.SewerTransfers.Sign;
 /** City sewers run between cell centres. Leave the old M1 ramp and the Université staircase clear. */
 final class SewerGrid {
     static final int EDGE = 552;
+    static final int WATER_EDGE = -2; // The centre (0) and both positive lanes are dry.
     private static final int[] X = {-552,-456,-360,-264,-216,-120,-72,24,120,216,312,408,504,552};
     private static final int[] Z = {-552,-456,-360,-264,-168,-72,72,168,216,312,408,504,552};
     private final List<Run> runs = new ArrayList<>();
@@ -28,6 +31,9 @@ final class SewerGrid {
     private final List<ContainerSpot> lockers;
     private final List<InteriorSite> sites;
 
+    record Section(int x, int z) {}
+    private final Map<Section, List<Run>> channels = new HashMap<>();
+
     record Run(int x, int z, boolean east, int start, int end, boolean crossing, long seed,
                Manholes.Shaft shaft, Link link) {
         int wx(int along, int side) { return x + (east ? along : side); }
@@ -38,6 +44,9 @@ final class SewerGrid {
         boolean wet(int along) {
             return along > start && along < end && (!crossing || Math.abs(along) > 4)
                     && !exit(along) && (link == null || Math.abs(x + along - link.x()) > 3);
+        }
+        int chunkStart(int cx, int cz) {
+            return east ? (cx << 4) - x : (cz << 4) - z;
         }
         boolean touches(ChunkCanvas c) {
             return c.touches(wx(start, -5), wz(start, -5), wx(end, 5), wz(end, 5));
@@ -70,6 +79,14 @@ final class SewerGrid {
         var rooms = new ArrayList<>(old);
         plan(city, X, Z, false, old, rooms);
         plan(city, Z, X, true, old, rooms);
+        // Each axis sits eight blocks inside its chunk. The two lanes and their banks share a section.
+        for (var r : runs) {
+            for (int a = r.start; a <= r.end;) {
+                var section = new Section(r.wx(a, 0) >> 4, r.wz(a, 0) >> 4);
+                channels.computeIfAbsent(section, k -> new ArrayList<>()).add(r);
+                a = r.chunkStart(section.x, section.z) + 16;
+            }
+        }
         sites = List.copyOf(rooms);
         shafts = runs.stream().map(Run::shaft).filter(java.util.Objects::nonNull).toList();
         entries = shafts.stream().map(s -> new SublevelEntry("sewer", s.x(), s.z())).toList();
@@ -162,9 +179,16 @@ final class SewerGrid {
         return false;
     }
 
+    java.util.Set<Section> sections() { return java.util.Collections.unmodifiableSet(channels.keySet()); }
+
+    List<Run> channels(int cx, int cz) {
+        return channels.getOrDefault(new Section(cx, cz), List.of());
+    }
+
     boolean water(int x, int z) {
-        for (var r : runs) {
-            if (r.east ? z != r.z - 1 : x != r.x - 1) continue;
+        for (var r : channels(x >> 4, z >> 4)) {
+            int side = r.east ? z - r.z : x - r.x;
+            if (side < WATER_EDGE || side >= 0) continue;
             if (r.wet(r.east ? x - r.x : z - r.z)) return true;
         }
         return false;

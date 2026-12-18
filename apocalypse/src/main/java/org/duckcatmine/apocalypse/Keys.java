@@ -10,6 +10,7 @@ public final class Keys {
     public static final NamespacedKey APARTMENT_CELLAR = new NamespacedKey("duckcatmine", "apartment_cellar");
     public static final NamespacedKey ATTIC = new NamespacedKey("duckcatmine", "attic");
     /** One pump room per chunk. Keep its completion marker even if the tagged barrel is destroyed. */
+    public static final NamespacedKey SEWER_CHANNEL = new NamespacedKey("duckcatmine", "sewer_channel");
     public static final NamespacedKey SEWER_CACHE = new NamespacedKey("duckcatmine", "sewer_cache");
 
     public final NamespacedKey worldId;

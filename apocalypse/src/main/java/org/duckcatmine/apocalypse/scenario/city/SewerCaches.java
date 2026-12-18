@@ -41,6 +41,7 @@ public final class SewerCaches {
             var at = player.getLocation();
             if (player.getGameMode() == GameMode.SPECTATOR || !plugin.sessions().canAssist(player)
                     || !city.inSewer(at.getBlockX(), at.getBlockY(), at.getBlockZ())) continue;
+            SewerChannels.visit(plugin, world, city.sewers(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
             for (var hub : city.sewers().hubs()) {
                 if (Math.abs(hub.x() - at.getBlockX()) <= 32 && Math.abs(hub.z() - at.getBlockZ()) <= 32)
                     inspect(world, hub);

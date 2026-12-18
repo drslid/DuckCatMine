@@ -137,7 +137,9 @@ Sur une ville créée ou reconstruite depuis l’alpha.100, tapez `/apoc gps` et
 
 Tapez `/apoc gps egout` pour rejoindre la trappe intacte la plus proche dans les secteurs chargés. Sur le trottoir, cherchez la plaque vert-de-gris entre la marque jaune et la lampe en cuivre. Faites un clic droit pour ouvrir et descendez le long de l’échelle.
 
-Dans les galeries, gardez les pieds au sec et suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande de la couleur de votre ligne. Les 24 raccordements aux quais desservent les cinq lignes. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
+Dans les grands collecteurs, le canal fait **deux blocs de large**. Les trois blocs de chemin sec longent la bande de pierre sombre. Traversez près des échelles et des accès au métro. Les galeries de service sont plus étroites. Dans une ville existante, les tronçons intacts et libres de protection s’élargissent à votre passage.
+
+Suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande de la couleur de votre ligne. Les 24 raccordements aux quais desservent les cinq lignes. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
 
 **Besoin d’eau ?** Dans les passages latéraux, faites le tour de la grille en cuivre. Fiole vide en main, faites un clic droit sur l’un des deux robinets ou sur la vasque ou la pierre moussue juste dessous. L’eau est contaminée même à couvert. Faites un clic droit sur un feu de camp allumé avec la fiole pour la purifier.
 

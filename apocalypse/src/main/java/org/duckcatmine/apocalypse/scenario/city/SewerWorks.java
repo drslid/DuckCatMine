@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import static org.duckcatmine.apocalypse.scenario.city.CityLayout.SUBLEVEL_Y;
+import static org.duckcatmine.apocalypse.scenario.city.SewerGrid.WATER_EDGE;
 
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
@@ -47,8 +48,8 @@ final class SewerWorks {
             out.set(r.wx(a,0), Y, r.wz(a,0), path);
             out.set(r.wx(a,2), Y, r.wz(a,2), grate);
             if (r.wet(a)) {
-                out.set(r.wx(a,-1), Y-1, r.wz(a,-1), moss);
-                out.set(r.wx(a,-1), Y, r.wz(a,-1), B.WATER);
+                out.fill(r.wx(a,WATER_EDGE), Y-1, r.wz(a,WATER_EDGE), r.wx(a,-1), Y-1, r.wz(a,-1), moss);
+                out.fill(r.wx(a,WATER_EDGE), Y, r.wz(a,WATER_EDGE), r.wx(a,-1), Y, r.wz(a,-1), B.WATER);
             } else {
                 out.set(r.wx(a,-1), Y, r.wz(a,-1), bridge);
                 if (r.exit(a) && (!r.exit(a - 1) || !r.exit(a + 1)))

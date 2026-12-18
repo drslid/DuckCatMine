@@ -68,6 +68,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 ### Fouilles et distributeurs
 
+- Pour les boutiques de vêtements, conserver les trois réserves en fouille libre. `ClothingSites` repère le métier à tisser du plan, le GPS guide à l’entrée même sans courant. Vérifier la vie, le monde, le bloc d’origine, les droits, la distance, le courant et le palier des bottes à la confirmation. Garder les aperçus sans identité d’objet et les pièces livrées avec leur identité d’origine. Vérifier `ClothingSitesTest`, `ClothingRackTest`, `GpsChartTest`, `PlaceLootTest`, `SurvivalUpgradeTest` et le contrôle Paper de l’atelier.
+
 - Dans `FixtureService`, garder les anciens distributeurs rouges, leurs stocks et leur échéance. Le GPS consulte les offres accessibles sans réassort ni chargement de chunk. Revalider prix, article, livraison, solde, proximité et accès avant paiement. Vérifier `StreetMarketTest`, `StreetPlacementTest`, `GpsChartTest` et les quatre couleurs dans `SelfTest`. Les machines de rue et du métro ont des tarifs et horloges distincts.
 
 - Garder les comptoirs du Receleur de `ResaleSites` sur les maçonneries d’origine des banques et des stations. Les décors de `ResaleDisplays` restent temporaires. Le GPS ne charge aucun chunk. Avant la confirmation, revérifier la vie, le monde, le guichet, le courant, les droits et la pile entière. Conserver un prix de reprise inférieur au prix d’achat par unité, lots du métro compris. `Trade.resell` applique en une fois le retrait et la totalité du paiement. Contrôler `ResalePricesTest`, `ResaleSitesTest`, `GpsChartTest` et la revente dans `SelfTest` sur copie jetable.

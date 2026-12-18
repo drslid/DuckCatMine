@@ -59,6 +59,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Read the shop signs.** Seventeen [neighbourhood destinations](docs/ground-zero.md#où-fouiller-dans-les-nouveaux-quartiers) have their own supplies. Try `/apoc gps bibliotheque` for skill manuals or `/apoc gps abri` for emergency supplies. Follow the orange stripe downstairs for two extra caches. Look for repair kits in workshops, food in restaurants and cash at the bank. Watch for elevated guard posts at the city exits and leave room for the drive back.
 
+**[Find a clothing shop](docs/ground-zero.md#acheter-des-vêtements-renforcés).** Follow `/apoc gps habits` to a pink shirt. The two barrels and the chest each hold 5–8 free stacks by default when space permits. Right-click the loom by the shop window to order reinforced gear. Check the price and bonuses, then confirm with the green button.
+
 **[Explore the attics](docs/ground-zero.md#fouiller-les-greniers).** Look for a ladder at the far end of the upstairs landing in the orchard house, the chalet, the glass-fronted villa and the fortified lookout. The lookout stash triggers an alarm on first search. In row houses with a steep gable, dormers or a stepped parapet, follow the lanterns up the stairs to a barrel of tools or supplies.
 
 In an active V8 city, visiting the neighbourhood upgrades eligible original roofs without a rebuild. Protected homes and conflicting player edits stay intact.

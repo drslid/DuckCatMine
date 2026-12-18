@@ -90,7 +90,13 @@ Sur une carte V8, approchez-vous des maisons pendant la partie. Le serveur amén
 
 Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque nouveau lot comprend au moins un objet typique du lieu. Cherchez les billets à la banque, les armes à feu à l’armurerie et les soins à la pharmacie. Au garage, vous trouverez un ressort, un jerrican ou un kit de réparation. Les écoles fournissent des livres, du papier ou des boussoles, les églises des livres ou des bougies.
 
-Cherchez des biscuits au café, des tenues dans les boutiques de vêtements, des cisailles dans les salons de coiffure et des documents à la mairie.
+Cherchez des biscuits au café, des cisailles dans les salons de coiffure et des documents à la mairie.
+
+**Équipez-vous en boutique.** Avec `/apoc gps habits`, suivez le t-shirt rose vers **La Friperie** ou **Fil de Nuit**. Fouillez gratuitement les deux tonneaux et le coffre. Chacun offre 5 à 8 piles par défaut quand il y a assez de place, dont une pièce en cuir. Vous pouvez aussi trouver des bandages, des billets, des jambières spéciales et des bottes silencieuses.
+
+**Pour une pièce renforcée**, faites un clic droit sur le métier à tisser près de la vitrine. Sélectionnez une des dix pièces et vérifiez le prix avant de payer avec le bouton vert. Le rouge annule. Prévoyez une case libre et 36 à 80 $ en billets. L’atelier ferme pendant les coupures de courant.
+
+Chaque pièce bénéficie de **Protection III et Solidité III**. Pour courir plus vite, essayez la tenue d’éclaireur à **42 $** (+12 %). Pour une infiltration par les toits, préférez les bottes silencieuses à **58 $** avec Chute amortie IV. Le sprint reste audible.
 
 **Une faim de loup ?** Le restaurant offre 5 à 7 tirages par lot, dont au moins un plat chaud. Au bar, comptez 4 à 6 tirages, dont au moins une boisson. Les lots s’adaptent aux cases libres. Les deux établissements peuvent proposer de la bière, de la vodka et, plus rarement, du whisky.
 
@@ -258,7 +264,7 @@ Cherchez les **bottes de rapidité** sur les Sprinteurs et les Bondisseurs, ou f
 
 Pour vous infiltrer, cherchez les **bottes silencieuses** dans les boutiques de vêtements. On en trouve aussi dans les postes de garde et, plus rarement, dans les chambres. Équipez-les à la place des bottes de rapidité pour marcher debout sans alerter les infectés. Le **!** du GPS disparaît à la marche. Le sprint et les tirs restent audibles. Si une recherche est déjà en cours, restez hors de vue jusqu’au retour de **OK**.
 
-Avec les réglages par défaut, comptez environ 29 % de chances par lot en boutique de vêtements, 19 % aux postes de garde et 5,5 % dans les chambres. Si vous participez à l’élimination du Résonant, le groupe a environ 39 % de chances de récupérer une paire.
+Avec les réglages par défaut, comptez environ 33 % de chances par lot en boutique de vêtements, 19 % aux postes de garde et 5,5 % dans les chambres. Si vous participez à l’élimination du Résonant, le groupe a environ 39 % de chances de récupérer une paire.
 
 ### Quels lieux fouiller pour progresser ?
 

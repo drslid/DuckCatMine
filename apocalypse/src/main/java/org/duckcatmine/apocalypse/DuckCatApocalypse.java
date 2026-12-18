@@ -32,6 +32,7 @@ import org.duckcatmine.apocalypse.core.SystemClock;
 import org.duckcatmine.apocalypse.death.BagService;
 import org.duckcatmine.apocalypse.death.DeathService;
 import org.duckcatmine.apocalypse.economy.ResaleService;
+import org.duckcatmine.apocalypse.economy.ClothingService;
 import org.duckcatmine.apocalypse.death.SafePositions;
 import org.duckcatmine.apocalypse.fauna.FaunaService;
 import org.duckcatmine.apocalypse.fauna.Saddlebags;
@@ -138,6 +139,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.fauna.DogService dogs;
     private org.duckcatmine.apocalypse.economy.FixtureService fixtures;
     private ResaleService resale;
+    private ClothingService clothing;
     private org.duckcatmine.apocalypse.survival.AmbienceService ambience;
     private final EventLog events = new EventLog();
     private SettingsService tuning;
@@ -240,6 +242,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             saddlebags = new Saddlebags(this);
             fixtures = new org.duckcatmine.apocalypse.economy.FixtureService(this);
             resale = new ResaleService(this);
+            clothing = new ClothingService(this);
             ambience = new org.duckcatmine.apocalypse.survival.AmbienceService(this);
             jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
@@ -280,6 +283,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         search = new SearchService(this);
         events.registerEvents(search, this);
         events.registerEvents(resale, this);
+        events.registerEvents(clothing, this);
         events.registerEvents(new org.duckcatmine.apocalypse.loot.MetroDispenser(this), this);
         events.registerEvents(noise, this);
         events.registerEvents(camouflage, this);
@@ -421,6 +425,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             sessions.tickLeaves();
             if (ticks % TICKS_PER_SECOND == 0) {
                 resale.tick();
+                clothing.tick();
                 streetGuide.tick();
                 sewerCaches.tick();
                 search.refreshOpen();
@@ -530,6 +535,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if (vehicles != null) vehicles.stop();
         if (fixtures != null) fixtures.stop();
         if (resale != null) resale.stop();
+        if (clothing != null) clothing.stop();
         if (status != null) status.writeStopped();
         if (siege != null) siege.clear();
         if (mobs != null) mobs.removeAll();
@@ -674,6 +680,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     }
 
     public ResaleService resale() { return resale; }
+    public ClothingService clothing() { return clothing; }
 
     public org.duckcatmine.apocalypse.fauna.DogService dogs() {
         return dogs;

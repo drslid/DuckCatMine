@@ -42,6 +42,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
     enum Icon {
         SOINS(0x64ffad, 4,4,31,4,4), VIVRES(0xaff674, 17,31,14,0,10), EAU(0x52d5ff, 4,14,31,23,14),
         MARCHE(0xffda73, 31,21,31,17,31),
+        HABITS(0xff9fdb, 10,31,31,14,14),
         REVENTE(0x74ffac, 14,20,14,5,14),
         ESSENCE(0xffc448, 28,21,31,23,28), POLICE(0x829aff, 31,21,17,14,4),
         CASERNE(0xff8050, 4,6,21,31,14), BARRAGE(0xf5c097, 17,31,21,31,17),
@@ -147,6 +148,11 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 if (icon == null || icon != goal && (underground || Math.abs(landmark.x() - x) > 132
                         || Math.abs(landmark.z() - z) > 132)) continue;
                 pins.add(new Pin(icon, landmark.label(), landmark.x() + .5 - x, landmark.z() + .5 - z));
+            }
+            if (goal == Icon.HABITS || !underground) for (var site : plugin.clothing().sites(city)) {
+                double dx = site.entryX() + .5 - x, dz = site.entryZ() + .5 - z;
+                if (goal == Icon.HABITS || Math.abs(dx) <= 132 && Math.abs(dz) <= 132)
+                    pins.add(new Pin(Icon.HABITS, site.name(), dx, dz));
             }
             metroPins(pins, x, z, underground, goal == Icon.METRO, metroLine);
             if (goal == Icon.REVENTE || handheld) {

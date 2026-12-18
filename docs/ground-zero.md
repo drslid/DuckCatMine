@@ -236,9 +236,30 @@ Les neuf objets peuvent aussi se trouver dans les **largages**, les **caches au 
 
 Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habituel. Le Sprinteur peut donner un manuel d’Endurance, le Bondisseur des jambières de voltige. Avec les réglages par défaut, une élimination créditée de Némésis donne toujours une amélioration pour le groupe.
 
+### Acheter des vêtements renforcés
+
+Tape `/apoc gps habits` et rejoins le t-shirt rose de **Fil de Nuit** ou de **La Friperie**. Les deux tonneaux et le coffre se fouillent gratuitement. Avec les réglages par défaut et assez de place, chacun offre **5 à 8 piles**, dont une pièce en cuir. Tu peux aussi trouver des cisailles, de la laine, du ruban adhésif, des bandages, des billets, des jambières spéciales et des bottes silencieuses ordinaires. Le réassort se fait toutes les 25 minutes de jeu actif.
+
+Pour une pièce renforcée, fais un **clic droit sur le métier à tisser** près de la vitrine. Le premier clic gauche sélectionne une pièce. Le bouton vert confirme le prix en billets de Ground Zero, le rouge annule. Libère une case et reste près du métier. L’atelier travaille à la commande et ferme pendant les coupures de courant. Tu peux toujours fouiller le magasin.
+
+Chaque pièce de l’atelier ajoute **Protection III et Solidité III** aux bonus du modèle porté. Les deux paires de bottes ont aussi **Chute amortie IV**.
+
+| Pièce | Bonus du modèle | Prix |
+| --- | --- | ---: |
+| Tenue de sauveteur | Nage et souffle sous l’eau | 36 $ |
+| Casque de secouriste | +1 d’armure et +2 PV maximum | 40 $ |
+| Tenue d’éclaireur | +12 % de vitesse de marche et de sprint | 42 $ |
+| Jambières de voltige | Franchir une marche d’un bloc et amortir les chutes | 44 $ |
+| Casque antiémeute | +3 d’armure et +25 % de résistance au recul | 46 $ |
+| Tenue de manutentionnaire | +2 dégâts en mêlée | 48 $ |
+| Jambières d’assaut | +4 d’armure et +12 % de vitesse d’attaque en mêlée | 52 $ |
+| Tenue de patrouille | +4 PV maximum | 54 $ |
+| Bottes silencieuses | Marche silencieuse, sprint audible | 58 $ |
+| Bottes de rapidité I à V | +6 à +22 % de vitesse selon le niveau de menace à l’achat | 40 à 80 $ |
+
 ### Marcher en bottes silencieuses
 
-Fouille en priorité les **boutiques de vêtements** (environ 29 % de chances par lot), puis les **postes de garde** (19 %) et les **chambres** (5,5 %). Une élimination créditée du Résonant laisse une paire environ **39 %** du temps. Ces estimations correspondent aux réglages par défaut et à un conteneur vide, hors trouvailles spéciales. Si le contenant est plein, tes dépôts restent à leur place. Les lots déjà ouverts changent au prochain réassort.
+Fouille en priorité les **boutiques de vêtements** (environ 33 % de chances par lot), puis les **postes de garde** (19 %) et les **chambres** (5,5 %). Une élimination créditée du Résonant laisse une paire environ **39 %** du temps. Ces estimations correspondent aux réglages par défaut et à un conteneur vide, hors trouvailles spéciales. Si le contenant est plein, tes dépôts restent à leur place. Les lots déjà ouverts changent au prochain réassort.
 
 Équipe les **bottes silencieuses** aux pieds. Tu peux marcher debout derrière un infecté sans l’alerter. Le **!** du GPS disparaît en marchant. Une paire dans le sac ne suffit pas. Tu peux toujours entendre tes propres pas dans Minecraft.
 
@@ -395,7 +416,7 @@ Les objets que tu as déplacés ou déposés restent à leur place. Les coffres 
 | Bar | Banquettes et juke-box | Bière, vodka, whisky, pain, pommes de terre, billets et disque rare |
 | Salon de coiffure | Colonne tricolore, miroirs et fauteuils | Cisailles, tissu, teinture et bandages |
 | Atelier de réparation | Portique orange, marquage au sol | Pièces, ruban, kits de réparation et jerrycans |
-| Boutique de vêtements | Portants et cabines | Tenues, bottes, fil et tissu |
+| Boutique de vêtements | Portants, cabines et métier à tisser | Cuir, bottes et fournitures en fouille libre, [équipement renforcé à l’atelier](#acheter-des-vêtements-renforcés) |
 | Armurerie | Façade grise et comptoir grillagé | Pistolet, fusil à pompe ou mitraillette |
 | Restaurant | Salle et cuisine carrelée | Poulet, cabillaud, pommes de terre, soupe de champignons, rations et boissons |
 | École | Tableau et pupitres | Livres, papier, boussoles, pommes et notes |

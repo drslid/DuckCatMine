@@ -23,6 +23,74 @@ class SurvivalUpgradeTest {
 
     private YamlConfiguration defaults() { return YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/config.yml"),StandardCharsets.UTF_8)); }
 
+    private YamlConfiguration oldClothing(int version) {
+        var old = defaults();
+        old.set("survival-content-version", version);
+        old.set("places.clothing.rolls-min", 2);
+        old.set("places.clothing.rolls-max", 4);
+        old.set("places.clothing.specialties", version < 19 ? null : List.of("minecraft:leather_boots",
+                "minecraft:leather_leggings", "minecraft:leather_chestplate", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer"));
+        var stock = new ArrayList<Map<?, ?>>();
+        for (var item : old.getMapList("places.clothing.loot")) {
+            switch (item.get("item").toString()) {
+                case "apocalypse:cloth", "minecraft:leather_boots", "minecraft:leather_leggings",
+                        "minecraft:leather_chestplate", "minecraft:string" -> stock.add(item);
+                case "minecraft:leather_helmet" -> {
+                    stock.add(Map.of("item", "apocalypse:outfit_scout", "weight", 1));
+                    stock.add(Map.of("item", "apocalypse:outfit_rescuer", "weight", 1));
+                }
+                case "apocalypse:parkour_pants", "apocalypse:combat_pants" -> { if (version >= 20) stock.add(item); }
+                case "apocalypse:silent_boots" -> { if (version >= 24) stock.add(item); }
+            }
+        }
+        old.set("places.clothing.loot", stock);
+        return old;
+    }
+
+    @Test void clothingUpgradeReachesTheSameFreeStockFromEachGenerationOnce() throws Exception {
+        var reference = defaults();
+        for (int version : List.of(18, 19, 23, 30)) {
+            var old = oldClothing(version);
+            if (version == 30) old.set("archetypes.resonant", null);
+            old.set("search.refill-minutes", 39);
+            assertTrue(SurvivalUpgrade.migrate(old, reference));
+            var saved = new YamlConfiguration();
+            saved.loadFromString(old.saveToString());
+            assertEquals(ApocalypseConfig.parse(reference).places(), ApocalypseConfig.parse(saved).places(), "v" + version);
+            assertEquals(39, saved.getInt("search.refill-minutes"));
+            if (version == 30) assertFalse(saved.isSet("archetypes.resonant"));
+            assertFalse(SurvivalUpgrade.migrate(saved, reference));
+        }
+    }
+
+    @Test void clothingUpgradeRespectsCustomTablesSpecialtiesAndPartialRollLimits() throws Exception {
+        var old = oldClothing(30);
+        var stock = new ArrayList<>(old.getMapList("places.clothing.loot"));
+        stock.removeLast(); // The owner removed silent boots.
+        old.set("places.clothing.loot", stock);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(stock, old.getMapList("places.clothing.loot"));
+        assertEquals(2, old.getInt("places.clothing.rolls-min"));
+        assertEquals(4, old.getInt("places.clothing.rolls-max"));
+
+        old = oldClothing(30);
+        old.set("places.clothing.loot", null);
+        old.set("places.clothing.specialties", List.of("apocalypse:outfit_rescuer"));
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals("apocalypse:outfit_rescuer", ApocalypseConfig.parse(old).place("clothing").specialties().entries().getFirst().item());
+
+        old = oldClothing(30);
+        old.set("places.clothing.rolls-min", null);
+        old.set("places.clothing.rolls-max", 3);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var table = ApocalypseConfig.parse(saved).place("clothing");
+        assertEquals(2, table.rollsMin());
+        assertEquals(3, table.rollsMax());
+        assertEquals(ApocalypseConfig.parse(defaults()).place("clothing").loot(), table.loot());
+    }
+
     @Test void v29IntroducesOnlyOneRareResonantWithoutReplacingWolfTuning() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 29);

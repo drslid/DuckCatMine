@@ -16,12 +16,26 @@ public final class SurvivalUpgrade {
     private static final Set<String> VERSION_22_ITEMS = Set.of("apocalypse:build_hammer", "apocalypse:tape_measure",
             "apocalypse:tool_belt", "minecraft:iron_shovel", "minecraft:scaffolding", "minecraft:cobblestone");
     private static final Set<String> VERSION_24_ITEMS = Set.of("apocalypse:silent_boots");
+    // The free shelf changed in V31. Older migrations must still recognise the original stock.
+    private static final List<String> CLOTHING_SPECIALTIES_V30 = List.of("minecraft:leather_boots",
+            "minecraft:leather_leggings", "minecraft:leather_chestplate", "apocalypse:outfit_scout", "apocalypse:outfit_rescuer");
+    private static final List<Map<?, ?>> CLOTHING_V30 = List.of(
+            Map.of("item", "apocalypse:cloth", "weight", 9, "amount", 3),
+            Map.of("item", "minecraft:leather_boots", "weight", 5),
+            Map.of("item", "minecraft:leather_leggings", "weight", 4),
+            Map.of("item", "minecraft:leather_chestplate", "weight", 4),
+            Map.of("item", "minecraft:string", "weight", 5, "amount", 3),
+            Map.of("item", "apocalypse:outfit_scout", "weight", 1),
+            Map.of("item", "apocalypse:outfit_rescuer", "weight", 1),
+            Map.of("item", "apocalypse:parkour_pants", "weight", 3),
+            Map.of("item", "apocalypse:combat_pants", "weight", 2),
+            Map.of("item", "apocalypse:silent_boots", "weight", 1));
 
     private SurvivalUpgrade() {}
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 30) return false;
+        if (version >= 31) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -241,9 +255,34 @@ public final class SurvivalUpgrade {
             String path = "recipes." + id + ".usage";
             if (previous.equals(config.getString(path))) config.set(path, defaults.getString(path));
         });
-        if (!config.isSet("archetypes.resonant")) copy(config, defaults, "archetypes.resonant");
-        config.set("survival-content-version", 30);
+        if (version < 30 && !config.isSet("archetypes.resonant")) copy(config, defaults, "archetypes.resonant");
+        clothing(config, defaults);
+        config.set("survival-content-version", 31);
         return true;
+    }
+
+    private static void clothing(YamlConfiguration config, YamlConfiguration defaults) {
+        if (!config.isSet("places.clothing")) return;
+        String loot = "places.clothing.loot", specialties = "places.clothing.specialties";
+        String min = "places.clothing.rolls-min", max = "places.clothing.rolls-max";
+        boolean standard = (!config.isSet(loot) || CLOTHING_V30.equals(config.get(loot)))
+                && (!config.isSet(specialties) || CLOTHING_SPECIALTIES_V30.equals(config.get(specialties)));
+        if (standard) {
+            config.set(loot, defaults.getMapList(loot));
+            config.set(specialties, defaults.getStringList(specialties));
+        } else {
+            // A custom guarantee may depend on an outfit no longer available on the free shelf.
+            if (!config.isSet(loot)) config.set(loot, CLOTHING_V30);
+            if (!config.isSet(specialties)) config.set(specialties, CLOTHING_SPECIALTIES_V30);
+        }
+        if (standard && config.get(min, 2).equals(2) && config.get(max, 4).equals(4)) {
+            config.set(min, defaults.getInt(min));
+            config.set(max, defaults.getInt(max));
+        } else {
+            // A partial override such as rolls-max: 3 must not inherit the new minimum of five.
+            if (!config.isSet(min)) config.set(min, 2);
+            if (!config.isSet(max)) config.set(max, 4);
+        }
     }
 
     /** Update only a verbatim copy of the previous stock. Custom weights, removals and order stay intact. */
@@ -310,7 +349,8 @@ public final class SurvivalUpgrade {
             String path = "places." + id;
             if (!config.isSet(path) || config.isSet(path + ".specialties")) continue;
             var items = config.getMapList(path + ".loot");
-            var typical = defaults.getStringList(path + ".specialties").stream()
+            var specialties = id.equals("clothing") ? CLOTHING_SPECIALTIES_V30 : defaults.getStringList(path + ".specialties");
+            var typical = specialties.stream()
                     .filter(item -> items.stream().anyMatch(entry -> item.equals(entry.get("item")))).toList();
             if (!typical.isEmpty()) config.set(path + ".specialties", typical);
         }
@@ -331,7 +371,7 @@ public final class SurvivalUpgrade {
         var present = new java.util.HashSet<>();
         loot.forEach(entry -> present.add(entry.get("item")));
         // Compare against the original stock, even when upgrading across multiple releases.
-        var original = reference.stream().map(entry -> entry.get("item"))
+        var original = (id.equals("clothing") ? CLOTHING_V30 : reference).stream().map(entry -> entry.get("item"))
                 .filter(item -> !VERSION_20_ITEMS.contains(item) && !VERSION_22_ITEMS.contains(item)
                         && !VERSION_24_ITEMS.contains(item) && !additions.contains(item)).toList();
         if (original.isEmpty() || original.stream().filter(present::contains).count() * 2 < original.size()) return false;

@@ -148,6 +148,7 @@ class PlaceLootTest {
             int percent = hits / 50;
             int expected = switch (id) {
                 case "bedroom" -> 8;
+                case "clothing" -> 39;
                 case "sublevel", "cache", "airdrop" -> 51;
                 default -> 32;
             };
@@ -155,11 +156,30 @@ class PlaceLootTest {
         }
     }
 
-    @Test void silentBootsKeepOriginalRollsAndGainOneOpportunityAfterSpeedBoots() throws Exception {
+    @Test void clothingSearchGuaranteesLeatherAndKeepsPaidOutfitsOffTheFreeShelf() throws Exception {
+        var table = config().place("clothing");
+        assertEquals(5, table.rollsMin());
+        assertEquals(8, table.rollsMax());
+        assertTrue(table.loot().entries().stream().noneMatch(entry -> entry.item().startsWith("apocalypse:outfit_")
+                || entry.item().startsWith("apocalypse:nexus_")));
+        var found = new java.util.HashSet<String>();
+        var rng = new Random(31);
+        for (int i = 0; i < 500; i++) {
+            int free = 1 + i % 27;
+            var lot = LootRules.search(table, -1, free, rng);
+            assertTrue(lot.size() >= Math.min(free, 5) && lot.size() <= Math.min(free, 8));
+            assertTrue(lot.stream().anyMatch(entry -> entry.item().startsWith("minecraft:leather_")));
+            lot.forEach(entry -> found.add(entry.item()));
+        }
+        assertTrue(found.containsAll(List.of("minecraft:leather_helmet", "minecraft:leather", "minecraft:shears",
+                "minecraft:white_wool", "apocalypse:bandage", "apocalypse:tape", "apocalypse:cash")));
+    }
+
+    @Test void silentBootsGetOneOpportunityAfterSpeedBootsOnTopOfTheBaseRolls() throws Exception {
         var config = config();
         var rng = new Random(2481);
-        var original = Map.of("clothing", .0735, "patrol", .0334, "bedroom", .0106);
-        var expected = Map.of("clothing", .2863, "patrol", .1892, "bedroom", .0553);
+        var original = Map.of("clothing", .093, "patrol", .0334, "bedroom", .0106);
+        var expected = Map.of("clothing", .3301, "patrol", .1892, "bedroom", .0553);
         double bonus = config.loot().bonusRollChance();
         assertTrue(ApocalypseConfig.RARE_ITEMS.contains("apocalypse:silent_boots"));
         for (var type : PlaceType.values()) {
@@ -197,7 +217,7 @@ class PlaceLootTest {
         var rng = new Random(110);
         assertTrue(LootRules.silentBootsFromSearch(table, lot, -1, 2, 3, 1, rng));
         assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, 2, 2, 1, rng));
-        assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, 4, 27, 1, rng));
+        assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, table.rollsMax(), 27, 1, rng));
         assertFalse(LootRules.silentBootsFromSearch(table, lot, 2, 2, 27, 1, rng));
         assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, 2, 27, 0, rng));
         var custom = new ApocalypseConfig.Place(table.id(), 2, 4, table.specialties(), table.specialties(),

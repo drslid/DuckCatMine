@@ -453,6 +453,12 @@ Le bonus cesse dès que tu retires le livre. Un manuel sur le curseur, dans un c
 
 Le plugin compte chaque identifiant `manual_id` du PDC une seule fois. Les nouveaux bonus dépendent de l’inventaire et ne modifient ni les points disponibles ni le classement. Les rangs obtenus avant la mise à jour et enregistrés dans `read_manuals` restent acquis pour la vie en cours. Une copie restaurée d’un livre déjà consommé ne donne aucun bonus supplémentaire. Seuls les rangs achetés coûtent des points.
 
+## Boutiques de vêtements · alpha.115
+
+`/apoc gps habits` indique l’entrée de Fil de Nuit ou de La Friperie. Le métier à tisser d’origine vend [dix pièces renforcées](../docs/ground-zero.md#acheter-des-vêtements-renforcés). La commande est livrée sur confirmation, en échange de billets dans le sac. Les bonus, identifiants et restrictions des objets restent les mêmes. Les enchantements supplémentaires suivent la pièce dans les profils et les sacs. La vente nécessite l’économie, le courant et l’accès à l’atelier.
+
+La migration de contenu 31 passe le stock gratuit standard de 2–4 à 5–8 piles par contenant. Les tenues d’éclaireur et de sauveteur quittent la table gratuite de ces boutiques. Leurs autres sources restent disponibles. Les tables personnalisées et les limites ajustées sont conservées. Les contenants déjà fouillés attendent leur réassort normal. Aucun changement de terrain.
+
 ## Bottes silencieuses · alpha.81
 
 Équipe les **bottes silencieuses** à la place des bottes de rapidité pour marcher debout sans alerter les infectés. Cherche cette paire vert sombre en boutique de vêtements, au poste de garde ou dans une chambre. Le panneau la propose dans **Donner un objet** sous le nom **Bottes silencieuses** (`silent_boots`).

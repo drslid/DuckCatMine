@@ -511,6 +511,7 @@ final class SelfTest {
             return plugin.vehicles().clingersTest(arena);
         });
         check(lines, "\u00e9conomie", () -> plugin.fixtures().selfTest(street(plugin, world).getBlock().getLocation().add(0, 224, 0)));
+        check(lines, "boutique de vêtements", () -> plugin.clothing().selfTest(CityLayout.of(world)));
         check(lines, "revente de butin", () -> plugin.resale().selfTest(CityLayout.of(world)));
         check(lines, "némésis", () -> {
             Location at = street(plugin, world).getBlock().getLocation().add(-6.5, 200, 0.5);

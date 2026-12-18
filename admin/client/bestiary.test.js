@@ -148,8 +148,8 @@ const active = {
 
 test('the blind hunter follows active wolf speed and respects its spawn cooldown', () => {
   const { settings } = active;
-  assert.equal(specialStat('resonant', settings), 'Vitesse de charge · 1,1');
-  assert.equal(specialStat('resonant', { 'mob-infected_black_wolf-speed': 0.3 }), 'Vitesse de charge · 0,75');
+  assert.equal(specialStat('resonant', settings), 'Vitesse de charge · 0,66');
+  assert.equal(specialStat('resonant', { 'mob-infected_black_wolf-speed': 0.3 }), 'Vitesse de charge · 0,45');
   assert.equal(specialStat('resonant', {}), undefined);
   assert.deepEqual(Object.keys(settings).filter(key => key.startsWith('mob-resonant-')).sort(),
     ['armor', 'bite-chance', 'damage', 'health', 'scale'].map(key => 'mob-resonant-' + key));

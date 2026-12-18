@@ -44,7 +44,7 @@ public final class ResonantHunter {
         return Double.isFinite(radius) && radius > 0 ? Math.min(RANGE, radius * 8) : 0;
     }
 
-    public static double speed(double wolfSpeed) { return wolfSpeed * 2.5; }
+    public static double speed(double wolfSpeed) { return wolfSpeed * 1.5; }
 
     static void configure(Mob mob) {
         Bukkit.getMobGoals().removeAllGoals(mob);
@@ -88,8 +88,7 @@ public final class ResonantHunter {
         charge(mob, opening != null ? opening : goal, wolf == null ? .44 : wolf.speed());
     }
 
-    /** At over a block per tick vanilla navigation overshoots its nodes and repeatedly doubles back.
-     * Aim straight at the fixed point, keeping native gravity, block collisions and a short braking distance. */
+    /** Aim at the last sound, clamping the final step to avoid overshooting. Keep native gravity and collisions. */
     public static void charge(Mob mob, Location goal, double wolfSpeed) {
         Location here = mob.getLocation();
         Vector delta = goal.toVector().subtract(here.toVector()).setY(0);

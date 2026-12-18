@@ -190,7 +190,7 @@ Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants pe
 
 **La course, un tir ou un pas sous la pluie dissipent aussitôt le camouflage.** La pluie contaminée compte aussi. À couvert, tu peux marcher. Le GPS affiche les secondes restantes. Le camouflage s’arrête à la mort, à la déconnexion ou en quittant le scénario.
 
-**Le Résonant.** Le cri annonce une charge vers ton dernier bruit. Éloigne-toi accroupi, lance un leurre ou enfile tes bottes silencieuses. Même en plein jour, ce prédateur ne voit rien. Il entend un signal jusqu’à huit fois plus loin, avec un maximum de 160 blocs. Le serveur limite cette rencontre à une apparition par tranche de 20 minutes de jeu pour toute la ville, essai du bestiaire compris. [Survivre à la rencontre](../docs/ground-zero.md#le-résonant).
+**Le Résonant.** Le cri annonce une charge vers ton dernier bruit à 1,5 fois la vitesse du loup noir infecté. Éloigne-toi accroupi, lance un leurre ou enfile tes bottes silencieuses. Même en plein jour, ce prédateur ne voit rien. Il entend un signal jusqu’à huit fois plus loin, avec un maximum de 160 blocs. Le serveur limite cette rencontre à une apparition par tranche de 20 minutes de jeu pour toute la ville, essai du bestiaire compris. [Survivre à la rencontre](../docs/ground-zero.md#le-résonant).
 
 Depuis l’alpha.110, le Résonant peut creuser vers un bruit entendu sous la rue. Le serveur cherche un passage sec à six blocs au plus du bruit et vérifie chaque couche avant de frapper. Les protections et le plafond de destruction du siège restent actifs. Un trou déjà creusé reste ouvert. Les rames vides continuent d’attirer les autres infectés.
 

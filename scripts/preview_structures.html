@@ -72,12 +72,80 @@ main{display:block;height:calc(100dvh - 52px);min-height:590px}section{height:10
 #legend small{display:none}#legend button{min-height:24px;padding:2px 6px}.info small:last-child{display:none}}
 @media(max-width:410px){#angle,header span,.top #toggle span{display:none}#quick button{padding:0 5px}h1{font-size:21px}
 .group select{max-width:88px;padding:0 3px}}
+[hidden]{display:none!important}
+#modes{margin-left:auto;display:flex;gap:6px;white-space:nowrap}
+#modes button,#rooms button,#rooms select{font-size:14px;font-weight:600;border:1px solid transparent;padding:0 14px}
+#modes button[aria-pressed=true],#rooms button[aria-pressed=true]{border-color:#896439}
+#modes em{font:12px var(--mono);color:var(--dim);margin-left:4px}
+#modes button[aria-pressed=true] em{color:inherit}
+#modes:not([hidden])~small{display:none}
+#rooms{display:flex;flex-direction:column;gap:16px;padding:24px 2vw 16px}
+#rooms .strip,#rooms .actions,#rooms .floor{display:flex;align-items:center;gap:6px}
+#rooms .strip{justify-content:space-between}
+#rooms h1{margin:0}
+#rooms .floor{padding-left:12px;border-left:1px solid var(--border);margin-left:6px}
+#rooms .actions button{border-color:var(--border);display:flex;align-items:center;justify-content:center;gap:7px}
+#rooms svg{width:18px;height:18px}
+#rooms select{background:#1b292f}
+#panes{display:flex;gap:16px;flex:1;min-height:0}
+#rooms article{--ink:var(--amber);border:1px solid #435058;border-radius:12px;background:var(--plate);flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+#rooms article+article{--ink:#6ee3d6}
+#rooms .picker{display:flex;align-items:center;gap:7px;border-bottom:1px solid var(--border);padding:10px 14px}
+.picker b{font:bold 14px var(--mono);color:var(--ink);border:1px solid currentColor;padding:6px 9px;border-radius:5px}
+#rooms .picker select{background:transparent;font-size:clamp(16px,1.42vw,24px);letter-spacing:-.02em;min-width:0;flex:1;padding:0 4px}
+#rooms option{background:var(--plate);font-size:16px}
+#rooms .picker button{padding:0 10px;background:#24353d}
+#rooms .picker select:hover,#rooms .picker button:hover{background:#34464e}
+#rooms canvas{display:block;width:100%;height:100%;background:radial-gradient(ellipse at center,#2f4751,#101a1f 80%);touch-action:pan-y;cursor:grab}
+#rooms canvas:active{cursor:grabbing}
+#rooms .metadata{display:flex;align-items:center;padding:12px 16px;gap:8px;justify-content:space-between;border-top:1px solid var(--border)}
+#rooms .metadata small:first-child{color:var(--ink);font-weight:bold}
+#rooms .strip>small{line-height:1.55}
+@media(max-width:930px){
+ #rooms{padding:16px;gap:12px}
+ #rooms .strip:first-child{flex-direction:column;align-items:start;gap:12px}
+ #rooms .actions{flex-wrap:wrap}
+ #rooms .picker{gap:4px;padding:8px}
+ #rooms .metadata{padding:10px;flex-wrap:wrap}
+ #rooms small{font-size:11px}
+ #rooms button,#rooms select{padding:0 9px;font-size:13px}
+}
+@media(max-width:680px){
+ header span{display:none}header b{font-size:14px;letter-spacing:1px;white-space:nowrap}
+ #modes{gap:2px}#modes button{font-size:13px;padding:0 7px}
+ #rooms{padding:12px}
+ #rooms .floor{margin:0;padding:0;border:none}
+ #rooms .strip:last-child{flex-direction:column-reverse;align-items:stretch}
+ #rooms .strip:last-child .actions{justify-content:space-between;gap:4px}
+ #rooms .strip:last-child small{text-align:center}
+ #panes{flex-direction:column;gap:10px}
+ #rooms .picker select{font-size:15px}
+ #rooms .metadata{padding:7px 10px}
+ #rooms:has(#panes article+article:not([hidden])){min-height:calc(930px + 30vw)}
+}
+@media(max-width:470px){
+ #modes em{display:none}
+ #rooms .strip:first-child .actions{justify-content:space-between;width:100%;gap:3px}
+ #rooms button,#rooms select{padding:0 6px;font-size:12px}
+ #rooms .actions button{gap:4px}
+ #rooms .picker button{padding:0 8px}
+ #rooms .picker select{font-size:14px}
+}
+@media(max-width:385px){header svg,#rooms .actions svg{display:none}header{padding:0 7px}
+ #rooms .strip:first-child .actions{justify-content:start}#rooms .floor{gap:3px}
+ #rooms button,#rooms select{padding:0 4px}#rooms .picker button{padding:0 5px}
+ #rooms .picker b{padding:5px 7px}#rooms .picker select{font-size:12px;padding:0 2px}}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 8 16 0l15 8-15 8zM1 12l13 7v13L1 25zm17 7 13-7v6l-7 4v3l7-4v4l-13 7z"/></svg>
-<b>GROUND <i>ZERO</i></b><span>Atlas des structures</span><small>DUCKCATMINE &nbsp; / &nbsp; JAVA 26.4</small>
+<b>GROUND <i>ZERO</i></b><span>Atlas des structures</span>
+<div id="modes" hidden>
+  <button id="structures" aria-controls="buildings">Bâtiments <em></em></button>
+  <button id="interiors" aria-controls="rooms">Intérieurs <em></em></button>
+</div>
+<small>DUCKCATMINE &nbsp; / &nbsp; JAVA 26.4</small>
 </header>
-<main>
+<main id="buildings">
 <aside><strong>Bibliothèque <span id="count"></span></strong><nav aria-label="Structures"></nav></aside>
 <section>
 <select id="choose" aria-label="Choisir une structure"></select>
@@ -107,9 +175,48 @@ main{display:block;height:calc(100dvh - 52px);min-height:590px}section{height:10
 </div>
 <div class="info"><small id="file"></small><small>Glisser pour pivoter · Vue indicative des matériaux</small></div>
 </footer></section></main>
+<main id="rooms" hidden>
+<div class="strip">
+  <h1>Intérieurs</h1>
+  <div class="actions">
+    <button id="houses">Maisons</button>
+    <button id="flats">Appartements</button>
+    <div class="floor">
+      <select id="storey" aria-label="Niveau de la maison">
+        <option value="0">RDC</option><option value="5">Étage</option>
+      </select>
+      <button id="compare" aria-pressed="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 3h6v14H2zm10 0h6v14h-6z"/></svg>Comparer
+      </button>
+    </div>
+  </div>
+</div>
+<div id="panes"></div>
+<template id="pane">
+  <article>
+    <div class="picker">
+      <b></b><select></select>
+      <button><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m13 4-6 6 6 6"/></svg></button>
+      <button><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
+    </div>
+    <canvas></canvas>
+    <div class="metadata"><small></small><small></small></div>
+  </article>
+</template>
+<div class="strip">
+  <small id="sample"></small>
+  <div class="actions">
+    <button id="spatial">3D</button>
+    <button id="plan">Plan</button>
+    <button id="turnRoom"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 7a7.5 7.5 0 1 0 0 6M17 1v6h-6"/></svg>Pivoter</button>
+    <button id="markers" aria-pressed="false">Réserves</button>
+  </div>
+</div>
+</main>
 <script>
 'use strict';
 const models=/*MODELS*/;
+const interiors=/*ROOMS*/;
 const $=s=>document.querySelector(s);
 const pigments={
   white:'#ede9db', light_gray:'#abc0c3', gray:'#5e6970', black:'#252835', brown:'#805442',
@@ -142,7 +249,14 @@ const pigments={
   composter:'#795237',grindstone:'#acaba5',observer:'#555662',chipped_anvil:'#423d3d',piston:'#98714f',
   stonecutter:'#948575',cake:'#fff5e0',daylight_detector:'#9c8b7c',smithing_table:'#49312f',
   cartography_table:'#98593f',fletching_table:'#d7bc83',sea_pickle:'#85ae57',pale_hanging_moss:'#85816d',
-  end_rod:'#fffbdf',lightning_rod:'#e58f5e'
+  end_rod:'#fffbdf',lightning_rod:'#e58f5e',lime:'#89bd33',magenta:'#b94bbe',
+  water_cauldron:'#444752',jungle:'#b77e5f',mangrove:'#914741',cherry:'#f2b1ab',bamboo:'#d8bf63',
+  anvil:'#49484c',beehive:'#b58448',jukebox:'#783d28',scaffolding:'#e2af45',brewing_stand:'#6a5353',
+  soul_lantern:'#70e8ed',candle:'#ffeaca',flowering_azalea_leaves:'#719f45',
+  honeycomb:'#ec9523',melon:'#93aa32',pumpkin:'#e48222',amethyst:'#8e70c1',bone:'#e1d9bf',
+  packed_mud:'#976d52',pale_oak:'#dedcd2',coal:'#2a292c',dead:'#817972',red_nether:'#702228',
+  magenta_stained_glass:'#c64cba',purple_stained_glass:'#794f9c',light_blue_stained_glass:'#61bade',
+  pink_terracotta:'#a04d51',cyan_terracotta:'#565e61',light_blue_terracotta:'#706b8a',purple_terracotta:'#774555'
 };
 function color(name){
   if(Object.hasOwn(pigments,name))return pigments[name];
@@ -184,6 +298,7 @@ function shape(name,props){
   if(name.endsWith('trapdoor')&&props.half==='top')return [box(0,.88,0,1,1,1)];
   if(/carpet|plate|trapdoor|rail/.test(name))return [box(0,0,0,1,.12,1)];
   if(name==='flower_pot')return [box(.3,0,.3,.7,.4,.7)];
+  if(name.endsWith('_wall'))return [box(.25,0,.25,.75,1,.75)];
   if(name==='cake')return [box(.06,0,.06,.94,.5,.94)];
   if(name==='daylight_detector')return [box(0,0,0,1,.38,1)];
   if(name==='sea_pickle')return [box(.25,0,.25,.75,.49,.75)];
@@ -207,7 +322,7 @@ function shape(name,props){
   }
   return null;
 }
-function draw(canvas,m,rotation,cut,reserves,mini=false,baseY=m.low){
+function draw(canvas,m,rotation,cut,reserves,mini=false,baseY=m.low,mode=null){
   const ctx=canvas.getContext('2d'), w=canvas.clientWidth,h=canvas.clientHeight;
   const scale=mini?2:Math.min(3,Math.max(1.5,devicePixelRatio));
   if(!w||!h)return;
@@ -215,27 +330,30 @@ function draw(canvas,m,rotation,cut,reserves,mini=false,baseY=m.low){
   ctx.scale(scale,scale);
   const orient=(x,z)=>[[x,-z],[z,x],[-x,z],[-z,-x]][rotation];
   const uv=(x,z)=>orient(x-m.w/2,z-m.d/2);
+  const plan=mode==='plan';
+  // Look down more steeply in a cutaway. The plan uses the same block shapes without perspective.
+  const pos=(u,v,y)=>plan?[u,-v]:[(u-v)*.866,mode?(u+v-y)*.68:(u+v)*.5-y];
   const [dx,dz]=[[1,-1],[1,1],[-1,1],[-1,-1]][rotation];
-  const materials=m.palette.map(([name,props])=>({name,base:color(name),parts:shape(name,props),glass:name.includes('glass')}));
+  const materials=m.palette.map(([name,props])=>({name,props,base:color(name),parts:shape(name,props),glass:name.includes('glass')}));
   const cells=[],filled=new Set(),marks=[];
   const id=(x,y,z)=>x+z*128+y*16384;
   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
   for(const [x,y,z,index,loot] of m.blocks){
     if(y>cut||y<baseY)continue;
     const material=materials[index],[u,v]=uv(x+.5,z+.5);
-    const sx=(u-v)*.866,sy=(u+v)*.5-y;
-    minX=Math.min(minX,sx-.866);maxX=Math.max(maxX,sx+.866);
-    minY=Math.min(minY,sy-1.5);maxY=Math.max(maxY,sy+.5);
+    const [sx,sy]=pos(u,v,y),rx=plan ? .5 : .866,ry=mode&&!plan ? .68 : .5;
+    minX=Math.min(minX,sx-rx);maxX=Math.max(maxX,sx+rx);
+    minY=Math.min(minY,sy-ry-(plan ? 0 : mode ? .68 : 1));maxY=Math.max(maxY,sy+ry);
     if(!material.parts&&!material.glass)filled.add(id(x,y,z));
-    cells.push({x,y,z,material,depth:u+v+y});
-    if(loot&&(!selectedTable||selectedTable===loot))marks.push([x+.5,y+1,z+.5]);
+    cells.push({x,y,z,material,depth:plan?y:u+v+y});
+    if(loot&&(mode||!selectedTable||selectedTable===loot))marks.push([x+.5,y+1,z+.5]);
   }
   if(!cells.length)return;
   const s=Math.min(w/(maxX-minX),h/(maxY-minY))*(mini?.9:.91);
   const left=w/2-(minX+maxX)*s/2,top=h/2-(minY+maxY)*s/2;
   const project=(x,y,z)=>{
-    const [u,v]=uv(x,z);
-    return [left+(u-v)*.866*s,top+((u+v)*.5-y)*s];
+    const [sx,sy]=pos(...uv(x,z),y);
+    return [left+sx*s,top+sy*s];
   };
   function path(points){
     ctx.beginPath();
@@ -283,6 +401,73 @@ function draw(canvas,m,rotation,cut,reserves,mini=false,baseY=m.low){
       stripe(.5,'#4e3026',s*.15);
     }
   };
+  // Draw furniture details in local block coordinates, without any client textures.
+  function surface({name,props,base},a,b,c,height){
+    ctx.save();
+    ctx.transform(b[0]-a[0],b[1]-a[1],c[0]-a[0],c[1]-a[1],a[0],a[1]);
+    const ink='#1d15154a',dark='#221b1d',rim='#fff6d951';
+    function tile(x,y,w,h,tint){
+      ctx.fillStyle=tint;
+      ctx.fillRect(x/16,y/16,w/16,h/16);
+    }
+    function box(i,tint){tile(i,i,16-i*2,16-i*2,tint)}
+    const direction=['north','east','south','west'].indexOf(props.facing);
+    if(direction>=0){
+      ctx.translate(.5,.5);
+      ctx.rotate(Math.PI/2*direction);
+      ctx.translate(-.5,-.5);
+    }
+    if(name.endsWith('_bed')){
+      if(props.part==='head'){
+        tile(0,0,16,6,'#ffeede');
+        tile(0,6,16,1,ink);
+      }else tile(0,14,16,1,rim);
+    }else if(name.endsWith('_planks')){
+      for(let i=0;i<16;i+=4){
+        tile(0,i,16,.5,ink);
+        tile(2+(i*3)%11,i,.5,4,ink);
+      }
+    }else if(name.endsWith('cauldron')){
+      box(2,dark);
+      if(name==='water_cauldron'){box(3,'#4786ae');tile(4,4,6,2,'#83cef0')}
+    }else if(name==='barrel'||name==='chest'){
+      box(0,dark);box(1,base);
+      for(const i of [4,8,12])tile(i,1,1,14,ink);
+      for(const i of [2,12])tile(1,i,14,2,'#453a2c');
+      tile(7,1,2,4,'#ece8d1');
+    }else if(name.includes('bookshelf')){
+      tile(0,1,16,6,'#503126');
+      for(let i=0;i<7;i++)tile(i*2+1,2,1.8,5,['#a4412d','#31837f','#efbd6d'][i%3]);
+    }else if(name==='cartography_table'){
+      box(2,'#efdcaf');tile(6,5,5,4,'#80a56a');tile(9,8,2,4,'#80a56a');tile(4,4,3,1,'#87704b');
+    }else if(name==='loom'){
+      for(let x=2;x<15;x+=2)tile(x,2,1,12,'#f5e1bb');
+      tile(1,6,14,2,'#825336');
+    }else if(name==='crafting_table'||name==='smithing_table'){
+      box(1,dark);box(2,base);
+      for(const i of [6,10]){tile(2,i,12,1,ink);tile(i,2,1,12,ink)}
+    }else if(name.includes('furnace')||name==='smoker'){
+      for(const x of [2,9])for(const y of [2,9]){
+        tile(x,y,5,5,'#3f3d37');tile(x+1,y+1,3,3,'#676962');
+      }
+    }else if(name.startsWith('potted_')){
+      if(height<.5)box(0,'#995134');
+      else{
+        const bloom=/tulip|poppy/.test(name) ? '#f8504c' : /fern|bamboo/.test(name) ? '#597431' : '#f1bc72';
+        box(0,'#6a8f3c');box(3,'#94b747');box(6,bloom);
+      }
+    }else if(name.endsWith('_stairs')){
+      if(height===.5)tile(0,0,16,3,ink);
+      else tile(0,0,16,1,rim);
+    }else if(name.endsWith('_carpet')){
+      box(1,ink);box(2,base);
+    }else if(name.endsWith('trapdoor')){
+      for(const y of [2,7,12])tile(2,y,12,2,ink);
+    }else if(name.includes('lantern')){
+      box(0,'#583925');box(1,'#ffb441');box(4,'#fff6b8');
+    }
+    ctx.restore();
+  }
   cells.sort((a,b)=>a.depth-b.depth);
   const full=[[0,0,0,1,1,1]];
   for(const {x,y,z,material} of cells){
@@ -294,16 +479,19 @@ function draw(canvas,m,rotation,cut,reserves,mini=false,baseY=m.low){
     for(const [a,b,c,A,B,C] of parts||full){
       const x0=x+(dx===1?a:A),x1=x+(dx===1?A:a),z0=z+(dz===1?c:C),z1=z+(dz===1?C:c);
       const q=project(x0,y+B,z0),r=project(x1,y+B,z0),t=project(x1,y+B,z1),l=project(x0,y+B,z1);
-      const down=p=>[p[0],p[1]+s*(B-b)];
+      const down=p=>[p[0],p[1]+s*(B-b)*(mode ? .68 : 1)];
       const side=(a,b,d,facing)=>{
         const col=shade(base,redGlass?1.12:k*facing);
         face([a,b,down(b),down(a)],col);
         if(!mini&&!d&&s>7)texture(name,a,b,down(b),down(a));
       };
-      if(parts||!filled.has(id(x+dx,y,z)))side(r,t,parts,rotation%2?.83:.61);
-      if(parts||!filled.has(id(x,y,z+dz)))side(t,l,parts,rotation%2?.61:.83);
+      if(!plan&&(parts||!filled.has(id(x+dx,y,z))))side(r,t,parts,rotation%2?.83:.61);
+      if(!plan&&(parts||!filled.has(id(x,y,z+dz))))side(t,l,parts,rotation%2?.61:.83);
       if(parts||!filled.has(id(x,y+1,z))){
-        face([q,r,t,l],shade(base,k*1.1));
+        if(plan&&y>baseY){ctx.shadowColor='#080a0cd9';ctx.shadowBlur=s*.3}
+        face([q,r,t,l],shade(base,k*1.1),mode?'#100e0b44':undefined);
+        if(plan)ctx.shadowBlur=0;
+        if(mode&&s>7)surface(material,project(x+a,y+B,z+c),project(x+A,y+B,z+c),project(x+a,y+B,z+C),B);
         if(!mini&&s>6){
           line(r,t,'#faf6d82c',.72);line(t,l,'#faf6d825',.72);
           if(!parts&&filled.has(id(x-dx,y+1,z)))line(q,l,'#17181147',s*.11);
@@ -404,11 +592,114 @@ $('#all').onclick=()=>slice(range.max);
 $('#toggle').onclick=()=>{reserves=!reserves;render()};
 function turn(d){rotation=(rotation+4+d)%4;render()}
 $('#left').onclick=()=>turn(-1);$('#right').onclick=()=>turn(1);
-let start=null;
-$('#view').onpointerdown=e=>{start=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
-$('#view').onpointerup=e=>{if(start!==null&&Math.abs(e.clientX-start)>35)turn(e.clientX>start?1:-1);start=null};
-$('#view').onpointercancel=()=>{start=null};
+function drag(canvas,rotate){
+  let start=null;
+  canvas.onpointerdown=e=>{start=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
+  canvas.onpointerup=e=>{if(start!==null&&Math.abs(e.clientX-start)>35)rotate(e.clientX>start?1:-1);start=null};
+  canvas.onpointercancel=()=>{start=null};
+}
+drag($('#view'),turn);
+const gallery=$('#rooms'),floor=$('#storey'),houses=interiors.houses;
+const number=n=>String(n+1).padStart(2,'0');
+let family='houses',roomAngle=0,mode='iso',compare=true,markers=false;
+const panes=[];
+function roomsHash(){
+  const [a,b]=panes.map(p=>number(p.select.selectedIndex));
+  return '#interiors/'+family+'/'+a+'/'+(compare?b:'solo');
+}
+function renderRooms(){
+  if(gallery.hidden)return;
+  const y=family==='houses'?+floor.value:0;
+  $('#spatial').setAttribute('aria-pressed',mode==='iso');
+  $('#plan').setAttribute('aria-pressed',mode==='plan');
+  $('#markers').setAttribute('aria-pressed',markers);
+  $('#compare').setAttribute('aria-pressed',compare);
+  panes[1].article.hidden=!compare;
+  for(const {article,select,canvas} of panes){
+    if(article.hidden)continue;
+    const plot=interiors[family][select.selectedIndex];
+    const loot=plot.blocks.filter(b=>b[1]===y+1&&b[4]).map(b=>b[4]);
+    const [size,items]=article.querySelectorAll('small');
+    size.textContent=plot.w+' × '+plot.d+' blocs';
+    items.textContent=loot.join(' · ');
+    canvas.setAttribute('aria-label',plot.name+' · '+(y?'Étage':'Rez-de-chaussée'));
+    draw(canvas,plot,roomAngle,y+(mode==='plan'?1:2),markers,false,y,mode);
+  }
+}
+function selectRooms(kind,a,b){
+  family=kind;
+  const house=kind==='houses';
+  $('#houses').setAttribute('aria-pressed',house);
+  $('#flats').setAttribute('aria-pressed',!house);
+  floor.hidden=!house;
+  const rooms=interiors[kind];
+  $('#sample').textContent=(house?'Mansarde du verger':'Les Mansardes')+' · '+rooms.length+' intérieurs';
+  const first=rooms[a-1]?a-1:0;
+  const second=rooms[b-1]?b-1:(first+1)%rooms.length;
+  panes.forEach(({select},i)=>{
+    select.replaceChildren(...rooms.map((room,j)=>new Option(number(j)+'  '+room.name,j)));
+    select.selectedIndex=i?second:first;
+  });
+  renderRooms();
+}
+function updateRooms(){
+  history.replaceState(null,'',roomsHash());
+  renderRooms();
+}
+function rotateRooms(delta){
+  roomAngle=(roomAngle+4+delta)%4;
+  renderRooms();
+}
+if(houses){
+  $('#modes').hidden=false;
+  $('#structures em').textContent=models.length;
+  $('#interiors em').textContent=houses.length+interiors.flats.length;
+  for(const id of ['A','B']){
+    const article=$('#pane').content.firstElementChild.cloneNode(true);
+    const select=article.querySelector('select'),canvas=article.querySelector('canvas');
+    article.querySelector('b').textContent=id;
+    select.setAttribute('aria-label','Intérieur '+id);
+    select.onchange=updateRooms;
+    article.querySelectorAll('button').forEach((button,i)=>{
+      button.setAttribute('aria-label','Intérieur '+id+(i?' suivant':' précédent'));
+      button.onclick=()=>{
+        const n=select.options.length;
+        select.selectedIndex=(select.selectedIndex+(i?1:-1)+n)%n;
+        updateRooms();
+      };
+    });
+    drag(canvas,rotateRooms);
+    $('#panes').append(article);
+    panes.push({article,select,canvas});
+  }
+  $('#structures').onclick=()=>{location.hash=models[current].file.replace(/\.nbt$/,'')};
+  $('#interiors').onclick=()=>{location.hash=panes[0].select.length?roomsHash():'#interiors/houses/01'};
+  for(const id of ['houses','flats'])$('#'+id).onclick=()=>{
+    if(id===family)return;
+    const [a,b]=panes.map(p=>p.select.selectedIndex+1);
+    selectRooms(id,a,b);
+    history.replaceState(null,'',roomsHash());
+  };
+  $('#compare').onclick=()=>{compare=!compare;updateRooms()};
+  $('#turnRoom').onclick=()=>rotateRooms(1);
+  $('#markers').onclick=()=>{markers=!markers;renderRooms()};
+  $('#spatial').onclick=()=>{mode='iso';renderRooms()};
+  $('#plan').onclick=()=>{mode='plan';renderRooms()};
+  floor.onchange=renderRooms;
+  new ResizeObserver(renderRooms).observe($('#panes'));
+}
 function openModel(){
+  const [page,kind,a,b]=location.hash.slice(1).split('/');
+  const show=!!houses&&page==='interiors';
+  $('#buildings').hidden=show;
+  gallery.hidden=!show;
+  $('#structures').setAttribute('aria-pressed',!show);
+  $('#interiors').setAttribute('aria-pressed',show);
+  if(show){
+    compare=b!=='solo';
+    selectRooms(kind==='flats'?'flats':'houses',a,b);
+    return;
+  }
   const index=models.findIndex(m=>m.file.replace(/\.nbt$/,'')===location.hash.slice(1));
   pick(Math.max(0,index));
   if(index>=0)nav.children[index].scrollIntoView({block:'center'});

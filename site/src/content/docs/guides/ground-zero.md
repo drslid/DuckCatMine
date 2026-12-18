@@ -66,7 +66,7 @@ Pour couper à pied, tapez `/apoc gps direct`. Pour reprendre les rues, tapez `/
 
 Au volant, braquez franchement pour ralentir dans un giratoire. Dans une ruelle, avancez au pas pour que le véhicule redresse les roues s’il frôle un poteau. Surveillez les obstacles sur la chaussée, le GPS ne détecte pas les barricades.
 
-Dans les logements, cherchez le coin cuisine et l’atelier. Les appartements voisins ont des aménagements différents. Les meubles, outils et plantes donnent des indices sur les anciens occupants.
+Dans les logements, cherchez le coin cuisine et l’atelier. Les outils et les plantes donnent des indices sur les anciens occupants.
 
 Un battement de cœur qui accélère peut signaler un danger hors de vue, sans donner sa direction. Ouvrez `/apoc carnet` pour surveiller vos réserves et `/apoc guide` pour consulter les conseils de survie. La partie continue pendant la lecture.
 
@@ -75,6 +75,16 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 ## Trouver des provisions et un passage
 
 [Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les **27 maquettes** et choisissez **Par étage** pour examiner un logement, sa cave ou son grenier. Les neuf pavillons et les neuf styles d’immeubles sont disponibles sur les deux tracés de rues.
+
+### Comparer les 40 intérieurs
+
+[Comparez deux maisons](/DuckCatMine/atlas-structures.html#interiors/houses/01/12) sous le même toit. Passez de la bibliothèque à la salle de jeux pour voir comment changent le salon, la cuisine et les chambres. Les **20 plans de maisons** s’adaptent aux pavillons comme aux maisons en rangée.
+
+[Visitez les 20 appartements](/DuckCatMine/atlas-structures.html#interiors/flats/01/02). Cherchez le laboratoire photo, les aquariums à sec et les cartons de déménagement. Cinq plans ont une deuxième entrée vers la chambre. Vous ne trouverez jamais deux fois le même plan dans une tour intégralement aménagée.
+
+Sur une carte existante, restez dans la rue quelques instants. Le serveur aménage les bâtiments compatibles à proximité et conserve les lits, les robinets et les réserves. Les bases et les aménagements en conflit restent en place.
+
+### Trouver les réserves
 
 **Cherchez le coffre de la chambre.** En moyenne, **8 maisons sur 10 cachent une arme**. Sur dix maisons, comptez trois pistolets, deux fusils à pompe, une mitraillette, une lame de récupération et une massue renforcée. Les armes à feu contiennent déjà **30 à 100 balles**. Pensez aussi aux cabanes et aux habitations des fermes.
 

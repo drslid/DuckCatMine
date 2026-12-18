@@ -29,6 +29,12 @@ Les deux loups infectés infligent **2 points de dégâts de base** avant le mul
 
 Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent sur la ville existante sans migration SQLite ni nouveau pack de ressources.
 
+## Intérieurs des logements · alpha.120
+
+Dans l’atlas, compare [les 20 plans de maisons](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/houses/01/12) et [les 20 appartements](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/flats/01/02). Une même façade peut cacher une salle de banquet ou un jardin d’hiver. Dans une tour de huit étages, les seize logements ont chacun leur plan.
+
+Les quartiers déjà construits se mettent à jour à l’approche d’un joueur. Si les travaux attendent, sors de la pièce et reste dans la rue quelques instants. Les [contrôles du plan V14](../docs/structures.md#intérieurs-du-plan-v14) préservent les constructions incompatibles, les lits, les réserves et les objets déposés. Garde la partie en cours.
+
 ## Greniers des maisons · alpha.93
 
 Depuis l’alpha.118, les nouveaux pavillons abritent un fournil et les ateliers de l’horloger, du navigateur, de la peintre et de la potière. Le Rialto, les Arcades, les Pignons, le Phare et le Relais ajoutent cinq silhouettes d’immeubles. [Visite les 27 maquettes, étage par étage](https://drslid.github.io/DuckCatMine/atlas-structures.html#apartments/rialto).

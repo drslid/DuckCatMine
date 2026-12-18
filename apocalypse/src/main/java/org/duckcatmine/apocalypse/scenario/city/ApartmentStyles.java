@@ -11,7 +11,7 @@ import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
 
-/** V10. Dress the existing flats without advancing the furniture or window draws. */
+/** Dress existing flats without advancing the furniture or window draws. */
 final class ApartmentStyles {
     private ApartmentStyles() {}
 
@@ -23,7 +23,17 @@ final class ApartmentStyles {
         LOFT(Material.BRICKS, Material.POLISHED_DEEPSLATE, Material.WAXED_EXPOSED_CUT_COPPER,
                 Material.WAXED_WEATHERED_CUT_COPPER, Material.WAXED_EXPOSED_CUT_COPPER_SLAB),
         MODERN(Material.WHITE_CONCRETE, Material.GRAY_CONCRETE, Material.SMOOTH_QUARTZ,
-                Material.ORANGE_TERRACOTTA, Material.SMOOTH_QUARTZ_SLAB);
+                Material.ORANGE_TERRACOTTA, Material.SMOOTH_QUARTZ_SLAB),
+        RIALTO(Material.BLACK_TERRACOTTA, Material.POLISHED_BLACKSTONE, Material.CUT_SANDSTONE,
+                Material.RED_TERRACOTTA, Material.POLISHED_BLACKSTONE_SLAB),
+        ARCADES(Material.YELLOW_TERRACOTTA, Material.SMOOTH_SANDSTONE, Material.RED_TERRACOTTA,
+                Material.DARK_PRISMARINE, Material.BRICK_SLAB),
+        GABLES(Material.CALCITE, Material.STRIPPED_DARK_OAK_LOG, Material.DARK_OAK_PLANKS,
+                Material.STRIPPED_SPRUCE_LOG, Material.SPRUCE_SLAB),
+        BEACON(Material.WHITE_CONCRETE, Material.BLUE_TERRACOTTA, Material.PRISMARINE_BRICKS,
+                Material.RED_CONCRETE, Material.WARPED_SLAB),
+        RELAY(Material.ANDESITE, Material.GRAY_CONCRETE, Material.SMOOTH_STONE,
+                Material.YELLOW_CONCRETE, Material.POLISHED_ANDESITE_SLAB);
 
         final Material wall, pillar, cornice, accent, shelf;
 
@@ -37,7 +47,14 @@ final class ApartmentStyles {
     }
 
     static Style style(long seed) {
-        return Style.values()[Math.floorMod(CityLayout.mix(seed, 0x464143414445L, 10), 4)];
+        return style(seed, Structures.CURRENT);
+    }
+
+    static Style style(long seed, int revision) {
+        // For four plots out of nine on average, keep the exact building that was there in V10.
+        int pick = Math.floorMod(CityLayout.mix(seed, 0x464143414445L, 13), 9);
+        if (revision < 13 || pick < 4) pick = Math.floorMod(CityLayout.mix(seed, 0x464143414445L, 10), 4);
+        return Style.values()[pick];
     }
 
     static boolean supports(Placement p) {
@@ -45,8 +62,12 @@ final class ApartmentStyles {
     }
 
     static void render(Placement p, Frame f) {
+        render(p, f, Structures.CURRENT);
+    }
+
+    static void render(Placement p, Frame f, int revision) {
         if (!supports(p)) return;
-        var style = style(p.seed());
+        var style = style(p.seed(), revision);
         int floors = Homes.storeys(p.seed());
         for (int level = 0; level < floors; level++) {
             int floor = p.floorY() + level * 4;
@@ -54,6 +75,7 @@ final class ApartmentStyles {
             boolean damaged = (p.seed() & 3) == 1 && level >= floors - 3;
             facade(f, floor, level, style, damaged);
             rooms(f, floor, level, style);
+            if (style.ordinal() >= 4) ApartmentWings.furnish(f, floor, level, style, p.seed());
         }
         // Keep the entire bridge cross and the last stair clear. The camp starts
         // at v=2 on the right, the water tower and machinery at v=3 on the left.
@@ -63,9 +85,15 @@ final class ApartmentStyles {
             case GARDEN -> garden(f, roof);
             case LOFT -> loft(f, roof);
             case MODERN -> modern(f, roof);
+            case RIALTO -> ApartmentWings.cinema(f, roof);
+            case ARCADES -> ApartmentWings.patio(f, roof);
+            case GABLES -> ApartmentWings.luthier(f, roof);
+            case BEACON -> ApartmentWings.lighthouse(f, roof);
+            case RELAY -> ApartmentWings.relay(f, roof);
         }
         // The tent is closed at the back. Enter under the right wing from the centre lane.
         if (RoofRoutes.camp(p.seed())) f.fill(9, roof + 1, 1, 11, roof + 2, 1, B.AIR);
+        else if (style.ordinal() >= 4) ApartmentWings.annex(f, roof, style);
     }
 
     /** A run along all four elevations, omitting the scorched section on the street side. */
@@ -118,6 +146,41 @@ final class ApartmentStyles {
                 for (int h = 1; h <= 4; h++) band(f, y + h, fin, fin, accent, damaged && h <= 2);
                 if (level > 0) band(f, y + 1, 6, 8, pillar, false);
             }
+            case RIALTO -> {
+                for (int i : new int[]{3, 5, 9, 11}) {
+                    band(f, y + 3, i, i, B.of(Material.YELLOW_STAINED_GLASS), false);
+                    band(f, y + 4, i, i, B.of(Material.CHISELED_SANDSTONE), false);
+                }
+                if (level > 0) band(f, y + 1, 5, 9, accent, damaged);
+            }
+            case ARCADES -> {
+                for (int i : new int[]{2, 6, 10}) {
+                    band(f, y + 3, i, i + 2, pillar, false);
+                    band(f, y + 4, i + 1, i + 1, accent, false);
+                }
+                if (level > 0) band(f, y + 1, 1, 13, B.of(Material.CUT_SANDSTONE), damaged);
+            }
+            case GABLES -> {
+                // Offset scarf joints on alternate timber courses.
+                for (int i = 1; i < 14; i += 4) band(f, y + 3, i, i, pillar, false);
+                for (int i = 2; i < 14; i += 4) {
+                    int brace = (level & 1) == 0 ? i : i + 2;
+                    band(f, y + 3, brace, brace, accent, false);
+                    if (level > 0) band(f, y + 1, brace, brace, accent, damaged);
+                }
+            }
+            case BEACON -> {
+                band(f, y + 3, 1, 13, B.of(Material.CYAN_STAINED_GLASS), false);
+                band(f, y + 4, 1, 13, level % 3 == 2 ? accent : pillar, false);
+                if (level > 0) band(f, y + 1, 6, 8, B.of(Material.PRISMARINE_BRICKS), false);
+            }
+            case RELAY -> {
+                int start = (level & 1) == 0 ? 1 : 9;
+                band(f, y + 3, 1, 13, pillar, false);
+                band(f, y + 3, start, start + 4, B.of(Material.WAXED_WEATHERED_COPPER_GRATE), false);
+                band(f, y + 4, start, start + 4, accent, false);
+                if (level > 0) band(f, y + 1, 6, 8, B.of(Material.CRACKED_STONE_BRICKS), false);
+            }
         }
         if (level == 0) {
             f.fill(6, y + 3, 0, 8, y + 3, 0, accent);
@@ -126,14 +189,19 @@ final class ApartmentStyles {
     }
 
     /** One block above the pavement clearance. TowerRuins cuts through this layer last. */
-    static void balconies(Frame f, int y, int floors, long seed) {
-        var style = style(seed);
+    static void balconies(Frame f, int y, int floors, long seed, int revision) {
+        var style = style(seed, revision);
+        if (style.ordinal() >= 4) {
+            ApartmentWings.balconies(f, y, floors, style);
+            return;
+        }
         var pillar = B.of(style == Style.MODERN ? style.wall : style.pillar);
         var ledge = B.slab(switch (style) {
             case MANSARD -> Material.SANDSTONE_SLAB;
             case GARDEN -> Material.BIRCH_SLAB;
             case LOFT -> Material.WAXED_WEATHERED_CUT_COPPER_SLAB;
             case MODERN -> Material.SMOOTH_QUARTZ_SLAB;
+            default -> throw new IllegalArgumentException("Balcon inconnu " + style);
         }, true);
         f.fill(6, y + 3, -1, 8, y + 3, -1, ledge);
         for (int x : new int[]{1, 9}) {
@@ -294,23 +362,30 @@ final class ApartmentStyles {
         f.set(3, y + 4, 11, B.of(Material.SEA_LANTERN));
     }
 
-    /** Paper checks the four designs with both an intact low roof and a camp plus water tank. */
+    // One example per style in catalogue order. JUnit checks that each set still exercises all nine.
+    static final List<Long> LOW_RISE = List.of(-369L, -232L, -741L, -324L, -118L, -42L, -21L, -58L, -1106L);
+    static final List<Long> HIGH_RISE = List.of(81L, 145L, 801L, 193L, 177L, 209L, 481L, 433L, 97L);
+
+    /** Paper checks the intact low roofs and the damaged towers with a camp and water tank. */
     static void verify(CityLayout city) {
         var directions = List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
-        for (long seed : new long[]{-369, -418, -385, -324, 81, 145, -159, 113}) for (var face : directions) {
+        var samples = new ArrayList<>(LOW_RISE);
+        samples.addAll(HIGH_RISE);
+        for (long seed : samples) for (var face : directions) {
             var p = new Placement(Kind.APARTMENT, -17, -34, 15, 15, face, seed, Terrain.CITY_Y);
             var old = BuildingUpgrade.reference(p, city, 9);
-            var plan = BuildingUpgrade.reference(p, city, 10);
+            var plan = BuildingUpgrade.reference(p, city, Structures.CURRENT);
             if (!old.containers.equals(plan.containers)) throw new IllegalStateException("Butin déplacé " + p);
             for (var entry : old.blocks.entrySet()) {
                 var previous = entry.getValue();
                 if ((previous instanceof Bed || previous instanceof Door || previous.getMaterial() == Material.GLASS_PANE
+                        || previous.getMaterial() == Material.FURNACE || old.containers.containsKey(entry.getKey())
                         || previous.getMaterial() == Material.TRIPWIRE_HOOK || previous.getMaterial() == Material.STONE_BRICK_STAIRS)
                         && !previous.equals(plan.blocks.get(entry.getKey())))
                     throw new IllegalStateException("Repère résidentiel modifié " + entry.getKey() + " dans " + p);
             }
             UrbanDetails.decorate(p, old, 9);
-            UrbanDetails.decorate(p, plan, 10);
+            UrbanDetails.decorate(p, plan, Structures.CURRENT);
             var entrance = new Pos(p.minX() + 7 + face.getModX() * 8, p.floorY() + 3, p.minZ() + 7 + face.getModZ() * 8);
             if (old.blocks.containsKey(entrance) || !plan.blocks.containsKey(entrance)
                     || !old.containers.equals(plan.containers))
@@ -321,7 +396,7 @@ final class ApartmentStyles {
             for (var dir : directions) towers.add(new Placement(Kind.APARTMENT, p.minX() + 19 * dir.getModX(),
                     p.minZ() + 19 * dir.getModZ(), 15, 15, face, seed, p.floorY()));
             RoofRoutes.render(new CityLayout.Cell(CityLayout.Ground.PAVED, Sector.DOWNTOWN, towers), plan);
-            var walk = AccessAudit.verify(p, plan);
+            var walk = AccessAudit.verify(p, plan, true);
             int y = RoofRoutes.roof(p) + 1;
             for (var dir : directions) for (int lane = 0; lane < 2; lane++) {
                 int x = p.minX() + 7 + dir.getModX() * 12 + dir.getModZ() * lane;
@@ -329,8 +404,16 @@ final class ApartmentStyles {
                 if (!walk.contains(new Pos(x, y, z))) throw new IllegalStateException("Passerelle obstruée " + dir + " dans " + p);
             }
             var f = new Frame(plan, p.minX(), p.minZ(), 15, 15, face);
-            if (RoofRoutes.camp(seed) && !walk.contains(new Pos(f.worldX(11, 4), y, f.worldZ(11, 4))))
-                throw new IllegalStateException("Tente inaccessible " + p);
+            for (int level = 0; level < Homes.storeys(seed); level++) {
+                int feet = p.floorY() + 1 + level * 4;
+                for (int x : new int[]{2, 3, 11, 12}) for (int z = 2; z <= 7; z++) {
+                    if (!walk.contains(new Pos(f.worldX(x, z), feet, f.worldZ(x, z))))
+                        throw new IllegalStateException("Allée du logement encombrée " + x + "," + feet + "," + z + " dans " + p);
+                }
+            }
+            if ((RoofRoutes.camp(seed) || style(seed).ordinal() >= 4)
+                    && !walk.contains(new Pos(f.worldX(11, 4), y, f.worldZ(11, 4))))
+                throw new IllegalStateException("Tente ou annexe inaccessible " + p);
             if (style(seed) != Style.LOFT && !walk.contains(new Pos(f.worldX(4, 11), y, f.worldZ(4, 11))))
                 throw new IllegalStateException("Terrasse inaccessible " + p);
         }

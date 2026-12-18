@@ -29,7 +29,8 @@ public final class CityRenovator {
     private final DuckCatApocalypse plugin;
     private BukkitTask task;
     private final List<org.bukkit.Chunk> tickets = new ArrayList<>();
-    private record Shell(Map<Pos, BlockData> current, Map<Pos, BlockData> previous, Map<Pos, BlockData> apartmentsV9) {}
+    private record Shell(Map<Pos, BlockData> current, Map<Pos, BlockData> previous, Map<Pos, BlockData> apartmentsV9,
+                         Map<Pos, BlockData> homesV12) {}
     private final LinkedHashMap<Placement, Shell> facades = new LinkedHashMap<>(16, .75f, true);
     private List<RenovationAreas.Area> excluded = List.of();
     private String protectionProblem;
@@ -62,11 +63,15 @@ public final class CityRenovator {
                 // Claimed towers can keep their old cladding indefinitely, including across chunk seams.
                 var tower = ApartmentStyles.supports(p)
                         ? facadeBlocks(p, BuildingUpgrade.reference(p, layout, 9)) : Map.<Pos, BlockData>of();
-                shell = new Shell(facadeBlocks(p, plan), previous, tower);
+                var oldHome = ResidentialUpgrade.changesStyle(p)
+                        ? facadeBlocks(p, BuildingUpgrade.reference(p, layout, 12)) : Map.<Pos, BlockData>of();
+                shell = new Shell(facadeBlocks(p, plan), previous, tower, oldHome);
                 if (facades.size() >= 24) facades.pollFirstEntry();
                 facades.put(p, shell);
             }
             var pos = new Pos(x, y, z);
+            var oldHome = shell.homesV12().get(pos);
+            if (oldHome != null && matchesFacade(oldHome, block.getBlockData())) return true;
             var oldTower = shell.apartmentsV9().get(pos);
             if (oldTower != null && matchesFacade(oldTower, block.getBlockData())) return true;
             // A stable plot may still have the old storefront. Don't expose an interior wall at

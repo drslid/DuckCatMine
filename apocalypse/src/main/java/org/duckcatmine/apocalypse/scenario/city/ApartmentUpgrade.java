@@ -36,7 +36,7 @@ final class ApartmentUpgrade {
     private static List<Edit> changes(CityLayout city, Placement p) {
         var before = BuildingUpgrade.reference(p, city, 9);
         var overlay = new BlueprintCanvas();
-        ApartmentStyles.render(p, new Frame(overlay, p.minX(), p.minZ(), p.width(), p.depth(), p.front()));
+        ApartmentStyles.render(p, new Frame(overlay, p.minX(), p.minZ(), p.width(), p.depth(), p.front()), 10);
         var cell = city.cell(CityLayout.cellOf(p.minX()), CityLayout.cellOf(p.minZ()));
         UrbanDetails.decorate(p, before, 9);
         UrbanDetails.decorate(p, overlay, 10);
@@ -127,10 +127,12 @@ final class ApartmentUpgrade {
             target.setBlockData(last.before(), false);
             upgrade(plugin, world, city, p, marker);
             if (!target.getBlockData().equals(last.before())) throw new IllegalStateException("Travaux répétés");
-            return "4 styles, 4 orientations, accès, dépôt et travaux uniques vérifiés";
+            return "9 styles, 4 orientations, accès, dépôt et travaux uniques vérifiés";
         } finally {
             plugin.placed().remove(target);
             data.remove(marker);
+            // The next fixture uses the same plot. A dropped test diamond would keep it occupied.
+            if (chest.getState(false) instanceof Container stockpile) stockpile.getInventory().clear(5);
             chest.setType(Material.AIR, false);
             for (var e : delta) block(world, e.pos()).setType(Material.AIR, false);
         }

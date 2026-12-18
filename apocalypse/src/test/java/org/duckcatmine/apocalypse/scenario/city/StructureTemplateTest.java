@@ -41,6 +41,36 @@ class StructureTemplateTest {
         return StructureTemplate.read(new ByteArrayInputStream(bytes), StructureTemplateTest::block).getFirst();
     }
 
+    private static final List<String> HOMES = Pavilions.FAMILIES.stream().flatMap(List::stream).toList();
+
+    @Test
+    void workshopsMatchTheirHistoricalLotsInEveryRotation() throws IOException {
+        var houses = Path.of("src/main/resources/structures/houses");
+        for (var family : Pavilions.FAMILIES) {
+            var original = parse(Files.readAllBytes(houses.resolve(family.getFirst() + ".nbt")));
+            for (var name : family.subList(1, family.size())) {
+                var next = parse(Files.readAllBytes(houses.resolve(name + ".nbt")));
+                assertEquals(StructureLibrary.Garage.of(original), StructureLibrary.Garage.of(next), name);
+                assertEquals(15, next.width());
+                assertEquals(14, next.depth());
+                assertEquals(5, next.floor());
+                for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
+                    var before = new BlueprintCanvas();
+                    var after = new BlueprintCanvas();
+                    original.draw(new Frame(before, -19, 13, 15, 14, face), 64, PlaceType.HOUSE);
+                    next.draw(new Frame(after, -19, 13, 15, 14, face), 64, PlaceType.HOUSE);
+                    assertEquals(before.containers, after.containers, name);
+                    before.blocks.forEach((at, block) -> {
+                        var type = block.getMaterial();
+                        if (before.containers.containsKey(at) || type.name().endsWith("_BED") || type.name().endsWith("_DOOR")
+                                || type == Material.LADDER || type == Material.CAULDRON || type == Material.TRIPWIRE_HOOK)
+                            assertEquals(block.getAsString(), after.blocks.get(at).getAsString(), name + " " + at);
+                    });
+                }
+            }
+        }
+    }
+
     @Test
     void atticAddsExactlyOneThemedCacheAboveTheOldHouseWithoutMovingItsBedsOrStorage() throws IOException {
         var resources = Path.of("src/main/resources");
@@ -78,11 +108,11 @@ class StructureTemplateTest {
 
     @Test
     void eclipseStartsOutsideTheActualFacadeOfEveryMirroredAndRotatedHouse() throws IOException {
-        for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
+        for (String name : HOMES) {
             var template = parse(Files.readAllBytes(Path.of("src/main/resources/structures/houses", name + ".nbt")));
             var garage = StructureLibrary.Garage.of(template);
-            boolean mirror = name.equals("hill") || name.equals("lockdown");
-            boolean upper = name.equals("heath") || name.equals("hill");
+            boolean mirror = List.of("hill", "painter", "lockdown", "clockmaker").contains(name);
+            boolean upper = List.of("heath", "hill", "mariner", "potter", "painter").contains(name);
             assertEquals(new StructureLibrary.Garage(mirror, upper ? 4 : 1), garage);
             for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
                 var p = new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL, -23, -7, 15, 14, face, 0, 64);
@@ -104,7 +134,7 @@ class StructureTemplateTest {
 
     @Test
     void repairsMatchOnlyTheSevenBundledWallBlocksEvenAcrossChunkSeams() throws IOException {
-        for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
+        for (String name : HOMES) {
             var template = parse(Files.readAllBytes(Path.of("src/main/resources/structures/houses", name + ".nbt")));
             for (var face : List.of(BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST)) {
                 var p = new CityLayout.Placement(CityLayout.Kind.HOUSE_SMALL, -23, -7, 15, 14, face, 0, 64);

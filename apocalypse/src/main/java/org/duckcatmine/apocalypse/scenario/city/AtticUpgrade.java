@@ -30,7 +30,7 @@ public final class AtticUpgrade {
     static Pos stash(Placement p) {
         if (RowAttics.supports(p)) return RowAttics.stash(p);
         var f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
-        for (var r : StructureLibrary.originalHouse(p.seed()).rows())
+        for (var r : StructureLibrary.house(p.seed()).rows())
             if (r.y() == 11 && r.container())
                 return new Pos(f.worldX(r.x(), r.z()), p.floorY() + r.y(), f.worldZ(r.x(), r.z()));
         throw new IllegalStateException("Réserve du grenier absente " + p);
@@ -175,6 +175,7 @@ public final class AtticUpgrade {
             if (!upgrade(plugin, world, city, p, marker) || !data.has(marker) || !installed((TileState) target.getState())
                     || !((Container) chest.getState(false)).getInventory().contains(Material.DIAMOND))
                 throw new IllegalStateException("Migration du grenier incomplète");
+            ((Container) chest.getState(false)).getInventory().clear(2);
             AccessAudit.verifyAttic(p, next, q -> block(world, q).getBlockData());
             target.setType(Material.AIR, false);
             upgrade(plugin, world, city, p, marker);

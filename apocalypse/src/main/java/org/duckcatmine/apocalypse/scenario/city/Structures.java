@@ -8,7 +8,7 @@ import org.bukkit.block.data.BlockData;
 
 /** Dispatcher and shared building kit. Renderers use only their own Random so any canvas sees the same structure. */
 final class Structures {
-    static final int CURRENT = 12;
+    static final int CURRENT = 13;
     static final BlockData BARREL = B.facing(Material.BARREL, BlockFace.UP);
 
     private Structures() {
@@ -70,7 +70,7 @@ final class Structures {
         }
         if (revision >= 8) ApartmentCellar.render(p, f);
         if (revision >= 9 && RowAttics.supports(p)) RowAttics.render(p, f);
-        if (revision >= 10 && ApartmentStyles.supports(p)) ApartmentStyles.render(p, f);
+        if (revision >= 10 && ApartmentStyles.supports(p)) ApartmentStyles.render(p, f, revision);
         if(revision>=3) AccessKit.approach(p,world,layout);
         return false;
     }
@@ -85,8 +85,8 @@ final class Structures {
                 if (p.width() != 15 || p.depth() != 14) yield false;
                 // The yard is rendered first. Clear tree branches and fences inside the footprint.
                 f.fill(0, p.floorY() + 1, 0, p.width() - 1, p.floorY() + 9, p.depth() - 1, B.AIR);
-                if (revision < 9 && StructureLibrary.bundledHouses()) {
-                    var old = StructureLibrary.previousHouse(p.seed());
+                if (revision < 13 && StructureLibrary.bundledHouses()) {
+                    var old = revision < 9 ? StructureLibrary.previousHouse(p.seed()) : StructureLibrary.originalHouse(p.seed());
                     if (old != null) {
                         old.draw(f, p.floorY(), PlaceType.HOUSE);
                         yield true;

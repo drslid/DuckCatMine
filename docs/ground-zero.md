@@ -338,6 +338,8 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 
 ### Fouiller les greniers
 
+Les **neuf pavillons** apparaissent sur les deux tracés de rues. Dans une ville existante, approche-toi du quartier pour lancer les travaux. Laisse quelques secondes au serveur et libère la pièce si tu te trouves sur un bloc à modifier. Les terrains revendiqués, les zones exclues et les aménagements en conflit gardent leur aspect. Les lits, les robinets et les réserves restent à leur place. Les nouveaux décors de cave apparaissent sur terrain neuf.
+
 Dans les pavillons, monte à l’étage et suis la rambarde jusqu’à l’échelle. Avance en haut des barreaux pour prendre pied. Chaque grenier contient une réserve de plus, indépendante du tirage d’arme de la chambre.
 
 | Pavillon | Repère depuis la rue | Où fouiller |
@@ -346,6 +348,11 @@ Dans les pavillons, monte à l’étage et suis la rambarde jusqu’à l’éche
 | Fortin du guetteur | Tour de guet et antenne | Coffre du poste radio. La première fouille déclenche une alarme |
 | Chalet de la couturière | Toit très pentu et charpente apparente | Coffre près du métier à tisser, avec du matériel de récupération |
 | Villa des terrasses | Façade vitrée et toits en gradins | Tonneau d’outillage dans le studio d’écoute |
+| Fournil des Cendres | Auvent rayé, toit de tuiles et deux cheminées | Tonneau de provisions au-dessus du fournil |
+| Maison de l’horloger | Cadran sur une tour en cuivre patiné | Coffre près des contrepoids. La première fouille déclenche une alarme |
+| Maison du navigateur | Lanterne rayée et toit en coque renversée | Coffre de récupération près de la maquette de bateau |
+| Villa de la peintre | Verrières en dents de scie et façades colorées | Tonneau d’outils près des toiles |
+| Maison de la potière | Four à col étroit et coupole vitrée | Coffre de récupération dans l’atelier de glaçure |
 
 Dans les **maisons en rangée**, repère le haut pignon, les lucarnes ou le parapet en escalier. Suis les lanternes du double escalier près des chambres. En haut, cherche le tonneau près de la lampe posée sur l’étagère. Deux maisons au toit identique peuvent abriter des provisions, des outils ou du matériel de récupération.
 
@@ -377,6 +384,13 @@ Sur une carte existante, profite du complément dès la première fouille ou au 
 | Les Jardins | Feuillage en façade, pergolas fleuries | Pommes, soupe de champignons, bottes en cuir |
 | Les Forges | Lofts en brique, cuivre et deux cheminées | Pommes de terre cuites, casque en cuir, alcool médical |
 | Les Verrières | Béton blanc, bandeaux vitrés et salon sur le toit | Rations, plastron en cuir, bandages |
+| Le Rialto | Marquise Art déco et cinéma en plein air | Pommes, tissu et alcool médical |
+| Les Arcades | Galeries ocre, loggia et fontaine à sec | Pain, bottes en cuir et bandages |
+| Les Pignons | Colombages et atelier du luthier | Soupe de champignons et tissu |
+| Le Phare | Tour rouge et blanche et salle des cartes | Rations, plastron en cuir et alcool médical |
+| Le Relais | Béton nervuré et parabole du poste radio | Pommes de terre cuites, casque en cuir et bandages |
+
+Dans les cinq nouveaux immeubles, les voisins se partagent le palier. L’un des logements reflète le métier de son occupant, l’autre reprend le thème de la résidence. Sur les toits dépourvus de campement, cherche le kiosque rayé du Rialto, la serre brisée des Arcades, le séchoir à bois des Pignons, la grue du Phare ou le générateur éventré du Relais. Les passerelles restent accessibles entre deux toits de même hauteur.
 
 Ces préférences orientent le premier supplément selon la pièce et le contenu du lot. Les chances de trouver des armes, de l’eau ou de l’équipement rare restent les mêmes. Si tu as déjà fouillé les lieux, attends le prochain réassort. Les objets déposés restent en place.
 

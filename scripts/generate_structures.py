@@ -417,6 +417,431 @@ def hill(p):
     p.put(8, 11, 6, 'crafting_table')
 
 
+def workshop_trim(p, timber, tile, accent, *, front, glazing):
+    """Continue each trade's materials from pavement to landing. Keep the two guest routes clear."""
+    p.fill(1, 5, 1, 9, 5, 1, timber)
+    p.fill(6, 9, 1, 9, 9, 1, timber)
+    p.fill(6, 0, 3, 8, 0, 9, tile)
+    p.fill(7, 0, 3, 7, 0, 8, accent)
+    p.fill(2, 0, 3, 5, 0, 5, timber)
+    p.fill(2, 4, 6, 8, 4, 6, timber)
+    p.put(6, 3, 6, 'lantern[hanging=true]')
+    p.fill(2, 5, 8, 8, 5, 8, timber)
+    p.fill(3, 5, 8, 7, 5, 8, tile)
+    p.fill(2, 5, 5, 4, 5, 6, accent)
+    p.put(2, 6, 6, timber)
+    p.put(3, 9, 6, 'lantern[hanging=true]')
+    p.fill(6, 5, 3, 8, 5, 6, tile)
+    p.fill(6, 6, 2, 8, 6, 2, accent)
+    p.put(6, 6, 4, 'quartz_stairs[facing=west]')
+    # A lit workbench at the rear of the cellar, without encroaching on CellarStock.
+    p.put(5, -3, 11, 'lantern')
+    p.fill(2, -4, 8, 2, -4, 10, timber)
+    p.fill(11, -4, 3, 12, -4, 3, tile)
+    p.put(12, -2, 3, 'cobweb')
+    # Keep the utility box at z=7. High lights above the cellar stairs borrow
+    # daylight without exposing the garage bench at street level.
+    p.fill(13, 4, front, 13, 4, 12, timber)
+    for z in (front, 7, 12):
+        p.fill(13, 2, z, 13, 4, z, tile)
+        p.put(13, 1, z, 'cracked_stone_bricks')
+        p.put(14, 4, z, accent)
+    for z in (front + 1, 9):
+        p.fill(13, 3, z, 13, 3, z + 1, glazing)
+        p.fill(14, 2, z, 14, 2, z + 1, SILL)
+    p.fill(13, 4, 1 + front, 13, 4, 2 + front, accent)
+    p.fill(14, 1, 8, 14, 1, 11, 'moss_block')
+    p.put(14, 2, 8, LEAVES)
+    p.put(14, 2, 11, LEAVES)
+    p.put(14, 3, 11, LEAVES)
+    p.fill(13, 2, 12, 13, 3, 12, 'mossy_stone_bricks')
+    # The return wall faces the back garden.
+    p.fill(10, 4, 12, 12, 4, 12, timber)
+    p.fill(11, 3, 12, 12, 3, 12, glazing)
+    p.fill(10, 1, 13, 11, 1, 13, LEAVES)
+    p.put(10, 2, 13, LEAVES)
+
+
+def baker(p):
+    """A half-timbered bakehouse, striped awning and brick ovens under double flues."""
+    timber = 'dark_oak_planks'
+    workshop_trim(p, timber, 'smooth_sandstone', 'red_terracotta', front=1, glazing='yellow_stained_glass')
+    for x in (1, 6, 9):
+        p.fill(x, 6, 1, x, 9, 1, 'stripped_dark_oak_log')
+    p.fill(2, 9, 1, 5, 9, 1, 'stripped_dark_oak_log[axis=x]')
+    p.fill(7, 7, 2, 8, 8, 2, 'yellow_stained_glass')
+    p.put(4, 8, 2, 'air')
+    for x in range(1, 6):
+        stripe = 'white' if x % 2 == 0 else 'red'
+        p.put(x, 4, 1, stripe + '_wool')
+        p.put(x, 4, 0, stripe + '_wool')
+        p.put(x, 3, 0, stripe + '_carpet' if x == 3 else 'dark_oak_slab[type=top]')
+    p.fill(1, 1, 1, 1, 3, 1, 'dark_oak_fence')
+    # The low shed roof slopes back over the workshop. Its paired flues carry up beyond the house.
+    for step in range(4):
+        z = 3 * step
+        p.fill(10, 5 + step, z, 14, 5 + step, z + 2, 'bricks')
+        p.fill(10, 5 + step, z, 14, 5 + step, z, 'brick_stairs[facing=south]')
+        if step:
+            p.fill(13, 5, z, 13, 4 + step, z + 2, 'red_terracotta')
+    p.fill(9, 8, 12, 14, 8, 13, 'bricks')
+    p.fill(9, 5, 12, 13, 7, 12, 'red_terracotta')
+    p.fill(13, 5, 6, 13, 5, 12, timber)
+    p.fill(13, 6, 10, 13, 6, 11, 'yellow_stained_glass')
+    p.ivy(14, 8, 11, (4, 1), side=True)
+    for x, top in ((11, 16), (12, 14)):
+        p.fill(x, 6, 3, x, top, 3, 'bricks')
+        p.put(x, 10, 3, 'cracked_stone_bricks')
+        p.put(x, top, 3, 'polished_blackstone')
+        p.put(x, top + 1, 3, 'mud_brick_wall')
+    p.ivy(10, 5, 0, (1, 0, 1, 3))
+
+    # Red tile hipped roof. Close each row beneath the eaves and inset the two display windows.
+    p.walls(1, 11, 2, 9, 12, 12, 'smooth_sandstone')
+    p.walls(0, 13, 1, 10, 13, 13, 'brick_slab[type=top]')
+    for i in range(4):
+        p.walls(1 + i, 13 + i, 2 + i, 9 - i, 13 + i, 12 - i, 'bricks')
+    p.fill(5, 17, 6, 5, 17, 8, 'brick_slab')
+    for x in (3, 7):
+        p.fill(x - 1, 11, 1, x + 1, 12, 1, timber)
+        p.fill(x, 11, 1, x, 12, 1, PANE)
+        p.fill(x, 11, 2, x, 12, 2, 'air')
+        p.fill(x - 1, 10, 1, x + 1, 10, 1, 'dark_oak_slab[type=top]')
+        p.fill(x - 1, 13, 0, x + 1, 13, 2, 'dark_oak_stairs[facing=south]')
+    p.fill(4, 11, 12, 6, 12, 12, PANE)
+    # A serving counter below the window, abandoned cakes and cooling trays.
+    p.fill(2, 1, 3, 5, 1, 3, 'smooth_sandstone')
+    p.put(3, 2, 3, 'cake[bites=4]')
+    p.put(4, 2, 3, 'cake')
+    p.put(5, 2, 3, 'potted_fern')
+    p.put(2, 1, 4, 'composter[level=3]')
+    p.put(2, 1, 5, 'crafting_table')
+    p.fill(4, 1, 5, 5, 1, 5, 'spruce_stairs[facing=north,half=top]')
+    p.put(5, 2, 5, 'iron_trapdoor')
+    p.fill(2, -3, 8, 2, -3, 9, 'hay_block[axis=x]')
+    p.fill(11, -3, 3, 12, -3, 3, 'white_wool')
+    p.fill(2, 11, 3, 3, 11, 4, 'hay_block')
+    p.fill(2, 12, 3, 2, 12, 5, 'white_wool')
+    p.put(2, 11, 5, 'hay_block')
+    p.loot(3, 11, 6, 'stockpile', facing='east')
+    p.put(2, 11, 9, 'smoker[facing=east]')
+    p.fill(2, 12, 9, 2, 14, 9, 'bricks')
+    p.fill(7, 11, 4, 8, 11, 6, 'birch_planks')
+    p.put(8, 12, 4, 'lantern')
+    p.put(7, 12, 6, 'flower_pot')
+    p.fill(2, 13, 7, 8, 13, 7, timber)
+    p.put(3, 12, 7, 'lantern[hanging=true]')
+
+
+def clockmaker(p):
+    """Verdigris bell tower with a five-block dial and a workshop open to the rafters."""
+    metal = 'waxed_weathered_cut_copper'
+    workshop_trim(p, 'dark_oak_planks', 'polished_tuff', 'waxed_exposed_cut_copper',
+                  front=1, glazing='gray_stained_glass')
+    p.fill(9, 5, 0, 14, 5, 13, 'polished_deepslate')
+    p.walls(10, 6, 1, 13, 6, 12, metal + '_slab')
+    p.fill(11, 5, 5, 12, 5, 10, 'gray_stained_glass')
+    p.fill(10, 4, 0, 13, 4, 0, metal + '_stairs[facing=south]')
+    p.fill(1, 6, 1, 1, 9, 1, 'polished_tuff')
+    p.fill(3, 7, 1, 5, 8, 1, BARS)
+    p.fill(2, 9, 1, 9, 9, 1, metal)
+    p.fill(6, 7, 1, 8, 8, 1, 'waxed_exposed_copper_grate')
+    p.ivy(9, 5, 0, (2, 0, 1, 0, 2))
+    p.walls(1, 11, 2, 9, 13, 12, 'tuff_bricks')
+    p.fill(0, 14, 1, 10, 14, 13, metal)
+    p.fill(1, 15, 2, 9, 15, 12, metal + '_slab')
+    p.fill(4, 12, 12, 6, 12, 12, PANE)
+    p.fill(1, 12, 4, 1, 13, 6, SIDE)
+    p.fill(2, 12, 2, 5, 13, 2, PANE)
+    # Tower with a square base and four diminishing copper caps.
+    p.fill(2, 14, 3, 6, 15, 7, 'air')
+    p.walls(1, 14, 2, 7, 19, 8, 'polished_tuff')
+    for x in (1, 7):
+        p.fill(x, 15, 4, x, 18, 6, 'yellow_stained_glass')
+        p.fill(x, 10, 1, x, 19, 1, 'chiseled_tuff_bricks')
+    for y, row in enumerate((' ... ', '.....', '..###', '..#..', ' .#. '), 15):
+        for x, mark in enumerate(row, 2):
+            p.put(x, y, 1, {' ': metal, '.': 'smooth_quartz', '#': 'polished_blackstone'}[mark])
+    p.put(4, 17, 0, 'waxed_chiseled_copper')
+    for i in range(4):
+        p.fill(i, 20 + i, 1 + i, 8 - i, 20 + i, 9 - i, metal)
+        p.walls(i, 20 + i, 1 + i, 8 - i, 20 + i, 9 - i, metal + '_slab')
+    p.put(4, 24, 5, 'lightning_rod')
+    # Dead clocks on the wall, a vice and loose components on the bench.
+    p.fill(2, 1, 3, 2, 3, 3, 'bookshelf')
+    p.put(3, 1, 3, 'cartography_table')
+    p.fill(4, 1, 3, 5, 1, 3, 'dark_oak_planks')
+    p.put(4, 2, 3, 'note_block')
+    p.put(2, 2, 5, 'grindstone[facing=south]')
+    p.put(5, 2, 3, 'lantern')
+    p.fill(2, 1, 4, 2, 1, 5, 'spruce_planks')
+    p.put(2, 1, 6, 'crafting_table')
+    p.put(2, 2, 4, 'waxed_chiseled_copper')
+    p.put(2, 3, 5, 'chiseled_tuff')
+    p.put(4, 1, 4, 'dark_oak_stairs[facing=south]')
+    p.fill(2, -3, 8, 2, -3, 10, 'waxed_exposed_copper_grate')
+    p.fill(11, -3, 3, 12, -3, 3, 'waxed_chiseled_copper')
+    # Two hanging counterweights flank a maintenance catwalk over the storage floor.
+    p.fill(2, 16, 5, 6, 16, 5, 'dark_oak_planks')
+    for x, y in ((2, 12), (6, 13)):
+        p.fill(x, y + 1, 5, x, 15, 5, 'iron_chain')
+        p.put(x, y, 5, 'waxed_exposed_cut_copper')
+    p.put(4, 15, 5, 'lantern[hanging=true]')
+    p.fill(2, 11, 3, 5, 11, 3, 'spruce_planks')
+    p.put(2, 12, 3, 'note_block')
+    p.put(3, 11, 3, 'cartography_table')
+    p.put(4, 12, 3, 'waxed_copper_grate')
+    p.put(5, 12, 3, 'lantern')
+    p.loot(3, 11, 6, 'survivor', 'chest', 'east')
+    p.put(7, 11, 3, 'fletching_table')
+    p.fill(2, 11, 10, 2, 12, 11, 'bookshelf')
+    p.fill(4, 11, 11, 6, 11, 11, metal + '_stairs[facing=south]')
+    p.put(5, 12, 11, 'cobweb')
+
+
+def mariner(p):
+    """An overturned hull over the chart room. The wing supports a striped harbour light."""
+    hull = 'dark_oak_planks'
+    workshop_trim(p, hull, 'birch_planks', 'cyan_terracotta', front=4, glazing='blue_stained_glass')
+    p.fill(2, 9, 1, 8, 9, 1, 'stripped_birch_log[axis=x]')
+    p.fill(6, 7, 2, 8, 8, 2, 'blue_stained_glass')
+    p.fill(5, 4, 0, 9, 4, 0, 'dark_prismarine_stairs[facing=south]')
+    p.fill(9, 5, 3, 14, 5, 3, 'dark_prismarine')
+    p.fill(10, 6, 4, 12, 6, 4, BARS)
+    for x in (9, 13):
+        p.fill(x, 6, 4, x, 9, 4, 'stripped_birch_log')
+        p.fill(x, 1, 3, x, 4, 3, 'iron_chain')
+    p.put(12, 8, 5, 'air')
+    p.fill(9, 10, 4, 14, 10, 11, 'dark_prismarine')
+    p.ivy(10, 10, 4, (1, 3, 0, 1))
+    # A continuous rail surrounds the lantern room. The lens sits behind amber panes.
+    for h in range(11, 17):
+        p.fill(10, h, 6, 13, h, 9, 'red_concrete' if h in (13, 14) else 'white_concrete')
+        if h in (12, 15):
+            p.put(11, h, 6, 'gray_stained_glass')
+    p.fill(9, 17, 5, 14, 17, 10, 'polished_deepslate')
+    for z in (5, 10):
+        p.fill(10, 18, z, 13, 18, z, BARS)
+    for x in (9, 14):
+        p.fill(x, 18, 6, x, 18, 9, RAIL)
+        for z in (5, 10):
+            p.put(x, 18, z, 'polished_deepslate_wall')
+    p.walls(10, 18, 6, 13, 19, 9, 'yellow_stained_glass')
+    for x in (10, 13):
+        for z in (6, 9):
+            p.fill(x, 18, z, x, 19, z, 'polished_deepslate')
+    p.fill(11, 18, 7, 12, 19, 8, 'shroomlight')
+    for i in range(3):
+        p.fill(9 + i, 20 + i, 5 + i, 14 - i, 20 + i, 10 - i, 'dark_prismarine')
+    p.put(12, 23, 8, 'lightning_rod')
+
+    # The upper courses narrow towards the keel. Two ribs cross the room.
+    p.walls(1, 11, 2, 9, 12, 12, 'stripped_birch_log')
+    for z in (2, 12):
+        p.fill(3, 11, z, 7, 12, z, PANE)
+        p.fill(5, 11, z, 5, 12, z, 'dark_oak_log')
+    p.fill(1, 13, 2, 1, 13, 12, hull)
+    p.fill(9, 13, 2, 9, 13, 12, hull)
+    for i, inset in enumerate((0, 1, 3)):
+        for edge, face in ((inset, 'east'), (10 - inset, 'west')):
+            p.fill(edge, 13 + i, 1, edge, 13 + i, 13, 'dark_oak_stairs[facing=' + face + ']')
+        for z in (2, 12):
+            p.fill(inset + 1, 13 + i, z, 9 - inset, 13 + i, z, 'cyan_terracotta')
+    for x in (2, 8):
+        p.fill(x, 14, 1, x, 14, 13, hull)
+    p.fill(4, 15, 1, 6, 15, 13, hull)
+    p.fill(5, 16, 1, 5, 16, 13, 'stripped_spruce_log[axis=z]')
+    for z in (4, 9):
+        p.fill(2, 13, z, 8, 13, z, 'stripped_spruce_log[axis=x]')
+        p.put(5, 14, z, 'dark_oak_log')
+        p.put(2, 12, z, 'lantern[hanging=true]')
+    # A model schooner and workbench, with coils of rope down below.
+    p.put(2, 1, 3, 'loom[facing=east]')
+    p.fill(3, 1, 3, 4, 1, 3, 'dark_prismarine')
+    p.put(5, 1, 3, 'crafting_table')
+    p.fill(3, 2, 3, 4, 2, 3, 'spruce_slab[type=top]')
+    p.put(3, 3, 3, 'birch_fence')
+    p.put(4, 3, 3, 'white_wool')
+    p.put(2, 1, 5, 'cartography_table')
+    p.put(2, 1, 6, 'bookshelf')
+    p.fill(4, 1, 5, 5, 1, 5, 'birch_stairs[facing=south]')
+    p.put(2, 2, 6, 'sea_pickle[waterlogged=false]')
+    p.fill(2, -3, 8, 2, -3, 10, 'stripped_oak_log[axis=x]')
+    p.fill(12, -3, 3, 12, -1, 3, 'iron_chain')
+    p.fill(2, 11, 3, 4, 11, 3, 'bookshelf')
+    p.put(2, 11, 4, 'loom[facing=east]')
+    p.put(3, 12, 3, 'potted_dead_bush')
+    p.loot(3, 11, 6, 'cellar', 'chest', 'east')
+    p.fill(6, 11, 5, 7, 11, 7, 'spruce_planks')
+    p.put(6, 11, 6, 'cartography_table')
+    p.put(7, 12, 5, 'lantern')
+    p.put(7, 12, 7, 'sea_pickle[waterlogged=false]')
+    p.put(5, 11, 6, 'dark_oak_stairs[facing=west]')
+    p.fill(2, 11, 9, 2, 11, 11, 'blue_wool')
+    p.put(2, 12, 11, 'cobweb')
+
+
+def painter(p):
+    """Split-level white studio with a broad, north-lit sawtooth roof over a recessed gallery."""
+    dark = 'polished_blackstone'
+    white = 'smooth_quartz'
+    glass = 'light_blue_stained_glass'
+    workshop_trim(p, 'birch_planks', white, 'yellow_terracotta', front=4, glazing=glass)
+    p.fill(0, 5, 1, 9, 5, 1, dark)
+    p.fill(9, 5, 3, 14, 5, 3, 'smooth_quartz_slab[type=top]')
+    p.fill(7, 6, 2, 8, 8, 2, 'gray_stained_glass')
+    p.fill(8, 6, 1, 8, 9, 1, 'yellow_concrete')
+    p.fill(1, 6, 1, 1, 10, 1, 'blue_concrete')
+    p.fill(5, 4, 0, 9, 4, 1, 'smooth_quartz_slab[type=top]')
+    p.fill(0, 10, 1, 10, 10, 1, dark)
+    p.fill(10, 10, 4, 14, 10, 11, dark)
+    p.fill(10, 9, 4, 13, 9, 4, 'red_concrete')
+    p.put(12, 8, 5, 'air')
+    p.ivy(10, 10, 4, (3, 0, 1))
+    p.fill(10, 11, 6, 13, 11, 9, 'moss_block')
+    p.fill(11, 12, 6, 13, 12, 6, LEAVES)
+    p.put(13, 12, 7, 'flowering_azalea')
+    # The three glass sails are backed by opaque south-facing slopes.
+    p.walls(1, 11, 4, 9, 13, 12, white)
+    p.fill(2, 11, 4, 8, 13, 4, glass)
+    p.fill(4, 12, 12, 7, 12, 12, PANE)
+    for x, color in ((1, 'blue'), (5, 'yellow'), (8, 'red')):
+        p.fill(x, 11, 3, x, 13, 3, color + '_concrete')
+    p.fill(1, 11, 2, 9, 11, 2, PANE)
+    for z in (4, 7, 10):
+        p.fill(1, 14, z, 9, 15, z, glass)
+        for x in (1, 9):
+            p.fill(x, 14, z, x, 15, z + 1, dark)
+            p.fill(x, 12, z + 1, x, 13, z + 2, glass)
+        for step in range(3):
+            y = 16 - step
+            p.fill(0, y, z + step, 10, y, z + step, white)
+            p.fill(0, y, z + step, 0, y, z + step, dark)
+        p.fill(1, 13, z, 9, 13, z, 'birch_planks')
+        if z > 4:
+            p.put(2, 12, z, 'lantern[hanging=true]')
+    # Broken frames in the salon, pigment samples and a second canvas by the attic window.
+    p.fill(2, 1, 3, 2, 1, 6, 'birch_planks')
+    p.fill(2, 2, 4, 2, 3, 5, 'white_wool')
+    p.put(2, 3, 5, 'blue_wool')
+    p.put(2, 2, 4, 'red_wool')
+    for z in (3, 6):
+        p.put(2, 2, z, 'note_block')
+    p.fill(4, 1, 3, 5, 1, 3, 'yellow_terracotta')
+    p.put(5, 2, 3, 'flower_pot')
+    p.put(5, 1, 5, 'birch_stairs[facing=east]')
+    p.put(3, 1, 5, 'yellow_carpet')
+    p.put(12, 6, 8, 'cartography_table')
+    p.fill(2, 11, 8, 2, 11, 11, 'bookshelf')
+    p.fill(3, 11, 11, 6, 11, 11, 'birch_planks')
+    for x in (3, 6):
+        p.put(x, 12, 11, 'note_block')
+    p.fill(4, 12, 11, 5, 13, 11, 'white_wool')
+    p.put(4, 13, 11, 'light_blue_wool')
+    p.put(5, 12, 11, 'green_wool')
+    p.loot(3, 11, 6, 'hardware', facing='east')
+    p.fill(6, 11, 5, 8, 11, 5, 'oak_planks')
+    p.put(8, 12, 5, 'lantern')
+    p.put(8, 11, 6, 'crafting_table')
+    p.put(7, 12, 5, 'daylight_detector')
+    for i, color in enumerate(('blue', 'yellow', 'red')):
+        p.put(2, -3, 8 + i, color + '_wool')
+        p.put(3 + i, 10, 9, color + '_terracotta')
+    p.put(11, -3, 3, 'flower_pot')
+    p.put(12, -3, 3, 'potted_fern')
+
+
+def potter(p):
+    """Sun-baked courtyard with a pergola, bottle kiln and stepped glazed cupola."""
+    clay = 'terracotta'
+    brick = 'mud_bricks'
+    blue = 'waxed_oxidized_cut_copper'
+    workshop_trim(p, 'acacia_planks', 'smooth_red_sandstone', 'cyan_terracotta',
+                  front=4, glazing='cyan_stained_glass')
+    p.fill(1, 5, 1, 9, 5, 1, 'chiseled_red_sandstone')
+    p.fill(7, 7, 2, 8, 8, 2, 'cyan_stained_glass')
+    p.fill(6, 9, 1, 9, 9, 1, blue + '_slab[type=top]')
+    for x in (1, 6, 9):
+        p.fill(x, 6, 1, x, 8, 1, 'cut_red_sandstone')
+    # Pergola and potted trees in the courtyard over the setback of the original garage.
+    for x in (10, 13):
+        p.fill(x, 1, 1, x, 4, 1, 'stripped_acacia_log')
+        p.fill(x, 5, 1, x, 5, 4, 'stripped_acacia_log[axis=z]')
+        p.put(x, 1, 2, clay)
+        p.put(x, 2, 2, LEAVES)
+        p.put(x, 3, 2, 'flowering_azalea_leaves[persistent=true]')
+    for z in range(1, 5):
+        p.fill(11, 5, z, 12, 5, z, 'acacia_slab[type=top]')
+    p.put(11, 5, 1, 'acacia_planks')
+    p.put(11, 4, 1, 'lantern[hanging=true]')
+    p.fill(10, 6, 4, 13, 6, 4, 'mud_brick_wall')
+    p.put(12, 8, 5, 'air')
+    p.fill(9, 10, 4, 14, 10, 11, 'red_sandstone')
+    p.ivy(10, 10, 4, (2, 0, 3, 1))
+    # The high kiln neck has cooling slots and a double crown.
+    p.fill(10, 11, 6, 13, 13, 9, brick)
+    for x in (10, 13):
+        for z in (6, 9):
+            p.fill(x, 11, z, x, 13, z, 'red_sandstone')
+    p.fill(11, 11, 6, 12, 12, 6, 'polished_blackstone')
+    p.fill(11, 11, 5, 12, 11, 5, BARS)
+    p.fill(10, 14, 6, 13, 14, 9, 'mud_brick_slab')
+    p.fill(11, 14, 7, 12, 17, 8, 'bricks')
+    p.fill(11, 16, 7, 12, 16, 8, 'chiseled_red_sandstone')
+    p.fill(11, 18, 7, 12, 18, 8, 'mud_brick_wall')
+    # A ribbed blue cupola standing on a pierced, chamfered sandstone drum.
+    p.walls(1, 11, 2, 9, 13, 12, 'smooth_sandstone')
+    for z in (2, 12):
+        for x in (3, 5, 7):
+            p.fill(x, 11, z, x, 12, z, 'cyan_stained_glass')
+            p.put(x, 13, z, 'chiseled_sandstone')
+    p.fill(0, 14, 1, 10, 14, 13, 'red_sandstone')
+    p.walls(0, 14, 1, 10, 14, 13, 'red_sandstone_slab[type=top]')
+    p.fill(3, 14, 5, 7, 14, 9, 'air')
+    for x in range(2, 9):
+        edge = abs(5 - x)
+        depth = 1 if edge == 3 else 3
+        p.fill(x, 15, 7 - depth, x, 16, 7 + depth, 'cut_sandstone')
+        p.fill(x, 17, 7 - depth, x, 17, 7 + depth, blue)
+        if edge < 3:
+            p.fill(x, 18, 5, x, 18, 9, blue)
+        if edge < 2:
+            p.fill(x, 19, 6, x, 19, 8, blue)
+        if edge < 3:
+            p.fill(x, 15, 5, x, 16, 9, 'air')
+        if x in (4, 6):
+            for z in (4, 10):
+                p.fill(x, 15, z, x, 16, z, 'yellow_stained_glass')
+    for x in (2, 8):
+        p.fill(x, 15, 7, x, 16, 7, 'yellow_stained_glass')
+    p.fill(5, 14, 7, 5, 16, 7, 'iron_chain')
+    p.put(5, 13, 7, 'lantern[hanging=true]')
+    p.put(5, 20, 7, 'waxed_chiseled_copper')
+
+    # A tiled wheel in the window, racks of unfired clay below and a glazing bench upstairs.
+    p.put(2, 1, 3, 'loom[facing=east]')
+    p.put(3, 1, 3, 'cyan_glazed_terracotta')
+    p.put(3, 2, 3, 'flower_pot')
+    p.put(3, 1, 4, 'acacia_stairs[facing=south]')
+    p.put(5, 1, 3, 'crafting_table')
+    for z, pot in ((4, 'flower_pot'), (5, 'potted_dead_bush'), (6, 'potted_cactus')):
+        p.put(2, 1, z, clay)
+        p.put(2, 2, z, pot)
+        p.put(2, 3, z, 'acacia_slab')
+        p.put(2, -3, z + 4, 'clay')
+    p.fill(11, -3, 3, 12, -3, 3, 'bricks')
+    p.fill(2, 11, 3, 2, 11, 5, 'bricks')
+    p.put(2, 11, 4, 'loom[facing=east]')
+    p.put(2, 12, 5, 'flower_pot')
+    p.loot(3, 11, 6, 'cellar', 'chest', 'east')
+    p.fill(7, 11, 4, 8, 11, 6, 'mud_bricks')
+    for z, color in ((4, 'cyan'), (5, 'brown'), (6, 'orange')):
+        p.put(8, 12, z, color + '_glazed_terracotta')
+        p.put(7, 12, z, 'flower_pot')
+    p.fill(2, 11, 9, 3, 11, 11, clay)
+    p.put(3, 12, 11, 'cobweb')
+
+
 def loft_ladder(p):
     """Face the wall from the end of the landing. Walk forward into a recess at the top."""
     p.fill(8, 6, 10, 8, 10, 10, 'ladder[facing=west]')
@@ -502,7 +927,8 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     p.fill(10, 1, 7, 10, 1, 10, RAIL)
     p.put(10, 1, 11, 'iron_bars[north=true,east=true]')
     p.fill(11, 1, 11, 12, 1, 11, BARS)
-    front_room(p, resident)
+    if resident in ('gardener', 'scout', 'tailor', 'collector'):
+        front_room(p, resident)
     # A coat rack and shoe cabinet just inside the front door.
     p.put(8, 1, 3, 'spruce_slab')
     p.put(8, 3, 3, 'tripwire_hook[facing=west]')
@@ -542,7 +968,7 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
     p.put(4, 8, 4, 'chiseled_bookshelf[facing=west]')
     p.fill(4, 6, 5, 4, 7, 6, 'spruce_trapdoor[open=true,facing=east]')
     p.put(2, 6, 6, 'spruce_planks')
-    p.put(2, 7, 6, 'potted_fern' if resident in ('gardener', 'tailor') else 'lantern')
+    p.put(2, 7, 6, 'potted_fern' if resident in ('gardener', 'tailor', 'baker', 'mariner', 'potter') else 'lantern')
     p.fill(6, 5, 3, 8, 5, 7, 'polished_diorite')
     p.fill(6, 6, 3, 7, 6, 3, 'quartz_stairs[facing=north]')
     p.put(8, 6, 3, 'water_cauldron[level=3]')
@@ -570,7 +996,8 @@ def house(wall, roof, beam, *, resident, cottage=False, fortified=False):
         p.put(10, 8, 6, 'oak_slab')
         p.put(10, 6, 8, 'cyan_carpet')
         p.fill(9, 10, 5, 13, 10, 10, 'spruce_planks')
-    {'gardener': orchard, 'scout': lockdown, 'tailor': heath, 'collector': hill}[resident](p)
+    {'gardener': orchard, 'scout': lockdown, 'tailor': heath, 'collector': hill,
+     'baker': baker, 'clockmaker': clockmaker, 'mariner': mariner, 'painter': painter, 'potter': potter}[resident](p)
     loft_ladder(p)
     return p
 
@@ -1083,6 +1510,15 @@ def library():
     yield 'houses/lockdown', house('bricks', 'dark_oak', 'polished_andesite', resident='scout', fortified=True).encode(True)
     yield 'houses/heath', house('spruce_planks', 'brick', 'dark_oak_log', resident='tailor', cottage=True).encode()
     yield 'houses/hill', house('calcite', 'spruce', 'bricks', resident='collector', cottage=True).encode(True)
+    yield 'houses/baker', house('smooth_sandstone', 'dark_oak', 'stripped_dark_oak_log', resident='baker').encode()
+    yield 'houses/clockmaker', house('tuff_bricks', 'waxed_weathered_cut_copper', 'polished_tuff',
+                                    resident='clockmaker', fortified=True).encode(True)
+    yield 'houses/mariner', house('cyan_terracotta', 'dark_prismarine', 'stripped_birch_log',
+                                resident='mariner', cottage=True).encode()
+    yield 'houses/painter', house('smooth_quartz', 'quartz', 'polished_blackstone',
+                                resident='painter', cottage=True).encode(True)
+    yield 'houses/potter', house('smooth_red_sandstone', 'red_sandstone', 'mud_bricks',
+                               resident='potter', cottage=True).encode()
     yield 'police/watch', police().encode()
     yield 'hospital/emergency', hospital().encode()
     yield 'shops/market', supermarket().encode()

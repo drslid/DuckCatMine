@@ -74,7 +74,7 @@ Sur une ancienne carte, méfiez-vous des murs de la place du terminus. La pancar
 
 ## Trouver des provisions et un passage
 
-[Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les 13 maquettes et réglez la hauteur de coupe pour inspecter les chambres, les greniers et les caves.
+[Ouvrir l’atlas interactif des bâtiments](/DuckCatMine/atlas-structures.html). Faites pivoter les **27 maquettes** et choisissez **Par étage** pour examiner un logement, sa cave ou son grenier. Les neuf pavillons et les neuf styles d’immeubles sont disponibles sur les deux tracés de rues.
 
 **Cherchez le coffre de la chambre.** En moyenne, **8 maisons sur 10 cachent une arme**. Sur dix maisons, comptez trois pistolets, deux fusils à pompe, une mitraillette, une lame de récupération et une massue renforcée. Les armes à feu contiennent déjà **30 à 100 balles**. Pensez aussi aux cabanes et aux habitations des fermes.
 
@@ -84,9 +84,17 @@ Chaque maison offre un seul tirage partagé entre tous les joueurs. Dans les imm
 
 **Montez au grenier.** Dans les pavillons, cherchez l’échelle au fond du palier, près de la rambarde. La mansarde du verger abrite des provisions près du foin. Le chalet de la couturière cache du matériel de récupération près du métier à tisser. Dans la villa des terrasses, fouillez le tonneau du studio pour trouver des outils. Au fortin du guetteur, la première fouille du coffre du poste radio déclenche une alarme.
 
+| Nouveau pavillon | Repère depuis la rue | Où fouiller |
+| --- | --- | --- |
+| [Fournil des Cendres](/DuckCatMine/atlas-structures.html#houses/baker) | Auvent rayé, toit de tuiles et deux cheminées | Tonneau de provisions au-dessus du fournil |
+| [Maison de l’horloger](/DuckCatMine/atlas-structures.html#houses/clockmaker) | Cadran sur une tour en cuivre patiné | Coffre près des contrepoids. La première fouille déclenche une alarme |
+| [Maison du navigateur](/DuckCatMine/atlas-structures.html#houses/mariner) | Lanterne rayée et toit en coque renversée | Coffre de récupération près de la maquette de bateau |
+| [Villa de la peintre](/DuckCatMine/atlas-structures.html#houses/painter) | Verrières en dents de scie et façades colorées | Tonneau d’outils près des toiles |
+| [Maison de la potière](/DuckCatMine/atlas-structures.html#houses/potter) | Four à col étroit et coupole vitrée | Coffre de récupération dans l’atelier de glaçure |
+
 Dans les maisons en rangée, repérez le haut pignon, les lucarnes ou le parapet en escalier. Près des chambres, suivez les lanternes du double escalier. Un tonneau de provisions, d’outils ou de matériaux vous attend sous le toit. Ces réserves se renouvellent après **25 minutes de jeu actif** par défaut.
 
-Sur une carte V8, approchez-vous des maisons pendant la partie. Le serveur aménage les greniers compatibles sans reconstruire la ville. Il laisse les maisons protégées en l’état et ne remplace le toit d’origine que si les travaux respectent vos constructions.
+Pour découvrir les nouveaux pavillons sur une carte existante, approchez-vous du quartier. Les maisons compatibles sont rénovées à votre passage. Les lits, les robinets et les réserves gardent leur place. Les maisons protégées et les aménagements en conflit sont préservés. Seul le terrain neuf reçoit les nouveaux décors de cave.
 
 Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque nouveau lot comprend au moins un objet typique du lieu. Cherchez les billets à la banque, les armes à feu à l’armurerie et les soins à la pharmacie. Au garage, vous trouverez un ressort, un jerrican ou un kit de réparation. Les écoles fournissent des livres, du papier ou des boussoles, les églises des livres ou des bougies.
 
@@ -216,6 +224,13 @@ Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → M�
 | Les Jardins | Pergolas et façade végétalisée | Pommes, soupe et bottes en cuir |
 | Les Forges | Brique, cuivre et deux cheminées | Pommes de terre cuites, casque en cuir et alcool médical |
 | Les Verrières | Façade blanche et salon vitré sur le toit | Rations, plastron en cuir et bandages |
+| [Le Rialto](/DuckCatMine/atlas-structures.html#apartments/rialto) | Marquise Art déco et cinéma en plein air | Pommes, tissu et alcool médical |
+| [Les Arcades](/DuckCatMine/atlas-structures.html#apartments/arcades) | Galeries ocre, loggia et fontaine à sec | Pain, bottes en cuir et bandages |
+| [Les Pignons](/DuckCatMine/atlas-structures.html#apartments/gables) | Colombages et atelier du luthier | Soupe de champignons et tissu |
+| [Le Phare](/DuckCatMine/atlas-structures.html#apartments/beacon) | Tour rouge et blanche et salle des cartes | Rations, plastron en cuir et alcool médical |
+| [Le Relais](/DuckCatMine/atlas-structures.html#apartments/relay) | Béton nervuré et parabole du poste radio | Pommes de terre cuites, casque en cuir et bandages |
+
+En haut, si la toiture n’accueille aucun campement, cherchez le kiosque rayé du Rialto, la serre brisée des Arcades, le séchoir à bois des Pignons, la grue du Phare ou le générateur éventré du Relais. Les passerelles relient les terrasses voisines de même hauteur.
 
 Sur une carte existante, approchez-vous des immeubles pour déclencher les travaux. Les bâtiments protégés et les aménagements incompatibles gardent leur aspect. Le butin supplémentaire arrive dès la première fouille ou au prochain réassort. Les objets déposés restent en place.
 

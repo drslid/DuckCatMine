@@ -380,6 +380,10 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un moteur abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
 4. Garez-vous à couvert et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
 
+### Utiliser ses objets à bord
+
+Au volant comme à l’arrière, vous pouvez manger, boire et vous soigner, même en roulant. Sélectionnez l’objet, visez un espace libre et maintenez le **clic droit** comme à pied. Si vous relâchez trop tôt, vous gardez l’objet. Vous pouvez aussi appliquer le voile macabre depuis votre siège.
+
 ### Reconnaître un véhicule à l’oreille
 
 Le pack 1.11.0 utilise de vrais enregistrements de moteurs. Comparez le ronronnement feutré de la berline essence aux pulsations rapides de la moto légère de 150 cm³. La camionnette turbo diesel tourne à un rythme régulier. Le 4×4 diesel de piste gronde à la reprise. Les klaxons et les sons du métro restent inchangés.

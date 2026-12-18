@@ -111,7 +111,7 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **Admin map and sonar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Select a survivor to inspect nearby activity on the panel’s sonar. The [personal GPS](docs/ground-zero.md#lire-le-gps) uses each survivor’s own sightings and private bag markers. The bestiary reads base health, damage and movement speed from the running plugin.
 
-**Rescue runs.** [Recruited survivors](docs/ground-zero.md#emmener-un-survivant-en-véhicule) follow you into free passenger seats and get out with their gear when you leave. Take a van or a 4×4 for a group of three. Watch for black infected wolves on the way back. They can outrun a sprinting player on level ground.
+**Rescue runs.** [Recruited survivors](docs/ground-zero.md#emmener-un-survivant-en-véhicule) follow you into free passenger seats and get out with their gear when you leave. Take a van or a 4×4 for a group of three. Drivers and passengers can hold right-click to eat or drink on the move. Watch for black infected wolves on the way back. They can outrun a sprinting player on level ground.
 
 **Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading at your base. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
 

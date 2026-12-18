@@ -335,6 +335,8 @@ Le [pack 1.11.0](../resource-pack/README.md#sons-des-véhicules) utilise des enr
 
 Avance ou recule pour démarrer. Freine avec **Saut** et reste au volant pour entendre le ralenti. **Sprint** actionne le klaxon. Descendre coupe le moteur. Aucune reconstruction de la ville n’est nécessaire.
 
+Au volant ou comme passager, utilise tes objets comme à pied, même en roulant. Maintiens le **clic droit** pour manger, boire ou poser un bandage. Relâcher avant la fin interrompt le geste. Le voile macabre s’applique aussi depuis ton siège.
+
 Dans le manifeste du pack 1.11.0, `recordedEngines` indique au plugin la cadence à utiliser pour les enregistrements. Le pack 1.10.0 reste utilisable avec son manifeste d’origine, ses moteurs de synthèse et leur cadence initiale.
 
 En voiture, à moto, en camionnette ou en 4×4, tu peux traverser les haies, les buissons et les feuilles sans les casser. Les roues restent au sol. Méfie-toi des troncs et des souches cachés dans le feuillage, même en marche arrière.

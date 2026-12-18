@@ -70,6 +70,7 @@ public final class MobService {
         boolean interrupted;
         final HuntMemory<Location> hunt = new HuntMemory<>();
         DoorHandle handle;
+        double costumeScale;
         UUID seenPlayer;
         long nextCall;
         boolean navigatingSearch;
@@ -160,10 +161,10 @@ public final class MobService {
 
     Zombie spawnFrostbite(Appearance fallback, Location location) {
         return frostbiteClass == null ? spawn(ApocalypseConfig.WALKER, fallback, location)
-                : spawn(ApocalypseConfig.WALKER, fallback, location, frostbiteClass, true);
+                : spawn(ApocalypseConfig.WALKER, Appearance.CITIZEN, location, frostbiteClass, true);
     }
 
-    /** Vehicle collision test only. Vanilla spawn randomization can give even a subsequently adult zombie a mount. */
+    /** Paper fixtures only. Native spawn randomization can give even a subsequently adult zombie a mount. */
     public Zombie trialPedestrian(String archetypeId, Location location) {
         return spawn(archetypeId, Appearance.CITIZEN, location, Wardrobe.entityClass(Appearance.CITIZEN), false);
     }
@@ -174,10 +175,10 @@ public final class MobService {
         if (archetype == null) return null;
         Tracked state = new Tracked(archetype.id());
         // Adopted animals can share an archetype, but never this ability.
-        if (type != frostbiteClass && DoorHandle.capable(archetype.id(), appearance)) state.handle = new DoorHandle();
+        if (DoorHandle.capable(archetype.id(), appearance)) state.handle = new DoorHandle();
         Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM,
                 randomizeData && !ApocalypseConfig.RESONANT.equals(archetype.id()),
-                mob -> configure(mob, archetype, appearance, type == frostbiteClass, state.handle != null));
+                mob -> configure(mob, archetype, appearance, type == frostbiteClass, state));
         // Suppress vanilla groans and hit sounds before the first five-tick AI update.
         state.voice = new InfectedVoice(zombie, plugin.clock().now());
         tracked.put(zombie.getUniqueId(), state);
@@ -191,7 +192,7 @@ public final class MobService {
     }
 
     private void configure(Zombie zombie, ApocalypseConfig.Archetype archetype, Appearance appearance,
-                           boolean frostbite, boolean handlesDoors) {
+                           boolean frostbite, Tracked state) {
         // The native idle gaze seeks nearby players even without a target, defeating the rear blind spot.
         Bukkit.getMobGoals().removeGoal(zombie, VanillaGoal.LOOK_AT_PLAYER);
         zombie.setAdult();
@@ -204,8 +205,6 @@ public final class MobService {
         equipment.clear();
         for (EquipmentSlot slot : SLOTS) equipment.setDropChance(slot, 0f);
         double size = frostbite ? 1 : Wardrobe.dress(zombie, appearance, random);
-        // Keep tall uniforms below a two-block lintel (adult height 1.95), without changing combat attributes.
-        if (handlesDoors) size = Math.min(size, 1.02);
         applyThreat(zombie, archetype, true);
         double variation = archetype.speedVariation() * (random.nextDouble() * 2 - 1);
         base(zombie, Attribute.MOVEMENT_SPEED, archetype.speed() + variation);
@@ -213,7 +212,8 @@ public final class MobService {
         base(zombie, Attribute.SPAWN_REINFORCEMENTS, 0);
         base(zombie, Attribute.ARMOR, archetype.armor());
         base(zombie, Attribute.KNOCKBACK_RESISTANCE, archetype.knockbackResistance());
-        base(zombie, Attribute.SCALE, Math.max(0.4, Math.min(2.0, archetype.scale() * ("crawler".equals(archetype.id())?1:size))));
+        state.costumeScale = "crawler".equals(archetype.id()) ? 1 : size;
+        setScale(zombie, archetype.scale() * state.costumeScale, state.handle != null);
         HorrorService.fallback(zombie,archetype.id());
         NamedTextColor color = switch (archetype.id()) {
             case "abomination" -> NamedTextColor.DARK_RED;
@@ -229,6 +229,11 @@ public final class MobService {
         if (ApocalypseConfig.RESONANT.equals(archetype.id())) ResonantHunter.configure(zombie);
     }
 
+    // Cap the final adult height below the two-block lintel, including after live tuning.
+    private static void setScale(Mob mob, double scale, boolean handlesDoors) {
+        base(mob, Attribute.SCALE, Math.clamp(scale, .4, handlesDoors ? 1.02 : 2));
+    }
+
     /** Exercise both server versions without forcing a cold snap or leaving entities in the city. */
     public String selfTestFrostbite(Location at) {
         if (!plugin.scenario().isScenarioWorld(at.getWorld()))
@@ -239,6 +244,7 @@ public final class MobService {
         try {
             if (!walker.isValid() || !tracks(walker) || count() != before + 1
                     || !ApocalypseConfig.WALKER.equals(archetypeOf(walker)) || walker.isPersistent()
+                    || tracked.get(walker.getUniqueId()).handle == null || walker.getHeight() >= 2
                     || walker.getCanPickupItems() || walker.canBreakDoors() || walker.getRemoveWhenFarAway()
                     || !walker.getEquipment().getItemInMainHand().isEmpty()
                     || walker.getAttribute(Attribute.SPAWN_REINFORCEMENTS).getBaseValue() != 0)
@@ -311,9 +317,10 @@ public final class MobService {
             base(mob, Attribute.KNOCKBACK_RESISTANCE, a.knockbackResistance());
             base(mob, Attribute.FOLLOW_RANGE, a.followRange());
             var old = previous.archetype(entry.getValue().archetype);
-            // Keep size variations in costumes when changing combat attributes.
-            double costume = old == null ? 1 : mob.getAttribute(Attribute.SCALE).getBaseValue() / old.scale();
-            base(mob, Attribute.SCALE, Math.clamp(a.scale() * costume, .4, 2));
+            // A capped height cannot be used to recover the original costume after a settings change.
+            double costume = entry.getValue().costumeScale;
+            if (costume == 0) costume = old == null ? 1 : mob.getAttribute(Attribute.SCALE).getBaseValue() / old.scale();
+            setScale(mob, a.scale() * costume, entry.getValue().handle != null);
         }
     }
 
@@ -959,42 +966,82 @@ public final class MobService {
         for (Block block : List.of(base, top))
             if (!block.isEmpty() || siege.hasDamage(block) || plugin.placed().get(block) != null)
                 throw new IllegalStateException("Passage de test occupé");
-        Zombie guard = spawn(ApocalypseConfig.WALKER, Appearance.GUARD, origin);
+        verifyDoor(origin, base, ApocalypseConfig.WALKER, Appearance.GUARD);
+        verifyDoor(origin, base, ApocalypseConfig.WALKER, Appearance.CITIZEN_TALL);
+        verifyDoor(origin, base, ApocalypseConfig.WALKER, Appearance.NURSE);
+        verifyDoor(origin, base, "pursuer", Appearance.DRIFTER);
+        verifyDoor(origin, base, "runner", Appearance.RUNNER);
+        verifyDoor(origin, base, "howler", Appearance.HOWLER);
+        return "6 silhouettes adultes, bruit seul et oubli, fer et redstone refusés, ouverture en une seconde sans casse";
+    }
+
+    private void verifyDoor(Location origin, Block base, String id, Appearance look) {
+        Block top = base.getRelative(BlockFace.UP);
+        var siege = plugin.siege();
+        Zombie zombie = spawn(id, look, origin, Wardrobe.entityClass(look), false);
         try {
-            Tracked state = tracked.get(guard.getUniqueId());
+            Tracked state = tracked.get(zombie.getUniqueId());
+            if (state.handle == null) throw new IllegalStateException("Poignée absente " + id + "/" + look);
             var type = plugin.settings().archetype(state.archetype);
             long now = plugin.clock().now();
             Location goal = origin.clone().add(0, 0, 4);
             testDoor(base, Material.OAK_DOOR);
             state.hunt.hear(goal, now, 5000, true);
-            if (state.handle.tick(siege, guard, type, state.hunt, now))
+            if (state.handle.tick(siege, zombie, type, state.hunt, now))
                 throw new IllegalStateException("Une piste sonore seule actionne la poignée");
             state.hunt.see(goal, now, 1000);
-            if (!state.handle.tick(siege, guard, type, state.hunt, now)
-                    || state.handle.tick(siege, guard, type, state.hunt, now + 1000)
+            if (!state.handle.tick(siege, zombie, type, state.hunt, now)
+                    || state.handle.tick(siege, zombie, type, state.hunt, now + 1000)
                     || ((Door) base.getBlockData()).isOpen())
                 throw new IllegalStateException("Piste expirée pendant le geste");
             state.hunt.see(goal, now + 1000, 6000);
-            state.handle.tick(siege, guard, type, state.hunt, now + 1000);
+            state.handle.tick(siege, zombie, type, state.hunt, now + 1000);
             testDoor(base, Material.IRON_DOOR);
-            if (state.handle.tick(siege, guard, type, state.hunt, now + 2000) || ((Door) top.getBlockData()).isOpen())
+            if (state.handle.tick(siege, zombie, type, state.hunt, now + 2000) || ((Door) top.getBlockData()).isOpen())
                 throw new IllegalStateException("Porte en fer actionnée");
+            testDoor(base, Material.OAK_DOOR);
+            Door powered = (Door) top.getBlockData();
+            powered.setPowered(true);
+            top.setBlockData(powered, false);
+            if (state.handle.tick(siege, zombie, type, state.hunt, now + 2000))
+                throw new IllegalStateException("Porte alimentée actionnée");
             testDoor(base, Material.SPRUCE_DOOR);
-            if (!state.handle.tick(siege, guard, type, state.hunt, now + 2250)
-                    || !state.handle.tick(siege, guard, type, state.hunt, now + 3000)
-                    || ((Door) base.getBlockData()).isOpen() || guard.getHeight() >= 2 || guard.canBreakDoors())
+            if (!state.handle.tick(siege, zombie, type, state.hunt, now + 2250)
+                    || !state.handle.tick(siege, zombie, type, state.hunt, now + 3000)
+                    || ((Door) base.getBlockData()).isOpen() || zombie.getHeight() >= 2 || zombie.canBreakDoors())
                 throw new IllegalStateException("Gabarit ou délai de la poignée");
-            state.handle.tick(siege, guard, type, state.hunt, now + 3250);
+            state.handle.tick(siege, zombie, type, state.hunt, now + 3250);
             if (!((Door) base.getBlockData()).isOpen() || !((Door) top.getBlockData()).isOpen()
-                    || siege.hasDamage(base) || siege.hasDamage(top) || state.handle.tick(siege, guard, type, state.hunt, now + 3500))
+                    || siege.hasDamage(base) || siege.hasDamage(top) || state.handle.tick(siege, zombie, type, state.hunt, now + 3500))
                 throw new IllegalStateException("Ouverture des deux moitiés ou dégâts inattendus");
-            return "Garde, piste sonore ignorée, oubli, remplacement en fer et ouverture sans casse après une seconde";
         } finally {
-            forget(guard.getUniqueId());
-            guard.remove();
+            forget(zombie.getUniqueId());
+            zombie.remove();
             top.setType(Material.AIR, false);
             base.setType(Material.AIR, false);
         }
+    }
+
+    /** Start native navigation on the empty Paper test arena. The caller owns the doorway and the mob. */
+    public Runnable trialDoorPassage(Zombie mob) {
+        if (!plugin.scenario().isScenarioWorld(mob.getWorld()) || !mob.getWorld().getPlayers().isEmpty())
+            throw new IllegalStateException("Test de franchissement réservé à une ville vide");
+        Block base = mob.getLocation().getBlock().getRelative(BlockFace.SOUTH);
+        if (!base.isEmpty() || !base.getRelative(BlockFace.UP).isEmpty()) throw new IllegalStateException("Seuil occupé");
+        testDoor(base, Material.OAK_DOOR);
+        Tracked state = tracked.get(mob.getUniqueId());
+        var type = plugin.settings().archetype(state.archetype);
+        long now = plugin.clock().now();
+        state.hunt.see(mob.getLocation().add(0, 0, 4), now, 6000);
+        if (!state.handle.tick(plugin.siege(), mob, type, state.hunt, now)
+                || !state.handle.tick(plugin.siege(), mob, type, state.hunt, now + 1000)
+                || !((Door) base.getBlockData()).isOpen()) throw new IllegalStateException("Passage resté fermé");
+        // Paper ground navigation requires a physics tick after spawning, just like verifyPack.
+        return () -> {
+            perceive(mob, state, type, now + 1250);
+            if (!mob.getPathfinder().hasPath())
+                throw new IllegalStateException("Chemin absent après ouverture, au sol=" + mob.isOnGround());
+        };
     }
 
     private static void testDoor(Block base, Material material) {

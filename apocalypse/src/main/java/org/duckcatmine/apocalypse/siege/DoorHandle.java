@@ -16,11 +16,14 @@ public final class DoorHandle {
     private long turnAt;
 
     public static boolean capable(String archetype, Appearance appearance) {
-        return switch (appearance) {
-            case SECURITY, GUARD, ENGINEER -> "pursuer".equals(archetype) || ApocalypseConfig.WALKER.equals(archetype);
-            case CITIZEN, CITIZEN_TALL, PARAMEDIC, WORKER, VILLAGER, DRIFTER, SCIENTIST, EXPLORER ->
-                    "pursuer".equals(archetype);
-            default -> false;
+        // A crawler can wear a citizen's outfit and a jumper a runner's. Check the body first.
+        return switch (archetype) {
+            case ApocalypseConfig.WALKER, "pursuer", "runner", "howler" -> switch (appearance) {
+                case CITIZEN, CITIZEN_TALL, CITIZEN_SHORT, ELDER, NURSE, PARAMEDIC, WORKER, SECURITY, FARMER,
+                        VILLAGER, DRIFTER, RUNNER, HOWLER, ENGINEER, SCIENTIST, GUARD, EXPLORER -> true;
+                case CHILD, HEAVY_WORKER, HEAVY_SECURITY, ABOMINATION, RESONANT, NEMESIS, SMILER -> false;
+            };
+            case null, default -> false;
         };
     }
 

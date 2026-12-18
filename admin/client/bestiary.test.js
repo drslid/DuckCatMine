@@ -113,6 +113,14 @@ test('Némésis shows its current resistance only when supplied by the plugin', 
   );
 });
 
+test('only human infected describe the one-second door warning', () => {
+  const warned = Object.keys(monsters).filter((id) => {
+    const { note } = monsters[id];
+    return /porte en bois/.test(note) && /clic/.test(note) && /une seconde/.test(note);
+  });
+  assert.deepEqual(warned.sort(), ['howler', 'pursuer', 'runner', 'walker']);
+});
+
 test('every configured archetype has tactics and valid special ability references', () => {
   const { archetypes, settings } = readDemoBestiary();
   assert.deepEqual(

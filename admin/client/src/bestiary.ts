@@ -70,6 +70,7 @@ type FieldNotes = {
 // Most infected use the same hearing radius. The Résonant amplifies each signal.
 const search = 'Cherche la source du bruit quand il perd sa cible de vue.';
 const shadow = 'La lampe ne le repousse pas. Dans l’ombre, reste silencieux.';
+const handle = 'Si l’adulte t’a vu et garde ta piste, il ouvre la porte en bois une seconde après le clic.';
 const resonantSpeedFactor = 1.5;
 
 export const monsters: Record<string, FieldNotes> = {
@@ -77,7 +78,7 @@ export const monsters: Record<string, FieldNotes> = {
     name: 'Errant',
     role: 'La horde',
     model: true,
-    note: 'La meute suit le cri du Hurleur. Les Errants en tenue de garde, d’agent de sécurité ou d’ingénieur savent aussi ouvrir les portes en bois après t’avoir vu.',
+    note: 'La meute suit le cri du Hurleur. Même en civil, un adulte qui t’a vu peut ouvrir une porte en bois s’il garde ta piste. Le clic te laisse une seconde.',
     weakness: 'Le camouflage te cache à plus de 3 blocs.',
     noise: 'Suit les alarmes et se laisse détourner par le leurre sonore.',
     light: shadow,
@@ -86,7 +87,7 @@ export const monsters: Record<string, FieldNotes> = {
     name: 'Poursuivant',
     role: 'La traque',
     model: true,
-    note: 'Il accélère jusqu’au dernier point de contact et sait ouvrir les portes en bois. Le clic de la poignée te laisse une seconde pour te cacher.',
+    note: `Il accélère jusqu’au dernier point de contact. ${handle}`,
     weakness: 'Brise sa ligne de vue et quitte les lieux en silence.',
     noise: 'Un nouveau bruit peut le remettre sur ta piste.',
     light: shadow,
@@ -95,7 +96,7 @@ export const monsters: Record<string, FieldNotes> = {
     name: 'Sprinteur',
     role: 'La vitesse',
     model: true,
-    note: 'Un cri aigu précède sa charge. Il peut aussi s’agripper aux véhicules.',
+    note: `Un cri aigu précède sa charge. Il peut s’agripper aux véhicules. ${handle}`,
     weakness: 'Profite de son essoufflement après la charge pour t’éloigner.',
     noise: 'Accourt au bruit du moteur. Un leurre peut le détourner.',
     light: shadow,
@@ -105,7 +106,7 @@ export const monsters: Record<string, FieldNotes> = {
     name: 'Hurleur',
     role: 'L’alarme',
     model: true,
-    note: 'Il alerte la meute dès qu’il te voit. Son cri appelle des renforts et effraie les chevaux.',
+    note: `Dès qu’il te voit, son cri rameute les renforts et effraie les chevaux. ${handle}`,
     weakness:
       'Il s’immobilise avant de crier. Un coup interrompt sa préparation.',
     noise: search,

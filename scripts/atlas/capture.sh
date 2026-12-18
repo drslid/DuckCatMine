@@ -31,8 +31,8 @@ docker run --rm --network none --hostname localhost --entrypoint bash --user "$(
         cat paper.log >&2
         exit 1
     }
-    test -s apartments.json.gz || { cat paper.log >&2; exit 1; }
+    test -s apartments.json.gz && test -s interiors.json.gz || { cat paper.log >&2; exit 1; }
 '
-gzip -t "$work/apartments.json.gz"
-mv "$work/apartments.json.gz" "$root/"
-printf 'AtlasExport · %s/apartments.json.gz\n' "$root"
+gzip -t "$work"/{apartments,interiors}.json.gz
+mv "$work"/{apartments,interiors}.json.gz "$root/"
+printf 'AtlasExport · %s/{apartments,interiors}.json.gz\n' "$root"

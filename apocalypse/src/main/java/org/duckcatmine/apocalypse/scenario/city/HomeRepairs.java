@@ -57,7 +57,7 @@ final class HomeRepairs {
                     if (ApartmentCellar.supports(p)) done &= ApartmentCellarUpgrade.inspect(plugin, world, p);
                     if (ApartmentStyles.supports(p)) done &= ApartmentUpgrade.inspect(plugin, world, city, p);
                     if (AtticUpgrade.supports(p)) done &= AtticUpgrade.inspect(plugin, world, city, p);
-                    if (done && ResidentialUpgrade.changesStyle(p)) done = ResidentialUpgrade.inspect(plugin, world, city, p);
+                    if (done) done = ResidentialUpgrade.inspect(plugin, world, city, p);
                     if (done) checked.add(p);
                     // Finish each roof atomically, then leave the rest of a busy neighbourhood for the next visit.
                     if (--budget == 0 || done && System.nanoTime() - start >= 5_000_000L) return;

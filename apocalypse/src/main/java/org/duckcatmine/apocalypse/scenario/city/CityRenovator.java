@@ -468,7 +468,8 @@ public final class CityRenovator {
             AccessAudit.verify(p, plan);
             checked++;
         }
-        return checked + " plans : accès, pièces, lits, coffres, escaliers et portes préservés après brèches en façade";
+        InteriorAudit.verify(layout);
+        return checked + " plans et 40 intérieurs · accès, pièces, lits, coffres, escaliers et portes préservés après brèches en façade";
     }
 
     private static void verifyFurniture(CityLayout layout, Placement p) {

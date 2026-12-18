@@ -550,6 +550,7 @@ public final class CityLayout {
                 java.util.function.Function<BlueprintCanvas.Pos, BlockData> read = at -> chunkAt.apply(at.x(), at.z())
                         .getBlockData(at.x() & 15, at.y(), at.z() & 15);
                 doors += AccessAudit.verifyHomeDoors(p, plan, read);
+                InteriorAudit.verifyFurniture(sample, p, plan, read);
                 for (var entry : plan.containers.entrySet()) {
                     var q = entry.getKey();
                     boolean inCellar = sample.residentialCellar(q.x(), q.y(), q.z(), entry.getValue(), read.apply(q).getMaterial());

@@ -2,11 +2,17 @@
 
 [Ouvrir l’atlas des 27 maquettes](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
 
+## Intérieurs du plan V14
+
+L’atlas compare les [20 intérieurs de maisons](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/houses/01/12) et les [20 intérieurs d’appartements](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/flats/01/02) dans deux bâtiments témoins. `PavilionRooms` adapte les pièces aux neuf pavillons intégrés. `RowRooms` transpose les mêmes thèmes aux parcelles étroites. `FlatRooms` conserve les ateliers propres à chaque résidence. Les modèles de maison personnalisés gardent leur intérieur.
+
+`Interiors` utilise la graine de la parcelle sans consommer les tirages de la façade ou des réserves. Pour chaque immeuble, il choisit un plan initial et un pas premier avec 20. Il parcourt ensuite les appartements de gauche à droite et de bas en haut. Les seize logements d’une tour de huit étages sont donc tous différents.
+
+Sur une ville existante, rends-toi dans le quartier. `HomeRepairs` traite les anciennes réparations dans les secteurs chargés. `ResidentialUpgrade` compare ensuite les plans finis V13 et V14. Si la façade V13 a changé et que le marqueur `home_v13_*` manque, le contrôle accepte aussi les blocs V12. La parcelle peut chevaucher plusieurs générations de chunks. Le serveur vérifie toutes les différences avant d’appliquer les travaux et d’inscrire `home_v14_*` une seule fois. Une entité sur le chantier reporte l’intervention. Un bloc incompatible, un dépôt sur le chantier, un dégât de siège ou une protection empêchent les travaux. Lits, robinets, réserves et objets déposés restent à leur place.
+
 ## Maisons et immeubles du plan V13
 
 [Voir les dix nouvelles constructions](screens/ground-zero-homes.png) ou les examiner dans l’atlas avec **Par étage**. Les immeubles y sont présentés sur cinq niveaux. Les étages, les dégâts et les campements varient selon la parcelle en jeu.
-
-Dans une ville existante, rends-toi dans le quartier. Une fois les parcelles et les zones de protection voisines chargées, `HomeRepairs` traite les anciennes réparations, puis `ResidentialUpgrade` compare le plan V12 au plan V13. Un bâtiment compatible peut chevaucher deux générations de chunks. Le serveur compare les deux versions finies, balcons, ruines et passerelles compris. Il renonce en cas de conflit, de bloc posé sur les travaux, de dégât de siège ou de zone protégée. La présence d’une entité sur le chantier reporte les travaux. Le marqueur `home_v13_*` empêche une deuxième intervention. Les caves existantes, les lits, les réserves et les objets déposés restent en place.
 
 `Pavilions` conserve le tirage historique pour la géométrie. Un second tirage choisit un modèle compatible dans la même famille. Les schémas locaux gardent la priorité. Les repères des escaliers, des échelles et des robinets sont communs à chaque famille.
 
@@ -139,12 +145,12 @@ Le script produit les 18 fichiers originaux de `apocalypse/src/main/resources/st
 ```bash
 python3 scripts/generate_structures.py
 mvn -B -f apocalypse/pom.xml clean verify
-# Si le rendu Java des immeubles a changé, utiliser le dossier data d’une copie Paper 26.4 jetable.
-bash scripts/atlas/capture.sh /chemin/vers/copie/data apocalypse/target/duckcat-apocalypse-0.1.0-alpha.118.jar
+# Si le rendu Java des immeubles ou des intérieurs a changé, utiliser le dossier data d’une copie Paper 26.4 jetable.
+bash scripts/atlas/capture.sh /chemin/vers/copie/data apocalypse/target/duckcat-apocalypse-0.1.0-alpha.120.jar
 python3 scripts/preview_structures.py --out site/public/atlas-structures.html
 python3 -m unittest discover -s tests -p 'test_*structures.py'
 ```
 
-`scripts/atlas/capture.sh` compile la sonde `AtlasExport` dans un conteneur temporaire hors réseau. Elle lit les bibliothèques d’une installation Paper de test initialisée et dessine les neuf immeubles dans des plans en mémoire. Conserve `scripts/atlas/apartments.json.gz` avec l’atlas. Le fichier contient les palettes, les coordonnées et les libellés de fouille. Pour une modification des seules maisons, les commandes Python suffisent à renouveler les maquettes.
+`scripts/atlas/capture.sh` compile la sonde `AtlasExport` dans un conteneur temporaire hors réseau. Elle lit les bibliothèques d’une installation Paper de test initialisée et dessine les neuf immeubles et les quarante aménagements en mémoire. Conserve `scripts/atlas/apartments.json.gz` et `scripts/atlas/interiors.json.gz` avec l’atlas. Ces exports contiennent les palettes, les coordonnées et les libellés de fouille. Régénère les deux après modification des intérieurs ou du pavillon témoin.
 
 `StructureLibrary` prépare les états à l’activation du plugin. `Structures` choisit une variante avec la graine de la parcelle. `Frame` applique la rotation et `ChunkCanvas` limite les écritures au chunk en cours. `CityLayout.placeAt` rejoue le plan pour la fouille. `AccessAudit` contrôle les quatre orientations et les correspondances souterraines. Les [autotests Paper](../AGENTS.md) comparent aussi le plan à des buffers de chunks générés. Exécute-les uniquement sur une copie locale jetable.

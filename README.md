@@ -61,6 +61,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **[Find a clothing shop](docs/ground-zero.md#acheter-des-vêtements-renforcés).** Follow `/apoc gps habits` to a pink shirt. The two barrels and the chest each hold 5–8 free stacks by default when space permits. Right-click the loom by the shop window to order reinforced gear. Check the price and bonuses, then confirm with the green button.
 
+**Compare [20 house interiors](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/houses/01/12) and [20 apartment layouts](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/flats/01/02).** The same front door can lead to a winter garden, a mapmaker’s desk or a room full of arcade cabinets. No two flats in one tower share a layout. Visit a neighbourhood to update compatible homes in an existing game.
+
 **[Visit the nine house designs](https://drslid.github.io/DuckCatMine/atlas-structures.html#houses/baker).** The baker, clockmaker, sailor, painter and potter each left a distinctive workshop and an attic stash. Check both flats on every landing in the five new towers. Look for an open-air cinema, a dry fountain, a violin maker’s workshop, a lighthouse or a radio dish on the roof. Intact buildings update as you approach, with beds, taps and storage in their original positions.
 
 **[Explore the attics](docs/ground-zero.md#fouiller-les-greniers).** Look for a ladder at the far end of the upstairs landing in the orchard house, the chalet, the glass-fronted villa and the fortified lookout. The lookout stash triggers an alarm on first search. In row houses with a steep gable, dormers or a stepped parapet, follow the lanterns up the stairs to a barrel of tools or supplies.

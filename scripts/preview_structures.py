@@ -2,7 +2,7 @@
 """Export an offline isometric catalogue of Ground Zero NBT and Java buildings.
 
 Build with Python 3.13 and nbtlib==2.0.4. No client assets are extracted.
-Refresh the Java samples with scripts/atlas/capture.sh after changing apartments.
+Refresh the Java samples with scripts/atlas/capture.sh after changing buildings or rooms.
 """
 import argparse
 import gzip
@@ -71,6 +71,25 @@ def model(path, root):
     return sample
 
 
+def java_model(plot, name, w, d, low=0):
+    palette = []
+    for state in plot['palette']:
+        block, _, props = state.removeprefix('minecraft:').partition('[')
+        palette.append([block, dict(pair.split('=') for pair in props.rstrip(']').split(',') if pair)])
+    blocks = plot['blocks']
+    return dict(name=name, seed=plot['seed'], w=w, d=d, h=max(row[1] for row in blocks),
+                low=low, blocks=blocks, palette=palette)
+
+
+def interiors():
+    with gzip.open(ROOT / 'scripts/atlas/interiors.json.gz', 'rt', encoding='utf-8') as src:
+        houses, flats = json.load(src)
+    if len(houses) != 20 or len(flats) != 20:
+        raise ValueError('Sélection des logements incomplète. Relancer scripts/atlas/capture.sh.')
+    return dict(houses=[java_model(r['plot'], r['name'], 15, 14) for r in houses],
+                flats=[java_model(r['plot'], r['name'], 6, 15) for r in flats])
+
+
 def apartments():
     with gzip.open(ROOT / 'scripts/atlas/apartments.json.gz', 'rt', encoding='utf-8') as src:
         plots = json.load(src)
@@ -78,17 +97,15 @@ def apartments():
         raise ValueError('Sélection des immeubles incomplète. Relancer scripts/atlas/capture.sh.')
     for key, name in APARTMENTS.items():
         plot = plots[key]
-        palette = []
-        for state in plot['palette']:
-            block, _, props = state.removeprefix('minecraft:').partition('[')
-            palette.append([block, dict(pair.split('=') for pair in props.rstrip(']').split(',') if pair)])
-        blocks = plot['blocks']
         for level in range(5):
-            if sum(len(row) == 5 and row[1] == level * 4 + 1 for row in blocks) != 6:
+            if sum(len(row) == 5 and row[1] == level * 4 + 1 for row in plot['blocks']) != 6:
                 raise ValueError(f'Réserves manquantes au niveau {level} de {name}')
-        yield dict(name=name, file=f'apartments/{key}', seed=plot['seed'], w=15, d=16,
-                   h=max(row[1] for row in blocks), low=-4, blocks=blocks, palette=palette,
+        yield dict(java_model(plot, name, 15, 16, -4), file=f'apartments/{key}',
                    levels={'RDC': 0, 'Étage 1': 4, 'Étage 2': 8, 'Étage 3': 12, 'Étage 4': 16, 'Toit': 20})
+
+
+def inline(data):
+    return json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
 
 
 def main():
@@ -101,15 +118,17 @@ def main():
     models.sort(key=lambda m: order.get(m['file'], len(order)))
     if not models:
         parser.error('Aucun fichier NBT dans les dossiers thématiques')
+    rooms = {}
     if args.source.resolve() == STRUCTURES.resolve():
         # A custom directory is a preview of its own NBT files only.
         index = sum(m['file'].startswith('houses/') for m in models)
         models[index:index] = apartments()
+        rooms = interiors()
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
-    data = json.dumps(models, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(template.replace('/*MODELS*/', data), encoding='utf-8')
-    print(f'{len(models)} structures · {args.out}')
+    args.out.write_text(template.replace('/*ROOMS*/', inline(rooms)).replace('/*MODELS*/', inline(models)),
+                        encoding='utf-8')
+    print(f'{len(models)} structures · {sum(map(len, rooms.values()))} intérieurs · {args.out}')
 
 
 if __name__ == '__main__':

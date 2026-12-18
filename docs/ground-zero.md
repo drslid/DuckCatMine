@@ -336,6 +336,16 @@ La carte BlueMap comporte trois groupes activables. **Quartiers** situe les Hall
 - Certains immeubles montent jusqu’à huit étages. Suis les escaliers jusqu’aux campements sur les toits. Les passages en planches relient des terrasses de même hauteur.
 - À la Bourse, rejoins la cave de l’immeuble près de **X −142, Z −10**. L’escalier débouche sur les caillebotis des égouts. Garde une lampe à portée de main. L’eau du canal reste contaminée même par temps sec.
 
+### Reconnaître les 40 intérieurs
+
+[Compare deux maisons](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/houses/01/12) en conservant la même façade. Les **20 intérieurs de maisons** s’adaptent aussi aux maisons en rangée. Cherche le coin lecture entre les rayonnages, l’îlot de la cuisine du chef ou les bornes alignées dans la salle d’arcade. À l’étage, la chambre peut s’ouvrir sur un bureau, une alcôve ou un dressing.
+
+[Compare deux appartements](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/flats/01/02). Les **20 aménagements** varient d’un palier à l’autre. Derrière une porte, tu peux tomber sur un labo photo, un poste de secours ou les cartons d’un déménagement. Si la cloison du salon forme une arche, elle offre un deuxième passage vers la chambre. Même dans les tours de seize logements, chaque plan est unique.
+
+[![Deux intérieurs de la même maison, vus en coupe dans l’atlas](screens/ground-zero-interiors.png)](https://drslid.github.io/DuckCatMine/atlas-structures.html#interiors/houses/01/12)
+
+Sur la carte actuelle, approche-toi des habitations et libère la pièce le temps des travaux. Les lieux protégés et les aménagements en conflit restent en l’état. Le serveur conserve les lits, les points d’eau et les fouilles déjà effectuées.
+
 ### Fouiller les greniers
 
 Les **neuf pavillons** apparaissent sur les deux tracés de rues. Dans une ville existante, approche-toi du quartier pour lancer les travaux. Laisse quelques secondes au serveur et libère la pièce si tu te trouves sur un bloc à modifier. Les terrains revendiqués, les zones exclues et les aménagements en conflit gardent leur aspect. Les lits, les robinets et les réserves restent à leur place. Les nouveaux décors de cave apparaissent sur terrain neuf.
@@ -390,7 +400,7 @@ Sur une carte existante, profite du complément dès la première fouille ou au 
 | Le Phare | Tour rouge et blanche et salle des cartes | Rations, plastron en cuir et alcool médical |
 | Le Relais | Béton nervuré et parabole du poste radio | Pommes de terre cuites, casque en cuir et bandages |
 
-Dans les cinq nouveaux immeubles, les voisins se partagent le palier. L’un des logements reflète le métier de son occupant, l’autre reprend le thème de la résidence. Sur les toits dépourvus de campement, cherche le kiosque rayé du Rialto, la serre brisée des Arcades, le séchoir à bois des Pignons, la grue du Phare ou le générateur éventré du Relais. Les passerelles restent accessibles entre deux toits de même hauteur.
+Dans les cinq nouveaux immeubles, les voisins se partagent le palier. Un des deux appartements conserve un atelier en lien avec la résidence. Sur les toits dépourvus de campement, cherche le kiosque rayé du Rialto, la serre brisée des Arcades, le séchoir à bois des Pignons, la grue du Phare ou le générateur éventré du Relais. Les passerelles restent accessibles entre deux toits de même hauteur.
 
 Ces préférences orientent le premier supplément selon la pièce et le contenu du lot. Les chances de trouver des armes, de l’eau ou de l’équipement rare restent les mêmes. Si tu as déjà fouillé les lieux, attends le prochain réassort. Les objets déposés restent en place.
 

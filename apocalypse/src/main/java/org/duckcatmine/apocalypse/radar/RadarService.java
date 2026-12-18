@@ -89,7 +89,7 @@ public final class RadarService implements Listener {
 
     public static final int SHOP_RADIUS = 128;
     private static final int PAGE_SIZE = 6;
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "bruit", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "bruit", "soins", "vivres", "eau", "marche", "revente", "habits", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "chasse", "bibliotheque", "serre", "usine", "camp", "abri",
             "sac", "lit", "largage", "extraction", "route", "direct", "stop");
     public static final List<String> METRO_LINES = MetroNetwork.STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
@@ -342,6 +342,7 @@ public final class RadarService implements Listener {
             case "métro" -> "metro";
             case "égout", "egouts", "égouts" -> "egout";
             case "marché" -> "marche";
+            case "vêtements", "vetements", "friperie" -> "habits";
             case "bibliothèque", "biblio" -> "bibliotheque";
             case "bunker" -> "abri";
             case "pillards" -> "camp";
@@ -453,6 +454,11 @@ public final class RadarService implements Listener {
                     return;
                 }
                 pref.goal = goal;
+                if (goal == Icon.HABITS) {
+                    Text.info(player, "Fouille libre · Deux tonneaux et un coffre. Repère le t-shirt rose à l’entrée.");
+                    if (plugin.settings().economy().enabled())
+                        Text.info(player, "Atelier · Clic droit sur le métier à tisser près de la vitrine pour acheter une pièce renforcée.");
+                }
                 if (goal == Icon.REVENTE) {
                     Text.info(player, "Le Receleur · Cherche le guichet vert dans une banque ou sur le quai du butin rare.");
                     Text.info(player, "Clic droit sur la borne. Dans ton sac, choisis un lot avec le clic gauche ou la pile avec le clic droit.");

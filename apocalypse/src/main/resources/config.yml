@@ -1,4 +1,4 @@
-survival-content-version: 30
+survival-content-version: 31
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -894,17 +894,23 @@ places:
       - {item: apocalypse:manual_strength, weight: 2}
       - {item: apocalypse:impact_helmet, weight: 2}
   clothing:
-    specialties: [minecraft:leather_boots, minecraft:leather_leggings, minecraft:leather_chestplate, apocalypse:outfit_scout, apocalypse:outfit_rescuer]
-    rolls-min: 2
-    rolls-max: 4
+    # Une pièce en cuir garantie. Les tenues rares s'achètent au métier à tisser.
+    specialties: [minecraft:leather_boots, minecraft:leather_leggings, minecraft:leather_chestplate, minecraft:leather_helmet]
+    rolls-min: 5
+    rolls-max: 8
     loot:
       - {item: apocalypse:cloth, weight: 9, amount: 3}
       - {item: minecraft:leather_boots, weight: 5}
       - {item: minecraft:leather_leggings, weight: 4}
       - {item: minecraft:leather_chestplate, weight: 4}
       - {item: minecraft:string, weight: 5, amount: 3}
-      - {item: apocalypse:outfit_scout, weight: 1}
-      - {item: apocalypse:outfit_rescuer, weight: 1}
+      - {item: minecraft:leather_helmet, weight: 4}
+      - {item: minecraft:leather, weight: 6, amount: 2}
+      - {item: minecraft:shears, weight: 3}
+      - {item: minecraft:white_wool, weight: 6, amount: 3}
+      - {item: apocalypse:tape, weight: 5}
+      - {item: apocalypse:bandage, weight: 4, amount: 2}
+      - {item: apocalypse:cash, weight: 4, amount: 2}
       - {item: apocalypse:parkour_pants, weight: 3}
       - {item: apocalypse:combat_pants, weight: 2}
       - {item: apocalypse:silent_boots, weight: 1}

@@ -154,6 +154,12 @@ On disposable V8 and fresh V9 cities, sample both street plans and all rotations
 
 Visit occupied, protected and player-modified plots on the V8 copy. Check that the conversion waits for occupants, skips protected or conflicting work, and never turns unmarked storage into loot. Check the attic marker after generation, migration and restart, including after removing a looted cache. Verify that a custom houses folder disables the built-in pavilion upgrade.
 
+## Ground Zero clothing shops
+
+On a disposable copy, run `ClothingSitesTest`, `ClothingRackTest`, `GpsChartTest`, `PlaceLootTest` and `SurvivalUpgradeTest`. Run the full Paper checks. Use `/apoc gps habits` in both street plans. Check the original loom by the shop window, a loom in a house and a player-placed one. A power cut disables purchases while both barrels and the chest remain searchable. Check 5–8 stacks per empty container, a leather piece, the 25-minute restock and a retained deposit.
+
+Select a scout outfit with 42 bills and one free slot. Confirm once and check balance, item ID, +12% speed while equipped, Protection III and Unbreaking III. Reopen with 41 bills. Check full storage, cancel, repeated clicks, drag, hotbar keys, distance, access rights and a life change before purchase. At a speed tier change the old boots quote must be refused. Check a bag round trip with the reinforced silent boots and Feather Falling IV.
+
 ## Ground Zero stealth
 
 Compare two survivors with and without the pack on disposable Paper. Stand still, then walk, sprint, crouch and open a chest. At default settings check **Silence**, **Pas 8 m**, **Course 32 m**, **Silence** and **Fouille 5 m**. The second player should remain quiet. Shoot and take a step a second later. The 48 m shot should stay visible for two seconds, then yield to the step. Check that the search timer can outlast the noise. Run `/apoc gps bruit` on stone and wool and verify that the command creates no new signal. Check the five bars, three digits, a long route name, heartbeat and camouflage. Repeat after changing life and after pausing.

@@ -26,6 +26,15 @@ class GpsChartTest {
         });
     }
 
+    @Test void clothingShopsUseTheirOwnGpsButtonAndMarker() {
+        assertTrue(RadarService.COMMANDS.contains("habits"));
+        for (var name : List.of("habits", "VÊTEMENTS", "vetements", "friperie"))
+            assertEquals("habits", RadarService.action(name));
+        var shop = new Pin(Icon.HABITS, "Fil de Nuit", -8, 6);
+        assertSame(shop, Gps.nearest(List.of(new Pin(Icon.MARCHE, "Vivres", 0, 1),
+                new Pin(Icon.HABITS, "La Friperie", 0, 14), shop), Icon.HABITS));
+    }
+
     @Test void resaleGuidesToStreetEntrancesThenToTheCabinetOnThePlatform() {
         assertTrue(RadarService.COMMANDS.contains("revente"));
         for (String action : List.of("vente", "VENDRE", "receleur"))

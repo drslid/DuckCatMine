@@ -103,11 +103,16 @@ public final class Trade {
     /** One purchase of {@code goods} for {@code price} bills out of a stock that the caller reads and writes. */
     public Result buy(Inventory buyer, ItemStack goods, int price, IntSupplier stock, IntConsumer setStock) {
         if (stock.getAsInt() <= 0) return Result.SOLD_OUT;
+        Result result = buy(buyer, goods, price);
+        if (result == Result.OK) setStock.accept(stock.getAsInt() - 1);
+        return result;
+    }
+
+    /** Made-to-order equipment has no shared stock. Validate delivery before taking any bills. */
+    Result buy(Inventory buyer, ItemStack goods, int price) {
         if (!fits(buyer, goods)) return Result.FULL;
-        if (balance(buyer) < price) return Result.BROKE;
         if (!charge(buyer, price)) return Result.BROKE;
         buyer.addItem(goods);
-        setStock.accept(stock.getAsInt() - 1);
         return Result.OK;
     }
 }

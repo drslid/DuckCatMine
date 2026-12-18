@@ -212,6 +212,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apoc radio [suivre|pause] — les voix de la ligne 7, mission et enregistrements");
         Text.info(sender, "/apocalypse status | infection | bag [open] | recipes [objet] | stats | skills | intro [skip]");
         Text.info(sender, "/apocalypse gps — carte, repérage des infectés et guidage");
+        Text.info(sender, "/apoc gps habits — fouille les réserves et achète les pièces renforcées au métier à tisser");
         Text.info(sender, "/apoc gps revente — trouve le Receleur dans une banque ou une station de métro");
         Text.info(sender, "/apocalypse team create <nom> | invite <joueur> | accept | decline | leave | kick <joueur> | bags on|off | disband");
         Text.info(sender, "Injecter un antidote à un autre survivant infecté · accroupi, clic droit sur lui, antidote en main (2 s).");

@@ -51,7 +51,17 @@ Dès la fin de l’introduction, regarde les deux indications sous le radar. À 
 
 ![Les deux jauges du GPS montrent les pas, la course et un tir, puis le retour au silence pendant la recherche](screens/gps-discretion.png)
 
-**Lis la portée en blocs.** Un mètre vaut un bloc. Avec les réglages de départ, **PAS 8 m** signifie qu’un pas peut s’entendre à huit blocs. **COURSE 32 m** porte quatre fois plus loin. Les cinq barres s’allument progressivement aux seuils de 1, 6, 11, 21 et 41 blocs. Les portées fractionnaires sont arrondies au bloc supérieur.
+**Lis la portée en blocs.** Un mètre vaut un bloc. Sur un sol dur, avec les réglages de départ, **PAS 8 m** signifie qu’un pas peut s’entendre à huit blocs. **COURSE 32 m** porte quatre fois plus loin. Les cinq barres s’allument progressivement aux seuils de 1, 6, 11, 21 et 41 blocs. Les portées fractionnaires sont arrondies au bloc supérieur.
+
+**Dans l’herbe ou sur le sable**, les infectés entendent tes pas deux fois moins loin. Longe une bande d’herbe pour contourner un rôdeur. Les herbes hautes ou basses amortissent aussi les pas sur la terre et la mousse. Traverser de l’herbe sur du sable ne double pas le bonus.
+
+| Sol, avec les réglages de départ | Marche | Course |
+| --- | ---: | ---: |
+| Sol dur | 8 blocs | 32 blocs |
+| Herbe, sable ou sable rouge | 4 blocs | 16 blocs |
+| Laine ou tapis de laine | Silence | Silence |
+
+Accroupi, tu restes silencieux. Les bottes silencieuses suppriment aussi le bruit de marche debout. Le sol ne modifie ni les tirs ni la portée des autres actions. Les infectés peuvent toujours te voir.
 
 Le GPS garde le bruit le plus fort parmi les actions des deux dernières secondes et le dernier déplacement des 1,25 dernières secondes. Une toux, une fouille, un tir ou un moteur peuvent donc apparaître à la place des pas. Pour une explosion, la portée part du point d’impact. **SILENCE 0 m** peut apparaître avec **PISTE 3 s**. Tu ne fais plus de bruit, mais un infecté cherche encore ta trace.
 
@@ -768,7 +778,7 @@ Si une alerte apparaît, conseille au conducteur de freiner avec **Saut**. Pour 
 
 Après un tir, écoute le cri strident. **Accroupis-toi et quitte tout de suite le point de tir.** Même si tu restes silencieux, tu risques de prendre un coup si tu attends sur place. Le Résonant est aveugle. Tu peux croiser sa route en pleine lumière si tu restes hors de sa zone de frappe et que tu ne fais aucun bruit.
 
-- Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
+- Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Dans l’herbe ou sur le sable, ça donne 32 blocs à la marche et 128 en course avec les réglages de départ. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
 - Il vise le **dernier son audible**. Une toux peut te trahir. Un leurre lancé dans une rue voisine peut le détourner. Une fois sur place, il inspecte la zone pendant deux secondes au maximum. Sans nouveau bruit, la piste expire au plus tard dix secondes après le son et il s’éloigne.
 - Il charge à **2,5 fois la vitesse du loup noir infecté**, franchit trois blocs de haut et peut percer une façade ou une barricade à la vitesse d’une pioche en cuivre. Les protections de siège restent actives.
 - **Dans le métro, surveille le plafond.** Si tu entends des coups sourds et vois tomber de la poussière, écarte-toi en silence. Le Résonant peut creuser depuis la rue et tomber sur le quai ou dans un tunnel à six blocs au plus du dernier bruit. S’il est déjà au-dessus de toi, un seul tir peut suffire. Un leurre lancé assez loin peut interrompre le creusement.

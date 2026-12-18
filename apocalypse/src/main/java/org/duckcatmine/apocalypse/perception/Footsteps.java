@@ -1,5 +1,7 @@
 package org.duckcatmine.apocalypse.perception;
 
+import org.bukkit.Material;
+
 /** Sampled once per second: turning the camera and teleports are not footsteps. Sneaking is quiet. */
 public final class Footsteps {
     public enum Sound {
@@ -19,6 +21,18 @@ public final class Footsteps {
         // A careful step (up to 1.5 blocks in the sample) stays quiet even if shift was released just before the tick.
         if (!sprinting && horizontalSquared <= 1.5 * 1.5) return Sound.NONE;
         return sprinting ? Sound.SPRINT : Sound.WALK;
+    }
+
+    /** Street verges also grow grass on dirt and moss. Count the ground and its cover only once. */
+    static double onSurface(double radius, Material floor, Material feet) {
+        boolean soft = switch (floor) {
+            case GRASS_BLOCK, SAND, RED_SAND, SUSPICIOUS_SAND -> true;
+            default -> switch (feet) {
+                case SHORT_GRASS, TALL_GRASS, SHORT_DRY_GRASS, TALL_DRY_GRASS -> true;
+                default -> false;
+            };
+        };
+        return soft ? radius / 2 : radius;
     }
 
     /** A real step can wash a veil away even when the floor or posture masks its sound. */

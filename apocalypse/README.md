@@ -654,7 +654,9 @@ Le [réassort](#réassort-et-butin-par-lieu--alpha70) fonctionne même si tu res
 
 ## Discrétion et recherche — alpha.8
 
-Les infectés enquêtent sur les bruits : **marche (5 blocs), course (10), casse (12), pose (8), verre (16)**, coffres, combat, tirs et moteurs. Accroupi, les pas restent silencieux ; tourner la caméra ou maintenir Sprint sans avancer ne fait pas de bruit.
+Les infectés entendent les pas à **8 blocs en marchant** et **32 blocs en courant** sur sol dur avec les réglages par défaut. Dans l’herbe ou sur le sable, ces distances passent à **4 et 16 blocs**. Tape `/apoc gps bruit` pour les vérifier. Rester accroupi, tourner la caméra ou maintenir Sprint sans avancer ne fait pas de bruit.
+
+Le terrain ne change rien aux autres bruits. Les infectés peuvent entendre un bloc cassé à 12 blocs, un bloc posé à 8 et du verre brisé à 16. Ils enquêtent aussi sur les coffres, les combats, les tirs et les moteurs.
 
 **Écoute la poignée.** Après t’avoir vu, les Poursuivants et les Errants en tenue de garde, d’agent de sécurité ou d’ingénieur savent ouvrir une porte en bois. Le clic te laisse une seconde pour sortir de leur champ de vision. La porte reste ouverte et le reste de la meute peut suivre. Un bruit seul ne suffit pas à déclencher le geste. Si l’infecté perd ta piste avant l’ouverture, il lâche la poignée.
 

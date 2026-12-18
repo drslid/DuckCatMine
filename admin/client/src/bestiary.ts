@@ -265,7 +265,7 @@ export function resonantHearing(settings?: Values) {
   return [['walk-noise', 'Marche'], ['sprint-noise', 'Course']].flatMap(([key, label]) => {
     const noise = settings?.[key];
     if (typeof noise !== 'number' || !Number.isFinite(noise) || noise < 0) return [];
-    return [{ label, reach: resonantReach(noise) }];
+    return [{ label, reach: resonantReach(noise), softReach: resonantReach(noise / 2) }];
   });
 }
 

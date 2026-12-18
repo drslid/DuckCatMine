@@ -42,7 +42,12 @@ class SewerGridTest {
                 assertTrue(reached.contains(new Point(run.x(), run.z())));
                 for (int a = run.start(); a <= run.end(); a++) {
                     if (!run.wet(a)) continue;
-                    assertTrue(reached.contains(new Point(run.wx(a, -1), run.wz(a, -1))));
+                    for (int side = -2; side <= -1; side++) {
+                        int x = run.wx(a, side), z = run.wz(a, side);
+                        assertTrue(reached.contains(new Point(x, z)));
+                        assertTrue(IndoorSpawns.inTunnel(city, x, Y, z));
+                        assertTrue(grid.water(x, z));
+                    }
                     assertFalse(run.exit(a));
                     assertFalse(run.crossing() && Math.abs(a) <= 4);
                 }
@@ -103,9 +108,28 @@ class SewerGridTest {
             assertFalse(run.wet(run.start()));
             assertFalse(run.wet(run.end()));
             for (int i = run.start(); i <= run.end(); i++) {
-                assertFalse(grid.water(run.wx(i, 0), run.wz(i, 0)));
-                assertEquals(run.wet(i), grid.water(run.wx(i, -1), run.wz(i, -1)));
+                for (int side = -3; side <= 2; side++)
+                    assertEquals(run.wet(i) && (side == -2 || side == -1),
+                            grid.water(run.wx(i, side), run.wz(i, side)));
             }
+        }
+    }
+
+    @Test void eachWetTileIsVisitedOnceEvenAtNegativeChunkSeams() {
+        for (boolean modern : new boolean[]{false, true}) {
+            var grid = CityLayout.of(-74, modern).sewers();
+            var visited = new HashSet<Point>();
+            for (var section : grid.sections()) for (var r : grid.channels(section.x(), section.z())) {
+                int start = r.chunkStart(section.x(), section.z());
+                for (int a = start; a < start + 16; a++) if (r.wet(a)) {
+                    int x = r.wx(a, -2), z = r.wz(a, -2);
+                    assertEquals(section, new SewerGrid.Section(x >> 4, z >> 4));
+                    assertTrue(visited.add(new Point(x, z)));
+                }
+            }
+            for (var r : grid.runs()) for (int a = r.start(); a <= r.end(); a++)
+                assertEquals(r.wet(a), visited.remove(new Point(r.wx(a, -2), r.wz(a, -2))));
+            assertTrue(visited.isEmpty());
         }
     }
 }

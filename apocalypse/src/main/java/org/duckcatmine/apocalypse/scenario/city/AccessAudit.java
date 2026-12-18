@@ -15,6 +15,7 @@ import org.bukkit.block.data.Rail;
 import org.bukkit.block.data.type.Door;
 import org.bukkit.block.data.type.Stairs;
 import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
+import org.duckcatmine.apocalypse.scenario.city.SewerGrid.Section;
 
 /** A bounded walk graph: two-block headroom, operable doors, stairs, loot and bedroom access. */
 final class AccessAudit {
@@ -42,7 +43,6 @@ final class AccessAudit {
             for (int a : new int[]{-4, 4}) for (int d = 0; d < 7; d++)
                 dry.add(new Pos(run.wx(a, d), y, run.wz(a, d)));
         }
-        record Section(int x, int z) {}
         var pumps = new java.util.HashMap<Section, SewerGrid.Hub>();
         for (var hub : grid.hubs()) {
             var spot = hub.cache();
@@ -58,9 +58,12 @@ final class AccessAudit {
             for (int h = 0; h <= 2; h++) columns.add(new Pos(run.wx(a, 6), y + h, run.wz(a, 6)));
         var actual = new BlueprintCanvas();
         var sections = columns.stream().collect(java.util.stream.Collectors.groupingBy(p -> new Section(p.x() >> 4, p.z() >> 4)));
+        for (var section : grid.sections()) sections.putIfAbsent(section, List.of());
         sections.forEach((section, points) -> {
             var chunk = org.bukkit.Bukkit.createChunkData(world);
             city.generate(chunk, section.x(), section.z());
+            for (var run : grid.channels(section.x(), section.z()))
+                verifyChannel(run, run.chunkStart(section.x(), section.z()), chunk);
             var hub = pumps.get(section);
             if (hub != null && !SewerCaches.intact(hub, (x, h, z) -> chunk.getType(x & 15, h, z & 15)))
                 throw new IllegalStateException("Réserve des égouts inaccessible " + hub.cache());
@@ -84,10 +87,30 @@ final class AccessAudit {
                     || !actual.blocks.get(new Pos(p.x(), y + 2, p.z())).getMaterial().isAir())
                 throw new IllegalStateException("Accès aux égouts coupé " + p);
         }
-        return grid.shafts().size() + " bouches d’égout, " + grid.bypasses().size() + " dérivations, "
+        return grid.runs().size() + " collecteurs vérifiés, " + grid.shafts().size() + " bouches d’égout, " + grid.bypasses().size() + " dérivations, "
                 + grid.bypasses().size() * 2 + " robinets, "
                 + grid.hubs().size() + " emplacements de réserve dont " + grid.lockers().size() + " historiques et "
                 + SewerTransfers.LINKS.size() + " raccordements aux quais vérifiés";
+    }
+
+    /** Read the final clipped buffers, including both banks on either side of every chunk seam. */
+    private static void verifyChannel(SewerGrid.Run r, int first, org.bukkit.generator.ChunkGenerator.ChunkData chunk) {
+        int y = CityLayout.SUBLEVEL_Y;
+        for (int a = Math.max(first, r.start()); a <= Math.min(first + 15, r.end()); a++) {
+            boolean wet = r.wet(a);
+            if (!wet && !r.wet(a - 1) && !r.wet(a + 1)) continue;
+            for (int side = -3; side <= 0; side++) {
+                int x = r.wx(a, side) & 15, z = r.wz(a, side) & 15;
+                Material floor = chunk.getType(x, y, z);
+                boolean channel = wet && (side == -2 || side == -1);
+                boolean sealed = channel ? floor == Material.WATER
+                        && chunk.getType(x, y - 1, z) == Material.MOSSY_STONE_BRICKS
+                        && chunk.getType(x, y + 4, z) == Material.DEEPSLATE_BRICKS : floor.isOccluding();
+                if (!sealed || wet && side != -3 && (!chunk.getType(x, y + 1, z).isAir()
+                        || !chunk.getType(x, y + 2, z).isAir()))
+                    throw new IllegalStateException("Canal incomplet en " + r.wx(a, side) + ", " + r.wz(a, side));
+            }
+        }
     }
 
     private static Set<BlueprintCanvas.Pos> walk(BlueprintCanvas plan, BlueprintCanvas.Pos start,

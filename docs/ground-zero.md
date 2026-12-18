@@ -465,7 +465,11 @@ Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. A
 
 À partir de l’alpha.60, tape `/apoc gps egout` pour trouver la bouche d’égout la plus proche dans les secteurs chargés. Si le GPS ne trouve rien, avance de quelques rues. Il vérifie la trappe et chaque barreau. Sur le trottoir, cherche une **plaque vert-de-gris** entre une bande jaune et une ampoule en cuivre. Ouvre-la au clic droit, descends le long de l’échelle et referme derrière toi.
 
-Sous la rue, suis la passerelle ou la bande de pierre sombre. L’eau reste contaminée. À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. Dans une ville neuve, **24 escaliers** relient les égouts au métro. Suis la direction indiquée pour ta ligne jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
+Dans les grands collecteurs, le canal fait **deux blocs de large** et un bloc de profondeur. Il reste trois blocs au sec le long de la bande de pierre sombre. Traverse sur les passages secs près des échelles et des accès au métro. Les petites galeries de service gardent leur canal étroit et leur passerelle. L’eau reste contaminée sur toute la largeur.
+
+Depuis l’alpha.111, les anciens collecteurs s’élargissent quand tu passes dans les égouts. Tu peux conserver la ville et ta progression. Les zones protégées et les dalles modifiées restent en place.
+
+À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. Dans une ville neuve, **24 escaliers** relient les égouts au métro. Suis la direction indiquée pour ta ligne jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
 
 **Remplis tes fioles dans les passages latéraux.** Contourne la grille en cuivre et cherche les deux petits robinets. Fiole en verre vide en main, fais un clic droit sur le crochet, la vasque ou la pierre moussue juste dessous. Chaque clic remplit une fiole, même si la vasque est vide. Garde une case libre si tu en tiens plusieurs. L’eau des égouts reste contaminée même par temps sec. Avant de boire, vise un feu de camp allumé avec la fiole et fais un clic droit pour la purifier.
 

@@ -551,7 +551,7 @@ places:
   # Une liste vide désactive cette garantie. Les réserves sur carte et les largages gardent leur propre tirage.
   # Les manuels et protections sont des tirages ordinaires. Ils laissent la spécialité du lieu garantie.
   # Pièces des bâtiments modulaires. Les tables des anciens quartiers restent personnalisables.
-  # Une fiole vide se remplit à la source. Avec l'économie active en ville, cette eau dépanne jusqu'à 35 %.
+  # À une source naturelle, une fiole fournit de l’eau de secours. Avec l'économie active en ville, cette eau dépanne jusqu'à 35 %.
   kitchen:
     apartment-extra: 2
     apartment-supplies: [apocalypse:ration, minecraft:bread, minecraft:apple, minecraft:baked_potato, minecraft:mushroom_stew]
@@ -2122,8 +2122,8 @@ cold-front:
   duration-minutes: 3
 
 # Soif : la barre d'expérience devient la jauge d'hydratation (100 = désaltéré). Elle se vide en `minutes` de jeu
-# actif. Les bouteilles du distributeur ou du butin rendent 50 points. Avec l’économie active,
-# les fioles remplies, l’eau purifiée et le lait dépannent jusqu’à 35 % de la jauge.
+# actif. L’eau des robinets et les bouteilles scellées rendent 50 points, même après purification de l’eau.
+# Avec l’économie active en ville, le lait et l’eau de source, même purifiée, dépannent jusqu’à 35 %.
 thirst:
   enabled: true
   minutes: 35

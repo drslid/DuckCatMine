@@ -6,6 +6,17 @@ import org.duckcatmine.apocalypse.survival.ThirstService.Drink;
 import org.junit.jupiter.api.Test;
 
 class ThirstServiceTest {
+    @Test void tapWaterMatchesSealedWaterAtEveryHydrationLevel() {
+        for (boolean vending : new boolean[]{true, false}) {
+            assertFalse(Drink.TAP.limited(vending));
+            for (int i = 0; i <= 100; i++) {
+                double current = i / 100.0;
+                assertEquals(Drink.SEALED.after(current, vending), Drink.TAP.after(current, vending));
+                assertEquals(Math.min(1, current + .5), Drink.TAP.after(current, vending), 1e-8);
+            }
+        }
+    }
+
     @Test void refillsAllowAnEmergencyEscapeButCannotReplaceBottledWater() {
         for (Drink drink : new Drink[]{Drink.REFILL, Drink.PURIFIED, Drink.MILK}) {
             double level = 0;

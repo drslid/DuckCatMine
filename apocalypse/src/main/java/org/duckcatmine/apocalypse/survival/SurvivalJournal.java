@@ -75,8 +75,10 @@ public final class SurvivalJournal {
         for (var item : player.getInventory().getContents()) {
             if (item == null || item.isEmpty()) continue;
             if (plugin.thirst().contaminated(item)) dirty = true;
-            else if (plugin.items().is(item, ItemRegistry.WATER)
-                    || plugin.thirst().drink(item) == ThirstService.Drink.REFILL) bottle = true;
+            else if (!bottle) {
+                var drink = plugin.thirst().drink(item);
+                bottle = drink != null && drink != ThirstService.Drink.MILK && drink != ThirstService.Drink.BEER;
+            }
             if (plugin.items().is(item, ItemRegistry.ANTIDOTE)) antidote = true;
         }
         var rescue = plugin.survivors().snapshot().stream().filter(npc -> npc.owner() == null)
@@ -99,7 +101,7 @@ public final class SurvivalJournal {
                     .filter(shop -> shop.prices().containsKey(ItemRegistry.WATER))
                     .map(shop -> shop.prices().get(ItemRegistry.WATER)).findFirst().orElse(null);
             body.add(line(waterTip(balance, price, metro), NamedTextColor.AQUA));
-            body.add(line("Fioles et lait · dépannage jusqu’à 35 %.", NamedTextColor.GRAY));
+            body.add(line("Robinet · +50 points. Eau de source et lait · jusqu’à 35 %.", NamedTextColor.GRAY));
             body.add(DialogBody.plainMessage(Component.text("[Guider vers l’eau · /apoc gps eau]", NamedTextColor.YELLOW)
                     .clickEvent(ClickEvent.runCommand("/apoc gps eau")), 300));
             body.add(DialogBody.plainMessage(Component.text("[Vendre au Receleur · /apoc gps revente]", NamedTextColor.GREEN)

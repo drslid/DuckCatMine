@@ -75,7 +75,7 @@ In an active V8 city, visiting the neighbourhood upgrades eligible original roof
 
 Each searchable chest or barrel restocks after **25 minutes of active play** by default. Items you deposit or move stay in place.
 
-**[Find water at home](docs/ground-zero.md#trouver-de-leau).** Kitchens can hold empty bottles, sealed water or both. Bathrooms sometimes have an empty bottle. Hold the bottle and right-click a tap or sink in a house or apartment, even when the basin is empty. Tap water restores hydration up to 35% with the city economy enabled. Purify contaminated water at a lit campfire before drinking.
+**[Find water at home](docs/ground-zero.md#trouver-de-leau).** Kitchens can hold empty bottles, sealed water or both. Bathrooms sometimes have an empty bottle. Hold the bottle and right-click a tap or sink in a house or apartment, even when the basin is empty. A bottle from a household or sewer tap restores 50 hydration points, just like sealed water. Purify contaminated water at a lit campfire before drinking. It still restores 50 points.
 
 **Check the bedroom chest.** On average, **8 in 10 houses** hold a weapon. Expect a pistol in 30%, a shotgun in 20%, an SMG in 10%, a blade in 10% and a reinforced club in 10%. Firearms come with 30–100 rounds. Cabins and farmhouses use the same odds. Everyone shares one draw per home at first search and on each restock. Each apartment bedroom chest has a 40% chance if it did not roll a rare floor bonus.
 

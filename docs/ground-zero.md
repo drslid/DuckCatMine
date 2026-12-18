@@ -171,13 +171,17 @@ Les prix restent stables à la même adresse tant que les réglages sont inchang
 
 Prends une fiole vide en main et fais un **clic droit sur le robinet ou le lavabo** de la maison ou de l’appartement. Vise le petit crochet au-dessus de l’évier ou directement la vasque, même vide. Chaque clic remplit une fiole sans vider le lavabo. Si tu tiens plusieurs fioles, garde une case libre pour celle que tu remplis.
 
-Tu peux aussi remplir une fiole à une source d’eau. Si la pluie contaminée tombe directement dans un évier à ciel ouvert, l’eau recueillie est contaminée. Fais un clic droit sur un feu de camp allumé pour la purifier avant de boire.
+**Une fiole d’eau du robinet rend 50 points d’hydratation**, comme une bouteille scellée. À 40 %, tu passes à 90 %. À 60 %, tu remontes à 100 %. Cette règle vaut pour les logements et les robinets des égouts, même avec l’économie active.
+
+Dans les égouts ou si la pluie contaminée tombe directement dans l’évier, l’eau présente un risque d’infection. Fiole en main, fais un clic droit sur un feu de camp allumé avant de boire. La purification supprime le risque et conserve les 50 points de l’eau du robinet.
+
+Les anciennes fioles marquées **Eau du robinet** bénéficient aussi du nouveau gain. Les fioles déjà contaminées ou purifiées avant la mise à jour gardent l’ancienne règle, car leur origine est inconnue.
 
 **Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 
 - **Une bouteille d’eau scellée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs ou les machines bleu clair à 4 $ dans les stations de métro. Le stock est commun à tous les joueurs.
 - **Une bière** rend 25 points d’hydratation, jusqu’à 100 %, et provoque 60 secondes d’ivresse pendant lesquelles les dégâts reçus sont réduits de moitié.
-- **Une fiole remplie, de l’eau purifiée ou du lait** peuvent te tirer d’affaire. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. L’eau des égouts et celle recueillie à découvert pendant une pluie contaminée peuvent transmettre l’infection. Purifie-les au feu de camp allumé avant de boire.
+- **Le lait et l’eau puisée directement à une source ou dans un canal**, même purifiée, servent de dépannage. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. Purifie l’eau du canal et celle recueillie à découvert pendant une pluie contaminée avant de boire.
 
 Avec les réglages par défaut et suffisamment de place, environ **39 %** des conteneurs de cuisine d’une maison donnent au moins une fiole vide et **8 %** au moins une bouteille scellée. Les deux chances se recoupent. Le nouveau butin apparaît à la première fouille ou au prochain réassort, après 25 minutes de jeu actif par défaut. Les objets déposés restent en place.
 
@@ -527,7 +531,7 @@ Depuis l’alpha.111, les anciens collecteurs s’élargissent quand tu passes d
 
 À chaque croisement, cherche le panneau sur le pilier nord-ouest. **Rue S 32 m** indique une échelle à 32 blocs vers le sud. Dans une ville neuve, **24 escaliers** relient les égouts au métro. Suis la direction indiquée pour ta ligne jusqu’au changement d’axe ou à l’entrée du passage. Le nord est en haut sur la carte en main.
 
-**Remplis tes fioles dans les passages latéraux.** Contourne la grille en cuivre et cherche les deux petits robinets. Fiole en verre vide en main, fais un clic droit sur le crochet, la vasque ou la pierre moussue juste dessous. Chaque clic remplit une fiole, même si la vasque est vide. Garde une case libre si tu en tiens plusieurs. L’eau des égouts reste contaminée même par temps sec. Avant de boire, vise un feu de camp allumé avec la fiole et fais un clic droit pour la purifier.
+**Remplis tes fioles dans les passages latéraux.** Contourne la grille en cuivre et cherche les deux petits robinets. Fiole en verre vide en main, fais un clic droit sur le crochet, la vasque ou la pierre moussue juste dessous. Chaque clic remplit une fiole, même si la vasque est vide. Garde une case libre si tu en tiens plusieurs. L’eau des égouts reste contaminée même par temps sec. Avant de boire, vise un feu de camp allumé avec la fiole et fais un clic droit pour la purifier. L’eau du robinet rend alors **50 points d’hydratation**.
 
 | Repère | Destination |
 | --- | --- |

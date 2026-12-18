@@ -49,13 +49,13 @@ import org.duckcatmine.apocalypse.radar.RadarService;
 public final class ThirstService implements Listener {
     static final double EMERGENCY_LIMIT = .35;
     enum Drink {
-        SEALED(.50), BEER(SEALED.gain / 2), PURIFIED(.50), REFILL(.35), MILK(.20);
+        SEALED(.50), TAP(SEALED.gain), BEER(SEALED.gain / 2), PURIFIED(.50), REFILL(.35), MILK(.20);
 
         private final double gain;
         Drink(double gain) { this.gain = gain; }
 
         boolean limited(boolean vending) {
-            return vending && this != SEALED && this != BEER;
+            return vending && (this == REFILL || this == PURIFIED || this == MILK);
         }
 
         double after(double current, boolean vending) {
@@ -181,14 +181,18 @@ public final class ThirstService implements Listener {
     Drink drink(ItemStack item) {
         if (plugin.items().is(item, ItemRegistry.BEER)) return Drink.BEER;
         if (plugin.items().isAlcoholicDrink(item)) return null;
-        if (contaminated(item)) return Drink.REFILL;
-        if (plugin.items().is(item, ItemRegistry.WATER))
+        if (plugin.items().is(item, ItemRegistry.WATER)) {
+            // The source determines hydration. onDrink checks the infection risk separately.
+            if (rain.fromTap(item)) return Drink.TAP;
+            if (contaminated(item)) return Drink.REFILL;
             return item.getPersistentDataContainer().has(plugin.keys().purifiedWater, PersistentDataType.BYTE)
                     ? Drink.PURIFIED : Drink.SEALED;
+        }
         if (item.getType() == Material.MILK_BUCKET) return Drink.MILK;
         if (item.getType() == Material.POTION) {
             var contents = item.getData(DataComponentTypes.POTION_CONTENTS);
-            if (contents != null && contents.potion() == PotionType.WATER) return Drink.REFILL;
+            if (contents != null && contents.potion() == PotionType.WATER)
+                return rain.fromTap(item) ? Drink.TAP : Drink.REFILL;
         }
         return null;
     }

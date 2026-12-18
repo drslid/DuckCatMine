@@ -132,11 +132,13 @@ Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barra
 
 **Remplissez votre fiole au robinet.** Fiole vide en main, faites un clic droit sur le petit crochet au-dessus de l’évier ou directement sur le lavabo. La vasque peut être vide. Si vous tenez plusieurs fioles, prévoyez une case libre pour celle que vous remplissez.
 
-Les sources d’eau fonctionnent aussi. En cas de pluie contaminée, choisissez un lavabo à l’abri. Si l’eau est contaminée, faites un clic droit sur un feu de camp allumé avec la fiole en main avant de boire.
+**Au robinet, vous récupérez 50 points d’hydratation** par fiole, comme avec une bouteille scellée. Si votre jauge indique 40 %, elle passe à 90 %. À 60 %, elle remonte à 100 %. Les robinets des logements et des égouts donnent le même gain.
+
+En cas de pluie contaminée, choisissez un lavabo à l’abri. Si l’eau est contaminée, faites un clic droit sur un feu de camp allumé avec la fiole en main avant de boire. La purification supprime le risque d’infection et conserve les 50 points de l’eau du robinet.
 
 **Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde. Tapez `/apoc gps eau` pour trouver une machine en service qui a encore des bouteilles. Cherchez les distributeurs rouges dans la rue et les machines bleu clair dans le métro.
 
-Une bouteille d’eau scellée rend 50 points d’hydratation et une bière en rend 25, jusqu’à 100 %. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum.
+Avec l’économie active dans une ville générée, le lait et l’eau puisée directement à une source ou dans un canal, même purifiée, remontent la jauge jusqu’à 35 % maximum.
 
 Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
 

@@ -436,6 +436,38 @@ public final class Store {
         }
     }
 
+    // ------------------------------------------------------------------ Résonants
+
+    /** A hunter keeps its identity and injuries even when its temporary Paper entity disappears. */
+    public record Resonant(String id, double x, double y, double z, double health) {
+        public Resonant {
+            if (id == null || id.isBlank() || !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                    || !Double.isFinite(health) || health <= 0)
+                throw new IllegalArgumentException("État du Résonant invalide");
+        }
+    }
+
+    public static List<Resonant> resonants(Connection c, int epoch) throws SQLException {
+        List<Resonant> rows = new ArrayList<>();
+        try (PreparedStatement s = c.prepareStatement("SELECT id, x, y, z, health FROM resonants WHERE epoch = ? ORDER BY id")) {
+            s.setInt(1, epoch);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) rows.add(new Resonant(r.getString(1), r.getDouble(2), r.getDouble(3), r.getDouble(4), r.getDouble(5)));
+            }
+        }
+        return rows;
+    }
+
+    public static void saveResonant(Connection c, int epoch, Resonant value) throws SQLException {
+        update(c, "INSERT INTO resonants(epoch, id, x, y, z, health) VALUES(?, ?, ?, ?, ?, ?)"
+                        + " ON CONFLICT(epoch, id) DO UPDATE SET x = excluded.x, y = excluded.y, z = excluded.z, health = excluded.health",
+                epoch, value.id(), value.x(), value.y(), value.z(), value.health());
+    }
+
+    public static void killResonant(Connection c, int epoch, String id) throws SQLException {
+        update(c, "DELETE FROM resonants WHERE epoch = ? AND id = ?", epoch, id);
+    }
+
     // ------------------------------------------------------------------ city façades
 
     /** Full block states from the original façade and the last damage stage, including air for a breach. */
@@ -474,6 +506,7 @@ public final class Store {
     public static void clearTerrain(Connection c) throws SQLException {
         clearSiegeDamage(c);
         clearNemesisDamage(c);
+        update(c, "DELETE FROM resonants");
         update(c, "DELETE FROM meta WHERE key GLOB 'site:*' OR key GLOB 'bed:*' OR key GLOB 'treasure:*' OR key='survivors'");
     }
 

@@ -35,7 +35,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 31) return false;
+        if (version >= 32) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -256,8 +256,10 @@ public final class SurvivalUpgrade {
             if (previous.equals(config.getString(path))) config.set(path, defaults.getString(path));
         });
         if (version < 30 && !config.isSet("archetypes.resonant")) copy(config, defaults, "archetypes.resonant");
-        clothing(config, defaults);
-        config.set("survival-content-version", 31);
+        if (version < 31) clothing(config, defaults);
+        String cap = "archetypes.resonant.max-alive";
+        if (config.isSet(cap) && config.getInt(cap) == 1) config.set(cap, 0);
+        config.set("survival-content-version", 32);
         return true;
     }
 

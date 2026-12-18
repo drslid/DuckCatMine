@@ -8,7 +8,9 @@
     formatStat,
     monsters,
     nemesisReport,
+    resonantDelay,
     resonantHearing,
+    resonantPopulation,
     spawnBlock,
     spawnPlayers,
     specialStat,
@@ -30,6 +32,8 @@
   const disabled = $derived(!!busy || status.stale || !available);
   const search = $derived(fold(query.trim()));
   const types = $derived(activeArchetypes(status));
+  const hunters = $derived(resonantPopulation(status));
+  const hunterDelay = $derived(resonantDelay(status));
   const catalog = $derived((status.settingsCatalog ?? []) as Setting[]);
   const kinds = $derived(
     types.map((type) => {
@@ -41,7 +45,7 @@
         label,
         type,
         role,
-        count: Number(status.infected?.[id] || 0),
+        count: id === 'resonant' && hunters ? hunters.count : Number(status.infected?.[id] || 0),
         pending: pending.filter((key) => key.startsWith('mob-' + id + '-'))
           .length,
         keywords: fold([id, label, model?.name, role].join(' ')),
@@ -269,9 +273,16 @@
             <h2>{chosen.label}</h2>
             <p>{info?.note || ''}</p>
             <div class="population">
-              <strong>{chosen.count} en jeu</strong>
+              <strong>{chosen.count} {kindId === 'resonant' && hunters ? 'en vie' : 'en jeu'}</strong>
               {#if kindId === 'resonant'}
-                <span>20 min entre deux apparitions</span>
+                {#if hunters && hunters.count > 0}
+                  <span>{hunters.active} en zone active · {hunters.count - hunters.active} hors zone</span>
+                {/if}
+                {#if hunterDelay}
+                  <span>{status.enabled ? 'Délai restant' : 'En pause'} · {hunterDelay}</span>
+                {:else if hunters && hunterDelay === ''}
+                  <span>Délai écoulé</span>
+                {/if}
               {:else if status.settings?.['mob-' + chosen.id + '-max-alive']}
                 <span
                   >Limite de {status.settings[
@@ -399,7 +410,7 @@
               {demo ? 'Test simulé' : 'Apparition en jeu'} · {chosen.label} à
               {kindId === 'nemesis' ? '80–120' : '12–28'} blocs du joueur
               {player || 'choisi'}.
-              {#if kindId === 'resonant'}Ce test déclenche le délai de 20 min.{/if}
+              {#if kindId === 'resonant' && hunters}Ce test relance le délai de 10 min.{/if}
             {/if}
           </p>
         </section>
@@ -461,12 +472,12 @@
         {/if}
       </article>
     {/if}
-    {#if kindId === 'resonant'}
+    {#if kindId === 'resonant' && hunters}
       <p class="hint">
-        Un bruit peut le faire apparaître en ville. S’il n’entend plus rien, il
-        s’éloigne et disparaît dans les 18 secondes. La pause suspend son délai.
+        Toutes les 10 minutes de jeu, un bruit de survivant peut attirer un nouveau Résonant.
+        Le silence éloigne les précédents, qui peuvent revenir. Seule leur mort réduit leur nombre.
       </p>
-    {:else if status.rules?.minSpawnDistance != null && status.rules?.maxSpawnDistance != null}
+    {:else if kindId !== 'resonant' && status.rules?.minSpawnDistance != null && status.rules?.maxSpawnDistance != null}
       <p class="hint">
         Les apparitions naturelles ont lieu entre {status.rules
           .minSpawnDistance} et {status.rules.maxSpawnDistance} blocs des survivants.

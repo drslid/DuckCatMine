@@ -99,7 +99,7 @@ public final class ResonantHunter {
         mob.setVelocity(delta.setY(mob.getVelocity().getY()));
     }
 
-    /** Return false after the retreat. A fresh signal can turn the creature around until then. */
+    /** False releases the approach lease after retreat. The hunter keeps listening in its district. */
     public boolean tick(Mob mob, long now) {
         if (mob.getTarget() != null) mob.setTarget(null);
         Location here = mob.getLocation();
@@ -115,11 +115,12 @@ public final class ResonantHunter {
                 speed(mob, plugin.settings().archetype(ApocalypseConfig.RESONANT).speed());
                 nextPath = 0;
             }
+            if (now >= leaveAt) return false;
             if (now >= nextPath && !mob.getPathfinder().hasPath()) {
                 retreat(mob, here);
                 nextPath = now + 1_000;
             }
-            return now < leaveAt;
+            return true;
         }
         opening = metro.route(mob, goal, now);
         if (opening != null) {

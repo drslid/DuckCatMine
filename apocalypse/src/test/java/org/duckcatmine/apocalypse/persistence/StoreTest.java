@@ -313,6 +313,66 @@ class StoreTest {
     }
 
     @Test
+    void resonantsKeepIndividualPositionsAndInjuriesAcrossUpgradeAndRestart() {
+        String run = life();
+        db.call(c -> {
+            try (var s = c.createStatement()) {
+                s.execute("DROP TABLE resonants");
+            }
+            return null;
+        });
+        db.close();
+        open();
+        assertTrue(db.call(c -> Store.resonants(c, 9)).isEmpty());
+        var first = new Store.Resonant("alpha", -16.5, 65, 17.5, 110);
+        var second = new Store.Resonant("beta", 50.25, 70, -34, 96.5);
+        var wounded = new Store.Resonant(first.id(), -11, 45.5, 19.75, 4.25);
+        db.call(c -> {
+            Store.saveResonant(c, 9, first);
+            Store.saveResonant(c, 9, second);
+            Store.saveResonant(c, 9, wounded);
+            return null;
+        });
+        db.close();
+        open();
+        assertEquals(List.of(wounded, second), db.call(c -> Store.resonants(c, 9)));
+        assertTrue(db.call(c -> Store.resonants(c, 10)).isEmpty());
+        assertEquals(run, db.call(c -> Store.player(c, alex)).currentRun());
+    }
+
+    @Test
+    void aRepeatedKillOnlyRemovesOneHunterFromItsOwnGeneration() {
+        var first = new Store.Resonant("alpha", 1, 64, 2, 100);
+        var second = new Store.Resonant("beta", 1, 64, 2, 100);
+        db.call(c -> {
+            Store.saveResonant(c, 7, first);
+            Store.saveResonant(c, 8, first);
+            Store.saveResonant(c, 8, second);
+            Store.killResonant(c, 8, first.id());
+            Store.killResonant(c, 8, first.id());
+            return null;
+        });
+        db.close();
+        open();
+        assertEquals(List.of(first), db.call(c -> Store.resonants(c, 7)));
+        assertEquals(List.of(second), db.call(c -> Store.resonants(c, 8)));
+        db.call(c -> {
+            Store.clearTerrain(c);
+            return null;
+        });
+        assertTrue(db.call(c -> Store.resonants(c, 7)).isEmpty());
+        assertTrue(db.call(c -> Store.resonants(c, 8)).isEmpty());
+    }
+
+    @Test
+    void onlyLivingHuntersWithFiniteCoordinatesCanBeSaved() {
+        for (double health : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY})
+            assertThrows(IllegalArgumentException.class, () -> new Store.Resonant("alpha", 0, 64, 0, health));
+        assertThrows(IllegalArgumentException.class, () -> new Store.Resonant("alpha", Double.NaN, 64, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> new Store.Resonant("", 0, 64, 0, 1));
+    }
+
+    @Test
     void siegeDamageMigratesAnOlderCityAndPersistsTheLatestStage() {
         String run = life();
         db.call(c -> {

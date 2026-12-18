@@ -499,19 +499,22 @@ const population = demoArchetypes
   .map(({ id }, i) => marker(i, id, 103 + (i % 5) * 13, -80 + Math.floor(i / 5) * 15));
 const residents = population.length;
 let boss: (Position & { arrives: number }) | undefined;
-let hunter: (Position & { since: number; pausedAt?: number }) | undefined;
+const hunters: ReturnType<typeof marker>[] = [];
+let nextHunter = 0;
+let pausedAt: number | undefined;
 
 export function pauseHunter(paused: boolean) {
-  if (!hunter) return;
-  if (paused) hunter.pausedAt ??= Date.now();
-  else if (hunter.pausedAt != null) {
-    hunter.since += Date.now() - hunter.pausedAt;
-    delete hunter.pausedAt;
+  if (paused) pausedAt ??= Date.now();
+  else if (pausedAt != null) {
+    nextHunter += Date.now() - pausedAt;
+    pausedAt = undefined;
   }
 }
 
 export function resetHunter() {
-  hunter = undefined;
+  hunters.length = 0;
+  nextHunter = 0;
+  pausedAt = undefined;
 }
 
 export function demoEncounters(waves: number, bossHealth: number, marchSeconds?: number) {
@@ -526,10 +529,12 @@ export function demoEncounters(waves: number, bossHealth: number, marchSeconds?:
     ...p, x: p.x + Math.round(Math.sin(now / 5000 + i) * 3),
   });
   if (nemesis.alive) infectedPositions.push(marker(500, 'nemesis', nemesis.x, nemesis.z));
-  // The demo simulates a single noise at spawn, followed by silence.
-  const age = hunter ? ((hunter.pausedAt ?? now) - hunter.since) / 1000 : Infinity;
-  const resonant = { alive: age < 18, cooldownSeconds: Math.max(0, 1200 - Math.floor(age)) };
-  if (hunter && resonant.alive) infectedPositions.push(marker(501, 'resonant', hunter.x, hunter.z));
+  // Test spawns remain near their players. A pause hides the markers without killing the hunters.
+  if (pausedAt == null) infectedPositions.push(...hunters);
+  const resonant = {
+    alive: hunters.length > 0, count: hunters.length, active: pausedAt == null ? hunters.length : 0,
+    cooldownSeconds: Math.max(0, Math.ceil((nextHunter - (pausedAt ?? now)) / 1000)),
+  };
   if (marchSeconds !== undefined) {
     // Migration's eight ranks, four lanes and two-block spacing on the X 120 avenue.
     const centre = Math.floor(600 * marchSeconds / migrationDuration) - 300;
@@ -554,7 +559,7 @@ export function demoCanMarch({ infectedTotal, infected, nemesis }: ReturnType<ty
 export function demoSpawn(kind: string, target: Position, current: ReturnType<typeof demoEncounters>) {
   if (current.infectedTotal + Number(current.nemesis.incoming) >= gzSettings['global-cap'])
     throw new Error('Le plafond des infectés est atteint ou réservé.');
-  const angle = population.length * 2.4;
+  const angle = (population.length + hunters.length) * 2.4;
   const radius = kind === 'nemesis' ? 100 : 18;
   const dx = Math.round(radius * Math.cos(angle));
   const dz = Math.round(radius * Math.sin(angle));
@@ -562,7 +567,8 @@ export function demoSpawn(kind: string, target: Position, current: ReturnType<ty
   if (kind === 'nemesis') {
     boss = { x, z, arrives: Date.now() + 3000 };
   } else if (kind === 'resonant') {
-    hunter = { x, z, since: Date.now() };
+    hunters.push(marker(1000 + hunters.length, kind, x, z));
+    nextHunter = Date.now() + 10 * 60_000;
   } else {
     population.push(marker(population.length, kind, x, z));
   }

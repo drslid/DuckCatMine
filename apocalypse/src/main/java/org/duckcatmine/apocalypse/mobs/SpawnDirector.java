@@ -80,9 +80,12 @@ public final class SpawnDirector {
         return ApproachChunks.BUDGET / 9 - 1 - (boss ? 1 : 0) - (column ? 1 : 0);
     }
 
+    static int groupLimit(boolean boss, boolean column, int resonantApproaches) {
+        return groupLimit(boss, column) - resonantApproaches;
+    }
+
     private int groupLimit() {
-        return groupLimit(plugin.nemesis().presentOrIncoming(), plugin.threat().migrating())
-                - (plugin.resonant().incoming() || plugin.resonant().alive() ? 1 : 0);
+        return groupLimit(plugin.nemesis().presentOrIncoming(), plugin.threat().migrating(), plugin.resonant().approaches());
     }
 
     public boolean columnLeaseAvailable() { return groups.size() <= groupLimit(); }
@@ -105,7 +108,7 @@ public final class SpawnDirector {
     }
 
     boolean roomForResonant() {
-        return !closed && groups.size() < groupLimit() && !chunks.busy() && availableSlots() > 0;
+        return !closed && groups.size() < groupLimit() && availableSlots() > 0;
     }
 
     boolean roomForNemesis() {
@@ -437,6 +440,42 @@ public final class SpawnDirector {
                 || !roomForLargeMob(spot.getBlock()) || !clearEncounter(spot)
                 || encounterBudget(spot, sectorAt(spot)) <= 0) return null;
         return spot;
+    }
+
+    /** Return a survivor of an earlier hunt to its own floor. No new chunks or ticket for a local return. */
+    Location resonantReturn(Location last) {
+        World world = last.getWorld();
+        if (last.getY() <= world.getMinHeight() || last.getY() + 4 >= world.getMaxHeight()) return null;
+        // A wall, another hunter or a barricade may now occupy the saved position.
+        Location spot = returnColumn(last, last.getBlockX(), last.getBlockZ());
+        if (spot != null) return spot;
+        for (int d = 1; d <= 3; d++) for (BlockFace face : RETURN_DIRECTIONS) {
+            spot = returnColumn(last, last.getBlockX() + d * face.getModX(), last.getBlockZ() + d * face.getModZ());
+            if (spot != null) return spot;
+        }
+        return null;
+    }
+
+    private static final List<BlockFace> RETURN_DIRECTIONS = List.of(
+            BlockFace.NORTH, BlockFace.EAST, BlockFace.SOUTH, BlockFace.WEST);
+
+    private Location returnColumn(Location last, int x, int z) {
+        World world = last.getWorld();
+        Location spot = new Location(world, x + .5, last.getBlockY(), z + .5);
+        if (!world.getWorldBorder().isInside(spot) || nearAnySurvivor(world, spot, 8)) return null;
+        for (int cx = (x - 1) >> 4; cx <= (x + 1) >> 4; cx++)
+            for (int cz = (z - 1) >> 4; cz <= (z + 1) >> 4; cz++)
+                if (!world.isChunkLoaded(cx, cz)) return null;
+        if (spot.getChunk().getLoadLevel() != org.bukkit.Chunk.LoadLevel.ENTITY_TICKING) return null;
+        // A snapshot can catch the hunter mid-jump. Stop at the first floor, never cross it.
+        for (int dy = 0; dy <= 3 && spot.getBlockY() > world.getMinHeight(); dy++) {
+            if (!spot.getBlock().getRelative(BlockFace.DOWN).isPassable()) {
+                return roomForLargeMob(spot.getBlock()) && clearEncounter(spot)
+                        && encounterBudget(spot, sectorAt(spot)) > 0 ? spot : null;
+            }
+            spot.subtract(0, 1, 0);
+        }
+        return null;
     }
 
     private Location bestiarySpot(Location center) {

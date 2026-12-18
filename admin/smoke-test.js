@@ -528,7 +528,8 @@ test('activation, login, session, CSRF and logout', async t => {
     assert.equal((await setTool(0.75)).status, 409);
     currentGroundZero.capabilities.push('biometrics', 'bestiary-spawn', 'bed-spawns', 'survivor-gps');
     currentGroundZero.archetypes = [{ id: 'walker' }, { id: 'smiler' }, { id: 'resonant' }];
-    currentGroundZero.resonant = { alive: false, cooldownSeconds: 2 };
+    currentGroundZero.resonant = { alive: true, count: 2, active: 1, cooldownSeconds: 2 };
+    currentGroundZero.infected = { ...currentGroundZero.infected, resonant: 1 };
     for (const p of currentGroundZero.survivors) Object.assign(p, { team: 'Aube', canAssist: true, inRefuge: p.name === 'Sam', infectionSeconds: 30 });
     fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
     assert.equal((await setTool(0.75)).status, 200);

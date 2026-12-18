@@ -428,7 +428,11 @@ Les loups infectés blancs et noirs infligent **un cœur de dégâts de base** a
 
 Un cri strident après votre tir signale qu’il a entendu le coup. Déplacez-vous tout de suite **accroupi**. Il est aveugle et frappe à l’endroit du dernier bruit entendu. Une diversion sonore permet de l’envoyer dans une autre rue. Après deux secondes sur place ou dix secondes sans nouveau bruit, il abandonne la piste.
 
-Son ouïe porte huit fois plus loin, jusqu’à **160 blocs**. Comparez vos pas sur le sol actuel avec `/apoc gps bruit`. Un simple mur ne garantit pas votre sécurité. Il peut ouvrir une brèche à la vitesse d’une pioche en cuivre, sauter trois blocs et courir à 1,5 fois la vitesse du loup noir infecté. Le **Bestiaire** affiche le délai avant la prochaine apparition possible. Il faut au moins 20 minutes de jeu entre deux arrivées, pour l’ensemble de la ville.
+Son ouïe porte huit fois plus loin, jusqu’à **160 blocs**. Comparez vos pas sur le sol actuel avec `/apoc gps bruit`. Un simple mur ne garantit pas votre sécurité. Il peut ouvrir une brèche à la vitesse d’une pioche en cuivre, sauter trois blocs et courir à 1,5 fois la vitesse du loup noir infecté.
+
+**Un nouveau Résonant peut arriver toutes les 10 minutes de jeu actif**, dès qu’un bruit de survivant porte assez loin et qu’une place est libre. Les précédents restent en ville jusqu’à leur mort. Le silence met fin à leur poursuite, mais un tir peut tous les attirer s’ils sont à portée. Ils gardent leurs blessures quand vous quittez le quartier ou que le serveur redémarre.
+
+Le **Bestiaire** affiche le nombre de Résonants en vie, leur répartition en zone active et hors zone, ainsi que le délai avant la prochaine arrivée. Ce délai est partagé par toute la ville, y compris les apparitions déclenchées depuis le panneau.
 
 **Des coups sourds et de la poussière au plafond du métro ?** Le Résonant peut creuser depuis la rue et tomber près du dernier bruit. Quittez la zone en silence avant qu’il ne perce le plafond. Les trous restent ouverts dans la rue. Une rame vide ne le détourne pas, un leurre sonore peut le faire.
 

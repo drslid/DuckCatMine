@@ -1133,7 +1133,10 @@
                 Aucun objet correspondant.
               </p>{/if}
             {#if barDrinks.has(itemId) && items.some((item) => item.id === itemId)}
-              <p class="muted small">Ivresse pendant 60 s. Une autre bouteille relance la minute. Ne désaltère pas.</p>
+              <p class="muted small">
+                {itemId === 'beer' ? 'Hydratation +25 points, la moitié d’une bouteille d’eau.' : 'Ne désaltère pas.'}
+                Ivresse pendant 60 s. Une autre bouteille relance la minute.
+              </p>
             {/if}
             <form
               class="give-form"

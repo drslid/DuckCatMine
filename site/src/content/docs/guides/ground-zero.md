@@ -94,7 +94,7 @@ Cherchez des biscuits au café, des tenues dans les boutiques de vêtements, des
 
 **Une faim de loup ?** Le restaurant offre 5 à 7 tirages par lot, dont au moins un plat chaud. Au bar, comptez 4 à 6 tirages, dont au moins une boisson. Les lots s’adaptent aux cases libres. Les deux établissements peuvent proposer de la bière, de la vodka et, plus rarement, du whisky.
 
-Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une fiole vide. Chaque bouteille provoque **60 secondes d’ivresse**. L’effet Nausée fait tanguer la vue selon vos réglages de distorsion. Une autre bouteille relance la minute. Ces boissons ne désaltèrent pas. Gardez une bouteille d’eau pour le trajet.
+Maintenez le clic droit pendant **1,6 seconde** pour boire. Vous récupérez une fiole vide. Chaque bouteille provoque **60 secondes d’ivresse**. L’effet Nausée fait tanguer la vue selon vos réglages de distorsion. Une autre bouteille relance la minute. La bière rend **25 points d’hydratation**, soit la moitié d’une bouteille d’eau scellée. La vodka et le whisky ne désaltèrent pas.
 
 **Revenez après 25 minutes de jeu actif.** Chaque coffre ou tonneau de fouille renouvelle son butin pour tous au premier accès après ce délai, ou dans la seconde suivante si vous le gardez ouvert. Les objets déplacés et déposés restent en place. Ce réassort exclut les stockages personnels, les largages et les trésors uniques.
 
@@ -112,7 +112,7 @@ Les sources d’eau fonctionnent aussi. En cas de pluie contaminée, choisissez 
 
 **Gardez 4 $ pour une bouteille d’eau.** Fouillez les chambres et les rayons du marché pour trouver des billets. Le carnet donne votre solde. Tapez `/apoc gps eau` pour trouver une machine en service qui a encore des bouteilles. Cherchez les distributeurs rouges dans la rue et les machines bleu clair dans le métro.
 
-Une bouteille scellée achetée ou trouvée rend 50 points d’hydratation. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum.
+Une bouteille d’eau scellée rend 50 points d’hydratation et une bière en rend 25, jusqu’à 100 %. Avec l’économie active dans une ville générée, l’eau prélevée, même purifiée, et le lait remontent la jauge jusqu’à 35 % maximum.
 
 Pour les soins, fouillez la salle de bains ou le service des urgences. Les réserves barricadées peuvent déclencher une alarme.
 

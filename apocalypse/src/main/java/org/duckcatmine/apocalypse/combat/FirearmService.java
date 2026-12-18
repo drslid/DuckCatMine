@@ -279,7 +279,7 @@ public final class FirearmService implements Listener {
             ItemStack item=inventory.getItem(slot);
             boolean changed=org.duckcatmine.apocalypse.items.GunModels.apply(item,plugin.items().idOf(item));
             changed |= plugin.items().loadLegacyGun(item);
-            if (inventory instanceof org.bukkit.inventory.PlayerInventory) changed |= plugin.items().refreshGunControls(item);
+            if (inventory instanceof org.bukkit.inventory.PlayerInventory) changed |= plugin.items().refreshPlayerLore(item);
             if (changed) inventory.setItem(slot,item);
         }
     }

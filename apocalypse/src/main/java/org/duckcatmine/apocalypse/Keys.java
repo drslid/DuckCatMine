@@ -70,6 +70,8 @@ public final class Keys {
     public final NamespacedKey fuel;
     /** Ground Zero water drawn from an exposed source during contaminated rain. */
     public final NamespacedKey contaminatedWater;
+    /** Drawn from a fixture, independent of rain or purification. */
+    public final NamespacedKey tapWater;
     /** A purified refill is safe but still distinct from a sealed bottle. */
     public final NamespacedKey purifiedWater;
     /** Registered projectile kind in flight, also used by resting pipe bombs. */
@@ -116,6 +118,7 @@ public final class Keys {
         chunkRevision = new NamespacedKey(plugin, "chunk_revision");
         fuel = new NamespacedKey(plugin, "fuel");
         contaminatedWater = new NamespacedKey(plugin, "contaminated_water");
+        tapWater = new NamespacedKey(plugin, "tap_water");
         purifiedWater = new NamespacedKey(plugin, "purified_water");
         thrown = new NamespacedKey(plugin, "thrown");
     }

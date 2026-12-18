@@ -85,6 +85,7 @@ final class ContaminatedRain {
     private final Map<UUID, State> weather = new HashMap<>();
     private final Map<UUID, Integer> lastTap = new HashMap<>();
     private final DuckCatApocalypse plugin;
+    private final ItemStack legacyTap = legacyTapWater();
 
     ContaminatedRain(DuckCatApocalypse plugin) { this.plugin = plugin; }
 
@@ -159,12 +160,30 @@ final class ContaminatedRain {
         return bucket ? ItemStack.of(Material.WATER_BUCKET) : plugin.items().create(ItemRegistry.WATER, 1);
     }
 
-    /** A normal water potion returns its glass on drinking and counts as a refill, even after a restart. */
-    private static ItemStack tapWater() {
+    /** Through alpha.120 clean taps used this exact potion, with no origin key. */
+    private static ItemStack legacyTapWater() {
         ItemStack bottle = ItemStack.of(Material.POTION);
         bottle.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents().potion(PotionType.WATER).build());
         bottle.setData(DataComponentTypes.ITEM_NAME, Component.text("Eau du robinet", NamedTextColor.AQUA));
         return bottle;
+    }
+
+    boolean fromTap(ItemStack water) {
+        return water.getPersistentDataContainer().has(plugin.keys().tapWater, PersistentDataType.BYTE)
+                || legacyTap.isSimilar(water);
+    }
+
+    private ItemStack markTap(ItemStack water) {
+        water.editPersistentDataContainer(data -> data.set(plugin.keys().tapWater, PersistentDataType.BYTE, (byte) 1));
+        return water;
+    }
+
+    private ItemStack tapWater(boolean dirty) {
+        if (dirty) return markTap(dirtyWater(false));
+        var bottle = legacyTap.clone();
+        bottle.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(
+                Component.text("+50 points d’hydratation.", NamedTextColor.AQUA))));
+        return markTap(bottle);
     }
 
     private ItemStack dirtyWater(boolean bucket) {
@@ -185,9 +204,11 @@ final class ContaminatedRain {
         ItemStack clean = water(false);
         clean.editPersistentDataContainer(data -> data.set(plugin.keys().purifiedWater, PersistentDataType.BYTE, (byte) 1));
         clean.setData(DataComponentTypes.ITEM_NAME, Component.text("Eau purifiée", NamedTextColor.AQUA));
+        boolean tap = fromTap(item);
         clean.setData(DataComponentTypes.LORE, ItemLore.lore(List.of(
-                Component.text("Réserve de secours · sans risque d’infection", NamedTextColor.GRAY))));
-        return clean;
+                Component.text(tap ? "Robinet · +50 points d’hydratation · eau saine"
+                        : "Réserve de secours · sans risque d’infection", NamedTextColor.GRAY))));
+        return tap ? markTap(clean) : clean;
     }
 
     /** Test the water column, independently of whether the person holding the bottle stands indoors. */
@@ -322,7 +343,7 @@ final class ContaminatedRain {
             return;
         }
         boolean dirty = basin == null || sewerTap || rain && exposedColumn(basin);
-        ItemStack filled = dirty ? dirtyWater(bucket) : tapWater();
+        ItemStack filled = basin == null ? dirtyWater(bucket) : tapWater(dirty);
         if (basin == null && source.getType() == Material.WATER_CAULDRON && !drawCauldron(player, source, bucket)) return;
         if (slot < 0) inventory.setItem(event.getHand(), filled);
         else {
@@ -337,8 +358,7 @@ final class ContaminatedRain {
         }
         player.playSound(source.getLocation(), bucket ? Sound.ITEM_BUCKET_FILL : Sound.ITEM_BOTTLE_FILL, 1, .7f);
         if (dirty) Text.warn(player, "Eau contaminée · Purifie cette eau sur un feu de camp allumé.");
-        else player.sendActionBar(Component.text(plugin.thirst().vending()
-                ? "Eau du robinet · Fiole remplie · Hydratation jusqu’à 35 %" : "Eau du robinet · Fiole remplie", NamedTextColor.AQUA));
+        else player.sendActionBar(Component.text("Eau du robinet · +50 points d’hydratation", NamedTextColor.AQUA));
     }
 
     String selfTest(Location base) {
@@ -369,9 +389,26 @@ final class ContaminatedRain {
                     || !water(true).equals(cleanBucket) || contaminated(cleanBucket))
                 throw new IllegalStateException("Purification incorrecte");
             var thirst = plugin.thirst();
-            var tap = ItemStack.deserializeBytes(tapWater().serializeAsBytes());
+            var tap = ItemStack.deserializeBytes(tapWater(false).serializeAsBytes());
+            var legacy = ItemStack.deserializeBytes(legacyTapWater().serializeAsBytes());
+            var sewer = ItemStack.deserializeBytes(tapWater(true).serializeAsBytes());
+            var treated = ItemStack.deserializeBytes(purify(sewer, source).serializeAsBytes());
+            if (!contaminated(sewer) || contaminated(treated)
+                    || !treated.getPersistentDataContainer().has(plugin.keys().purifiedWater, PersistentDataType.BYTE))
+                throw new IllegalStateException("Risque sanitaire du robinet incorrect");
+            for (var bottle : List.of(tap, legacy, sewer, treated)) {
+                if (thirst.drink(bottle) != ThirstService.Drink.TAP || thirst.drink(bottle).after(.4, true) != .9)
+                    throw new IllegalStateException("Hydratation du robinet incorrecte " + bottle);
+            }
+            var ordinary = ItemStack.of(Material.POTION);
+            ordinary.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents().potion(PotionType.WATER).build());
+            ordinary.setData(DataComponentTypes.CUSTOM_NAME, Component.text("Eau du robinet", NamedTextColor.AQUA));
+            var brewed = tap.clone();
+            brewed.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents().potion(PotionType.SWIFTNESS).build());
+            if (thirst.drink(ordinary) != ThirstService.Drink.REFILL || thirst.drink(brewed) != null)
+                throw new IllegalStateException("Fiole renommée ou potion confondue avec un robinet");
             var glass = tap.getData(DataComponentTypes.USE_REMAINDER);
-            if (thirst.drink(tap) != ThirstService.Drink.REFILL || contaminated(tap) || plugin.items().isScenarioItem(tap)
+            if (contaminated(tap) || plugin.items().isScenarioItem(tap)
                     || tap.getType() != Material.POTION || tap.getAmount() != 1
                     || glass == null || glass.transformInto().getType() != Material.GLASS_BOTTLE)
                 throw new IllegalStateException("Fiole du robinet ou restitution du verre incorrecte");
@@ -379,7 +416,7 @@ final class ContaminatedRain {
                     || thirst.drink(water(false)) != ThirstService.Drink.SEALED
                     || thirst.drink(ItemStack.of(Material.MILK_BUCKET)) != ThirstService.Drink.MILK)
                 throw new IllegalStateException("Origine de la boisson perdue après purification");
-            return "source exposée, toit, brèche, eau de secours, bouteille, seau et purification au feu vérifiés";
+            return "robinets +50, anciennes fioles, égouts, source, pluie, seau et purification au feu vérifiés";
         } finally {
             source.setType(Material.AIR, false);
             roof.setType(Material.AIR, false);

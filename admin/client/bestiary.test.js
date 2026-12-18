@@ -7,7 +7,9 @@ import {
   monsters,
   nemesisLabel,
   nemesisReport,
+  resonantDelay,
   resonantHearing,
+  resonantPopulation,
   spawnBlock,
   spawnPlayers,
   specialStat,
@@ -158,6 +160,23 @@ test('the blind hunter follows active wolf speed and respects its spawn cooldown
   assert.match(blocked({ alive: true, cooldownSeconds: 0 }), /déjà en ville/);
   assert.match(blocked({ alive: false, cooldownSeconds: 1141 }), /19 min 01 s/);
   assert.equal(blocked({ alive: false, cooldownSeconds: 0 }), undefined);
+});
+
+test('living hunters include those outside the active area and do not prevent the next arrival', () => {
+  const resonant = { alive: true, count: 3, active: 2, cooldownSeconds: 0 };
+  const city = { ...active, resonant, infected: { resonant: 2 }, settings: { 'mob-resonant-max-alive': 1 } };
+  assert.deepEqual(resonantPopulation(city), { count: 3, active: 2 });
+  assert.equal(spawnBlock(city, 'resonant'), undefined);
+  assert.equal(resonantPopulation(active), undefined);
+  assert.equal(resonantPopulation({ ...city, stale: true }), undefined);
+  assert.equal(resonantDelay({ ...city, running: false }), undefined);
+  assert.equal(resonantDelay({ ...city, enabled: false, resonant: { ...resonant, cooldownSeconds: 305 } }), '5 min 05 s');
+  const blocked = patch => spawnBlock({ ...city, resonant: { ...resonant, ...patch } }, 'resonant');
+  assert.match(blocked({ cooldownSeconds: 600 }), /10 min 00 s/);
+  assert.match(blocked({ cooldownSeconds: 1 }), /0 min 01 s/);
+  for (const patch of [{ active: 4 }, { count: -1 }, { alive: false }, { cooldownSeconds: -1 }])
+    assert.match(blocked(patch), /indisponible/);
+  assert.match(spawnBlock({ ...city, rules: { globalCap: 2 }, infectedTotal: 2 }, 'resonant'), /plafond global/);
 });
 
 test('grass and sand halve step noise before the blind hunter amplifies it and applies the cap', () => {

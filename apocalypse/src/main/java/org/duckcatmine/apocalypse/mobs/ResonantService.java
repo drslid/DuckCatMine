@@ -1,8 +1,15 @@
 package org.duckcatmine.apocalypse.mobs;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Cow;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -11,172 +18,344 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.persistence.Store;
+import org.duckcatmine.apocalypse.persistence.Store.Resonant;
 
-/** One encounter per city. The cooldown survives the creature, a pause and a restart. */
+/** The city shares one arrival timer. Each hunter keeps its own identity, injuries and sound trail. */
 public final class ResonantService implements AutoCloseable {
-    private static final long INTERVAL = 20 * 60_000L;
+    private static final long INTERVAL = 10 * 60_000L;
     private static final long MAX_DELAY = 4_000;
-    private record Echo(Location at, double radius, Awareness.Source source, long emitted) {}
+    private record Echo(Location at, double radius, Awareness.Source source, long emitted) {
+        boolean reaches(Resonant row) {
+            double dx = at.getX() - row.x(), dy = at.getY() - row.y(), dz = at.getZ() - row.z();
+            double range = ResonantHunter.reach(radius);
+            return range > 0 && dx * dx + dy * dy + dz * dz <= range * range;
+        }
+    }
+
+    private static final class Hunt {
+        final Mob mob;
+        final ResonantHunter brain;
+        Resonant last;
+        ApproachChunks.Lease lease;
+        int cx, cz;
+
+        Hunt(Mob mob, ResonantHunter brain, String id) {
+            this.mob = mob;
+            this.brain = brain;
+            last = new Resonant(id, mob.getX(), mob.getY(), mob.getZ(), mob.getHealth());
+        }
+
+        Resonant snapshot() {
+            if (mob.getHealth() > 0)
+                last = new Resonant(last.id(), mob.getX(), mob.getY(), mob.getZ(), mob.getHealth());
+            return last;
+        }
+
+        void release() {
+            if (lease != null) lease.close();
+            lease = null;
+        }
+    }
+
     private final DuckCatApocalypse plugin;
+    private final Map<UUID, Hunt> hunts = new HashMap<>();
+    private final LinkedHashMap<String, Resonant> resting = new LinkedHashMap<>();
+    private final Map<String, Echo> echoes = new HashMap<>();
     private int epoch;
-    private long next;
-    private Echo pending, loading;
-    private Mob actor;
-    private ResonantHunter hunter;
-    private ApproachChunks.Lease lease;
-    private int cx, cz;
+    private long next, nextScan;
+    private Echo pending;
+    private record Arrival(Location edge, String returning) {}
+    private Arrival loading;
 
     public ResonantService(DuckCatApocalypse plugin) { this.plugin = plugin; }
 
     public void load() {
         close();
+        resting.clear();
         epoch = plugin.scenario().epoch();
         String key = key(epoch);
         String saved = plugin.database().call(c -> Store.meta(c, key));
         next = saved == null ? 0 : Long.parseLong(saved);
+        int generation = epoch;
+        for (var row : plugin.database().call(c -> Store.resonants(c, generation))) resting.put(row.id(), row);
     }
 
     private static String key(int epoch) { return "resonant_next:" + epoch; }
     static long deadline(long now) { return now + INTERVAL; }
     public long cooldownSeconds() { return Math.ceilDiv(Math.max(0, next - plugin.clock().now()), 1000L); }
-    public boolean alive() { return actor != null && actor.isValid() && !actor.isDead(); }
-    boolean isHunter(Mob mob) { return actor != null && actor.equals(mob); }
+    public int active() { return hunts.size(); }
+    public int count() { return active() + resting.size(); }
+    public boolean alive() { return count() > 0; }
+    boolean isHunter(Mob mob) { return hunts.containsKey(mob.getUniqueId()); }
     boolean incoming() { return loading != null; }
-    boolean striking(Mob mob, Player player) { return isHunter(mob) && hunter.striking(player); }
+    int approaches() {
+        int n = incoming() ? 1 : 0;
+        for (Hunt hunt : hunts.values()) if (hunt.lease != null) n++;
+        return n;
+    }
 
-    /** Retain coordinates, never a reference to the player. A fresh sound can interrupt an investigation. */
+    boolean striking(Mob mob, Player player) {
+        Hunt hunt = hunts.get(mob.getUniqueId());
+        return hunt != null && hunt.brain.striking(player);
+    }
+
+    private boolean canAdd(long now) {
+        var type = plugin.settings().archetype(ApocalypseConfig.RESONANT);
+        return type != null && ready(now, next, count(), type.maxAlive());
+    }
+
+    static boolean ready(long now, long next, int count, int limit) {
+        return now >= next && (limit == 0 || count < limit);
+    }
+
+    /** Retain coordinates, never a reference to the player. A signal can attract several existing hunters
+     * and also start a new arrival. The cooldown applies only to that last operation. */
     public void hear(Location at, double radius, Awareness.Source source) {
         if (!plugin.clock().running() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())
                 || plugin.settings().archetype(ApocalypseConfig.RESONANT) == null) return;
         long now = plugin.clock().now();
-        if (alive()) {
-            hunter.hear(actor, at, radius, source, now, now);
-        } else if (source != null && now >= next && plugin.settings().spawning().enabled()
-                && ResonantHunter.reach(radius) > plugin.settings().spawning().minDistance() + 1) {
-            pending = new Echo(at.clone(), radius, source, now);
-        }
+        for (Hunt hunt : hunts.values()) if (hunt.mob.isValid() && !hunt.mob.isDead())
+            hunt.brain.hear(hunt.mob, at, radius, source, now, now);
+        boolean candidate = source != null && canAdd(now) && plugin.settings().spawning().enabled()
+                && ResonantHunter.reach(radius) > plugin.settings().spawning().minDistance() + 1;
+        if (!candidate && resting.isEmpty()) return;
+        var echo = new Echo(at.clone(), radius, source, now);
+        for (var row : resting.values()) if (echo.reaches(row)) echoes.put(row.id(), echo);
+        if (candidate) pending = echo;
     }
 
     private boolean valid(Echo echo) {
-        if (echo == null || actor != null || epoch != plugin.scenario().epoch() || !plugin.clock().running()
+        if (echo == null || epoch != plugin.scenario().epoch() || !plugin.clock().running()
                 || !plugin.scenario().isEnabled() || !plugin.settings().spawning().enabled()
                 || plugin.settings().archetype(ApocalypseConfig.RESONANT) == null
                 || !echo.at.isWorldLoaded() || !plugin.scenario().isScenarioWorld(echo.at.getWorld())
-                || plugin.clock().now() < next || plugin.clock().now() - echo.emitted > MAX_DELAY) return false;
+                || plugin.clock().now() - echo.emitted > MAX_DELAY) return false;
+        if (echo.source == null) return true;
         Player owner = Bukkit.getPlayer(echo.source.player());
         return owner != null && plugin.threat().exposed(owner) && echo.source.equals(Awareness.Source.of(plugin, owner));
     }
 
-    /** Only the one live hunter needs steering at physics frequency. */
     public void motion() {
-        if (actor == null || !alive() || !plugin.clock().running() || !plugin.scenario().isEnabled()
-                || !plugin.scenario().isScenarioWorld(actor.getWorld()) || plugin.throwables().stunned(actor)) return;
-        hunter.motion(actor, plugin.clock().now());
+        if (!plugin.clock().running() || !plugin.scenario().isEnabled()) return;
+        long now = plugin.clock().now();
+        for (Hunt hunt : hunts.values()) {
+            Mob mob = hunt.mob;
+            if (mob.isValid() && !mob.isDead() && plugin.scenario().isScenarioWorld(mob.getWorld())
+                    && !plugin.throwables().stunned(mob)) hunt.brain.motion(mob, now);
+        }
     }
 
     public void tick() {
         if (epoch != plugin.scenario().epoch()) load();
         if (!plugin.clock().running() || !plugin.scenario().isEnabled()) return;
-        if (actor == null) {
-            if (!incoming() && pending != null) approach();
-            return;
+        long now = plugin.clock().now();
+        World world = plugin.scenario().world();
+        if (world == null) return;
+        boolean scan = now >= nextScan && alive();
+        if (scan) nextScan = now + 1_000;
+        var players = scan ? world.getPlayers().stream().filter(plugin.sessions()::canAssist).toList() : List.<Player>of();
+        // An attack can synchronously kill its attacker (Thorns). Never share an iterator with the death event.
+        for (Hunt hunt : List.copyOf(hunts.values())) {
+            Mob mob = hunt.mob;
+            if (!mob.isValid() || mob.isDead() || !plugin.mobs().tracks(mob) || mob.getWorld() != world
+                    || plugin.settings().archetype(ApocalypseConfig.RESONANT) == null
+                    || scan && (!near(players, mob.getX(), mob.getZ()) || hunt.lease == null && !mob.isTicking())) {
+                rest(hunt);
+                continue;
+            }
+            boolean pursuing = hunt.brain.tick(mob, now);
+            if (!isHunter(mob)) continue;
+            if (!pursuing) hunt.release();
+            else if (hunt.lease != null) follow(hunt);
         }
-        if (!alive() || !plugin.mobs().tracks(actor) || !plugin.scenario().isScenarioWorld(actor.getWorld())
-                || plugin.settings().archetype(ApocalypseConfig.RESONANT) == null || !hunter.tick(actor, plugin.clock().now())) {
-            close();
-            return;
-        }
-        if (lease != null) follow(actor);
+        if (pending != null && !incoming()) approach();
+        if (scan && !players.isEmpty()) wake(world, players);
+    }
+
+    private boolean near(List<Player> players, double x, double z) {
+        int radius = Math.min(SpawnDistance.MAXIMUM, plugin.settings().spawning().despawnDistance());
+        for (var player : players)
+            if (!SpawnDistance.outside(x, z, player.getX(), player.getZ(), radius)) return true;
+        return false;
     }
 
     private void approach() {
-        if (!valid(pending)) { pending = null; return; }
+        if (!valid(pending) || !canAdd(plugin.clock().now())) { pending = null; return; }
         var director = plugin.director();
         if (!director.roomForResonant()) return;
-        Echo request = pending;
-        Location edge = director.resonantCandidate(request.at, ResonantHunter.reach(request.radius));
-        if (edge == null) return;
+        Location edge = director.resonantCandidate(pending.at, ResonantHunter.reach(pending.radius));
+        if (edge != null) acquire(new Arrival(edge, null));
+    }
+
+    /** Rotate through a bounded number of saved positions. Only an audible signal can request distant chunks. */
+    private void wake(World world, List<Player> players) {
+        if (!plugin.settings().spawning().enabled() || plugin.settings().archetype(ApocalypseConfig.RESONANT) == null) return;
+        var director = plugin.director();
+        int limit = Math.min(16, resting.size());
+        for (int i = 0; i < limit && director.availableSlots() > 0; i++) {
+            var row = resting.pollFirstEntry().getValue();
+            resting.put(row.id(), row);
+            if (loading != null && row.id().equals(loading.returning)) continue;
+            Echo echo = echoes.get(row.id());
+            if (echo != null && !valid(echo)) {
+                echoes.remove(row.id());
+                echo = null;
+            }
+            if (!near(players, row.x(), row.z())) continue;
+            var here = new Location(world, row.x(), row.y(), row.z());
+            if (here.isChunkLoaded() && here.getChunk().getLoadLevel() == org.bukkit.Chunk.LoadLevel.ENTITY_TICKING) {
+                Location spot = director.resonantReturn(here);
+                if (spot != null) spawn(spot, echo, row);
+            } else if (echo != null && !incoming() && director.roomForResonant()) {
+                acquire(new Arrival(here, row.id()));
+            }
+        }
+    }
+
+    private void acquire(Arrival request) {
+        var director = plugin.director();
+        var edge = request.edge;
         int x = edge.getBlockX() >> 4, z = edge.getBlockZ() >> 4;
         if (director.approachLeases().acquire(edge.getWorld(), x, z, received -> {
-            try {
-                if (loading != request) return;
-                loading = null;
-                // Recheck the latest loud signal and its life after asynchronous chunk loading.
-                if (received == null || !valid(pending) || !director.roomForResonant()) return;
-                Location spot = director.resonantSpot(edge);
-                if (spot == null || !spawn(spot, pending)) return;
-                lease = received;
-                cx = x;
-                cz = z;
-            } finally {
-                if (received != null && received != lease) received.close();
-            }
+            // A newly forced chunk may still be BORDER. Keep the ticket until Paper simulates entities.
+            if (request.returning != null && received != null)
+                Bukkit.getScheduler().runTaskLater(plugin, () -> arrive(request, received), 1L);
+            else arrive(request, received);
         })) loading = request;
     }
 
-    private void follow(Mob current) {
-        int x = current.getLocation().getBlockX() >> 4, z = current.getLocation().getBlockZ() >> 4;
-        if (cx == x && cz == z) return;
-        plugin.director().approachLeases().acquire(current.getWorld(), x, z, received -> {
+    private void arrive(Arrival request, ApproachChunks.Lease received) {
+        var director = plugin.director();
+        var edge = request.edge;
+        boolean kept = false;
+        try {
+            if (loading != request) return;
+            loading = null;
+            boolean fresh = request.returning == null;
+            Echo echo = fresh ? pending : echoes.get(request.returning);
+            Resonant row = fresh ? null : resting.get(request.returning);
+            if (received == null || !valid(echo) || !director.roomForResonant()) return;
+            if (fresh ? !canAdd(plugin.clock().now()) : row == null) return;
+            Location spot = fresh ? director.resonantSpot(edge) : director.resonantReturn(edge);
+            if (spot == null) return;
+            Hunt hunt = spawn(spot, echo, row);
+            if (hunt == null) return;
+            hunt.lease = received;
+            hunt.cx = edge.getBlockX() >> 4;
+            hunt.cz = edge.getBlockZ() >> 4;
+            kept = true;
+        } finally {
+            if (received != null && !kept) received.close();
+        }
+    }
+
+    private void follow(Hunt hunt) {
+        Mob mob = hunt.mob;
+        int x = mob.getLocation().getBlockX() >> 4, z = mob.getLocation().getBlockZ() >> 4;
+        if (hunt.cx == x && hunt.cz == z) return;
+        var previous = hunt.lease;
+        plugin.director().approachLeases().acquire(mob.getWorld(), x, z, received -> {
             if (received == null) return;
-            if (actor != current || !alive() || !received.contains(current.getLocation().getBlockX() >> 4,
-                    current.getLocation().getBlockZ() >> 4)) {
+            if (hunt.lease != previous || !isHunter(mob) || !mob.isValid() || !received.contains(
+                    mob.getLocation().getBlockX() >> 4, mob.getLocation().getBlockZ() >> 4)) {
                 received.close();
                 return;
             }
-            lease.close();
-            lease = received;
-            cx = x;
-            cz = z;
+            previous.close();
+            hunt.lease = received;
+            hunt.cx = x;
+            hunt.cz = z;
         });
     }
 
     String summon(Location spot) {
-        if (actor != null || incoming() || cooldownSeconds() > 0)
-            throw new IllegalArgumentException("Résonant déjà en approche ou indisponible pendant " + cooldownSeconds() + " s.");
-        if (!spawn(spot, null)) throw new IllegalArgumentException("Apparition du Résonant impossible.");
-        return "Le Résonant est à l’écoute. Provoque un bruit pour le faire charger.";
+        if (loading != null && loading.returning == null || cooldownSeconds() > 0)
+            throw new IllegalArgumentException("Arrivée en cours ou prochaine apparition dans " + cooldownSeconds() + " s.");
+        if (!canAdd(plugin.clock().now())) throw new IllegalArgumentException("Plafond des Résonants atteint.");
+        if (spawn(spot, null, null) == null) throw new IllegalArgumentException("Apparition du Résonant impossible.");
+        return "Un Résonant est à l’écoute. Provoque un bruit pour le faire charger.";
     }
 
-    private boolean spawn(Location spot, Echo echo) {
+    private Hunt spawn(Location spot, Echo echo, Resonant returning) {
         long now = plugin.clock().now();
         Mob mob = plugin.mobs().spawn(ApocalypseConfig.RESONANT, Appearance.RESONANT, spot);
-        if (mob == null) return false;
+        if (mob == null) return null;
         try {
             var memory = plugin.mobs().resonantMemory(mob);
-            if (!mob.isValid() || memory == null) return false;
+            if (!mob.isValid() || mob.isDead() || memory == null) return null;
             var brain = new ResonantHunter(plugin, memory, now);
-            if (echo != null && !brain.hear(mob, echo.at, echo.radius, echo.source, echo.emitted, now)) return false;
-            String key = key(epoch);
-            plugin.database().call(c -> {
-                Store.putMeta(c, key, Long.toString(deadline(now)));
-                Store.putMeta(c, "clock_ms", Long.toString(now));
-                return null;
-            });
-            next = deadline(now);
-            hunter = brain;
-            actor = mob;
-            pending = null;
-            return true;
+            if (echo != null && !brain.hear(mob, echo.at, echo.radius, echo.source, echo.emitted, now)) return null;
+            if (returning != null)
+                mob.setHealth(Math.min(returning.health(), mob.getAttribute(Attribute.MAX_HEALTH).getValue()));
+            var hunt = new Hunt(mob, brain, returning == null ? mob.getUniqueId().toString() : returning.id());
+            if (returning == null) {
+                int generation = epoch;
+                var row = hunt.last;
+                plugin.database().call(c -> {
+                    Store.saveResonant(c, generation, row);
+                    Store.putMeta(c, key(generation), Long.toString(deadline(now)));
+                    Store.putMeta(c, "clock_ms", Long.toString(now));
+                    return null;
+                });
+                next = deadline(now);
+                pending = null;
+            } else {
+                resting.remove(returning.id());
+                echoes.remove(returning.id());
+            }
+            hunts.put(mob.getUniqueId(), hunt);
+            return hunt;
         } finally {
-            if (actor != mob) {
+            if (!isHunter(mob)) {
                 plugin.mobs().forget(mob.getUniqueId());
                 mob.remove();
             }
         }
     }
 
-    @Override public void close() {
-        pending = loading = null;
-        if (hunter != null) hunter.clear();
-        if (actor != null) {
-            plugin.mobs().forget(actor.getUniqueId());
-            if (actor.isValid()) actor.remove();
+    /** Snapshot Bukkit state on the main thread. The database executor orders writes before subsequent deaths. */
+    public List<Resonant> snapshots() {
+        var rows = new ArrayList<Resonant>(hunts.size());
+        for (var hunt : hunts.values()) rows.add(hunt.snapshot());
+        return rows;
+    }
+
+    void death(UUID entity) {
+        Hunt hunt = hunts.remove(entity);
+        if (hunt == null) return;
+        hunt.release();
+        hunt.brain.clear();
+        int generation = epoch;
+        String id = hunt.last.id();
+        plugin.database().call(c -> {
+            Store.killResonant(c, generation, id);
+            return null;
+        });
+    }
+
+    private void rest(Hunt hunt) {
+        if (!hunts.remove(hunt.mob.getUniqueId(), hunt)) return;
+        int generation = epoch;
+        if (generation == plugin.scenario().epoch()) {
+            var row = hunt.snapshot();
+            resting.put(row.id(), row);
+            plugin.database().submit(c -> {
+                Store.saveResonant(c, generation, row);
+                return null;
+            });
         }
-        if (lease != null) lease.close();
-        lease = null;
-        actor = null;
-        hunter = null;
+        hunt.release();
+        hunt.brain.clear();
+        plugin.mobs().forget(hunt.mob.getUniqueId());
+        if (hunt.mob.isValid()) hunt.mob.remove();
+    }
+
+    @Override public void close() {
+        pending = null;
+        loading = null;
+        echoes.clear();
+        for (var hunt : List.copyOf(hunts.values())) rest(hunt);
+        nextScan = 0;
     }
 
     /** Isolated Paper trial. No natural spawn, lease or write to the real cooldown. */
@@ -185,6 +364,7 @@ public final class ResonantService implements AutoCloseable {
         Mob mob = plugin.mobs().spawn(ApocalypseConfig.RESONANT, Appearance.RESONANT, where);
         if (mob == null) throw new IllegalStateException("Résonant indisponible");
         Cow cow = null;
+        Mob second = null;
         try {
             cow = where.getWorld().spawn(where.clone().add(1, 0, 0), Cow.class);
             var memory = plugin.mobs().resonantMemory(mob);
@@ -209,9 +389,24 @@ public final class ResonantService implements AutoCloseable {
             brain.tick(mob, now);
             if (!brain.tick(mob, now + 2100) || memory.goal(now + 2100) != null || brain.tick(mob, now + 10500))
                 throw new IllegalStateException("oubli après inspection");
+            second = plugin.mobs().spawn(ApocalypseConfig.RESONANT, Appearance.RESONANT, where.clone().add(2, 0, 0));
+            if (second == null) throw new IllegalStateException("Second Résonant absent");
+            var otherMemory = plugin.mobs().resonantMemory(second);
+            var other = new ResonantHunter(plugin, otherMemory, now);
+            long later = now + 11_000;
+            if (!brain.hear(mob, sound, 8, owner, later, later)
+                    || !other.hear(second, sound, 8, owner, later, later)
+                    || !sound.equals(memory.goal(later)) || !sound.equals(otherMemory.goal(later)))
+                throw new IllegalStateException("Poursuite simultanée refusée après le silence");
             brain.clear();
-            return "aveugle, tir à 150 blocs, diversion, inspection et départ";
+            if (!sound.equals(otherMemory.goal(later))) throw new IllegalStateException("Pistes confondues");
+            other.clear();
+            return "aveugle, tir à 150 blocs, diversion, départ, reprise et deux pistes indépendantes";
         } finally {
+            if (second != null) {
+                plugin.mobs().forget(second.getUniqueId());
+                second.remove();
+            }
             if (cow != null) cow.remove();
             plugin.mobs().forget(mob.getUniqueId());
             mob.remove();

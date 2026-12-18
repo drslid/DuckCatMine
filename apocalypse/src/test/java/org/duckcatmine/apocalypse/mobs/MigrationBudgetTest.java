@@ -42,6 +42,14 @@ class MigrationBudgetTest {
         assertFalse(warning.walkersFit(30, 0, Migration.SIZE));
     }
 
+    @Test void eachDistantResonantReservesOneApproachUntilItsRetreat() {
+        assertEquals(2, SpawnDirector.groupLimit(false, false, 1));
+        assertEquals(1, SpawnDirector.groupLimit(false, false, 2));
+        assertEquals(0, SpawnDirector.groupLimit(true, false, 2));
+        // Even an empty list of groups must not grant an extra lease to a pending migration.
+        assertTrue(SpawnDirector.groupLimit(true, true, 2) < 0);
+    }
+
     @Test void olderApproachesMayFinishButNoNewOneMayConsumeTheHandoffLease() {
         assertEquals(3, SpawnDirector.groupLimit(false, false));
         assertEquals(2, SpawnDirector.groupLimit(false, true));

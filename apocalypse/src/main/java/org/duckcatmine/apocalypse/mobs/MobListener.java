@@ -143,6 +143,12 @@ public final class MobListener implements Listener {
         plugin.mobs().forget(event.getEntity().getUniqueId());
     }
 
+    /** Unloading a district or pausing a run never counts as a kill. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onResonantDeath(EntityDeathEvent event) {
+        plugin.resonant().death(event.getEntity().getUniqueId());
+    }
+
     @EventHandler
     public void onRemove(EntityRemoveFromWorldEvent event) {
         plugin.mobs().forget(event.getEntity().getUniqueId());

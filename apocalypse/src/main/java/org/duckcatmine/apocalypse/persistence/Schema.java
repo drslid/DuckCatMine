@@ -79,6 +79,9 @@ final class Schema {
             statement.execute("CREATE TABLE IF NOT EXISTS nemesis_damage (epoch INTEGER NOT NULL, encounter TEXT NOT NULL,"
                     + " kind TEXT PRIMARY KEY CHECK (kind IN ('BULLET','EXPLOSION','FIRE')),"
                     + " damage REAL NOT NULL CHECK (damage > 0)) WITHOUT ROWID");
+            statement.execute("CREATE TABLE IF NOT EXISTS resonants (epoch INTEGER NOT NULL, id TEXT NOT NULL,"
+                    + " x REAL NOT NULL, y REAL NOT NULL, z REAL NOT NULL, health REAL NOT NULL CHECK (health > 0),"
+                    + " PRIMARY KEY (epoch, id)) WITHOUT ROWID");
             statement.execute("CREATE TABLE IF NOT EXISTS siege_damage (world_id TEXT NOT NULL, epoch INTEGER NOT NULL,"
                     + " x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL, original TEXT NOT NULL, damaged TEXT NOT NULL,"
                     + " points REAL NOT NULL CHECK (points >= 0), resistance REAL NOT NULL CHECK (resistance > 0),"

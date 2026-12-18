@@ -91,7 +91,21 @@ class SurvivalUpgradeTest {
         assertEquals(ApocalypseConfig.parse(defaults()).place("clothing").loot(), table.loot());
     }
 
-    @Test void v29IntroducesOnlyOneRareResonantWithoutReplacingWolfTuning() throws Exception {
+    @Test void v31RemovesOnlyTheFactoryLimitOfOneResonant() throws Exception {
+        for (int cap : List.of(0, 1, 4)) {
+            var raw = defaults();
+            raw.set("survival-content-version", 31);
+            raw.set("archetypes.resonant.max-alive", cap);
+            raw.set("archetypes.resonant.damage", 17);
+            assertTrue(SurvivalUpgrade.migrate(raw, defaults()));
+            var hunter = ApocalypseConfig.parse(raw).archetype(ApocalypseConfig.RESONANT);
+            assertEquals(cap == 1 ? 0 : cap, hunter.maxAlive());
+            assertEquals(17, hunter.damage());
+            assertFalse(SurvivalUpgrade.migrate(raw, defaults()));
+        }
+    }
+
+    @Test void v29AddsTheResonantWithoutReplacingWolfTuning() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 29);
         old.set("archetypes.resonant", null);
@@ -101,7 +115,7 @@ class SurvivalUpgradeTest {
         saved.loadFromString(old.saveToString());
         var settings = ApocalypseConfig.parse(saved);
         var hunter = settings.archetype(ApocalypseConfig.RESONANT);
-        assertEquals(1, hunter.maxAlive());
+        assertEquals(0, hunter.maxAlive());
         assertEquals(0, hunter.ability("spawn-weight", 1));
         assertEquals(.39, settings.archetype(ApocalypseConfig.INFECTED_BLACK_WOLF).speed());
         assertFalse(SurvivalUpgrade.migrate(saved, defaults()));

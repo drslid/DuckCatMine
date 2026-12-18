@@ -280,7 +280,7 @@ type FieldStatus = {
   rules?: { globalCap?: number };
   infectedTotal?: number;
   infected?: Record<string, number>;
-  resonant?: { alive: boolean; cooldownSeconds: number };
+  resonant?: { alive: boolean; count?: number; active?: number; cooldownSeconds: number };
   nemesis?: {
     alive: boolean;
     incoming?: boolean;
@@ -301,6 +301,23 @@ export function nemesisReport(status: FieldStatus) {
   return typeof boss.health === 'number'
     ? nemesisLabel({ health: boss.health, resistance: label })
     : label;
+}
+
+// A hunter outside the simulation area still belongs to the city. Stale or
+// legacy reports cannot confirm that overlapping encounters are supported.
+export function resonantPopulation(status: FieldStatus) {
+  const { count, active, alive } = status.resonant ?? {};
+  if (status.stale || !status.running || count == null || active == null ||
+      !Number.isSafeInteger(count) || !Number.isSafeInteger(active) ||
+      active < 0 || active > count || alive !== (count > 0)) return;
+  return { count, active };
+}
+
+export function resonantDelay(status: FieldStatus) {
+  const seconds = status.resonant?.cooldownSeconds;
+  if (status.stale || !status.running || seconds == null || !Number.isSafeInteger(seconds) || seconds < 0)
+    return;
+  return seconds === 0 ? '' : `${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s`;
 }
 
 // Only rule out known refusals. Paper rechecks the player, protections, free
@@ -326,13 +343,12 @@ export function spawnBlock(status: FieldStatus, kind: string) {
       return 'Némésis est déjà en ville ou en approche.';
   } else if (kind === 'resonant') {
     const hunter = status.resonant;
-    if (hunter?.alive || (status.infected?.resonant ?? 0) > 0)
+    if (hunter?.count === undefined && (hunter?.alive || (status.infected?.resonant ?? 0) > 0))
       return 'Le Résonant est déjà en ville.';
-    if (hunter?.alive !== false || !Number.isInteger(hunter.cooldownSeconds) || hunter.cooldownSeconds < 0)
+    const delay = resonantDelay(status);
+    if (delay === undefined || (hunter?.count === undefined ? hunter?.alive !== false : !resonantPopulation(status)))
       return 'Le délai du Résonant est indisponible.';
-    const seconds = hunter.cooldownSeconds;
-    if (seconds > 0)
-      return `Prochaine apparition possible dans ${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s.`;
+    if (delay) return `Prochaine apparition possible dans ${delay}.`;
   } else if (settings?.[`mob-${kind}-spawn-weight`] === 0)
     return 'La fréquence de cette créature est réglée sur zéro.';
   if (kind.startsWith('infected_') && settings?.fauna === false)
@@ -343,6 +359,7 @@ export function spawnBlock(status: FieldStatus, kind: string) {
     return 'Le plafond global des infectés est atteint ou réservé.';
   const limit = settings?.[`mob-${kind}-max-alive`];
   if (
+    kind !== 'resonant' &&
     typeof limit === 'number' &&
     limit > 0 &&
     (status.infected?.[kind] ?? 0) >= limit

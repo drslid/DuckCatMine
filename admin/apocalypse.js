@@ -183,12 +183,18 @@ function makeApocalypseCommands(HttpError) {
         fail('Les règles de Ground Zero désactivent cette apparition.', 409);
       if (kind === 'nemesis' && (status.nemesis?.alive || status.nemesis?.incoming))
         fail('Némésis est déjà en chasse ou en chemin.', 409);
-      if (kind === 'resonant' && (status.resonant?.alive !== false || status.resonant.cooldownSeconds !== 0 || status.infected?.resonant > 0))
-        fail('Le Résonant est déjà en ville ou indisponible.', 409);
+      if (kind === 'resonant') {
+        const { alive, count, active, cooldownSeconds } = status.resonant ?? {};
+        // Older plugins enforce one living hunter. Only the new census permits overlapping encounters.
+        const available = count === undefined
+          ? alive === false && !(status.infected?.resonant > 0)
+          : Number.isSafeInteger(count) && Number.isSafeInteger(active) && active >= 0 && active <= count && alive === (count > 0);
+        if (!available || cooldownSeconds !== 0) fail('La prochaine apparition du Résonant est indisponible.', 409);
+      }
       if ((status.infectedTotal ?? 0) + Number(!!status.nemesis?.incoming) >= (rules?.['global-cap'] ?? status.rules?.globalCap))
         fail('Le plafond global des infectés est atteint.', 409);
       const limit = rules?.[`mob-${kind}-max-alive`];
-      if (limit > 0 && status.infected?.[kind] >= limit) fail('Le plafond de cette espèce est atteint.', 409);
+      if (kind !== 'resonant' && limit > 0 && status.infected?.[kind] >= limit) fail('Le plafond de cette espèce est atteint.', 409);
       return result(`spawn ${player.name} ${kind}`, `${player.name} ${kind}`);
     }
     if (action === 'nemesis' || action === 'drop' || action === 'survivor') {

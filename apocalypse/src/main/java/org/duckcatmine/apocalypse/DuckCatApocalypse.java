@@ -462,8 +462,11 @@ public final class DuckCatApocalypse extends JavaPlugin {
 
     private void persistClock() {
         long now = clock.now();
+        int epoch = scenario.epoch();
+        var living = resonant.snapshots();
         database.submit(c -> {
             Store.putMeta(c, "clock_ms", Long.toString(now));
+            for (var row : living) Store.saveResonant(c, epoch, row);
             return null;
         });
     }

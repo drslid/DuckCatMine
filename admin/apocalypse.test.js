@@ -149,10 +149,17 @@ const spawn = (kind, patch = {}, player = 'Alex') => build('spawn', { player, ki
   settings: { 'mob-nemesis-spawn-weight': 0, 'mob-resonant-spawn-weight': 0 }, ...patch,
 });
 
-test('the sound hunter requires an empty slot and a confirmed cooldown before RCON', () => {
+test('a hunter can join other living hunters, but only with a valid census, expired cooldown and room for one more', () => {
+  const resonant = { alive: true, count: 3, active: 2, cooldownSeconds: 0 };
+  assert.equal(spawn('resonant', {
+    resonant, infected: { resonant: 2 }, settings: { 'mob-resonant-max-alive': 1 },
+  }).command, 'apocalypse admin spawn Alex resonant');
   for (const patch of [
     { resonant: undefined }, { resonant: { alive: false } }, { resonant: { alive: false, cooldownSeconds: 1 } },
     { resonant: { alive: true, cooldownSeconds: 0 } }, { infected: { resonant: 1 } }, { settings: { spawning: false } },
+    { resonant: { ...resonant, active: 4 } }, { resonant: { ...resonant, count: null } },
+    { resonant: { ...resonant, alive: false } }, { resonant: { ...resonant, cooldownSeconds: 1 } },
+    { resonant, infectedTotal: 8 }, { resonant, nemesis: { incoming: true } },
   ]) refused(() => spawn('resonant', patch), 409);
   const set = (field, value) => build('set', { key: 'mob-resonant-' + field, value });
   for (const field of ['speed', 'max-alive', 'spawn-weight', 'siege-power']) refused(() => set(field, 0.3));

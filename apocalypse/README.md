@@ -670,9 +670,9 @@ Les infectés entendent les pas à **8 blocs en marchant** et **32 blocs en cour
 
 Le terrain ne change rien aux autres bruits. Les infectés peuvent entendre un bloc cassé à 12 blocs, un bloc posé à 8 et du verre brisé à 16. Ils enquêtent aussi sur les coffres, les combats, les tirs et les moteurs.
 
-**Écoute la poignée.** Après t’avoir vu, les Poursuivants et les Errants en tenue de garde, d’agent de sécurité ou d’ingénieur savent ouvrir une porte en bois. Le clic te laisse une seconde pour sortir de leur champ de vision. La porte reste ouverte et le reste de la meute peut suivre. Un bruit seul ne suffit pas à déclencher le geste. Si l’infecté perd ta piste avant l’ouverture, il lâche la poignée.
+**Écoute la poignée.** Après t’avoir vu, les Errants, Poursuivants, Sprinteurs et Hurleurs adultes savent ouvrir une porte en bois, même en tenue civile. Le Marcheur givré en est également capable quand il est présent. Le clic te laisse une seconde pour sortir de leur champ de vision. La porte reste ouverte et le reste de la meute peut suivre. Un bruit seul ne suffit pas à déclencher le geste. Si l’infecté perd ta piste avant l’ouverture, il lâche la poignée.
 
-Les animaux n’actionnent jamais les poignées. Les portes en métal, alimentées par la redstone, endommagées ou situées dans une base revendiquée échappent à ce geste. Les sièges restent possibles selon les protections habituelles. Désactiver les sièges coupe aussi l’ouverture par les infectés.
+Les enfants infectés, les animaux et les mutants n’actionnent jamais les poignées. Les portes en métal, alimentées par la redstone, endommagées ou situées dans une base revendiquée échappent à ce geste. Les sièges restent possibles selon les protections habituelles. Désactiver les sièges coupe aussi l’ouverture par les infectés.
 
 Une fois à couvert, change de pièce en silence. Les infectés cherchent **ta dernière position vue ou entendue**. Avec les réglages par défaut, un Errant se souvient de toi pendant 6 secondes, un Sprinteur pendant 8 et un Poursuivant pendant 15. S’ils inspectent un emplacement vide, ils abandonnent cette piste au bout de deux secondes. Leurs propres coups et cris ne prolongent pas la poursuite.
 

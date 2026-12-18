@@ -109,7 +109,7 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **Redraw or rebuild.** In **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**, choose **Carte 2D** to render the surface or the tracks at Y 46. To install M3, M4 and M5 across an older city, choose **Ville neuve**. This backs up the server and replaces the Ground Zero dimension. Buildings, stored loot and vehicles stay in the old city. Players retain their lives, carried items and progress. [Read the recovery steps](docs/ground-zero.md#redessiner-le-terrain) before rebuilding.
 
-**Listen for the handle.** Pursuers and Walkers dressed as guards, security officers or engineers can open wooden doors after seeing you. The click gives you one second to get out of sight. They leave the door open, so the rest of the horde can follow. [Learn how to lose a patrol](docs/ground-zero.md#semer-une-patrouille).
+**Listen for the handle.** Adult Walkers, Pursuers, Runners and Howlers can open wooden doors after seeing you, even in civilian clothes. This includes Frostbite walkers when available. The click gives you one second to get out of sight. They leave the door open, so the rest of the horde can follow. [Learn how to lose a patrol](docs/ground-zero.md#semer-une-patrouille).
 
 **Below the streets**, five stairways link the hospital, two police stations and two supermarkets in newly generated cities. Look for blue or orange floor markings. Rare supplies and ambushes await below. Broken windows and damaged barricades persist until survivors [repair them](site/src/content/docs/guides/ground-zero.md#passer-sous-la-ville). Existing chunks keep their original terrain, so previously explored areas can interrupt the tunnels.
 

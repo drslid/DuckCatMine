@@ -31,6 +31,7 @@ final class HorrorSelfTest {
         final List<Zombie> reinforcements = new ArrayList<>();
         Location cache;
         final HuntMemory<Location> hunt = new HuntMemory<>();
+        Zombie doorRunner;
         Zombie spitter,jumper,crawler,approaching,walker,runner;Location approachStart,packOrigin;Cow target;int y,frames,waits;double peak;boolean ended;Chunk manual;
         Trial(DuckCatApocalypse p,World w){this.p=p;this.w=w;leases=p.director().approachLeases();}
         void step(Runnable r){if(ended)return;try{if(!w.getPlayers().isEmpty())throw new IllegalStateException("Un joueur est entré : test arrêté.");r.run();}catch(Exception e){finish(false,e.toString());}}
@@ -59,9 +60,30 @@ final class HorrorSelfTest {
             if(p.horror().spit(spitter,target,4))throw new IllegalStateException("Crachat à travers le mur");
             details.add("Acide : ligne de vue obstruée refusée.");wall.forEach(b->b.setType(Material.AIR,false));
             if(!p.horror().spit(spitter,target,4))throw new IllegalStateException("Crachat refusé sans mur");
+            if (p.siege().enabled()) {
+                // A one-wide passage with a solid lintel. The runner must cross under its own power.
+                for (int x = 407; x <= 412; x++) for (int h = 0; h <= 2; h++) {
+                    Block block = w.getBlockAt(x, y + h, 403);
+                    wall.add(block);
+                    if (x == 410 && h < 2) blocks.add(block);
+                    else put(block, Material.BRICKS);
+                }
+                doorRunner = p.mobs().trialPedestrian("runner", new Location(w, 410.5, y, 402.5));
+                entities.add(doorRunner);
+                Bukkit.getMobGoals().removeAllGoals(doorRunner);
+                try { later(p.mobs().trialDoorPassage(doorRunner), 5); }
+                finally { p.mobs().forget(doorRunner.getUniqueId()); }
+            }
             later(this::acid,30);
         }
         void acid(){
+            if (doorRunner != null) {
+                if (!doorRunner.isTicking() || doorRunner.getZ() < 404.4 || Math.abs(doorRunner.getX() - 410.5) > .5)
+                    throw new IllegalStateException("Sprinteur bloqué au seuil " + doorRunner.getLocation());
+                details.add("Le sprinteur ouvre la porte et franchit le seuil de deux blocs sans téléportation.");
+                doorRunner.remove();
+                wall.forEach(b -> b.setType(Material.AIR, false));
+            }
             if(p.horror().poolCount()<1||target.getHealth()!=target.getMaxHealth())throw new IllegalStateException("Projectile natif ou protection de la faune invalide");
             if(blocks.stream().filter(b->b.getY()==y-1).anyMatch(b->b.getType()!=Material.SMOOTH_STONE))throw new IllegalStateException("Acide a altéré le sol");
             details.add("Vrai crachat : impact puis flaque, animal sain et terrain intacts.");

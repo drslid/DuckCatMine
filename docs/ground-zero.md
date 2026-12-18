@@ -669,9 +669,9 @@ Pour rénover les 15 stations historiques de la M1 et de la M2, la commande `met
 
 ### Semer une patrouille
 
-**Tu entends la poignée cliquer ?** Tu as une seconde pour quitter l’axe de la porte. Après t’avoir vu, les **Poursuivants** et les **Errants en tenue de garde, d’agent de sécurité ou d’ingénieur** peuvent ouvrir une porte en bois et la laisser ouverte derrière eux. D’autres infectés peuvent alors entrer. Tourne dans une autre pièce et continue accroupi.
+**Tu entends la poignée cliquer ?** Tu as une seconde pour quitter l’axe de la porte. Après t’avoir vu, les **Errants, Poursuivants, Sprinteurs et Hurleurs adultes**, même en tenue civile, peuvent ouvrir une porte en bois et la laisser ouverte derrière eux. D’autres infectés peuvent alors entrer. Tourne dans une autre pièce et continue accroupi.
 
-Un bruit isolé ou une alarme ne suffit pas. Si l’infecté perd ta piste pendant le geste, il lâche la poignée. Les animaux ne savent jamais l’actionner. Les portes en métal, celles alimentées par la redstone et celles des bases revendiquées échappent à ce geste. Les règles de siège continuent de s’appliquer aux obstacles.
+Un bruit isolé ou une alarme ne suffit pas. Si l’infecté perd ta piste pendant le geste, il lâche la poignée. Le Marcheur givré sait aussi ouvrir les portes quand il apparaît. Les enfants infectés, les animaux et les mutants ne savent pas actionner la poignée. Les portes en métal, celles alimentées par la redstone et celles des bases revendiquées échappent à ce geste. Les règles de siège continuent de s’appliquer aux obstacles.
 
 Passe derrière un mur puis avance accroupi pour quitter ta dernière position connue. Un pas lent, jusqu’à 1,5 bloc en une seconde sans sprinter, reste également silencieux. Un infecté qui inspecte un emplacement vide abandonne cette piste au bout de deux secondes. S’il ne peut pas le rejoindre, la mémoire varie selon l’espèce. Avec les réglages livrés, compte jusqu’à 6 secondes pour l’Errant, 8 pour le Sprinteur et 15 pour le Poursuivant.
 

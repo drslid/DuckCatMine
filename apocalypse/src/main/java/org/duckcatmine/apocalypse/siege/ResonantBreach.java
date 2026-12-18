@@ -20,6 +20,8 @@ public final class ResonantBreach {
     private UUID actor;
     private int crackId;
     private long started, duration;
+    private Block nextFloor;
+    private long followThrough;
 
     public ResonantBreach(DuckCatApocalypse plugin) {
         this.plugin = plugin;
@@ -57,11 +59,19 @@ public final class ResonantBreach {
 
     /** Five-tick updates carry the sub-tick remainder to the next block in the same opening only. */
     public boolean tick(Mob mob, Location goal, long now) {
+        return tick(mob, goal, now, false);
+    }
+
+    public boolean tick(Mob mob, Location goal, long now, boolean down) {
         var siege = plugin.siege();
-        Breach contact = siege.resonantAt(mob, goal, now);
-        if (!mob.getUniqueId().equals(actor) || !java.util.Objects.equals(contact, pending)) clear();
-        if (contact == null) return false;
-        if (pending == null && !begin(mob, contact, now)) return false;
+        Breach contact = siege.resonantAt(mob, goal, now, down);
+        if (contact == null) { clear(); return false; }
+        if (!mob.getUniqueId().equals(actor) || !contact.equals(pending)) {
+            // The swing continues during a one-block fall. Never transfer it to a different column.
+            long start = down && contact.block().equals(nextFloor) ? Math.max(followThrough, now - 2 * SAMPLE_MS) : now;
+            clear();
+            if (!begin(mob, contact, start)) return false;
+        }
         mob.getPathfinder().stopPathfinding();
         mob.lookAt(contact.block().getLocation().add(.5, .5, .5));
         if (now < started + duration) {
@@ -71,8 +81,13 @@ public final class ResonantBreach {
 
         long next = Math.max(now - SAMPLE_MS + 1, started + duration);
         clear();
-        if (siege.resonantHit(mob, goal, contact, now)) {
-            Breach above = siege.resonantAt(mob, goal, now);
+        if (siege.resonantHit(mob, goal, contact, now, down)) {
+            if (down) {
+                nextFloor = contact.block().getRelative(0, -1, 0);
+                followThrough = next;
+                return true;
+            }
+            Breach above = siege.resonantAt(mob, goal, now, false);
             if (above != null && above.block().getX() == contact.block().getX()
                     && above.block().getZ() == contact.block().getZ()
                     && above.block().getY() > contact.block().getY()) begin(mob, above, next);
@@ -103,6 +118,7 @@ public final class ResonantBreach {
     }
 
     public void clear() {
+        nextFloor = null;
         if (pending == null) return;
         cracking(0);
         plugin.horrorModels().cancelBreach(actor);

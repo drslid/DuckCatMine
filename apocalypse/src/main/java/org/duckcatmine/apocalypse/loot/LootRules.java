@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.random.RandomGenerator;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
 
 public final class LootRules {
+    private static final String SILENT_BOOTS = ItemRegistry.NAMESPACE + ":" + ItemRegistry.SILENT_BOOTS;
+
     private LootRules() {
     }
 
@@ -55,6 +58,10 @@ public final class LootRules {
             if (place.id().equals(PlaceType.SUBLEVEL.id()) && lot.contains(entry)) {
                 var choices = new LootTable(pool.entries().stream().filter(e -> !lot.contains(e)).toList());
                 if (!choices.isEmpty()) entry = choices.pick(random.nextDouble());
+            } else if (fixedRolls < 0 && SILENT_BOOTS.equals(entry.item()) && hasSilentBoots(lot)) {
+                var choices = new LootTable(pool.entries().stream().filter(e -> !SILENT_BOOTS.equals(e.item())).toList());
+                if (choices.isEmpty()) break;
+                entry = choices.pick(random.nextDouble());
             }
             lot.add(entry);
             if (local.entries().contains(entry)) needsLocal = false;
@@ -172,6 +179,32 @@ public final class LootRules {
             case SHOP, WAREHOUSE, REPAIR_SHOP, STOCKPILE -> bonus / 2;
             default -> 0;
         };
+    }
+
+    private static boolean hasSilentBoots(List<LootTable.Entry> entries) {
+        return entries.stream().anyMatch(e -> SILENT_BOOTS.equals(e.item()));
+    }
+
+    /** Extra chance only where the local table still offers this pair. Keep every regular find and speed roll. */
+    static boolean silentBootsFromSearch(ApocalypseConfig.Place table, List<LootTable.Entry> lot, int fixedRolls,
+                                         int filled, int freeSlots, double bonus, RandomGenerator random) {
+        if (fixedRolls >= 0 || filled <= 0 || filled >= Math.min(table.rollsMax(), freeSlots)) return false;
+        double chance = switch (table.id()) {
+            case "clothing" -> bonus * 3;
+            case "patrol" -> bonus * 2;
+            case "bedroom" -> bonus;
+            default -> 0;
+        };
+        return chance > 0 && hasSilentBoots(table.loot().entries()) && !hasSilentBoots(lot) && random.nextDouble() < chance;
+    }
+
+    /** The blind hunter can leave a pair alongside its existing rewards, even when the bonus was ammunition. */
+    static List<LootTable.Entry> killLoot(ApocalypseConfig.Archetype mob, double bonus, RandomGenerator random) {
+        var lot = roll(mob.guaranteed(), mob.bonus(), bonus, random);
+        if (ApocalypseConfig.RESONANT.equals(mob.id()) && bonus > 0 && !hasSilentBoots(lot)
+                && hasSilentBoots(mob.bonus().entries()) && random.nextDouble() < bonus * 3)
+            lot.add(new LootTable.Entry(SILENT_BOOTS, 1, 1));
+        return lot;
     }
 
     /** One guaranteed entry for every eligible kill, plus an independent bonus roll. */

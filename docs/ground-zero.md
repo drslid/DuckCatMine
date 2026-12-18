@@ -227,7 +227,7 @@ Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habit
 
 ### Marcher en bottes silencieuses
 
-Fouille en priorité les **boutiques de vêtements**, puis les **postes de garde** et les **chambres**. Pour un conteneur vide avec les réglages par défaut, tu as environ **7 %**, **3 %** et **1 %** de chances d’en trouver, respectivement.
+Fouille en priorité les **boutiques de vêtements** (environ 29 % de chances par lot), puis les **postes de garde** (19 %) et les **chambres** (5,5 %). Une élimination créditée du Résonant laisse une paire environ **39 %** du temps. Ces estimations correspondent aux réglages par défaut et à un conteneur vide, hors trouvailles spéciales. Si le contenant est plein, tes dépôts restent à leur place. Les lots déjà ouverts changent au prochain réassort.
 
 Équipe les **bottes silencieuses** aux pieds. Tu peux marcher debout derrière un infecté sans l’alerter. Le **!** du GPS disparaît en marchant. Une paire dans le sac ne suffit pas. Tu peux toujours entendre tes propres pas dans Minecraft.
 
@@ -766,6 +766,8 @@ Après un tir, écoute le cri strident. **Accroupis-toi et quitte tout de suite 
 - Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
 - Il vise le **dernier son audible**. Une toux peut te trahir. Un leurre lancé dans une rue voisine peut le détourner. Une fois sur place, il inspecte la zone pendant deux secondes au maximum. Sans nouveau bruit, la piste expire au plus tard dix secondes après le son et il s’éloigne.
 - Il charge à **2,5 fois la vitesse du loup noir infecté**, franchit trois blocs de haut et peut percer une façade ou une barricade à la vitesse d’une pioche en cuivre. Les protections de siège restent actives.
+- **Dans le métro, surveille le plafond.** Si tu entends des coups sourds et vois tomber de la poussière, écarte-toi en silence. Le Résonant peut creuser depuis la rue et tomber sur le quai ou dans un tunnel à six blocs au plus du dernier bruit. S’il est déjà au-dessus de toi, un seul tir peut suffire. Un leurre lancé assez loin peut interrompre le creusement.
+- Le passage reste ouvert, même si le Résonant perd la piste en cours de route. Attention aux trous dans la chaussée. Le creusement épargne les rails, les réseaux d’eau, les escaliers, les réserves et les bases revendiquées. Les rames vides ne détournent plus le Résonant.
 - Un bruit de survivant assez puissant pour porter jusqu’à un point d’apparition libre peut le faire venir. Il y a au maximum **une apparition toutes les 20 minutes** de scénario actif pour toute la ville. Tuer la créature ou redémarrer le serveur conserve le délai. Le bestiaire affiche le temps restant et son bouton d’essai consomme la même apparition.
 
 Accepte le pack 1.12.0 pour voir les deux diapasons de cuivre du Résonant s’orienter et entendre son cri original. Si tu refuses le pack, le serveur utilise une silhouette et un son natifs.

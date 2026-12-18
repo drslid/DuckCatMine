@@ -43,8 +43,10 @@ public final class LootService implements Listener {
         List<ItemStack> stacks = new ArrayList<>();
         var lot = LootRules.search(table, fixedRolls, freeSlots, random, find);
         addEntries(stacks, lot);
-        addBoots(stacks, LootRules.bootsFromSearch(place, plugin.settings().loot().bonusRollChance(),
-                fixedRolls, stacks.size(), table.rollsMax(), freeSlots));
+        double bonus = plugin.settings().loot().bonusRollChance();
+        addBoots(stacks, LootRules.bootsFromSearch(place, bonus, fixedRolls, stacks.size(), table.rollsMax(), freeSlots));
+        if (LootRules.silentBootsFromSearch(table, lot, fixedRolls, stacks.size(), freeSlots, bonus, random))
+            stacks.add(plugin.items().create(ItemRegistry.SILENT_BOOTS, 1));
         if (fixedRolls < 0 && reserve != Reserve.NONE)
             addEntries(stacks, LootRules.supplies(table, lot, freeSlots - stacks.size(), reserve, random));
         return stacks;
@@ -130,7 +132,7 @@ public final class LootService implements Listener {
         if (archetype == null || hits == null || !plugin.scenario().isScenarioWorld(mob.getWorld())) return;
         Player credited = contributor(hits);
         if (credited == null) return;
-        for (LootTable.Entry entry : LootRules.roll(archetype.guaranteed(), archetype.bonus(), plugin.settings().loot().bonusRollChance(), random)) {
+        for (LootTable.Entry entry : LootRules.killLoot(archetype, plugin.settings().loot().bonusRollChance(), random)) {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());
             if (stack != null) event.getDrops().add(stack);
         }

@@ -12,6 +12,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
+import org.duckcatmine.apocalypse.siege.MetroBreach;
 import org.duckcatmine.apocalypse.siege.ResonantBreach;
 
 /** Follows one acoustic snapshot. No target, visual acquisition, retaliation or player navigation. */
@@ -22,6 +23,8 @@ public final class ResonantHunter {
     private final DuckCatApocalypse plugin;
     private final HuntMemory<Location> hunt;
     private final ResonantBreach breach;
+    private final MetroBreach metro;
+    private Location opening;
     private long nextCry, nextJump, nextPath, leaveAt, nextStrike;
     private Location lastSound;
     private Player striking;
@@ -33,6 +36,7 @@ public final class ResonantHunter {
         this.plugin = plugin;
         this.hunt = hunt;
         breach = new ResonantBreach(plugin);
+        metro = new MetroBreach(plugin);
         leaveAt = now + MEMORY_MS + RETREAT_MS;
     }
 
@@ -81,7 +85,7 @@ public final class ResonantHunter {
         // The wall cancels horizontal velocity at take-off. Resume it only once the feet clear the lip.
         if (!mob.isOnGround() && (mob.getTicksLived() > vaultUntil || mob.getY() < ledgeY)) return;
         var wolf = plugin.settings().archetype(ApocalypseConfig.INFECTED_BLACK_WOLF);
-        charge(mob, goal, wolf == null ? .44 : wolf.speed());
+        charge(mob, opening != null ? opening : goal, wolf == null ? .44 : wolf.speed());
     }
 
     /** At over a block per tick vanilla navigation overshoots its nodes and repeatedly doubles back.
@@ -103,6 +107,8 @@ public final class ResonantHunter {
         Location goal = hunt.goal(now);
         mining = false;
         if (goal == null) {
+            opening = null;
+            metro.clear();
             if (leaveAt == 0) {
                 breach.clear();
                 leaveAt = now + RETREAT_MS;
@@ -115,6 +121,22 @@ public final class ResonantHunter {
                 nextPath = now + 1_000;
             }
             return now < leaveAt;
+        }
+        opening = metro.route(mob, goal, now);
+        if (opening != null) {
+            mob.getPathfinder().stopPathfinding();
+            if (mob.isOnGround() && MetroBreach.aligned(mob, opening)) {
+                mob.setVelocity(new Vector(0, mob.getVelocity().getY(), 0));
+                mining = breach.tick(mob, goal, now, true);
+                if (!mining) { metro.clear(); opening = null; }
+                return true;
+            }
+            if (!mob.isOnGround()) return true;
+            breach.clear();
+            if (ResonantBreach.obstacle(mob, opening) == null) return true;
+            // Do not get stuck against a wall while approaching the entry point.
+            opening = null;
+            metro.clear();
         }
         Vector delta = goal.toVector().subtract(here.toVector());
         if (delta.getX() != 0 || delta.getZ() != 0)
@@ -223,5 +245,5 @@ public final class ResonantHunter {
         }
     }
 
-    void clear() { breach.clear(); hunt.clear(); }
+    void clear() { opening = null; metro.clear(); breach.clear(); hunt.clear(); }
 }

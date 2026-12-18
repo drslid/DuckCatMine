@@ -155,10 +155,12 @@ class PlaceLootTest {
         }
     }
 
-    @Test void silentBootsAreRareAndMostLikelyInClothingShops() throws Exception {
+    @Test void silentBootsKeepOriginalRollsAndGainOneOpportunityAfterSpeedBoots() throws Exception {
         var config = config();
         var rng = new Random(2481);
-        var expected = java.util.Map.of("clothing", .0735, "patrol", .0334, "bedroom", .0106);
+        var original = Map.of("clothing", .0735, "patrol", .0334, "bedroom", .0106);
+        var expected = Map.of("clothing", .2863, "patrol", .1892, "bedroom", .0553);
+        double bonus = config.loot().bonusRollChance();
         assertTrue(ApocalypseConfig.RARE_ITEMS.contains("apocalypse:silent_boots"));
         for (var type : PlaceType.values()) {
             var place = config.place(type.id());
@@ -171,12 +173,55 @@ class PlaceLootTest {
             var pair = boots.getFirst();
             assertEquals(1, pair.amount());
             assertFalse(place.specialties().entries().contains(pair));
-            int hits = 0;
+            int baseHits = 0, hits = 0;
             for (int i = 0; i < 20_000; i++) {
-                if (LootRules.search(place, -1, 27, rng).contains(pair)) hits++;
+                var lot = LootRules.search(place, -1, 27, rng);
+                int speed = rng.nextDouble() < LootRules.bootsFromSearch(type, bonus, -1, lot.size(), place.rollsMax(), 27) ? 1 : 0;
+                int silent = java.util.Collections.frequency(lot, pair);
+                baseHits += silent;
+                if (LootRules.silentBootsFromSearch(place, lot, -1, lot.size() + speed, 27, bonus, rng)) {
+                    silent++;
+                    assertTrue(lot.size() + speed < place.rollsMax());
+                }
+                assertTrue(silent <= 1);
+                hits += silent;
             }
-            assertEquals(expected.get(place.id()), hits / 20_000.0, .006, place.id());
+            assertEquals(original.get(place.id()), baseHits / 20_000.0, .006, place.id());
+            assertEquals(expected.get(place.id()), hits / 20_000.0, .01, place.id());
         }
+    }
+
+    @Test void silentBootsKeepDepositsFixedStockAndCustomExclusions() throws Exception {
+        var table = config().place("clothing");
+        var lot = table.specialties().entries().subList(0, 2);
+        var rng = new Random(110);
+        assertTrue(LootRules.silentBootsFromSearch(table, lot, -1, 2, 3, 1, rng));
+        assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, 2, 2, 1, rng));
+        assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, 4, 27, 1, rng));
+        assertFalse(LootRules.silentBootsFromSearch(table, lot, 2, 2, 27, 1, rng));
+        assertFalse(LootRules.silentBootsFromSearch(table, lot, -1, 2, 27, 0, rng));
+        var custom = new ApocalypseConfig.Place(table.id(), 2, 4, table.specialties(), table.specialties(),
+                0, table.cellarSupplies(), 0, table.apartmentSupplies());
+        assertFalse(LootRules.silentBootsFromSearch(custom, lot, -1, 2, 27, 1, rng));
+    }
+
+    @Test void creditedResonantDropsOnePairAlongsideNormalRewards() throws Exception {
+        var config = config();
+        var mob = config.archetype(ApocalypseConfig.RESONANT);
+        double bonus = config.loot().bonusRollChance();
+        var rng = new Random(110);
+        int boots = 0, ammunition = 0;
+        for (int i = 0; i < 20_000; i++) {
+            var lot = LootRules.killLoot(mob, bonus, rng);
+            assertTrue(mob.guaranteed().entries().contains(lot.getFirst()));
+            long pairs = lot.stream().filter(e -> e.item().equals("apocalypse:silent_boots")).count();
+            assertTrue(pairs <= 1);
+            boots += pairs;
+            if (lot.stream().anyMatch(e -> e.item().equals("apocalypse:ammo"))) ammunition++;
+        }
+        assertEquals(.38688, boots / 20_000.0, .01);
+        assertEquals(.078, ammunition / 20_000.0, .006);
+        assertEquals(1, LootRules.killLoot(mob, 0, rng).size());
     }
 
     @Test void eligibleSpecialInfectedCanDropTheNineUpgradesAndNoOtherItem() {

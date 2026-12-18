@@ -192,6 +192,8 @@ Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants pe
 
 **Le Résonant.** Le cri annonce une charge vers ton dernier bruit. Éloigne-toi accroupi, lance un leurre ou enfile tes bottes silencieuses. Même en plein jour, ce prédateur ne voit rien. Il entend un signal jusqu’à huit fois plus loin, avec un maximum de 160 blocs. Le serveur limite cette rencontre à une apparition par tranche de 20 minutes de jeu pour toute la ville, essai du bestiaire compris. [Survivre à la rencontre](../docs/ground-zero.md#le-résonant).
 
+Depuis l’alpha.110, le Résonant peut creuser vers un bruit entendu sous la rue. Le serveur cherche un passage sec à six blocs au plus du bruit et vérifie chaque couche avant de frapper. Les protections et le plafond de destruction du siège restent actifs. Un trou déjà creusé reste ouvert. Les rames vides continuent d’attirer les autres infectés.
+
 **Ton bruit.** Sous le radar, lis à gauche la source du bruit récent et sa portée en blocs. Tape `/apoc gps bruit` pour savoir jusqu’où tes pas portent sur ce sol avec tes bottes. Si tu lis **SILENCE** et **PISTE** ensemble, attends encore à couvert.
 
 **Jauge de discrétion.** À droite, **!** prévient que tes pas peuvent alerter un infecté. **BRUIT** indique qu’il t’a entendu. Si tu vois **VU**, coupe la ligne de vue. Attends en silence pendant **PISTE**. Le compteur estime le délai avant la fin de la dernière recherche. Quand **OK** revient, repars accroupi si **!** reste allumé. Le GPS sans pack indique les mêmes états en texte. [Lire la jauge](../docs/ground-zero.md#savoir-quand-repartir).
@@ -457,7 +459,7 @@ Le plugin compte chaque identifiant `manual_id` du PDC une seule fois. Les nouve
 
 La jauge de discrétion et la carte des bruits tiennent compte de la paire portée. Les sons de pas du client Minecraft restent possibles. Le sprint, les tirs et la fouille restent audibles pour les infectés. Ils peuvent toujours te voir et suivre une piste antérieure.
 
-La migration du contenu vers la version 24 complète les tables de butin compatibles. Les bottes peuvent apparaître dès la prochaine fouille ou au réassort habituel, sans reconstruction de la ville.
+La migration du contenu vers la version 24 complète les tables de butin compatibles. Les bottes peuvent apparaître dès la prochaine fouille ou au réassort habituel, sans reconstruction de la ville. Un tirage supplémentaire depuis l’alpha.110 augmente les chances [en boutique, aux postes de garde, dans les chambres et sur le Résonant](../docs/ground-zero.md#marcher-en-bottes-silencieuses). Il respecte les exclusions des tables locales.
 
 ## Bars et restaurants · alpha.80
 

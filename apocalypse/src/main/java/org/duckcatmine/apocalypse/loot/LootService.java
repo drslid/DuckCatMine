@@ -50,6 +50,12 @@ public final class LootService implements Listener {
         return stacks;
     }
 
+    List<ItemStack> sewerLoot(int freeSlots, boolean bonus) {
+        List<ItemStack> stacks = new ArrayList<>();
+        addEntries(stacks, SewerLoot.draw(freeSlots, bonus, random));
+        return stacks;
+    }
+
     private void addEntries(List<ItemStack> stacks, List<LootTable.Entry> entries) {
         for (var entry : entries) {
             ItemStack stack = plugin.items().loot(entry.item(), entry.amount());

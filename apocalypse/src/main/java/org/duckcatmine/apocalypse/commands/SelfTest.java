@@ -605,6 +605,7 @@ final class SelfTest {
                 org.duckcatmine.apocalypse.scenario.city.VenueAudit.verify(world));
         check(lines, "plaques de rue et horaires de surface", () -> plugin.streetGuide().selfTest(street(plugin, world).add(0, 150, 0)));
         check(lines, "sous-sols et galeries techniques", () -> layout.verifyUnderground(world));
+        check(lines, "réserves des égouts", () -> plugin.sewerCaches().trial(world));
         check(lines, "distributeur du métro", () -> withTestContainer(plugin, world, Material.DISPENSER, PlaceType.SUBLEVEL,
                 tile -> new MetroDispenser(plugin).selfTest(tile.getBlock())));
         check(lines, "réserve souterraine", () -> {

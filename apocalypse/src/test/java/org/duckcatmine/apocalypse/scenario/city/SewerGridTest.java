@@ -48,9 +48,21 @@ class SewerGridTest {
                 }
             }
             assertFalse(grid.lockers().isEmpty());
-            for (var locker : grid.lockers()) {
+            assertEquals(182, grid.hubs().size());
+            var chunks = new HashSet<Point>();
+            for (var hub : grid.hubs()) {
+                var locker = hub.cache();
+                assertTrue(chunks.add(new Point(locker.x() >> 4, locker.z() >> 4)));
+                assertEquals(8, hub.x() & 15);
+                assertEquals(8, hub.z() & 15);
+                assertEquals(hub.x() + 2, locker.x());
+                assertEquals(hub.z() + 2, locker.z());
+                assertEquals(Y + 1, locker.y());
                 assertTrue(reached.contains(new Point(locker.x(), locker.z() - 1)));
-                assertEquals(PlaceType.SUBLEVEL, city.placeAt(locker.x(), locker.y(), locker.z()));
+                assertFalse(grid.water(locker.x(), locker.z() - 1));
+                assertEquals(hub.style() == 0, grid.lockers().contains(locker));
+                assertEquals(hub.style() == 0 ? PlaceType.SUBLEVEL : null,
+                        city.placeAt(locker.x(), locker.y(), locker.z()));
             }
             for (var link : SewerTransfers.LINKS) {
                 for (int z = link.z(); z <= SewerGrid.junction(link); z++) {

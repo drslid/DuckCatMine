@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
+import java.util.function.IntFunction;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
@@ -50,6 +51,7 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.MetroFurniture;
 import org.duckcatmine.apocalypse.scenario.city.PlaceType;
+import org.duckcatmine.apocalypse.scenario.city.SewerCaches;
 
 /**
  * Searchable containers of the generated city (spec §10): loot shared by the world, rolled once at the first opening
@@ -477,9 +479,14 @@ public final class SearchService implements Listener {
             }
             return new Lot(placed, this::nameOf);
         }
-        String find = null;
-        Reserve reserve = Reserve.NONE;
+        final String find;
+        final Reserve reserve;
         if (fixedRolls < 0 && block.getWorld().getGenerator() instanceof GroundZeroGenerator) {
+            if (place == PlaceType.SUBLEVEL && block.getType() == Material.BARREL && SewerCaches.stock(plugin, block)) {
+                // Decide the bonus once even if the new stock matches the previous lot.
+                boolean bonus = random.nextDouble() < plugin.settings().loot().bonusRollChance();
+                return stock(inventory, previous, free -> plugin.loot().sewerLoot(free, bonus));
+            }
             var city = CityLayout.of(block.getWorld());
             var level = city.apartmentLevel(block.getX(), block.getY(), block.getZ());
             boolean chest = block.getType() == Material.CHEST;
@@ -488,26 +495,35 @@ public final class SearchService implements Listener {
                 reserve = Reserve.CELLAR;
             else if (level.orElse(-1) >= 0 && (chest || block.getType() == Material.BARREL))
                 reserve = Reserve.apartment(place, city.apartmentStyle(block.getX(), block.getY(), block.getZ()));
+            else reserve = Reserve.NONE;
             if (level.isPresent())
                 find = ApartmentLoot.roomFind(place, level.getAsInt(), plugin.settings().loot().bonusRollChance(), chest, random);
             else if (chest && city.houseChest(block.getX(), block.getY(), block.getZ(), place))
                 find = LootRules.houseFind(random, false);
+            else find = null;
+        } else {
+            reserve = Reserve.NONE;
+            find = null;
         }
-        Lot lot = draw(inventory, place, fixedRolls, find, reserve);
+        return stock(inventory, previous, free -> plugin.loot().containerLoot(place, fixedRolls, free, find, reserve));
+    }
+
+    private Lot stock(Inventory inventory, String previous, IntFunction<List<ItemStack>> contents) {
+        Lot lot = draw(inventory, contents);
         for (int attempt = 0; attempt < 4 && previous != null && lot.key().equals(previous) && !lot.stacks().isEmpty(); attempt++)
-            lot = draw(inventory, place, fixedRolls, find, reserve);
+            lot = draw(inventory, contents);
         for (var entry : lot.stacks().entrySet()) inventory.setItem(entry.getKey(), entry.getValue());
         return lot;
     }
 
-    private Lot draw(Inventory inventory, PlaceType place, int fixedRolls, String find, Reserve reserve) {
+    private Lot draw(Inventory inventory, IntFunction<List<ItemStack>> contents) {
         java.util.Map<Integer, ItemStack> placed = new java.util.LinkedHashMap<>();
         List<Integer> free = new ArrayList<>();
         for (int slot = 0; slot < inventory.getSize(); slot++) {
             ItemStack current = inventory.getItem(slot);
             if (current == null || current.isEmpty()) free.add(slot);
         }
-        for (ItemStack stack : plugin.loot().containerLoot(place, fixedRolls, free.size(), find, reserve))
+        for (ItemStack stack : contents.apply(free.size()))
             placed.put(free.remove(random.nextInt(free.size())), stack);
         return new Lot(placed, this::nameOf);
     }

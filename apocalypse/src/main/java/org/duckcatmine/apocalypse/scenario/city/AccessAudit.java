@@ -42,27 +42,29 @@ final class AccessAudit {
             for (int a : new int[]{-4, 4}) for (int d = 0; d < 7; d++)
                 dry.add(new Pos(run.wx(a, d), y, run.wz(a, d)));
         }
-        for (var spot : grid.lockers()) {
-            if (city.placeAt(spot.x(), spot.y(), spot.z()) != PlaceType.SUBLEVEL)
-                throw new IllegalStateException("Réserve des égouts absente du plan " + spot);
+        record Section(int x, int z) {}
+        var pumps = new java.util.HashMap<Section, SewerGrid.Hub>();
+        for (var hub : grid.hubs()) {
+            var spot = hub.cache();
+            pumps.put(new Section(spot.x() >> 4, spot.z() >> 4), hub);
+            if (city.placeAt(spot.x(), spot.y(), spot.z()) != (hub.locker() ? PlaceType.SUBLEVEL : null))
+                throw new IllegalStateException("Réserve des égouts incohérente sur le plan " + spot);
             dry.add(new Pos(spot.x(), y, spot.z() - 1));
-            expected.set(spot.x(), y + 1, spot.z(), B.of(Material.BARREL));
         }
         var columns = new HashSet<>(expected.blocks.keySet());
         for (var floor : dry) for (int h = 0; h <= 2; h++) columns.add(new Pos(floor.x(), y + h, floor.z()));
         for (var sign : grid.signs()) columns.add(new Pos(sign.x(), sign.y(), sign.z()));
         var actual = new BlueprintCanvas();
-        record Section(int x, int z) {}
         var sections = columns.stream().collect(java.util.stream.Collectors.groupingBy(p -> new Section(p.x() >> 4, p.z() >> 4)));
         sections.forEach((section, points) -> {
             var chunk = org.bukkit.Bukkit.createChunkData(world);
             city.generate(chunk, section.x(), section.z());
+            var hub = pumps.get(section);
+            if (hub != null && !SewerCaches.intact(hub, (x, h, z) -> chunk.getType(x & 15, h, z & 15)))
+                throw new IllegalStateException("Réserve des égouts inaccessible " + hub.cache());
             for (var p : points) actual.set(p.x(), p.y(), p.z(), chunk.getBlockData(p.x() & 15, p.y(), p.z() & 15));
         });
         for (var shaft : grid.shafts()) shaft.verify(actual);
-        for (var spot : grid.lockers())
-            if (actual.blocks.get(new Pos(spot.x(), spot.y(), spot.z())).getMaterial() != Material.BARREL)
-                throw new IllegalStateException("Réserve écrasée " + spot);
         for (var sign : grid.signs())
             if (actual.blocks.get(new Pos(sign.x(), sign.y(), sign.z())).getMaterial() != Material.WARPED_WALL_SIGN)
                 throw new IllegalStateException("Panneau d’égout absent " + sign);
@@ -73,7 +75,7 @@ final class AccessAudit {
                 throw new IllegalStateException("Accès aux égouts coupé " + p);
         }
         return grid.shafts().size() + " bouches d’égout, " + grid.bypasses().size() + " dérivations, "
-                + grid.lockers().size() + " réserves et "
+                + grid.hubs().size() + " emplacements de réserve dont " + grid.lockers().size() + " historiques et "
                 + SewerTransfers.LINKS.size() + " raccordements aux quais vérifiés";
     }
 

@@ -24,6 +24,8 @@ import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
+import org.duckcatmine.apocalypse.scenario.city.SewerRoutes;
+import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.spawn.MapTeleportService;
 
 /**
@@ -41,6 +43,7 @@ public final class SpawnDirector {
     private final Random random = new Random();
     private final ApproachChunks chunks;
     private final IndoorSpawns indoor;
+    private final SewerPatrols patrols;
     private static final class Group {
         final java.util.Set<UUID> members=new java.util.HashSet<>();
         final Location goal;
@@ -48,6 +51,7 @@ public final class SpawnDirector {
         ApproachChunks.Lease lease;
         int cx,cz,cursor;boolean moving;
         CityLayout.InteriorSite interior;
+        boolean patrol;
         Group(Location goal,long until,ApproachChunks.Lease lease,int x,int z){this.goal=goal;this.until=until;this.lease=lease;cx=x;cz=z;}
     }
     private final java.util.List<Group> groups=new java.util.ArrayList<>();
@@ -58,6 +62,7 @@ public final class SpawnDirector {
         this.plugin = plugin;
         chunks=new ApproachChunks(plugin);
         indoor=new IndoorSpawns(plugin);
+        patrols = new SewerPatrols(plugin, indoor);
     }
     public void restore(){chunks.recover();}
     public void close(){closed=true;for(Group g:groups)g.lease.close();groups.clear();chunks.close();}
@@ -130,7 +135,7 @@ public final class SpawnDirector {
             group.members.add(mob.getUniqueId());groups.add(group);
         });
     }
-    public boolean approaching(Entity e){return groups.stream().anyMatch(g->g.members.contains(e.getUniqueId()));}
+    public boolean approaching(Entity e){return groups.stream().anyMatch(g->!g.patrol && g.members.contains(e.getUniqueId()));}
     public int approachingCount(){return groups.stream().mapToInt(g->g.members.size()).sum();}
 
     private CityLayout layout(World world) {
@@ -152,6 +157,13 @@ public final class SpawnDirector {
         int available = availableSlots();
         if (available == 0) return;
         boolean night = !world.isDayTime();
+        if (plugin.scenario().generatedCity() && !closed && !chunks.busy() && groups.size() < groupLimit()) {
+            CityLayout city = layout(world);
+            if (city != null) for (Player player : world.getPlayers()) {
+                int budget = Math.min(available, patrols.budget(player, city));
+                if (budget > 0 && enqueuePatrol(player, city, budget)) return;
+            }
+        }
         for (Player player : world.getPlayers()) {
             if (player.isDead() || !plugin.sessions().isSurvivor(player)) continue;
             Sector sector = sectorAt(player.getLocation());
@@ -166,6 +178,74 @@ public final class SpawnDirector {
             int count = Math.min(limit, capacity);
             if (count > 0 && enqueue(player, count, Encounter.ORDINARY, Math.max(0, regular)) > 0) return;
         }
+    }
+
+    /** Same reservations and minimum distance as street groups, but no idle indoor slot or live player target. */
+    private boolean enqueuePatrol(Player player, CityLayout city, int budget) {
+        var owner = Awareness.Source.of(plugin, player);
+        if (owner == null) return false;
+        World world = player.getWorld();
+        var at = player.getLocation();
+        var rules = plugin.settings().spawning();
+        int min = Math.max(SpawnDistance.MINIMUM, rules.minDistance());
+        int max = Math.min(rules.maxDistance(), rules.despawnDistance());
+        var lanes = SewerRoutes.lanes(city, at.getBlockX(), at.getBlockY(), at.getBlockZ(), min, max);
+        java.util.Collections.shuffle(lanes, random);
+        lanes.sort(java.util.Comparator.comparingInt(r -> Math.max(Math.abs(at.getBlockX() - r.x()),
+                Math.abs(at.getBlockZ() - r.z())) / 24));
+        for (var lane : lanes) {
+            var start = new Location(world, lane.x() + .5, CityLayout.SUBLEVEL_Y + 1, lane.z() + .5);
+            if (!world.getWorldBorder().isInside(start) || nearAnySurvivor(world, start, min)
+                    || patrolKind(city.sectorAt(lane.x(), lane.z()), false) == null) continue;
+            int cx = lane.x() >> 4, cz = lane.z() >> 4;
+            reserved += budget;
+            if (chunks.acquire(world, cx, cz, lease -> {
+                reserved -= budget;
+                if (lease == null) return;
+                var goal = new Location(world, lane.endX() + .5, CityLayout.SUBLEVEL_Y + 1, lane.endZ() + .5);
+                Group group = new Group(goal, System.currentTimeMillis() + 50_000, lease, cx, cz);
+                group.patrol = true;
+                try {
+                    var current = plugin.getServer().getPlayer(owner.player());
+                    var live = plugin.settings().spawning();
+                    if (closed || groups.size() >= groupLimit() || !live.enabled() || !plugin.scenario().isScenarioWorld(world)
+                            || current == null || !world.equals(current.getWorld())
+                            || !owner.equals(Awareness.Source.of(plugin, current))) return;
+                    int count = Math.min(budget, patrols.budget(current, city));
+                    for (int step = 0; step <= 4 && group.members.size() < count && availableSlots() > 0; step += 2) {
+                        Location spot = patrols.spot(world, city, lane, step);
+                        if (spot == null || nearAnySurvivor(world, spot, Math.max(SpawnDistance.MINIMUM, live.minDistance()))
+                                || SpawnDistance.outside(spot.getX(), spot.getZ(), current.getX(), current.getZ(),
+                                        Math.min(live.maxDistance(), live.despawnDistance()))) continue;
+                        var sector = sectorAt(spot);
+                        String kind = patrolKind(sector, group.members.size() == 2);
+                        if (kind == null) continue;
+                        var mob = plugin.mobs().spawn(kind, pickAppearance(plugin.settings().archetype(kind), sector), spot);
+                        if (mob == null) continue;
+                        if (!mob.isValid()) { plugin.mobs().forget(mob.getUniqueId()); continue; }
+                        plugin.mobs().sewerRunner(mob);
+                        group.members.add(mob.getUniqueId());
+                    }
+                    if (!group.members.isEmpty()) {
+                        groups.add(group);
+                        patrols.departed(current);
+                    }
+                } finally {
+                    if (!groups.contains(group)) lease.close();
+                }
+            })) return true;
+            reserved -= budget;
+        }
+        return false;
+    }
+
+    private String patrolKind(Sector sector, boolean escort) {
+        var rule = plugin.settings().sector(sector.id());
+        if (rule == null || rule.localCap() == 0) return null;
+        var alive = plugin.mobs().countByArchetype();
+        for (String id : escort ? List.of("pursuer", "runner") : List.of("runner", "pursuer"))
+            if (rule.mix().getOrDefault(id, 0d) > 0 && allowed(id, alive)) return id;
+        return null;
     }
 
     /** Sector cap scaled by the density setting (at least one where a sector has any). */
@@ -558,7 +638,12 @@ public final class SpawnDirector {
             g.members.removeIf(id->{
                 Entity e=plugin.getServer().getEntity(id);
                 if(!(e instanceof Mob mob)||!mob.isValid()||mob.isDead())return true;
+                // Hand control to ordinary sight, hearing, or a decoy immediately. Never steer a chase.
+                if (g.patrol && (mob.getTarget() != null || plugin.mobs().searchGoal(mob) != null
+                        || plugin.throwables().stunned(mob) || mob.getWorld() != g.goal.getWorld()
+                        || mob.getLocation().distanceSquared(g.goal) < 9)) return true;
                 if(expired){mob.remove();plugin.mobs().forget(id);return true;}
+                if (g.patrol) return false;
                 for(Player p:mob.getWorld().getPlayers())if(!p.isDead()&&plugin.sessions().isSurvivor(p)
                         && (g.interior == null || !g.interior.underground() || g.interior.atLevel(p.getLocation().getBlockY()))
                         &&!SpawnDistance.outside(mob.getX(),mob.getZ(),p.getX(),p.getZ(),80)){
@@ -571,6 +656,14 @@ public final class SpawnDirector {
             if(g.members.isEmpty()){g.lease.close();groups.remove(g);continue;}
             if(g.interior!=null)continue; // Occupants wait inside; they never track a hidden survivor outside.
             Mob leader=(Mob)plugin.getServer().getEntity(g.members.iterator().next());
+            // A slower escort must not hold the leased chunks behind runners at the front.
+            if (g.patrol) {
+                for (UUID id : g.members) {
+                    if (plugin.getServer().getEntity(id) instanceof Mob next
+                            && next.getLocation().distanceSquared(g.goal) < leader.getLocation().distanceSquared(g.goal))
+                        leader = next;
+                }
+            }
             Location at=leader.getLocation();int cx=at.getBlockX()>>4,cz=at.getBlockZ()>>4;
             if((cx!=g.cx||cz!=g.cz)&&!g.moving&&!chunks.busy()){
                 g.moving=true;
@@ -580,6 +673,10 @@ public final class SpawnDirector {
             for(int n=0;n<Math.min(6,members.size());n++){
                 UUID id=members.get(Math.floorMod(g.cursor++,members.size()));
                 if(!(plugin.getServer().getEntity(id) instanceof Mob mob))continue;
+                if (g.patrol) {
+                    SewerPatrols.advance(mob, g.goal, g.lease);
+                    continue;
+                }
                 // Keep the group's existing chunk lease and route budget, even during a diversion.
                 boolean distracted=plugin.mobs().distracted(mob);
                 if(distracted&&mob.getPathfinder().hasPath())continue;

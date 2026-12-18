@@ -20,7 +20,7 @@ final class SewerGrid {
     private static final int[] X = {-552,-456,-360,-264,-216,-120,-72,24,120,216,312,408,504,552};
     private static final int[] Z = {-552,-456,-360,-264,-168,-72,72,168,216,312,408,504,552};
     private final List<Run> runs = new ArrayList<>();
-    private final List<Hub> hubs = new ArrayList<>();
+    private final List<Hub> hubs;
     private final List<Run> bypasses = new ArrayList<>();
     private final List<Sign> signs = new ArrayList<>();
     private final List<Manholes.Shaft> shafts;
@@ -46,6 +46,7 @@ final class SewerGrid {
 
     record Hub(int x, int z, int style) {
         boolean locker() { return style == 0; }
+        ContainerSpot cache() { return new ContainerSpot(x + 2, SUBLEVEL_Y + 1, z + 2, PlaceType.SUBLEVEL); }
 
         /** Walk along the current column first, then turn on the row serving the station. */
         Sign wayfinding(List<Manholes.Shaft> shafts) {
@@ -72,13 +73,15 @@ final class SewerGrid {
         sites = List.copyOf(rooms);
         shafts = runs.stream().map(Run::shaft).filter(java.util.Objects::nonNull).toList();
         entries = shafts.stream().map(s -> new SublevelEntry("sewer", s.x(), s.z())).toList();
+        var pumps = new ArrayList<Hub>();
         for (int x : X) for (int z : Z) {
             var hub = new Hub(x, z, Math.floorMod(CityLayout.mix(city.seed(), x, z), 7));
-            hubs.add(hub);
+            pumps.add(hub);
             signs.add(hub.wayfinding(shafts));
         }
-        lockers = hubs.stream().filter(Hub::locker)
-                .map(h -> new ContainerSpot(h.x + 2, SUBLEVEL_Y + 1, h.z + 2, PlaceType.SUBLEVEL)).toList();
+        hubs = List.copyOf(pumps);
+        // Only historical lockers can ever be identified by the generator's plan.
+        lockers = hubs.stream().filter(Hub::locker).map(Hub::cache).toList();
         for (var link : SewerTransfers.LINKS) {
             signs.add(new Sign(link.x(), SUBLEVEL_Y + 2, junction(link) + 2, BlockFace.NORTH,
                     "↓ MÉTRO ↓", link.stop().line(), link.stop().name(), "Accès nord"));
@@ -132,6 +135,7 @@ final class SewerGrid {
     List<Manholes.Shaft> shafts() { return shafts; }
     List<SublevelEntry> entries() { return entries; }
     List<InteriorSite> sites() { return sites; }
+    List<Hub> hubs() { return hubs; }
     List<ContainerSpot> lockers() { return lockers; }
     List<Sign> signs() { return signs; }
     List<Run> runs() { return runs; }

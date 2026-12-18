@@ -82,7 +82,12 @@ public final class LootRules {
         MANSARD("minecraft:bread", "apocalypse:cloth", "minecraft:oak_planks"),
         GARDEN("minecraft:apple", "minecraft:mushroom_stew", "minecraft:leather_boots", "apocalypse:bandage"),
         LOFT("minecraft:baked_potato", "minecraft:leather_helmet", "apocalypse:alcohol", "apocalypse:scrap"),
-        MODERN("apocalypse:ration", "minecraft:leather_chestplate", "apocalypse:bandage", "apocalypse:tape");
+        MODERN("apocalypse:ration", "minecraft:leather_chestplate", "apocalypse:bandage", "apocalypse:tape"),
+        RIALTO("minecraft:apple", "apocalypse:cloth", "apocalypse:alcohol", "apocalypse:tape"),
+        ARCADES("minecraft:bread", "minecraft:leather_boots", "apocalypse:bandage"),
+        GABLES("minecraft:mushroom_stew", "apocalypse:cloth", "minecraft:oak_planks"),
+        BEACON("apocalypse:ration", "minecraft:leather_chestplate", "apocalypse:alcohol", "apocalypse:bandage"),
+        RELAY("minecraft:baked_potato", "minecraft:leather_helmet", "apocalypse:bandage", "apocalypse:scrap");
 
         private final List<String> preferred;
 
@@ -98,6 +103,11 @@ public final class LootRules {
                 case "garden" -> GARDEN;
                 case "loft" -> LOFT;
                 case "modern" -> MODERN;
+                case "rialto" -> RIALTO;
+                case "arcades" -> ARCADES;
+                case "gables" -> GABLES;
+                case "beacon" -> BEACON;
+                case "relay" -> RELAY;
                 case null, default -> NONE;
             };
         }

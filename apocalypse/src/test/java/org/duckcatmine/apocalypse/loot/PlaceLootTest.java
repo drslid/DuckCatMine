@@ -343,7 +343,9 @@ class PlaceLootTest {
     @Test void apartmentStyleFavoursMatchingSuppliesUnlessAlreadyFound() throws Exception {
         var room = config().place("bedroom");
         var expected = Map.of("mansard", "apocalypse:cloth", "garden", "minecraft:leather_boots",
-                "loft", "minecraft:leather_helmet", "modern", "minecraft:leather_chestplate");
+                "loft", "minecraft:leather_helmet", "modern", "minecraft:leather_chestplate",
+                "rialto", "apocalypse:cloth", "arcades", "minecraft:leather_boots", "gables", "apocalypse:cloth",
+                "beacon", "minecraft:leather_chestplate", "relay", "minecraft:leather_helmet");
         var find = new LootTable.Entry("apocalypse:pistol", 1, 1);
         for (var style : expected.keySet()) {
             var reserve = Reserve.apartment(PlaceType.BEDROOM, style);

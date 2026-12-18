@@ -33,6 +33,8 @@ public final class StructureLibrary {
 
     private static volatile StructureLibrary active = new StructureLibrary();
     private final Map<String, List<StructureTemplate>> builtin = new HashMap<>();
+    private final Map<String, StructureTemplate> houses = new HashMap<>();
+    private boolean completeHouses;
     private final List<StructureTemplate> previousHouses = new ArrayList<>();
     private final Map<String, List<StructureTemplate>> external = new HashMap<>();
     private final Map<StructureTemplate, Garage> garages = new java.util.IdentityHashMap<>();
@@ -50,7 +52,8 @@ public final class StructureLibrary {
             next.rejected(plugin, "structures intégrées", false, ex);
         }
         // Historical plans are comparison data only. Keep the same sorted indices as V8.
-        for (String name : List.of("heath", "hill", "lockdown", "orchard")) {
+        for (var family : Pavilions.FAMILIES) {
+            String name = family.getFirst();
             String path = "history/v8/houses/" + name + ".nbt";
             try (var in = plugin.getResource(path)) {
                 if (in == null) throw new IOException("Plan V8 manquant");
@@ -61,6 +64,8 @@ public final class StructureLibrary {
                 next.rejected(plugin, path, false, ex);
             }
         }
+        next.completeHouses = Pavilions.FAMILIES.stream().flatMap(List::stream)
+                .allMatch(name -> next.houses.containsKey(name + ".nbt"));
         next.folders(plugin, plugin.getDataFolder().toPath().resolve("structures"), true);
         active = next;
         plugin.getLogger().info(next.summary());
@@ -79,7 +84,7 @@ public final class StructureLibrary {
                 String[] parts = name.split("/");
                 if (parts.length != 3 || !PLOTS.containsKey(parts[1])) continue;
                 try (var stream = jar.getInputStream(jar.getJarEntry(name))) {
-                    register(plugin, parts[1], stream, false);
+                    register(plugin, parts[1], parts[2], stream, false);
                 } catch (IOException | RuntimeException ex) {
                     rejected(plugin, name, false, ex);
                 }
@@ -99,7 +104,7 @@ public final class StructureLibrary {
                     if (files.size() > 32) throw new IOException("Maximum 32 modèles par dossier");
                     for (Path file : files) {
                         try (var stream = Files.newInputStream(file)) {
-                            register(plugin, folder, stream, local);
+                            register(plugin, folder, file.getFileName().toString(), stream, local);
                         } catch (IOException | RuntimeException ex) {
                             rejected(plugin, file.toString(), local, ex);
                         }
@@ -117,14 +122,18 @@ public final class StructureLibrary {
         if (!local) failures.add(reason);
     }
 
-    private void register(JavaPlugin plugin, String folder, InputStream in, boolean local) throws IOException {
+    private void register(JavaPlugin plugin, String folder, String filename, InputStream in, boolean local) throws IOException {
         var templates = StructureTemplate.read(in, plugin.getServer()::createBlockData);
         var index = local ? external : builtin;
         if (index.getOrDefault(folder, List.of()).size() + templates.size() > 32)
             throw new IOException("Maximum 32 variantes par dossier");
         for (var template : templates) check(folder, template);
-        if (!local && folder.equals("houses"))
-            for (var template : templates) garages.put(template, Garage.of(template));
+        if (!local && folder.equals("houses")) {
+            if (templates.size() != 1) throw new IOException("Une variante requise par pavillon intégré");
+            var template = templates.getFirst();
+            garages.put(template, Garage.of(template));
+            houses.put(filename, template);
+        }
         index.computeIfAbsent(folder, key -> new ArrayList<>()).addAll(templates);
     }
 
@@ -145,7 +154,7 @@ public final class StructureLibrary {
 
     static boolean bundledHouses() {
         var library = active;
-        return !library.external.containsKey("houses") && library.builtin.getOrDefault("houses", List.of()).size() == 4;
+        return !library.external.containsKey("houses") && library.completeHouses;
     }
 
     static boolean bundledMilitary() {
@@ -154,7 +163,15 @@ public final class StructureLibrary {
     }
 
     static StructureTemplate originalHouse(long seed) {
-        return variant(active.builtin.get("houses"), seed);
+        return active.houses.get(Pavilions.model(seed, 12) + ".nbt");
+    }
+
+    static StructureTemplate house(long seed) {
+        var library = active;
+        var local = library.external.get("houses");
+        if (local != null) return variant(local, seed);
+        var chosen = library.houses.get(Pavilions.model(seed, Structures.CURRENT) + ".nbt");
+        return chosen != null ? chosen : originalHouse(seed);
     }
 
     static StructureTemplate previousHouse(long seed) {
@@ -173,7 +190,7 @@ public final class StructureLibrary {
     }
 
     static Garage garage(long seed) {
-        return bundledHouses() ? active.garages.get(originalHouse(seed)) : null;
+        return bundledHouses() ? active.garages.get(house(seed)) : null;
     }
 
     private static StructureTemplate variant(List<StructureTemplate> variants, long seed) {
@@ -182,6 +199,7 @@ public final class StructureLibrary {
 
     static StructureTemplate selected(String folder, long seed) {
         var library = active;
+        if (folder.equals("houses")) return house(seed);
         return variant(library.external.getOrDefault(folder, library.builtin.get(folder)), seed);
     }
 
@@ -205,6 +223,8 @@ public final class StructureLibrary {
         if (!library.failures.isEmpty()) throw new IllegalStateException(String.join(" / ", library.failures));
         for (String folder : PLOTS.keySet()) if (!library.builtin.containsKey(folder))
             throw new IllegalStateException("Aucune structure intégrée dans " + folder);
+        for (var family : Pavilions.FAMILIES) for (String name : family)
+            if (!library.houses.containsKey(name + ".nbt")) throw new IllegalStateException("Pavillon manquant " + name);
         return library.summary();
     }
 }

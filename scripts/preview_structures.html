@@ -45,8 +45,11 @@ h1{font-size:clamp(22px,2.1vw,36px);line-height:1.1;margin:0 0 7px;letter-spacin
 footer{padding:10px 25px 22px}
 .toolbar{background:#121e24;border:1px solid #36464e;display:flex;align-items:center;gap:18px;border-radius:11px;padding:12px 14px;box-shadow:0 4px 18px #0002}
 .group{display:flex;align-items:center;gap:4px}
-.group button{background:#202f36;padding:0 12px;font-size:13px;font-weight:bold}
-.group button:hover{background:#34464e}
+.group button,.group select{background:#202f36;padding:0 12px;font-size:13px;font-weight:bold}
+.group button:hover,.group select:hover{background:#34464e}
+.group select{max-width:125px;padding:0 6px}
+.group select.active{color:var(--amber);background:#372e22;border:1px solid #896439}
+.group option{color:var(--paper);background:#182328}
 .group button:disabled{display:none}
 #rotate button{display:flex;align-items:center;padding:0 9px}
 #rotate svg{width:22px}
@@ -62,12 +65,13 @@ main{display:block;height:calc(100dvh - 52px);min-height:590px}section{height:10
 #choose{display:block;margin:12px 15px 0;padding:0 10px;border:1px solid var(--border);background:#1b282e;min-width:0}
 .top{padding:14px 15px 0}footer{padding:6px 14px 15px}#north{right:12px}#legend{right:12px}}
 @media(max-width:640px){.toolbar{display:grid;grid-template-columns:auto 1fr;gap:11px}
-.cut{grid-column:span 2;grid-row:1}#quick{justify-content:end}#quick button{padding:0 7px;font-size:12px}
+.cut{grid-column:span 2;grid-row:1}#quick{justify-content:end}#quick button,.group select{padding:0 7px;font-size:12px}
 #angle{width:33px;font-size:11px}#rotate button{padding:0 5px}
 #toggle{padding:0 9px;gap:5px;font-size:12px}.top .mono{font-size:11px}
 #legend{top:auto;bottom:2px;left:12px;right:auto;max-height:120px;padding:6px;font-size:12px}
 #legend small{display:none}#legend button{min-height:24px;padding:2px 6px}.info small:last-child{display:none}}
-@media(max-width:410px){#angle,header span,.top #toggle span{display:none}#quick button{padding:0 5px}h1{font-size:21px}}
+@media(max-width:410px){#angle,header span,.top #toggle span{display:none}#quick button{padding:0 5px}h1{font-size:21px}
+.group select{max-width:88px;padding:0 3px}}
 </style>
 <header>
 <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 8 16 0l15 8-15 8zM1 12l13 7v13L1 25zm17 7 13-7v6l-7 4v3l7-4v4l-13 7z"/></svg>
@@ -98,7 +102,8 @@ main{display:block;height:calc(100dvh - 52px);min-height:590px}section{height:10
 <button id="right" title="Pivoter à droite" aria-label="Pivoter à droite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 9a9 9 0 1 0 0 6M21 3v6h-6"/></svg></button>
 </div>
 <div class="cut"><label for="height">Hauteur de coupe</label><output id="y" for="height"></output><input type="range" id="height" step="1"></div>
-<div class="group" id="quick"><button id="below">Cave</button><button id="inside">Intérieur</button><button id="all">Entier</button></div>
+<div class="group" id="quick"><button id="below">Cave</button><button id="inside">Intérieur</button>
+<select id="level" aria-label="Isoler un niveau" hidden></select><button id="all">Entier</button></div>
 </div>
 <div class="info"><small id="file"></small><small>Glisser pour pivoter · Vue indicative des matériaux</small></div>
 </footer></section></main>
@@ -120,11 +125,28 @@ const pigments={
   hay:'#cd9638',sandstone:'#e0bf85',water:'#598ba2',lantern:'#ffb13e',sea_lantern:'#deffed',
   shroomlight:'#ff9950',red_stained_glass:'#ff1126',gray_stained_glass:'#354750',
   packed_ice:'#91c3cd',barrel:'#a77843',chest:'#df9436',bookshelf:'#9a6849',chiseled_bookshelf:'#916443',
-  crafting_table:'#956341',rail:'#70695d',redstone_torch:'#e25032',cobweb:'#bbc9cc',vine:'#669543'
+  crafting_table:'#956341',rail:'#70695d',redstone_torch:'#e25032',cobweb:'#bbc9cc',vine:'#669543',
+  cut_sandstone:'#dabe8b',chiseled_sandstone:'#ebd59d',smooth_sandstone:'#e5d098',mud_brick:'#905d49',
+  dark_prismarine:'#36564f',prismarine:'#69a599',warped:'#34766f',pink:'#df8b91',purple:'#794f9c',
+  stripped_birch:'#d5bb86',stripped_dark_oak:'#5f4531',oak_leaves:'#527346',flowering_azalea:'#689247',
+  polished_basalt:'#555461',waxed_copper:'#b76b49',note:'#975434',flower_pot:'#a3624e',
+  potted:'#659748',tripwire_hook:'#948471',loom:'#a78359',dirt:'#78523e',rooted_dirt:'#906247',
+  blue_terracotta:'#51446f',white_terracotta:'#dfbeb1',yellow_terracotta:'#c88337',
+  black_terracotta:'#382621',green_terracotta:'#566130',red_terracotta:'#9a4432',
+  terracotta:'#a1624a',acacia:'#b6603e',stripped_acacia:'#ad5941',clay:'#9ca7b2',
+  chiseled_red_sandstone:'#af5525',cut_red_sandstone:'#bb6026',smooth_red_sandstone:'#be6229',
+  chiseled_tuff:'#565f57',polished_tuff:'#717970',tuff:'#636b66',waxed_chiseled_copper:'#b76b49',waxed_cut_copper:'#b76b49',
+  cyan_stained_glass:'#4cabb3',yellow_stained_glass:'#ffdf77',green_stained_glass:'#759257',
+  orange_stained_glass:'#ee9143',lime_stained_glass:'#97cf61',ochre_froglight:'#ffe598',
+  furnace:'#777571',blast_furnace:'#555351',cauldron:'#49484c',smoker:'#765d49',ladder:'#b88553',
+  composter:'#795237',grindstone:'#acaba5',observer:'#555662',chipped_anvil:'#423d3d',piston:'#98714f',
+  stonecutter:'#948575',cake:'#fff5e0',daylight_detector:'#9c8b7c',smithing_table:'#49312f',
+  cartography_table:'#98593f',fletching_table:'#d7bc83',sea_pickle:'#85ae57',pale_hanging_moss:'#85816d',
+  end_rod:'#fffbdf',lightning_rod:'#e58f5e'
 };
 function color(name){
   if(Object.hasOwn(pigments,name))return pigments[name];
-  if(name.includes('glass'))return name==='tinted_glass'?'#435367':'#8fc9d3';
+  if(name.includes('glass'))return pigments[name.replace(/_pane$/,'')]||(name==='tinted_glass'?'#435367':'#8fc9d3');
   for(let parts=name.split('_');parts.length;parts.pop()){
     const key=parts.join('_');
     if(Object.hasOwn(pigments,key))return pigments[key];
@@ -148,7 +170,8 @@ function shape(name,props){
     const low=facing==='north'||facing==='west',i=low?0:1-w,j=low?w:1;
     return ['east','west'].includes(facing)?box(i,a,0,j,b,1):box(0,a,i,1,b,j);
   };
-  if(name.endsWith('_stairs'))return [box(0,0,0,1,.5,1),half(props.facing,.5,.5,1)];
+  if(name.endsWith('_stairs'))return props.half==='top'?
+    [half(props.facing,.5,0,.5),box(0,.5,0,1,1,1)]:[box(0,0,0,1,.5,1),half(props.facing,.5,.5,1)];
   if(name==='vine')return [half(['north','east','south','west'].find(f=>props[f]==='true'),.05,0,1)];
   if(name.endsWith('_slab'))return [props.type==='top'?box(0,.5,0,1,1,1):box(0,0,0,1,.5,1)];
   if(name.endsWith('_door'))return [half(props.facing,.13,0,1)];
@@ -158,12 +181,23 @@ function shape(name,props){
     return [box(.4,tip?.24:0,.4,.6,1,.6),box(.15,.55,.28,.55,.93,.62),
             box(.48,tip?.15:.19,.33,.79,.59,.78)];
   }
+  if(name.endsWith('trapdoor')&&props.half==='top')return [box(0,.88,0,1,1,1)];
   if(/carpet|plate|trapdoor|rail/.test(name))return [box(0,0,0,1,.12,1)];
+  if(name==='flower_pot')return [box(.3,0,.3,.7,.4,.7)];
+  if(name==='cake')return [box(.06,0,.06,.94,.5,.94)];
+  if(name==='daylight_detector')return [box(0,0,0,1,.38,1)];
+  if(name==='sea_pickle')return [box(.25,0,.25,.75,.49,.75)];
+  if(name==='end_rod')return [props.facing==='north'||props.facing==='south'?
+    box(.4,.4,0,.6,.6,1):props.facing==='east'||props.facing==='west'?
+    box(0,.4,.4,1,.6,.6):box(.4,0,.4,.6,1,.6)];
+  if(name.startsWith('potted_'))return [box(.3,0,.3,.7,.4,.7),box(.23,.41,.23,.77,.91,.77)];
+  if(name==='tripwire_hook')return [box(.36,.34,.36,.64,.65,.64)];
+  if(name==='ladder')return [half(props.facing,.09,0,1)];
   if(name.endsWith('_bed')||name.includes('campfire'))return [box(0,0,0,1,.55,1)];
   if(/lantern|torch/.test(name)&&name!=='sea_lantern')return [box(.28,.2,.28,.72,1,.72)];
   if(/chain|lightning_rod/.test(name))return [box(.4,0,.4,.6,1,.6)];
   if(/pane|bars|fence/.test(name)){
-    const east=props.east||props.west,side=props.north||props.south;
+    const east=props.east==='true'||props.west==='true',side=props.north==='true'||props.south==='true';
     if(!east&&!side)return [box(.36,0,.36,.64,1,.64)];
     if(name.includes('pane'))return [east?box(0,0,.44,1,1,.56):box(.44,0,0,.56,1,1)];
     const segments=[];
@@ -173,7 +207,7 @@ function shape(name,props){
   }
   return null;
 }
-function draw(canvas,m,rotation,cut,reserves,mini=false){
+function draw(canvas,m,rotation,cut,reserves,mini=false,baseY=m.low){
   const ctx=canvas.getContext('2d'), w=canvas.clientWidth,h=canvas.clientHeight;
   const scale=mini?2:Math.min(3,Math.max(1.5,devicePixelRatio));
   if(!w||!h)return;
@@ -187,7 +221,7 @@ function draw(canvas,m,rotation,cut,reserves,mini=false){
   const id=(x,y,z)=>x+z*128+y*16384;
   let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
   for(const [x,y,z,index,loot] of m.blocks){
-    if(y>cut)continue;
+    if(y>cut||y<baseY)continue;
     const material=materials[index],[u,v]=uv(x+.5,z+.5);
     const sx=(u-v)*.866,sy=(u+v)*.5-y;
     minX=Math.min(minX,sx-.866);maxX=Math.max(maxX,sx+.866);
@@ -215,7 +249,7 @@ function draw(canvas,m,rotation,cut,reserves,mini=false){
     ctx.strokeStyle=edge;ctx.lineWidth=.52;ctx.stroke();
   }
   if(!mini){
-    const y=m.low;
+    const y=baseY;
     const step=Math.max(1,Math.round(30/s));
     for(let i=-80;i<=100;i+=step){
       line(project(i,y,-80),project(i,y,100),'#90bbcb1c',.7);
@@ -289,22 +323,25 @@ function draw(canvas,m,rotation,cut,reserves,mini=false){
   }
 }
 let current=0,rotation=0,reserves=false,selectedTable=null;
-const range=$('#height'),nav=$('nav'),choose=$('#choose');
+const range=$('#height'),nav=$('nav'),choose=$('#choose'),level=$('#level');
 function render(){
   const m=models[current],cut=+range.value;
+  const baseY=level.value===''?m.low:Number(level.value);
+  level.classList.toggle('active',level.value!=='');
   $('#angle').textContent=rotation*90+'°';
   $('#north svg').style.transform='rotate('+[-120,-60,60,120][rotation]+'deg)';
-  $('#y').textContent='Y '+(cut>0?'+':'')+cut;
-  $('#all').setAttribute('aria-pressed',cut===m.h);
+  $('#y').textContent=(level.value===''?'':'Y '+baseY+' → ')+'Y '+(cut>0?'+':'')+cut;
+  $('#all').setAttribute('aria-pressed',cut===m.h&&level.value==='');
   $('#inside').setAttribute('aria-pressed',cut===Math.min(m.h,2));
   $('#below').setAttribute('aria-pressed',cut<0);
   $('#below').disabled=m.low>=0;
   const legend=$('#legend'),counts=new Map();
   for(const [x,y,z,i,label] of m.blocks){
-    if(label&&y<=cut)counts.set(label,(counts.get(label)||0)+1);
+    if(label&&y>=baseY&&y<=cut)counts.set(label,(counts.get(label)||0)+1);
   }
   if(!counts.has(selectedTable))selectedTable=null;
-  draw($('#view'),m,rotation,cut,reserves);
+  draw($('#view'),m,rotation,cut,reserves,false,baseY);
+  $('#loot').textContent=[...counts.values()].reduce((a,b)=>a+b,0);
   legend.hidden=!reserves||$('#toggle').disabled;
   legend.replaceChildren();
   const title=document.createElement('small');
@@ -330,10 +367,15 @@ function pick(index){
   choose.selectedIndex=index;
   [...nav.children].forEach((el,i)=>el.setAttribute('aria-current',i===index));
   $('h1').textContent=m.name;
-  $('#file').textContent=m.file;
+  $('#file').textContent=m.seed===undefined?m.file:'Immeuble · 5 niveaux · Graine de parcelle '+m.seed;
   $('#size').textContent=[m.w,m.d,m.h-m.low+1].join(' × ')+' blocs';
-  $('#loot').textContent=n;$('#toggle').disabled=n===0;
+  $('#toggle').disabled=n===0;
   range.min=m.low;range.max=m.h;range.value=m.h;
+  // Isolate a floor so room layouts and markers on different levels do not overlap.
+  level.hidden=!m.levels;
+  $('#inside').hidden=!level.hidden;
+  level.replaceChildren(new Option('Par étage',''));
+  for(const [name,y] of Object.entries(m.levels||{}))level.add(new Option(name,y));
   render();
 }
 for(const [i,m] of models.entries()){
@@ -341,15 +383,24 @@ for(const [i,m] of models.entries()){
   const label=document.createElement('span'),size=document.createElement('small');
   size.textContent=[m.w,m.d,m.h-m.low+1].join(' × ');
   label.append(m.name,size);el.append(c,label);nav.append(el);
-  el.addEventListener('click',()=>pick(i));
+  el.addEventListener('click',()=>navigate(i));
   choose.add(new Option(String(i+1).padStart(2,'0')+'    '+m.name));
 }
 $('#count').textContent=models.length;
-choose.onchange=()=>pick(choose.selectedIndex);
-range.oninput=render;
-$('#below').onclick=()=>{range.value=-1;render()};
-$('#inside').onclick=()=>{range.value=2;render()};
-$('#all').onclick=()=>{range.value=range.max;render()};
+function navigate(index){
+  pick(index);
+  history.replaceState(null,'','#'+models[index].file.replace(/\.nbt$/,''));
+}
+choose.onchange=()=>navigate(choose.selectedIndex);
+function slice(y){level.value='';range.value=y;render()}
+range.oninput=()=>slice(range.value);
+level.onchange=()=>{
+  range.value=level.value===''||+level.value===models[current].levels.Toit?range.max:Number(level.value)+2;
+  render();
+};
+$('#below').onclick=()=>slice(level.hidden?-1:models[current].low+2);
+$('#inside').onclick=()=>slice(2);
+$('#all').onclick=()=>slice(range.max);
 $('#toggle').onclick=()=>{reserves=!reserves;render()};
 function turn(d){rotation=(rotation+4+d)%4;render()}
 $('#left').onclick=()=>turn(-1);$('#right').onclick=()=>turn(1);
@@ -357,7 +408,13 @@ let start=null;
 $('#view').onpointerdown=e=>{start=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)};
 $('#view').onpointerup=e=>{if(start!==null&&Math.abs(e.clientX-start)>35)turn(e.clientX>start?1:-1);start=null};
 $('#view').onpointercancel=()=>{start=null};
-pick(0);
+function openModel(){
+  const index=models.findIndex(m=>m.file.replace(/\.nbt$/,'')===location.hash.slice(1));
+  pick(Math.max(0,index));
+  if(index>=0)nav.children[index].scrollIntoView({block:'center'});
+}
+openModel();
+addEventListener('hashchange',openModel);
 new ResizeObserver(()=>render()).observe($('#scene'));
 new ResizeObserver(()=>{
   [...nav.children].forEach((el,i)=>draw(el.firstChild,models[i],0,models[i].h,false,true));

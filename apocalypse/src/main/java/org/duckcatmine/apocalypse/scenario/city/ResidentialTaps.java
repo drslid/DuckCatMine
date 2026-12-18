@@ -1,7 +1,6 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.EnumSet;
-import java.util.HashSet;
 import java.util.Random;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -101,14 +100,14 @@ public final class ResidentialTaps {
 
     /** Paper audit of the final furnishings, including coat racks, roof tanks and workshop tubs. */
     public static String verify(CityLayout city) {
-        var modules = new HashSet<Integer>();
+        var modules = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<StructureTemplate, Boolean>());
         var homes = EnumSet.of(Kind.HOUSE_SMALL, Kind.HOUSE_LARGE, Kind.APARTMENT);
         int count = 0;
         for (int i = -CityLayout.CITY_CELLS; i <= CityLayout.CITY_CELLS; i++) {
             for (int j = -CityLayout.CITY_CELLS; j <= CityLayout.CITY_CELLS; j++) {
                 for (var p : city.cell(i, j).placements()) {
                     boolean module = HomeRepairs.porch(p);
-                    if (module ? !modules.add(Math.floorMod(p.seed(), 4)) : !homes.remove(p.kind())) continue;
+                    if (module ? !modules.add(StructureLibrary.house(p.seed())) : !homes.remove(p.kind())) continue;
                     var plan = BuildingUpgrade.reference(p, city, Structures.CURRENT);
                     int found = 0;
                     for (var entry : plan.blocks.entrySet()) {

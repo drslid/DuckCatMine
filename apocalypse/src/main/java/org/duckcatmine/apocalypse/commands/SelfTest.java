@@ -487,10 +487,12 @@ final class SelfTest {
         check(lines, "repérage visuel", () -> plugin.sightings().selfTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "relief GPS", () -> plugin.radar().selfTest(street(plugin, world)));
         check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
-        check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
-        check(lines, "caves des immeubles", () -> plugin.sites().trialApartmentCellar(street(plugin, world).getBlock().getLocation().add(0, 166, 0)));
-        check(lines, "styles des immeubles", () -> plugin.sites().trialApartments(street(plugin, world).getBlock().getLocation().add(0, 140, 0)));
-        check(lines, "greniers des maisons", () -> plugin.sites().trialAttic(street(plugin, world).getBlock().getLocation().add(0, 140, 0)));
+        // Keep the vertical column clear of falling entities from the vehicle and fauna fixtures.
+        check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, -32)));
+        check(lines, "caves des immeubles", () -> plugin.sites().trialApartmentCellar(street(plugin, world).getBlock().getLocation().add(0, 166, -32)));
+        check(lines, "styles des immeubles", () -> plugin.sites().trialApartments(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
+        check(lines, "habitations V13", () -> plugin.sites().trialResidences(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
+        check(lines, "greniers des maisons", () -> plugin.sites().trialAttic(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
         check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
         check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "pression d’extraction", () -> plugin.threat().extractionTest(street(plugin, world).add(0, 200, 0)));

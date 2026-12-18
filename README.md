@@ -61,6 +61,8 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **[Find a clothing shop](docs/ground-zero.md#acheter-des-vêtements-renforcés).** Follow `/apoc gps habits` to a pink shirt. The two barrels and the chest each hold 5–8 free stacks by default when space permits. Right-click the loom by the shop window to order reinforced gear. Check the price and bonuses, then confirm with the green button.
 
+**[Visit the nine house designs](https://drslid.github.io/DuckCatMine/atlas-structures.html#houses/baker).** The baker, clockmaker, sailor, painter and potter each left a distinctive workshop and an attic stash. Check both flats on every landing in the five new towers. Look for an open-air cinema, a dry fountain, a violin maker’s workshop, a lighthouse or a radio dish on the roof. Intact buildings update as you approach, with beds, taps and storage in their original positions.
+
 **[Explore the attics](docs/ground-zero.md#fouiller-les-greniers).** Look for a ladder at the far end of the upstairs landing in the orchard house, the chalet, the glass-fronted villa and the fortified lookout. The lookout stash triggers an alarm on first search. In row houses with a steep gable, dormers or a stepped parapet, follow the lanterns up the stairs to a barrel of tools or supplies.
 
 In an active V8 city, visiting the neighbourhood upgrades eligible original roofs without a rebuild. Protected homes and conflicting player edits stay intact.
@@ -141,7 +143,7 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **Check your [jetpack gauge](docs/ground-zero.md#jauge-du-jetpack).** Equip the jetpack to see the total fuel in your cans and remaining thrust time. A 20 L can now lasts 2 minutes and 30 seconds at 20 ticks per second. The gauge works without the resource pack.
 
-**Explore the new city.** Find a crowbar in a garage or cross from roof to roof. BlueMap groups districts, services and station entrances separately. Open the [interactive building atlas](site/public/atlas-structures.html) offline to rotate all 13 models, cut through the floors and inspect loot. The [building guide](docs/structures.md) explains how to add original Java NBT and Sponge schematics. Existing chunks keep their buildings.
+**Explore the new city.** Find a crowbar in a garage or cross from roof to roof. BlueMap groups districts, services and station entrances separately. Open the [interactive building atlas](site/public/atlas-structures.html) offline to rotate all 27 models, isolate a floor and inspect loot. The [building guide](docs/structures.md) explains how to add original Java NBT and Sponge schematics. Custom house packs keep priority.
 
 **Take the [sewer route](docs/ground-zero.md#traverser-la-ville-par-les-égouts).** Use `/apoc gps egout` to find an intact manhole in loaded chunks. The main collectors carry two blocks of contaminated water alongside a three-block dry path. Follow yellow markings back to the street or look for the colour of your metro line. The full network has 24 stairways from the sewers to stations across all five lines. The dashboard’s **Égouts · Y 56** view shows ladders, water and supply lockers. [See the test city's underground map](admin/client/public/ground-zero-sewers.png).
 

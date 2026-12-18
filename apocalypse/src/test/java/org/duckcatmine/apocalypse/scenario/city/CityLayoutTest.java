@@ -17,6 +17,30 @@ import org.junit.jupiter.api.Test;
 class CityLayoutTest {
     private static final long SEED = 4242L;
 
+    @Test void ninePavilionsAndNineTowersReachBothStreetPlansWithoutChangingTheOriginalFootprints() {
+        var oldest = List.of("heath", "hill", "lockdown", "orchard");
+        for (long seed : new long[]{0, -393, SEED, Long.MIN_VALUE}) for (boolean modern : List.of(false, true)) {
+            var city = CityLayout.of(seed, modern);
+            var houses = new HashSet<String>();
+            var towers = new HashSet<ApartmentStyles.Style>();
+            int n = CityLayout.CITY_CELLS;
+            for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+                for (var p : city.cell(i, j).placements()) {
+                    if (ApartmentStyles.supports(p)) towers.add(ApartmentStyles.style(p.seed()));
+                    if (!HomeRepairs.porch(p)) continue;
+                    String original = oldest.get(Math.floorMod(p.seed(), 4));
+                    assertEquals(original, Pavilions.model(p.seed(), 9));
+                    assertEquals(original, Pavilions.model(p.seed(), 12));
+                    String selected = Pavilions.model(p.seed(), Structures.CURRENT);
+                    assertTrue(Pavilions.FAMILIES.get(oldest.indexOf(original)).contains(selected));
+                    houses.add(selected);
+                }
+            }
+            assertEquals(9, houses.size(), houses::toString);
+            assertEquals(9, towers.size(), towers::toString);
+        }
+    }
+
     @Test void apartmentFindsStayBetweenTheCellarAndTheTopFlatOnBothStreetPlans() {
         for (boolean modern : List.of(false, true)) {
             var city = CityLayout.of(SEED, modern);

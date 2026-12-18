@@ -490,6 +490,16 @@ public final class CityLayout {
         return surface != null && surface.atLevel(y) ? surface : null;
     }
 
+    private boolean collectStyles(int i, int j, java.util.Set<String> houses, java.util.Set<ApartmentStyles.Style> towers) {
+        int count = houses.size() + towers.size();
+        for (var p : cell(i, j).placements()) {
+            if (ApartmentStyles.supports(p)) towers.add(ApartmentStyles.style(p.seed()));
+            if (HomeRepairs.porch(p) && StructureLibrary.bundledHouses())
+                houses.add(Pavilions.model(p.seed(), Structures.CURRENT));
+        }
+        return count != houses.size() + towers.size();
+    }
+
     /** Compare final chunk buffers against the loot plan, including seams and the second decor pass. */
     public String verifyStructures(org.bukkit.World world) {
         String report = StructureLibrary.verify();
@@ -497,8 +507,22 @@ public final class CityLayout {
         int count = 0, doors = 0, houseChests = 0, attics = 0;
         var cellars = java.util.EnumSet.noneOf(ApartmentCellar.Theme.class);
         boolean extra = false;
-        // The two tower blocks include the sewer staircase and a rack with a hidden barrel.
-        for (int[] cell : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-2, 2}, {-7, 0}, {1, 0}, {-1, 0}}) {
+        // Keep the sewer staircase and hidden barrel fixtures. Add real plots until every style crosses the generator.
+        var houses = new java.util.HashSet<String>();
+        var towers = java.util.EnumSet.noneOf(ApartmentStyles.Style.class);
+        var cells = new ArrayList<int[]>();
+        for (int[] c : new int[][]{{3, -3}, {-3, 2}, {-2, -3}, {0, -11}, {-4, -1}, {-3, 0}, {-2, 2}, {-7, 0}, {1, 0}, {-1, 0}}) {
+            sample.collectStyles(c[0], c[1], houses, towers);
+            cells.add(c);
+        }
+        int expected = StructureLibrary.bundledHouses() ? 9 : 0;
+        outer: for (int i = -CITY_CELLS; i <= CITY_CELLS; i++) for (int j = -CITY_CELLS; j <= CITY_CELLS; j++) {
+            if (houses.size() == expected && towers.size() == ApartmentStyles.Style.values().length) break outer;
+            if (sample.collectStyles(i, j, houses, towers)) cells.add(new int[]{i, j});
+        }
+        if (houses.size() != expected || towers.size() != ApartmentStyles.Style.values().length)
+            throw new IllegalStateException("Échantillon incomplet des habitations " + houses + " " + towers);
+        for (int[] cell : cells) {
             var chunks = new java.util.HashMap<Long, ChunkGenerator.ChunkData>();
             java.util.function.BiFunction<Integer, Integer, ChunkGenerator.ChunkData> chunkAt = (x, z) ->
                     chunks.computeIfAbsent(pack(x >> 4, 0, z >> 4), id -> {
@@ -555,7 +579,8 @@ public final class CityLayout {
         if (cellars.size() != ApartmentCellar.Theme.values().length || !extra)
             throw new IllegalStateException("Échantillon incomplet des caves d’immeubles");
         if (attics == 0) throw new IllegalStateException("Aucun grenier contrôlé");
-        return report + ", " + count + " conteneurs dont " + houseChests + " coffres principaux de maison, " + doors + " portes vérifiées dans les chunks, "
+        return report + ", " + houses.size() + " pavillons, " + towers.size() + " styles d’immeubles, "
+                + count + " conteneurs dont " + houseChests + " coffres principaux de maison, " + doors + " portes vérifiées dans les chunks, "
                 + attics + " greniers accessibles, "
                 + cellars.size() + " variantes de caves d’immeubles et cache supplémentaire, "
                 + CityLayout.of(4242, true).verifyStreets(world) + " colonnes de voirie vérifiées";

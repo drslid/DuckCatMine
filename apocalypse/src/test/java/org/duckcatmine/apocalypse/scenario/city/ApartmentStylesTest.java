@@ -25,10 +25,10 @@ class ApartmentStylesTest {
     }
 
     @Test void thePaperSamplesCoverEachStyleWithAnIntactRoofAndWithACamp() {
-        var shortTowers = new long[]{-369, -418, -385, -324};
-        var tallTowers = new long[]{81, 145, -159, 113};
+        assertEquals(9, Style.values().length);
         for (var style : Style.values()) {
-            long low = shortTowers[style.ordinal()], tall = tallTowers[style.ordinal()];
+            long low = ApartmentStyles.LOW_RISE.get(style.ordinal());
+            long tall = ApartmentStyles.HIGH_RISE.get(style.ordinal());
             assertEquals(style, ApartmentStyles.style(low));
             assertEquals(style, ApartmentStyles.style(tall));
             assertEquals(3, Homes.storeys(low));
@@ -41,12 +41,26 @@ class ApartmentStylesTest {
         }
     }
 
+    @Test void survivingTowersKeepTheirV10DesignAndOnlyNewFamiliesNeedRefitting() {
+        var old = List.of(Style.MANSARD, Style.GARDEN, Style.LOFT, Style.MODERN);
+        var replacements = EnumSet.noneOf(Style.class);
+        for (long seed = -4096; seed <= 4096; seed++) {
+            Style expected = old.get(Math.floorMod(CityLayout.mix(seed, 0x464143414445L, 10), 4));
+            for (int version = 10; version <= 12; version++)
+                assertEquals(expected, ApartmentStyles.style(seed, version));
+            Style current = ApartmentStyles.style(seed);
+            assertEquals(current, ApartmentStyles.style(seed, 13));
+            if (current != expected) replacements.add(current);
+        }
+        assertEquals(Set.of(Style.RIALTO, Style.ARCADES, Style.GABLES, Style.BEACON, Style.RELAY), replacements);
+    }
+
     @Test void stylesAreIndependentOfHeightAndBasementFurniture() {
         for (int floors = 3; floors <= 8; floors++) {
             var choices = EnumSet.noneOf(Style.class);
             for (var theme : ApartmentCellar.Theme.values()) {
                 choices.clear();
-                for (long seed = -1024; seed <= 1024; seed++) {
+                for (long seed = -4096; seed <= 4096; seed++) {
                     if (Homes.storeys(seed) != floors) continue;
                     var p = new Placement(Kind.APARTMENT, -17, 15, 15, 15, BlockFace.NORTH, seed, 64);
                     if (ApartmentCellar.theme(p) == theme) choices.add(ApartmentStyles.style(seed));

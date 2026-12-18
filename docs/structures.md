@@ -1,18 +1,34 @@
 # Construire un quartier de Ground Zero
 
-[Ouvrir l’atlas des 13 modèles](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
+[Ouvrir l’atlas des 27 maquettes](../site/public/atlas-structures.html). Sur GitHub, télécharge le fichier HTML et ouvre-le dans un navigateur. Il fonctionne hors ligne. Fais pivoter un bâtiment, retire les étages avec la hauteur de coupe ou active les repères de fouille. Les couleurs et les volumes sont indicatifs. Le moteur du jeu assure le rendu final.
 
-## Immeubles du plan V10
+## Maisons et immeubles du plan V13
 
-Les [quatre immeubles](ground-zero.md#fouiller-les-immeubles) sont générés en Java. `ApartmentStyles` choisit la silhouette à partir de la graine de la parcelle de 15 × 15. Les trois à huit niveaux gardent leur hauteur de quatre blocs, leurs deux logements et leurs six réserves. Les fenêtres à hauteur des yeux restent accessibles aux sièges. Les passages vers la tente et les deux voies des passerelles restent libres.
+[Voir les dix nouvelles constructions](screens/ground-zero-homes.png) ou les examiner dans l’atlas avec **Par étage**. Les immeubles y sont présentés sur cinq niveaux. Les étages, les dégâts et les campements varient selon la parcelle en jeu.
 
-Sur une ville existante, `HomeRepairs` examine les parcelles chargées près des joueurs. `ApartmentUpgrade` compare les blocs à modifier au plan V9, ruines et passerelles comprises. Il accepte aussi les portions déjà générées en V10. Un conflit, une base ou une exclusion arrête les travaux sur cette parcelle. Un occupant sur le passage les reporte. Après la pose, le marqueur `apartment_style_*` du chunk d’origine empêche une deuxième intervention.
+Dans une ville existante, rends-toi dans le quartier. Une fois les parcelles et les zones de protection voisines chargées, `HomeRepairs` traite les anciennes réparations, puis `ResidentialUpgrade` compare le plan V12 au plan V13. Un bâtiment compatible peut chevaucher deux générations de chunks. Le serveur compare les deux versions finies, balcons, ruines et passerelles compris. Il renonce en cas de conflit, de bloc posé sur les travaux, de dégât de siège ou de zone protégée. La présence d’une entité sur le chantier reporte les travaux. Le marqueur `home_v13_*` empêche une deuxième intervention. Les caves existantes, les lits, les réserves et les objets déposés restent en place.
+
+`Pavilions` conserve le tirage historique pour la géométrie. Un second tirage choisit un modèle compatible dans la même famille. Les schémas locaux gardent la priorité. Les repères des escaliers, des échelles et des robinets sont communs à chaque famille.
+
+| Plan de référence | Modèle ajouté | Grenier |
+| --- | --- | --- |
+| `orchard` | `baker` · Fournil des Cendres | Provisions |
+| `lockdown` | `clockmaker` · Maison de l’horloger | Cache sous alarme |
+| `heath` | `mariner` · Maison du navigateur | Matériel de récupération |
+| `hill` | `painter` · Villa de la peintre | Outillage |
+| `heath` | `potter` · Maison de la potière | Matériel de récupération |
+
+## Immeubles des plans V10 à V13
+
+Les [neuf styles d’immeubles](ground-zero.md#fouiller-les-immeubles) sont générés en Java. `ApartmentStyles` choisit la silhouette à partir de la graine de la parcelle de 15 × 15. Les trois à huit niveaux gardent leur hauteur de quatre blocs, leurs deux logements et leurs six réserves. Les fenêtres à hauteur des yeux restent accessibles aux sièges. Les passages vers la tente et les deux voies des passerelles restent libres.
+
+Pour les immeubles antérieurs à la V10, `HomeRepairs` examine les parcelles chargées près des joueurs. `ApartmentUpgrade` compare les blocs à modifier au plan V9, ruines et passerelles comprises. Il accepte aussi les portions déjà générées en V10. Un conflit, une base ou une exclusion arrête les travaux sur cette parcelle. Un occupant sur le passage les reporte. Après la pose, le marqueur `apartment_style_*` du chunk d’origine empêche une deuxième intervention.
 
 Dans `places.<pièce>`, `apartment-extra` règle le nombre de piles supplémentaires et `apartment-supplies` sélectionne des entrées de `loot` avec leurs poids et quantités. Une valeur de zéro désactive ce complément. Si une ancienne configuration modifie les limites de tirage de la pièce, le complément reste désactivé jusqu’à l’ajout explicite de la clé. Les anciens logements qui utilisent `house` sont distingués des maisons et des caves par la parcelle et la hauteur.
 
 ## Greniers du plan V9
 
-Dans l’atlas, coupe les [pavillons](ground-zero.md#fouiller-les-greniers) à **Y +12** pour voir leur grenier meublé. Les quatre fichiers de `structures/houses/` conservent leur ordre, leur emprise de 15 × 14, les lits, les points d’eau et les anciens conteneurs. Une échelle relie le palier à une nouvelle réserve.
+Dans l’atlas, coupe les [pavillons](ground-zero.md#fouiller-les-greniers) à **Y +12** pour voir leur grenier meublé. Les quatre modèles de référence de `structures/houses/` conservent leur emprise de 15 × 14, les lits, les points d’eau et les anciens conteneurs. Une échelle relie le palier à une nouvelle réserve.
 
 | Fichier | Silhouette et pièce | Conteneur et table `city_loot` |
 | --- | --- | --- |
@@ -21,7 +37,7 @@ Dans l’atlas, coupe les [pavillons](ground-zero.md#fouiller-les-greniers) à *
 | `heath.nbt` | Chalet de la couturière, atelier sous une charpente pentue | Coffre de récupération `cellar` |
 | `hill.nbt` | Villa des terrasses, studio sous verrière | Tonneau d’outils `hardware` |
 
-Avant rotation, garde l’échelle continue en X 8, Z 10, de Y +6 à +10, contre le mur en X 9. Laisse deux blocs libres au-dessus et devant la sortie. La réserve se trouve en X 3, Y +11, Z 6. Pour les deux modèles en miroir `lockdown` et `hill`, remplace chaque X par 14 − X et inverse les orientations est et ouest.
+Avant rotation, garde l’échelle continue en X 8, Z 10, de Y +6 à +10, contre le mur en X 9. Laisse deux blocs libres au-dessus et devant la sortie. La réserve se trouve en X 3, Y +11, Z 6. Pour `lockdown`, `hill`, `clockmaker` et `painter` en miroir, remplace chaque X par 14 − X et inverse les orientations est et ouest.
 
 `RowAttics` génère les maisons en rangée avec un pignon haut, des lucarnes ou un parapet en escalier. Un escalier à deux voies mène au tonneau près de la lanterne. La graine détermine séparément le toit et la réserve de provisions, d’outils ou de matériaux. Toutes les réserves de grenier suivent le réassort partagé de **25 minutes de jeu actif** par défaut.
 
@@ -37,7 +53,7 @@ Le serveur reconnaît les défauts du plan d’origine dans les secteurs chargé
 
 ## Renouveler les intérieurs en gardant la partie
 
-Dans les maisons en rangée et les immeubles, les anciens occupants ont laissé une bibliothèque, un coin couture, des plantations, un établi de mécanicien, un salon de musique ou un atelier de maçon. Chaque logement peut être intact, abandonné ou envahi par la végétation. La graine de la parcelle, l’étage et le côté du palier déterminent l’aménagement. Les deux voisins ont toujours des pièces de vie différentes. Les quatre pavillons intégrés ont aussi leur propre décor, du jardin d’intérieur au poste de repérage derrière les volets.
+Dans les maisons en rangée et les immeubles, les anciens occupants ont laissé une bibliothèque, un coin couture, des plantations, un établi de mécanicien, un salon de musique ou un atelier de maçon. Chaque logement peut être intact, abandonné ou envahi par la végétation. La graine de la parcelle, l’étage et le côté du palier déterminent l’aménagement. Les deux voisins ont toujours des pièces de vie différentes. Les neuf pavillons intégrés ont aussi leur propre décor, du jardin d’intérieur au poste de repérage derrière les volets.
 
 Pour conserver les vies, les inventaires et la progression, sauvegarde le serveur puis fais quitter Ground Zero aux joueurs ou demande-leur de rejoindre un quartier préservé. Dans **Ground Zero → Gestion → Rénover les bâtiments**, indique le centre X et Z et un rayon de 16 à 768 blocs. Clique sur **Rénover la zone** et confirme avec `RENOVER`. La commande administrateur équivalente est `/apocalypse admin renovate <x> <z> <rayon> confirm`. Le panneau affiche l’avancement. Les travaux attendent si un joueur revient en dehors des quartiers préservés.
 
@@ -118,13 +134,17 @@ Depuis l’alpha.94, le [complément des caves résidentielles](ground-zero.md#f
 
 ## Reconstruire la bibliothèque intégrée
 
-Le script produit les 13 fichiers originaux de `apocalypse/src/main/resources/structures/`. Utilise Python 3.13 et `nbtlib==2.0.4` dans un environnement isolé. Pour examiner les fichiers avant copie, ajoute `--out chemin-du-dossier`.
+Le script produit les 18 fichiers originaux de `apocalypse/src/main/resources/structures/`. Utilise Python 3.13 et `nbtlib==2.0.4` dans un environnement isolé. Pour examiner les fichiers avant copie, ajoute `--out chemin-du-dossier`.
 
 ```bash
 python3 scripts/generate_structures.py
-python3 scripts/preview_structures.py --out site/public/atlas-structures.html
-python3 -m unittest discover -s tests -p 'test_generate_structures.py'
 mvn -B -f apocalypse/pom.xml clean verify
+# Si le rendu Java des immeubles a changé, utiliser le dossier data d’une copie Paper 26.4 jetable.
+bash scripts/atlas/capture.sh /chemin/vers/copie/data apocalypse/target/duckcat-apocalypse-0.1.0-alpha.118.jar
+python3 scripts/preview_structures.py --out site/public/atlas-structures.html
+python3 -m unittest discover -s tests -p 'test_*structures.py'
 ```
+
+`scripts/atlas/capture.sh` compile la sonde `AtlasExport` dans un conteneur temporaire hors réseau. Elle lit les bibliothèques d’une installation Paper de test initialisée et dessine les neuf immeubles dans des plans en mémoire. Conserve `scripts/atlas/apartments.json.gz` avec l’atlas. Le fichier contient les palettes, les coordonnées et les libellés de fouille. Pour une modification des seules maisons, les commandes Python suffisent à renouveler les maquettes.
 
 `StructureLibrary` prépare les états à l’activation du plugin. `Structures` choisit une variante avec la graine de la parcelle. `Frame` applique la rotation et `ChunkCanvas` limite les écritures au chunk en cours. `CityLayout.placeAt` rejoue le plan pour la fouille. `AccessAudit` contrôle les quatre orientations et les correspondances souterraines. Les [autotests Paper](../AGENTS.md) comparent aussi le plan à des buffers de chunks générés. Exécute-les uniquement sur une copie locale jetable.

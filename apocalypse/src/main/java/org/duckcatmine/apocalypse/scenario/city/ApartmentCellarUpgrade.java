@@ -187,6 +187,7 @@ public final class ApartmentCellarUpgrade {
                 throw new IllegalStateException("Dépôt du coffre de cave perdu");
             for (Pos pos : next.containers.keySet())
                 if (!installed(block(world, pos))) throw new IllegalStateException("Tonneau de cave manquant en " + pos);
+            inventory.clear(3);
             for (Pos pos : List.copyOf(next.blocks.keySet()).reversed()) block(world, pos).setType(Material.AIR, false);
             upgrade(plugin, world, p, marker);
             if (!target.isEmpty()) throw new IllegalStateException("Réserve recréée après destruction");

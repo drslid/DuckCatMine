@@ -31,7 +31,9 @@ Installe le plugin et le panneau de la même révision. Ces ajouts fonctionnent 
 
 ## Greniers des maisons · alpha.93
 
-Dans les [quatre pavillons](../docs/ground-zero.md#fouiller-les-greniers), grimpe à l’échelle au fond du palier. Le verger abrite des provisions, le chalet du matériel de récupération et la villa des outils. Au fortin, la première fouille du coffre du guetteur déclenche une alarme.
+Depuis l’alpha.118, les nouveaux pavillons abritent un fournil et les ateliers de l’horloger, du navigateur, de la peintre et de la potière. Le Rialto, les Arcades, les Pignons, le Phare et le Relais ajoutent cinq silhouettes d’immeubles. [Visite les 27 maquettes, étage par étage](https://drslid.github.io/DuckCatMine/atlas-structures.html#apartments/rialto).
+
+Dans les [neuf pavillons](../docs/ground-zero.md#fouiller-les-greniers), grimpe à l’échelle au fond du palier. Le verger abrite des provisions, le chalet du matériel de récupération et la villa des outils. Au fortin, la première fouille du coffre du guetteur déclenche une alarme.
 
 Dans les maisons en rangée à pignon, à lucarnes ou à parapet en escalier, suis les lanternes du double escalier jusqu’au tonneau du grenier. Chaque réserve suit le réassort partagé de **25 minutes de scénario actif** par défaut. Le tirage d’arme reste attaché à la chambre.
 

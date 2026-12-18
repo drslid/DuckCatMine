@@ -1,18 +1,29 @@
 #!/usr/bin/env python3
-"""Export a local, dependency-free isometric catalogue of Ground Zero NBT models.
+"""Export an offline isometric catalogue of Ground Zero NBT and Java buildings.
 
 Build with Python 3.13 and nbtlib==2.0.4. No client assets are extracted.
+Refresh the Java samples with scripts/atlas/capture.sh after changing apartments.
 """
 import argparse
+import gzip
 import json
 from pathlib import Path
 
 import nbtlib
 
 ROOT = Path(__file__).resolve().parents[1]
+STRUCTURES = ROOT / 'apocalypse/src/main/resources/structures'
+APARTMENTS = {
+    'mansard': 'Les Mansardes', 'garden': 'Les Jardins', 'loft': 'Les Forges', 'modern': 'Les Verrières',
+    'rialto': 'Le Rialto', 'arcades': 'Les Arcades', 'gables': 'Les Pignons',
+    'beacon': 'Le Phare', 'relay': 'Le Relais',
+}
 NAMES = {
     'houses/orchard': 'Mansarde du verger', 'houses/heath': 'Chalet de la couturière',
     'houses/lockdown': 'Fortin du guetteur', 'houses/hill': 'Villa des terrasses',
+    'houses/baker': 'Fournil des Cendres', 'houses/clockmaker': 'Maison de l’horloger',
+    'houses/mariner': 'Maison du navigateur', 'houses/painter': 'Villa de la peintre',
+    'houses/potter': 'Maison de la potière',
     'hospital/emergency': 'Hôpital central', 'police/watch': 'Commissariat',
     'firestation/ladder': 'Caserne de pompiers', 'shops/market': 'Supermarché',
     'gasstation/forecourt': 'Station-service', 'military/triage': 'Camp de quarantaine',
@@ -52,14 +63,37 @@ def model(path, root):
             cell.append(label)
         blocks.append(cell)
     w, h, d = map(int, doc['size'])
-    return dict(name=NAMES.get(key, path.stem.replace('_', ' ').capitalize()),
-                file=key + '.nbt', w=w, d=d, h=h - floor - 1, low=-floor,
-                blocks=blocks, palette=palette)
+    sample = dict(name=NAMES.get(key, path.stem.replace('_', ' ').capitalize()),
+                  file=key + '.nbt', w=w, d=d, h=h - floor - 1, low=-floor,
+                  blocks=blocks, palette=palette)
+    if key.startswith('houses/') and key in NAMES and root.resolve() == STRUCTURES.resolve():
+        sample['levels'] = {'RDC': 0, 'Étage 1': 5, 'Grenier': 10}
+    return sample
+
+
+def apartments():
+    with gzip.open(ROOT / 'scripts/atlas/apartments.json.gz', 'rt', encoding='utf-8') as src:
+        plots = json.load(src)
+    if plots.keys() != APARTMENTS.keys():
+        raise ValueError('Sélection des immeubles incomplète. Relancer scripts/atlas/capture.sh.')
+    for key, name in APARTMENTS.items():
+        plot = plots[key]
+        palette = []
+        for state in plot['palette']:
+            block, _, props = state.removeprefix('minecraft:').partition('[')
+            palette.append([block, dict(pair.split('=') for pair in props.rstrip(']').split(',') if pair)])
+        blocks = plot['blocks']
+        for level in range(5):
+            if sum(len(row) == 5 and row[1] == level * 4 + 1 for row in blocks) != 6:
+                raise ValueError(f'Réserves manquantes au niveau {level} de {name}')
+        yield dict(name=name, file=f'apartments/{key}', seed=plot['seed'], w=15, d=16,
+                   h=max(row[1] for row in blocks), low=-4, blocks=blocks, palette=palette,
+                   levels={'RDC': 0, 'Étage 1': 4, 'Étage 2': 8, 'Étage 3': 12, 'Étage 4': 16, 'Toit': 20})
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=ROOT / 'apocalypse/src/main/resources/structures')
+    parser.add_argument('--source', type=Path, default=STRUCTURES)
     parser.add_argument('--out', type=Path, default=ROOT / '.cache/city-preview.html')
     args = parser.parse_args()
     order = {f'{key}.nbt': i for i, key in enumerate(NAMES)}
@@ -67,6 +101,10 @@ def main():
     models.sort(key=lambda m: order.get(m['file'], len(order)))
     if not models:
         parser.error('Aucun fichier NBT dans les dossiers thématiques')
+    if args.source.resolve() == STRUCTURES.resolve():
+        # A custom directory is a preview of its own NBT files only.
+        index = sum(m['file'].startswith('houses/') for m in models)
+        models[index:index] = apartments()
     template = Path(__file__).with_suffix('.html').read_text(encoding='utf-8')
     data = json.dumps(models, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     args.out.parent.mkdir(parents=True, exist_ok=True)

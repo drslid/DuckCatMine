@@ -26,7 +26,7 @@ public final class UrbanDetails {
         long seed = p.seed();
         switch (p.kind()) {
             case HOUSE_SMALL, HOUSE_LARGE, FARMHOUSE -> house(f, y, p.kind() == Kind.HOUSE_LARGE, seed);
-            case APARTMENT -> apartments(f, y, seed, revision >= 10 && ApartmentStyles.supports(p));
+            case APARTMENT -> apartments(f, y, seed, ApartmentStyles.supports(p) ? revision : 0);
             case SHOP -> {
                 awning(f, y + 4, seed);
                 condenser(f, w - 5, y + 6, 3);
@@ -102,7 +102,7 @@ public final class UrbanDetails {
         f.fill(mid, top + 3, 1, mid, top + 3, 2, B.of(Material.DARK_OAK_PLANKS));
     }
 
-    private static void apartments(Frame f, int y, long seed, boolean styled) {
+    private static void apartments(Frame f, int y, long seed, int revision) {
         int floors = Homes.storeys(seed), roof = y + floors * 4;
         BlockData bars = B.pane(Material.IRON_BARS, true);
         BlockData coping = B.slab(Material.SMOOTH_STONE_SLAB, true);
@@ -120,7 +120,7 @@ public final class UrbanDetails {
             }
             f.fill(start + 1, roof, -1, start + 3, roof, -1, coping);
         }
-        if (styled) ApartmentStyles.balconies(f, y, floors, seed);
+        if (revision >= 10) ApartmentStyles.balconies(f, y, floors, seed, revision);
         if ((seed & 6) == 0) waterTower(f, roof);
         else if ((seed & 2) == 0) antenna(f, 4, roof + 1, 5);
         else condenser(f, 4, roof + 1, 5);

@@ -14,8 +14,19 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / 'scripts/generate_structures.py'
 STRUCTURES = ROOT / 'apocalypse/src/main/resources/structures'
 
+# Each workshop keeps the orientation, cellar and furnished annex of its predecessor.
+WORKSHOPS = {'baker': 'orchard', 'clockmaker': 'lockdown', 'mariner': 'heath',
+             'painter': 'hill', 'potter': 'heath'}
+WALLS = {'orchard': 'white_terracotta', 'heath': 'spruce_planks', 'lockdown': 'bricks', 'hill': 'calcite',
+         'baker': 'smooth_sandstone', 'clockmaker': 'tuff_bricks', 'mariner': 'cyan_terracotta',
+         'painter': 'smooth_quartz', 'potter': 'smooth_red_sandstone'}
+MIRRORED = {name for name in WALLS if WORKSHOPS.get(name, name) in ('hill', 'lockdown')}
+CROSSWING = {name for name in WALLS if WORKSHOPS.get(name, name) in ('hill', 'heath')}
+FIXTURES = {'chest', 'barrel', 'tripwire_hook', 'water_cauldron', 'chiseled_bookshelf',
+            'smoker', 'furnace', 'blast_furnace', 'ladder'}
 
-def read(path, *, doors=None, stairs=None, ladders=None):
+
+def read(path, *, doors=None, stairs=None, ladders=None, fixtures=None):
     doc = nbtlib.load(path)
     floor = int(doc['city_floor'])
     blocks, loot = {}, {}
@@ -24,6 +35,10 @@ def read(path, *, doors=None, stairs=None, ladders=None):
         pos = x, y - floor, z
         state = doc['palette'][entry['state']]
         blocks[pos] = state['Name'].removeprefix('minecraft:')
+        if fixtures is not None:
+            name = blocks[pos]
+            if name.endswith(('_bed', '_door')) or name in FIXTURES or name == 'glass_pane' and pos[1] in (2, 7):
+                fixtures[pos] = name, dict(state.get('Properties', {}))
         if doors is not None and blocks[pos].endswith('_door'):
             doors[pos] = state['Properties']
         if stairs is not None and blocks[pos].endswith('_stairs'):
@@ -66,8 +81,8 @@ class GeneratedStructuresTests(unittest.TestCase):
                                        'police', 'hospital', 'gasstation', 'wrecks'})
 
     def test_home_doors_have_complete_frames_and_clear_passages(self):
-        for name, wall, count in (('orchard', 'white_terracotta', 6), ('lockdown', 'bricks', 6),
-                                  ('heath', 'spruce_planks', 8), ('hill', 'calcite', 8)):
+        for name, wall in WALLS.items():
+            count = 8 if name in CROSSWING else 6
             with self.subTest(house=name):
                 doors = {}
                 blocks, _ = read(STRUCTURES / 'houses' / (name + '.nbt'), doors=doors)
@@ -100,12 +115,12 @@ class GeneratedStructuresTests(unittest.TestCase):
                             self.assertEqual(blocks.get((x + side * dz, h, z + side * dx), 'air'), 'air')
 
     def test_homes_have_room_loot_and_two_lane_cellar_stairs(self):
-        for name in ('orchard', 'heath', 'hill', 'lockdown'):
+        for name in WALLS:
             with self.subTest(house=name):
                 blocks, loot = read(STRUCTURES / 'houses' / (name + '.nbt'))
                 rooms = {table for (_, y, _), table in loot.items() if y < 10}
                 self.assertEqual(rooms, {'kitchen', 'bedroom', 'bathroom', 'garage',
-                                         'survivor' if name == 'lockdown' else 'cellar'})
+                                         'survivor' if name in ('lockdown', 'clockmaker') else 'cellar'})
                 cellar = [pos for pos in loot if pos[1] < 0]
                 self.assertEqual(len(cellar), 1)
                 self.assertEqual(cellar[0][1], -4)
@@ -120,11 +135,11 @@ class GeneratedStructuresTests(unittest.TestCase):
                             self.assertEqual(blocks[x, y + dy, z], 'air')
 
     def test_house_flights_have_straight_approaches_and_clear_landings_on_both_lanes(self):
-        for name in ('orchard', 'heath', 'hill', 'lockdown'):
+        for name in WALLS:
             with self.subTest(house=name):
                 stairs = {}
                 blocks, _ = read(STRUCTURES / 'houses' / (name + '.nbt'), stairs=stairs)
-                mirror = name in ('hill', 'lockdown')
+                mirror = name in MIRRORED
 
                 def column(x, z, floor):
                     u = 14 - x if mirror else x
@@ -154,11 +169,14 @@ class GeneratedStructuresTests(unittest.TestCase):
 
     def test_lofts_have_supported_ladders_and_a_walkable_return_from_the_cache(self):
         for name, table, furniture in (('orchard', 'stockpile', 'hay_block'), ('lockdown', 'survivor', 'cartography_table'),
-                                       ('heath', 'cellar', 'loom'), ('hill', 'hardware', 'note_block')):
+                                       ('heath', 'cellar', 'loom'), ('hill', 'hardware', 'note_block'),
+                                       ('baker', 'stockpile', 'smoker'), ('clockmaker', 'survivor', 'waxed_copper_grate'),
+                                       ('mariner', 'cellar', 'cartography_table'), ('painter', 'hardware', 'green_wool'),
+                                       ('potter', 'cellar', 'orange_glazed_terracotta')):
             with self.subTest(house=name):
                 ladders = {}
                 blocks, loot = read(STRUCTURES / 'houses' / (name + '.nbt'), ladders=ladders)
-                mirror = name in ('lockdown', 'hill')
+                mirror = name in MIRRORED
                 self.assertEqual(ladders, {(6 if mirror else 8, y, 10): 'east' if mirror else 'west'
                                            for y in range(6, 11)})
                 if mirror:
@@ -169,7 +187,7 @@ class GeneratedStructuresTests(unittest.TestCase):
                 self.assertEqual(blocks.get((3, 12, 6), 'air'), 'air')
                 self.assertIn(furniture, {block for (_, y, _), block in blocks.items() if y in (11, 12)})
                 for y in range(6, 11):
-                    self.assertIn(blocks[9, y, 10], ('bricks', 'spruce_planks', 'white_terracotta', 'calcite'))
+                    self.assertIn(blocks[9, y, 10], (WALLS[name], 'spruce_planks'))
                 for z in (8, 9):
                     for y in (6, 7):
                         self.assertEqual(blocks.get((8, y, z), 'air'), 'air')
@@ -196,28 +214,35 @@ class GeneratedStructuresTests(unittest.TestCase):
                 ('orchard', (1, 13, 0), 'waxed_weathered_cut_copper_stairs'),
                 ('lockdown', (4, 15, 5), 'polished_deepslate'),
                 ('heath', (5, 19, 7), 'dark_oak_log'),
-                ('hill', (4, 15, 9), 'light_blue_stained_glass')):
+                ('hill', (4, 15, 9), 'light_blue_stained_glass'),
+                ('baker', (11, 17, 3), 'mud_brick_wall'),
+                ('clockmaker', (4, 17, 0), 'waxed_chiseled_copper'),
+                ('mariner', (12, 19, 8), 'shroomlight'),
+                ('painter', (4, 15, 7), 'light_blue_stained_glass'),
+                ('potter', (5, 20, 7), 'waxed_chiseled_copper')):
             with self.subTest(house=name):
                 path = STRUCTURES / 'houses' / (name + '.nbt')
                 width, height, depth = nbtlib.load(path)['size']
                 self.assertEqual((width, depth), (15, 14))
                 self.assertLessEqual(height, 32)
                 blocks, _ = read(path)
-                if name in ('lockdown', 'hill'):
+                if name in MIRRORED:
                     blocks = {(14 - x, y, z): value for (x, y, z), value in blocks.items()}
                 self.assertEqual(blocks[landmark], material)
-                front = 4 if name in ('heath', 'hill') else 1
+                front = 4 if name in CROSSWING else 1
                 self.assertEqual({(x, z) for (x, y, z), block in blocks.items()
                                   if y == 1 and z in (1, 4) and block == 'iron_block'},
                                  {(x, front) for x in (10, 11, 12)})
 
     def test_residents_have_distinct_workspaces_without_moving_wake_or_loot_points(self):
         for name, signature in (('orchard', 'composter'), ('lockdown', 'cartography_table'),
-                                ('heath', 'loom'), ('hill', 'note_block')):
+                                ('heath', 'loom'), ('hill', 'note_block'),
+                                ('baker', 'cake'), ('clockmaker', 'grindstone'), ('mariner', 'cartography_table'),
+                                ('painter', 'white_wool'), ('potter', 'cyan_glazed_terracotta')):
             with self.subTest(house=name):
                 blocks, loot = read(STRUCTURES / 'houses' / (name + '.nbt'))
                 # Compare the same rooms on either side of the mirrored façades.
-                if name in ('lockdown', 'hill'):
+                if name in MIRRORED:
                     blocks = {(14 - x, y, z): value for (x, y, z), value in blocks.items()}
                     loot = {(14 - x, y, z): value for (x, y, z), value in loot.items()}
                 room = {b for (x, y, z), b in blocks.items() if 2 <= x <= 5 and 1 <= y <= 4 and 3 <= z <= 6}
@@ -226,9 +251,9 @@ class GeneratedStructuresTests(unittest.TestCase):
                 self.assertEqual(loot[4, 6, 3], 'bedroom')
                 self.assertEqual(loot[8, 6, 5], 'bathroom')
                 self.assertEqual(loot[10, 1, 6], 'garage')
-                self.assertEqual(loot[3, -4, 11], 'survivor' if name == 'lockdown' else 'cellar')
+                self.assertEqual(loot[3, -4, 11], 'survivor' if name in ('lockdown', 'clockmaker') else 'cellar')
                 beds = {(2, 6, 3), (2, 6, 4)}
-                if name in ('heath', 'hill'):
+                if name in CROSSWING:
                     beds.update({(12, 6, 6), (12, 6, 7)})
                     self.assertEqual(loot[10, 6, 6], 'bedroom')
                 self.assertEqual({pos for pos, b in blocks.items() if b.endswith('_bed')}, beds)
@@ -238,6 +263,56 @@ class GeneratedStructuresTests(unittest.TestCase):
                 for x in range(3, 8):
                     for y in (1, 2):
                         self.assertIn(blocks.get((x, y, 6), 'air'), ('air', 'red_carpet'))
+
+    def test_workshops_keep_existing_fixtures_and_all_optional_cellar_reserves(self):
+        self.assertEqual({path.stem for path in (STRUCTURES / 'houses').glob('*.nbt')}, set(WALLS))
+        for name, previous in WORKSHOPS.items():
+            with self.subTest(house=name):
+                old, new = {}, {}
+                _, original_loot = read(STRUCTURES / 'houses' / (previous + '.nbt'), fixtures=old)
+                blocks, loot = read(STRUCTURES / 'houses' / (name + '.nbt'), fixtures=new)
+                self.assertEqual(loot, original_loot)
+                self.assertEqual(new, old)
+                # CellarStock places these in plot space even in mirrored houses.
+                for x, z in ((4, 3), (4, 7), (5, 8), (9, 8)):
+                    self.assertEqual(blocks[x, -4, z], 'air')
+                for x, y, z in loot:
+                    if blocks[x, y, z] == 'chest':
+                        self.assertEqual(blocks.get((x, y + 1, z), 'air'), 'air')
+
+    def test_workshop_floors_are_walkable_without_climbing_furniture(self):
+        # Check each landing independently, including cellars with the full optional stock.
+        for name in WORKSHOPS:
+            blocks, loot = read(STRUCTURES / 'houses' / (name + '.nbt'))
+            for x, z in ((4, 3), (4, 7), (5, 8), (9, 8)):
+                blocks[x, -4, z] = 'barrel'
+                loot[x, -4, z] = 'stockpile'
+
+            def column(x):
+                return 14 - x if name in MIRRORED else x
+
+            def neighbours(x, z):
+                return ((x - 1, z), (x + 1, z), (x, z - 1), (x, z + 1))
+
+            def passable(x, y, z):
+                block = blocks.get((x, y, z), 'air')
+                return block == 'air' or block.endswith(('_door', '_carpet'))
+
+            for y, start in ((1, (7, 0)), (-4, (column(11), 11)), (6, (column(2), 10))):
+                with self.subTest(house=name, level=y):
+                    reached = {start}
+                    pending = [start]
+                    while pending:
+                        for x, z in neighbours(*pending.pop()):
+                            if (x, z) not in reached and blocks.get((x, y - 1, z), 'air') != 'air' and (
+                                    passable(x, y, z) and passable(x, y + 1, z)):
+                                reached.add((x, z))
+                                pending.append((x, z))
+                    if y == 1:
+                        self.assertTrue({(column(8), 10), (column(11), 5)} <= reached)
+                    for (x, height, z), block in blocks.items():
+                        if height == y and ((x, y, z) in loot or block == 'water_cauldron' or block.endswith('_bed')):
+                            self.assertTrue(reached.intersection(neighbours(x, z)), (x, y, z, block))
 
     def test_service_pumps_and_secured_wings(self):
         blocks, _ = read(STRUCTURES / 'gasstation/forecourt.nbt')

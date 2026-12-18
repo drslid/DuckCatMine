@@ -54,6 +54,7 @@ import org.duckcatmine.apocalypse.core.PendingWork;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.economy.StreetMarket.Offer;
 import org.duckcatmine.apocalypse.loot.MetroDispenser;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.radar.RadarService;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
@@ -640,7 +641,7 @@ public final class FixtureService implements Listener {
         power.restore(district);
         refreshAll();
         fixture.world().playSound(fixture.at(), Sound.BLOCK_BEACON_ACTIVATE, 1f, 1.4f);
-        plugin.noise().emit(fixture.at(), 28, player);
+        plugin.noise().emit(fixture.at(), 28, player, PersonalNoise.Kind.ENGINE);
         tell(district, "Le groupe électrogène est reparti : pompes et distributeurs fonctionnent de nouveau.");
         plugin.events().add("economy", player.getName() + " a rétabli le courant d'un quartier.");
     }
@@ -907,7 +908,7 @@ public final class FixtureService implements Listener {
         }
         if (delivered < litres) trade.pay(player.getInventory(), Prices.fuelCost(litres - delivered, eco().fuelPrice()));
         player.playSound(player.getLocation(), Sound.ITEM_BUCKET_EMPTY_LAVA, 1f, 1.1f);
-        plugin.noise().emit(fixture.at(), 12, player);
+        plugin.noise().emit(fixture.at(), 12, player, PersonalNoise.Kind.FUEL);
         Text.good(player, "Livré : " + delivered + " L pour " + Prices.fuelCost(delivered, eco().fuelPrice()) + " $.");
         player.closeInventory();
     }

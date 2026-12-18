@@ -32,6 +32,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.persistence.Store;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 
@@ -343,7 +344,7 @@ public final class SiteService implements Listener {
                 half.setBlockData(changed, false);
             }
             bottom.getWorld().playSound(bottom.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 1.4f, .65f);
-            plugin.noise().emit(bottom.getLocation(), 28, player);
+            plugin.noise().emit(bottom.getLocation(), 28, player, PersonalNoise.Kind.DOOR);
             return;
         }
     }

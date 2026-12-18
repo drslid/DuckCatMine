@@ -7,6 +7,8 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import org.junit.jupiter.api.Test;
 import org.duckcatmine.apocalypse.perception.Awareness;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
+import org.duckcatmine.apocalypse.perception.PersonalNoise.Kind;
 
 class HudRadarTest {
     /** Advances of the pack font, including vanilla's extra pixel of spacing. */
@@ -46,8 +48,8 @@ class HudRadarTest {
 
     @Test void dialKeepsPlayerArrowsBedNorthAndPersonalEffects() {
         Gps gps = new Gps(0, List.of(new Gps.Contact("Alex", 0), new Gps.Contact("Jo", 0), new Gps.Contact("Sam", 63)));
-        var plain = HudRadarService.dial(gps, false, 0, null, Awareness.CALM);
-        var beat = HudRadarService.dial(gps, true, 60, null, Awareness.CALM);
+        var plain = HudRadarService.dial(gps, false, 0, null, Awareness.CALM, PersonalNoise.SILENT);
+        var beat = HudRadarService.dial(gps, true, 60, null, Awareness.CALM, PersonalNoise.SILENT);
         for (var dial : List.of(plain, beat)) {
             String glyphs = flatten(dial);
             assertEquals(2 * HudRadarService.OFFSET, advance(glyphs));
@@ -60,7 +62,7 @@ class HudRadarTest {
         assertFalse(hasColor(plain, HudRadarService.RED));
         assertTrue(hasColor(beat, HudRadarService.RED));
         assertTrue(flatten(beat).contains("\uE426\uE420\uE42D"));
-        var empty = HudRadarService.dial(new Gps(null, List.of()), false, 0, null, Awareness.CALM);
+        var empty = HudRadarService.dial(new Gps(null, List.of()), false, 0, null, Awareness.CALM, PersonalNoise.SILENT);
         assertFalse(hasColor(empty, Gps.ORANGE));
         assertFalse(hasColor(empty, Gps.BLUE));
     }
@@ -71,8 +73,8 @@ class HudRadarTest {
 
     @Test void withoutPackShowLabelsAndUseTheSameBeatAndCamouflageTimer() {
         Gps gps = new Gps(0, List.of(new Gps.Contact("Alex", 16), new Gps.Contact("Sam", 48)));
-        assertEquals("Calme  GPS  ↑ Lit  → Alex  ← Sam", flatten(HudRadarService.fallback(gps, false, 0, Awareness.CALM)));
-        assertEquals("♥  Calme  GPS  ↑ Lit  → Alex  ← Sam  60 s", flatten(HudRadarService.fallback(gps, true, 60, Awareness.CALM)));
+        assertEquals("Silence  Calme  GPS  ↑ Lit  → Alex  ← Sam", flatten(HudRadarService.fallback(gps, false, 0, Awareness.CALM, PersonalNoise.SILENT)));
+        assertEquals("♥  Silence  Calme  GPS  ↑ Lit  → Alex  ← Sam  60 s", flatten(HudRadarService.fallback(gps, true, 60, Awareness.CALM, PersonalNoise.SILENT)));
         assertEquals("GPS  • Lit", flatten(new Gps(RadarMath.HERE, List.of()).text(true)));
         assertEquals("GPS", flatten(new Gps(null, List.of()).text(true)));
     }
@@ -108,7 +110,7 @@ class HudRadarTest {
                 new Gps.Pin(Gps.Icon.INFECTE, "walker", 0, -48));
         var gps = new Gps(null, List.of(), pins, null, 180);
         chart.draw(gps, 0, 0, (x,z) -> GpsTerrain.UNKNOWN);
-        var red = redCells(HudRadarService.dial(gps, false, 0, chart, Awareness.CALM));
+        var red = redCells(HudRadarService.dial(gps, false, 0, chart, Awareness.CALM, PersonalNoise.SILENT));
         int centre = 28 * 57 + 28;
         assertFalse(red.contains(centre)); // the player's pixel stays white
         assertEquals(17, red.size());
@@ -116,7 +118,7 @@ class HudRadarTest {
         assertTrue(red.contains(3 * 57 + 28)); // contact overlaps a graduation
         var clear = new Gps(null, List.of());
         chart.draw(clear, 0, 0, (x,z) -> GpsTerrain.STREET);
-        assertTrue(redCells(HudRadarService.dial(clear, false, 0, chart, Awareness.CALM)).isEmpty());
+        assertTrue(redCells(HudRadarService.dial(clear, false, 0, chart, Awareness.CALM, PersonalNoise.SILENT)).isEmpty());
     }
 
     @Test void routeNorthAndPersonalSightingsFitThePackAndTextFallback() {
@@ -126,7 +128,7 @@ class HudRadarTest {
                 new Gps.Pin(Gps.Icon.INFECTE, "stalker", -18, -36)), target, 180);
         var chart = new GpsChart(57, 2, 180);
         chart.draw(gps, 0, 0, (x, z) -> 0x435566);
-        var compass = HudRadarService.dial(gps, false, 60, chart, new Awareness(Awareness.State.SEARCHING, 3125, .5, true));
+        var compass = HudRadarService.dial(gps, false, 60, chart, new Awareness(Awareness.State.SEARCHING, 3125, .5, true), new PersonalNoise(Kind.SHOT, 48));
         assertEquals(2 * HudRadarService.OFFSET, advance(flatten(compass)));
         assertTrue(flatten(compass).contains("\uE540"));
         var red = redCells(compass);
@@ -145,7 +147,7 @@ class HudRadarTest {
             var gps = new Gps(step, List.of(new Gps.Contact("Alex", step)), List.of(target), target, yaw);
             var chart = new GpsChart(57, 2, yaw);
             chart.draw(gps, 0, 0, (x, z) -> 0x425361);
-            var screen = HudRadarService.dial(gps, false, 0, chart, Awareness.CALM);
+            var screen = HudRadarService.dial(gps, false, 0, chart, Awareness.CALM, PersonalNoise.SILENT);
             int cursor = -2 * HudRadarService.OFFSET;
             var offsets = new java.util.HashSet<Integer>();
             for (Component child : screen.children()) {
@@ -171,7 +173,7 @@ class HudRadarTest {
         for (int step : new int[]{0, RadarMath.HERE}) {
             var bed = new Gps.Pin(Gps.Icon.LIT, "Lit", 0, step == 0 ? -10 : 0);
             var gps = new Gps(step, List.of(), List.of(bed), bed, 180);
-            String text = flatten(HudRadarService.dial(gps, false, 0, null, Awareness.CALM));
+            String text = flatten(HudRadarService.dial(gps, false, 0, null, Awareness.CALM, PersonalNoise.SILENT));
             assertEquals(step == 0 ? 1 : 0, text.chars().filter(c -> c >= 0xE500 && c < 0xE540).count());
             assertFalse(text.contains("\uE6F0"));
         }
@@ -182,7 +184,7 @@ class HudRadarTest {
         var base = new Gps(0, List.of(), List.of(target), target, 180);
         for (int east : new int[]{0, 9}) {
             var gps = base.following(new RoadGuide.Leg(List.of(), 0, east, east == 0 ? -9 : 0, 112));
-            var screen = flatten(HudRadarService.dial(gps, false, 0, null, Awareness.CALM));
+            var screen = flatten(HudRadarService.dial(gps, false, 0, null, Awareness.CALM, PersonalNoise.SILENT));
             assertEquals(east == 0 ? 1 : 2, screen.chars().filter(c -> c >= 0xE500 && c < 0xE540).count());
             assertEquals("GPS  ↑ Lit  " + (east == 0 ? "↑" : "→") + " Route · Lit 112 m", flatten(gps.text(false)));
         }
@@ -193,11 +195,11 @@ class HudRadarTest {
         for (var state : Awareness.State.values()) {
             var reading = new Awareness(state, state == Awareness.State.SEARCHING || state == Awareness.State.HEARD
                     ? 100_001 : 0, state == Awareness.State.CALM ? 0 : .5, true);
-            Component packed = HudRadarService.dial(gps, true, 60, null, reading);
+            Component packed = HudRadarService.dial(gps, true, 60, null, reading, PersonalNoise.SILENT);
             assertEquals(2 * HudRadarService.OFFSET, advance(flatten(packed)));
             assertTrue(flatten(packed).contains(String.valueOf(HudRadarService.row(72))));
             assertTrue(hasColor(packed, DetectionGauge.AMBER));
-            String fallback = flatten(HudRadarService.fallback(gps, false, 0, reading));
+            String fallback = flatten(HudRadarService.fallback(gps, false, 0, reading, PersonalNoise.SILENT));
             assertTrue(fallback.contains("!"));
             assertEquals(reading.remainingMs() > 0, fallback.contains("101 s"));
         }
@@ -205,12 +207,55 @@ class HudRadarTest {
     }
 
     @Test void lastFractionOfASecondStaysVisibleUntilTheHuntReallyEnds() {
-        Integer[][] pixels = new Integer[HudRadarService.ROWS][HudRadarService.DIAMETER];
-        DetectionGauge.paint(pixels, new Awareness(Awareness.State.SEARCHING, 1, .0001, false));
+        Integer[][] pixels = new Integer[HudRadarService.ROWS][DetectionGauge.WIDTH];
+        DetectionGauge.paint(pixels, new Awareness(Awareness.State.SEARCHING, 1, .0001, false), PersonalNoise.SILENT);
         assertEquals(DetectionGauge.YELLOW, pixels[70][DetectionGauge.LEFT]);
         assertNotEquals(DetectionGauge.YELLOW, pixels[70][DetectionGauge.LEFT + 1]);
-        DetectionGauge.paint(pixels, Awareness.CALM);
+        DetectionGauge.paint(pixels, Awareness.CALM, PersonalNoise.SILENT);
         assertNotEquals(DetectionGauge.YELLOW, pixels[70][DetectionGauge.LEFT]);
         for (int i = 0; i < DetectionGauge.TOP; i++) assertNull(pixels[i][DetectionGauge.LEFT]);
+    }
+
+    @Test void noiseAndPursuitAreIndependentEvenWithTheLongestLabelsAndThreeDigits() {
+        var gps = new Gps(null, List.of());
+        var hunt = new Awareness(Awareness.State.SEARCHING, 102_000, .35, true);
+        String quiet = flatten(HudRadarService.fallback(gps, false, 0, hunt, PersonalNoise.SILENT));
+        assertEquals("Silence  Recherche 102 s !  GPS", quiet);
+        var shot = new PersonalNoise(Kind.SHOT, 48);
+        assertEquals("Tir 48 m  Calme  GPS", flatten(HudRadarService.fallback(gps, false, 0, Awareness.CALM, shot)));
+        Integer[][] reference = new Integer[HudRadarService.ROWS][];
+        DetectionGauge.paint(reference, hunt, PersonalNoise.SILENT);
+        for (Kind kind : Kind.values()) {
+            var sound = kind == Kind.SILENCE ? PersonalNoise.SILENT : new PersonalNoise(kind, 160);
+            var pixels = new Integer[HudRadarService.ROWS][];
+            DetectionGauge.paint(pixels, hunt, sound);
+            for (int y = DetectionGauge.TOP; y < HudRadarService.ROWS; y++) {
+                assertTrue(kind.code.length() <= 7);
+                assertEquals(DetectionGauge.WIDTH, pixels[y].length);
+                for (int x = 62; x < DetectionGauge.WIDTH; x++) assertEquals(reference[y][x], pixels[y][x]);
+            }
+            var packed = HudRadarService.dial(gps, true, 60, null, hunt, sound);
+            assertEquals(2 * HudRadarService.OFFSET, advance(flatten(packed)));
+        }
+        assertTrue(HudRadarService.OFFSET + (DetectionGauge.WIDTH + HudRadarService.DIAMETER) / 2 <= 160);
+    }
+
+    @Test void crowdedTextKeepsNoiseSearchAndAllDirectionsButLeavesLongNamesInTheGuide() {
+        var station = new Gps.Pin(Gps.Icon.METRO, "Correspondance de la République", 0, -180);
+        var gps = new Gps(0, List.of(new Gps.Contact("Charlie", 16)), List.of(station), station, 180);
+        var hunt = new Awareness(Awareness.State.SEARCHING, 7650, .4, true);
+        assertEquals("♥  Course 32 m  Recherche 8 s !  GPS  ↑ Lit →  ↑ 180 m  60 s",
+                flatten(HudRadarService.fallback(gps, true, 60, hunt, new PersonalNoise(Kind.SPRINT, 32))));
+        assertTrue(flatten(gps.text(false)).contains(station.name()));
+    }
+
+    @Test void meterLightsOneMoreBarAtEachLevelWithoutModifyingTheCountdown() {
+        for (int radius : new int[]{0, 5, 8, 16, 32, 48}) {
+            var sound = radius == 0 ? PersonalNoise.SILENT : new PersonalNoise(Kind.ACTION, radius);
+            Integer[][] pixels = new Integer[HudRadarService.ROWS][];
+            DetectionGauge.paint(pixels, Awareness.CALM, sound);
+            for (int i = 0; i < 5; i++)
+                assertEquals(i < sound.level(), pixels[72][29 + 3*i] != 0x344953);
+        }
     }
 }

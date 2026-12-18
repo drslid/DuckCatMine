@@ -44,6 +44,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /** Indexed defences on resident chunks. Crossbows shoot real bolts, laser cannons use line-of-sight pulses. */
 public final class TurretService implements Listener {
@@ -277,7 +278,7 @@ public final class TurretService implements Listener {
         shots.put(arrow.getUniqueId(), new Shot(origin, now + 1500, turret));
         turret.fired++;
         origin.getWorld().playSound(origin, Sound.ITEM_CROSSBOW_SHOOT, .7f, 1.15f);
-        plugin.noise().emit(origin, 8, owner);
+        plugin.noise().emit(origin, 8, owner, PersonalNoise.Kind.TURRET);
     }
 
     public boolean isLaserHit(EntityDamageEvent event) {

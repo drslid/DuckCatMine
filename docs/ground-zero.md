@@ -47,9 +47,15 @@ Sur le radar et la carte en main, chaque **point rouge** représente un infecté
 
 ### Savoir quand repartir
 
-![Jauge sous le radar, du premier risque de bruit au retour au calme](screens/gps-discretion.png)
+Dès la fin de l’introduction, regarde les deux indications sous le radar. À gauche, **ton bruit**. À droite, **la réaction des infectés**. Sans pack, le GPS les affiche en texte.
 
-La jauge de discrétion apparaît automatiquement sous le radar, dès la fin de l’introduction. Sans le pack, lis le texte et la barre colorée du GPS.
+![Les deux jauges du GPS montrent les pas, la course et un tir, puis le retour au silence pendant la recherche](screens/gps-discretion.png)
+
+**Lis la portée en blocs.** Un mètre vaut un bloc. Avec les réglages de départ, **PAS 8 m** signifie qu’un pas peut s’entendre à huit blocs. **COURSE 32 m** porte quatre fois plus loin. Les cinq barres s’allument progressivement aux seuils de 1, 6, 11, 21 et 41 blocs. Les portées fractionnaires sont arrondies au bloc supérieur.
+
+Le GPS garde le bruit le plus fort parmi les actions des deux dernières secondes et le dernier déplacement des 1,25 dernières secondes. Une toux, une fouille, un tir ou un moteur peuvent donc apparaître à la place des pas. Pour une explosion, la portée part du point d’impact. **SILENCE 0 m** peut apparaître avec **PISTE 3 s**. Tu ne fais plus de bruit, mais un infecté cherche encore ta trace.
+
+Tape `/apoc gps bruit` sur la terre ferme pour comparer les pas accroupis, la marche et la course sur ce sol avec tes bottes actuelles. La commande indique aussi la portée d’une ouverture de coffre, du verre brisé, d’un tir et d’une explosion selon les réglages de la partie.
 
 | Indication | Signification et geste conseillé |
 | --- | --- |

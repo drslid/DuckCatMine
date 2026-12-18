@@ -37,6 +37,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /**
  * Tactical projectiles have their own non-damaging impact path.
@@ -369,7 +370,7 @@ public final class ThrowableService implements Listener {
         }
         world.playSound(at, Sound.ITEM_FIRECHARGE_USE, 1.2f, 0.8f);
         fires.add(new Fire(at.clone(), thrower == null ? null : thrower.getUniqueId(), plugin.clock().now() + (long) (rules().fireSeconds() * 1000)));
-        plugin.noise().emit(at, plugin.settings().play().noise().glass(), thrower);
+        plugin.noise().emit(at, plugin.settings().play().noise().glass(), thrower, PersonalNoise.Kind.GLASS);
     }
 
     private void burn(Fire fire, boolean hurt) {

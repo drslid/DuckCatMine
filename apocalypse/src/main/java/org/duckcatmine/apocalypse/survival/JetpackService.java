@@ -20,6 +20,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.core.Durations;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /** Chest-mounted jetpack. Fuel stays in the inventory's jerrycans, including between short bursts. */
 public final class JetpackService implements Listener {
@@ -166,7 +167,7 @@ public final class JetpackService implements Listener {
         world.spawnParticle(Particle.FLAME, at, 3, 0.15, 0.05, 0.15, 0.01);
         world.spawnParticle(Particle.LARGE_SMOKE, at, 1, 0.1, 0.05, 0.1, 0.01);
         if (ticks % 6 == 0) world.playSound(at, Sound.ENTITY_BLAZE_SHOOT, 0.6f, 0.6f);
-        if (ticks % 20 == 0) plugin.noise().emit(at, 48, player);
+        if (ticks % 20 == 0) plugin.noise().emit(at, 48, player, PersonalNoise.Kind.JETPACK);
     }
 
     private void hide(Player player) {

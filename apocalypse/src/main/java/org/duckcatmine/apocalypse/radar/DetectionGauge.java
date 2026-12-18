@@ -4,10 +4,14 @@ import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import org.duckcatmine.apocalypse.perception.Awareness;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /** The existing pack reserves five pixel rows between the outer arrows and the route distance. */
 final class DetectionGauge {
-    static final int TOP = 68, HEIGHT = 5, LEFT = 21;
+    static final int TOP = 68, HEIGHT = 5;
+    // Two independent readings. Only the last five rows extend beyond the dial.
+    private static final int DETECTION = 64;
+    static final int WIDTH = DETECTION + 57, LEFT = DETECTION + 21;
     static final int GREEN = 0x53EAA0, AMBER = 0xFF962F, YELLOW = 0xFFE370, RED = 0xFF504C;
     private static final int BACK = 0x111C24;
     private DetectionGauge() {}
@@ -29,18 +33,31 @@ final class DetectionGauge {
         };
     }
 
-    static Component text(Awareness detection) {
+    private static int noiseColor(PersonalNoise sound) {
+        return switch (sound.level()) {
+            case 0 -> 0x9CC8D0;
+            case 1 -> GREEN;
+            case 2 -> 0x57DDE9;
+            case 3 -> YELLOW;
+            case 4 -> AMBER;
+            default -> RED;
+        };
+    }
+
+    static Component text(Awareness detection, PersonalNoise sound) {
         String label = switch (detection.state()) {
             case SEEN -> "En vue";
             case HEARD -> "Entendu " + detection.seconds() + " s";
             case SEARCHING -> "Recherche " + detection.seconds() + " s";
             case CALM -> "Calme";
         };
-        Component status = Component.text(label, TextColor.color(color(detection)));
+        String reach = sound.metres() == 0 ? "" : " " + sound.metres() + " m";
+        Component status = Component.text(sound.kind().label + reach, TextColor.color(noiseColor(sound)))
+                .append(Component.text("  " + label, TextColor.color(color(detection))));
         return detection.footsteps() ? status.append(Component.text(" !", TextColor.color(AMBER))) : status;
     }
 
-    static void paint(Integer[][] pixels, Awareness detection) {
+    static void paint(Integer[][] pixels, Awareness detection, PersonalNoise sound) {
         String label = switch (detection.state()) {
             case SEEN -> "VU";
             case HEARD -> "BRUIT";
@@ -48,15 +65,33 @@ final class DetectionGauge {
             case CALM -> "OK";
         };
         int color = color(detection);
-        for (int i = 0; i < HEIGHT; i++) java.util.Arrays.fill(pixels[TOP + i], BACK);
-        word(pixels, 1, label, color);
-        if (detection.footsteps()) word(pixels, 53, "!", AMBER);
-        int right = 39;
+        for (int i = 0; i < HEIGHT; i++) {
+            pixels[TOP + i] = new Integer[WIDTH];
+            java.util.Arrays.fill(pixels[TOP + i], BACK);
+            pixels[TOP + i][62] = 0x375261;
+        }
+        int tint = noiseColor(sound);
+        word(pixels, 1, sound.kind().code, tint);
+        for (int i = 0; i < 5; i++) {
+            int x = 29 + i * 3;
+            for (int y = HEIGHT - 1 - i; y < HEIGHT; y++)
+                pixels[TOP + y][x] = pixels[TOP + y][x + 1] = i < sound.level() ? tint : 0x344953;
+        }
+        String metres = Integer.toString(Math.min(999, sound.metres()));
+        word(pixels, 56 - metres.length() * 4, metres, 0xF5FAFC);
+        // The small m needs five columns to distinguish it from n.
+        for (int x = 56; x <= 60; x++) {
+            pixels[TOP + 2][x] = 0xB0CAD1;
+            if (x % 2 == 0) pixels[TOP + 3][x] = pixels[TOP + 4][x] = 0xB0CAD1;
+        }
+        word(pixels, DETECTION + 1, label, color);
+        if (detection.footsteps()) word(pixels, DETECTION + 53, "!", AMBER);
+        int right = DETECTION + 39;
         if (detection.seconds() > 0) {
             String time = Long.toString(Math.min(999, detection.seconds()));
             if (time.length() == 3) right -= 4;
-            word(pixels, 48 - time.length() * 4, time, 0xF5FAFC);
-            word(pixels, 49, "s", 0xB0CAD1);
+            word(pixels, DETECTION + 48 - time.length() * 4, time, 0xF5FAFC);
+            word(pixels, DETECTION + 49, "s", 0xB0CAD1);
         }
         int width = right - LEFT;
         int filled = (int) Math.ceil(width * detection.fraction());
@@ -71,6 +106,17 @@ final class DetectionGauge {
     private static void word(Integer[][] pixels, int start, String word, int color) {
         for (int i = 0; i < word.length(); i++) {
             int bits = switch (word.charAt(i)) {
+                case 'A' -> 025755;
+                case 'C' -> 074447;
+                case 'D' -> 065556;
+                case 'F' -> 074644;
+                case 'H' -> 055755;
+                case 'J' -> 071152;
+                case 'L' -> 044447;
+                case 'M' -> 057555;
+                case 'N' -> 065555;
+                case 'X' -> 055255;
+                case '.' -> 000002;
                 case 'O', '0' -> 075557;
                 case 'K' -> 055655;
                 case 'B' -> 065656;

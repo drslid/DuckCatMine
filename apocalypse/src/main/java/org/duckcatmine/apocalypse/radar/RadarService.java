@@ -30,6 +30,7 @@ import org.bukkit.map.MapRenderer;
 import org.bukkit.map.MapView;
 import org.bukkit.map.MinecraftFont;
 import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.perception.Footsteps;
 import org.duckcatmine.apocalypse.radar.Gps.Icon;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
@@ -87,7 +88,7 @@ public final class RadarService implements Listener {
 
     public static final int SHOP_RADIUS = 128;
     private static final int PAGE_SIZE = 6;
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "bruit", "soins", "vivres", "eau", "marche", "revente", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "chasse", "bibliotheque", "serre", "usine", "camp", "abri",
             "sac", "lit", "largage", "extraction", "route", "direct", "stop");
     public static final List<String> METRO_LINES = MetroNetwork.STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
@@ -348,6 +349,28 @@ public final class RadarService implements Listener {
         };
     }
 
+    private void noiseGuide(Player player) {
+        var detection = plugin.mobs().awareness(player);
+        var noise = plugin.noise();
+        player.sendMessage(DetectionGauge.text(detection, noise.personal(player)));
+        Text.info(player, switch (detection.state()) {
+            case SEEN -> "Coupe la ligne de vue, puis déplace-toi accroupi.";
+            case HEARD, SEARCHING -> "Reste caché. Même en silence, ta dernière piste peut encore être suivie.";
+            case CALM -> detection.footsteps() ? "Si tu marches debout, un infecté peut t’entendre. Avance accroupi."
+                    : "Aucune piste active. Reste hors de vue.";
+        });
+        if (player.isOnGround() && !player.isInsideVehicle() && !plugin.metro().aboard(player)) {
+            int walk = (int) Math.ceil(noise.stepReach(player, Footsteps.Sound.WALK));
+            int sprint = (int) Math.ceil(noise.stepReach(player, Footsteps.Sound.SPRINT));
+            Text.info(player, "Sur ce sol avec ton équipement · Accroupi 0 m · Marche " + walk + " m · Course " + sprint + " m");
+        }
+        var rules = plugin.settings().play().noise();
+        Text.info(player, "Portées · Coffre " + (int) Math.ceil(rules.container()) + " m · Verre "
+                + (int) Math.ceil(rules.glass()) + " m · Tir " + (int) Math.ceil(rules.gunshot()) + " m · Explosion "
+                + (int) Math.ceil(rules.explosion()) + " m");
+        Text.info(player, "1 m = 1 bloc. Les secondes indiquent combien de temps les infectés peuvent encore te chercher.");
+    }
+
     public void command(Player player, String option, String line) {
         if (!plugin.sessions().canAssist(player)) {
             Text.error(player, "GPS indisponible pendant cette transition.");
@@ -360,6 +383,7 @@ public final class RadarService implements Listener {
             return;
         }
         switch (action) {
+            case "bruit" -> noiseGuide(player);
             case "carte" -> give(player, pref);
             case "zoom" -> {
                 pref.scale = pref.scale == 1 ? .5 : pref.scale == .5 ? 2 : 1;
@@ -380,6 +404,7 @@ public final class RadarService implements Listener {
             case "" -> {
                 player.sendMessage(plugin.hudRadar().directions(player));
                 Text.info(player, "Orange · lit    Bleu · survivants    Points rouges · infectés en vue");
+                Text.info(player, "Bruit récent · source et portée en blocs. /apoc gps bruit pour connaître la portée de tes pas ici.");
                 Text.info(player, "Discrétion · ! un pas peut alerter. BRUIT · entendu. PISTE · reste caché. VU · coupe la vue. OK · fin de recherche.");
                 Text.info(player, pref.byRoad
                         ? "La flèche jaune suit les rues en surface. Garde un œil sur les obstacles. [direct] pour le cap à vol d’oiseau."

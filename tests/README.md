@@ -175,6 +175,7 @@ After the empty-world checks, use a test survivor outside the Refuge with no spa
 1. Run SelfTest in an empty enabled city. Check acoustic retargeting, lack of sight, inspection, departure, the copper pickaxe delay, interruption and protected blocks. Run HorrorSelfTest for a measured wolf chase, a targetless charge and a three-block leap.
 2. On a fresh test copy, fire once in an open district. Crouch and leave the origin in full light. Check the impact at the origin and use a decoy during the retreat. Confirm the new destination and the absence of a player target. Stand at the next audible impact point to check damage.
 3. Verify that only one hunter can appear. Check the cooldown in the bestiary across death, suspension and restart. After 1,200 seconds of active time, try a first manual encounter. Check the idle animal ignores a silent player and the next loud action triggers the scream. Compare a client with pack 1.12.0 and one without.
+4. In a disposable city with seed 4242, put the hunter on the street by X 4, Z −125 and make a shot at Y 45 on the République platform while empty trains run. Check each contact from Y 64 through Y 50, native gravity, the warning and the strike near the echo. Repeat off-centre. Check a claimed area stays intact and a vetoed block stays in place. Delay the first three impacts and go silent. The shaft should stop advancing ten seconds after the last sound. Check that the platform, trains and rails remain intact.
 
 ## Infected sounds on a Java client
 

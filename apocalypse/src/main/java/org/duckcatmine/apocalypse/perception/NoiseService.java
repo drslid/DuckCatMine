@@ -188,7 +188,8 @@ public final class NoiseService implements Listener {
         }
         var origin = Awareness.Source.of(plugin, source);
         meter.record(origin, kind, radius, now);
-        plugin.resonant().hear(at, radius, origin);
+        // Empty trains run continuously. They must not overwrite a survivor's echo or keep the hunter alive.
+        if (kind != Kind.METRO || survivor) plugin.resonant().hear(at, radius, origin);
         boolean leavesTrace = switch (sound) {
             case SHOT, VEHICLE, ALARM -> source == null || survivor;
             case NOISE -> survivor && loud;

@@ -425,8 +425,22 @@ public final class SiegeManager implements Listener {
     /** Frozen identity for a single charge. A replacement, an opened door or a different owner cancels it. */
     public record Breach(Block block, String data, String upper, PlacedBlocks.Placed placed) {}
 
+    /** The exceptional path through soil must never undermine a claim, a water channel or a ladder. */
+    boolean canExcavate(Block b) {
+        if (protectedBlock(b) || plugin.placed().get(b) != null || plugin.placed().unreadable(b)
+                || !plugin.placed().claimsAt(b.getLocation()).isEmpty()) return false;
+        for (var side : SIDES) {
+            if (!b.getWorld().isChunkLoaded((b.getX() + side.getModX()) >> 4, (b.getZ() + side.getModZ()) >> 4))
+                return false;
+            Block next = b.getRelative(side);
+            if (next.isLiquid() || next.getBlockData() instanceof org.bukkit.block.data.Waterlogged w && w.isWaterlogged())
+                return false;
+        }
+        return true;
+    }
+
     /** A sound is sufficient only for the blind hunter, and only for a block touching its path. */
-    Breach resonantAt(Mob mob, Location goal, long now) {
+    Breach resonantAt(Mob mob, Location goal, long now, boolean down) {
         if (goal == null || !enabled() || !plugin.scenario().isEnabled() || !plugin.clock().running()
                 || goal.getWorld() != mob.getWorld() || !plugin.scenario().isScenarioWorld(mob.getWorld())
                 || !mob.isValid() || mob.isDead() || !plugin.mobs().tracks(mob)
@@ -435,6 +449,11 @@ public final class SiegeManager implements Listener {
                 || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now) return null;
         var hunter = plugin.settings().archetype(ApocalypseConfig.RESONANT);
         if (hunter == null || hunter.siegePower() <= 0) return null;
+        if (down) {
+            Block floor = MetroBreach.floor(plugin, mob, goal);
+            if (floor == null || !plugin.settings().play().siege().resistance().containsKey("stone")) return null;
+            return new Breach(floor, floor.getBlockData().getAsString(), null, null);
+        }
         Block b = ResonantBreach.obstacle(mob, goal);
         if (b == null || protectedBlock(b) || plugin.placed().unreadable(b)) return null;
         String kind = category(b);
@@ -457,19 +476,26 @@ public final class SiegeManager implements Listener {
         return new Breach(b, b.getBlockData().getAsString(), null, placed);
     }
 
-    boolean resonantHit(Mob mob, Location goal, Breach expected, long now) {
+    boolean resonantHit(Mob mob, Location goal, Breach expected, long now, boolean down) {
         Block b = expected.block();
         var air = Material.AIR.createBlockData();
-        if (!expected.equals(resonantAt(mob, goal, now))
+        if (!expected.equals(resonantAt(mob, goal, now, down))
                 || !new EntityChangeBlockEvent(mob, b, air).callEvent()
                 || expected.upper() != null && !new EntityChangeBlockEvent(mob, b.getRelative(BlockFace.UP), air).callEvent()
-                || !expected.equals(resonantAt(mob, goal, now))) return false;
+                || !expected.equals(resonantAt(mob, goal, now, down))) return false;
         var rules = plugin.settings().play().siege();
-        String kind = category(b);
+        String kind = down ? "stone" : category(b);
         Damage state = target(b, kind, rules.resistance().get(kind));
         // The entire pickaxe time has elapsed before this hit. The ordinary attacker and block budgets still apply.
-        return strike(mob, state, plugin.settings().archetype(ApocalypseConfig.RESONANT).siegePower(), now, rules, 0) == null
+        boolean broken = strike(mob, state, plugin.settings().archetype(ApocalypseConfig.RESONANT).siegePower(), now, rules, 0) == null
                 && state.points >= state.resistance;
+        if (down && broken && (b.getY() - Metro.FLOOR) % 3 == 2) {
+            // Warn the platform below. These effects do not emit a new NoiseService signal.
+            Location ceiling = new Location(b.getWorld(), b.getX() + .5, Metro.FLOOR + 4.85, b.getZ() + .5);
+            b.getWorld().spawnParticle(Particle.FALLING_DUST, ceiling, 12, .3, .04, .3, 0, Material.STONE.createBlockData());
+            InfectedAudio.ACTION.play(ceiling, Sound.BLOCK_DEEPSLATE_HIT, .8f, .55f);
+        }
+        return broken;
     }
 
     public Breach breachAt(Mob mob, Location goal, long now) {

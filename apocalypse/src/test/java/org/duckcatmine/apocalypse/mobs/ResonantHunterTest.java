@@ -13,8 +13,8 @@ class ResonantHunterTest {
     }
 
     @Test void chargeTracksTheConfiguredWolfAndNotThePatrolSpeed() {
-        assertEquals(1.1, ResonantHunter.speed(.44), 1e-10);
-        assertEquals(.95, ResonantHunter.speed(.38), 1e-10);
+        assertEquals(.66, ResonantHunter.speed(.44), 1e-10);
+        assertEquals(.57, ResonantHunter.speed(.38), 1e-10);
     }
 
     @Test void impactRequiresTheSameFloorAndACompactHorizontalRadius() {

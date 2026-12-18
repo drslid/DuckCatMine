@@ -230,7 +230,8 @@ final class HorrorSelfTest {
             // The native wolf can lose part of its sample turning or accelerating. Check both the
             // calibrated straight-line speed and the actual race, so a slow wolf cannot mask a slow charge.
             double reference = p.settings().archetype(FaunaService.BLACK_WOLF).speed() * 19.2;
-            if (Math.abs(speed / reference - 2.5) > .01 || speed < 2.38 * wolfSpeed)
+            double expectedRatio = 1.5;
+            if (Math.abs(speed / reference - expectedRatio) > .01 || speed < .95 * expectedRatio * wolfSpeed)
                 throw new IllegalStateException("Résonant à " + speed + " blocs/s contre " + wolfSpeed
                         + " pour le loup, allure de référence " + reference);
             for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy < 3; dy++)

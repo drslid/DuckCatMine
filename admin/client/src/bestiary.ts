@@ -70,6 +70,7 @@ type FieldNotes = {
 // Most infected use the same hearing radius. The Résonant amplifies each signal.
 const search = 'Cherche la source du bruit quand il perd sa cible de vue.';
 const shadow = 'La lampe ne le repousse pas. Dans l’ombre, reste silencieux.';
+const resonantSpeedFactor = 1.5;
 
 export const monsters: Record<string, FieldNotes> = {
   walker: {
@@ -224,7 +225,7 @@ export const monsters: Record<string, FieldNotes> = {
     name: 'Le Résonant',
     role: 'Chasseur aveugle',
     model: true,
-    note: 'Un cri strident précède sa charge. Il court 2,5 fois plus vite que le loup noir, bondit de 3 blocs et perce les murs à la vitesse d’une pioche en cuivre.',
+    note: `Après un cri strident, il charge à ${formatStat(resonantSpeedFactor)} fois la vitesse du loup noir. Il bondit de 3 blocs et perce les murs à la vitesse d’une pioche en cuivre.`,
     weakness: 'Éloigne-toi accroupi ou lance un leurre. Il perd ta trace en 10 s de silence au maximum.',
     noise: 'Il frappe au dernier endroit où il a entendu un bruit. Il entend huit fois plus loin, jusqu’à 160 blocs.',
     light: 'Il est totalement aveugle. Même en pleine lumière, tu peux passer devant lui en silence.',
@@ -244,7 +245,7 @@ export function specialStat(kind: string, settings?: Values) {
   if (kind === 'resonant') {
     const wolf = settings?.['mob-infected_black_wolf-speed'];
     if (typeof wolf === 'number' && Number.isFinite(wolf) && wolf > 0)
-      return `Vitesse de charge · ${formatStat(wolf * 2.5)}`;
+      return `Vitesse de charge · ${formatStat(wolf * resonantSpeedFactor)}`;
     return;
   }
   const ability = monsters[kind]?.ability;

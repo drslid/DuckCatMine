@@ -28,6 +28,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.Durations;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.survival.ColdFront.Phase;
 
 /** A personal snow squall. No global weather, potion effects or block changes. */
@@ -168,7 +169,7 @@ public final class ColdService implements Listener {
         if (gauge.cold.sample(now, safe)) {
             player.playSound(at, Sound.BLOCK_POWDER_SNOW_STEP, SoundCategory.PLAYERS, .85f, .6f);
             player.playSound(at, Sound.BLOCK_GLASS_HIT, SoundCategory.PLAYERS, .35f, 1.9f);
-            plugin.noise().emit(at, 16, player);
+            plugin.noise().emit(at, 16, player, PersonalNoise.Kind.COLD);
         }
         int percent = gauge.cold.percent();
         String hint = safe ? gauge.shelter : percent == 100 ? "Dents qui claquent !" : "À découvert";

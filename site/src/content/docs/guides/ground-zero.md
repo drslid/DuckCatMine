@@ -40,7 +40,11 @@ Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infec
 
 ### Savoir quand sortir de sa cachette
 
-La jauge sous le radar avertit avec un **!** si un pas peut alerter un infecté. **BRUIT** indique qu’un infecté vous a entendu. Si **VU** apparaît, cachez-vous derrière un mur. Pendant **PISTE**, restez silencieux. Le compteur suit le temps restant avant que le dernier poursuivant abandonne la recherche. Une toux peut relancer le décompte. À **OK**, repartez accroupi si le **!** est encore visible.
+**Votre bruit** s’affiche à gauche sous le radar. Les cinq barres indiquent jusqu’où il porte. Avec les réglages de départ, **PAS 8 m** correspond à huit blocs et **COURSE 32 m** à trente-deux blocs. Tapez `/apoc gps bruit` pour comparer la marche et la course avec vos bottes sur le sol où vous êtes.
+
+**SILENCE 0 m** à gauche et **PISTE 3 s** à droite signifient que vous ne faites plus de bruit et qu’un infecté cherche encore votre trace. Attendez à couvert.
+
+La jauge de droite avertit avec un **!** si un pas peut alerter un infecté. **BRUIT** indique qu’un infecté vous a entendu. Si **VU** apparaît, cachez-vous derrière un mur. Pendant **PISTE**, restez silencieux. Le compteur suit le temps restant avant que le dernier poursuivant abandonne la recherche. Une toux peut relancer le décompte. À **OK**, repartez accroupi si le **!** est encore visible.
 
 Sans pack, le GPS affiche ces informations en texte avec une barre colorée. La jauge ne révèle aucun emplacement et les autres joueurs ne voient pas votre état.
 

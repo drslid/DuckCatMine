@@ -22,6 +22,7 @@ import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -30,6 +31,7 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.mobs.NemesisService;
+import org.duckcatmine.apocalypse.perception.PersonalNoise.Kind;
 import org.duckcatmine.apocalypse.survival.HandLight;
 
 /**
@@ -42,6 +44,7 @@ public final class NoiseService implements Listener {
     private enum Sound { STEP, NOISE, SHOT, VEHICLE, ALARM }
 
     private final DuckCatApocalypse plugin;
+    private final PersonalNoise.Meter meter = new PersonalNoise.Meter();
     private final NoiseZones zones = new NoiseZones();
     private final NemesisTrail trail = new NemesisTrail();
     private final Map<UUID, Long> noisyUntil = new HashMap<>();
@@ -65,21 +68,46 @@ public final class NoiseService implements Listener {
 
     /** A noise of the given reach at a place; {@code source} (optional) stays easy to spot for a few seconds. */
     public void emit(Location at, double radius, Player source) {
-        emit(at, radius, source, Sound.NOISE);
+        emit(at, radius, source, Kind.ACTION);
+    }
+
+    public void emit(Location at, double radius, Player source, Kind kind) {
+        emit(at, radius, source, Sound.NOISE, kind);
+    }
+
+    public PersonalNoise personal(Player player) {
+        if (!plugin.clock().running() || !plugin.scenario().isEnabled()) return PersonalNoise.SILENT;
+        return meter.read(Awareness.Source.of(plugin, player), plugin.clock().now());
+    }
+
+    @EventHandler public void onQuit(PlayerQuitEvent event) {
+        meter.forget(event.getPlayer().getUniqueId());
     }
 
     public void shot(Location at, double radius, Player source) {
         // A successful shot breaks cover even with the noise radius configured to zero.
         if (source != null && plugin.scenario().isScenarioWorld(at.getWorld())) plugin.camouflage().shot(source);
-        emit(at, radius, source, Sound.SHOT);
+        emit(at, radius, source, Sound.SHOT, Kind.SHOT);
     }
 
     public void vehicle(Location at, double radius, Player driver) {
-        emit(at, radius, driver, Sound.VEHICLE);
+        emit(at, radius, driver, Sound.VEHICLE, Kind.ENGINE);
+    }
+
+    public void horn(Location at, double radius, Player driver) {
+        emit(at, radius, driver, Sound.VEHICLE, Kind.HORN);
+    }
+
+    /** One actual signal per train, with the same private readout for everyone sharing the ride. */
+    public void metro(Location at, double radius, List<Player> riders) {
+        emit(at, radius, riders.isEmpty() ? null : riders.getFirst(), Sound.VEHICLE, Kind.METRO);
+        if (!plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
+        for (int i = 1; i < riders.size(); i++)
+            meter.record(Awareness.Source.of(plugin, riders.get(i)), Kind.METRO, radius, plugin.clock().now());
     }
 
     public void alarm(Location at, double audibleRadius) {
-        emit(at, audibleRadius, null, Sound.ALARM);
+        emit(at, audibleRadius, null, Sound.ALARM, Kind.ACTION);
     }
 
     /** A fixed hum is visible on the noise map. Only idle neighbours investigate it. */
@@ -113,7 +141,7 @@ public final class NoiseService implements Listener {
     }
 
     public void explosion(Location at, Player source) {
-        emit(at, plugin.settings().play().noise().explosion(), source);
+        emit(at, plugin.settings().play().noise().explosion(), source, Kind.EXPLOSION);
         plugin.horses().frighten(at, 12);
     }
 
@@ -127,7 +155,9 @@ public final class NoiseService implements Listener {
         if (radius <= 0 || !plugin.clock().running() || !plugin.scenario().isEnabled()
                 || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
-        plugin.mobs().hear(at, radius, true, Awareness.Source.of(plugin, rider));
+        var origin = Awareness.Source.of(plugin, rider);
+        meter.record(origin, Kind.HOOVES, radius, plugin.clock().now());
+        plugin.mobs().hear(at, radius, true, origin);
     }
 
     /** Called only when the hunter has lost sight. A trace is a snapshot, never a tracked player. */
@@ -141,7 +171,7 @@ public final class NoiseService implements Listener {
         return hunt.followTrace(at, trace.emittedAt(), trace.expiresAt(), now, trace.source());
     }
 
-    private void emit(Location at, double radius, Player source, Sound sound) {
+    private void emit(Location at, double radius, Player source, Sound sound, Kind kind) {
         if (!Double.isFinite(radius) || radius <= 0 || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
         long now = plugin.clock().now();
@@ -154,6 +184,7 @@ public final class NoiseService implements Listener {
                         at.getBlockZ(), radius, sound == Sound.SHOT);
         }
         var origin = Awareness.Source.of(plugin, source);
+        meter.record(origin, kind, radius, now);
         boolean leavesTrace = switch (sound) {
             case SHOT, VEHICLE, ALARM -> source == null || survivor;
             case NOISE -> survivor && loud;
@@ -237,8 +268,11 @@ public final class NoiseService implements Listener {
 
     /** What a regular step would sound like here if the survivor stood up. Never emits a sound. */
     public double stepReach(Player player) {
+        return stepReach(player, player.isSprinting() && !sneaking(player) ? Footsteps.Sound.SPRINT : Footsteps.Sound.WALK);
+    }
+
+    public double stepReach(Player player, Footsteps.Sound sound) {
         if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround() || muffled(player.getLocation())) return 0;
-        var sound = player.isSprinting() && !sneaking(player) ? Footsteps.Sound.SPRINT : Footsteps.Sound.WALK;
         return stepReach(sound, player.getInventory().getBoots());
     }
 
@@ -270,7 +304,8 @@ public final class NoiseService implements Listener {
     /** Once per second, compare ground positions. Camera rotation and a held sprint key are silent. */
     public void tick() {
         var world = plugin.scenario().world();
-        if (world == null || !plugin.scenario().isEnabled()) { footsteps.clear(); return; }
+        if (world == null || !plugin.scenario().isEnabled()) { footsteps.clear(); meter.clear(); return; }
+        meter.expire(plugin.clock().now());
         var present = new java.util.HashSet<UUID>();
         for (Player player : world.getPlayers()) {
             if (!plugin.sessions().isSurvivor(player)) continue;
@@ -293,7 +328,8 @@ public final class NoiseService implements Listener {
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
             if (sound == Footsteps.Sound.NONE) continue;
             double radius = stepReach(sound, player.getInventory().getBoots());
-            if (radius > 0 && !muffled(at)) emit(at, radius, player, Sound.STEP);
+            if (radius > 0 && !muffled(at)) emit(at, radius, player, Sound.STEP,
+                    sound == Footsteps.Sound.SPRINT ? Kind.SPRINT : Kind.WALK);
         }
         footsteps.keySet().retainAll(present);
         noisyUntil.values().removeIf(until -> until < plugin.clock().now());
@@ -303,12 +339,13 @@ public final class NoiseService implements Listener {
     public void onBreak(BlockBreakEvent event) {
         Material type = event.getBlock().getType();
         boolean glass = type == Material.GLASS || type == Material.GLASS_PANE || Tag.IMPERMEABLE.isTagged(type) || type.name().endsWith("GLASS_PANE");
-        emit(event.getBlock().getLocation(), glass ? plugin.settings().play().noise().glass() : plugin.settings().play().noise().blockBreak(), event.getPlayer());
+        emit(event.getBlock().getLocation(), glass ? plugin.settings().play().noise().glass() : plugin.settings().play().noise().blockBreak(),
+                event.getPlayer(), glass ? Kind.GLASS : Kind.BREAK);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
-        emit(event.getBlock().getLocation(), plugin.settings().play().noise().blockPlace(), event.getPlayer());
+        emit(event.getBlock().getLocation(), plugin.settings().play().noise().blockPlace(), event.getPlayer(), Kind.PLACE);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -325,13 +362,13 @@ public final class NoiseService implements Listener {
     public void onHit(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Player player && plugin.mobs().isScenarioMob(event.getEntity())
                 && !plugin.turrets().isLaserHit(event))
-            emit(event.getEntity().getLocation(), plugin.settings().play().noise().melee(), player);
+            emit(event.getEntity().getLocation(), plugin.settings().play().noise().melee(), player, Kind.MELEE);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
         if (event.getInventory().getHolder(false) instanceof BlockInventoryHolder holder && event.getPlayer() instanceof Player player
                 && plugin.sessions().isSurvivor(player))
-            emit(holder.getBlock().getLocation(), plugin.settings().play().noise().container(), player);
+            emit(holder.getBlock().getLocation(), plugin.settings().play().noise().container(), player, Kind.CONTAINER);
     }
 }

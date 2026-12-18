@@ -26,6 +26,7 @@ import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.perception.Awareness;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /** Private GPS in a transparent boss bar with the pack and a directional text strip without it. */
 public final class HudRadarService {
@@ -70,18 +71,19 @@ public final class HudRadarService {
         root.append(Component.text(space(2 * OFFSET)));
         for (int r = 0; r < pixels.length; r++) {
             Integer[] line = pixels[r];
-            int cursor = 0, c = 0;
+            int centerOffset = (line.length - DIAMETER) / 2;
+            int cursor = centerOffset, c = 0;
             String glyph = row(r) + space(-1);
             while (c < line.length) {
                 int start = c;
                 Integer color = line[c];
                 while (c < line.length && java.util.Objects.equals(line[c], color)) c++;
                 if (color == null) continue;
-                if (start > cursor) root.append(Component.text(space(start - cursor)));
+                if (start != cursor) root.append(Component.text(space(start - cursor)));
                 root.append(Component.text(glyph.repeat(c - start), TextColor.color(color)));
                 cursor = c;
             }
-            if (cursor > 0) root.append(Component.text(space(-cursor)));
+            if (cursor != centerOffset) root.append(Component.text(space(centerOffset - cursor)));
         }
         for (Mark mark : marks) {
             if (mark.x() != 0) root.append(Component.text(space(mark.x())));
@@ -134,7 +136,7 @@ public final class HudRadarService {
 
     public Component directions(Player player) {
         if (!plugin.sessions().canAssist(player)) return Component.text("GPS indisponible.", NamedTextColor.GRAY);
-        return DetectionGauge.text(plugin.mobs().awareness(player)).append(Component.text("  ")).append(plugin.radar().read(player).text(false));
+        return DetectionGauge.text(plugin.mobs().awareness(player), plugin.noise().personal(player)).append(Component.text("  ")).append(plugin.radar().read(player).text(false));
     }
 
     /** Four updates per second. Only personally observed contacts enter the dial. */
@@ -159,8 +161,9 @@ public final class HudRadarService {
             long camouflage = Math.ceilDiv(plugin.camouflage().remaining(player), 1000L);
             boolean pack = plugin.horrorModels().ready(player.getUniqueId());
             Awareness detection = plugin.mobs().awareness(player);
-            Component title = pack ? dial(gps, beat, camouflage, plugin.radar().chart(player, gps, false), detection)
-                    : fallback(gps, beat, camouflage, detection);
+            PersonalNoise sound = plugin.noise().personal(player);
+            Component title = pack ? dial(gps, beat, camouflage, plugin.radar().chart(player, gps, false), detection, sound)
+                    : fallback(gps, beat, camouflage, detection, sound);
             // The pack's pink background is transparent. Its native progress must remain empty.
             BossBar.Color color = pack ? BossBar.Color.PINK : DetectionGauge.bar(detection);
             float progress = pack ? 0f : (float) detection.fraction();
@@ -177,11 +180,22 @@ public final class HudRadarService {
         }
     }
 
-    static Component fallback(Gps gps, boolean beat, long camouflage, Awareness detection) {
-        Component title = DetectionGauge.text(detection).append(Component.text("  ")).append(gps.text(true));
+    static Component fallback(Gps gps, boolean beat, long camouflage, Awareness detection, PersonalNoise sound) {
+        Component status = DetectionGauge.text(detection, sound);
+        Component guidance = gps.text(true);
+        // Reserve room on narrow GUIs. Keep all bearings and distances, full names stay in /apoc gps.
+        if (characters(status) + characters(guidance) + (beat ? 3 : 0) + (camouflage > 0 ? 6 : 0) > 54)
+            guidance = gps.text(true, true);
+        Component title = status.append(Component.text("  ")).append(guidance);
         if (camouflage > 0) title = title.append(Component.text("  " + camouflage + " s", NamedTextColor.AQUA));
         if (beat) title = Component.text("♥  ", NamedTextColor.RED).append(title);
         return title;
+    }
+
+    private static int characters(Component line) {
+        int count = line instanceof TextComponent text ? text.content().length() : 0;
+        for (Component child : line.children()) count += characters(child);
+        return count;
     }
 
     private static Integer[][] background() {
@@ -218,9 +232,9 @@ public final class HudRadarService {
         // At saturation the same sector already contains a blue arrow. Keep the bed and guide legible.
     }
 
-    static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart, Awareness detection) {
+    static Component dial(Gps gps, boolean beat, long camouflage, GpsChart chart, Awareness detection, PersonalNoise sound) {
         Integer[][] pixels = new Integer[ROWS][];
-        for (int y = 0; y < ROWS; y++) {
+        for (int y = 0; y < DetectionGauge.TOP; y++) {
             pixels[y] = DIAL[y].clone();
             if (chart != null && y < DIAMETER) for (int x = 0; x < DIAMETER; x++)
                 if (chart.pixels[y][x] == RED || chart.pixels[y][x] != 0 && Integer.valueOf(0x0C1C24).equals(pixels[y][x]))
@@ -261,7 +275,7 @@ public final class HudRadarService {
             if (pixels[y][x] == RED) close = true;
         if (close) pixels[RADIUS][RADIUS] = self;
         else marks.add(new Mark(RADIUS - 1, (char) (DOT + RADIUS + 2), 4, self));
-        DetectionGauge.paint(pixels, detection);
+        DetectionGauge.paint(pixels, detection, sound);
         if (beat) paintBeat(pixels);
         return compose(pixels, marks, camouflage);
     }

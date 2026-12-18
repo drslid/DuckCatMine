@@ -53,6 +53,7 @@ import org.duckcatmine.apocalypse.mobs.Appearance;
 import org.duckcatmine.apocalypse.mobs.HorrorRig;
 import org.duckcatmine.apocalypse.mobs.NemesisBreach;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
 
@@ -695,7 +696,7 @@ public final class SiegeManager implements Listener {
         Location center = key.getLocation().add(0.5, 0.5, 0.5);
         key.getWorld().playSound(center, "metal".equals(state.category) || "reinforced".equals(state.category)
                 ? Sound.BLOCK_ANVIL_USE : Sound.BLOCK_WOOD_PLACE, 0.8f, 1.2f);
-        plugin.noise().emit(center, plugin.settings().play().noise().crafting(), player);
+        plugin.noise().emit(center, plugin.settings().play().noise().crafting(), player, PersonalNoise.Kind.CRAFT);
         int percent = (int) Math.round(100 * (1 - state.points / state.resistance));
         String report = "Bloc consolidé · " + percent + " %";
         if (hammer) report += " · −" + used + " × " + cost.label + (used < needed ? " · manque " + (needed - used) : "");

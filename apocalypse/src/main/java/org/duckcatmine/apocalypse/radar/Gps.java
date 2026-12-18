@@ -197,9 +197,13 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
     }
 
     Component text(boolean compact) {
+        return text(compact, false);
+    }
+
+    Component text(boolean compact, boolean bearingsOnly) {
         var line = Component.text().append(Component.text("GPS", NamedTextColor.GRAY));
         if (bed != null) line.append(Component.text("  " + RadarMath.symbol(bed) + " Lit", TextColor.color(ORANGE)));
-        if (compact && (target != null || players.stream().mapToInt(p -> p.name().length() + 5).sum() > 22)) {
+        if (compact && (bearingsOnly || target != null || players.stream().mapToInt(p -> p.name().length() + 5).sum() > 22)) {
             players.stream().map(p -> RadarMath.symbol(p.direction())).distinct()
                     .forEach(arrow -> line.append(Component.text(" " + arrow, TextColor.color(BLUE))));
         } else {
@@ -207,7 +211,8 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 line.append(Component.text("  " + RadarMath.symbol(p.direction()) + " " + p.name(), TextColor.color(BLUE)));
         }
         if (target != null) line.append(Component.text("  " + RadarMath.symbol(direction(yaw))
-                + (road == null ? " " : " Route · ") + target.name + " " + metres() + " m", TextColor.color(GUIDE)));
+                + (bearingsOnly ? "" : (road == null ? " " : " Route · ") + target.name)
+                + " " + metres() + " m", TextColor.color(GUIDE)));
         Pin infected = nearest(pins, Icon.INFECTE);
         if (infected != null) {
             long count = pins.stream().filter(pin -> pin.icon == Icon.INFECTE).count();

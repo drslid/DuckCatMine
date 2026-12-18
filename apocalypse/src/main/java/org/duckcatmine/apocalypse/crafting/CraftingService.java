@@ -36,6 +36,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig.Recipe;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.survival.JetpackService;
 
 /**
@@ -450,7 +451,7 @@ public final class CraftingService implements Listener {
                 case "high" -> 2.0;
                 default -> 0;
             };
-            plugin.noise().emit(player.getLocation(), plugin.settings().play().noise().crafting() * loudness, player);
+            plugin.noise().emit(player.getLocation(), plugin.settings().play().noise().crafting() * loudness, player, PersonalNoise.Kind.CRAFT);
             Text.good(player, "Fabriqué : " + made * recipe.result().amount() + " × " + name(recipe.result().item()) + ".");
         }
         return made;
@@ -483,7 +484,7 @@ public final class CraftingService implements Listener {
         held.setData(DataComponentTypes.DAMAGE, repaired);
         player.getInventory().setItemInMainHand(held);
         player.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.3f);
-        plugin.noise().emit(player.getLocation(), plugin.settings().play().noise().crafting() * 0.5, player);
+        plugin.noise().emit(player.getLocation(), plugin.settings().play().noise().crafting() * 0.5, player, PersonalNoise.Kind.CRAFT);
         Text.good(player, "Arme réparée : usure " + (max - repaired) + "/" + max + ".");
         return true;
     }

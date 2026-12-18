@@ -66,6 +66,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.core.PendingWork;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.scenario.GroundZeroGenerator;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Streets;
@@ -1180,7 +1181,7 @@ public final class VehicleService implements Listener {
         else player.getInventory().setItemInMainHand(supplies.asQuantity(supplies.getAmount() - 1));
         save(vehicle);
         vehicle.world.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.3f);
-        plugin.noise().emit(player.getLocation(), 10, player);
+        plugin.noise().emit(player.getLocation(), 10, player, PersonalNoise.Kind.CRAFT);
         Text.good(player, String.format(Locale.FRANCE, "Moteur réparé de %.0f points · état %.0f %%", restored, vehicle.health));
     }
 
@@ -1199,7 +1200,7 @@ public final class VehicleService implements Listener {
                 vehicle.world.dropItemNaturally(player.getLocation(), left);
         }
         vehicle.world.playSound(player.getLocation(), Sound.BLOCK_CHAIN_BREAK, 1f, 0.7f);
-        plugin.noise().emit(player.getLocation(), 12, player);
+        plugin.noise().emit(player.getLocation(), 12, player, PersonalNoise.Kind.CRAFT);
         Text.good(player, "Tu récupères " + amount + " ferraille sur l'épave.");
         save(vehicle);
     }
@@ -1738,7 +1739,7 @@ public final class VehicleService implements Listener {
         if (impact > 0.4) vehicle.world.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
         vehicle.world.spawnParticle(Particle.CRIT, at, 12, 0.4, 0.3, 0.4, 0.1);
         vehicle.health = Math.max(0, vehicle.health - (impact - 0.15) * 70);
-        plugin.noise().emit(at, 20, driver);
+        plugin.noise().emit(at, 20, driver, PersonalNoise.Kind.IMPACT);
         if (impact > 0.45) {
             for (int seat = 0; seat < Vehicle.SEATS; seat++) {
                 Player rider = rider(vehicle, seat);
@@ -1860,7 +1861,7 @@ public final class VehicleService implements Listener {
         if (horn && driver != null && vehicle.ticks - vehicle.lastHorn > 20 && vehicle.model.drivable() && vehicle.health > 0) {
             vehicle.lastHorn = vehicle.ticks;
             VehicleAudio.road(plugin, vehicle, hood, VehicleAudio.HORN);
-            plugin.noise().vehicle(hood, rules.hornNoise(), driver);
+            plugin.noise().horn(hood, rules.hornNoise(), driver);
         }
         if (vehicle.model.drivable() && vehicle.health < 30 && vehicle.ticks % 10 == 0)
             vehicle.world.spawnParticle(vehicle.health <= 0 ? Particle.CAMPFIRE_COSY_SMOKE : Particle.LARGE_SMOKE, hood, 2, 0.2, 0.1, 0.2, 0.01);

@@ -39,6 +39,7 @@ import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /** Server-side firearms: wall-blocked rays, ordinary damage protections, rounds stored in the weapon, finite wear. */
 public final class FirearmService implements Listener {
@@ -225,7 +226,7 @@ public final class FirearmService implements Listener {
         String id = weapon.getPersistentDataContainer().get(plugin.keys().gunId, PersistentDataType.STRING);
         reloads.put(player.getUniqueId(), new Reload(id, plugin.clock().now() + gun.reloadMs()));
         player.playSound(player.getLocation(), Sound.ITEM_CROSSBOW_LOADING_START, 1f, .8f);
-        plugin.noise().emit(player.getLocation(), 6, player);
+        plugin.noise().emit(player.getLocation(), 6, player, PersonalNoise.Kind.RELOAD);
         return true;
     }
 

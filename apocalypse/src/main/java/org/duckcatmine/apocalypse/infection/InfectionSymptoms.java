@@ -14,6 +14,7 @@ import org.bukkit.potion.PotionEffectType;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.infection.InfectionRules.Stage;
+import org.duckcatmine.apocalypse.perception.PersonalNoise;
 
 /** Transient effects. A real cough is audible in the world. The imagined Stalker only exists on one client. */
 final class InfectionSymptoms {
@@ -83,7 +84,7 @@ final class InfectionSymptoms {
     private void cough(Location at, Player source) {
         at.getWorld().playSound(at, Sound.ENTITY_PLAYER_BREATH, SoundCategory.PLAYERS, 1.5f, .68f);
         at.getWorld().playSound(at, Sound.ENTITY_ZOMBIE_VILLAGER_HURT, SoundCategory.PLAYERS, .45f, 1.55f);
-        plugin.noise().emit(at, COUGH_RADIUS, source);
+        plugin.noise().emit(at, COUGH_RADIUS, source, PersonalNoise.Kind.COUGH);
     }
 
     private void footsteps(Player player, State state, long now) {

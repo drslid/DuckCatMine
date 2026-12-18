@@ -304,7 +304,7 @@ public final class MetroService {
                 world.playSound(at, Sound.BLOCK_NOTE_BLOCK_PLING, .8f, 1.8f);
             if (!state.stopped() && (last == null || state.age() / 20 != last.age() / 20)) {
                 var riders = walking.riders(front, rear);
-                plugin.noise().vehicle(at, 38, riders.isEmpty() ? null : riders.getFirst());
+                plugin.noise().metro(at, 38, riders);
                 if (!riders.isEmpty()) {
                     var message = nextStop(state.leg(), state.seconds());
                     for (Player rider : riders) rider.sendActionBar(message);

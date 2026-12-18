@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.perception;
 
+import org.bukkit.Material;
 import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -13,6 +14,32 @@ class FootstepsTest {
         assertEquals(18, sprint.reach(true, 7, 18));
         assertEquals(0, sprint.reach(true, 7, 0));
         assertEquals(0, Footsteps.Sound.NONE.reach(false, 7, 18));
+    }
+
+    @Test void grassAndSandHalveBothRangesWithoutRoundingOrStacking() {
+        for (var floor : new Material[]{Material.GRASS_BLOCK, Material.SAND, Material.RED_SAND, Material.SUSPICIOUS_SAND}) {
+            assertEquals(4, Footsteps.onSurface(8, floor, Material.AIR));
+            assertEquals(16, Footsteps.onSurface(32, floor, Material.AIR));
+            assertEquals(3.75, Footsteps.onSurface(7.5, floor, Material.SHORT_GRASS));
+        }
+    }
+
+    @Test void streetGrassAlsoWorksOnBareSoilButStoneAndPathsStayLoud() {
+        for (var plant : new Material[]{Material.SHORT_GRASS, Material.TALL_GRASS,
+                Material.SHORT_DRY_GRASS, Material.TALL_DRY_GRASS}) {
+            assertEquals(4, Footsteps.onSurface(8, Material.ROOTED_DIRT, plant));
+            assertEquals(16, Footsteps.onSurface(32, Material.MOSS_BLOCK, plant));
+        }
+        for (var floor : new Material[]{Material.STONE, Material.DIRT, Material.DIRT_PATH,
+                Material.SANDSTONE, Material.GRAVEL, Material.MOSSY_COBBLESTONE})
+            assertEquals(8, Footsteps.onSurface(8, floor, Material.AIR));
+    }
+
+    @Test void softGroundCannotRevealSilentMovementAndSprintStillCarries() {
+        assertEquals(0, Footsteps.onSurface(Footsteps.Sound.WALK.reach(true, 8, 32), Material.SAND, Material.AIR));
+        assertEquals(16, Footsteps.onSurface(Footsteps.Sound.SPRINT.reach(true, 8, 32), Material.SAND, Material.AIR));
+        var crouch = Footsteps.sound(9, true, true, false, false);
+        assertEquals(0, Footsteps.onSurface(crouch.reach(false, 8, 32), Material.GRASS_BLOCK, Material.TALL_GRASS));
     }
 
     @Test void walkingAndRunningAreDifferentNoises() {

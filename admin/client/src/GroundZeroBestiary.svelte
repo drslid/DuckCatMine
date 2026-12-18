@@ -307,14 +307,29 @@
             <span>{nemesisReport(status)}</span>
           </p>
         {:else if hearing.length}
-          <div class="hearing">
-            <strong>Portée des pas sans bottes silencieuses</strong>
-            {#each hearing as { label, reach }}
-              <span>{label}</span>
-              <div><i style:width={reach / 160 * 100 + '%'}></i></div>
-              <span>{formatStat(reach)} {reach > 1 ? 'blocs' : 'bloc'}</span>
-            {/each}
-          </div>
+          <table class="hearing">
+            <caption>Portée des pas sans bottes silencieuses</caption>
+            <thead>
+              <tr>
+                <th scope="col">Allure</th>
+                <th scope="col">Sol dur</th>
+                <th scope="col">Herbe ou sable</th>
+              </tr>
+            </thead>
+            <tbody>
+              {#each hearing as { label, reach, softReach }}
+                <tr>
+                  <th scope="row">{label}</th>
+                  {#each [reach, softReach] as distance}
+                    <td>
+                      {formatStat(distance)} {distance > 1 ? 'blocs' : 'bloc'}
+                      <div><i style:width={distance / 160 * 100 + '%'}></i></div>
+                    </td>
+                  {/each}
+                </tr>
+              {/each}
+            </tbody>
+          </table>
         {/if}
         {#if stats.some((stat) => stat.value !== undefined)}
           <div class="stat-heading">
@@ -659,28 +674,41 @@
     font-variant-numeric: tabular-nums;
   }
   .hearing {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: center;
-    gap: 5px 12px;
+    width: 100%;
+    table-layout: fixed;
+    border-spacing: 12px 8px;
+    text-align: left;
+    overflow-wrap: anywhere;
     margin-bottom: 18px;
-    padding: 10px 12px;
     background: var(--input);
     color: var(--soft);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
   }
-  .hearing strong {
-    grid-column: 1 / -1;
+  .hearing caption {
+    background: var(--input);
+    padding: 10px 12px 0;
+    font-weight: 650;
     color: var(--text);
   }
+  .hearing thead th {
+    color: var(--muted);
+    vertical-align: bottom;
+  }
+  .hearing th:first-child {
+    width: 4em;
+  }
   .hearing div {
+    margin-top: 3px;
     background: var(--border);
   }
   .hearing i {
     display: block;
     height: 5px;
     background: var(--amber, #ffbe70);
+  }
+  .hearing td:last-child i {
+    background: var(--positive);
   }
   .stat-heading {
     display: flex;

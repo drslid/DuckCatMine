@@ -146,15 +146,11 @@ const active = {
   ...readDemoBestiary(),
 };
 
-test('the blind hunter follows active wolf speed and step settings with a 160-block hearing limit', () => {
+test('the blind hunter follows active wolf speed and respects its spawn cooldown', () => {
   const { settings } = active;
   assert.equal(specialStat('resonant', settings), 'Vitesse de charge · 1,1');
   assert.equal(specialStat('resonant', { 'mob-infected_black_wolf-speed': 0.3 }), 'Vitesse de charge · 0,75');
   assert.equal(specialStat('resonant', {}), undefined);
-  assert.deepEqual(resonantHearing({ 'walk-noise': 8, 'sprint-noise': 32 }), [
-    { label: 'Marche', reach: 64 }, { label: 'Course', reach: 160 },
-  ]);
-  assert.deepEqual(resonantHearing({ 'sprint-noise': 0 }), [{ label: 'Course', reach: 0 }]);
   assert.deepEqual(Object.keys(settings).filter(key => key.startsWith('mob-resonant-')).sort(),
     ['armor', 'bite-chance', 'damage', 'health', 'scale'].map(key => 'mob-resonant-' + key));
   const blocked = resonant => spawnBlock({ ...active, resonant }, 'resonant');
@@ -162,6 +158,21 @@ test('the blind hunter follows active wolf speed and step settings with a 160-bl
   assert.match(blocked({ alive: true, cooldownSeconds: 0 }), /déjà en ville/);
   assert.match(blocked({ alive: false, cooldownSeconds: 1141 }), /19 min 01 s/);
   assert.equal(blocked({ alive: false, cooldownSeconds: 0 }), undefined);
+});
+
+test('grass and sand halve step noise before the blind hunter amplifies it and applies the cap', () => {
+  assert.deepEqual(resonantHearing({ 'walk-noise': 8, 'sprint-noise': 32 }), [
+    { label: 'Marche', reach: 64, softReach: 32 },
+    { label: 'Course', reach: 160, softReach: 128 },
+  ]);
+  assert.deepEqual(resonantHearing({ 'walk-noise': 2.75, 'sprint-noise': 48 }), [
+    { label: 'Marche', reach: 22, softReach: 11 },
+    { label: 'Course', reach: 160, softReach: 160 },
+  ]);
+  assert.deepEqual(resonantHearing({ 'sprint-noise': 0 }), [
+    { label: 'Course', reach: 0, softReach: 0 },
+  ]);
+  assert.deepEqual(resonantHearing({ 'walk-noise': -1, 'sprint-noise': NaN }), []);
 });
 
 test('the tactical report never carries resistance across encounters or a stale poll', () => {

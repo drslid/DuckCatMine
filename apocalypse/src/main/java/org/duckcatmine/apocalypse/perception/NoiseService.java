@@ -265,26 +265,28 @@ public final class NoiseService implements Listener {
         return Math.max(block.getLightFromBlocks(), sky);
     }
 
-    // Sample just below the feet so half slabs, stairs and carpets work too.
-    private static boolean muffled(Location at) {
-        Material floor = at.clone().subtract(0, .01, 0).getBlock().getType();
-        return Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor);
-    }
-
     /** What a regular step would sound like here if the survivor stood up. Never emits a sound. */
     public double stepReach(Player player) {
         return stepReach(player, player.isSprinting() && !sneaking(player) ? Footsteps.Sound.SPRINT : Footsteps.Sound.WALK);
     }
 
     public double stepReach(Player player, Footsteps.Sound sound) {
-        if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround() || muffled(player.getLocation())) return 0;
-        return stepReach(sound, player.getInventory().getBoots());
+        if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround()) return 0;
+        return stepReach(player, sound, player.getLocation());
     }
 
     /** The GPS forecast and real steps use the same equipment and hearing rules. */
-    private double stepReach(Footsteps.Sound sound, ItemStack boots) {
+    private double stepReach(Player player, Footsteps.Sound sound, Location at) {
+        // Sample just below the feet so half slabs, stairs and carpets work too.
+        Material floor = at.clone().subtract(0, .01, 0).getBlock().getType();
+        return stepReach(sound, player.getInventory().getBoots(), floor, at.getBlock().getType());
+    }
+
+    private double stepReach(Footsteps.Sound sound, ItemStack boots, Material floor, Material feet) {
+        if (Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor)) return 0;
         var noise = plugin.settings().play().noise();
-        return sound.reach(plugin.items().is(boots, ItemRegistry.SILENT_BOOTS), noise.walk(), noise.sprint());
+        double radius = sound.reach(plugin.items().is(boots, ItemRegistry.SILENT_BOOTS), noise.walk(), noise.sprint());
+        return Footsteps.onSurface(radius, floor, feet);
     }
 
     public String verifySilentBoots() {
@@ -298,12 +300,22 @@ public final class NoiseService implements Listener {
         ItemStack imitation = pair.clone();
         imitation.editPersistentDataContainer(data -> data.remove(plugin.keys().item));
         var noise = plugin.settings().play().noise();
-        if (stepReach(Footsteps.Sound.WALK, pair) != 0 || stepReach(Footsteps.Sound.SPRINT, pair) != noise.sprint()
-                || stepReach(Footsteps.Sound.WALK, imitation) != noise.walk()
-                || stepReach(Footsteps.Sound.WALK, items.create("speed_boots", 1)) != noise.walk()
-                || stepReach(Footsteps.Sound.WALK, null) != noise.walk())
+        var walk = Footsteps.Sound.WALK;
+        var sprint = Footsteps.Sound.SPRINT;
+        if (stepReach(walk, pair, Material.STONE, Material.AIR) != 0
+                || stepReach(sprint, pair, Material.STONE, Material.AIR) != noise.sprint()
+                || stepReach(walk, imitation, Material.STONE, Material.AIR) != noise.walk()
+                || stepReach(walk, items.create("speed_boots", 1), Material.STONE, Material.AIR) != noise.walk()
+                || stepReach(walk, null, Material.STONE, Material.AIR) != noise.walk())
             throw new IllegalStateException("Portée des pas incorrecte selon l’équipement");
-        return "Marche silencieuse après sauvegarde, sprint inchangé, imitation sans effet";
+        if (stepReach(walk, null, Material.GRASS_BLOCK, Material.TALL_GRASS) != noise.walk() / 2
+                || stepReach(walk, imitation, Material.MOSS_BLOCK, Material.SHORT_GRASS) != noise.walk() / 2
+                || stepReach(walk, pair, Material.RED_SAND, Material.AIR) != 0
+                || stepReach(sprint, pair, Material.SAND, Material.AIR) != noise.sprint() / 2
+                || stepReach(sprint, null, Material.WHITE_WOOL, Material.AIR) != 0
+                || stepReach(walk, null, Material.WHITE_CARPET, Material.WHITE_CARPET) != 0)
+            throw new IllegalStateException("Portée des pas incorrecte selon le sol");
+        return "Bottes authentifiées, portée des pas divisée par deux sur herbe et sable, laine silencieuse";
     }
 
     /** Once per second, compare ground positions. Camera rotation and a held sprint key are silent. */
@@ -332,8 +344,8 @@ public final class NoiseService implements Listener {
             }
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
             if (sound == Footsteps.Sound.NONE) continue;
-            double radius = stepReach(sound, player.getInventory().getBoots());
-            if (radius > 0 && !muffled(at)) emit(at, radius, player, Sound.STEP,
+            double radius = stepReach(player, sound, at);
+            if (radius > 0) emit(at, radius, player, Sound.STEP,
                     sound == Footsteps.Sound.SPRINT ? Kind.SPRINT : Kind.WALK);
         }
         footsteps.keySet().retainAll(present);

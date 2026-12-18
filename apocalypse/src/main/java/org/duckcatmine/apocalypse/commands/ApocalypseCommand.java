@@ -250,7 +250,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(player, "Fouille · Vise le sol avec un fil-piège. Il prévient l’équipe et ralentit le premier infecté. Trois fils actifs par personne, 90 s chacun. Recettes via /apocalypse recipes.");
         Text.info(player, "Base · Pose un générateur dans un bâtiment libre. Clic droit avec un jerrican pour faire le plein, Maj + jerrican pour couper ou relancer. Le bruit attire les Errants.");
         Text.info(player, "Kits · Applique les trois kits dans l’ordre. I barricade les fenêtres, II ajoute l’atelier (Maj + main vide), III ouvre le coffre d’équipe (main vide).");
-        Text.info(player, "Discrétion · Avance accroupi ou marche en bottes silencieuses. Cherche-les en boutique de vêtements. Le sprint, la casse et la pose de blocs restent audibles. Cache-toi et reste silencieux "
+        Text.info(player, "Discrétion · Avance accroupi ou marche en bottes silencieuses. Cherche-les en boutique de vêtements. Dans l’herbe ou sur le sable, tes pas portent deux fois moins loin, même en sprint. Vérifie avec /apoc gps bruit. Cache-toi et reste silencieux "
                 + (int) plugin.settings().play().perception().investigateSeconds() + " secondes pour les semer. S'ils te voient encore, ils poursuivent et peuvent enfoncer les obstacles.");
         Text.info(player, "Portes · Les Poursuivants et les Errants en tenue de garde, d’agent de sécurité ou d’ingénieur savent ouvrir les portes en bois. Au clic de la poignée, tu as une seconde pour te cacher.");
         Text.info(player, "Camouflage · Clic droit avec un voile macabre ou reste accroupi 5 s sans bouger dans l’ombre. Les Errants et Rampants voient à 3 blocs pendant 60 s.");

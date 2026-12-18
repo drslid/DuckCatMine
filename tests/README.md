@@ -225,6 +225,8 @@ Select `/apoc gps labo` from the centre. Check the route on the dial and paper m
 
 Drive all four vehicles around each roundabout in both directions with keyboard and mouse steering. At parking speed, check clearance near a post. Test a frontal obstacle and a wall at higher speed. Keep the vehicle contact test pedestrian on foot even when vanilla would spawn a jockey.
 
+With hungry players in each seat, aim through the vehicle's boarding area at open air. Hold use to eat bread, drink from the off hand and apply a bandage. Repeat on the move with the driver and a passenger using items simultaneously. Check for one consumption and one effect per action, one empty bottle after drinking and no loss on early release. Apply a macabre veil and fire to break cover. Leave one passenger seated while another gets out and boards again. Check that the seated rider can still eat and that a pedestrian can still board. Once everyone is out, check rear storage, refuelling and repairs.
+
 ## Ground Zero firearm controls
 
 On an isolated city, equip a loaded pistol, shotgun, SMG and launcher in turn. Use a fresh target and allow the gun to cool down before each shot. Keep the launcher clear of players and buildings.

@@ -323,8 +323,13 @@ public final class VehicleService implements Listener {
         }
         Display.Brightness ambient = lampAmbient(vehicle);
         for (Entity entity : entities) {
-            if (entity instanceof Interaction) vehicle.interaction = entity.getUniqueId();
-            else if (entity instanceof Display display) {
+            if (entity instanceof Interaction) {
+                vehicle.interaction = entity.getUniqueId();
+                for (int seat = 0; seat < Vehicle.SEATS; seat++) {
+                    Player occupant = rider(vehicle, seat);
+                    if (occupant != null) vehicle.syncDoor(plugin, occupant);
+                }
+            } else if (entity instanceof Display display) {
                 UUID part = display.getUniqueId();
                 if (!vehicle.parts.contains(part)) vehicle.parts.add(part);
                 // A chunk may bring back a known UUID with stale light, glow or shadow metadata.
@@ -793,7 +798,7 @@ public final class VehicleService implements Listener {
     public void onBody(PlayerInteractEvent event) {
         Block block = event.getClickedBlock();
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK || block == null || block.getType() != Material.BARRIER
-                || !scenarioWorld(block.getWorld())) return;
+                || !scenarioWorld(block.getWorld()) || isRiding(event.getPlayer())) return;
         Vehicle car = parkedAt(block);
         if (car == null) return;
         event.setCancelled(true);
@@ -1008,6 +1013,7 @@ public final class VehicleService implements Listener {
         vehicle.leaders[seat] = leader;
         seatToCar.put(chair.getUniqueId(), vehicle.id);
         riderToCar.put(rider.getUniqueId(), vehicle.id);
+        if (rider instanceof Player player) vehicle.syncDoor(plugin, player);
         return true;
     }
 
@@ -1055,6 +1061,8 @@ public final class VehicleService implements Listener {
             }
             chair.remove();
         } else if (rider != null) {
+            Player player = Bukkit.getPlayer(rider);
+            if (player != null) vehicle.syncDoor(plugin, player);
             for (int i = 1; i < Vehicle.SEATS; i++)
                 if (rider.equals(vehicle.leaders[i])) clearSeat(vehicle, i);
         }

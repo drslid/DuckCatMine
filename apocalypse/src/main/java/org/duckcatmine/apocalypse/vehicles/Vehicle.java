@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.Plugin;
 
 /** Live state of one car; the body display keeps a copy (see {@link #encode()}) so it survives restarts. */
 final class Vehicle {
@@ -101,6 +104,13 @@ final class Vehicle {
     int seatOf(UUID player) {
         for (int i = 0; i < SEATS; i++) if (player.equals(riders[i])) return i;
         return -1;
+    }
+
+    /** The client targets the boarding hitbox before it even tries to use the held item. */
+    void syncDoor(Plugin plugin, Player viewer) {
+        if (interaction == null || !(world.getEntity(interaction) instanceof Interaction door)) return;
+        if (seatOf(viewer.getUniqueId()) >= 0) viewer.hideEntity(plugin, door);
+        else viewer.showEntity(plugin, door);
     }
 
     String encode() {

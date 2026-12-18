@@ -445,6 +445,8 @@ Les klaxons et les sons du métro restent inchangés. Le pack 1.10.0 conserve se
 
 ## Emmener un survivant en véhicule
 
+**Manger et se soigner à bord.** Au volant comme sur les sièges passagers, tu peux utiliser tes objets pendant le trajet. Pour manger, boire ou poser un bandage, vise une zone libre et maintiens le **clic droit** jusqu’à la fin du geste. Tu peux aussi appliquer un voile macabre. Un tir dissipe toujours le camouflage.
+
 Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. Approche-toi du véhicule avec lui et monte par le côté. Même si tu es passager, tes survivants montent avec toi dans les places libres. Tu peux aussi recruter un PNJ depuis ton siège à l’arrêt.
 
 - Les PNJ à 12 blocs ou moins du véhicule montent du plus proche au plus éloigné. Garde-les à ton étage, avec au plus quatre blocs de dénivelé.

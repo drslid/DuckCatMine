@@ -74,8 +74,8 @@ public final class CamouflageService implements Listener {
         event.setCancelled(true);
         Player player = event.getPlayer();
         if (!eligible(player)) return;
-        if (player.isSprinting() || player.isInsideVehicle()) {
-            Text.warn(player, "Pour appliquer le voile, arrête de courir et descends de ta monture ou du véhicule.");
+        if (player.isSprinting() || (player.isInsideVehicle() && !plugin.vehicles().isRiding(player))) {
+            Text.warn(player, "Pour appliquer le voile, arrête de courir ou descends de ta monture.");
             return;
         }
         if (remaining(player) > 0) {

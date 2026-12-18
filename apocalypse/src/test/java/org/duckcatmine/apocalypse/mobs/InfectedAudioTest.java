@@ -15,9 +15,33 @@ class InfectedAudioTest {
         var near = VOICE.mix(at(10, 72, -10), mob, 1);
         assertEquals(mob, near.at());
         assertEquals(1f, near.volume());
-        assertEquals(.5f, VOICE.mix(at(20, 72, -10), mob, 1).volume());
-        assertEquals(.129f, VOICE.mix(at(12, 56, -10), mob, 1).volume(), .001);
-        assertNull(VOICE.mix(at(12, 72, 14), mob, 1));
+        assertEquals(.5f, VOICE.mix(at(17, 72, -10), mob, 1).volume());
+        assertEquals(.138f, VOICE.mix(at(20, 72, -10), mob, 1).volume(), .001);
+        assertEquals(.047f, VOICE.mix(at(12, 60, -10), mob, 1).volume(), .001);
+        assertNull(VOICE.mix(at(12, 56, -10), mob, 1));
+        assertNull(VOICE.mix(at(12, 72, 6), mob, 1));
+    }
+
+    @Test void voicesRemainAtTheRealSourceAcrossFloorsAndWithQuieterPackCues() {
+        Location mob = at(12, 72, -10);
+        var above = VOICE.mix(at(12, 85, -10), mob, .82f);
+        var diagonal = VOICE.mix(at(15, 76, 2), mob, 1);
+        assertEquals(mob, above.at());
+        assertEquals(mob, diagonal.at());
+        assertEquals(diagonal.volume() * .82f, above.volume(), 1e-6);
+        assertTrue(above.volume() > 0 && above.volume() < .025);
+        assertNull(VOICE.mix(at(24, 84, -10), mob, 1));
+    }
+
+    @Test void warningsCarryBeyondOrdinaryGroansWithoutKeepingTheirCloseVolume() {
+        Location source = at(0, 64, 0), target = at(20, 64, 0);
+        assertNull(VOICE.mix(target, source, 1));
+        assertTrue(ACTION.mix(target, source, 1).volume() > .05f);
+        assertEquals(0, ACTION.gain(24));
+        assertEquals(.129f, CRY.gain(16), .001);
+        assertTrue(CRY.gain(32) < .03 && CRY.gain(32) > 0);
+        assertEquals(.372f, ROAR.gain(16), .001);
+        assertTrue(ROAR.gain(32) < .11 && ROAR.gain(32) > CRY.gain(32));
     }
 
     @Test void eachProfileIsBoundedAndFadesToSilence() {
@@ -32,7 +56,7 @@ class InfectedAudioTest {
             assertEquals(0, previous);
         }
         assertEquals(0, STEP.gain(12));
-        assertEquals(0, CRY.gain(64));
+        assertEquals(0, CRY.gain(48));
         assertTrue(ROAR.gain(80) < .06 && ROAR.gain(80) > ROAR.gain(120));
         assertTrue(ROAR.gain(120) > 0);
         assertEquals(0, ROAR.gain(160));

@@ -175,6 +175,8 @@ public final class MobService {
         if (type != frostbiteClass && DoorHandle.capable(archetype.id(), appearance)) state.handle = new DoorHandle();
         Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData,
                 mob -> configure(mob, archetype, appearance, type == frostbiteClass, state.handle != null));
+        // Suppress vanilla groans and hit sounds before the first five-tick AI update.
+        state.voice = new InfectedVoice(zombie, plugin.clock().now());
         tracked.put(zombie.getUniqueId(), state);
         if ("abomination".equals(archetype.id()))
             InfectedAudio.CRY.play(location, Sound.ENTITY_RAVAGER_ROAR, 1f, 0.5f);
@@ -378,19 +380,21 @@ public final class MobService {
         try {
             Tracked state = tracked.get(walker.getUniqueId());
             long now = plugin.clock().now();
-            updateVoice(walker, state, now);
+            if (!voices(walker) || !walker.isSilent()) throw new IllegalStateException("Voix native audible à l’apparition");
             updateVoice(walker, state, now + 6000);
             if (!voices(walker) || !walker.isSilent() || walker.getAmbientSound() == null
                     || walker.getDeathSound() == null || walker.getHurtSound() == null)
                 throw new IllegalStateException("Sons du marcheur indisponibles");
             Location origin = walker.getEyeLocation();
             var near = InfectedAudio.VOICE.mix(origin.clone().add(2, 0, 0), origin, 1);
-            var far = InfectedAudio.VOICE.mix(origin.clone().add(0, 16, 0), origin, 1);
-            if (near.volume() <= far.volume() * 7 || InfectedAudio.VOICE.mix(at, origin.clone().add(30, 0, 0), 1) != null)
+            var far = InfectedAudio.VOICE.mix(origin.clone().add(0, 12, 0), origin, 1);
+            if (near == null || near.volume() != 1 || far == null || far.volume() > .05f || !far.at().equals(origin)
+                    || InfectedAudio.VOICE.mix(origin.clone().add(16, 0, 0), origin, 1) != null
+                    || InfectedAudio.ACTION.mix(origin.clone().add(20, 0, 0), origin, 1) == null)
                 throw new IllegalStateException("Atténuation des infectés incorrecte");
             forget(walker.getUniqueId());
             if (walker.isSilent()) throw new IllegalStateException("Voix native non restaurée");
-            return "voix proche, étage distant et silence hors portée";
+            return "voix à 2 blocs, étage à 12 blocs, silence à 16 blocs et alerte à 20 blocs";
         } finally {
             forget(walker.getUniqueId());
             walker.remove();
@@ -1120,7 +1124,7 @@ public final class MobService {
                 double range = archetype.ability("sprint-range", 14);
                 double distance = mob.getLocation().distanceSquared(target.getLocation());
                 if (distance > range * range || distance < 9 || !canSee(mob, target)) return;
-                InfectedAudio.VOICE.play(mob.getEyeLocation(), Sound.ENTITY_FOX_SCREECH, 1f, 0.55f);
+                InfectedAudio.ACTION.play(mob.getEyeLocation(), Sound.ENTITY_FOX_SCREECH, 1f, 0.55f);
                 state.phase = Phase.WIND_UP;
                 state.phaseUntil = now + 500;
             }

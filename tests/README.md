@@ -166,7 +166,7 @@ After the empty-world checks, use a test survivor outside the Refuge with no spa
 
 ## Infected sounds on a Java client
 
-1. In a disposable city, place two listeners 2 and 16 blocks from the same walker. Keep the **Hostile Creatures** slider identical. Swap positions, then compare the same distances vertically. Groans should be loud nearby, faint at 16 blocks and absent at 24. Footsteps end at 12 blocks and stop when the walker stands still.
+1. In a disposable city, place two listeners 2 and 12 blocks from the same walker. Keep the **Hostile Creatures** slider identical. Swap positions, then compare the same distances vertically. Groans should be loud nearby, quiet at 8 blocks, faint at 12 and absent at 16. Check the real sound origin at 12 blocks and verify a Spitter can still signal an attack from 20 blocks. Footsteps end at 12 blocks and stop when the walker stands still.
 2. Accept the pack on one client and decline it on the other. Compare a charging Jumper, a dying Bloated and a Smiler. Listen for a single cue per action. Check the Stalker's quiet breathing with the pack and its silent movement on both clients.
 3. Listen for a Howler, a migrating horde and Némésis at increasing distance. Turn around and check the direction of the distant sound. Verify that a wave never produces a full-volume zombie at the listener’s feet. Changing sound volume must leave the hearing gauge and infected reactions unchanged.
 

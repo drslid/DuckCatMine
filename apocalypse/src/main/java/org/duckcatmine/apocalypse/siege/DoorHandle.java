@@ -52,7 +52,7 @@ public final class DoorHandle {
             cancel();
             if (siege.open(mob, hunt, door, now)) {
                 mob.swingMainHand();
-                InfectedAudio.VOICE.play(handle, Sound.BLOCK_WOODEN_DOOR_OPEN, 1f, .8f);
+                InfectedAudio.ACTION.play(handle, Sound.BLOCK_WOODEN_DOOR_OPEN, 1f, .8f);
             }
         }
         return true;

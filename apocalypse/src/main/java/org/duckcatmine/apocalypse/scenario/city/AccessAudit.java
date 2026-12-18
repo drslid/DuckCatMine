@@ -54,6 +54,8 @@ final class AccessAudit {
         var columns = new HashSet<>(expected.blocks.keySet());
         for (var floor : dry) for (int h = 0; h <= 2; h++) columns.add(new Pos(floor.x(), y + h, floor.z()));
         for (var sign : grid.signs()) columns.add(new Pos(sign.x(), sign.y(), sign.z()));
+        for (var run : grid.bypasses()) for (int a : new int[]{-2, 2})
+            for (int h = 0; h <= 2; h++) columns.add(new Pos(run.wx(a, 6), y + h, run.wz(a, 6)));
         var actual = new BlueprintCanvas();
         var sections = columns.stream().collect(java.util.stream.Collectors.groupingBy(p -> new Section(p.x() >> 4, p.z() >> 4)));
         sections.forEach((section, points) -> {
@@ -64,6 +66,14 @@ final class AccessAudit {
                 throw new IllegalStateException("Réserve des égouts inaccessible " + hub.cache());
             for (var p : points) actual.set(p.x(), p.y(), p.z(), chunk.getBlockData(p.x() & 15, p.y(), p.z() & 15));
         });
+        for (var run : grid.bypasses()) for (int a : new int[]{-2, 2}) {
+            int x = run.wx(a, 6), z = run.wz(a, 6);
+            var base = actual.blocks.get(new Pos(x, y + 1, z)).getMaterial();
+            if (actual.blocks.get(new Pos(x, y, z)).getMaterial() != Material.DEEPSLATE_TILES
+                    || !(actual.blocks.get(new Pos(x, y + 2, z)) instanceof org.bukkit.block.data.type.TripwireHook hook)
+                    || hook.isAttached() || hook.isPowered() || !SewerTaps.matches(city, x, z, base, hook.getFacing()))
+                throw new IllegalStateException("Robinet d’égout inaccessible en " + x + ", " + z);
+        }
         for (var shaft : grid.shafts()) shaft.verify(actual);
         for (var sign : grid.signs())
             if (actual.blocks.get(new Pos(sign.x(), sign.y(), sign.z())).getMaterial() != Material.WARPED_WALL_SIGN)
@@ -75,6 +85,7 @@ final class AccessAudit {
                 throw new IllegalStateException("Accès aux égouts coupé " + p);
         }
         return grid.shafts().size() + " bouches d’égout, " + grid.bypasses().size() + " dérivations, "
+                + grid.bypasses().size() * 2 + " robinets, "
                 + grid.hubs().size() + " emplacements de réserve dont " + grid.lockers().size() + " historiques et "
                 + SewerTransfers.LINKS.size() + " raccordements aux quais vérifiés";
     }

@@ -1,0 +1,227 @@
+package org.duckcatmine.apocalypse.mobs;
+
+import org.bukkit.Bukkit;
+import org.bukkit.FluidCollisionMode;
+import org.bukkit.Location;
+import org.bukkit.Sound;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.util.Vector;
+import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.config.ApocalypseConfig;
+import org.duckcatmine.apocalypse.perception.Awareness;
+import org.duckcatmine.apocalypse.perception.HuntMemory;
+import org.duckcatmine.apocalypse.siege.ResonantBreach;
+
+/** Follows one acoustic snapshot. No target, visual acquisition, retaliation or player navigation. */
+public final class ResonantHunter {
+    static final int RANGE = 160;
+    static final long RETREAT_MS = 8_000;
+    private static final long MEMORY_MS = 10_000;
+    private final DuckCatApocalypse plugin;
+    private final HuntMemory<Location> hunt;
+    private final ResonantBreach breach;
+    private long nextCry, nextJump, nextPath, leaveAt, nextStrike;
+    private Location lastSound;
+    private Player striking;
+    private boolean mining;
+    private double ledgeY;
+    private int vaultUntil;
+
+    public ResonantHunter(DuckCatApocalypse plugin, HuntMemory<Location> hunt, long now) {
+        this.plugin = plugin;
+        this.hunt = hunt;
+        breach = new ResonantBreach(plugin);
+        leaveAt = now + MEMORY_MS + RETREAT_MS;
+    }
+
+    public static double reach(double radius) {
+        return Double.isFinite(radius) && radius > 0 ? Math.min(RANGE, radius * 8) : 0;
+    }
+
+    public static double speed(double wolfSpeed) { return wolfSpeed * 2.5; }
+
+    static void configure(Mob mob) {
+        Bukkit.getMobGoals().removeAllGoals(mob);
+        mob.setTarget(null);
+        mob.setSilent(true);
+        mob.getAttribute(Attribute.SAFE_FALL_DISTANCE).setBaseValue(6);
+    }
+
+    boolean hear(Mob mob, Location at, double radius, Awareness.Source source, long emitted, long now) {
+        double range = reach(radius);
+        if (range == 0 || !mob.getWorld().equals(at.getWorld()) || mob.getLocation().distanceSquared(at) > range * range
+                || plugin.throwables().stunned(mob)) return false;
+        long lifetime = Math.min(MEMORY_MS, (long)(plugin.settings().archetype(ApocalypseConfig.RESONANT).memorySeconds() * 1000));
+        long remaining = emitted + lifetime - now;
+        if (remaining <= 0) return false;
+        boolean fresh = hunt.goal(now) == null;
+        lastSound = at.clone();
+        hunt.investigate(lastSound, now, remaining, true, source);
+        leaveAt = 0;
+        nextPath = 0;
+        mob.getPathfinder().stopPathfinding();
+        if (fresh || now >= nextCry) {
+            nextCry = now + 3_000;
+            Location mouth = mob.getEyeLocation();
+            if (plugin.horrorModels().hasResonant())
+                InfectedAudio.ROAR.cue(plugin, mouth, "resonant_screech", Sound.ENTITY_GHAST_SCREAM, 1, 1.65f);
+            else InfectedAudio.ROAR.play(mouth, Sound.ENTITY_GHAST_SCREAM, 1, 1.65f);
+            plugin.horrorModels().play(mob, HorrorRig.Action.ROAR);
+        }
+        return true;
+    }
+
+    boolean striking(Player player) { return striking == player; }
+
+    public void motion(Mob mob, long now) {
+        Location goal = hunt.goal(now);
+        if (goal == null || mining || mob.getPathfinder().hasPath()) return;
+        // The wall cancels horizontal velocity at take-off. Resume it only once the feet clear the lip.
+        if (!mob.isOnGround() && (mob.getTicksLived() > vaultUntil || mob.getY() < ledgeY)) return;
+        var wolf = plugin.settings().archetype(ApocalypseConfig.INFECTED_BLACK_WOLF);
+        charge(mob, goal, wolf == null ? .44 : wolf.speed());
+    }
+
+    /** At over a block per tick vanilla navigation overshoots its nodes and repeatedly doubles back.
+     * Aim straight at the fixed point, keeping native gravity, block collisions and a short braking distance. */
+    public static void charge(Mob mob, Location goal, double wolfSpeed) {
+        Location here = mob.getLocation();
+        Vector delta = goal.toVector().subtract(here.toVector()).setY(0);
+        // Flat-ground reference measured on the same lane as the infected black wolf (8.45 b/s at .44).
+        double pace = speed(wolfSpeed) * .96;
+        if (delta.lengthSquared() > pace * pace) delta.normalize().multiply(pace);
+        if (!here.clone().add(delta).isChunkLoaded()) return;
+        mob.setVelocity(delta.setY(mob.getVelocity().getY()));
+    }
+
+    /** Return false after the retreat. A fresh signal can turn the creature around until then. */
+    public boolean tick(Mob mob, long now) {
+        if (mob.getTarget() != null) mob.setTarget(null);
+        Location here = mob.getLocation();
+        Location goal = hunt.goal(now);
+        mining = false;
+        if (goal == null) {
+            if (leaveAt == 0) {
+                breach.clear();
+                leaveAt = now + RETREAT_MS;
+                mob.getPathfinder().stopPathfinding();
+                speed(mob, plugin.settings().archetype(ApocalypseConfig.RESONANT).speed());
+                nextPath = 0;
+            }
+            if (now >= nextPath && !mob.getPathfinder().hasPath()) {
+                retreat(mob, here);
+                nextPath = now + 1_000;
+            }
+            return now < leaveAt;
+        }
+        Vector delta = goal.toVector().subtract(here.toVector());
+        if (delta.getX() != 0 || delta.getZ() != 0)
+            mob.setBodyYaw(HorrorRig.motionYaw(delta.getX(), delta.getZ(), mob.getBodyYaw()));
+        if (arrived(delta) && clearContact(here, goal)) {
+            breach.clear();
+            mob.getPathfinder().stopPathfinding();
+            hunt.searched(now);
+            if (now >= nextStrike) {
+                strike(mob, goal);
+                nextStrike = now + 1_000;
+            }
+            return true;
+        }
+        if (mob.isOnGround() && now >= nextJump && vault(mob, here, delta)) {
+            breach.clear();
+            nextJump = now + 1250;
+            nextPath = now + 500;
+            return true;
+        }
+        if (mob.isOnGround() && breach.tick(mob, goal, now)) {
+            mining = true;
+            nextPath = 0;
+            return true;
+        }
+        // Use vanilla navigation at a controllable pace only for an impassable obstacle or a change of floor.
+        if (now < nextPath || !mob.isOnGround() || mob.getPathfinder().hasPath()
+                || (ResonantBreach.obstacle(mob, goal) == null && (Math.abs(delta.getY()) <= 1.5
+                || delta.getX()*delta.getX() + delta.getZ()*delta.getZ() > 16))) return true;
+        nextPath = now + 500;
+        // Limit native path searches to a short segment and never load the sound's chunk.
+        Location to = delta.lengthSquared() <= 14*14 ? goal : here.clone().add(delta.normalize().multiply(14));
+        if (to.isChunkLoaded() && mob.getWorld().getWorldBorder().isInside(to)) mob.getPathfinder().moveTo(to, 1.5);
+        return true;
+    }
+
+    private static void speed(Mob mob, double amount) {
+        var attr = mob.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (attr.getBaseValue() != amount) attr.setBaseValue(amount);
+    }
+
+    static boolean arrived(Vector delta) {
+        return Math.abs(delta.getY()) <= 1.5 && delta.getX()*delta.getX() + delta.getZ()*delta.getZ() <= 1.45*1.45;
+    }
+
+    /** Short physical sweep at the impact point. A silent bystander outside that point is never sought. */
+    private void strike(Mob mob, Location goal) {
+        mob.swingMainHand();
+        plugin.horrorModels().play(mob, HorrorRig.Action.STRIKE);
+        for (Player p : mob.getWorld().getNearbyPlayers(goal, 2)) {
+            if (!plugin.threat().exposed(p) || plugin.metro().sheltered(p) || plugin.vehicles().isRiding(p)
+                    || !arrived(p.getLocation().toVector().subtract(goal.toVector()))
+                    || mob.getLocation().distanceSquared(p.getLocation()) > 2.5 * 2.5
+                    || !clearContact(mob.getLocation(), p.getLocation())) continue;
+            striking = p;
+            try { mob.attack(p); } finally { striking = null; }
+        }
+    }
+
+    /** Test for a solid barrier at chest height only, never for a view cone or a visible target. */
+    private static boolean clearContact(Location from, Location to) {
+        Vector direction = to.toVector().subtract(from.toVector());
+        double distance = direction.length();
+        return distance < .001 || from.getWorld().rayTraceBlocks(from.clone().add(0, .9, 0), direction, distance,
+                FluidCollisionMode.NEVER, true) == null;
+    }
+
+    private boolean vault(Mob mob, Location here, Vector delta) {
+        Vector forward = delta.clone().setY(0);
+        if (forward.lengthSquared() < .01) return false;
+        forward.normalize();
+        // Take off for a climbable ledge, never into a ceiling or a fourth solid block.
+        Location edge = here.clone().add(forward.clone().multiply(1.35));
+        if (!edge.isChunkLoaded()) return false;
+        var block = edge.getBlock();
+        int rise = 0;
+        for (int dy = 0; dy <= 3; dy++) if (!block.getRelative(0, dy, 0).isPassable()) rise = dy + 1;
+        if (rise == 1) {
+            ledgeY = block.getY() + 1;
+            vaultUntil = mob.getTicksLived() + 10;
+            mob.getPathfinder().stopPathfinding();
+            mob.setVelocity(forward.multiply(.31).setY(.42));
+            return true;
+        }
+        if (rise < 2 || rise > 3 || !block.getRelative(0, rise-1, 0).isSolid()) return false;
+        for (int dy = 1; dy <= 4; dy++)
+            if (mob.wouldCollideUsing(mob.getBoundingBox().shift(0, dy, 0))) return false;
+        if (mob.wouldCollideUsing(mob.getBoundingBox().shift(forward.getX()*1.35, 3, forward.getZ()*1.35))) return false;
+        ledgeY = block.getY() + rise;
+        vaultUntil = mob.getTicksLived() + 16;
+        mob.getPathfinder().stopPathfinding();
+        mob.setVelocity(forward.multiply(.34).setY(.72));
+        plugin.horrorModels().play(mob, HorrorRig.Action.LEAP);
+        return true;
+    }
+
+    private void retreat(Mob mob, Location here) {
+        Vector away = lastSound == null ? new Vector() : here.toVector().subtract(lastSound.toVector()).setY(0);
+        if (away.lengthSquared() < .1) away = here.getDirection().setY(0).multiply(-1);
+        if (away.lengthSquared() < .01) away = new Vector(1, 0, 0);
+        away.normalize().multiply(12);
+        for (double turn : new double[]{0, 1.1, -1.1}) {
+            Location exit = here.clone().add(away.clone().rotateAroundY(turn));
+            if (exit.isChunkLoaded() && mob.getWorld().getWorldBorder().isInside(exit)
+                    && mob.getPathfinder().moveTo(exit, 1.3)) break;
+        }
+    }
+
+    void clear() { breach.clear(); hunt.clear(); }
+}

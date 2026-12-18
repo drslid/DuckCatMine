@@ -1,6 +1,6 @@
 <script lang="ts">
   import { asset, iconUrl } from './api';
-  import { activeArchetypes, monsters } from './bestiary';
+  import { activeArchetypes, monsters, resonantReach } from './bestiary';
   import { activeWave, atWave, rewards } from './threat';
   import {
     ingredientName,
@@ -255,6 +255,13 @@
           ></tr
         >
       {/each}
+      {#if creature?.id === 'resonant'}
+        <tr>
+          <td>{fmt(resonantReach(columns[0].stats.noise))} blocs</td>
+          <th scope="row">Ouïe du Résonant</th>
+          <td>{fmt(resonantReach(columns[1].stats.noise))} blocs</td>
+        </tr>
+      {/if}
     </tbody>
   </table>
   <details open>

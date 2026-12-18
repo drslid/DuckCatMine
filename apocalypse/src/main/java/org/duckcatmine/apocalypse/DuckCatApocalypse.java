@@ -124,6 +124,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.combat.AlarmService alarms;
     private org.duckcatmine.apocalypse.fauna.HorseService horses;
     private org.duckcatmine.apocalypse.mobs.NemesisService nemesis;
+    private org.duckcatmine.apocalypse.mobs.ResonantService resonant;
     private org.duckcatmine.apocalypse.survival.SupplyDropService supplyDrops;
     private org.duckcatmine.apocalypse.survivors.SurvivorService survivors;
     private org.duckcatmine.apocalypse.survival.TreasureService treasures;
@@ -224,6 +225,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             alarms = new org.duckcatmine.apocalypse.combat.AlarmService(this);
             horses = new org.duckcatmine.apocalypse.fauna.HorseService(this);
             nemesis = new org.duckcatmine.apocalypse.mobs.NemesisService(this);
+            resonant = new org.duckcatmine.apocalypse.mobs.ResonantService(this);
             supplyDrops = new org.duckcatmine.apocalypse.survival.SupplyDropService(this);
             survivors = new org.duckcatmine.apocalypse.survivors.SurvivorService(this);
             treasures = new org.duckcatmine.apocalypse.survival.TreasureService(this);
@@ -240,7 +242,9 @@ public final class DuckCatApocalypse extends JavaPlugin {
             jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
             getServer().getScheduler().runTaskTimer(this, metro::tick, 1L, 1L);
+            getServer().getScheduler().runTaskTimer(this, resonant::motion, 1L, 1L);
             scenario.load();
+            resonant.load();
             generators.bind(scenario.world());
             director.restore();
             if (scenario.isEnabled()) clock.resume();
@@ -394,6 +398,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             camouflage.tick();
             mobs.tick();
             nemesis.tick();
+            resonant.tick();
             horror.tick();
             horrorModels.tick();
             firearms.tick();
@@ -487,6 +492,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if (threat != null) threat.clear();
         if (cold != null) cold.clear();
         if (radio != null) radio.stop();
+        if(resonant!=null)resonant.close();
         if(nemesis!=null)nemesis.close();
         if(director!=null)director.close();
         if(horrorModels!=null)horrorModels.close();
@@ -598,6 +604,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     public Saddlebags saddlebags() { return saddlebags; }
 
     public org.duckcatmine.apocalypse.survival.TreasureService treasures() { return treasures; }
+    public org.duckcatmine.apocalypse.mobs.ResonantService resonant(){return resonant;}
     public org.duckcatmine.apocalypse.mobs.NemesisService nemesis(){return nemesis;}
     public org.duckcatmine.apocalypse.survival.SupplyDropService supplyDrops(){return supplyDrops;}
     public org.duckcatmine.apocalypse.survivors.SurvivorService survivors(){return survivors;}

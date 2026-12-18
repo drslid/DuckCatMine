@@ -37,6 +37,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityInteractEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
@@ -56,6 +57,8 @@ import org.duckcatmine.apocalypse.perception.HuntMemory;
 import org.duckcatmine.apocalypse.perception.PersonalNoise;
 import org.duckcatmine.apocalypse.persistence.PersistenceException;
 import org.duckcatmine.apocalypse.persistence.Store;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
+import org.duckcatmine.apocalypse.scenario.city.Metro;
 
 /**
  * Infected that are blocked on the way to their prey hit the obstacle (spec §14): doors, barricades, built walls. Natural
@@ -293,10 +296,14 @@ public final class SiegeManager implements Listener {
     }
 
     private String strike(Mob mob, Damage state, double power, long now, ApocalypseConfig.Siege rules) {
+        return strike(mob, state, power, now, rules, (long) (rules.hitSeconds() * 1000));
+    }
+
+    private String strike(Mob mob, Damage state, double power, long now, ApocalypseConfig.Siege rules, long cooldownMs) {
         state.attackers.values().removeIf(at -> now - at > ATTACKER_MS);
         if (!state.attackers.containsKey(mob.getUniqueId()) && state.attackers.size() >= rules.maxAttackersPerBlock()) return "trop d'assaillants";
         state.attackers.put(mob.getUniqueId(), now);
-        nextHit.put(mob.getUniqueId(), now + (long) (rules.hitSeconds() * 1000));
+        nextHit.put(mob.getUniqueId(), now + cooldownMs);
         hit(mob, state, power, now, rules);
         return null;
     }
@@ -417,6 +424,53 @@ public final class SiegeManager implements Listener {
 
     /** Frozen identity for a single charge. A replacement, an opened door or a different owner cancels it. */
     public record Breach(Block block, String data, String upper, PlacedBlocks.Placed placed) {}
+
+    /** A sound is sufficient only for the blind hunter, and only for a block touching its path. */
+    Breach resonantAt(Mob mob, Location goal, long now) {
+        if (goal == null || !enabled() || !plugin.scenario().isEnabled() || !plugin.clock().running()
+                || goal.getWorld() != mob.getWorld() || !plugin.scenario().isScenarioWorld(mob.getWorld())
+                || !mob.isValid() || mob.isDead() || !plugin.mobs().tracks(mob)
+                || !ApocalypseConfig.RESONANT.equals(plugin.mobs().archetypeOf(mob)) || plugin.bags().isCarrier(mob)
+                || plugin.threat().marching(mob) || plugin.throwables().stunned(mob)
+                || nextHit.getOrDefault(mob.getUniqueId(), 0L) > now) return null;
+        var hunter = plugin.settings().archetype(ApocalypseConfig.RESONANT);
+        if (hunter == null || hunter.siegePower() <= 0) return null;
+        Block b = ResonantBreach.obstacle(mob, goal);
+        if (b == null || protectedBlock(b) || plugin.placed().unreadable(b)) return null;
+        String kind = category(b);
+        if (kind == null || !plugin.settings().play().siege().resistance().containsKey(kind)) return null;
+        var placed = plugin.placed().get(b);
+        if (placed == null) {
+            int x = b.getX(), y = b.getY(), z = b.getZ();
+            if (plugin.scenario().generatedCity() && (Metro.inTunnel(x, y, z) || Metro.outdoorEntrance(x, y, z)
+                    || CityLayout.of(b.getWorld()).inSewer(x, y, z))) return null;
+            if (b.getBlockData() instanceof Door) {
+                Breach door = closedDoor(b);
+                if (door == null || plugin.placed().unreadable(door.block())
+                        || plugin.placed().unreadable(door.block().getRelative(BlockFace.UP))) return null;
+                return door;
+            }
+            Material type = b.getType();
+            if (Tag.LOGS.isTagged(type) || !type.isOccluding() && !"glass".equals(kind)
+                    && !Tag.BARS.isTagged(type) && !Tag.FENCES.isTagged(type) && !Tag.WALLS.isTagged(type)) return null;
+        }
+        return new Breach(b, b.getBlockData().getAsString(), null, placed);
+    }
+
+    boolean resonantHit(Mob mob, Location goal, Breach expected, long now) {
+        Block b = expected.block();
+        var air = Material.AIR.createBlockData();
+        if (!expected.equals(resonantAt(mob, goal, now))
+                || !new EntityChangeBlockEvent(mob, b, air).callEvent()
+                || expected.upper() != null && !new EntityChangeBlockEvent(mob, b.getRelative(BlockFace.UP), air).callEvent()
+                || !expected.equals(resonantAt(mob, goal, now))) return false;
+        var rules = plugin.settings().play().siege();
+        String kind = category(b);
+        Damage state = target(b, kind, rules.resistance().get(kind));
+        // The entire pickaxe time has elapsed before this hit. The ordinary attacker and block budgets still apply.
+        return strike(mob, state, plugin.settings().archetype(ApocalypseConfig.RESONANT).siegePower(), now, rules, 0) == null
+                && state.points >= state.resistance;
+    }
 
     public Breach breachAt(Mob mob, Location goal, long now) {
         if (!enabled() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(mob.getWorld())
@@ -795,6 +849,83 @@ public final class SiegeManager implements Listener {
                 }
             }
             return needed - left;
+        }
+    }
+
+    /** Empty-world trial. Never alter the real scenario clock or a survivor's buildings. */
+    public String trialResonant(Block foot) {
+        World world = foot.getWorld();
+        if (!plugin.scenario().isScenarioWorld(world) || !world.getPlayers().isEmpty())
+            throw new IllegalStateException("Test de brèche réservé à une ville vide");
+        Block chest = foot.getRelative(BlockFace.UP);
+        Block head = chest.getRelative(BlockFace.UP);
+        Block claim = foot.getRelative(BlockFace.EAST);
+        List<Block> blocks = List.of(foot, chest, head, claim);
+        for (Block b : blocks) {
+            if (!b.getLocation().isChunkLoaded() || !b.isEmpty() || damage.containsKey(b) || hasDamage(b)
+                    || plugin.placed().get(b) != null || plugin.placed().unreadable(b) || protectedBlock(b))
+                throw new IllegalStateException("passage de test occupé ou protégé");
+        }
+        ResonantBreach mining = new ResonantBreach(plugin);
+        Location start = foot.getLocation().add(.5, 0, -.5);
+        Location goal = start.clone().add(0, 0, 30);
+        UUID owner = UUID.randomUUID();
+        long now = plugin.clock().now() + 120_000;
+        Mob mob = plugin.mobs().trialPedestrian(ApocalypseConfig.RESONANT, start);
+        if (mob == null) throw new IllegalStateException("Résonant absent");
+        try {
+            mob.getAttribute(org.bukkit.attribute.Attribute.SCALE).setBaseValue(1.48);
+            // This trial runs before Paper's first physics tick. Refresh the scaled hitbox synchronously.
+            mob.setPose(org.bukkit.entity.Pose.SWIMMING);
+            mob.setPose(org.bukkit.entity.Pose.STANDING);
+            if (mob.getHeight() <= 2) throw new IllegalStateException("gabarit du Résonant absent");
+            foot.setType(Material.STONE, false);
+            if (mining.tick(mob, goal, now)) throw new IllegalStateException("roche naturelle attaquée");
+            foot.setType(Material.BARREL, false);
+            if (mining.tick(mob, goal, now)) throw new IllegalStateException("réserve attaquée");
+            foot.setType(Material.STONE_BRICKS, false);
+            if (!mining.tick(mob, goal, now) || mining.tick(mob, null, now + 500) || foot.isEmpty())
+                throw new IllegalStateException("minage prolongé après le silence");
+            mining.tick(mob, goal, now + 1000);
+            plugin.placed().put(claim, new PlacedBlocks.Placed(ItemRegistry.BEACON, owner, 0));
+            if (mining.tick(mob, goal, now + 1500) || foot.isEmpty())
+                throw new IllegalStateException("revendication hors ligne ignorée à l’impact");
+            plugin.placed().remove(claim);
+            mining.tick(mob, goal, now + 2000);
+            foot.setType(Material.OAK_PLANKS, false);
+            mining.tick(mob, goal, now + 2500);
+            if (foot.isEmpty() || mining.tick(mob, start.clone().add(0, 0, -5), now + 7000))
+                throw new IllegalStateException("changement de bloc ou de direction ignoré");
+            foot.setType(Material.STONE_BRICKS, false);
+            chest.setType(Material.WAXED_WEATHERED_COPPER_GRATE, false);
+            plugin.placed().put(chest, new PlacedBlocks.Placed(ItemRegistry.BARRICADE_REINFORCED, owner, 0));
+            head.setType(Material.STONE_BRICKS, false);
+            now += 10_000;
+            if (!mining.tick(mob, goal, now) || !mining.tick(mob, goal, now + 250) || foot.isEmpty()
+                    || !mining.tick(mob, goal, now + 500) || !foot.isEmpty() || chest.isEmpty())
+                throw new IllegalStateException("cadence de la pioche en cuivre incorrecte");
+            for (int step = 3; step <= 24 && !head.isEmpty(); step++) {
+                if (!mining.tick(mob, goal, now + step * 250L))
+                    throw new IllegalStateException("contact perdu à la hauteur " + mob.getHeight()
+                            + " devant " + chest.getType() + " et " + head.getType());
+            }
+            if (!chest.isEmpty() || !head.isEmpty())
+                throw new IllegalStateException("brèche incomplète devant " + chest.getType() + " et " + head.getType());
+            if (!hasDamage(chest) || plugin.placed().get(chest) != null)
+                throw new IllegalStateException("destruction de la barricade non enregistrée");
+            if (mining.tick(mob, goal, now + 7500)) throw new IllegalStateException("minage prolongé dans le vide");
+            return "Pioche en cuivre, trois hauteurs, barricade persistante, silence, protection et changement de piste";
+        } finally {
+            mining.clear();
+            nextHit.remove(mob.getUniqueId());
+            plugin.mobs().forget(mob.getUniqueId());
+            mob.remove();
+            for (Block b : blocks) {
+                damage.remove(b);
+                plugin.placed().remove(b);
+                b.setType(Material.AIR, false);
+                ledger.repaired(b);
+            }
         }
     }
 

@@ -190,6 +190,8 @@ Les deux méthodes te camouflent **60 secondes**. Les Errants et les Rampants pe
 
 **La course, un tir ou un pas sous la pluie dissipent aussitôt le camouflage.** La pluie contaminée compte aussi. À couvert, tu peux marcher. Le GPS affiche les secondes restantes. Le camouflage s’arrête à la mort, à la déconnexion ou en quittant le scénario.
 
+**Le Résonant.** Le cri annonce une charge vers ton dernier bruit. Éloigne-toi accroupi, lance un leurre ou enfile tes bottes silencieuses. Même en plein jour, ce prédateur ne voit rien. Il entend un signal jusqu’à huit fois plus loin, avec un maximum de 160 blocs. Le serveur limite cette rencontre à une apparition par tranche de 20 minutes de jeu pour toute la ville, essai du bestiaire compris. [Survivre à la rencontre](../docs/ground-zero.md#le-résonant).
+
 **Ton bruit.** Sous le radar, lis à gauche la source du bruit récent et sa portée en blocs. Tape `/apoc gps bruit` pour savoir jusqu’où tes pas portent sur ce sol avec tes bottes. Si tu lis **SILENCE** et **PISTE** ensemble, attends encore à couvert.
 
 **Jauge de discrétion.** À droite, **!** prévient que tes pas peuvent alerter un infecté. **BRUIT** indique qu’il t’a entendu. Si tu vois **VU**, coupe la ligne de vue. Attends en silence pendant **PISTE**. Le compteur estime le délai avant la fin de la dernière recherche. Quand **OK** revient, repars accroupi si **!** reste allumé. Le GPS sans pack indique les mêmes états en texte. [Lire la jauge](../docs/ground-zero.md#savoir-quand-repartir).
@@ -333,13 +335,13 @@ Le [guide du panneau](../docs/ground-zero.md#événements-atmosphériques) décr
 
 ## Expéditions en véhicule · alpha.34
 
-Le [pack 1.11.0](../resource-pack/README.md#sons-des-véhicules) utilise des enregistrements sous licence CC0 pour les quatre moteurs routiers. [Écoute la berline essence feutrée, la moto légère de 150 cm³, la camionnette turbo diesel et le 4×4 diesel de piste](../site/public/audio/moteurs-ground-zero.mp3). Les klaxons et les sons du métro restent inchangés.
+Le [pack 1.12.0](../resource-pack/README.md#sons-des-véhicules) utilise des enregistrements sous licence CC0 pour les quatre moteurs routiers. [Écoute la berline essence feutrée, la moto légère de 150 cm³, la camionnette turbo diesel et le 4×4 diesel de piste](../site/public/audio/moteurs-ground-zero.mp3). Les klaxons et les sons du métro restent inchangés.
 
 Avance ou recule pour démarrer. Freine avec **Saut** et reste au volant pour entendre le ralenti. **Sprint** actionne le klaxon. Descendre coupe le moteur. Aucune reconstruction de la ville n’est nécessaire.
 
 Au volant ou comme passager, utilise tes objets comme à pied, même en roulant. Maintiens le **clic droit** pour manger, boire ou poser un bandage. Relâcher avant la fin interrompt le geste. Le voile macabre s’applique aussi depuis ton siège.
 
-Dans le manifeste du pack 1.11.0, `recordedEngines` indique au plugin la cadence à utiliser pour les enregistrements. Le pack 1.10.0 reste utilisable avec son manifeste d’origine, ses moteurs de synthèse et leur cadence initiale.
+Dans le manifeste du pack 1.12.0, `recordedEngines` indique au plugin la cadence à utiliser pour les enregistrements. Le pack 1.10.0 reste utilisable avec son manifeste d’origine, ses moteurs de synthèse et leur cadence initiale.
 
 En voiture, à moto, en camionnette ou en 4×4, tu peux traverser les haies, les buissons et les feuilles sans les casser. Les roues restent au sol. Méfie-toi des troncs et des souches cachés dans le feuillage, même en marche arrière.
 
@@ -575,7 +577,7 @@ Le rendu compense le demi-tour ajouté par le client Minecraft aux entités d’
 
 **Ground Zero → Bestiaire** permet de choisir chaque infecté, voir sa silhouette et modifier sa vie, ses dégâts, sa vitesse, son armure, sa taille, sa force contre les murs, son risque de morsure, sa fréquence et ses capacités spéciales. Les attributs changent sur les créatures déjà présentes, sans les soigner : la proportion de vie restante est conservée. Fréquence et plafond concernent les prochaines apparitions ; une fréquence de 0 désactive les apparitions du type.
 
-Les sept mutants possèdent six parties articulées, tournent de face selon leur mouvement réel et adaptent la cadence de marche/course à leur déplacement. Les préparations d’attaque animent aussi le corps et les bras. Le rendu est borné à 16 créatures / 96 pièces près des joueurs et s’arrête sans spectateur. Le pack original complet reste inférieur à 170 Ko.
+Les mutants articulés possèdent six parties articulées, tournent de face selon leur mouvement réel et adaptent la cadence de marche/course à leur déplacement. Les préparations d’attaque animent aussi le corps et les bras. Le rendu est borné à 16 créatures / 96 pièces près des joueurs et s’arrête sans spectateur. Le pack 1.12.0 pèse environ 1 Mo.
 
 Les apparitions ordinaires ont lieu **à plus de 100 et moins de 200 blocs**, avec un réglage par défaut de 110–190 blocs et vérification de la distance à tous les joueurs. Les infectés sont retirés si aucun joueur du monde n’est à 200 blocs ou moins, même si les apparitions sont désactivées. Trois groupes d’approche et 36 chunks maximum ; au plus un groupe intérieur en attente. Le plafond par défaut passe à 120, densité 2,5, trois renforts par passage. Les plafonds personnalisés sont préservés.
 

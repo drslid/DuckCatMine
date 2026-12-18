@@ -435,7 +435,7 @@ Le cri d’un Hurleur s’estompe jusqu’à 48 blocs. Tu peux aussi entendre un
 
 ## Reconnaître un moteur
 
-Le [pack 1.11.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrais enregistrements pour les quatre moteurs routiers. Dans [l’extrait de 54 secondes](../site/public/audio/moteurs-ground-zero.mp3), écoute chaque véhicule démarrer, tourner au ralenti, accélérer puis s’arrêter.
+Le [pack 1.12.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrais enregistrements pour les quatre moteurs routiers. Dans [l’extrait de 54 secondes](../site/public/audio/moteurs-ground-zero.mp3), écoute chaque véhicule démarrer, tourner au ralenti, accélérer puis s’arrêter.
 
 | Début | Véhicule | Repère sonore |
 | --- | --- | --- |
@@ -745,6 +745,23 @@ Si une alerte apparaît, conseille au conducteur de freiner avec **Saut**. Pour 
 
 [Vue sur ordinateur](screens/ground-zero-vehicle-desktop.png) · [Vue sur téléphone](screens/ground-zero-vehicle-mobile.png)
 
+## Le Résonant
+
+![Le Résonant en quatre poses, à l’écoute, pendant le cri, en saut et face à un mur](modeles/resonant.png)
+
+[Écouter le cri du Résonant](modeles/resonant.ogg) · [Ouvrir les modèles dans Blockbench](modeles/ground-zero-blockbench.zip)
+
+Après un tir, écoute le cri strident. **Accroupis-toi et quitte tout de suite le point de tir.** Même si tu restes silencieux, tu risques de prendre un coup si tu attends sur place. Le Résonant est aveugle. Tu peux croiser sa route en pleine lumière si tu restes hors de sa zone de frappe et que tu ne fais aucun bruit.
+
+- Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
+- Il vise le **dernier son audible**. Une toux peut te trahir. Un leurre lancé dans une rue voisine peut le détourner. Une fois sur place, il inspecte la zone pendant deux secondes au maximum. Sans nouveau bruit, la piste expire au plus tard dix secondes après le son et il s’éloigne.
+- Il charge à **2,5 fois la vitesse du loup noir infecté**, franchit trois blocs de haut et peut percer une façade ou une barricade à la vitesse d’une pioche en cuivre. Les protections de siège restent actives.
+- Un bruit de survivant assez puissant pour porter jusqu’à un point d’apparition libre peut le faire venir. Il y a au maximum **une apparition toutes les 20 minutes** de scénario actif pour toute la ville. Tuer la créature ou redémarrer le serveur conserve le délai. Le bestiaire affiche le temps restant et son bouton d’essai consomme la même apparition.
+
+Accepte le pack 1.12.0 pour voir les deux diapasons de cuivre du Résonant s’orienter et entendre son cri original. Si tu refuses le pack, le serveur utilise une silhouette et un son natifs.
+
+[Fiche du bestiaire sur ordinateur](screens/ground-zero-resonant.png) · [Fiche sur téléphone](screens/ground-zero-resonant-mobile.png)
+
 ## La traque de Némésis
 
 Depuis la fiche d’un survivant, clique sur **Némésis** et confirme. Le panneau indique la préparation de son arrivée puis ses PV et, à partir de la deuxième rencontre avec dégâts, sa résistance. Le boss apparaît à 80–120 blocs. Les vagues automatiques gardent leur réglage dans **Règles → Survie**.
@@ -881,7 +898,7 @@ Les dégâts théoriques supposent une attaque à pleine puissance ou une explos
 
 Compare les valeurs actuelles avec un profil avant son application dans **Règles**. Les modifications individuelles se sauvegardent ligne par ligne. Tu peux conserver un brouillon en passant au Bestiaire et revenir finir le réglage. Recharge la page uniquement après avoir enregistré les modifications voulues.
 
-Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La démo reprend les 16 types du fichier livré lors de sa compilation.
+Dans **Économie**, ajuste le coût du carburant, de la nourriture et de l’eau, la prime de sauvetage et les pannes de courant. Dans **Bestiaire**, recherche un nom ou un rôle, ou limite la liste aux types présents. La fiche indique les PV maximum, les dégâts et la vitesse de base du type sélectionné. Elle suit les valeurs actives du plugin, y compris après un réglage validé ou un rechargement réussi de sa configuration. Un tiret indique une valeur absente sur un ancien serveur. La démo reprend les 17 types du fichier livré lors de sa compilation.
 
 ## Revenir à une sauvegarde
 

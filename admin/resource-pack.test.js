@@ -8,6 +8,7 @@ const {resourcePackRoute}=require('./resource-pack');
 
 test('only the verified pack is public; immutable bytes, HEAD and cache validation work',async t=>{
   const dir=path.join(__dirname,'public','packs'),manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+  assert.equal(manifest.resonant,true);
   const route=resourcePackRoute(dir);
   const server=http.createServer((req,res)=>{if(!route(req,res,new URL(req.url,'http://localhost'))){res.writeHead(401);res.end();}});
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));

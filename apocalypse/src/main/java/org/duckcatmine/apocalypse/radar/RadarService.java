@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Semaphore;
 import org.bukkit.Bukkit;
+import org.duckcatmine.apocalypse.mobs.ResonantHunter;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -360,9 +361,12 @@ public final class RadarService implements Listener {
                     : "Aucune piste active. Reste hors de vue.";
         });
         if (player.isOnGround() && !player.isInsideVehicle() && !plugin.metro().aboard(player)) {
-            int walk = (int) Math.ceil(noise.stepReach(player, Footsteps.Sound.WALK));
-            int sprint = (int) Math.ceil(noise.stepReach(player, Footsteps.Sound.SPRINT));
-            Text.info(player, "Sur ce sol avec ton équipement · Accroupi 0 m · Marche " + walk + " m · Course " + sprint + " m");
+            double walk = noise.stepReach(player, Footsteps.Sound.WALK);
+            double sprint = noise.stepReach(player, Footsteps.Sound.SPRINT);
+            Text.info(player, "Sur ce sol avec ton équipement · Accroupi 0 m · Marche " + (int) Math.ceil(walk)
+                    + " m · Course " + (int) Math.ceil(sprint) + " m");
+            Text.info(player, "Résonant aveugle · Marche " + (int) Math.ceil(ResonantHunter.reach(walk))
+                    + " m · Course " + (int) Math.ceil(ResonantHunter.reach(sprint)) + " m · Éloigne-toi en silence du dernier bruit.");
         }
         var rules = plugin.settings().play().noise();
         Text.info(player, "Portées · Coffre " + (int) Math.ceil(rules.container()) + " m · Verre "

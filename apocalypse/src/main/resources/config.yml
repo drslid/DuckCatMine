@@ -1,4 +1,4 @@
-survival-content-version: 29
+survival-content-version: 30
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -398,6 +398,31 @@ archetypes:
     bonus-loot:
       - {item: apocalypse:bandage, weight: 80}
       - {item: apocalypse:antidote, weight: 20}
+  # Un seul Résonant par période de 20 min dans la ville. Sa course dépend du loup noir.
+  resonant:
+    name: Le Résonant
+    health: 110
+    damage: 12
+    speed: 0.26
+    speed-variation: 0
+    follow-range: 24
+    bite-chance: 0.25
+    armor: 6
+    knockback-resistance: 0.8
+    scale: 1.48
+    max-alive: 1
+    memory-seconds: 10
+    siege-power: 500
+    points: 550
+    appearances: [resonant]
+    abilities:
+      spawn-weight: 0
+    guaranteed-loot:
+      - {item: apocalypse:antidote, weight: 55}
+      - {item: apocalypse:gun_parts, weight: 45, amount: 2}
+    bonus-loot:
+      - {item: apocalypse:silent_boots, weight: 35}
+      - {item: apocalypse:ammo, weight: 65, amount: 16}
   # Boss : jamais dans les mélanges de secteurs, il arrive seul toutes les N vagues (section boss).
   # Lent comparé à un survivant qui court, ne saute pas, casse les murs, tue d'un coup, ses PV augmentent à chaque vague.
   nemesis:

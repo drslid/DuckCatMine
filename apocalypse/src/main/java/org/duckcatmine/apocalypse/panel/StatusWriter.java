@@ -281,6 +281,8 @@ public final class StatusWriter {
                 "generators", fixtures.loadedCount(FixtureService.Kind.GENERATOR),
                 "outages", fixtures.outages())));
         root.addProperty("nextSupplyDropSeconds", plugin.supplyDrops().secondsToNext());
+        root.add("resonant", gson.toJsonTree(Map.of("alive", plugin.resonant().alive(),
+                "cooldownSeconds", plugin.resonant().cooldownSeconds())));
         JsonObject nemesisJson = new JsonObject();
         nemesisJson.addProperty("waves", plugin.nemesis().waves());
         nemesisJson.addProperty("nextIn", plugin.nemesis().nextIn());

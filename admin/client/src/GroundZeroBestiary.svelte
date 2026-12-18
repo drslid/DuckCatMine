@@ -8,6 +8,7 @@
     formatStat,
     monsters,
     nemesisReport,
+    resonantHearing,
     spawnBlock,
     spawnPlayers,
     specialStat,
@@ -62,6 +63,7 @@
   const info = $derived(monsters[chosen?.id]);
   const kindId = $derived(chosen?.id);
   const special = $derived(specialStat(kindId, status.settings));
+  const hearing = $derived(kindId === 'resonant' ? resonantHearing(status.settings) : []);
   const globalCap = $derived(
     status.settings?.['global-cap'] ?? status.rules?.globalCap,
   );
@@ -89,7 +91,7 @@
   const stats = $derived(
     coreStats.map(({ key, label }) => ({
       field: `mob-${chosen?.id}-${key}`,
-      label,
+      label: kindId === 'resonant' && key === 'speed' ? 'Marche' : label,
       value: chosen?.type[key],
       scaled: effective?.[key],
     })),
@@ -262,13 +264,15 @@
               />
             {/if}
           </div>
-          <div>
+          <div class="profile">
             <span class="role">{chosen.role}</span>
             <h2>{chosen.label}</h2>
             <p>{info?.note || ''}</p>
             <div class="population">
               <strong>{chosen.count} en jeu</strong>
-              {#if status.settings?.['mob-' + chosen.id + '-max-alive']}
+              {#if kindId === 'resonant'}
+                <span>20 min entre deux apparitions</span>
+              {:else if status.settings?.['mob-' + chosen.id + '-max-alive']}
                 <span
                   >Limite de {status.settings[
                     'mob-' + chosen.id + '-max-alive'
@@ -302,6 +306,15 @@
             <strong>Résistance actuelle</strong>
             <span>{nemesisReport(status)}</span>
           </p>
+        {:else if hearing.length}
+          <div class="hearing">
+            <strong>Portée des pas sans bottes silencieuses</strong>
+            {#each hearing as { label, reach }}
+              <span>{label}</span>
+              <div><i style:width={reach / 160 * 100 + '%'}></i></div>
+              <span>{formatStat(reach)} {reach > 1 ? 'blocs' : 'bloc'}</span>
+            {/each}
+          </div>
         {/if}
         {#if stats.some((stat) => stat.value !== undefined)}
           <div class="stat-heading">
@@ -371,6 +384,7 @@
               {demo ? 'Test simulé' : 'Apparition en jeu'} · {chosen.label} à
               {kindId === 'nemesis' ? '80–120' : '12–28'} blocs du joueur
               {player || 'choisi'}.
+              {#if kindId === 'resonant'}Ce test déclenche le délai de 20 min.{/if}
             {/if}
           </p>
         </section>
@@ -385,8 +399,12 @@
         {:else}
           <h3>Modifier les attributs de base</h3>
           <p class="muted">
-            Les changements prennent effet dès l’enregistrement. La fréquence et
-            la limite s’appliquent aux prochaines apparitions.
+            Les changements prennent effet dès l’enregistrement.
+            {#if kindId === 'resonant'}
+              La vitesse de charge dépend du réglage de vitesse du loup noir.
+            {:else}
+              La fréquence et la limite s’appliquent aux prochaines apparitions.
+            {/if}
           </p>
           <div class="fields">
             {#each basic as field (field.key)}
@@ -428,7 +446,12 @@
         {/if}
       </article>
     {/if}
-    {#if status.rules?.minSpawnDistance != null && status.rules?.maxSpawnDistance != null}
+    {#if kindId === 'resonant'}
+      <p class="hint">
+        Un bruit peut le faire apparaître en ville. S’il n’entend plus rien, il
+        s’éloigne et disparaît dans les 18 secondes. La pause suspend son délai.
+      </p>
+    {:else if status.rules?.minSpawnDistance != null && status.rules?.maxSpawnDistance != null}
       <p class="hint">
         Les apparitions naturelles ont lieu entre {status.rules
           .minSpawnDistance} et {status.rules.maxSpawnDistance} blocs des survivants.
@@ -635,6 +658,30 @@
     border-left: 3px solid currentColor;
     font-variant-numeric: tabular-nums;
   }
+  .hearing {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 5px 12px;
+    margin-bottom: 18px;
+    padding: 10px 12px;
+    background: var(--input);
+    color: var(--soft);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hearing strong {
+    grid-column: 1 / -1;
+    color: var(--text);
+  }
+  .hearing div {
+    background: var(--border);
+  }
+  .hearing i {
+    display: block;
+    height: 5px;
+    background: var(--amber, #ffbe70);
+  }
   .stat-heading {
     display: flex;
     align-items: center;
@@ -823,13 +870,26 @@
   @container (max-width:400px) {
     .hero {
       grid-template-columns: 80px minmax(0, 1fr);
-      align-items: start;
-      gap: 12px;
+      gap: 0 12px;
+    }
+    .profile {
+      display: contents;
+    }
+    .portrait {
+      grid-row: 1 / 3;
+    }
+    .role {
+      align-self: end;
+    }
+    .hero p,
+    .population {
+      grid-column: 1 / -1;
     }
     .hero p {
       font-size: 12px;
     }
     h2 {
+      align-self: start;
       font-size: 18px;
     }
   }

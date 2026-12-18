@@ -26,6 +26,7 @@ public enum Appearance {
     HEAVY_WORKER("Colosse de chantier"),
     HEAVY_SECURITY("Colosse anti-émeute"),
     ABOMINATION("Abomination"),
+    RESONANT("Le Résonant"),
     NEMESIS("Némésis"),
     SMILER("Souriant"),
     ENGINEER("Ingénieur infecté"),

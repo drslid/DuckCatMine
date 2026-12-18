@@ -99,6 +99,7 @@ public final class MobListener implements Listener {
         if (event.getCause() != EntityDamageEvent.DamageCause.ENTITY_ATTACK || plugin.mobs().slamming()
                 || !(event.getDamager() instanceof Mob mob) || !(event.getEntity() instanceof LivingEntity target)
                 || !plugin.mobs().isScenarioMob(mob)) return;
+        if (target instanceof Player player && plugin.resonant().striking(mob, player)) return;
         if (target instanceof Player player && plugin.metro().sheltered(player)
                 || !plugin.mobs().canSee(mob, target)) event.setCancelled(true);
     }

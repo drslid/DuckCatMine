@@ -118,6 +118,7 @@ public final class NoiseService implements Listener {
         emitted++;
         zones.add(at.getWorld().getUID(), plugin.scenario().epoch(), plugin.clock().now(),
                 at.getBlockX(), at.getBlockY(), at.getBlockZ(), radius, false);
+        plugin.resonant().hear(at, radius, null);
         plugin.mobs().hear(at, radius, false);
     }
 
@@ -131,6 +132,7 @@ public final class NoiseService implements Listener {
                 at.getBlockZ(), DECOY_RADIUS, false);
         // A marching walker must leave its rank before the shared hunt takes over.
         if (plugin.threat().migrating()) plugin.threat().hear(at, DECOY_RADIUS);
+        plugin.resonant().hear(at, DECOY_RADIUS, null);
         plugin.mobs().decoy(at, DECOY_RADIUS, now, expiresAt);
     }
 
@@ -156,6 +158,7 @@ public final class NoiseService implements Listener {
                 || !plugin.scenario().isScenarioWorld(at.getWorld())) return;
         emitted++;
         var origin = Awareness.Source.of(plugin, rider);
+        plugin.resonant().hear(at, radius, origin);
         meter.record(origin, Kind.HOOVES, radius, plugin.clock().now());
         plugin.mobs().hear(at, radius, true, origin);
     }
@@ -185,6 +188,7 @@ public final class NoiseService implements Listener {
         }
         var origin = Awareness.Source.of(plugin, source);
         meter.record(origin, kind, radius, now);
+        plugin.resonant().hear(at, radius, origin);
         boolean leavesTrace = switch (sound) {
             case SHOT, VEHICLE, ALARM -> source == null || survivor;
             case NOISE -> survivor && loud;

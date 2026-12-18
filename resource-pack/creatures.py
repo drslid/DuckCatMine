@@ -1,7 +1,7 @@
 """Original biological horror meshes, authored in pixels before joint rebasing. Forward is +Z.
 
-Every creature shares a detailed humanoid base (torn clothes, ribs, spine, jaw, knees, claws), then each kind reshapes
-it. Texture keys: skin, face, wound, bone, eye, cloth and blood.
+The infected use a humanoid base with skin, teeth and cloth. The eyeless
+Resonant has its own mineral surfaces and digitigrade anatomy.
 """
 from labpbr import Material
 
@@ -90,7 +90,137 @@ def _details(parts, box, lean=0.0):
                        box((x0 + 0.5, 13, 9.8), (x0 + 2.5, 16, 10.5), '#blood')]
 
 
+# The blind mineral predator has no human skin, lips or eyes. These seven
+# materials are used by the same six-joint assembly as the other creatures.
+RESONANT_MATERIALS = {
+    'basalt': Material(67, 11, 38, 19),
+    'crystal': Material(213, 18, 0, 7),
+    'copper': Material(176, 234, 0, 9),
+    'patina': Material(92, 12, 21, 14),
+    'mask': Material(149, 10, 0, 6),
+    'claw': Material(126, 14, 3, 10),
+    'hollow': Material(30, 7, 42, 17),
+}
+
+
+def resonant_textures(stone, seam):
+    """Faceted, non-emissive 32 px surfaces. A single unbroken porcelain face."""
+    colors = {'basalt': stone, 'crystal': seam, 'copper': (185, 97, 52),
+              'patina': (41, 106, 101), 'mask': (218, 210, 181),
+              'claw': (145, 172, 171), 'hollow': (23, 19, 34)}
+    result = {key: [] for key in colors}
+    for y in range(32):
+        for x in range(32):
+            border = min(x, y, 31 - x, 31 - y)
+            edge = 18 if border == 0 and min(x, y) == 0 else -20 if border == 0 else 0
+            fleck = ((x * 53 + y * 113 + 13 * x * y) % 17 - 8) // 3
+            # Interrupted rock strata. Strips on the clear and cloudy facets
+            # have different slopes, so highlights break at the stone edges.
+            facet = (x + y // 3) % 12
+            strata = (y + x // 2) % 15
+            mask = 8 - abs(x - 15) - y // 3 + (8 if x in (14, 15) else 0)
+            variation = {
+                'basalt': edge + 3 * fleck + (11 if facet < 4 else -5) - (9 if strata < 2 else 0),
+                'crystal': edge + fleck + (25 if facet < 3 else -22 if strata < 5 else 0),
+                'copper': edge + 3 * fleck + (32 if facet == 1 else -18 if facet > 8 else 0),
+                'patina': edge + 5 * fleck + (19 if strata < 6 else -7),
+                'mask': edge + mask + fleck,
+                'claw': edge + 2 * fleck + (16 if x < 8 else -18 if x > 23 else 0),
+                'hollow': edge // 2 + fleck - (12 if strata < 5 else 0),
+            }
+            for key, tone in variation.items():
+                rgb = tuple(max(0, min(255, v + tone)) for v in colors[key])
+                result[key].append((*rgb, 255))
+    return result
+
+
+def _resonant(box):
+    """Tall digitigrade hunter. Paired tuning forks tilt with the sealed mask."""
+    body = [
+        box((4.3, 10.6, 5.6), (11.7, 14.3, 10.3), '#basalt'),
+        box((5.6, 13, 6), (10.4, 19, 10), '#hollow'),
+        box((6.4, 13.3, 9.8), (9.6, 19.8, 10.5), '#patina'),
+        box((7.5, 14.7, 10.4), (8.5, 18.6, 10.8), '#crystal'),
+        box((3.7, 17.4, 4.7), (12.3, 22.9, 10.6), '#basalt'),
+        box((2.3, 20.5, 5.6), (13.7, 23.1, 10.2), '#basalt'),
+        box((6.2, 22, 7.3), (9.8, 25.2, 11.7), '#patina'),
+        # Sunken bell at the sternum, framed by raised bronze ribs.
+        box((6.1, 18.1, 10.5), (9.9, 22.6, 11.4), '#copper'),
+        box((6.6, 18.6, 11.3), (9.4, 22.1, 11.6), '#hollow'),
+        box((7.5, 19, 11.55), (8.5, 21.7, 12.1), '#crystal'),
+        box((7.2, 19.7, 12), (8.8, 21.1, 12.4), '#crystal'),
+        # Graduated dorsal comb.
+        box((6.8, 14, 3.5), (9.2, 24.7, 6.4), '#basalt'),
+        box((7.2, 17, 1.7), (8.8, 26.4, 4.4), '#patina'),
+        box((7.5, 22, 1.4), (8.5, 27.1, 3.8), '#crystal'),
+    ]
+    head = [
+        box((4.9, 23.6, 7.8), (11.1, 29.3, 13.2), '#basalt'),
+        box((5.6, 27.5, 8.5), (10.4, 30, 12.6), '#patina'),
+        box((5.3, 24.8, 12.9), (10.7, 29.2, 14.1), '#mask'),
+        box((6.1, 23.1, 13), (9.9, 24.8, 14), '#mask'),
+        box((7, 22.1, 12.7), (9, 23.1, 13.8), '#mask'),
+        box((7.7, 23.9, 14), (8.3, 28.9, 14.4), '#claw'),
+    ]
+    parts = {'body': body, 'head': head, 'arm_left': [], 'arm_right': [], 'left': [], 'right': []}
+    for side in ('left', 'right'):
+        def mirror(lo, hi, key):
+            x0, y0, z0 = lo
+            x1, y1, z1 = hi
+            if side == 'right':
+                x0, x1 = round(16-x1, 3), round(16-x0, 3)
+            return box((x0, y0, z0), (x1, y1, z1), key)
+
+        # Widely separated copper tines form a U on each side. The two
+        # longest tines sit above the crown, never in front of the mask.
+        head += [
+            mirror((3.4, 24.9, 9), (5.3, 27, 11.2), '#patina'),
+            mirror((.6, 25.4, 9.2), (4.4, 26.5, 10.9), '#copper'),
+            mirror((.6, 26.5, 9.4), (1.5, 31.7, 10.7), '#copper'),
+            mirror((3.3, 26.5, 9.4), (4.2, 30.7, 10.7), '#copper'),
+            mirror((.5, 31, 9.3), (1.6, 32, 10.8), '#crystal'),
+            mirror((3.2, 30, 9.3), (4.3, 31, 10.8), '#patina'),
+        ]
+        for i in range(3):
+            y = 17 + 1.8 * i
+            body += [
+                mirror((3.9-i*.55, y, 9.8), (6.2, y+.8, 11.1), '#copper'),
+                mirror((3.1-i*.55, y+.6, 9.5), (4.5-i*.55, y+1.6, 11), '#patina'),
+                mirror((3.7+i*.4, y-2, 2.8-i*.8), (5.7+i*.4, y+3, 6.3), '#basalt'),
+                mirror((4+i*.4, y+2.7, 2.7-i*.8), (5.4+i*.4, y+4.4, 5.3), '#crystal'),
+            ]
+        arms = parts['arm_'+side]
+        arms += [
+            mirror((.2, 19.1, 5.6), (3.9, 23.5, 10.2), '#basalt'),
+            mirror((-.4, 21.1, 5.3), (2.9, 24.1, 9.7), '#patina'),
+            mirror((-.5, 21.2, 6.6), (-.2, 23.4, 8.4), '#crystal'),
+            mirror((.5, 14.3, 5.4), (3.2, 20.5, 8.8), '#hollow'),
+            mirror((.2, 13.4, 5.1), (3.4, 15.9, 9.2), '#copper'),
+            mirror((-.4, 8, 6.3), (3.3, 14.5, 9.8), '#basalt'),
+            mirror((-.8, 8.8, 7.6), (.1, 13.9, 8.6), '#crystal'),
+            mirror((.2, 6.2, 8), (3.1, 10.7, 11.1), '#patina'),
+            mirror((-.2, 5.1, 8.8), (3.3, 7.5, 12.2), '#basalt'),
+        ]
+        for k in range(3):
+            x, y = -.1 + 1.25*k, 2.5 if k == 1 else 3.1
+            arms += [mirror((x, y, 10.5), (x+.8, 5.7, 12.1), '#claw'),
+                     mirror((x+.1, y-.5, 11.4), (x+.7, y+.5, 13.4), '#mask')]
+        parts[side] += [
+            mirror((3.6, 7.8, 6.9), (7.2, 13, 10.4), '#basalt'),
+            mirror((3.7, 7.4, 9.2), (7, 10, 11.3), '#patina'),
+            mirror((4.2, 4.5, 5), (6.8, 8.9, 9.6), '#hollow'),
+            mirror((4, 3.7, 4), (6.9, 5.7, 7.2), '#copper'),
+            mirror((4.2, 1.1, 5.6), (6.8, 4.8, 8), '#basalt'),
+            mirror((3.8, 0, 6.6), (7.1, 2.2, 10.2), '#basalt'),
+            mirror((3.8, 0, 10.2), (5, 1.3, 12), '#claw'),
+            mirror((5.7, 0, 10.2), (7, 1.3, 12), '#claw'),
+        ]
+    return parts
+
+
 def geometry(kind, box):
+    if kind == 'resonant':
+        return _resonant(box)
     parts = {
         'body': [box((4, 10, 5), (12, 22, 11)), box((5, 12, 10.5), (11, 19, 12), '#wound')],
         'head': [box((4, 21, 4), (12, 29, 12), front='#face')],

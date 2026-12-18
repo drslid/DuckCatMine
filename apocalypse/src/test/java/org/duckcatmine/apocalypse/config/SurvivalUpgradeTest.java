@@ -23,6 +23,22 @@ class SurvivalUpgradeTest {
 
     private YamlConfiguration defaults() { return YamlConfiguration.loadConfiguration(new InputStreamReader(getClass().getResourceAsStream("/config.yml"),StandardCharsets.UTF_8)); }
 
+    @Test void v29IntroducesOnlyOneRareResonantWithoutReplacingWolfTuning() throws Exception {
+        var old = defaults();
+        old.set("survival-content-version", 29);
+        old.set("archetypes.resonant", null);
+        old.set("archetypes.infected_black_wolf.speed", .39);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        var saved = new YamlConfiguration();
+        saved.loadFromString(old.saveToString());
+        var settings = ApocalypseConfig.parse(saved);
+        var hunter = settings.archetype(ApocalypseConfig.RESONANT);
+        assertEquals(1, hunter.maxAlive());
+        assertEquals(0, hunter.ability("spawn-weight", 1));
+        assertEquals(.39, settings.archetype(ApocalypseConfig.INFECTED_BLACK_WOLF).speed());
+        assertFalse(SurvivalUpgrade.migrate(saved, defaults()));
+    }
+
     @Test void leftClickInstructionsPersistWithoutChangingCustomRecipesOrRestoringOldStock() throws Exception {
         var old = defaults();
         old.set("survival-content-version", 28);

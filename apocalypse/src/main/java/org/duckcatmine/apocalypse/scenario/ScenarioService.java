@@ -304,6 +304,7 @@ public final class ScenarioService {
             plugin.generators().pause();
             plugin.throwables().clearTactical();
             plugin.sessions().evacuateAll();
+            plugin.resonant().close();
             plugin.nemesis().close();
             plugin.mobs().removeAll();
             plugin.bags().hideAll();

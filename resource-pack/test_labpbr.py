@@ -60,6 +60,8 @@ class LabPBRTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / 'skin.png'
             for index, (kind, (_, base, eye)) in enumerate(build.ROSTER.items()):
+                if kind == 'resonant':
+                    continue  # The mineral rig has its own materials and no skin or eyes.
                 with self.subTest(kind=kind):
                     skin = build.texture(path, base, eye, index*71, kind=kind)
                     _, spec = labpbr.maps(skin, creatures.creature_material('skin'))
@@ -78,6 +80,18 @@ class LabPBRTest(unittest.TestCase):
                     _, blood = labpbr.maps(build.blood(path, index*31), creatures.creature_material('blood'))
                     self.assertTrue(any(s[0] < 100 and s[2] > 0 for s in blood))
                     self.assertTrue(any(s[0] > 190 and s[2] == 0 for s in blood))
+
+    def test_resonant_forks_are_copper_but_the_eyeless_mask_and_crystals_are_dielectric(self):
+        _, basalt, seam = build.ROSTER['resonant']
+        pixels = creatures.resonant_textures(basalt, seam)
+        materials = creatures.RESONANT_MATERIALS
+        self.assertEqual(set(pixels), set(materials))
+        self.assertEqual({key for key, mat in materials.items() if mat.f0 >= 230}, {'copper'})
+        self.assertEqual(materials['copper'].f0, 234)
+        head = creatures.geometry('resonant', build.box)['head']
+        names = {face['texture'] for cube in head for face in cube['faces'].values()}
+        self.assertTrue({'#mask', '#copper', '#crystal'} <= names)
+        self.assertTrue(names.isdisjoint({'#eye', '#skin', '#face'}))
 
     def test_vehicle_coatings_and_tread_depth(self):
         self.assertEqual(set(vehicles.TRIM), set(vehicles.TRIM_MATERIALS))
@@ -126,7 +140,8 @@ class LabPBRTest(unittest.TestCase):
                 expected[f'vehicles/{color}_metal'] = material
             expected['vehicles/black_rubber'] = labpbr.RUBBER
             for kind in build.ROSTER:
-                for key, mat in creatures.MATERIALS.items():
+                materials = creatures.RESONANT_MATERIALS if kind == 'resonant' else creatures.MATERIALS
+                for key, mat in materials.items():
                     expected[f'horror/{kind}_{key}'] = mat
             for name in archive.namelist():
                 if not name.startswith('assets/duckcatmine/models/item/') or not name.endswith('.json'):

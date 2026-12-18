@@ -76,7 +76,8 @@ public final class SpawnDirector {
     }
 
     private int groupLimit() {
-        return groupLimit(plugin.nemesis().presentOrIncoming(), plugin.threat().migrating());
+        return groupLimit(plugin.nemesis().presentOrIncoming(), plugin.threat().migrating())
+                - (plugin.resonant().incoming() || plugin.resonant().alive() ? 1 : 0);
     }
 
     public boolean columnLeaseAvailable() { return groups.size() <= groupLimit(); }
@@ -95,7 +96,11 @@ public final class SpawnDirector {
 
     private Slots slots() {
         return new Slots(plugin.settings().spawning().globalCap(), plugin.mobs().count(),
-                reserved, plugin.threat().reservedWalkers(), plugin.nemesis().incoming());
+                reserved + (plugin.resonant().incoming() ? 1 : 0), plugin.threat().reservedWalkers(), plugin.nemesis().incoming());
+    }
+
+    boolean roomForResonant() {
+        return !closed && groups.size() < groupLimit() && !chunks.busy() && availableSlots() > 0;
     }
 
     boolean roomForNemesis() {
@@ -255,10 +260,11 @@ public final class SpawnDirector {
         Location center = player.getLocation();
         if (encounterBudget(center, sectorAt(center)) <= 0)
             throw new IllegalArgumentException("Le plafond local des infectés est atteint.");
-        if (!allowed(kind, plugin.mobs().countByArchetype(), type.minThreat()))
+        if (!ApocalypseConfig.RESONANT.equals(kind) && !allowed(kind, plugin.mobs().countByArchetype(), type.minThreat()))
             throw new IllegalArgumentException("Apparition de cette espèce désactivée ou plafond atteint.");
         Location spot = bestiarySpot(center);
         if (spot == null) throw new IllegalArgumentException("Aucun espace libre à 12–28 blocs. Rejoins une rue dégagée.");
+        if (ApocalypseConfig.RESONANT.equals(kind)) return plugin.resonant().summon(spot);
         LivingEntity mob = FaunaService.isAnimalKind(kind) ? plugin.fauna().spawnInfected(spot, kind)
                 : plugin.mobs().spawn(kind, pickAppearance(type, sectorAt(spot)), spot);
         if (mob == null) throw new IllegalArgumentException("Faune indisponible ou plafond des animaux infectés atteint.");
@@ -326,6 +332,31 @@ public final class SpawnDirector {
     /** Three rings stay within 12–28 blocks even after centering on a block. */
     static Location bestiaryCandidate(Location center, double start, int attempt) {
         return ring(center, start + attempt * Math.TAU / 16, 13 + 7 * (attempt / 16));
+    }
+
+    /** Choose before the lease. Geometry only, no world reads in unloaded chunks. */
+    Location resonantCandidate(Location center, double reach) {
+        var rules = plugin.settings().spawning();
+        int min = Math.max(SpawnDistance.MINIMUM, rules.minDistance());
+        int max = Math.min(Math.min(min + 22, (int) reach - 1), Math.min(rules.maxDistance(), rules.despawnDistance()));
+        if (max <= min) return null;
+        World world = center.getWorld();
+        CityLayout city = layout(world);
+        for (int i = 0; i < 32; i++) {
+            Location edge = ring(center, random.nextDouble() * 2 * Math.PI, min + 1 + random.nextInt(max - min));
+            if (world.getWorldBorder().isInside(edge) && !nearAnySurvivor(world, edge, min)
+                    && (city == null || city.openGround(edge.getBlockX(), edge.getBlockZ()))) return edge;
+        }
+        return null;
+    }
+
+    Location resonantSpot(Location edge) {
+        World world = edge.getWorld();
+        Location spot = outdoorSpot(world, edge.getBlockX(), edge.getBlockZ());
+        if (spot == null || nearAnySurvivor(world, spot, Math.max(SpawnDistance.MINIMUM, plugin.settings().spawning().minDistance()))
+                || !roomForLargeMob(spot.getBlock()) || !clearEncounter(spot)
+                || encounterBudget(spot, sectorAt(spot)) <= 0) return null;
+        return spot;
     }
 
     private Location bestiarySpot(Location center) {
@@ -625,7 +656,7 @@ public final class SpawnDirector {
     }
 
     private boolean allowed(String archetypeId, Map<String, Integer> alive, double threat) {
-        if (NemesisService.NEMESIS.equals(archetypeId)) return false; // only the wave director can start a hunt
+        if (ApocalypseConfig.RESONANT.equals(archetypeId) || NemesisService.NEMESIS.equals(archetypeId)) return false; // only the wave director can start a hunt
         ApocalypseConfig.Archetype archetype = plugin.settings().archetype(archetypeId);
         if (archetype == null || archetype.ability("spawn-weight",1) <= 0 || archetype.minThreat() > threat) return false;
         if (archetype.maxAlive() == 0) return true;
@@ -677,7 +708,7 @@ public final class SpawnDirector {
         for (UUID id : plugin.mobs().trackedIds()) {
             Entity entity = plugin.getServer().getEntity(id);
             if (!(entity instanceof Mob mob) || !(mob instanceof Zombie || plugin.fauna().spawnedByDirector(mob))
-                    || !mob.getWorld().equals(world) || plugin.nemesis().isBoss(mob) || plugin.threat().marching(mob)
+                    || !mob.getWorld().equals(world) || plugin.nemesis().isBoss(mob) || plugin.resonant().isHunter(mob) || plugin.threat().marching(mob)
                     || plugin.bags().isCarrier(mob)) continue;
             boolean near = false;
             for (Player player : world.getPlayers()) {

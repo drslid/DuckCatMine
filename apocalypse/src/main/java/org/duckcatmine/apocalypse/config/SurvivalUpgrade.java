@@ -21,7 +21,7 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 29) return false;
+        if (version >= 30) return false;
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -233,7 +233,7 @@ public final class SurvivalUpgrade {
             extendStandardStock(config, defaults, "lab", Set.of("apocalypse:stimulant"));
         }
         // Only replace the instructions shipped with the previous controls.
-        Map.of(
+        if (version < 29) Map.of(
                 "pistol", "Clic droit pour tirer, F pour recharger avec des balles. Répare avant la fin de la barre d’usure.",
                 "shotgun", "Fusil à pompe, gerbe de 8 plombs à courte portée. Une balle par tir, 96 tirs avant réparation.",
                 "smg", "Maintiens le clic droit pour tirer en automatique. Une balle par tir.",
@@ -241,7 +241,8 @@ public final class SurvivalUpgrade {
             String path = "recipes." + id + ".usage";
             if (previous.equals(config.getString(path))) config.set(path, defaults.getString(path));
         });
-        config.set("survival-content-version", 29);
+        if (!config.isSet("archetypes.resonant")) copy(config, defaults, "archetypes.resonant");
+        config.set("survival-content-version", 30);
         return true;
     }
 

@@ -292,7 +292,7 @@ Un Hurleur qui vous repère envoie les Errants et les Sprinteurs proches à l’
 
 ## Essayer le bestiaire dans la démo
 
-Dans [Ground Zero](/DuckCatMine/demo/#apocalypse), ouvrez **Bestiaire**. Les 16 fiches indiquent les points faibles, les réactions au bruit et à la lumière et les comportements particuliers. Sélectionnez **Némésis**, choisissez Sam et cliquez sur **Spawner près d’un joueur**. La démo affiche ensuite sa résistance aux balles et sa position sur la carte. Sur un serveur de jeu, cette commande déclenche une vraie rencontre. Réservez-la à une installation de test.
+Dans [Ground Zero](/DuckCatMine/demo/#apocalypse), ouvrez **Bestiaire**. Les 17 fiches indiquent les points faibles, les réactions au bruit et à la lumière et les comportements particuliers. Sélectionnez **Némésis**, choisissez Sam et cliquez sur **Spawner près d’un joueur**. La démo affiche ensuite sa résistance aux balles et sa position sur la carte. Sur un serveur de jeu, cette commande déclenche une vraie rencontre. Réservez-la à une installation de test.
 
 Cliquez sur **Comparer les armes** pour conserver cette cible. Choisissez deux objets, réglez le nombre d’attaques et observez les PV restants. La simulation tient compte de la résistance affichée et donne une estimation avant armure et bonus. Les recettes apparaissent sous les statistiques. Vous pouvez également ouvrir le comparateur depuis **Joueurs → Objets**.
 
@@ -392,7 +392,7 @@ Au volant comme à l’arrière, vous pouvez manger, boire et vous soigner, mêm
 
 ### Reconnaître un véhicule à l’oreille
 
-Le pack 1.11.0 utilise de vrais enregistrements de moteurs. Comparez le ronronnement feutré de la berline essence aux pulsations rapides de la moto légère de 150 cm³. La camionnette turbo diesel tourne à un rythme régulier. Le 4×4 diesel de piste gronde à la reprise. Les klaxons et les sons du métro restent inchangés.
+Le pack 1.12.0 utilise de vrais enregistrements de moteurs. Comparez le ronronnement feutré de la berline essence aux pulsations rapides de la moto légère de 150 cm³. La camionnette turbo diesel tourne à un rythme régulier. Le 4×4 diesel de piste gronde à la reprise. Les klaxons et les sons du métro restent inchangés.
 
 <audio controls preload="none" aria-label="Moteurs de Ground Zero et métro, extrait de 54 secondes" src="/DuckCatMine/audio/moteurs-ground-zero.mp3" style="width:100%;max-width:34rem"></audio>
 
@@ -409,6 +409,12 @@ Après le recrutement, laissez le PNJ en mode **Me suivre**. Attendez qu’il so
 ## Semer un loup noir infecté
 
 Les loups infectés blancs et noirs infligent **un cœur de dégâts de base** avant le bonus de vague et l’armure. Surveillez ceux au pelage noir et aux yeux rouges. Sur terrain plat, ils courent plus vite que vous au sprint. Passez derrière un bâtiment pour couper leur ligne de vue, puis éloignez-vous accroupi en changeant de direction.
+
+## Survivre au Résonant
+
+Un cri strident après votre tir signale qu’il a entendu le coup. Déplacez-vous tout de suite **accroupi**. Il est aveugle et frappe à l’endroit du dernier bruit entendu. Une diversion sonore permet de l’envoyer dans une autre rue. Après deux secondes sur place ou dix secondes sans nouveau bruit, il abandonne la piste.
+
+Son ouïe porte huit fois plus loin, jusqu’à **160 blocs**. Comparez vos pas sur le sol actuel avec `/apoc gps bruit`. Un simple mur ne garantit pas votre sécurité. Il peut ouvrir une brèche à la vitesse d’une pioche en cuivre, sauter trois blocs et courir à 2,5 fois la vitesse du loup noir infecté. Le **Bestiaire** affiche le délai avant la prochaine apparition possible. Il faut au moins 20 minutes de jeu entre deux arrivées, pour l’ensemble de la ville.
 
 ## Échapper à Némésis
 

@@ -1135,7 +1135,8 @@
             {#if barDrinks.has(itemId) && items.some((item) => item.id === itemId)}
               <p class="muted small">
                 {itemId === 'beer' ? 'Hydratation +25 points, la moitié d’une bouteille d’eau.' : 'Ne désaltère pas.'}
-                Ivresse pendant 60 s. Une autre bouteille relance la minute.
+                Dégâts reçus réduits de 50 % pendant les 60 s d’ivresse.
+                Une autre bouteille relance la minute sans cumuler la réduction. Le lait met fin à l’effet.
               </p>
             {/if}
             <form

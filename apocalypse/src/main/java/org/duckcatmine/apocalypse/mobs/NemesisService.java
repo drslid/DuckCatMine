@@ -452,7 +452,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         nextPath = nextUpdate = aloneSince = 0;
     }
 
-    /** Both ignore armour. Only Nemesis always kills. Extra hearts can absorb a Smiler's scaled strike. */
+    /** Both ignore armour. Nemesis targets at least the current health before the intoxication reduction. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     @SuppressWarnings("deprecation")
     public void onStrike(EntityDamageByEntityEvent event) {

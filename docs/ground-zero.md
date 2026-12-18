@@ -166,7 +166,7 @@ Tu peux aussi remplir une fiole à une source d’eau. Si la pluie contaminée t
 **Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 
 - **Une bouteille d’eau scellée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs ou les machines bleu clair à 4 $ dans les stations de métro. Le stock est commun à tous les joueurs.
-- **Une bière** rend 25 points d’hydratation, jusqu’à 100 %, mais te donne 60 secondes d’ivresse.
+- **Une bière** rend 25 points d’hydratation, jusqu’à 100 %, et provoque 60 secondes d’ivresse pendant lesquelles les dégâts reçus sont réduits de moitié.
 - **Une fiole remplie, de l’eau purifiée ou du lait** peuvent te tirer d’affaire. Avec l’économie active dans une ville générée, ces boissons remontent la jauge jusqu’à 35 % au maximum. Boire à 60 % te laisse à 60 %. L’eau des égouts et celle recueillie à découvert pendant une pluie contaminée peuvent transmettre l’infection. Purifie-les au feu de camp allumé avant de boire.
 
 Avec les réglages par défaut et suffisamment de place, environ **39 %** des conteneurs de cuisine d’une maison donnent au moins une fiole vide et **8 %** au moins une bouteille scellée. Les deux chances se recoupent. Le nouveau butin apparaît à la première fouille ou au prochain réassort, après 25 minutes de jeu actif par défaut. Les objets déposés restent en place.
@@ -407,7 +407,7 @@ Ces six destinations apparaissent dans les villes créées ou reconstruites à p
 
 **Au bar**, compte 4 à 6 tirages avec au moins une boisson. **Au restaurant**, compte 5 à 7 tirages avec au moins un plat chaud. Les deux peuvent proposer les trois bouteilles. La bière est la plus courante, le whisky le plus rare. Les lots s’adaptent aux cases disponibles.
 
-Maintiens le clic droit pendant **1,6 seconde** pour boire. Tu récupères une fiole vide. La bière, la vodka et le whisky provoquent **60 secondes d’ivresse** avec l’effet Nausée. Reboire relance la minute sans cumuler les durées. Le lait peut dissiper l’effet. La bière rend **25 points d’hydratation**, la moitié d’une bouteille d’eau scellée. La vodka et le whisky ne désaltèrent pas. Garde l’alcool médical pour l’artisanat.
+Maintiens le clic droit pendant **1,6 seconde** pour boire. Tu récupères une fiole vide. La bière, la vodka et le whisky provoquent **60 secondes d’ivresse** avec l’effet Nausée. Pendant cette minute, tu subis **la moitié des dégâts** après le calcul de l’armure. Un coup qui te ferait perdre 8 PV ne t’en coûte que 4. La réduction vaut aussi pour les cœurs d’absorption. Reboire relance la minute sans cumuler la réduction. Le lait met fin à l’ivresse et à la protection. Une nausée d’une autre origine ne te protège pas. La bière rend **25 points d’hydratation**, la moitié d’une bouteille d’eau scellée. La vodka et le whisky ne désaltèrent pas. Garde l’alcool médical pour l’artisanat.
 
 [Fouille aussi les caves](#fouiller-les-caves). Les tonneaux de provisions peuvent contenir un kit de réparation ou un fragment de trésor. L’eau potable reste rare.
 

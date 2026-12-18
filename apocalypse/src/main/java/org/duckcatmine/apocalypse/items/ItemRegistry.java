@@ -111,6 +111,7 @@ public final class ItemRegistry {
     public static final String MACABRE_VEIL = "macabre_veil";
     public static final String JETPACK_TURBINE = "jetpack_turbine";
     public static final String WATER = "water", ALARM_CLOCK = "alarm_clock", TIMER = "timer", CASH = "cash", RATION = "ration";
+    public static final int DRUNK_TICKS = 60 * 20;
     public static final String BEER = "beer", VODKA = "vodka", WHISKY = "whisky";
     private static final Map<String, Integer> DRINK_COLORS = Map.of(BEER, 0xF5B532, VODKA, 0xD5F6FF, WHISKY, 0xAA4A12);
     /** Worn on the chest: each gives one numbered bonus that exists only while it is worn. */
@@ -158,11 +159,8 @@ public final class ItemRegistry {
                 List.of("Composant : munitions. Objet de jeu abstrait.")));
         definitions.put("alcohol", new Definition("Alcool médical", NamedTextColor.WHITE, "minecraft:honey_bottle", 8,
                 List.of("Composant médical : bandages.")));
-        List<String> drinks = List.of("Maintiens le clic droit pour boire.", "Ivresse pendant 60 s · Ne désaltère pas.",
-                "Une autre bouteille relance la minute.");
-        definitions.put(BEER, new Definition("Bière", NamedTextColor.YELLOW, "minecraft:potion", 4,
-                List.of("Maintiens le clic droit pour boire.", "Hydratation +25 points · Ivresse pendant 60 s.",
-                        "Une autre bouteille relance la minute.")));
+        List<String> drinks = barLore(false);
+        definitions.put(BEER, new Definition("Bière", NamedTextColor.YELLOW, "minecraft:potion", 4, barLore(true)));
         definitions.put(VODKA, new Definition("Vodka", NamedTextColor.AQUA, "minecraft:potion", 4, drinks));
         definitions.put(WHISKY, new Definition("Whisky", NamedTextColor.GOLD, "minecraft:potion", 4, drinks));
         definitions.put("syringe", new Definition("Seringue", NamedTextColor.AQUA, "minecraft:end_rod", 8,
@@ -452,7 +450,7 @@ public final class ItemRegistry {
                 stack.setData(DataComponentTypes.POTION_CONTENTS, PotionContents.potionContents()
                         .customColor(Color.fromRGB(tint)).build());
                 drink.addEffect(ConsumeEffect.applyStatusEffects(List.of(
-                        new PotionEffect(PotionEffectType.NAUSEA, 60 * 20, 0, false, false, true)), 1.0f));
+                        new PotionEffect(PotionEffectType.NAUSEA, DRUNK_TICKS, 0, false, false, true)), 1.0f));
             }
             stack.setData(DataComponentTypes.CONSUMABLE, drink.build());
             stack.setData(DataComponentTypes.USE_REMAINDER, io.papermc.paper.datacomponent.item.UseRemainder.useRemainder(ItemStack.of(Material.GLASS_BOTTLE)));
@@ -621,6 +619,14 @@ public final class ItemRegistry {
         return id.equals(idOf(stack));
     }
 
+    private static List<String> barLore(boolean beer) {
+        return List.of("Maintiens le clic droit pour boire.",
+                beer ? "Hydratation +25 points · Ivresse pendant 60 s." : "Ivresse pendant 60 s · Ne désaltère pas.",
+                "Dégâts reçus −50 % pendant l’ivresse.",
+                "Reboire relance la minute sans cumul.",
+                "Le lait met fin à l’effet.");
+    }
+
     public boolean isAlcoholicDrink(ItemStack stack) {
         String id = idOf(stack);
         return id != null && DRINK_COLORS.containsKey(id);
@@ -635,13 +641,13 @@ public final class ItemRegistry {
     /** Refresh instructions after pickup, never while an item is part of a signed loot stock. */
     public boolean refreshPlayerLore(ItemStack stack) {
         String id = idOf(stack);
-        if (id == null || !BEER.equals(id) && !GUNS.contains(id)) return false;
+        if (id == null || !DRINK_COLORS.containsKey(id) && !GUNS.contains(id)) return false;
         var lore = stack.getData(DataComponentTypes.LORE);
-        if (BEER.equals(id)) {
+        if (DRINK_COLORS.containsKey(id)) {
             if (lore == null || lore.lines().size() != 3
-                    || !(lore.lines().get(1) instanceof net.kyori.adventure.text.TextComponent line)
-                    || !line.content().equals("Ivresse pendant 60 s · Ne désaltère pas.")) return false;
-            applyLore(stack, definitions.get(BEER));
+                    || !(lore.lines().getLast() instanceof net.kyori.adventure.text.TextComponent line)
+                    || !line.content().equals("Une autre bouteille relance la minute.")) return false;
+            applyLore(stack, definitions.get(id));
             return true;
         }
         if (lore == null || lore.lines().isEmpty()

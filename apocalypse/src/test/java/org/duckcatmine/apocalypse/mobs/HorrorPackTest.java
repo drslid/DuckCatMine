@@ -9,6 +9,14 @@ import org.junit.jupiter.api.Test;
 
 class HorrorPackTest {
     @Test
+    void resonantRigAndScreechRequireAnExplicitCapability() {
+        for (String legacy : List.of("{}", "{\"recordedEngines\":true}", "{\"resonant\":false}",
+                "{\"resonant\":null}", "{\"resonant\":\"true\"}", "{\"resonant\":1}", "{\"resonant\":[true]}"))
+            assertFalse(HorrorModels.supportsResonant(JsonParser.parseString(legacy).getAsJsonObject()));
+        assertTrue(HorrorModels.supportsResonant(JsonParser.parseString("{\"resonant\":true}").getAsJsonObject()));
+    }
+
+    @Test
     void longRoadSamplesRequireBothAudioCapabilities() {
         for (String legacy : List.of("{}", "{\"recordedEngines\":true}", "{\"vehicleSounds\":true}",
                 "{\"vehicleSounds\":false,\"recordedEngines\":true}",

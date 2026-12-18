@@ -171,6 +171,13 @@ final class Wardrobe {
                 eq.setLeggings(leather(Material.LEATHER_LEGGINGS, rgb(0x2B2B2B)));
                 return 1;
             }
+            case RESONANT -> {
+                eq.setHelmet(cosmetic(Material.CHISELED_COPPER));
+                eq.setChestplate(leather(Material.LEATHER_CHESTPLATE, rgb(0x155955)));
+                eq.setLeggings(leather(Material.LEATHER_LEGGINGS, rgb(0x172125)));
+                eq.setBoots(leather(Material.LEATHER_BOOTS, rgb(0x884335)));
+                return 1;
+            }
             case NEMESIS -> {
                 eq.setChestplate(leather(Material.LEATHER_CHESTPLATE, rgb(0x151515)));
                 eq.setLeggings(leather(Material.LEATHER_LEGGINGS, rgb(0x1E1E1E)));

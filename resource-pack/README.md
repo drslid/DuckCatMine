@@ -1,10 +1,10 @@
 # Ground Zero · pack original
 
-Neuf silhouettes de créatures articulées (cracheur, bondisseur, rampant, traqueur, boursouflé, briseur, abomination, Némésis et Souriant), quatre armes originales, quatre skins de survivants (et leur version mordue), la police du radar en haut à droite de l’écran, textures de 32 pixels et 46 sons, dont 20 extraits de moteurs enregistrés et 26 sons synthétisés. Aucun asset de Minecraft ni modèle téléchargé n’est redistribué. Les sources audio et leurs licences sont détaillées dans les [crédits](../THIRD_PARTY_NOTICES.md#ground-zero-engine-recordings).
+Dix silhouettes de créatures articulées (cracheur, bondisseur, rampant, traqueur, boursouflé, briseur, abomination, Némésis, Souriant et Résonant), quatre armes originales, quatre skins de survivants (et leur version mordue), la police du radar en haut à droite de l’écran, textures de 32 pixels et 47 sons, dont 20 extraits de moteurs enregistrés et 27 sons synthétisés. Aucun asset de Minecraft ni modèle téléchargé n’est redistribué. Les sources audio et leurs licences sont détaillées dans les [crédits](../THIRD_PARTY_NOTICES.md#ground-zero-engine-recordings).
 
 Le pack prêt à servir se trouve dans `admin/public/packs/`, avec son manifeste SHA-1. Chaque créature possède six articulations (torse, tête, bras et jambes), pour la marche, la course et les attaques. Les pivots partagés avec le plugin sont définis dans `apocalypse/src/main/resources/horror-rigs.json`. Les miniatures du panneau sont calculées à partir des mêmes modèles et textures.
 
-Le pack 1.11.0 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
+Le pack 1.12.0 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
 
 La version 1.5.2 garde les cheveux et le couvre-chef de chaque survivant après une morsure. Le teint, les yeux et les traces de sang signalent toujours l’infection.
 
@@ -27,9 +27,15 @@ La version 1.9.1 du pack associe aussi une texture de particules aux 59 modèles
 
 Les créatures et les véhicules suivent la lumière du monde, avec une ombre au sol par modèle. Quand le moteur tourne, seuls les feux avant et arrière gardent un minimum de lumière. Moteur coupé, ils retrouvent la luminosité ambiante. Les objets de carrosserie portent une clé dédiée, de sorte que le béton ordinaire conserve sa texture.
 
-Le pack comprend **86 paires de textures** au format [LabPBR 1.3](https://shaderlabs.org/wiki/LabPBR_Material_Standard). Les cartes `_n.png` décrivent le relief et l’occlusion. Les cartes `_s.png` règlent les reflets du métal et de la peinture, le fini mat du caoutchouc et l’aspect humide des créatures. Le jeu sans shaders utilise les couleurs de base.
+Le pack comprend **93 paires de textures** au format [LabPBR 1.3](https://shaderlabs.org/wiki/LabPBR_Material_Standard). Les cartes `_n.png` décrivent le relief et l’occlusion. Les cartes `_s.png` règlent les reflets du métal et de la peinture, le fini mat du caoutchouc et l’aspect humide des créatures. Le jeu sans shaders utilise les couleurs de base.
 
 Avec [Iris](https://shaders.properties/current/how-to/pbr_standards/), vérifie si ta version de Complementary ou BSL prend en charge les matériaux LabPBR et active cette option dans les réglages du shader. La prise en charge des objets et entités dépend du shader choisi. Le fichier `assets/minecraft/optifine/texture.properties` déclare le format pour la pile de ressources. Évite de mélanger des packs oldPBR et LabPBR.
+
+## Le Résonant
+
+Le pack 1.12.0 ajoute le [Résonant](../admin/public/horror/resonant.svg). La créature incline ses deux diapasons de cuivre pour écouter, puis les stabilise pendant la course. Son cri dévoile la cloche du thorax. Les griffes du bras droit s’arment avant de frapper les obstacles. Les sept matériaux de `resonant.bbmodel` comprennent le basalte, les cristaux turquoise et le masque sans yeux. Ils réagissent à la lumière du monde.
+
+Le cri `duckcatmine:horror.resonant_screech` dure 1,2 seconde. Dans [`build.py`](build.py), deux vibrations métalliques légèrement désaccordées se superposent à une voix synthétique. Le son mono à 22 050 Hz et le modèle articulé demandent le champ `resonant` activé dans le manifeste du plugin. Les anciens packs conservent le cri et l’apparence de secours de Minecraft.
 
 ## Sons des véhicules
 
@@ -71,7 +77,7 @@ Tape `/apoc effets off` pour désactiver le ciel rouge, les cendres, le vignetta
 
 ## Ouvrir le bestiaire dans Blockbench
 
-[Télécharger les neuf projets Blockbench](../docs/modeles/ground-zero-blockbench.zip). Décompresse l’archive, puis ouvre par exemple `smiler.bbmodel` dans [Blockbench 5](https://www.blockbench.net/). Les sept textures sont intégrées à chaque fichier. Dans le panneau **Éléments**, sélectionne le groupe `head` puis l’outil de rotation pour faire pivoter la tête autour du cou. Les deux bras et les deux jambes se manipulent de la même façon.
+[Télécharger les dix projets Blockbench](../docs/modeles/ground-zero-blockbench.zip). Décompresse l’archive, puis ouvre par exemple `smiler.bbmodel` dans [Blockbench 5](https://www.blockbench.net/). Les sept textures sont intégrées à chaque fichier. Dans le panneau **Éléments**, sélectionne le groupe `head` puis l’outil de rotation pour faire pivoter la tête autour du cou. Les deux bras et les deux jambes se manipulent de la même façon.
 
 ![Le Souriant dans Blockbench avec ses six groupes et ses textures intégrées](../docs/screens/ground-zero-blockbench.png)
 
@@ -96,18 +102,18 @@ Pour vérifier le ciel hors écran sur une machine avec EGL et le module Python 
 
 L’installation utilise les fichiers fournis et ne nécessite pas FFmpeg. La génération écrit aussi des miniatures dans `admin/public/horror/`. `preview.json` sert à la revue locale de la géométrie et n’est pas exposé par le serveur HTTP.
 
-L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.11.0 fourni.
+L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.12.0 fourni.
 
 ```json
-{"url":"https://votre-domaine.example/packs/duckcatmine-horror-05173278d95aeb83.zip","sha1":"05173278d95aeb83d630355b034d46b8b6a3900b","postEffects":true,"dusk":true,"vehicleSounds":true,"recordedEngines":true}
+{"url":"https://votre-domaine.example/packs/duckcatmine-horror-2911d049f9f3f7fc.zip","sha1":"2911d049f9f3f7fc6664304c25e06534ed78c2e4","postEffects":true,"dusk":true,"vehicleSounds":true,"recordedEngines":true,"resonant":true}
 ```
 
 Pour une installation existante, sauvegarde le monde et la configuration avant la mise à jour.
 
 1. Déploie le panneau avec la nouvelle archive et conserve les anciennes URL. Le panneau vérifie les ZIP au démarrage.
 2. Ouvre `admin/public/packs/manifest.json`. Ajoute la valeur `path` à ton domaine HTTPS et vérifie que le ZIP servi à cette adresse a la taille `size` et l’empreinte `sha1` du manifeste.
-3. Dans `resource-pack.json`, renseigne cette URL et son SHA-1. Recopie les booléens `postEffects`, `dusk`, `vehicleSounds` et `recordedEngines` du manifeste, puis redémarre le serveur Minecraft avec le plugin à jour.
+3. Dans `resource-pack.json`, renseigne cette URL et son SHA-1. Recopie les booléens `postEffects`, `dusk`, `vehicleSounds`, `recordedEngines` et `resonant` du manifeste, puis redémarre le serveur Minecraft avec le plugin à jour.
 
-Lors d’un retour à une ancienne archive, retire chaque champ absent de son manifeste. Pour le pack 1.10.0, retire `recordedEngines`. Pour le pack 1.9.2, retire aussi `vehicleSounds`. Pour le pack 1.8.0, retire également `dusk` et conserve `postEffects`.
+Lors d’un retour à une ancienne archive, retire chaque champ absent de son manifeste. Pour le pack 1.11.0, retire `resonant`. Pour le pack 1.10.0, retire aussi `recordedEngines`. Pour le pack 1.9.2, retire aussi `vehicleSounds`. Pour le pack 1.8.0, retire également `dusk` et conserve `postEffects`.
 
 Le pack s’ajoute aux autres packs. En cas de refus ou d’échec du chargement, l’apparence native reste disponible. Pour vérifier le rendu, rejoins Ground Zero avec un client 26.4, accepte le pack et contrôle le radar, la jauge d’eau et les animations des créatures. En quittant ce monde, vérifie que la barre d’expérience retrouve son apparence habituelle.

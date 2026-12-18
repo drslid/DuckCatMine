@@ -19,10 +19,11 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
     public static final int VERSION = 2;
     public static final String WALKER = "walker";
     public static final String INFECTED_WOLF = "infected_wolf";
+    public static final String RESONANT = "resonant";
     public static final String INFECTED_BLACK_WOLF = "infected_black_wolf";
     public static final String INFECTED_LIVESTOCK = "infected_livestock";
     /** Stable archetype IDs: each has its own behaviour in code; config tunes their numbers. */
-    public static final Set<String> KNOWN_ARCHETYPES = Set.of(WALKER, "pursuer", "runner", "howler", "breaker", "abomination",
+    public static final Set<String> KNOWN_ARCHETYPES = Set.of(WALKER, RESONANT, "pursuer", "runner", "howler", "breaker", "abomination",
             INFECTED_WOLF, INFECTED_BLACK_WOLF, INFECTED_LIVESTOCK,"spitter","jumper","crawler","stalker","bloated","nemesis","smiler");
     public static final Set<String> STATIONS = Set.of("workbench", "workshop", "medical");
     public static final Set<String> WEAPONS = Set.of("club", "blade", "spear", "heavy_club", "fire_axe");

@@ -68,6 +68,8 @@ export function buildDemoBestiary(config: Record<string, ConfiguredMob>) {
         (kind === 'integer' && !Number.isInteger(value))
       )
         throw new Error(`Invalid archetypes.${id}.${field}`);
+      // Keep the walk speed in archetypes, but mirror the plugin's editable settings.
+      if (id === 'resonant' && ['speed', 'max-alive', 'siege-power', 'spawn-weight'].includes(field)) return;
       settings[key] = value;
       catalog.push({ key, kind, min, max, label, group: 'Bestiaire' });
     }
@@ -89,6 +91,8 @@ const environmentFields: [string, string, Setting['kind'], number, number, strin
   ['leave-seconds', 'session.leave-seconds', 'integer', 0, 120, 'Délai pour quitter Ground Zero (s)', 'Monde'],
   ['spawning', 'spawning.enabled', 'boolean', 0, 1, 'Apparition des infectés', 'Infectés'],
   ['global-cap', 'spawning.global-cap', 'integer', 0, 400, 'Plafond d’infectés dans tout le monde', 'Infectés'],
+  ['walk-noise', 'noise.walk', 'decimal', 0, 64, 'Marche · portée du bruit (blocs)', 'Discrétion'],
+  ['sprint-noise', 'noise.sprint', 'decimal', 0, 64, 'Course · portée du bruit (blocs)', 'Discrétion'],
   ['fauna', 'fauna.enabled', 'boolean', 0, 1, 'Animaux contaminés', 'Faune'],
   ['horses', 'fauna.horses', 'boolean', 0, 1, 'Chevaux sauvages hors de la ville', 'Faune'],
   ['vehicles', 'vehicles.enabled', 'boolean', 0, 1, 'Voitures conduisibles', 'Monde'],

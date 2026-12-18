@@ -95,24 +95,6 @@ const definitions: [
     48,
   ],
   [
-    'walk-noise',
-    'decimal',
-    0.0,
-    64.0,
-    'Marche : portée du bruit (blocs)',
-    'Discrétion',
-    8,
-  ],
-  [
-    'sprint-noise',
-    'decimal',
-    0.0,
-    64.0,
-    'Course : portée du bruit (blocs)',
-    'Discrétion',
-    32,
-  ],
-  [
     'break-noise',
     'decimal',
     0.0,
@@ -511,12 +493,26 @@ function marker(index: number, type: string, x: number, z: number) {
 
 // A single population feeds the census, tactical sheets, atlas and radar.
 const population = demoArchetypes
-  .filter(({ id }) => id !== 'nemesis' &&
+  .filter(({ id }) => id !== 'nemesis' && id !== 'resonant' &&
     (id.startsWith('infected_') ? gzSettings.fauna : gzSettings['mob-' + id + '-spawn-weight'] > 0))
   .slice(0, gzSettings.spawning ? gzSettings['global-cap'] : 0)
   .map(({ id }, i) => marker(i, id, 103 + (i % 5) * 13, -80 + Math.floor(i / 5) * 15));
 const residents = population.length;
 let boss: (Position & { arrives: number }) | undefined;
+let hunter: (Position & { since: number; pausedAt?: number }) | undefined;
+
+export function pauseHunter(paused: boolean) {
+  if (!hunter) return;
+  if (paused) hunter.pausedAt ??= Date.now();
+  else if (hunter.pausedAt != null) {
+    hunter.since += Date.now() - hunter.pausedAt;
+    delete hunter.pausedAt;
+  }
+}
+
+export function resetHunter() {
+  hunter = undefined;
+}
 
 export function demoEncounters(waves: number, bossHealth: number, marchSeconds?: number) {
   const now = Date.now();
@@ -530,6 +526,10 @@ export function demoEncounters(waves: number, bossHealth: number, marchSeconds?:
     ...p, x: p.x + Math.round(Math.sin(now / 5000 + i) * 3),
   });
   if (nemesis.alive) infectedPositions.push(marker(500, 'nemesis', nemesis.x, nemesis.z));
+  // The demo simulates a single noise at spawn, followed by silence.
+  const age = hunter ? ((hunter.pausedAt ?? now) - hunter.since) / 1000 : Infinity;
+  const resonant = { alive: age < 18, cooldownSeconds: Math.max(0, 1200 - Math.floor(age)) };
+  if (hunter && resonant.alive) infectedPositions.push(marker(501, 'resonant', hunter.x, hunter.z));
   if (marchSeconds !== undefined) {
     // Migration's eight ranks, four lanes and two-block spacing on the X 120 avenue.
     const centre = Math.floor(600 * marchSeconds / migrationDuration) - 300;
@@ -540,7 +540,7 @@ export function demoEncounters(waves: number, bossHealth: number, marchSeconds?:
   }
   const infected: Record<string, number> = {};
   for (const { type } of infectedPositions) infected[type] = (infected[type] ?? 0) + 1;
-  return { infected, infectedPositions, infectedTotal: infectedPositions.length, nemesis };
+  return { infected, infectedPositions, infectedTotal: infectedPositions.length, nemesis, resonant };
 }
 
 export function demoCanMarch({ infectedTotal, infected, nemesis }: ReturnType<typeof demoEncounters>) {
@@ -561,6 +561,8 @@ export function demoSpawn(kind: string, target: Position, current: ReturnType<ty
   const x = target.x + dx, z = target.z + dz;
   if (kind === 'nemesis') {
     boss = { x, z, arrives: Date.now() + 3000 };
+  } else if (kind === 'resonant') {
+    hunter = { x, z, since: Date.now() };
   } else {
     population.push(marker(population.length, kind, x, z));
   }

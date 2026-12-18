@@ -344,6 +344,8 @@ final class SelfTest {
                 plugin.siege().load();
             }
         });
+        check(lines, "brèche du Résonant", () -> plugin.siege().trialResonant(street(plugin, world).add(4, 205, 0).getBlock()));
+        check(lines, "traque du Résonant", () -> plugin.resonant().trial(street(plugin, world)));
         check(lines, "siège persistant", () -> plugin.siege().trial(street(plugin, world).add(0, 205, 0).getBlock()));
         check(lines, "faune contaminée", () -> {
             Cow cow = world.spawn(street(plugin, world), Cow.class);

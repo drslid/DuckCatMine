@@ -137,10 +137,12 @@ test('activation, login, session, CSRF and logout', async t => {
     const manifest = await fetch(origin + '/manifest.webmanifest');
     assert.equal(manifest.status, 200);
     assert.equal((await manifest.json()).scope, '/');
-    const wolf = await fetch(origin + '/horror/infected_black_wolf.svg');
-    assert.equal(wolf.status, 200);
-    assert.equal(wolf.headers.get('content-type'), 'image/svg+xml');
-    assert.deepEqual(Buffer.from(await wolf.arrayBuffer()), fs.readFileSync(path.join(__dirname, 'public/horror/infected_black_wolf.svg')));
+    for (const id of ['infected_black_wolf', 'resonant']) {
+      const portrait = await fetch(origin + '/horror/' + id + '.svg');
+      assert.equal(portrait.status, 200);
+      assert.equal(portrait.headers.get('content-type'), 'image/svg+xml');
+      assert.deepEqual(Buffer.from(await portrait.arrayBuffer()), fs.readFileSync(path.join(__dirname, 'public/horror/' + id + '.svg')));
+    }
     const worker = await fetch(origin + '/sw.js');
     assert.equal(worker.headers.get('service-worker-allowed'), '/');
     const policy = worker.headers.get('content-security-policy').split(';').map(directive => directive.trim());
@@ -525,7 +527,8 @@ test('activation, login, session, CSRF and logout', async t => {
     const setTool = value => post('/api/apocalypse/action', { action: 'set', value: { key: 'tool-chance', value } }, gzHeaders);
     assert.equal((await setTool(0.75)).status, 409);
     currentGroundZero.capabilities.push('biometrics', 'bestiary-spawn', 'bed-spawns', 'survivor-gps');
-    currentGroundZero.archetypes = [{ id: 'walker' }, { id: 'smiler' }];
+    currentGroundZero.archetypes = [{ id: 'walker' }, { id: 'smiler' }, { id: 'resonant' }];
+    currentGroundZero.resonant = { alive: false, cooldownSeconds: 2 };
     for (const p of currentGroundZero.survivors) Object.assign(p, { team: 'Aube', canAssist: true, inRefuge: p.name === 'Sam', infectionSeconds: 30 });
     fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
     assert.equal((await setTool(0.75)).status, 200);
@@ -542,7 +545,13 @@ test('activation, login, session, CSRF and logout', async t => {
     const noSpace = await spawnCreature('Mia', 'smiler');
     assert.equal(noSpace.status, 409);
     assert.match((await noSpace.json()).error, /Aucun espace libre/);
-    assert.deepEqual(rconCommands.slice(beforeSpawns), ['apocalypse admin spawn Mia walker', 'apocalypse admin spawn Mia smiler']);
+    assert.equal((await spawnCreature('Mia', 'resonant')).status, 409);
+    currentGroundZero.resonant.cooldownSeconds = 0;
+    fs.writeFileSync(path.join(apocalypseDir,'status.json'), JSON.stringify(currentGroundZero));
+    assert.equal((await spawnCreature('Mia', 'resonant')).status, 200);
+    assert.deepEqual(rconCommands.slice(beforeSpawns), [
+      'apocalypse admin spawn Mia walker', 'apocalypse admin spawn Mia smiler', 'apocalypse admin spawn Mia resonant',
+    ]);
     const monitorUrl = origin + '/api/apocalypse?monitor=';
     const getMonitor = async name => (await fetch(monitorUrl + name, { headers: { Cookie: cookie } })).json();
     assert.equal((await fetch(monitorUrl + 'Mia')).status, 401);

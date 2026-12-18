@@ -7,6 +7,7 @@ import org.bukkit.*;
 import org.bukkit.entity.*;
 import org.bukkit.block.Block;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.fauna.DogTrail;
 import org.duckcatmine.apocalypse.fauna.FaunaService;
 import org.duckcatmine.apocalypse.mobs.*;
@@ -175,7 +176,10 @@ final class HorrorSelfTest {
                 cow.setPersistent(false);
             });
             entities.add(prey);
+            // Do not let a random stroll pick the wolf's first waypoint before the prey is assigned.
+            wolf.setAware(false);
             later(() -> {
+                wolf.setAware(true);
                 wolf.setTarget(prey);
                 waitForChase(wolf, prey, start.getX(), 0);
             }, 3);
@@ -199,8 +203,58 @@ final class HorrorSelfTest {
                 details.add(String.format(Locale.ROOT, "Loup noir infecté · poursuite native à %.2f blocs/s sur le plat, plus rapide que le sprint.", speed));
                 wolf.remove();
                 prey.remove();
-                firstLease();
+                resonantChase(speed);
             }, sampleTicks);
+        }
+
+        /** Reuse the wolf's straight lane with no target or speed effects, then jump back across the arena. */
+        void resonantChase(double wolfSpeed) {
+            Location start = new Location(w, 390.5, y, 414.5, -90, 0);
+            Zombie mob = p.mobs().trialPedestrian(ApocalypseConfig.RESONANT, start);
+            if (mob == null) throw new IllegalStateException("Résonant absent");
+            entities.add(mob);
+            p.mobs().forget(mob.getUniqueId());
+            Bukkit.getMobGoals().removeAllGoals(mob);
+            later(() -> resonantRun(mob, wolfSpeed, start, 0), 3);
+        }
+
+        void resonantRun(Zombie mob, double wolfSpeed, Location origin, int ticks) {
+            if (!mob.isTicking() || mob.getTarget() != null || !mob.isOnGround())
+                throw new IllegalStateException("Course sans cible du Résonant interrompue");
+            if (ticks < 12) {
+                ResonantHunter.charge(mob, origin.clone().add(21, 0, 0), p.settings().archetype(FaunaService.BLACK_WOLF).speed());
+                later(() -> resonantRun(mob, wolfSpeed, origin, ticks + 1), 1);
+                return;
+            }
+            double speed = (mob.getX() - origin.getX()) * 20 / ticks;
+            // The native wolf can lose part of its sample turning or accelerating. Check both the
+            // calibrated straight-line speed and the actual race, so a slow wolf cannot mask a slow charge.
+            double reference = p.settings().archetype(FaunaService.BLACK_WOLF).speed() * 19.2;
+            if (Math.abs(speed / reference - 2.5) > .01 || speed < 2.38 * wolfSpeed)
+                throw new IllegalStateException("Résonant à " + speed + " blocs/s contre " + wolfSpeed
+                        + " pour le loup, allure de référence " + reference);
+            for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy < 3; dy++)
+                put(w.getBlockAt(mob.getLocation().getBlockX() + dx, y + dy, 413), Material.BRICKS);
+            var memory = new HuntMemory<Location>();
+            long now = p.clock().now();
+            memory.investigate(mob.getLocation().add(0, 0, -12), now, 10_000, true);
+            resonantJump(new ResonantHunter(p, memory, now), mob, speed, 0, 0);
+        }
+
+        void resonantJump(ResonantHunter hunter, Zombie mob, double speed, int ticks, double height) {
+            double top = Math.max(height, mob.getY() - y);
+            if (!mob.isTicking() || mob.getTarget() != null || ticks > 30 || top >= 4)
+                throw new IllegalStateException("Franchissement du Résonant interrompu à " + top + " blocs, Z " + mob.getZ());
+            if (top >= 3 && mob.isOnGround() && mob.getZ() < 412.5) {
+                details.add(String.format(Locale.ROOT, "Résonant · %.2f blocs/s sans cible, mur franchi par un bond de %.2f blocs.", speed, top));
+                mob.remove();
+                firstLease();
+                return;
+            }
+            long now = p.clock().now();
+            if (ticks % 5 == 0) hunter.tick(mob, now);
+            hunter.motion(mob, now);
+            later(() -> resonantJump(hunter, mob, speed, ticks + 1, top), 1);
         }
 
         void firstLease() {

@@ -7,7 +7,7 @@ import type { WeaponLab } from './weapon-lab';
 // This adapter runs entirely in the browser. It never contacts a game server.
 import {
   gzSettings, gzCatalog, gzPresets, gzItems, demoArchetypes,
-  demoVehicles, demoEncounters, demoCanMarch, demoSpawn,
+  demoVehicles, demoEncounters, demoCanMarch, demoSpawn, pauseHunter, resetHunter,
   forecasts, migrationDuration, migrationSize,
 } from './ground-zero-demo';
 declare const __DEMO_WEAPON_LAB__: WeaponLab;
@@ -703,6 +703,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
     if (data.action === 'enable' || data.action === 'disable') {
       demoCold();
       apocalypseEnabled = data.action === 'enable';
+      pauseHunter(!apocalypseEnabled);
     }
     if (data.action === 'set') {
       const field = gzCatalog.find(f => f.key === data.value?.key) as Setting | undefined;
@@ -939,6 +940,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
         gzFlightEnd = renderedAt = gzDepartureEnd = 0;
         gzDeparture = { ...gzDeparture, members: [], phase: 'waiting' };
         cityEpoch++;
+        resetHunter();
         mapSlice = null;
         gzRelocated.clear();
         gzOutages.clear();
@@ -952,6 +954,7 @@ export async function request(url: string, method = 'GET', data: any = {}) {
           data.confirm !== 'RECONSTRUIRE' || data.password !== 'demo')
         throw new Error('Vérifie la pause, la confirmation et le code de démonstration.');
       cityEpoch++;
+      resetHunter();
       renderedAt = 0;
       mapSlice = null;
       gzRelocated.clear();

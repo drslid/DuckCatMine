@@ -67,8 +67,7 @@ type FieldNotes = {
   ability?: [key: string, label: string, unit: string];
 };
 
-// MobService.signal shares one hearing radius per sound. Only a few kinds
-// have a special response to a decoy, a motor or HandLight during an eclipse.
+// Most infected use the same hearing radius. The Résonant amplifies each signal.
 const search = 'Cherche la source du bruit quand il perd sa cible de vue.';
 const shadow = 'La lampe ne le repousse pas. Dans l’ombre, reste silencieux.';
 
@@ -221,6 +220,15 @@ export const monsters: Record<string, FieldNotes> = {
     noise: 'Remonte les traces des tirs, des moteurs et des alarmes.',
     light: shadow,
   },
+  resonant: {
+    name: 'Le Résonant',
+    role: 'Chasseur aveugle',
+    model: true,
+    note: 'Un cri strident précède sa charge. Il court 2,5 fois plus vite que le loup noir, bondit de 3 blocs et perce les murs à la vitesse d’une pioche en cuivre.',
+    weakness: 'Éloigne-toi accroupi ou lance un leurre. Il perd ta trace en 10 s de silence au maximum.',
+    noise: 'Il frappe au dernier endroit où il a entendu un bruit. Il entend huit fois plus loin, jusqu’à 160 blocs.',
+    light: 'Il est totalement aveugle. Même en pleine lumière, tu peux passer devant lui en silence.',
+  },
   smiler: {
     name: 'Souriant',
     role: 'La terreur nocturne',
@@ -233,6 +241,12 @@ export const monsters: Record<string, FieldNotes> = {
 };
 
 export function specialStat(kind: string, settings?: Values) {
+  if (kind === 'resonant') {
+    const wolf = settings?.['mob-infected_black_wolf-speed'];
+    if (typeof wolf === 'number' && Number.isFinite(wolf) && wolf > 0)
+      return `Vitesse de charge · ${formatStat(wolf * 2.5)}`;
+    return;
+  }
   const ability = monsters[kind]?.ability;
   if (!ability) return;
   const [key, label, unit] = ability;
@@ -241,6 +255,18 @@ export function specialStat(kind: string, settings?: Values) {
     const suffix = unit === 'blocs' && value < 2 ? 'bloc' : unit;
     return `${label} · ${formatStat(value)} ${suffix}`;
   }
+}
+
+export function resonantReach(noise: number) {
+  return Math.min(160, noise * 8);
+}
+
+export function resonantHearing(settings?: Values) {
+  return [['walk-noise', 'Marche'], ['sprint-noise', 'Course']].flatMap(([key, label]) => {
+    const noise = settings?.[key];
+    if (typeof noise !== 'number' || !Number.isFinite(noise) || noise < 0) return [];
+    return [{ label, reach: resonantReach(noise) }];
+  });
 }
 
 type FieldStatus = {
@@ -253,6 +279,7 @@ type FieldStatus = {
   rules?: { globalCap?: number };
   infectedTotal?: number;
   infected?: Record<string, number>;
+  resonant?: { alive: boolean; cooldownSeconds: number };
   nemesis?: {
     alive: boolean;
     incoming?: boolean;
@@ -296,6 +323,15 @@ export function spawnBlock(status: FieldStatus, kind: string) {
       return 'Les apparitions de Némésis sont désactivées.';
     if (nemesis?.alive || nemesis?.incoming)
       return 'Némésis est déjà en ville ou en approche.';
+  } else if (kind === 'resonant') {
+    const hunter = status.resonant;
+    if (hunter?.alive || (status.infected?.resonant ?? 0) > 0)
+      return 'Le Résonant est déjà en ville.';
+    if (hunter?.alive !== false || !Number.isInteger(hunter.cooldownSeconds) || hunter.cooldownSeconds < 0)
+      return 'Le délai du Résonant est indisponible.';
+    const seconds = hunter.cooldownSeconds;
+    if (seconds > 0)
+      return `Prochaine apparition possible dans ${Math.floor(seconds / 60)} min ${String(seconds % 60).padStart(2, '0')} s.`;
   } else if (settings?.[`mob-${kind}-spawn-weight`] === 0)
     return 'La fréquence de cette créature est réglée sur zéro.';
   if (kind.startsWith('infected_') && settings?.fauna === false)

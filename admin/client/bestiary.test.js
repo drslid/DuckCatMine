@@ -7,6 +7,7 @@ import {
   monsters,
   nemesisLabel,
   nemesisReport,
+  resonantHearing,
   spawnBlock,
   spawnPlayers,
   specialStat,
@@ -141,8 +142,27 @@ const active = {
   running: true,
   enabled: true,
   capabilities: ['bestiary-spawn'],
+  resonant: { alive: false, cooldownSeconds: 0 },
   ...readDemoBestiary(),
 };
+
+test('the blind hunter follows active wolf speed and step settings with a 160-block hearing limit', () => {
+  const { settings } = active;
+  assert.equal(specialStat('resonant', settings), 'Vitesse de charge · 1,1');
+  assert.equal(specialStat('resonant', { 'mob-infected_black_wolf-speed': 0.3 }), 'Vitesse de charge · 0,75');
+  assert.equal(specialStat('resonant', {}), undefined);
+  assert.deepEqual(resonantHearing({ 'walk-noise': 8, 'sprint-noise': 32 }), [
+    { label: 'Marche', reach: 64 }, { label: 'Course', reach: 160 },
+  ]);
+  assert.deepEqual(resonantHearing({ 'sprint-noise': 0 }), [{ label: 'Course', reach: 0 }]);
+  assert.deepEqual(Object.keys(settings).filter(key => key.startsWith('mob-resonant-')).sort(),
+    ['armor', 'bite-chance', 'damage', 'health', 'scale'].map(key => 'mob-resonant-' + key));
+  const blocked = resonant => spawnBlock({ ...active, resonant }, 'resonant');
+  assert.match(blocked(undefined), /indisponible/);
+  assert.match(blocked({ alive: true, cooldownSeconds: 0 }), /déjà en ville/);
+  assert.match(blocked({ alive: false, cooldownSeconds: 1141 }), /19 min 01 s/);
+  assert.equal(blocked({ alive: false, cooldownSeconds: 0 }), undefined);
+});
 
 test('the tactical report never carries resistance across encounters or a stale poll', () => {
   const nemesis = { alive: true, health: 102, resistance: 'Feu −30 %' };

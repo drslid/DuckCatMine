@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.11.0"
+VERSION = "1.12.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -18,6 +18,7 @@ ROSTER = {
     "abomination": ("Abomination", (92, 70, 77), (235, 72, 44)),
     "nemesis": ("Némésis", (176, 160, 160), (236, 52, 36)),
     "smiler": ("Souriant", (138, 132, 120), (255, 246, 214)),
+    "resonant": ("Le Résonant", (47, 51, 65), (85, 233, 208)),
 }
 CLOTH = {"spitter": (61, 74, 52), "jumper": (88, 64, 52), "crawler": (72, 76, 84), "stalker": (96, 92, 82), "bloated": (70, 88, 96),
          "breaker": (52, 70, 104), "abomination": (46, 40, 44), "nemesis": (24, 24, 27), "smiler": (54, 44, 44)}
@@ -199,7 +200,7 @@ def thumbnail(path: Path, elements, assets: Path, kind: str, label: str, texture
         if shade:svg.append('<polygon points="'+' '.join(f'{x:.3f},{y:.3f}' for x,y in points)+f'" opacity="{shade}"/>')
     svg.append('</svg>');path.parent.mkdir(parents=True,exist_ok=True);path.write_text(''.join(svg),encoding='utf-8')
 
-from creatures import creature_material, geometry, rebase
+from creatures import MATERIALS, RESONANT_MATERIALS, geometry, rebase, resonant_textures
 from labpbr import write_maps
 from vehicles import build_vehicles
 TEXTURE_KEYS = ["skin","face","wound","bone","eye","cloth","blood"]
@@ -240,7 +241,37 @@ def city_sample(name, t, noise, filtered):
     return (3 * filtered + .15 * noise) * (inhale + .85 * exhale) + .18 * math.sin(tau * 83*t) * exhale
 
 
+def resonant_screech(rate):
+    """Two detuned bronze tines answer a rising rasp, then ring out in the dark."""
+    duration = 1.2
+    rng = random.Random('resonant_screech')
+    phase = fork = rasp = low = 0.
+    samples = []
+    for n in range(round(duration * rate)):
+        t = n / rate
+        rise = min(1., t / .22)
+        attack = min(1., t / .045)
+        release = min(1., (duration - t) / .32)
+        strike = math.exp(-7 * abs(t - .24)) + .66 * math.exp(-9 * abs(t - .56))
+        noise = rng.uniform(-1, 1)
+        low += .24 * (noise - low)
+        # Integrate frequency, keeping the pitch continuous between the two cries.
+        hz = 292 + 672 * rise * (2-rise) - 590 * max(0., t-.24)
+        hz += 138 * math.exp(-((t-.53)/.065)**2) + 32*math.sin(math.tau*12*t) + 55*low
+        phase += math.tau * hz / rate
+        rasp += math.tau * (hz * .32 + 22*low) / rate
+        fork += math.tau * (1480 + 34*math.sin(21*t)) / rate
+        throat = math.sin(phase + .63 * math.sin(rasp)) + .52*math.sin(2.07*phase)
+        ring = math.sin(fork) + .64*math.sin(1.019*fork)
+        voice = strike * (.36*throat + .18*math.sin(rasp) + .29*low + .06*noise)
+        voice += .17*ring * rise * math.exp(-2.8 * max(0., t-.25))
+        samples.append(round(32767 * .79 * math.tanh(voice*1.25) * attack * release**2))
+    return samples
+
+
 def sound(path: Path, name: str, ffmpeg: str, work: Path):
+    if name == 'resonant_screech':
+        return encode(path, resonant_screech(22050), 22050, ffmpeg, work)
     gun=name in ('pistol','shotgun','smg','rocket_launch','rocket_impact')
     duration = {'pistol':.22,'shotgun':.4,'smg':.16,'rocket_launch':.8,'rocket_impact':1.2,'nemesis_roar':3.2,'smiler_laugh':1.6}.get(name,0.65 if name in ('spit','jump') else 1.5)
     if name in CITY_SOUNDS:
@@ -329,23 +360,29 @@ def build(output: Path, ffmpeg: str):
         shutil.copyfile(ROOT.parent/"LICENSE",pack/"LICENSE.txt")
         rig=json.loads((ROOT.parent/"apocalypse/src/main/resources/horror-rigs.json").read_text(encoding="utf-8"))
         for index,(kind,(label,base,eye)) in enumerate(ROSTER.items()):
-            paths = {key: assets / "textures/item/horror" / f"{kind}_{key}.png" for key in TEXTURE_KEYS}
-            pixels = {
-                "skin": texture(paths["skin"], base, eye, index*71, kind=kind),
-                "face": texture(paths["face"], base, eye, index*71, True, kind=kind),
-                "cloth": fabric(paths["cloth"], CLOTH[kind], index*53),
-                "blood": blood(paths["blood"], index*31),
-            }
-            for key, color in [("wound",(78,31,36)), ("bone",(188,179,141)), ("eye",eye)]:
-                rng = random.Random(index*17 + len(key))
-                pixels[key] = [(*[max(0,min(255,c+rng.randrange(-10,11))) for c in color],255) for _ in range(1024)]
-                png(paths[key], pixels[key])
+            materials = RESONANT_MATERIALS if kind == "resonant" else MATERIALS
+            paths = {key: assets / "textures/item/horror" / f"{kind}_{key}.png" for key in materials}
+            if kind == "resonant":
+                pixels = resonant_textures(base, eye)
+                for key, surface in pixels.items():
+                    png(paths[key], surface)
+            else:
+                pixels = {
+                    "skin": texture(paths["skin"], base, eye, index*71, kind=kind),
+                    "face": texture(paths["face"], base, eye, index*71, True, kind=kind),
+                    "cloth": fabric(paths["cloth"], CLOTH[kind], index*53),
+                    "blood": blood(paths["blood"], index*31),
+                }
+                for key, color in [("wound",(78,31,36)), ("bone",(188,179,141)), ("eye",eye)]:
+                    rng = random.Random(index*17 + len(key))
+                    pixels[key] = [(*[max(0,min(255,c+rng.randrange(-10,11))) for c in color],255) for _ in range(1024)]
+                    png(paths[key], pixels[key])
             for key, albedo in pixels.items():
-                write_maps(paths[key], albedo, creature_material(key), png)
+                write_maps(paths[key], albedo, materials[key], png)
             parts=geometry(kind,box)
-            textures = {key: f"duckcatmine:item/horror/{kind}_{key}" for key in TEXTURE_KEYS}
-            textures["particle"] = textures["skin"]
-            thumbnail(ROOT.parent/'admin/public/horror'/f'{kind}.svg',[element for group in parts.values() for element in group],assets,kind,label)
+            textures = {key: f"duckcatmine:item/horror/{kind}_{key}" for key in materials}
+            textures["particle"] = textures["basalt" if kind == "resonant" else "skin"]
+            thumbnail(ROOT.parent/'admin/public/horror'/f'{kind}.svg',[element for group in parts.values() for element in group],assets,kind,label,paths)
             for part,elements in parts.items():
                 model=kind+"_"+part
                 write_json(assets/"items"/(model+".json"),{"model":{"type":"minecraft:model","model":"duckcatmine:item/"+model}})
@@ -475,9 +512,9 @@ def build(output: Path, ffmpeg: str):
         from weapons import build_weapons
         weapons=build_weapons(assets,ROOT.parent/'admin/public/weapons',png,box,write_json,thumbnail)
         sounds={}
-        for name in ["charge","spit","jump","breath","burst","growl","pistol","shotgun","smg","rocket_launch","rocket_impact","nemesis_roar","smiler_laugh"]:
+        for name in ["charge","spit","jump","breath","burst","growl","pistol","shotgun","smg","rocket_launch","rocket_impact","nemesis_roar","smiler_laugh","resonant_screech"]:
             sound(assets/"sounds/horror"/(name+".ogg"),name,ffmpeg,work)
-            sounds["horror."+name]={"subtitle":"duckcatmine.subtitle."+name,"sounds":[{"name":"duckcatmine:horror/"+name,"attenuation_distance":96 if name=="nemesis_roar" else 24}]}
+            sounds["horror."+name]={"subtitle":"duckcatmine.subtitle."+name,"sounds":[{"name":"duckcatmine:horror/"+name,"attenuation_distance":96 if name in ("nemesis_roar", "resonant_screech") else 24}]}
         import motors
         motor_fr, motor_en = {}, {}
         for model, action, (fr, en) in motors.events():
@@ -504,11 +541,11 @@ def build(output: Path, ffmpeg: str):
             }
         write_json(pack / "assets/minecraft/sounds.json", city)
         labels={"charge":"Un infecté prépare une attaque","spit":"Crachat d’acide","jump":"Un infecté bondit","breath":"Une respiration inquiétante","burst":"Un nuage toxique se répand","growl":"Un briseur gronde"}
-        labels.update(pistol='Tir de pistolet',shotgun='Tir de fusil à pompe',smg='Rafale de mitraillette',rocket_launch='Départ de roquette',rocket_impact='Explosion de roquette',nemesis_roar='Le Némésis rugit',smiler_laugh='Un rire dans le noir')
+        labels.update(pistol='Tir de pistolet',shotgun='Tir de fusil à pompe',smg='Rafale de mitraillette',rocket_launch='Départ de roquette',rocket_impact='Explosion de roquette',nemesis_roar='Le Némésis rugit',smiler_laugh='Un rire dans le noir',resonant_screech='Le Résonant pousse un cri strident')
         labels.update({"city." + k: v[0] for k, v in CITY_SOUNDS.items()})
         labels.update(motor_fr)
         write_json(assets/"lang/fr_fr.json",{"duckcatmine.subtitle."+k:v for k,v in labels.items()})
-        write_json(assets/"lang/en_us.json",{"duckcatmine.subtitle."+k:v for k,v in {**motor_en, **{"city." + n: e[1] for n, e in CITY_SOUNDS.items()}, "charge":"An infected prepares an attack","spit":"Acid spits","jump":"An infected leaps","breath":"Uneasy breathing","burst":"A toxic cloud spreads","growl":"A breaker growls","pistol":"Pistol shot","shotgun":"Shotgun blast","smg":"Submachine gun burst","rocket_launch":"Rocket launch","rocket_impact":"Rocket impact","nemesis_roar":"The Nemesis roars","smiler_laugh":"Laughter in the dark"}.items()})
+        write_json(assets/"lang/en_us.json",{"duckcatmine.subtitle."+k:v for k,v in {**motor_en, **{"city." + n: e[1] for n, e in CITY_SOUNDS.items()}, "charge":"An infected prepares an attack","spit":"Acid spits","jump":"An infected leaps","breath":"Uneasy breathing","burst":"A toxic cloud spreads","growl":"A breaker growls","pistol":"Pistol shot","shotgun":"Shotgun blast","smg":"Submachine gun burst","rocket_launch":"Rocket launch","rocket_impact":"Rocket impact","nemesis_roar":"The Nemesis roars","smiler_laugh":"Laughter in the dark","resonant_screech":"The Resonant shrieks"}.items()})
         temporary_zip=work/"pack.zip"
         with zipfile.ZipFile(temporary_zip,"w",zipfile.ZIP_DEFLATED,compresslevel=9) as z:
             for path in sorted(pack.rglob("*")):
@@ -518,7 +555,7 @@ def build(output: Path, ffmpeg: str):
         data=temporary_zip.read_bytes();sha1=hashlib.sha1(data).hexdigest();name="duckcatmine-horror-"+sha1[:16]+".zip"
         if len(data) >= 1024*1024: raise ValueError("Resource pack exceeds its lightweight budget")
         (output/name).write_bytes(data)
-        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"vehicleSounds":True,"recordedEngines":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
+        write_json(output/"manifest.json",{"version":VERSION,"minecraft":"26.4","postEffects":True,"dusk":True,"vehicleSounds":True,"recordedEngines":True,"resonant":True,"format":MAX_FORMAT,"filename":name,"sha1":sha1,"size":len(data),"path":"/packs/"+name,"license":"GPL-3.0-only"})
         write_json(output/"preview.json",{"version":VERSION,"models":preview,"weapons":weapons})
         print(json.dumps({"file":str(output/name),"size":len(data),"sha1":sha1,"models":len(preview),"sounds":len(sounds)+len(city)},ensure_ascii=False))
 

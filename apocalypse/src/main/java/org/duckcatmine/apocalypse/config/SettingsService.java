@@ -113,11 +113,12 @@ public final class SettingsService {
         for(String id:ApocalypseConfig.KNOWN_ARCHETYPES.stream().sorted().toList()){
             mob(list,id,"health","Vie maximale",1,1024,a->a.health());
             mob(list,id,"damage","Dégâts par coup",0,100,a->a.damage());
-            mob(list,id,"speed","Vitesse de déplacement",.05,.6,a->a.speed());
+            if (!ApocalypseConfig.RESONANT.equals(id)) mob(list,id,"speed","Vitesse de déplacement",.05,.6,a->a.speed());
             mob(list,id,"armor","Armure",0,20,a->a.armor());
             mob(list,id,"scale","Taille",.4,2,a->a.scale());
-            mob(list,id,"siege-power","Force contre les murs",0,500,a->a.siegePower());
+            if (!ApocalypseConfig.RESONANT.equals(id)) mob(list,id,"siege-power","Force contre les murs",0,500,a->a.siegePower());
             mob(list,id,"bite-chance","Risque de morsure",0,1,a->a.biteChance());
+            if (ApocalypseConfig.RESONANT.equals(id)) continue;
             list.add(new Setting("mob-"+id+"-max-alive","archetypes."+id+".max-alive",Kind.INTEGER,0,50,"Nombre maximum (0 = plafond global)","Bestiaire",c->c.archetype(id).maxAlive()));
             if(!id.startsWith("infected_"))ability(list,id,"spawn-weight","Fréquence × (0 = désactivé)",0,5,1);
         }

@@ -140,12 +140,24 @@ test('stale state, missing targets and the refuge protect a running game', () =>
 });
 
 const creatures = ['walker', 'pursuer', 'runner', 'howler', 'breaker', 'abomination', 'spitter', 'jumper',
-  'crawler', 'stalker', 'bloated', 'infected_wolf', 'infected_black_wolf', 'infected_livestock', 'nemesis', 'smiler'];
+  'crawler', 'stalker', 'bloated', 'infected_wolf', 'infected_black_wolf', 'infected_livestock', 'nemesis', 'smiler', 'resonant'];
 const spawn = (kind, patch = {}, player = 'Alex') => build('spawn', { player, kind }, {}, {
   ...status(), running: true, enabled: true, capabilities: ['bestiary-spawn'],
   survivors: status().survivors.map(p => ({ ...p, canAssist: true })),
   archetypes: creatures.map(id => ({ id })), infectedTotal: 7, rules: { globalCap: 8 },
-  settings: { 'mob-nemesis-spawn-weight': 0 }, ...patch,
+  resonant: { alive: false, cooldownSeconds: 0 },
+  settings: { 'mob-nemesis-spawn-weight': 0, 'mob-resonant-spawn-weight': 0 }, ...patch,
+});
+
+test('the sound hunter requires an empty slot and a confirmed cooldown before RCON', () => {
+  for (const patch of [
+    { resonant: undefined }, { resonant: { alive: false } }, { resonant: { alive: false, cooldownSeconds: 1 } },
+    { resonant: { alive: true, cooldownSeconds: 0 } }, { infected: { resonant: 1 } }, { settings: { spawning: false } },
+  ]) refused(() => spawn('resonant', patch), 409);
+  const set = (field, value) => build('set', { key: 'mob-resonant-' + field, value });
+  for (const field of ['speed', 'max-alive', 'spawn-weight', 'siege-power']) refused(() => set(field, 0.3));
+  assert.equal(set('damage', 12).command, 'apocalypse admin set mob-resonant-damage 12');
+  refused(() => set('damage', 101));
 });
 
 test('bestiary only sends a configured kind and an available survivor, with audit details', () => {

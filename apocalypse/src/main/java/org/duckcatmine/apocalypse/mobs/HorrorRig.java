@@ -39,6 +39,13 @@ public final class HorrorRig {
     private static final Stance CRAWLER_READY = new Stance(-.10f, 0, -.04f, -.18f, -.18f, .38f);
     private static final Stance CRAWLER_IMPACT = new Stance(.06f, 0, .14f, -.04f, -.04f, 0);
 
+    // The tuning forks turn towards the sound. The arms sweep back to expose the chest bell.
+    private static final Stance LISTEN = new Stance(.24f, -.13f, -.08f, -.24f, -.46f, .16f);
+    private static final Stance SCREECH = new Stance(-.14f, .04f, -.48f, .32f, .28f, .69f);
+    private static final Stance POUNCE = new Stance(.52f, -.15f, -.07f, -1.68f, -1.25f, .25f);
+    private static final Stance CLAW_RAISE = new Stance(-.13f, .22f, -.06f, -.51f, -2.52f, .39f);
+    private static final Stance CLAW_RAKE = new Stance(.46f, -.19f, .1f, -.36f, -1.16f, .14f);
+
     public enum Action {
         PATROL(0), ALERT(0), PURSUIT(0), CHARGE(400),
         STRIKE(500, new Stance(.08f, -.10f, -.04f, -.45f, .25f, .25f),
@@ -126,7 +133,8 @@ public final class HorrorRig {
     public static Pose pose(String kind, String part, Motion motion) {
         Action action = motion.action;
         boolean low = kind.equals("crawler");
-        Pose stride = gait(part, motion, low);
+        boolean resonant = kind.equals("resonant");
+        Pose stride = gait(part, motion, low, resonant);
         if (action.durationMs == 0) return stride;
         double t = Math.max(0, motion.seconds * 1000 / action.durationMs);
         boolean charging = action == Action.CHARGE;
@@ -140,19 +148,28 @@ public final class HorrorRig {
             };
         } else if (t >= 1) return stride;
 
-        Pose ready = (low ? CRAWLER_READY : action.ready).joint(part, stride);
+        Stance prep = low ? CRAWLER_READY : action.ready;
+        Stance strike = low ? CRAWLER_IMPACT : action.impact;
+        if (resonant) {
+            switch (action) {
+                case ROAR -> { prep = LISTEN; strike = SCREECH; }
+                case LEAP -> strike = POUNCE;
+                case BREACH, BREAK -> { prep = CLAW_RAISE; strike = CLAW_RAKE; }
+            }
+        }
+        Pose ready = prep.joint(part, stride);
         if (charging) return stride.blend(ready, t);
         if (action == Action.BREACH) {
             double ms = motion.seconds * 1000;
             if (ms < BREACH_IMPACT_MS - 250) return stride.blend(ready, ms / Action.CHARGE.durationMs);
-            Pose hit = action.impact.joint(part, stride);
+            Pose hit = strike.joint(part, stride);
             if (ms < BREACH_IMPACT_MS) return ready.blend(hit, 1 + (ms - BREACH_IMPACT_MS) / 250);
             return hit.blend(stride, (ms - BREACH_IMPACT_MS - 100) / 400);
         }
         // Spit and leap have already wound up in the AI. Other events include their own anticipation.
         double windup = action == Action.SPIT || action == Action.LEAP ? 0 : .28;
         if (t < windup) return stride.blend(ready, t / windup);
-        Pose impact = (low ? CRAWLER_IMPACT : action.impact).joint(part, stride);
+        Pose impact = strike.joint(part, stride);
         if (action == Action.LEAP && (part.equals("left") || part.equals("right"))) {
             // Fold one leg under the body, trail the other, then extend for landing.
             impact = new Pose(part.equals("left") ? -.68f : .91f, 0);
@@ -169,7 +186,7 @@ public final class HorrorRig {
         return impact.blend(stride, (t - release) / (1 - release));
     }
 
-    private static Pose gait(String part, Motion motion, boolean low) {
+    private static Pose gait(String part, Motion motion, boolean low, boolean resonant) {
         float wave = motion.moving ? (float) Math.sin(motion.phase) : 0;
         boolean patrol = motion.action == Action.PATROL, alert = motion.action == Action.ALERT;
         float breath = patrol ? (float) Math.sin(2.2 * motion.seconds) : 0;
@@ -177,20 +194,33 @@ public final class HorrorRig {
         float tremor = alert ? (float) (.7 * Math.sin(19 * motion.seconds) + .3 * Math.sin(27 * motion.seconds)) : 0;
         float effort = motion.running ? 1 : patrol ? .55f : .76f;
         return switch (part) {
-            // Even the longest legs (16 pixels) keep at least one boot in contact at full stride.
-            case "left", "right" -> new Pose((part.equals("left") ? 1 : -1) * wave * effort * (low ? .22f : .54f), 0);
+            // Twelve-pixel shins and long toes allow a longer stride without losing contact.
+            case "left", "right" -> new Pose((part.equals("left") ? 1 : -1) * wave * effort *
+                    (low ? .22f : resonant ? .62f : .54f), 0);
             case "arm_left", "arm_right" -> {
                 float side = part.equals("arm_left") ? -1 : 1;
                 float swing = side * wave * effort;
                 if (low) yield new Pose(-.07f + .07f * swing, side * .14f + .17f * swing);
+                if (resonant) {
+                    float reach = patrol ? -.04f : alert ? -.15f - .07f * tremor : -.39f;
+                    yield new Pose(reach + .89f * swing, side * (.18f + .09f * Math.abs(swing)));
+                }
                 float reach = patrol ? -.14f : alert ? -.38f - .06f * tremor : -.56f;
                 yield new Pose(reach + .68f * swing, side * (alert ? .24f : .13f));
             }
             case "body" -> {
+                if (resonant) yield new Pose(patrol ? .12f + .034f * breath : alert ? .04f : .42f,
+                        .104f * wave + .046f * tremor);
                 float lean = patrol ? .17f + .02f * breath : alert ? .03f + .04f * tremor : .27f;
                 yield new Pose(low ? .09f * lean : lean, (low ? .025f : .054f) * wave + .018f * tremor);
             }
             case "head" -> {
+                if (resonant) {
+                    if (alert) yield new Pose(-.12f + .04f * tremor, .24f + .12f * tremor);
+                    // The head sweeps from side to side when listening, then locks on during the charge.
+                    if (patrol) yield new Pose(.06f + .026f * breath, .22f * (float) Math.sin(1.7 * motion.seconds));
+                    yield new Pose(-.06f, -.055f * wave);
+                }
                 if (alert) yield new Pose(-.11f + .055f * tremor, .19f + .10f * tremor);
                 yield new Pose(patrol ? .095f + .018f * breath : .02f, .035f * breath - .026f * wave);
             }

@@ -17,7 +17,11 @@ test('demo environment follows the public YAML fields with the API bounds', () =
   config['cold-front'].automatic = false;
   config.spawn['tool-chance'] = 0.325;
   config.spawn['city-chance'] = 0;
+  config.noise.walk = 2.5;
+  config.noise.sprint = 0;
   const demo = buildDemoEnvironment(config);
+  assert.equal(demo.settings['walk-noise'], 2.5);
+  assert.equal(demo.settings['sprint-noise'], 0);
   assert.equal(demo.settings['infection-seconds'], 210);
   assert.equal(demo.settings['tool-chance'], 0.325);
   assert.equal(demo.settings['city-chance'], 0);
@@ -182,7 +186,7 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.equal(hunt.nemesis.damageMultiplier, 0.7);
   assert.ok(distance(hunt.nemesis) >= 80 && distance(hunt.nemesis) <= 120);
   assert.deepEqual(hunt.infectedPositions, (await live()).infectedPositions);
-  assert.deepEqual(Object.keys(hunt.infected).sort(), hunt.archetypes.map(m => m.id).sort());
+  assert.deepEqual(Object.keys(hunt.infected).sort(), hunt.archetypes.map(m => m.id).filter(id => id !== 'resonant').sort());
   await assert.rejects(spawn('nemesis'));
 
   await assert.rejects(act('atmosphere', 'rain')); // The cold front is still active.
@@ -235,6 +239,21 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   const started = await status();
   assert.equal(started.departure.members.length, 0);
   assert.match(started.events[0].text, /Noah et Lea .*maisons différentes/);
+  await spawn('resonant');
+  assert.deepEqual((await status()).resonant, { alive: true, cooldownSeconds: 1200 });
+  const hunter = (await live()).infectedPositions.find(m => m.type === 'resonant');
+  assert.ok(distance(hunter) >= 12 && distance(hunter) <= 28);
+  await assert.rejects(spawn('resonant'), /déjà en ville/);
+  t.mock.timers.tick(18000);
+  assert.deepEqual((await status()).resonant, { alive: false, cooldownSeconds: 1182 });
+  assert.ok(!(await live()).infectedPositions.some(m => m.type === 'resonant'));
+  await act('disable');
+  t.mock.timers.tick(1200000);
+  await act('enable');
+  await assert.rejects(spawn('resonant'), /19 min 42 s/);
+  t.mock.timers.tick(1182000);
+  await spawn('resonant');
+  assert.equal((await status()).infected.resonant, 1);
   await act('disable');
   assert.equal((await chat()).radio.enabled, false);
   await assert.rejects(announce('Retour aux Halles.'));

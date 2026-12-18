@@ -26,6 +26,8 @@ class PackTest(unittest.TestCase):
                     model = json.loads(archive.read(f'{kind}.bbmodel'))
                     parts = build.geometry(kind, build.box)
                     groups = {g['name']: g for g in model['groups']}
+                    self.assertEqual(list(parts), rigs['parts'])
+                    self.assertEqual(list(groups), rigs['parts'])
                     hierarchy = {g['uuid']: g['children'] for g in model['outliner']}
                     cubes = {c['uuid']: c for c in model['elements']}
                     self.assertEqual(set(groups), set(parts))
@@ -210,7 +212,8 @@ class PackTest(unittest.TestCase):
             rig=json.loads((ROOT/'apocalypse/src/main/resources/horror-rigs.json').read_text(encoding='utf-8'))
             self.assertEqual(rig['version'],2)
             self.assertEqual(len(rig['parts']),6)
-            for kind in ['spitter','jumper','crawler','stalker','bloated','breaker','abomination','nemesis','smiler']:
+            self.assertEqual(set(rig['models']), set(build.ROSTER))
+            for kind in build.ROSTER:
                 self.assertIn('<title>',(ROOT/'admin/public/horror'/f'{kind}.svg').read_text(encoding='utf-8'))
                 for part in rig['parts']:
                     definition=json.loads(z.read(f'assets/duckcatmine/items/{kind}_{part}.json'))
@@ -234,9 +237,33 @@ class PackTest(unittest.TestCase):
                 path = event["sounds"][0]["name"].removeprefix("duckcatmine:")
                 self.assertTrue(z.read(f"assets/duckcatmine/sounds/{path}.ogg").startswith(b"OggS"))
             sounds=json.loads(z.read('assets/duckcatmine/sounds.json'))
-            self.assertEqual(len([s for s in sounds if s.startswith('horror.')]), 13)
+            self.assertEqual(len([s for s in sounds if s.startswith('horror.')]), 14)
             for sound in sounds.values():
                 self.assertTrue(z.read('assets/duckcatmine/sounds/'+sound['sounds'][0]['name'].split(':')[1]+'.ogg').startswith(b'OggS'))
+
+    def test_resonant_screech_is_mono_fades_out_and_fits_the_roar_gesture(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text())
+        self.assertIs(manifest['resonant'], True)
+        samples = build.resonant_screech(22050)
+        self.assertEqual(samples, build.resonant_screech(22050))
+        self.assertEqual(len(samples), round(22050 * 1.2))
+        self.assertEqual((samples[0], samples[-1]), (0, 0))
+        self.assertTrue(12000 < max(map(abs, samples)) < 26000)
+        with zipfile.ZipFile(root / manifest['filename']) as pack:
+            event = json.loads(pack.read('assets/duckcatmine/sounds.json'))['horror.resonant_screech']
+            sound, = event['sounds']
+            self.assertEqual(sound['name'], 'duckcatmine:horror/resonant_screech')
+            self.assertEqual(sound['attenuation_distance'], 96)
+            for code in ('fr_fr', 'en_us'):
+                lang = json.loads(pack.read(f'assets/duckcatmine/lang/{code}.json'))
+                self.assertTrue(lang[event['subtitle']].strip())
+            data = pack.read('assets/duckcatmine/sounds/horror/resonant_screech.ogg')
+            header = data.index(b'\x01vorbis')
+            self.assertEqual(data[header + 11], 1)
+            self.assertEqual(int.from_bytes(data[header + 12:header + 16], 'little'), 22050)
+            last = data.rindex(b'OggS')
+            self.assertEqual(int.from_bytes(data[last + 6:last + 14], 'little'), len(samples))
 
     def test_vehicle_bank_matches_paper_events_and_mono_playback_intervals(self):
         root = ROOT / 'admin/public/packs'

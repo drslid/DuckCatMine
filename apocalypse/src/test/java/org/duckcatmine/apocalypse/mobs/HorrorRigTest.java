@@ -166,6 +166,34 @@ class HorrorRigTest {
         assertTrue(HorrorRig.pose("stalker", "arm_right", still(Action.STRIKE, .25)).pitch() < -1);
     }
 
+    @Test void resonantTiltsItsForksOpensItsArmsAndRakesWithOneClaw() {
+        String kind = "resonant";
+        assertEquals(2, HorrorRig.layout(kind).height());
+        assertTrue(HorrorRig.pose(kind, "head", still(Action.PATROL, .9)).roll() > .2);
+        assertTrue(HorrorRig.pose(kind, "head", still(Action.PATROL, 2.8)).roll() < -.2);
+        var cry = still(Action.ROAR, .6);
+        assertTrue(HorrorRig.pose(kind, "head", cry).pitch() < -.4);
+        assertTrue(HorrorRig.pose(kind, "arm_left", cry).roll() < -.6);
+        assertTrue(HorrorRig.pose(kind, "arm_right", cry).roll() > .6);
+        assertTrue(HorrorRig.pose(kind, "body", still(Action.LEAP, .35)).pitch() > .5);
+        double contact = HorrorRig.BREACH_IMPACT_MS / 1000.0;
+        var raised = still(Action.BREACH, contact - .25);
+        assertTrue(HorrorRig.pose(kind, "arm_right", raised).pitch() < -2);
+        assertTrue(HorrorRig.pose(kind, "arm_left", raised).pitch() > -1);
+        for (String part : HorrorRig.PARTS)
+            assertEquals(HorrorRig.pose(kind, part, still(Action.BREAK, .35)),
+                    HorrorRig.pose(kind, part, still(Action.BREACH, contact)));
+        for (int step = 0; step < 32; step++) {
+            var run = new Motion(Action.PURSUIT, Math.TAU * step / 32, true, true, 0);
+            float support = Float.POSITIVE_INFINITY;
+            for (String leg : new String[]{"left", "right"}) {
+                var toe = new Vector3f(0, -12, 4).rotate(HorrorRig.rotation(0, HorrorRig.pose(kind, leg, run)));
+                support = Math.min(support, 12 + toe.y);
+            }
+            assertTrue(support <= 1e-5 && support >= -1);
+        }
+    }
+
     @Test void nemesisSignalsTheBreachBeforeTheContactAndRecoversAfterIt() {
         double impact = HorrorRig.BREACH_IMPACT_MS / 1000.0;
         assertEquals(1, impact);

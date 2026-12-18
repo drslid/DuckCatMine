@@ -26,9 +26,13 @@ const SETTINGS = {
   'drop-lifetime': ['decimal', 1, 120], boss: ['boolean'], 'boss-every-waves': ['integer', 1, 200],
   survivors: ['boolean'], 'survivor-minutes': ['decimal', 1, 600], horses: ['boolean'],
 };
-const MOB_KINDS=['walker','pursuer','runner','howler','breaker','abomination','spitter','jumper','crawler','stalker','bloated','infected_wolf','infected_black_wolf','infected_livestock','nemesis','smiler'];
+const MOB_KINDS=['walker','pursuer','runner','howler','breaker','abomination','spitter','jumper','crawler','stalker','bloated','infected_wolf','infected_black_wolf','infected_livestock','nemesis','smiler','resonant'];
 for(const id of MOB_KINDS){
-  for(const [field,min,max] of [['health',1,1024],['damage',0,100],['speed',.05,.6],['armor',0,20],['scale',.4,2],['siege-power',0,500],['bite-chance',0,1]])SETTINGS[`mob-${id}-${field}`]=['decimal',min,max];
+  for(const [field,min,max] of [['health',1,1024],['damage',0,100],['speed',.05,.6],['armor',0,20],['scale',.4,2],['siege-power',0,500],['bite-chance',0,1]]) {
+    if (id === 'resonant' && (field === 'speed' || field === 'siege-power')) continue;
+    SETTINGS[`mob-${id}-${field}`]=['decimal',min,max];
+  }
+  if (id === 'resonant') continue;
   SETTINGS[`mob-${id}-max-alive`]=['integer',0,50];
   if(!id.startsWith('infected_'))SETTINGS[`mob-${id}-spawn-weight`]=['decimal',0,5];
 }
@@ -174,11 +178,13 @@ function makeApocalypseCommands(HttpError) {
       const player = available(value.player, status);
       if (player.inRefuge !== false) fail('Choisis un survivant hors du Refuge.', 409);
       const rules = status.settings;
-      if (rules?.spawning === false || (kind !== 'nemesis' && rules?.[`mob-${kind}-spawn-weight`] === 0)
+      if (rules?.spawning === false || (!['nemesis', 'resonant'].includes(kind) && rules?.[`mob-${kind}-spawn-weight`] === 0)
           || (kind.startsWith('infected_') && rules?.fauna === false) || (kind === 'nemesis' && rules?.boss === false))
         fail('Les règles de Ground Zero désactivent cette apparition.', 409);
       if (kind === 'nemesis' && (status.nemesis?.alive || status.nemesis?.incoming))
         fail('Némésis est déjà en chasse ou en chemin.', 409);
+      if (kind === 'resonant' && (status.resonant?.alive !== false || status.resonant.cooldownSeconds !== 0 || status.infected?.resonant > 0))
+        fail('Le Résonant est déjà en ville ou indisponible.', 409);
       if ((status.infectedTotal ?? 0) + Number(!!status.nemesis?.incoming) >= (rules?.['global-cap'] ?? status.rules?.globalCap))
         fail('Le plafond global des infectés est atteint.', 409);
       const limit = rules?.[`mob-${kind}-max-alive`];

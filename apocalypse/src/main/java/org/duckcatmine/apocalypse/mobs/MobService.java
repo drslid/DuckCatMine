@@ -173,7 +173,8 @@ public final class MobService {
         Tracked state = new Tracked(archetype.id());
         // Adopted animals can share an archetype, but never this ability.
         if (type != frostbiteClass && DoorHandle.capable(archetype.id(), appearance)) state.handle = new DoorHandle();
-        Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM, randomizeData,
+        Zombie zombie = location.getWorld().spawn(location, type, CreatureSpawnEvent.SpawnReason.CUSTOM,
+                randomizeData && !ApocalypseConfig.RESONANT.equals(archetype.id()),
                 mob -> configure(mob, archetype, appearance, type == frostbiteClass, state.handle != null));
         // Suppress vanilla groans and hit sounds before the first five-tick AI update.
         state.voice = new InfectedVoice(zombie, plugin.clock().now());
@@ -223,6 +224,7 @@ public final class MobService {
         zombie.setCustomNameVisible(false);
         zombie.getPersistentDataContainer().set(plugin.keys().archetype, PersistentDataType.STRING, archetype.id());
         zombie.getPersistentDataContainer().set(plugin.keys().appearance, PersistentDataType.STRING, frostbite ? "frostbite" : appearance.id());
+        if (ApocalypseConfig.RESONANT.equals(archetype.id())) ResonantHunter.configure(zombie);
     }
 
     /** Exercise both server versions without forcing a cold snap or leaving entities in the city. */
@@ -434,6 +436,10 @@ public final class MobService {
             Tracked state = entry.getValue();
             ApocalypseConfig.Archetype archetype = plugin.settings().archetype(state.archetype);
             if (archetype == null) continue;
+            if (ApocalypseConfig.RESONANT.equals(state.archetype)) {
+                plugin.placed().stepOn(mob);
+                continue;
+            }
             updateVoice(mob, state, now);
             if (plugin.throwables().stunned(mob)) {
                 if (state.handle != null) state.handle.cancel();
@@ -506,7 +512,8 @@ public final class MobService {
 
     /** Smoke affects all targets. The view cone, posture, camouflage and light apply to survivors. */
     boolean obscured(Mob observer, LivingEntity target) {
-        return target instanceof Player player && plugin.noise().concealed(player, observer)
+        return ApocalypseConfig.RESONANT.equals(archetypeOf(observer))
+                || target instanceof Player player && plugin.noise().concealed(player, observer)
                 || plugin.throwables().obscured(observer, target);
     }
 
@@ -587,7 +594,7 @@ public final class MobService {
     /** Sends an infected towards a place (a horde walking to where a survivor was), without tracking them afterwards. */
     public void send(Entity entity, Location goal, long durationMs) {
         Tracked state = tracked.get(entity.getUniqueId());
-        if (state == null || distracted(entity)) return;
+        if (state == null || ApocalypseConfig.RESONANT.equals(state.archetype) || distracted(entity)) return;
         state.hunt.investigate(goal.clone(), plugin.clock().now(), Math.min(durationMs, searchMs()), false);
         state.nextPath = 0;
     }
@@ -714,7 +721,7 @@ public final class MobService {
         long now = plugin.clock().now(), duration = searchMs();
         for (Map.Entry<UUID, Tracked> entry : tracked.entrySet()) {
             Tracked state = entry.getValue();
-            if (NemesisService.NEMESIS.equals(state.archetype)) continue;
+            if (NemesisService.NEMESIS.equals(state.archetype) || ApocalypseConfig.RESONANT.equals(state.archetype)) continue;
             boolean coordinated = rally != null && pack > 0 && (ApocalypseConfig.WALKER.equals(state.archetype) || "runner".equals(state.archetype));
             double reach = coordinated ? pack : radius;
             if (reach <= 0 || !(Bukkit.getEntity(entry.getKey()) instanceof Mob mob) || !mob.isValid() || mob.isDead()
@@ -744,6 +751,11 @@ public final class MobService {
     }
 
     /** The boss has its own navigator but shares the same memory with the rig, radar and awareness. */
+    HuntMemory<Location> resonantMemory(Mob mob) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        return state != null && ApocalypseConfig.RESONANT.equals(state.archetype) ? state.hunt : null;
+    }
+
     HuntMemory<Location> nemesisMemory(Mob mob) {
         Tracked state = tracked.get(mob.getUniqueId());
         return state != null && NemesisService.NEMESIS.equals(state.archetype) ? state.hunt : null;
@@ -772,8 +784,9 @@ public final class MobService {
             Player target = target(mob);
             if (target == player && canSee(mob, player)) return scan.result(true, false);
             state.hunt.report(scan, now);
-            if (risk || reach <= 0 || NemesisService.NEMESIS.equals(state.archetype)
-                    || mob.getLocation().distanceSquared(here) > reach * reach) continue;
+            double audible = ApocalypseConfig.RESONANT.equals(state.archetype) ? ResonantHunter.reach(reach) : reach;
+            if (risk || audible <= 0 || NemesisService.NEMESIS.equals(state.archetype)
+                    || mob.getLocation().distanceSquared(here) > audible * audible) continue;
             // An audible step can break a migration rank before the normal hearing pass.
             risk = plugin.threat().marching(mob) ? plugin.threat().exposed(player)
                     : listening(mob, state, now) && (target == null || !canSee(mob, target));

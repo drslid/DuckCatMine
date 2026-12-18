@@ -50,7 +50,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private final Map<UUID,Rig> rigs=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>(),requested=new HashSet<>();
     private String url,sha1,problem;
-    private boolean postEffects, dusk, vehicleSounds, recordedEngines;
+    private boolean postEffects, dusk, vehicleSounds, recordedEngines, resonant;
     private long frames;
     private org.bukkit.scheduler.BukkitTask animator;
     public HorrorModels(DuckCatApocalypse plugin){
@@ -68,6 +68,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
             dusk = supportsDusk(value);
             vehicleSounds = supportsVehicleSounds(value);
             recordedEngines = supportsRecordedEngines(value);
+            resonant = supportsResonant(value);
             url=candidate;sha1=hash;
         }catch(Exception e){problem=e.getMessage();plugin.getLogger().warning("Pack visuel indisponible : "+problem);}
     }
@@ -84,6 +85,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
     static boolean supportsRecordedEngines(JsonObject manifest) {
         return supportsVehicleSounds(manifest) && advertised(manifest, "recordedEngines");
     }
+    static boolean supportsResonant(JsonObject manifest) { return advertised(manifest, "resonant"); }
+    public boolean hasResonant() { return resonant; }
     public boolean hasRecordedEngines() { return recordedEngines; }
     public boolean vehicleSoundsReady(UUID id) { return vehicleSounds && ready(id); }
     public boolean hasDusk() { return dusk; }
@@ -122,7 +125,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
         rig.started = now;
     }
 
-    void cancelBreach(UUID mob) {
+    public void cancelBreach(UUID mob) {
         Rig rig = rigs.get(mob);
         if (rig != null && rig.gesture == Action.BREACH) rig.gesture = null;
     }
@@ -167,6 +170,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
             if(rigs.size()>=MAX_MODELS)break;
             if(rigs.containsKey(id)||!(Bukkit.getEntity(id) instanceof Mob mob)||!mob.isValid()||mob.isDead())continue;
             String kind=plugin.mobs().archetypeOf(mob);
+            if (!resonant && "resonant".equals(kind)) continue;
             if(!KINDS.contains(kind)||!world.equals(mob.getWorld())||viewers.stream().noneMatch(p->p.getLocation().distanceSquared(mob.getLocation())<64*64))continue;
             Rig rig=create(mob,kind);if(rig==null)continue;rigs.put(id,rig);animate(rig);
             if(animator==null)animator=Bukkit.getScheduler().runTaskTimer(plugin,()->{
@@ -295,7 +299,12 @@ public final class HorrorModels implements Listener,AutoCloseable {
         Action action = action(rig, now);
         boolean walking=distance>.005&&distance<3,running=walking&&action!=Action.PATROL&&distance/.1>1.8;
         float yaw=HorrorRig.motionYaw(walking?dx:0,walking?dz:0,mob.getBodyYaw());
-        if(walking)rig.phase+=distance/(running?1.8:action==Action.PATROL?1.45:1.1)*Math.PI*2;
+        if (walking) {
+            double cycles = distance / (running ? 1.8 : action == Action.PATROL ? 1.45 : 1.1);
+            // A charge can cross a whole stride between two display updates.
+            if (running && "resonant".equals(rig.kind)) cycles = Math.min(.38, cycles);
+            rig.phase += cycles * Math.TAU;
+        }
         rig.previous=here;
         float scale=(float)(mob.getHeight()/HorrorRig.layout(rig.kind()).height());
         Motion motion = motion(rig, action, walking, running, now);

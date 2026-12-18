@@ -44,6 +44,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.perception.HuntMemory;
@@ -72,6 +73,7 @@ public final class MobService {
         UUID seenPlayer;
         long nextCall;
         boolean navigatingSearch;
+        boolean sewerRunner;
         Location generatorGoal;
         long nextPath;
         long fleeUntil;
@@ -304,7 +306,7 @@ public final class MobService {
             if (a == null) continue;
             applyThreat(mob, a, false);
             if (previous == null) continue;
-            base(mob, Attribute.MOVEMENT_SPEED, a.speed());
+            base(mob, Attribute.MOVEMENT_SPEED, entry.getValue().sewerRunner ? patrolSpeed(a.speed()) : a.speed());
             base(mob, Attribute.ARMOR, a.armor());
             base(mob, Attribute.KNOCKBACK_RESISTANCE, a.knockbackResistance());
             base(mob, Attribute.FOLLOW_RANGE, a.followRange());
@@ -343,6 +345,16 @@ public final class MobService {
             walker.remove();
             forget(walker.getUniqueId());
         }
+    }
+
+    /** The wet tunnels favour fast patrols. Do not change unrelated runners or their recovery window. */
+    static double patrolSpeed(double base) { return Math.min(.60, base * 1.8); }
+
+    void sewerRunner(Mob mob) {
+        Tracked state = tracked.get(mob.getUniqueId());
+        if (state == null) return;
+        state.sewerRunner = true;
+        base(mob, Attribute.MOVEMENT_SPEED, patrolSpeed(plugin.settings().archetype(state.archetype).speed()));
     }
 
     public int countNear(Location center, double radius) {
@@ -439,6 +451,15 @@ public final class MobService {
             if (ApocalypseConfig.RESONANT.equals(state.archetype)) {
                 plugin.placed().stepOn(mob);
                 continue;
+            }
+            if (state.sewerRunner && !SewerPatrols.inSewer(CityLayout.of(mob.getWorld()), mob.getLocation())) {
+                state.sewerRunner = false;
+                base(mob, Attribute.MOVEMENT_SPEED, archetype.speed());
+                // Both modifiers are offsets from the old base. Preserve the current phase outside the tunnel.
+                if (state.phase == Phase.ACTIVE)
+                    speed(mob, plugin.keys().burst, archetype.ability("sprint-speed", .34));
+                if (state.phase == Phase.RECOVERY)
+                    speed(mob, plugin.keys().slowed, archetype.ability("recovery-speed", .12));
             }
             updateVoice(mob, state, now);
             if (plugin.throwables().stunned(mob)) {
@@ -1143,7 +1164,8 @@ public final class MobService {
             }
             case WIND_UP -> {
                 if (now < state.phaseUntil) return;
-                speed(mob, plugin.keys().burst, archetype.ability("sprint-speed", 0.34));
+                double burst = archetype.ability("sprint-speed", 0.34);
+                speed(mob, plugin.keys().burst, state.sewerRunner ? patrolSpeed(burst) : burst);
                 state.phase = Phase.ACTIVE;
                 state.phaseUntil = now + (long) (archetype.ability("sprint-seconds", 2.5) * 1000);
             }

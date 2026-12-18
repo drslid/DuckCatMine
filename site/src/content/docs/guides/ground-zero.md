@@ -139,7 +139,9 @@ Tapez `/apoc gps egout` pour rejoindre la trappe intacte la plus proche dans les
 
 Dans les galeries, gardez les pieds au sec et suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande de la couleur de votre ligne. Les 24 raccordements aux quais desservent les cinq lignes. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
 
-Les salles de pompage abritent parfois du butin rare. Gardez une issue en vue. Certains passages font le tour des pompes et permettent de semer un infecté. La carte en main distingue les canaux des passerelles. Dans le panneau, choisissez **Carte → Égouts · Y 56** pour repérer les échelles en jaune et les réserves en rose.
+Aux carrefours, écoutez les pas. Une patrouille peut réunir **jusqu’à trois infectés rapides**. Si vous ne les avez pas alertés, accroupissez-vous derrière une pompe pour les laisser passer. Gardez une issue en vue.
+
+Près du pilier en cuivre au **sud-est** de la salle, cherchez le tonneau. Une réserve complète contient **9 à 13 piles**, dont un manuel, une pièce d’équipement rare, une arme à feu, 32 à 48 munitions et des soins. Un second manuel est possible. Le butin est partagé et revient après 25 minutes de jeu actif. Les réserves s’installent dans les salles intactes à votre approche. Dans le panneau, choisissez **Carte → Égouts · Y 56** pour repérer les échelles en jaune et les réserves en rose.
 
 Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour remplacer toute la ville, consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero).
 

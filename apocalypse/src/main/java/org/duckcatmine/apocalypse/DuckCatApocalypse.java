@@ -133,6 +133,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.radar.Sightings sightings;
     private org.duckcatmine.apocalypse.survival.HandLight handLight;
     private org.duckcatmine.apocalypse.survival.SewerAmbience sewerAmbience;
+    private org.duckcatmine.apocalypse.scenario.city.SewerCaches sewerCaches;
     private org.duckcatmine.apocalypse.survival.JetpackService jetpacks;
     private org.duckcatmine.apocalypse.fauna.DogService dogs;
     private org.duckcatmine.apocalypse.economy.FixtureService fixtures;
@@ -234,6 +235,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             hudRadar = new org.duckcatmine.apocalypse.radar.HudRadarService(this);
             handLight = new org.duckcatmine.apocalypse.survival.HandLight(this);
             sewerAmbience = new org.duckcatmine.apocalypse.survival.SewerAmbience(this);
+            sewerCaches = new org.duckcatmine.apocalypse.scenario.city.SewerCaches(this);
             dogs = new org.duckcatmine.apocalypse.fauna.DogService(this);
             saddlebags = new Saddlebags(this);
             fixtures = new org.duckcatmine.apocalypse.economy.FixtureService(this);
@@ -419,6 +421,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             if (ticks % TICKS_PER_SECOND == 0) {
                 resale.tick();
                 streetGuide.tick();
+                sewerCaches.tick();
                 search.refreshOpen();
                 cold.tick();
                 noise.tick();
@@ -610,6 +613,8 @@ public final class DuckCatApocalypse extends JavaPlugin {
     public org.duckcatmine.apocalypse.survivors.SurvivorService survivors(){return survivors;}
     public org.duckcatmine.apocalypse.scenario.city.SiteService sites(){return sites;}
     public org.duckcatmine.apocalypse.mobs.HorrorModels horrorModels(){return horrorModels;}
+
+    public org.duckcatmine.apocalypse.scenario.city.SewerCaches sewerCaches() { return sewerCaches; }
 
     public SpawnDirector director() {
         return director;

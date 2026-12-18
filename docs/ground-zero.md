@@ -476,7 +476,15 @@ Sous la rue, suis la passerelle ou la bande de pierre sombre. L’eau reste cont
 | Violet | M4 par Stade |
 | Rose | M5 par Les Genêts, Salines, Littoral, Les Bains, Marché Neuf, Midi ou Rosiers |
 
-Les salles de pompage peuvent contenir un tonneau de butin rare. Les Rampants et les Traqueurs décharnés peuvent surgir des tronçons obscurs. Pour couper la ligne de vue, passe derrière les pompes et ressors par l’autre ouverture. Les gouttes résonnent et tu peux entendre une rame passer sous tes pieds. Ces sons d’ambiance ne révèlent pas ta position.
+**Écoute avant de traverser.** Jusqu’à trois Sprinteurs et Poursuivants peuvent débouler sur la bande sèche. Ils courent 80 % plus vite que d’habitude dans les conduits. À un carrefour, glisse-toi derrière une pompe, accroupis-toi et laisse passer la patrouille. Si elle t’a repéré, un leurre sonore dans l’autre galerie peut te dégager la sortie. Les Rampants et les Traqueurs décharnés restent en embuscade. Les gouttes et le grondement du métro ne révèlent pas ta position.
+
+**Fouille le tonneau du côté sud-est**, près du pilier en cuivre. Chacune des 182 salles de pompage intactes du réseau complet peut accueillir une réserve lors de ton passage, même en ville existante. Garde de la place dans ton sac. Un lot complet contient **9 à 13 piles**.
+
+- Un manuel de compétence et un équipement rare, par exemple des bottes silencieuses. Par défaut, 12 % des lots offrent un deuxième manuel d’une autre compétence.
+- Un pistolet-mitrailleur ou un fusil à pompe, 32 à 48 munitions et des pièces d’arme.
+- Un fragment d’arsenal ou de trésor, des soins et du matériel tactique.
+
+Le butin est partagé. Le tonneau se réapprovisionne à la première fouille après **25 minutes de jeu actif**. Les dépôts restent en place et réduisent le nombre de cases disponibles. Un tonneau détruit ne revient pas.
 
 Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démonstration](../admin/client/public/ground-zero-sewers.png) correspond à la graine 4242. En jeu, le panneau utilise les blocs de ta ville. Les secteurs déjà générés gardent leur ancien plan. Pour obtenir le réseau entier, consulte [Redessiner le terrain](#redessiner-le-terrain) avant toute reconstruction.
 

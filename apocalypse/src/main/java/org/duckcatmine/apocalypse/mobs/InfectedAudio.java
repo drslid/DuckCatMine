@@ -8,7 +8,12 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 
 /** Listener-side mix only. AI hearing, alarms and horde recruitment use NoiseService independently. */
 public enum InfectedAudio {
-    STEP(12, 3), VOICE(24, 5), CRY(64, 10), ROAR(160, 19), COLUMN(320, 38);
+    STEP(12, 3),
+    VOICE(16, 2),
+    ACTION(24, 5), // Allow time to react to attacks, including spitting from 20 blocks away.
+    CRY(48, 5),
+    ROAR(160, 10),
+    COLUMN(320, 38);
 
     private final double range;
     private final double halfDistance;
@@ -37,9 +42,9 @@ public enum InfectedAudio {
         double distance = Math.sqrt(squared);
         float volume = Math.min(1, peak) * gain(distance);
         if (!(volume > 0)) return null;
-        // Beyond eight blocks keep the bearing (including elevation) inside the client's
-        // linear rolloff. The real distance above still determines the level of every cue.
-        Location source = distance <= 8 ? origin : listener.clone().add(
+        // Local voices stay at the mob, so moving away also quiets a sound already playing.
+        // Keep distant warnings directional even on clients with a short sound range.
+        Location source = this == VOICE || distance <= 8 ? origin : listener.clone().add(
                 dx * 8 / distance, dy * 8 / distance, dz * 8 / distance);
         return new Mix(source, volume);
     }

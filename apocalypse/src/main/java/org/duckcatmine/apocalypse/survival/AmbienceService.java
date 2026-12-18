@@ -103,6 +103,8 @@ public final class AmbienceService {
         Location at = player.getLocation().add(Math.cos(angle) * distance, 0, Math.sin(angle) * distance);
         Sound[] pool = human ? Pool.HUMAN : Pool.INFECTED;
         float pitch = close ? 0.6f + random.nextFloat() * 0.2f : (human ? 0.9f : 0.55f) + random.nextFloat() * 0.3f;
-        InfectedAudio.ROAR.play(player, at, pool[random.nextInt(pool.length)], SoundCategory.AMBIENT, .55f, pitch);
+        // Nearby phantom cries must not sound like a boss roaring across the district.
+        var profile = close ? InfectedAudio.CRY : InfectedAudio.ROAR;
+        profile.play(player, at, pool[random.nextInt(pool.length)], SoundCategory.AMBIENT, .55f, pitch);
     }
 }

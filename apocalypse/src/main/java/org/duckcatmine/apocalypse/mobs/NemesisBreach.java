@@ -48,7 +48,7 @@ public final class NemesisBreach {
             pending = contact;
             impactAt = now + HorrorRig.BREACH_IMPACT_MS;
             plugin.horrorModels().play(mob, HorrorRig.Action.BREACH);
-            InfectedAudio.VOICE.play(center, Sound.ENTITY_WARDEN_SONIC_CHARGE, 1f, .55f);
+            InfectedAudio.ACTION.play(center, Sound.ENTITY_WARDEN_SONIC_CHARGE, 1f, .55f);
         }
         if (now < impactAt) {
             mob.getWorld().spawnParticle(Particle.LARGE_SMOKE, center, 4, .18, .35, .18, .01);

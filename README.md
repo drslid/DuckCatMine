@@ -117,7 +117,7 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **Listen for traffic.** [Resource pack 1.11.0](resource-pack/README.md#sons-des-véhicules) uses real engine recordings for the quiet petrol sedan, light 150 cc motorcycle, turbo diesel van and off-road diesel 4×4. [Hear all four engines and the metro](site/public/audio/moteurs-ground-zero.mp3) in 54 seconds. The horns and metro sounds are unchanged. Lowering the volume has no effect on what infected can hear.
 
-**Watch the infected.** When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
+**Watch the infected.** A Walker’s [groan](docs/ground-zero.md#repérer-un-infecté-à-loreille) fades quickly beyond three blocks and falls silent at 16. When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.
 
 **Némésis** starts 80–120 blocks away and follows a trail of sounds. An alarm can draw it away from your hiding place. If it sees you slip inside, a wooden door may buy you only a few seconds. The next encounter brings one resistance based on the last fight. Check the [boss bar and the admin panel](docs/ground-zero.md#la-traque-de-némésis) to see what changed.
 

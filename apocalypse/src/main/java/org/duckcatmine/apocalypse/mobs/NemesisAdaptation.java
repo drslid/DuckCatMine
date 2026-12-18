@@ -71,7 +71,7 @@ public final class NemesisAdaptation implements Listener {
 
     private static void cue(Location at, Particle particle, Sound sound) {
         at.getWorld().spawnParticle(particle, at, 16, .6, .45, .6, .03);
-        InfectedAudio.VOICE.play(at, sound, 1f, .55f);
+        InfectedAudio.ACTION.play(at, sound, 1f, .55f);
     }
 
     static NemesisDamage classify(String type, boolean bullet) {

@@ -423,9 +423,9 @@ Le clic droit sur un coffre, une porte ou une borne reste disponible, même avec
 
 ## Repérer un infecté à l’oreille
 
-Les pas d’un marcheur s’effacent à 12 blocs. Son grognement reste bien présent à deux ou trois blocs, devient discret à l’autre bout d’une pièce et disparaît à 24 blocs. La hauteur compte aussi. Dans une cave, tu entends donc plus fort un infecté dans l’escalier qu’un autre plusieurs étages au-dessus.
+Un grognement fort indique un danger tout proche. La voix d’un marcheur reste bien présente jusqu’à **3 blocs**, devient discrète à **8 blocs** et disparaît à **16 blocs**. Ses pas s’effacent à 12 blocs. La hauteur compte aussi. Dans une cave, tu entends donc plus fort un infecté dans l’escalier qu’un autre plusieurs étages au-dessus.
 
-Les cris des Hurleurs portent plus loin. Le rugissement de Némésis et le grondement d’une horde en marche restent des indices de direction à grande distance. Chaque joueur entend le son depuis sa propre position, avec ou sans le pack. Le curseur **Créatures hostiles** règle les voix des infectés. Il ne change rien aux bruits que tu fais en jeu ni à la distance à laquelle les infectés te repèrent.
+Le cri d’un Hurleur s’estompe jusqu’à 48 blocs. Tu peux aussi entendre un Cracheur préparer son tir à 20 blocs. Le rugissement de Némésis et le grondement d’une horde en marche restent des indices de direction à grande distance. Chaque joueur entend le son depuis sa propre position, avec ou sans le pack. Le curseur **Créatures hostiles** règle les voix des infectés. Il ne change rien aux bruits que tu fais en jeu ni à la distance à laquelle les infectés te repèrent.
 
 ## Reconnaître un moteur
 

@@ -276,6 +276,8 @@ Les bords de l’écran verdissent à 25 % d’infection, rougissent à 50 % et 
 
 ## Semer la meute
 
+**Un grognement tout proche ?** Les voix ordinaires restent fortes jusqu’à 3 blocs et s’atténuent vite. À 8 blocs, elles sont discrètes. À 16 blocs, elles disparaissent. La hauteur compte, même entre deux étages. Les cris d’alerte et les bruits d’attaque portent plus loin.
+
 **La poignée clique ?** Il vous reste une seconde pour quitter l’axe de la porte. Les **Poursuivants** et les **Errants en tenue de garde, d’agent de sécurité ou d’ingénieur** peuvent ouvrir une porte en bois après vous avoir vu. Ils la laissent ouverte et la meute peut suivre. Changez de pièce en silence.
 
 Les animaux ne savent jamais actionner une poignée. Une alarme seule ne suffit pas à provoquer l’ouverture. Les portes métalliques, les portes alimentées par la redstone et celles des bases revendiquées restent soumises aux règles ordinaires du siège.

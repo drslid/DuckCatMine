@@ -235,7 +235,6 @@ public final class NemesisService implements Listener, AutoCloseable {
         set(mob, Attribute.SAFE_FALL_DISTANCE, 12);
         mob.setRemoveWhenFarAway(false);
         mob.setPersistent(false);
-        mob.setSilent(false);
     }
 
     private static void set(Mob mob, Attribute attribute, double value) {
@@ -468,7 +467,7 @@ public final class NemesisService implements Listener, AutoCloseable {
         for (var modifier : List.of(EntityDamageEvent.DamageModifier.ARMOR, EntityDamageEvent.DamageModifier.MAGIC, EntityDamageEvent.DamageModifier.RESISTANCE,
                 EntityDamageEvent.DamageModifier.BLOCKING, EntityDamageEvent.DamageModifier.ABSORPTION))
             if (event.isApplicable(modifier)) event.setDamage(modifier, 0);
-        if (NEMESIS.equals(kind)) InfectedAudio.VOICE.play(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
+        if (NEMESIS.equals(kind)) InfectedAudio.ACTION.play(player.getLocation(), Sound.ENTITY_PLAYER_ATTACK_CRIT, 1f, 0.5f);
     }
 
     static double piercingBlow(boolean nemesis, double scaledDamage, double health) {

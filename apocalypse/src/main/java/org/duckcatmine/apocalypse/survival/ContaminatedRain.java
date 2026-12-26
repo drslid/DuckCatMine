@@ -33,6 +33,7 @@ import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.CauldronLevelChangeEvent;
 import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionType;
@@ -276,15 +277,21 @@ final class ContaminatedRain {
                 && player.getGameMode() == org.bukkit.GameMode.SURVIVAL;
     }
 
+    static boolean directSip(EquipmentSlot slot, Material hand, Material offhand) {
+        return slot == EquipmentSlot.HAND && hand == Material.AIR && offhand != Material.GLASS_BOTTLE;
+    }
+
     void interact(PlayerInteractEvent event) {
-        if (!event.getAction().isRightClick() || event.getHand() == null || event.getItem() == null
-                || event.useItemInHand() == Event.Result.DENY
+        if (!event.getAction().isRightClick() || event.getHand() == null
+                || event.getItem() != null && event.useItemInHand() == Event.Result.DENY
                 || event.hasBlock() && event.useInteractedBlock() == Event.Result.DENY) return;
         Player player = event.getPlayer();
         if (!canDraw(player)) return;
         var inventory = player.getInventory();
         ItemStack hand = inventory.getItem(event.getHand());
         Block clicked = event.getClickedBlock();
+        boolean sip = clicked != null && directSip(event.getHand(), hand.getType(), inventory.getItemInOffHand().getType());
+        if (!sip && event.getItem() == null) return;
         if (clicked != null && contaminated(hand) && clicked.getBlockData() instanceof Campfire) {
             event.setCancelled(true);
             ItemStack clean = purify(hand, clicked);
@@ -303,7 +310,7 @@ final class ContaminatedRain {
             return;
         }
         boolean bucket = hand.getType() == Material.BUCKET && clicked != null && clicked.getType() == Material.WATER_CAULDRON;
-        if ((!bucket && hand.getType() != Material.GLASS_BOTTLE) || plugin.items().isScenarioItem(hand)) return;
+        if (!sip && (!bucket && hand.getType() != Material.GLASS_BOTTLE || plugin.items().isScenarioItem(hand))) return;
         boolean rain = plugin.threat().raining();
         if (!rain && !plugin.scenario().generatedCity()) return;
         Block basin = null;
@@ -319,7 +326,7 @@ final class ContaminatedRain {
             event.setCancelled(true);
             // Both hands can send the same click. A material cooldown can let Paper drain a full cauldron.
             Integer last = lastTap.get(player.getUniqueId());
-            if (last != null && Bukkit.getCurrentTick() - last < 3) return;
+            if (last != null && Bukkit.getCurrentTick() - last < (sip ? 20 : 3)) return;
             if (!plugin.sessions().canAssist(player)) return;
             Block hook = basin.getRelative(BlockFace.UP);
             if (!plugin.teams().mayAlterClaim(player, basin)
@@ -327,8 +334,16 @@ final class ContaminatedRain {
                 Text.warn(player, "Ce robinet se trouve dans une base protégée.");
                 return;
             }
+            if (sip) {
+                if (plugin.thirst().sipTap(player, sewerTap || rain && exposedColumn(basin))) {
+                    tapFlow(player, basin);
+                    player.playSound(basin.getLocation(), Sound.ENTITY_GENERIC_DRINK, .8f, 1.1f);
+                }
+                return;
+            }
             source = basin;
         } else {
+            if (sip) return;
             // Water is usually RIGHT_CLICK_AIR. The clicked solid block may be several blocks behind the source.
             var reach = player.getAttribute(Attribute.BLOCK_INTERACTION_RANGE);
             var trace = player.rayTraceBlocks(reach == null ? 4.5 : Math.min(6, reach.getValue()), FluidCollisionMode.SOURCE_ONLY);
@@ -350,15 +365,17 @@ final class ContaminatedRain {
             inventory.setItem(event.getHand(), hand.asQuantity(hand.getAmount() - 1));
             inventory.setItem(slot, filled);
         }
-        if (basin != null) {
-            lastTap.put(player.getUniqueId(), Bukkit.getCurrentTick());
-            var stream = basin.getLocation().add(.5, 1.15, .5);
-            player.spawnParticle(Particle.FALLING_WATER, stream, 6, .035, .12, .035, 0);
-            player.spawnParticle(Particle.SPLASH, stream.subtract(0, .35, 0), 5, .12, .02, .12, .01);
-        }
+        if (basin != null) tapFlow(player, basin);
         player.playSound(source.getLocation(), bucket ? Sound.ITEM_BUCKET_FILL : Sound.ITEM_BOTTLE_FILL, 1, .7f);
         if (dirty) Text.warn(player, "Eau contaminée · Purifie cette eau sur un feu de camp allumé.");
         else player.sendActionBar(Component.text("Eau du robinet · +50 points d’hydratation", NamedTextColor.AQUA));
+    }
+
+    private void tapFlow(Player player, Block basin) {
+        lastTap.put(player.getUniqueId(), Bukkit.getCurrentTick());
+        var stream = basin.getLocation().add(.5, 1.15, .5);
+        player.spawnParticle(Particle.FALLING_WATER, stream, 6, .035, .12, .035, 0);
+        player.spawnParticle(Particle.SPLASH, stream.subtract(0, .35, 0), 5, .12, .02, .12, .01);
     }
 
     String selfTest(Location base) {

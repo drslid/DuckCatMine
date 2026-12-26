@@ -169,11 +169,13 @@ Les prix restent stables à la même adresse tant que les réglages sont inchang
 
 **Commence par la cuisine.** Dans les maisons et les appartements, un même conteneur peut donner une fiole vide, une bouteille d’eau scellée ou les deux. Fouille aussi la salle de bains pour une fiole. Les cabanes et les fermes peuvent également contenir les deux types de bouteilles.
 
-Prends une fiole vide en main et fais un **clic droit sur le robinet ou le lavabo** de la maison ou de l’appartement. Vise le petit crochet au-dessus de l’évier ou directement la vasque, même vide. Chaque clic remplit une fiole sans vider le lavabo. Si tu tiens plusieurs fioles, garde une case libre pour celle que tu remplis.
+**Pour boire directement**, fais un clic droit sur le robinet ou le lavabo avec la main principale vide. Tu récupères 50 points, jusqu’à 100 %. Si tu tiens une fiole vide dans l’autre main, tu la remplis à la place.
+
+**Pour emporter de l’eau**, prends une fiole vide en main et fais un clic droit sur le robinet ou le lavabo de la maison ou de l’appartement. Vise le petit crochet au-dessus de l’évier ou directement la vasque, même vide. Chaque clic remplit une fiole sans vider le lavabo. Si tu tiens plusieurs fioles, garde une case libre pour celle que tu remplis.
 
 **Une fiole d’eau du robinet rend 50 points d’hydratation**, comme une bouteille scellée. À 40 %, tu passes à 90 %. À 60 %, tu remontes à 100 %. Cette règle vaut pour les logements et les robinets des égouts, même avec l’économie active.
 
-Dans les égouts ou si la pluie contaminée tombe directement dans l’évier, l’eau présente un risque d’infection. Fiole en main, fais un clic droit sur un feu de camp allumé avant de boire. La purification supprime le risque et conserve les 50 points de l’eau du robinet.
+Dans les égouts ou si la pluie contaminée tombe directement dans l’évier, boire au robinet présente un risque d’infection. Fiole en main, fais un clic droit sur un feu de camp allumé avant de boire. La purification supprime le risque et conserve les 50 points de l’eau du robinet.
 
 Les anciennes fioles marquées **Eau du robinet** bénéficient aussi du nouveau gain. Les fioles déjà contaminées ou purifiées avant la mise à jour gardent l’ancienne règle, car leur origine est inconnue.
 

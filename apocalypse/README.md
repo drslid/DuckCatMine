@@ -99,7 +99,7 @@ Le passage à la révision 2 des appareils se fait sur les trottoirs lors du cha
 
 ## Eau dans les logements · alpha.90
 
-Fouille la cuisine pour trouver de l’eau scellée ou des fioles vides, parfois les deux. Regarde aussi dans la salle de bains pour une fiole. Fiole en main, fais un clic droit sur le robinet ou le lavabo du logement. Même une vasque vide fonctionne. L’eau du robinet rend **50 points d’hydratation**, comme une bouteille scellée. Dans les égouts, purifie l’eau du robinet au feu de camp avant de boire. Elle garde ses 50 points. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
+Fouille la cuisine pour trouver de l’eau scellée ou des fioles vides, parfois les deux. Regarde aussi dans la salle de bains pour une fiole. Fais un clic droit à main vide sur le robinet ou le lavabo pour boire directement. Une fiole vide dans une main est remplie en priorité. Même une vasque vide fonctionne. L’eau du robinet rend **50 points d’hydratation**, comme une bouteille scellée. Dans les égouts, purifie l’eau du robinet au feu de camp avant de boire. Elle garde ses 50 points. Consulte [le guide de l’eau](../docs/ground-zero.md#trouver-de-leau).
 
 La migration de contenu 26 ajuste les tables de cuisine, de salle de bains, de logement ancien et de ferme. Elle conserve les poids et quantités personnalisés. Le butin déjà tiré reste en place jusqu’au réassort. La ville existante ne nécessite aucune reconstruction.
 

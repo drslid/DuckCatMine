@@ -298,6 +298,34 @@ final class HorrorSelfTest {
                 throw new IllegalStateException("Escalier du Résonant inaccessible " + mob.getLocation());
             if (mob.getY() >= y + 4 && mob.getX() >= 396 && mob.isOnGround()) {
                 details.add("Résonant · quatre marches et palier franchis sans cible.");
+                mob.getPathfinder().stopPathfinding();
+                for (int x = 396; x <= 399; x++) for (int z = 400; z <= 406; z++)
+                    for (int h = 0; h < 5; h++) put(w.getBlockAt(x, y + h, z), Material.BRICKS);
+                mob.teleport(new Location(w, 393.5, y, 403.5));
+                mob.setVelocity(new org.bukkit.util.Vector());
+                var trail = new HuntMemory<Location>();
+                long start = p.clock().now();
+                trail.investigate(new Location(w, 403.5, y, 403.5), start, 10_000, true);
+                var listener = new ResonantHunter(p, trail, start);
+                later(() -> detour(listener, mob, 0, false), 3);
+                return;
+            }
+            long now = p.clock().now();
+            if (ticks % 5 == 0) hunter.tick(mob, now);
+            hunter.motion(mob, now);
+            later(() -> stairs(hunter, mob, ticks + 1), 1);
+        }
+
+        void detour(ResonantHunter hunter, Zombie mob, int ticks, boolean rounded) {
+            if (ticks > 165 || mob.getTarget() != null || !mob.isTicking())
+                throw new IllegalStateException("Détour interrompu " + mob.getLocation());
+            boolean outside = rounded || mob.getZ() < 400 || mob.getZ() > 407;
+            if (outside && mob.getX() >= 402 && Math.abs(mob.getZ() - 403.5) < 1.5) {
+                for (int x = 396; x <= 399; x++) for (int z = 400; z <= 406; z++)
+                    for (int h = 0; h < 5; h++)
+                        if (w.getType(x, y + h, z) != Material.BRICKS)
+                            throw new IllegalStateException("Façade endommagée pendant le détour");
+                details.add("Résonant · bâtiment contourné sans casser la façade ni cibler de joueur.");
                 mob.remove();
                 firstLease();
                 return;
@@ -305,7 +333,7 @@ final class HorrorSelfTest {
             long now = p.clock().now();
             if (ticks % 5 == 0) hunter.tick(mob, now);
             hunter.motion(mob, now);
-            later(() -> stairs(hunter, mob, ticks + 1), 1);
+            later(() -> detour(hunter, mob, ticks + 1, outside), 1);
         }
 
         void firstLease() {

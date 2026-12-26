@@ -28,6 +28,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private static final class Rig {
         final Mob mob;final String kind;final List<ItemDisplay> parts;
         Location previous;
+        float climb, bank;
+        float heading = Float.NaN;
         double phase;
         Action gesture;
         long started;
@@ -287,7 +289,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private static Motion motion(Rig rig, Action action, boolean walking, boolean running, long now) {
         double seconds = action.durationMs() == 0 ? now / 1000.0 + (rig.mob().getEntityId() & 31) * .17
                 : (now - rig.started) / 1000.0;
-        return new Motion(action, rig.phase, walking, running, seconds);
+        return new Motion(action, rig.phase, walking, running, seconds, rig.climb, rig.bank);
     }
 
     private void animate(Rig rig){
@@ -304,6 +306,14 @@ public final class HorrorModels implements Listener,AutoCloseable {
             // A charge can cross a whole stride between two display updates.
             if (running && "resonant".equals(rig.kind)) cycles = Math.min(.38, cycles);
             rig.phase += cycles * Math.TAU;
+        }
+        if ("resonant".equals(rig.kind)) {
+            double rise = here.getY() - rig.previous.getY();
+            float up = walking && rise > .05 && rise <= 1.1 && action != Action.LEAP ? 1 : 0;
+            float turn = walking && Float.isFinite(rig.heading) ? HorrorRig.turn(rig.heading, yaw) : 0;
+            rig.climb += (up - rig.climb) * (up > 0 ? .8f : .32f);
+            rig.bank += (turn - rig.bank) * .58f;
+            rig.heading = walking ? yaw : Float.NaN;
         }
         rig.previous=here;
         float scale=(float)(mob.getHeight()/HorrorRig.layout(rig.kind()).height());

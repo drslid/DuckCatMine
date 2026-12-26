@@ -14,6 +14,19 @@ class HorrorRigTest {
         return new Motion(action, Math.PI / 2, false, false, seconds);
     }
 
+    @Test void resonantClimbsAndBanksWithoutTwistingAcrossNorth() {
+        assertEquals(2f / 70, HorrorRig.turn(179, -179), .001);
+        assertEquals(-1f, HorrorRig.turn(90, -10));
+        var flat = new Motion(Action.PURSUIT, Math.PI / 2, true, true, 0);
+        var up = new Motion(Action.PURSUIT, flat.phase(), true, true, 0, 1, 1);
+        for (String part : HorrorRig.PARTS) {
+            assertEquals(HorrorRig.pose("walker", part, flat), HorrorRig.pose("walker", part, up));
+        }
+        assertTrue(HorrorRig.pose("resonant", "right", up).pitch() < HorrorRig.pose("resonant", "right", flat).pitch());
+        assertTrue(HorrorRig.pose("resonant", "head", up).pitch() < HorrorRig.pose("resonant", "head", flat).pitch());
+        assertTrue(HorrorRig.pose("resonant", "body", up).roll() > HorrorRig.pose("resonant", "body", flat).roll());
+    }
+
     @Test void onlyOneSoftShadowScalesWithTheHostFootprint() {
         for (double width : new double[] { .2, .6, 1.1, 2.5 }) {
             for (String part : HorrorRig.PARTS) {

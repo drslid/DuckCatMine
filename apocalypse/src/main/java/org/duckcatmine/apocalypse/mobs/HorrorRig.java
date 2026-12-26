@@ -80,7 +80,16 @@ public final class HorrorRig {
     public static final long BREACH_IMPACT_MS = 1000;
 
     /** Phase advances with distance. Seconds come from the scenario clock, relative to the start for gestures. */
-    public record Motion(Action action, double phase, boolean moving, boolean running, double seconds) {}
+    public record Motion(Action action, double phase, boolean moving, boolean running, double seconds,
+                         float climb, float bank) {
+        public Motion(Action action, double phase, boolean moving, boolean running, double seconds) {
+            this(action, phase, moving, running, seconds, 0, 0);
+        }
+    }
+
+    static float turn(float previous, float current) {
+        return (float) Math.clamp(Math.IEEEremainder(current - previous, 360) / 70, -1, 1);
+    }
     private static final Map<String,Layout> LAYOUTS=load();
     private HorrorRig() {}
     private static Map<String,Layout> load(){
@@ -135,6 +144,7 @@ public final class HorrorRig {
         boolean low = kind.equals("crawler");
         boolean resonant = kind.equals("resonant");
         Pose stride = gait(part, motion, low, resonant);
+        if (resonant) stride = scramble(part, motion, stride);
         if (action.durationMs == 0) return stride;
         double t = Math.max(0, motion.seconds * 1000 / action.durationMs);
         boolean charging = action == Action.CHARGE;
@@ -184,6 +194,22 @@ public final class HorrorRig {
             default -> .54;
         };
         return impact.blend(stride, (t - release) / (1 - release));
+    }
+
+    /** Lift the leading foot on stairs, counterbalance the torso with the outside claw in turns. */
+    private static Pose scramble(String part, Motion motion, Pose stride) {
+        float up = motion.climb, turn = motion.bank;
+        if (up == 0 && turn == 0) return stride;
+        float side = part.endsWith("left") ? -1 : 1;
+        float lift = Math.max(0, side * (float) Math.sin(motion.phase)) * up;
+        return switch (part) {
+            case "body" -> new Pose(stride.pitch + .22f * up, stride.roll + .29f * turn);
+            case "head" -> new Pose(stride.pitch - .30f * up, stride.roll - .17f * turn);
+            case "left", "right" -> new Pose(stride.pitch - .44f * lift, stride.roll);
+            case "arm_left", "arm_right" -> new Pose(stride.pitch - .37f * up + .2f * lift,
+                    stride.roll + side * (.14f * up + .54f * Math.max(0, side * turn)));
+            default -> stride;
+        };
     }
 
     private static Pose gait(String part, Motion motion, boolean low, boolean resonant) {

@@ -24,10 +24,9 @@ import org.duckcatmine.apocalypse.persistence.Store.Resonant;
 public final class ResonantService implements AutoCloseable {
     private static final long INTERVAL = 10 * 60_000L;
     private static final long MAX_DELAY = 4_000;
-    private record Echo(Location at, double radius, Awareness.Source source, long emitted) {
+    private record Echo(Location at, double range, Awareness.Source source, long emitted) {
         boolean reaches(Resonant row) {
             double dx = at.getX() - row.x(), dy = at.getY() - row.y(), dz = at.getZ() - row.z();
-            double range = ResonantHunter.reach(radius);
             return range > 0 && dx * dx + dy * dy + dz * dz <= range * range;
         }
     }
@@ -111,15 +110,23 @@ public final class ResonantService implements AutoCloseable {
     /** Retain coordinates, never a reference to the player. A signal can attract several existing hunters
      * and also start a new arrival. The cooldown applies only to that last operation. */
     public void hear(Location at, double radius, Awareness.Source source) {
+        signal(at, ResonantHunter.reach(radius), source, true);
+    }
+
+    public void step(Location at, double radius, Awareness.Source source) {
+        signal(at, ResonantHunter.stepReach(radius), source, radius > 0);
+    }
+
+    private void signal(Location at, double range, Awareness.Source source, boolean canSummon) {
         if (!plugin.clock().running() || !plugin.scenario().isEnabled() || !plugin.scenario().isScenarioWorld(at.getWorld())
                 || plugin.settings().archetype(ApocalypseConfig.RESONANT) == null) return;
         long now = plugin.clock().now();
         for (Hunt hunt : hunts.values()) if (hunt.mob.isValid() && !hunt.mob.isDead())
-            hunt.brain.hear(hunt.mob, at, radius, source, now, now);
-        boolean candidate = source != null && canAdd(now) && plugin.settings().spawning().enabled()
-                && ResonantHunter.reach(radius) > plugin.settings().spawning().minDistance() + 1;
+            hunt.brain.hearWithin(hunt.mob, at, range, source, now, now);
+        boolean candidate = canSummon && source != null && canAdd(now) && plugin.settings().spawning().enabled()
+                && range > plugin.settings().spawning().minDistance() + 1;
         if (!candidate && resting.isEmpty()) return;
-        var echo = new Echo(at.clone(), radius, source, now);
+        var echo = new Echo(at.clone(), range, source, now);
         for (var row : resting.values()) if (echo.reaches(row)) echoes.put(row.id(), echo);
         if (candidate) pending = echo;
     }
@@ -183,7 +190,7 @@ public final class ResonantService implements AutoCloseable {
         if (!valid(pending) || !canAdd(plugin.clock().now())) { pending = null; return; }
         var director = plugin.director();
         if (!director.roomForResonant()) return;
-        Location edge = director.resonantCandidate(pending.at, ResonantHunter.reach(pending.radius));
+        Location edge = director.resonantCandidate(pending.at, pending.range);
         if (edge != null) acquire(new Arrival(edge, null));
     }
 
@@ -284,7 +291,7 @@ public final class ResonantService implements AutoCloseable {
             var memory = plugin.mobs().resonantMemory(mob);
             if (!mob.isValid() || mob.isDead() || memory == null) return null;
             var brain = new ResonantHunter(plugin, memory, now);
-            if (echo != null && !brain.hear(mob, echo.at, echo.radius, echo.source, echo.emitted, now)) return null;
+            if (echo != null && !brain.hearWithin(mob, echo.at, echo.range, echo.source, echo.emitted, now)) return null;
             if (returning != null)
                 mob.setHealth(Math.min(returning.health(), mob.getAttribute(Attribute.MAX_HEALTH).getValue()));
             var hunt = new Hunt(mob, brain, returning == null ? mob.getUniqueId().toString() : returning.id());
@@ -378,6 +385,10 @@ public final class ResonantService implements AutoCloseable {
             if (mob.getTarget() != null || memory.goal(now) != null)
                 throw new IllegalStateException("cible imposée conservée");
             var owner = new Awareness.Source(UUID.randomUUID(), "test", epoch);
+            double quiet = ResonantHunter.stepReach(0);
+            if (brain.hearWithin(mob, where.clone().add(10, 0, 0), quiet, owner, now, now)
+                    || !brain.hearWithin(mob, where.clone().add(9.9, 0, 0), quiet, owner, now, now))
+                throw new IllegalStateException("Pas accroupi hors portée");
             Location sound = where.clone().add(150, 0, 0);
             if (brain.hear(mob, sound, 8, owner, now, now) || !brain.hear(mob, sound, 30, owner, now, now))
                 throw new IllegalStateException("portée incorrecte");
@@ -401,7 +412,7 @@ public final class ResonantService implements AutoCloseable {
             brain.clear();
             if (!sound.equals(otherMemory.goal(later))) throw new IllegalStateException("Pistes confondues");
             other.clear();
-            return "aveugle, tir à 150 blocs, diversion, départ, reprise et deux pistes indépendantes";
+            return "aveugle, pas accroupi à moins de 10 blocs, tir à 150 blocs, diversion, départ, reprise et deux pistes indépendantes";
         } finally {
             if (second != null) {
                 plugin.mobs().forget(second.getUniqueId());

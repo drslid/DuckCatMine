@@ -270,6 +270,34 @@ final class HorrorSelfTest {
                 throw new IllegalStateException("Franchissement du Résonant interrompu à " + top + " blocs, Z " + mob.getZ());
             if (top >= 3 && mob.isOnGround() && mob.getZ() < 412.5) {
                 details.add(String.format(Locale.ROOT, "Résonant · %.2f blocs/s sans cible, mur franchi par un bond de %.2f blocs.", speed, top));
+                for (int i = 0; i < 4; i++) {
+                    Block step = w.getBlockAt(392 + i, y + i, 410);
+                    put(step, Material.STONE_BRICK_STAIRS);
+                    var stairs = (org.bukkit.block.data.type.Stairs) step.getBlockData();
+                    stairs.setFacing(org.bukkit.block.BlockFace.EAST);
+                    step.setBlockData(stairs, false);
+                }
+                for (int x = 396; x <= 398; x++) put(w.getBlockAt(x, y + 3, 410), Material.SMOOTH_STONE);
+                mob.teleport(new Location(w, 389.5, y, 406.5));
+                mob.setVelocity(new org.bukkit.util.Vector());
+                var trail = new HuntMemory<Location>();
+                long start = p.clock().now();
+                trail.investigate(new Location(w, 398.5, y + 4, 410.5), start, 10_000, true);
+                var listener = new ResonantHunter(p, trail, start);
+                later(() -> stairs(listener, mob, 0), 3);
+                return;
+            }
+            long now = p.clock().now();
+            if (ticks % 5 == 0) hunter.tick(mob, now);
+            hunter.motion(mob, now);
+            later(() -> resonantJump(hunter, mob, speed, ticks + 1, top), 1);
+        }
+
+        void stairs(ResonantHunter hunter, Zombie mob, int ticks) {
+            if (ticks > 120 || mob.getTarget() != null || !mob.isTicking())
+                throw new IllegalStateException("Escalier du Résonant inaccessible " + mob.getLocation());
+            if (mob.getY() >= y + 4 && mob.getX() >= 396 && mob.isOnGround()) {
+                details.add("Résonant · quatre marches et palier franchis sans cible.");
                 mob.remove();
                 firstLease();
                 return;
@@ -277,7 +305,7 @@ final class HorrorSelfTest {
             long now = p.clock().now();
             if (ticks % 5 == 0) hunter.tick(mob, now);
             hunter.motion(mob, now);
-            later(() -> resonantJump(hunter, mob, speed, ticks + 1, top), 1);
+            later(() -> stairs(hunter, mob, ticks + 1), 1);
         }
 
         void firstLease() {

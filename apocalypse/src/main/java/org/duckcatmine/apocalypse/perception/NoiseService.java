@@ -30,6 +30,7 @@ import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.config.ApocalypseConfig;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
+import org.duckcatmine.apocalypse.mobs.ResonantHunter;
 import org.duckcatmine.apocalypse.mobs.NemesisService;
 import org.duckcatmine.apocalypse.perception.PersonalNoise.Kind;
 import org.duckcatmine.apocalypse.survival.HandLight;
@@ -189,7 +190,8 @@ public final class NoiseService implements Listener {
         var origin = Awareness.Source.of(plugin, source);
         meter.record(origin, kind, radius, now);
         // Empty trains run continuously. They must not overwrite a survivor's echo or draw resting hunters to the tracks.
-        if (kind != Kind.METRO || survivor) plugin.resonant().hear(at, radius, origin);
+        if (sound == Sound.STEP) plugin.resonant().step(at, radius, origin);
+        else if (kind != Kind.METRO || survivor) plugin.resonant().hear(at, radius, origin);
         boolean leavesTrace = switch (sound) {
             case SHOT, VEHICLE, ALARM -> source == null || survivor;
             case NOISE -> survivor && loud;
@@ -270,6 +272,11 @@ public final class NoiseService implements Listener {
         return stepReach(player, player.isSprinting() && !sneaking(player) ? Footsteps.Sound.SPRINT : Footsteps.Sound.WALK);
     }
 
+    public double resonantStepReach(Player player, double walk) {
+        if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround()) return 0;
+        return ResonantHunter.stepReach(sneaking(player) ? 0 : walk);
+    }
+
     public double stepReach(Player player, Footsteps.Sound sound) {
         if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround()) return 0;
         return stepReach(player, sound, player.getLocation());
@@ -343,8 +350,10 @@ public final class NoiseService implements Listener {
                 continue;
             }
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
-            if (sound == Footsteps.Sound.NONE) continue;
-            double radius = stepReach(player, sound, at);
+            double radius = sound == Footsteps.Sound.NONE ? 0 : stepReach(player, sound, at);
+            if (radius == 0 && Footsteps.quietStep(dx*dx+dz*dz, player.isOnGround())
+                    && plugin.threat().exposed(player))
+                plugin.resonant().step(at, 0, Awareness.Source.of(plugin, player));
             if (radius > 0) emit(at, radius, player, Sound.STEP,
                     sound == Footsteps.Sound.SPRINT ? Kind.SPRINT : Kind.WALK);
         }

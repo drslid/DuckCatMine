@@ -453,7 +453,7 @@ Les loups infectés blancs et noirs infligent **un cœur de dégâts de base** a
 
 ## Survivre au Résonant
 
-Un cri strident après votre tir signale qu’il a entendu le coup. Déplacez-vous tout de suite **accroupi**. Il est aveugle et frappe à l’endroit du dernier bruit entendu. Une diversion sonore permet de l’envoyer dans une autre rue. Après deux secondes sur place ou dix secondes sans nouveau bruit, il abandonne la piste.
+Un cri strident après votre tir signale qu’il a entendu le coup. Éloignez-vous accroupi tant qu’il est à dix blocs ou plus. **À moins de dix blocs, restez immobile.** Il entend vos pas même avec les bottes silencieuses et monte les escaliers vers le dernier bruit. Il est aveugle et frappe à l’endroit du dernier bruit entendu. Une diversion sonore permet de l’envoyer dans une autre rue. Après deux secondes sur place ou dix secondes sans nouveau bruit, il abandonne la piste.
 
 Son ouïe porte huit fois plus loin, jusqu’à **160 blocs**. Comparez vos pas sur le sol actuel avec `/apoc gps bruit`. Un simple mur ne garantit pas votre sécurité. Il peut ouvrir une brèche à la vitesse d’une pioche en cuivre, sauter trois blocs et courir à 1,5 fois la vitesse du loup noir infecté.
 

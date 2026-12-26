@@ -16,6 +16,10 @@ public final class Footsteps {
         }
     }
     private Footsteps() {}
+    static boolean quietStep(double horizontalSquared, boolean grounded) {
+        return grounded && horizontalSquared > 0 && horizontalSquared <= 100;
+    }
+
     public static Sound sound(double horizontalSquared, boolean onGround, boolean sneaking, boolean sprinting, boolean riding) {
         if (!onGround || sneaking || riding || horizontalSquared < .04 || horizontalSquared > 100) return Sound.NONE;
         // A careful step (up to 1.5 blocks in the sample) stays quiet even if shift was released just before the tick.

@@ -86,4 +86,12 @@ class FootstepsTest {
         assertEquals(0, Footsteps.hooves(25, false, 8));
         assertEquals(0, Footsteps.hooves(21 * 21, true, 8));
     }
+
+    @Test void aTinyCrouchingStepOnlyReachesTheBlindHunter() {
+        assertEquals(Footsteps.Sound.NONE, Footsteps.sound(.001, true, true, false, false));
+        assertTrue(Footsteps.quietStep(.001, true));
+        assertFalse(Footsteps.quietStep(0, true));
+        assertFalse(Footsteps.quietStep(1, false));
+        assertFalse(Footsteps.quietStep(101, true));
+    }
 }

@@ -354,6 +354,8 @@ Sur la carte actuelle, approche-toi des habitations et libère la pièce le temp
 
 ### Fouiller les greniers
 
+**Ouvrir le garage.** Entre par la maison. Cherche le bouton en pierre sur le mur latéral, juste derrière la porte métallique. Un clic droit dégage un passage de trois blocs sur trois. Clique à nouveau depuis l’intérieur pour fermer. Dégage le seuil, y compris les pare-chocs. Le bruit de la porte peut attirer les infectés. La commande s’installe à ton passage dans les pavillons intacts hors des bases protégées.
+
 Les **neuf pavillons** apparaissent sur les deux tracés de rues. Dans une ville existante, approche-toi du quartier pour lancer les travaux. Laisse quelques secondes au serveur et libère la pièce si tu te trouves sur un bloc à modifier. Les terrains revendiqués, les zones exclues et les aménagements en conflit gardent leur aspect. Les lits, les robinets et les réserves restent à leur place. Les nouveaux décors de cave apparaissent sur terrain neuf.
 
 Dans les pavillons, monte à l’étage et suis la rambarde jusqu’à l’échelle. Avance en haut des barreaux pour prendre pied. Chaque grenier contient une réserve de plus, indépendante du tirage d’arme de la chambre.

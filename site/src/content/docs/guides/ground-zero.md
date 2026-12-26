@@ -92,6 +92,8 @@ Chaque maison offre un seul tirage partagé entre tous les joueurs. Dans les imm
 
 **Tirez au clic gauche.** Avec le pistolet, la mitraillette ou le lance-roquettes, chaque clic tire une balle ou une roquette. Le fusil à pompe tire une gerbe de huit plombs pour une seule balle. Pour le tir automatique de la mitraillette, maintenez le **clic droit**. Accroupissez-vous pour réduire le recul et appuyez sur **F** pour recharger.
 
+**Ouvrez le garage depuis la maison.** Faites un clic droit sur le bouton en pierre du mur latéral, juste derrière la porte métallique. Le passage mesure trois blocs de large et trois de haut. Pour fermer, libérez le seuil et cliquez à nouveau depuis l’intérieur. Attention au bruit de la porte. Dans les quartiers existants, le bouton apparaît à votre passage dans les pavillons intacts hors des bases protégées.
+
 **Montez au grenier.** Dans les pavillons, cherchez l’échelle au fond du palier, près de la rambarde. La mansarde du verger abrite des provisions près du foin. Le chalet de la couturière cache du matériel de récupération près du métier à tisser. Dans la villa des terrasses, fouillez le tonneau du studio pour trouver des outils. Au fortin du guetteur, la première fouille du coffre du poste radio déclenche une alarme.
 
 | Nouveau pavillon | Repère depuis la rue | Où fouiller |

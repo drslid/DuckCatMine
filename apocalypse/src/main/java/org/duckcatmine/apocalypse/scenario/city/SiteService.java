@@ -111,6 +111,7 @@ public final class SiteService implements Listener {
     public boolean built(String id) { return built.contains(id); }
 
     public String trialSignals(Location at) { return LegacySignals.trial(plugin, at); }
+    public String trialGarages(Location at) { return GarageDoor.trial(plugin, at); }
     public String trialHomes(Location at) { return HomeRepairs.trial(plugin, at); }
     public String trialApartmentCellar(Location at) { return ApartmentCellarUpgrade.trial(plugin, at); }
     public String trialApartments(Location at) { return ApartmentUpgrade.trial(plugin, at); }
@@ -317,6 +318,10 @@ public final class SiteService implements Listener {
                 || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player)
                 || player.getGameMode() != GameMode.SURVIVAL || player.isDead()) return;
         Block block = event.getClickedBlock();
+        if (block != null && block.getType() == GarageDoor.BUTTON) {
+            GarageDoor.use(plugin, event, block);
+            return;
+        }
         if (block == null || block.getType() != Material.IRON_DOOR
                 || !(block.getBlockData() instanceof Door door) || door.isOpen()) return;
         CityLayout city = layout(block.getWorld());

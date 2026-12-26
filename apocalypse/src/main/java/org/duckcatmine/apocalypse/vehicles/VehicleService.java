@@ -197,6 +197,14 @@ public final class VehicleService implements Listener {
         return vehicles.size();
     }
 
+    /** Include bumpers and wheels even when the driver has left the vehicle. */
+    public boolean occupiesColumn(Location center, double height) {
+        for (Vehicle car : vehicles.values())
+            if (car.world == center.getWorld() && VehicleHull.of(car.model).contact(center, 1, height,
+                    car.x, car.y, car.z, car.yaw) != null) return true;
+        return false;
+    }
+
     /** Look up only the registered body. Looking for nearby parts could load neighbouring chunks. */
     public List<Position> positions(World world) {
         if (!plugin.scenario().isEnabled() || !scenarioWorld(world)) return List.of();

@@ -489,6 +489,7 @@ final class SelfTest {
         check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         // Keep the vertical column clear of falling entities from the vehicle and fauna fixtures.
         check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, -32)));
+        check(lines, "portes de garage", () -> plugin.sites().trialGarages(street(plugin, world).getBlock().getLocation().add(0, 200, -32)));
         check(lines, "caves des immeubles", () -> plugin.sites().trialApartmentCellar(street(plugin, world).getBlock().getLocation().add(0, 166, -32)));
         check(lines, "styles des immeubles", () -> plugin.sites().trialApartments(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
         check(lines, "habitations V13 et V14", () -> plugin.sites().trialResidences(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));

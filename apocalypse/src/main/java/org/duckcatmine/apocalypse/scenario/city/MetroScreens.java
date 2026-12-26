@@ -20,6 +20,8 @@ import org.joml.Vector3f;
 
 /** Platform screen doors. Only nearby, complete platforms receive temporary displays. */
 final class MetroScreens {
+    private static final float PANE_OFFSET = .995f, PANE_DEPTH = .04f;
+    static final double OUTER_FACE = PANE_OFFSET + PANE_DEPTH / 2;
     private static final float HEIGHT = 2.25f;
     private final Map<Leg, Screens> visible = new IdentityHashMap<>();
 
@@ -134,7 +136,7 @@ final class MetroScreens {
         }
 
         private void pane(int side, float from, float to) {
-            part(Material.LIGHT_GRAY_STAINED_GLASS, box(rail, from, to, side * .995f, .04f, 0, HEIGHT));
+            part(Material.LIGHT_GRAY_STAINED_GLASS, box(rail, from, to, side * PANE_OFFSET, PANE_DEPTH, 0, HEIGHT));
         }
 
         private BlockDisplay part(Material material, Transformation shape) {

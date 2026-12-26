@@ -122,7 +122,7 @@ public final class MetroService {
             it.remove();
             train.remove();
         }
-        contacts.update(active);
+        contacts.update(world, active);
         walking.tick(world, active, observers, tick);
         screens.tick(world, visible, active, observers, tick);
     }
@@ -364,7 +364,7 @@ public final class MetroService {
     public void stop() {
         lastTick = -1;
         visible = Set.of();
-        contacts.update(List.of());
+        contacts.update(null, List.of());
         seats.stop();
         walking.stop();
         screens.stop();

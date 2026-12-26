@@ -19,8 +19,8 @@ import org.duckcatmine.apocalypse.siege.ResonantBreach;
 public final class ResonantHunter {
     static final int RANGE = 160;
     public static final int CLOSE_STEP = 10;
-    private Location stairGoal;
-    private long nextStairs;
+    private Location routeGoal;
+    private long nextRoute;
     static final long RETREAT_MS = 8_000;
     private static final long MEMORY_MS = 10_000;
     private final DuckCatApocalypse plugin;
@@ -31,7 +31,7 @@ public final class ResonantHunter {
     private long nextCry, nextJump, nextPath, leaveAt, nextStrike;
     private Location lastSound;
     private Player striking;
-    private boolean mining;
+    private boolean mining, routeChecked;
     private double ledgeY;
     private int vaultUntil;
 
@@ -72,11 +72,13 @@ public final class ResonantHunter {
         long remaining = emitted + lifetime - now;
         if (remaining <= 0) return false;
         boolean fresh = hunt.goal(now) == null;
+        if (fresh || lastSound == null || lastSound.distanceSquared(at) > 4) routeChecked = false;
         lastSound = at.clone();
         hunt.investigate(lastSound, now, remaining, true, source);
         leaveAt = 0;
-        if (stairGoal == null || stairGoal.distanceSquared(lastSound) > 1) {
-            stairGoal = null;
+
+        if (routeGoal == null || routeGoal.distanceSquared(lastSound) > 4) {
+            routeGoal = null;
             nextPath = 0;
             mob.getPathfinder().stopPathfinding();
         }
@@ -120,7 +122,7 @@ public final class ResonantHunter {
         Location goal = hunt.goal(now);
         mining = false;
         if (goal == null) {
-            stairGoal = null;
+            routeGoal = null;
             opening = null;
             metro.clear();
             if (leaveAt == 0) {
@@ -137,6 +139,23 @@ public final class ResonantHunter {
             }
             return true;
         }
+        Vector delta = goal.toVector().subtract(here.toVector());
+        if (delta.getX() != 0 || delta.getZ() != 0)
+            mob.setBodyYaw(HorrorRig.motionYaw(delta.getX(), delta.getZ(), mob.getBodyYaw()));
+        if (arrived(delta) && clearContact(here, goal)) {
+            breach.clear();
+            mob.getPathfinder().stopPathfinding();
+            hunt.searched(now);
+            if (now >= nextStrike) {
+                strike(mob, goal);
+                nextStrike = now + 1_000;
+            }
+            return true;
+        }
+        boolean upstairs = delta.getY() >= .5;
+        if (routeGoal != null && mob.getPathfinder().hasPath()) return true;
+        routeGoal = null;
+        if (upstairs && delta.lengthSquared() <= 24 * 24 && route(mob, goal, delta, now)) return true;
         opening = metro.route(mob, goal, now);
         if (opening != null) {
             mob.getPathfinder().stopPathfinding();
@@ -153,59 +172,46 @@ public final class ResonantHunter {
             opening = null;
             metro.clear();
         }
-        Vector delta = goal.toVector().subtract(here.toVector());
-        if (delta.getX() != 0 || delta.getZ() != 0)
-            mob.setBodyYaw(HorrorRig.motionYaw(delta.getX(), delta.getZ(), mob.getBodyYaw()));
-        if (arrived(delta) && clearContact(here, goal)) {
-            breach.clear();
-            mob.getPathfinder().stopPathfinding();
-            hunt.searched(now);
-            if (now >= nextStrike) {
-                strike(mob, goal);
-                nextStrike = now + 1_000;
-            }
-            return true;
-        }
-        if (climb(mob, goal, delta, now)) {
-            breach.clear();
-            return true;
-        }
         if (mob.isOnGround() && now >= nextJump && vault(mob, here, delta)) {
             breach.clear();
             nextJump = now + 1250;
-            nextPath = now + 500;
             return true;
         }
-        if (mob.isOnGround() && breach.tick(mob, goal, now)) {
-            mining = true;
-            nextPath = 0;
-            return true;
+        if (!mob.isOnGround()) return true;
+        boolean blocked = ResonantBreach.obstacle(mob, goal) != null;
+        if (blocked || (delta.getY() < -1.5 && delta.lengthSquared() <= 24 * 24)) {
+            if (route(mob, goal, delta, now)) return true;
         }
-        // Use vanilla navigation at a controllable pace only for an impassable obstacle or a change of floor.
-        if (now < nextPath || !mob.isOnGround() || mob.getPathfinder().hasPath()
-                || (ResonantBreach.obstacle(mob, goal) == null && (Math.abs(delta.getY()) <= 1.5
-                || delta.getX()*delta.getX() + delta.getZ()*delta.getZ() > 16))) return true;
-        nextPath = now + 500;
-        // Limit native path searches to a short segment and never load the sound's chunk.
-        Location to = delta.lengthSquared() <= 14*14 ? goal : here.clone().add(delta.normalize().multiply(14));
-        if (to.isChunkLoaded() && mob.getWorld().getWorldBorder().isInside(to)) mob.getPathfinder().moveTo(to, 1.5);
+        // Never start tearing down a facade while waiting for the first route probe.
+        if (blocked && !routeChecked && now < nextRoute) return true;
+        mining = breach.tick(mob, goal, now);
         return true;
     }
 
-    /** Prefer a connected route upstairs to charging the wall below the sound. */
-    private boolean climb(Mob mob, Location goal, Vector delta, long now) {
+    /** Follow stairs or round a building. For distant sounds only probe a local stretch of street. */
+    private boolean route(Mob mob, Location goal, Vector delta, long now) {
+        if (!mob.isOnGround() || now < nextRoute) return false;
+        nextRoute = now + 750;
+        routeChecked = true;
         var nav = mob.getPathfinder();
-        if (stairGoal != null && nav.hasPath()) return true;
-        stairGoal = null;
-        if (delta.getY() < .5 || delta.lengthSquared() > 24 * 24 || !mob.isOnGround()
-                || now < nextStairs || !goal.isChunkLoaded() || !mob.getWorld().getWorldBorder().isInside(goal)) return false;
-        nextStairs = now + 500;
-        var path = nav.findPath(goal);
-        if (path == null || path.getFinalPoint() == null || path.getFinalPoint().distanceSquared(goal) > 2.25
-                || path.getFinalPoint().getY() <= mob.getY()
-                || path.getPoints().stream().anyMatch(at -> !at.isChunkLoaded() || !mob.getWorld().getWorldBorder().isInside(at))
-                || !nav.moveTo(path, 1.3)) return false;
-        stairGoal = goal.clone();
+        Location here = mob.getLocation();
+        boolean distant = delta.lengthSquared() > 24 * 24;
+        Location to = distant ? here.clone().add(delta.clone().normalize().multiply(22)) : goal;
+        var border = mob.getWorld().getWorldBorder();
+        if (!to.isChunkLoaded() || !border.isInside(to)) return false;
+        var path = nav.findPath(to);
+        if (path == null || path.getFinalPoint() == null) return false;
+        Location end = path.getFinalPoint();
+        // A partial path up to the near face of a sealed wall is not a detour.
+        if (end.distanceSquared(to) > 2.25 && (!distant || here.distance(goal) - end.distance(goal) < 3)) return false;
+        if (!distant && !clearContact(end, goal)) return false;
+        if (end.distanceSquared(here) < .25 || path.getPoints().stream().anyMatch(at ->
+                !at.isChunkLoaded() || !border.isInside(at)) || !nav.moveTo(path, 1.3)) return false;
+        routeGoal = goal.clone();
+        routeChecked = false;
+        breach.clear();
+        metro.clear();
+        opening = null;
         return true;
     }
 

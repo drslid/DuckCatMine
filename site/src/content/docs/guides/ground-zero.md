@@ -467,7 +467,7 @@ Le **Bestiaire** affiche le nombre de Résonants en vie, leur répartition en zo
 
 Quand la barre rouge apparaît, regardez la résistance affichée près de son nom. À chaque nouvelle rencontre, Némésis résiste davantage à la catégorie qui lui a fait perdre le plus de vie au combat précédent. Les étincelles indiquent les balles, la fumée les explosions et les flammes bleues le feu.
 
-Némésis peut suivre un moteur d’un quartier à l’autre. Coupez le contact et changez de rue à couvert. Un réveil peut l’attirer ailleurs. S’il vous a vu entrer, une porte en bois ou une barricade légère risque de céder après le bruit de charge. Les barricades renforcées résistent.
+Némésis peut suivre un moteur d’un quartier à l’autre. Coupez le contact et changez de rue à couvert. Il peut monter les escaliers et se baisser sous un plafond bas. Un réveil lancé à l’étage peut l’attirer en haut. S’il vous a vu entrer, une porte en bois ou une barricade légère risque de céder après le bruit de charge. Les barricades renforcées résistent.
 
 ## Passer sous la ville
 

@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.mobs;
 
 import com.destroystokyo.paper.entity.ai.GoalType;
+import com.destroystokyo.paper.entity.ai.VanillaGoal;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -56,7 +57,8 @@ public final class NemesisService implements Listener, AutoCloseable {
     private final Set<UUID> viewers = new HashSet<>();
     private UUID boss;
     private long nextRoar, lastMovedAt, aloneSince, nextPath, nextUpdate;
-    private Location lastPosition;
+    private Location lastPosition, stairGoal, stoopingGoal;
+    private long nextStairProbe;
 
     public NemesisService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
@@ -227,11 +229,24 @@ public final class NemesisService implements Listener, AutoCloseable {
         }
     }
 
-    private void configure(Mob mob) {
+    /** Repeated five-tick tracking in the empty Paper arena, with no live player or siege target. */
+    public Runnable trialStairs(Mob mob, Location landing) {
+        if (plugin.nemesis().isBoss(mob) || !mob.getWorld().getPlayers().isEmpty() || !NEMESIS.equals(plugin.mobs().archetypeOf(mob)))
+            throw new IllegalStateException("Test de traque réservé à une arène vide");
+        var memory = new HuntMemory<Location>();
+        long now = plugin.clock().now();
+        memory.divert(landing, now, now + 12000);
+        return () -> track(mob, memory, null, plugin.clock().now());
+    }
+
+    private void configure(Zombie mob) {
         set(mob, Attribute.JUMP_STRENGTH, 0);
         set(mob, Attribute.STEP_HEIGHT, 1.1);
         // Keep native melee, physics and pathfinding. Vanilla targeting would follow a hidden attacker.
         Bukkit.getMobGoals().removeAllGoals(mob, GoalType.TARGET);
+        // Native idle walks can replace the sound path midway up the stairs. track() owns wandering.
+        Bukkit.getMobGoals().removeGoal(mob, VanillaGoal.WATER_AVOIDING_RANDOM_STROLL);
+        Bukkit.getMobGoals().removeGoal(mob, VanillaGoal.MOVE_THROUGH_VILLAGE);
         set(mob, Attribute.SAFE_FALL_DISTANCE, 12);
         mob.setRemoveWhenFarAway(false);
         mob.setPersistent(false);
@@ -298,6 +313,7 @@ public final class NemesisService implements Listener, AutoCloseable {
             if (now - aloneSince >= ABSENCE_MS) { close(); return; }
             if (mob.getTarget() != null) mob.setTarget(null);
             mob.getPathfinder().stopPathfinding();
+            stairGoal = stoopingGoal = null;
             breach.tick(mob, null, lastMovedAt, now);
             return;
         }
@@ -336,6 +352,10 @@ public final class NemesisService implements Listener, AutoCloseable {
             if (!diverted) hunt.clear();
             goal = null;
         }
+        if (climb(mob, goal, now)) {
+            if (visible != null && now >= nextRoar) roar(mob, visible, now);
+            return;
+        }
         if (breach.tick(mob, hunt.confirmed(now) ? goal : null, lastMovedAt, now)) {
             if (!breach.charging()) {
                 lastMovedAt = now;
@@ -361,14 +381,64 @@ public final class NemesisService implements Listener, AutoCloseable {
         navigate(mob, goal, stuck);
     }
 
+    /** Prefer a connected landing over a street waypoint or a charge against the wall below it. */
+    private boolean climb(Mob mob, Location goal, long now) {
+        var nav = mob.getPathfinder();
+        if (stairGoal != null) {
+            if (goal != null && stairGoal.distanceSquared(goal) <= 2.25 && nav.hasPath()
+                    && now - lastMovedAt < 2000) return true;
+            if (now - lastMovedAt >= 2000) nextStairProbe = now + 1500;
+            stairGoal = null;
+            nav.stopPathfinding();
+            breach.standIfClear(mob);
+            nextPath = 0;
+        }
+        // Paper refreshes the collision box on the next entity tick after a scale change.
+        // Discard the old partial path and retry only if the same evidence is still current.
+        if (stoopingGoal != null) {
+            Location previous = stoopingGoal;
+            stoopingGoal = null;
+            nav.stopPathfinding();
+            if (goal == null || previous.distanceSquared(goal) > 2.25 || !accessible(goal) || !stairsPath(mob, goal)) {
+                breach.standIfClear(mob);
+                nextStairProbe = now + 2500;
+                return false;
+            }
+        } else {
+            if (goal == null || now < nextStairProbe || !NemesisRoute.upstairs(mob.getLocation(), goal)
+                    || !accessible(goal)) return false;
+            nextStairProbe = now + 1000;
+            if (!stairsPath(mob, goal)) {
+                if (breach.charging() || !breach.stoop(mob, now)) return false;
+                nav.stopPathfinding();
+                stoopingGoal = goal.clone();
+                return true;
+            }
+        }
+        breach.cancelCharge();
+        stairGoal = goal.clone();
+        lastMovedAt = now;
+        return true;
+    }
+
+    private boolean stairsPath(Mob mob, Location goal) {
+        var nav = mob.getPathfinder();
+        var path = nav.findPath(goal);
+        return path != null && NemesisRoute.reachesLanding(path.getFinalPoint(), goal)
+                && path.getPoints().stream().allMatch(this::accessible) && nav.moveTo(path, 1);
+    }
+
+    private boolean accessible(Location point) {
+        return allowedStep(point) && point.isChunkLoaded() && point.getWorld().getWorldBorder().isInside(point);
+    }
+
     /** At most three local probes per second. A blocked street permits a detour, never a teleport. */
     private void navigate(Mob mob, Location goal, boolean stuck) {
         Location here = mob.getLocation();
         World world = here.getWorld();
         for (double turn : stuck ? new double[]{.85, -.85, 0} : new double[]{0, .85, -.85}) {
             Location waypoint = NemesisRoute.step(here, goal, turn);
-            if (!allowedStep(waypoint) || !world.isChunkLoaded(waypoint.getBlockX() >> 4, waypoint.getBlockZ() >> 4)
-                    || !world.getWorldBorder().isInside(waypoint)) continue;
+            if (!accessible(waypoint)) continue;
             if (!waypoint.equals(goal)) {
                 int top = world.getHighestBlockYAt(waypoint, HeightMap.MOTION_BLOCKING_NO_LEAVES) + 1;
                 if (Math.abs(top - here.getY()) < 6) waypoint.setY(top);
@@ -448,7 +518,8 @@ public final class NemesisService implements Listener, AutoCloseable {
         bar.name(Component.text("NÉMÉSIS", NamedTextColor.DARK_RED, TextDecoration.BOLD));
         for (UUID id : viewers) { Player p = plugin.getServer().getPlayer(id); if (p != null) p.hideBossBar(bar); }
         viewers.clear();
-        lastPosition = null;
+        lastPosition = stairGoal = stoopingGoal = null;
+        nextStairProbe = 0;
         nextPath = nextUpdate = aloneSince = 0;
     }
 

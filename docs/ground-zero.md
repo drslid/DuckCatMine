@@ -850,7 +850,7 @@ Depuis la fiche d’un survivant, clique sur **Némésis** et confirme. Le panne
 | Explosions −30 % | Fumée sombre et résonance grave |
 | Feu −30 % | Flammes bleues et souffle étouffé |
 
-Le signal se répète toutes les huit secondes. Le calque **Bruit** montre l’activité récente des survivants. Némésis garde les traces sonores plus longtemps que la carte et peut aussi suivre les alarmes. Lorsque la destruction est coupée, il continue sa recherche sans briser les obstacles. Les barricades renforcées, les bases protégées et les conteneurs résistent à sa charge.
+Le signal se répète toutes les huit secondes. Le calque **Bruit** montre l’activité récente des survivants. Némésis garde les traces sonores plus longtemps que la carte et peut aussi suivre les alarmes. Si sa piste mène à un étage proche, il cherche un escalier avant de charger une barricade. Il peut se baisser sous un linteau de deux blocs et se redresse une fois le passage dégagé. Un leurre posé à l’étage peut donc l’attirer en haut. Lorsque la destruction est coupée, il continue sa recherche sans briser les obstacles. Les barricades renforcées, les bases protégées et les conteneurs résistent à sa charge.
 
 [Écran de gestion sur ordinateur](screens/ground-zero-nemesis-desktop.png) · [Vue sur téléphone](screens/ground-zero-nemesis-mobile.png) · [Détails du comportement](../apocalypse/README.md#némésis-apprend-de-ses-rencontres--alpha33)
 

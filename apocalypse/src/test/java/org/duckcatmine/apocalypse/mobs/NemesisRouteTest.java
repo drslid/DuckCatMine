@@ -9,6 +9,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class NemesisRouteTest {
     private static Location at(double x, double z) { return new Location(null, x, 64, z); }
 
+    @Test void stairsRequireALocalLeadAndAPathEndingOnTheRightFloor() {
+        Location here = at(-4, 2), landing = at(-4, 2).add(0, 4, 0);
+        assertTrue(NemesisRoute.upstairs(here, landing));
+        assertFalse(NemesisRoute.upstairs(here, at(-4, 4)));
+        assertFalse(NemesisRoute.upstairs(here, landing.clone().add(24, 0, 0)));
+        assertFalse(NemesisRoute.reachesLanding(here, landing));
+        assertFalse(NemesisRoute.reachesLanding(landing.clone().subtract(0, 1, 0), landing));
+        assertTrue(NemesisRoute.reachesLanding(landing.clone().add(1, -.5, 0), landing));
+    }
+
     @Test void ringChecksTheFinalSpawnPointEvenIfTheRequesterHasMoved() {
         Location center = at(-28, 12);
         assertTrue(NemesisRoute.inRing(at(52,12), center));

@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Mob;
@@ -22,14 +23,16 @@ import org.duckcatmine.apocalypse.scenario.city.MetroService.Car;
 /** The display entities have no collision of their own. Doors admit pedestrians only. */
 final class MetroContacts implements Listener {
     private final DuckCatApocalypse plugin;
+    private World world;
     private List<Car> cars = List.of();
 
     MetroContacts(DuckCatApocalypse plugin) { this.plugin = plugin; }
 
-    void update(List<Car> active) {
-        // Registering EntityMoveEvent permanently would make Paper produce it in every world.
-        if (cars.isEmpty() && !active.isEmpty()) plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        else if (!cars.isEmpty() && active.isEmpty()) HandlerList.unregisterAll(this);
+    void update(World scenario, List<Car> active) {
+        // The screens remain closed between trains. Only stop listening when the metro goes idle.
+        if (world == null && scenario != null) plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        else if (world != null && scenario == null) HandlerList.unregisterAll(this);
+        world = scenario;
         cars = active;
     }
 
@@ -39,11 +42,17 @@ final class MetroContacts implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void move(EntityMoveEvent event) {
-        if (cars.isEmpty() || !(event.getEntity() instanceof Mob mob) || !event.hasChangedPosition()
-                || mob.getWorld() != cars.getFirst().world) return;
+        if (world == null || !(event.getEntity() instanceof Mob mob) || !event.hasChangedPosition()
+                || mob.getWorld() != world) return;
         Location from = event.getFrom(), to = event.getTo();
-        if (Math.min(from.getY(), to.getY()) >= MetroCar.TOP
-                || Math.max(from.getY(), to.getY()) + mob.getHeight() <= MetroHull.BASE || !infected(mob)) return;
+        boolean platform = MetroBarrier.level(from, to);
+        if (!platform && (cars.isEmpty() || Math.min(from.getY(), to.getY()) >= MetroCar.TOP
+                || Math.max(from.getY(), to.getY()) + mob.getHeight() <= MetroHull.BASE)) return;
+        if (!infected(mob)) return;
+        if (platform && MetroBarrier.blocks(mob, from, to)) {
+            event.setCancelled(true);
+            return;
+        }
         for (Car car : cars) {
             var hull = MetroHull.of(car.pose, mob.getWidth(), mob.getHeight());
             if (!hull.hits(from, to) || hull.contains(from)) continue;
@@ -56,9 +65,10 @@ final class MetroContacts implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void teleport(EntityTeleportEvent event) {
         Location to = event.getTo();
-        if (cars.isEmpty() || to == null || to.getWorld() != cars.getFirst().world
+        if (world == null || to == null || to.getWorld() != world
                 || !(event.getEntity() instanceof Mob mob) || !infected(mob)) return;
-        if (occupied(cars, mob, to)) event.setCancelled(true);
+        if (occupied(cars, mob, to) || event.getFrom().getWorld() == world
+                && MetroBarrier.blocks(mob, event.getFrom(), to)) event.setCancelled(true);
     }
 
     private static boolean occupied(List<Car> active, Mob mob, Location at) {

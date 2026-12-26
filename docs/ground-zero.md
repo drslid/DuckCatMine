@@ -585,7 +585,7 @@ Les rames des cinq lignes atteignent **7,2 blocs par seconde** à 20 ticks par s
 
 ### Monter dans une rame
 
-1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Des parois vitrées bloquent la traversée des voies, même entre deux rames. Pour rejoindre le quai d’en face, suis les panneaux **↓ Passage**, descends le petit escalier et passe sous les rails.
+1. Descends sous la marquise pour rejoindre le premier **quai extérieur**. Les parois vitrées bloquent aussi les infectés, même entre deux rames. Ils ne peuvent pas embarquer quand les portes s’ouvrent. Le passage sous les voies reste accessible aux infectés. Pour rejoindre le quai d’en face, suis les panneaux **↓ Passage**, descends le petit escalier et passe sous les rails.
 2. L’afficheur au-dessus de chaque voie indique la prochaine station, le temps d’attente et le quai desservi. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
 3. Choisis l’une des deux voitures. Dans les deux sens, les portes côté **quai extérieur** s’ouvrent pendant **10 secondes**. Les portes vitrées s’ouvrent en même temps que celles des voitures. L’ouverture fait deux blocs de large. Traverse à pied, même de biais, sans cliquer. Si tu frôles le montant, ton pas se décale légèrement vers l’ouverture. Deux signaux sonores annoncent la fermeture.
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.

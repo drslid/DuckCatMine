@@ -16,6 +16,26 @@ class MetroBarrierTest {
                 rail.z() + .5 + u * rail.dz() - v * rail.dx());
     }
 
+    @Test void infectedCannotCrossGlassOrDoorwaysEvenWithoutACar() {
+        for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
+            var rail = leg.platform();
+            for (double width : new double[]{.3, .6, .9}) for (int sign : new int[]{-1, 1}) {
+                double edge = MetroBarrier.infectedEdge(width);
+                assertTrue(edge >= 1 + width / 2);
+                for (int u : new int[]{-8, -2, 2, 8}) {
+                    var from = at(rail, u, sign * (edge + .02), 45);
+                    var into = at(rail, u, sign * (edge - .02), 45);
+                    assertNotNull(MetroBarrier.hit(from, into, edge, (x, z) -> true));
+                    assertNull(MetroBarrier.hit(into, from, edge, (x, z) -> true));
+                    assertNotNull(MetroBarrier.hit(from, at(rail, u + 2, -sign * 1.6, 48), edge, (x, z) -> true));
+                    assertNull(MetroBarrier.hit(from, at(rail, u + 1, sign * 1.6, 45), edge, (x, z) -> true));
+                    assertNull(MetroBarrier.hit(from, into, edge, (x, z) -> false));
+                }
+                assertNull(MetroBarrier.hit(at(rail, 0, -4, 40), at(rail, 0, 4, 40), edge, (x, z) -> true));
+            }
+        }
+    }
+
     @Test void noCrossingEitherWayEvenAtBendsAndBeyondTheLastM1Rails() {
         for (var route : MetroNetwork.ROUTES) for (var rail : route.tracks()) {
             for (int side : new int[]{-1, 1})

@@ -130,7 +130,9 @@ Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barra
 
 **Fouillez la cuisine avant de sortir.** Dans les maisons et les appartements, vous pouvez trouver une fiole vide, une bouteille d’eau scellée ou les deux. Regardez aussi dans la salle de bains pour une fiole. Les cabanes et les fermes peuvent également fournir de l’eau et des fioles.
 
-**Remplissez votre fiole au robinet.** Fiole vide en main, faites un clic droit sur le petit crochet au-dessus de l’évier ou directement sur le lavabo. La vasque peut être vide. Si vous tenez plusieurs fioles, prévoyez une case libre pour celle que vous remplissez.
+**Pour boire directement**, faites un clic droit sur le robinet ou le lavabo avec la main principale vide. Vous récupérez 50 points, jusqu’à 100 %. Si vous tenez une fiole vide dans l’autre main, vous la remplissez à la place.
+
+**Pour emporter de l’eau**, prenez une fiole vide et faites un clic droit sur le petit crochet au-dessus de l’évier ou directement sur le lavabo. La vasque peut être vide. Si vous tenez plusieurs fioles, prévoyez une case libre pour celle que vous remplissez.
 
 **Au robinet, vous récupérez 50 points d’hydratation** par fiole, comme avec une bouteille scellée. Si votre jauge indique 40 %, elle passe à 90 %. À 60 %, elle remonte à 100 %. Les robinets des logements et des égouts donnent le même gain.
 
@@ -167,7 +169,7 @@ Dans les grands collecteurs, le canal fait **deux blocs de large**. Les trois bl
 
 Suivez le **jaune** pour remonter. Les panneaux des carrefours indiquent la direction et la distance à parcourir sur cet axe. Suivez la bande de la couleur de votre ligne. Les 24 raccordements aux quais desservent les cinq lignes. Le grondement d’une rame se fait entendre quand elle passe sous vos pieds.
 
-**Besoin d’eau ?** Dans les passages latéraux, faites le tour de la grille en cuivre. Fiole vide en main, faites un clic droit sur l’un des deux robinets ou sur la vasque ou la pierre moussue juste dessous. L’eau est contaminée même à couvert. Faites un clic droit sur un feu de camp allumé avec la fiole pour la purifier.
+**Besoin d’eau ?** Dans les passages latéraux, faites le tour de la grille en cuivre. Fiole vide en main, faites un clic droit sur l’un des deux robinets ou sur la vasque ou la pierre moussue juste dessous. Boire directement dans les égouts vous expose à une infection, même à couvert. Faites un clic droit sur un feu de camp allumé avec la fiole pour la purifier.
 
 Aux carrefours, écoutez les pas. Une patrouille peut réunir **jusqu’à trois infectés rapides**. Si vous ne les avez pas alertés, accroupissez-vous derrière une pompe pour les laisser passer. Gardez une issue en vue.
 

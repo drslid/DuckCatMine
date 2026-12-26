@@ -39,7 +39,7 @@ public final class SurvivalJournal {
         if (infection != null) return "Infection · " + Durations.clock(infection) + " au moment du relevé. "
                 + (antidote ? "Maintiens le clic droit avec ton antidote." : "Demande un antidote à un allié ou cherche une pharmacie.");
         if (water < 0.25) return bottle ? "Tu as soif. Bois ta bouteille d’eau."
-                : "Cherche une fiole vide en cuisine ou dans la salle de bains. Clic droit sur le robinet, le lavabo ou une source d’eau.";
+                : "Clic droit à main vide sur le robinet ou le lavabo pour boire. Avec une fiole vide, tu peux emporter de l’eau.";
         if (food <= 6) return "Mange pour reprendre ta course. Fouille les cuisines et les supermarchés.";
         if (!antidote) return "Prépare ta sortie. Cherche un antidote en pharmacie avant de t’éloigner.";
         if (rescue) return "Un appel reste sans réponse. Rejoins le survivant et fais un clic droit pour le recruter.";

@@ -3,9 +3,20 @@ package org.duckcatmine.apocalypse.survival;
 import static org.junit.jupiter.api.Assertions.*;
 
 import org.duckcatmine.apocalypse.survival.ThirstService.Drink;
+import org.bukkit.Material;
+import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
 class ThirstServiceTest {
+    @Test void onlyAnEmptyMainHandDrinksAndOffhandBottlesKeepPriority() {
+        assertTrue(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.AIR, Material.AIR));
+        assertTrue(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.AIR, Material.FILLED_MAP));
+        assertFalse(ContaminatedRain.directSip(EquipmentSlot.OFF_HAND, Material.AIR, Material.AIR));
+        assertFalse(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.AIR, Material.GLASS_BOTTLE));
+        assertFalse(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.GLASS_BOTTLE, Material.AIR));
+        assertFalse(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.STONE, Material.AIR));
+    }
+
     @Test void tapWaterMatchesSealedWaterAtEveryHydrationLevel() {
         for (boolean vending : new boolean[]{true, false}) {
             assertFalse(Drink.TAP.limited(vending));

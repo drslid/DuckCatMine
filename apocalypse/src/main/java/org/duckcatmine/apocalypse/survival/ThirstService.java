@@ -47,6 +47,7 @@ import org.duckcatmine.apocalypse.radar.RadarService;
  * profile, so it is saved and restored with it; vanilla experience is not collected in Ground Zero.
  */
 public final class ThirstService implements Listener {
+    private static final float FULL_BAR = .9999f;
     static final double EMERGENCY_LIMIT = .35;
     enum Drink {
         SEALED(.50), TAP(SEALED.gain), BEER(SEALED.gain / 2), PURIFIED(.50), REFILL(.35), MILK(.20);
@@ -99,7 +100,7 @@ public final class ThirstService implements Listener {
 
     public void set(Player player, double value) {
         double clamped = Math.max(0, Math.min(1, value));
-        player.setExp((float) Math.min(0.9999, clamped));
+        player.setExp((float) Math.min(FULL_BAR, clamped));
         // No level number: vanilla always draws it in green over the (blue, with the pack) water bar.
         player.setLevel(0);
     }
@@ -164,7 +165,20 @@ public final class ThirstService implements Listener {
                 || plugin.sessions().isTransitioning(player) || player.isDead() || plugin.intro().playing(player)) return;
         ItemStack item = event.getItem();
         Drink drink = drink(item);
-        if (drink == null) return;
+        if (drink != null) consume(player, drink, contaminated(item));
+    }
+
+    boolean sipTap(Player player, boolean dirty) {
+        if (!plugin.settings().play().survival().thirst()) return false;
+        if (level(player) >= FULL_BAR) {
+            player.sendActionBar(Component.text("Hydratation · 100 %", NamedTextColor.AQUA));
+            return false;
+        }
+        consume(player, Drink.TAP, dirty);
+        return true;
+    }
+
+    private void consume(Player player, Drink drink, boolean dirty) {
         if (plugin.settings().play().survival().thirst()) {
             boolean vending = vending();
             double level = drink.after(level(player), vending);
@@ -173,9 +187,10 @@ public final class ThirstService implements Listener {
             if (drink == Drink.BEER) return;
             String message = "Hydratation · " + Math.round(level * 100) + " %";
             if (drink.limited(vending)) message += " · Secours limité à 35 % · /apoc gps eau";
-            player.sendActionBar(Component.text(message, NamedTextColor.AQUA));
+            if (dirty) message += " · Eau contaminée";
+            player.sendActionBar(Component.text(message, dirty ? NamedTextColor.GOLD : NamedTextColor.AQUA));
         }
-        if (contaminated(item)) plugin.infections().drinkContaminated(player);
+        if (dirty) plugin.infections().drinkContaminated(player);
     }
 
     Drink drink(ItemStack item) {

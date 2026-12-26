@@ -38,4 +38,11 @@ class ResonantHunterTest {
         long now = 12345678901L;
         assertEquals(now + 600_000, ResonantService.deadline(now));
     }
+
+    @Test void quietStepsStopStrictlyBeforeTenBlocks() {
+        double reach = ResonantHunter.stepReach(0);
+        assertTrue(reach >= 9.999 && reach < 10);
+        assertEquals(64, ResonantHunter.stepReach(8));
+        assertEquals(0, ResonantHunter.reach(0));
+    }
 }

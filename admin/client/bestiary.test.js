@@ -197,7 +197,7 @@ test('grass and sand halve step noise before the blind hunter amplifies it and a
     { label: 'Course', reach: 160, softReach: 160 },
   ]);
   assert.deepEqual(resonantHearing({ 'sprint-noise': 0 }), [
-    { label: 'Course', reach: 0, softReach: 0 },
+    { label: 'Course', reach: 10, softReach: 10 },
   ]);
   assert.deepEqual(resonantHearing({ 'walk-noise': -1, 'sprint-noise': NaN }), []);
 });

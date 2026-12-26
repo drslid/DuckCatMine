@@ -812,7 +812,8 @@ public final class MobService {
             Player target = target(mob);
             if (target == player && canSee(mob, player)) return scan.result(true, false);
             state.hunt.report(scan, now);
-            double audible = ApocalypseConfig.RESONANT.equals(state.archetype) ? ResonantHunter.reach(reach) : reach;
+            double audible = ApocalypseConfig.RESONANT.equals(state.archetype)
+                    ? plugin.noise().resonantStepReach(player, reach) : reach;
             if (risk || audible <= 0 || NemesisService.NEMESIS.equals(state.archetype)
                     || mob.getLocation().distanceSquared(here) > audible * audible) continue;
             // An audible step can break a migration rank before the normal hearing pass.

@@ -364,10 +364,10 @@ public final class RadarService implements Listener {
         if (player.isOnGround() && !player.isInsideVehicle() && !plugin.metro().aboard(player)) {
             double walk = noise.stepReach(player, Footsteps.Sound.WALK);
             double sprint = noise.stepReach(player, Footsteps.Sound.SPRINT);
-            Text.info(player, "Sur ce sol avec ton équipement · Accroupi 0 m · Marche " + (int) Math.ceil(walk)
+            Text.info(player, "Infectés ordinaires · Accroupi 0 m · Marche " + (int) Math.ceil(walk)
                     + " m · Course " + (int) Math.ceil(sprint) + " m");
-            Text.info(player, "Résonant aveugle · Marche " + (int) Math.ceil(ResonantHunter.reach(walk))
-                    + " m · Course " + (int) Math.ceil(ResonantHunter.reach(sprint)) + " m · Éloigne-toi en silence du dernier bruit.");
+            Text.info(player, "Résonant · Accroupi < 10 m · Marche " + (int) Math.ceil(ResonantHunter.stepReach(walk))
+                    + " m · Course " + (int) Math.ceil(ResonantHunter.stepReach(sprint)) + " m · À proximité, reste immobile.");
         }
         var rules = plugin.settings().play().noise();
         Text.info(player, "Portées · Coffre " + (int) Math.ceil(rules.container()) + " m · Verre "

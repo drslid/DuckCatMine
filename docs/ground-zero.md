@@ -825,7 +825,7 @@ Si une alerte apparaît, conseille au conducteur de freiner avec **Saut**. Pour 
 
 [Écouter le cri du Résonant](modeles/resonant.ogg) · [Ouvrir les modèles dans Blockbench](modeles/ground-zero-blockbench.zip)
 
-Après un tir, écoute le cri strident. **Accroupis-toi et quitte tout de suite le point de tir.** Même si tu restes silencieux, tu risques de prendre un coup si tu attends sur place. Le Résonant est aveugle. Tu peux croiser sa route en pleine lumière si tu restes hors de sa zone de frappe et que tu ne fais aucun bruit.
+Après un tir, écoute le cri strident. Éloigne-toi accroupi tant qu’il est à dix blocs ou plus. **À moins de dix blocs, reste immobile**, même avec les bottes silencieuses. Il entend le moindre pas et peut monter les escaliers pour rejoindre le dernier bruit. Même si tu restes silencieux, tu risques de prendre un coup si tu attends sur place. Le Résonant est aveugle. Tu peux croiser sa route en pleine lumière si tu restes hors de sa zone de frappe et que tu ne fais aucun bruit.
 
 - Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Dans l’herbe ou sur le sable, ça donne 32 blocs à la marche et 128 en course avec les réglages de départ. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
 - Il vise le **dernier son audible**. Une toux peut te trahir. Un leurre lancé dans une rue voisine peut le détourner. Une fois sur place, il inspecte la zone pendant deux secondes au maximum. Sans nouveau bruit, la piste expire au plus tard dix secondes après le son et il s’éloigne.

@@ -227,9 +227,9 @@ export const monsters: Record<string, FieldNotes> = {
     role: 'Chasseur aveugle',
     model: true,
     note: `Après un cri strident, il charge à ${formatStat(resonantSpeedFactor)} fois la vitesse du loup noir. Il bondit de 3 blocs et perce les murs à la vitesse d’une pioche en cuivre.`,
-    weakness: 'Éloigne-toi accroupi ou lance un leurre. Il perd ta trace en 10 s de silence au maximum.',
-    noise: 'Il frappe au dernier endroit où il a entendu un bruit. Il entend huit fois plus loin, jusqu’à 160 blocs.',
-    light: 'Il est totalement aveugle. Même en pleine lumière, tu peux passer devant lui en silence.',
+    weakness: 'À moins de 10 blocs, reste immobile, même avec des bottes silencieuses. Il perd ta trace en 10 s de silence au maximum.',
+    noise: 'Il monte les escaliers vers le dernier bruit et y frappe. Il entend huit fois plus loin, jusqu’à 160 blocs.',
+    light: 'Il est totalement aveugle. À moins de 10 blocs, il entend même les pas accroupis.',
   },
   smiler: {
     name: 'Souriant',
@@ -267,7 +267,7 @@ export function resonantHearing(settings?: Values) {
   return [['walk-noise', 'Marche'], ['sprint-noise', 'Course']].flatMap(([key, label]) => {
     const noise = settings?.[key];
     if (typeof noise !== 'number' || !Number.isFinite(noise) || noise < 0) return [];
-    return [{ label, reach: resonantReach(noise), softReach: resonantReach(noise / 2) }];
+    return [{ label, reach: Math.max(10, resonantReach(noise)), softReach: Math.max(10, resonantReach(noise / 2)) }];
   });
 }
 

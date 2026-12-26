@@ -18,6 +18,9 @@ import org.duckcatmine.apocalypse.siege.ResonantBreach;
 /** Follows one acoustic snapshot. No target, visual acquisition, retaliation or player navigation. */
 public final class ResonantHunter {
     static final int RANGE = 160;
+    public static final int CLOSE_STEP = 10;
+    private Location stairGoal;
+    private long nextStairs;
     static final long RETREAT_MS = 8_000;
     private static final long MEMORY_MS = 10_000;
     private final DuckCatApocalypse plugin;
@@ -44,6 +47,11 @@ public final class ResonantHunter {
         return Double.isFinite(radius) && radius > 0 ? Math.min(RANGE, radius * 8) : 0;
     }
 
+    /** Even muffled steps are audible strictly inside ten blocks. */
+    public static double stepReach(double radius) {
+        return Math.max(Math.nextDown((double) CLOSE_STEP), reach(radius));
+    }
+
     public static double speed(double wolfSpeed) { return wolfSpeed * 1.5; }
 
     static void configure(Mob mob) {
@@ -54,7 +62,10 @@ public final class ResonantHunter {
     }
 
     boolean hear(Mob mob, Location at, double radius, Awareness.Source source, long emitted, long now) {
-        double range = reach(radius);
+        return hearWithin(mob, at, reach(radius), source, emitted, now);
+    }
+
+    boolean hearWithin(Mob mob, Location at, double range, Awareness.Source source, long emitted, long now) {
         if (range == 0 || !mob.getWorld().equals(at.getWorld()) || mob.getLocation().distanceSquared(at) > range * range
                 || plugin.throwables().stunned(mob)) return false;
         long lifetime = Math.min(MEMORY_MS, (long)(plugin.settings().archetype(ApocalypseConfig.RESONANT).memorySeconds() * 1000));
@@ -64,8 +75,11 @@ public final class ResonantHunter {
         lastSound = at.clone();
         hunt.investigate(lastSound, now, remaining, true, source);
         leaveAt = 0;
-        nextPath = 0;
-        mob.getPathfinder().stopPathfinding();
+        if (stairGoal == null || stairGoal.distanceSquared(lastSound) > 1) {
+            stairGoal = null;
+            nextPath = 0;
+            mob.getPathfinder().stopPathfinding();
+        }
         if (fresh || now >= nextCry) {
             nextCry = now + 3_000;
             Location mouth = mob.getEyeLocation();
@@ -106,6 +120,7 @@ public final class ResonantHunter {
         Location goal = hunt.goal(now);
         mining = false;
         if (goal == null) {
+            stairGoal = null;
             opening = null;
             metro.clear();
             if (leaveAt == 0) {
@@ -151,6 +166,10 @@ public final class ResonantHunter {
             }
             return true;
         }
+        if (climb(mob, goal, delta, now)) {
+            breach.clear();
+            return true;
+        }
         if (mob.isOnGround() && now >= nextJump && vault(mob, here, delta)) {
             breach.clear();
             nextJump = now + 1250;
@@ -170,6 +189,23 @@ public final class ResonantHunter {
         // Limit native path searches to a short segment and never load the sound's chunk.
         Location to = delta.lengthSquared() <= 14*14 ? goal : here.clone().add(delta.normalize().multiply(14));
         if (to.isChunkLoaded() && mob.getWorld().getWorldBorder().isInside(to)) mob.getPathfinder().moveTo(to, 1.5);
+        return true;
+    }
+
+    /** Prefer a connected route upstairs to charging the wall below the sound. */
+    private boolean climb(Mob mob, Location goal, Vector delta, long now) {
+        var nav = mob.getPathfinder();
+        if (stairGoal != null && nav.hasPath()) return true;
+        stairGoal = null;
+        if (delta.getY() < .5 || delta.lengthSquared() > 24 * 24 || !mob.isOnGround()
+                || now < nextStairs || !goal.isChunkLoaded() || !mob.getWorld().getWorldBorder().isInside(goal)) return false;
+        nextStairs = now + 500;
+        var path = nav.findPath(goal);
+        if (path == null || path.getFinalPoint() == null || path.getFinalPoint().distanceSquared(goal) > 2.25
+                || path.getFinalPoint().getY() <= mob.getY()
+                || path.getPoints().stream().anyMatch(at -> !at.isChunkLoaded() || !mob.getWorld().getWorldBorder().isInside(at))
+                || !nav.moveTo(path, 1.3)) return false;
+        stairGoal = goal.clone();
         return true;
     }
 

@@ -34,8 +34,7 @@ public final class NemesisBreach {
         Breach contact = confirmedGoal != null && now - lastMovedAt >= plugin.settings().play().siege().blockedSeconds() * 1000
                 ? plugin.siege().breachAt(mob, confirmedGoal, now) : null;
         if (contact == null || pending != null && !pending.equals(contact)) {
-            if (pending != null) plugin.horrorModels().cancelBreach(actor);
-            pending = null;
+            cancelCharge();
             return false;
         }
 
@@ -61,16 +60,23 @@ public final class NemesisBreach {
 
     /** A full-size Némésis is almost three blocks high. Leave the lintel and its supports intact. */
     private void stoop(Mob mob, Block opening, long now) {
-        var scale = mob.getAttribute(Attribute.SCALE);
-        if (scale == null || scale.getValue() <= 1 || scale.getModifier(plugin.keys().nemesisPassage) != null
-                || opening.getY() != mob.getLocation().getBlockY()
+        if (opening.getY() != mob.getLocation().getBlockY()
                 || !opening.getRelative(0, 1, 0).isPassable() || opening.getRelative(0, 2, 0).isPassable()) return;
+        stoop(mob, now);
+    }
+
+    boolean stoop(Mob mob, long now) {
+        var scale = mob.getAttribute(Attribute.SCALE);
+        if (scale == null || scale.getValue() <= 1 || scale.getModifier(plugin.keys().nemesisPassage) != null)
+            return false;
+        actor = mob.getUniqueId();
         scale.addTransientModifier(new AttributeModifier(plugin.keys().nemesisPassage,
                 1 / scale.getValue() - 1, AttributeModifier.Operation.MULTIPLY_SCALAR_1));
         stoopUntil = now + 2000;
+        return true;
     }
 
-    private void standIfClear(Mob mob) {
+    void standIfClear(Mob mob) {
         var scale = mob.getAttribute(Attribute.SCALE);
         var modifier = scale == null ? null : scale.getModifier(plugin.keys().nemesisPassage);
         if (modifier != null) {
@@ -85,13 +91,17 @@ public final class NemesisBreach {
         stoopUntil = 0;
     }
 
-    public void clear() {
+    void cancelCharge() {
         if (pending != null) plugin.horrorModels().cancelBreach(actor);
+        pending = null;
+    }
+
+    public void clear() {
+        cancelCharge();
         if (stoopUntil != 0 && plugin.getServer().getEntity(actor) instanceof Mob mob) {
             var scale = mob.getAttribute(Attribute.SCALE);
             if (scale != null) scale.removeModifier(plugin.keys().nemesisPassage);
         }
-        pending = null;
         actor = null;
         stoopUntil = 0;
     }

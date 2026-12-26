@@ -4,7 +4,7 @@ import java.util.random.RandomGenerator;
 import org.bukkit.Location;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 
-/** All distances are horizontal. Neither the waypoints nor the first lead retain a live player. */
+/** Street distances are horizontal. Neither the waypoints nor the first lead retain a live player. */
 final class NemesisRoute {
     static final int MIN = 80, MAX = 120;
     private static final int STEP = 14;  // within the loaded 3 × 3 square
@@ -48,6 +48,14 @@ final class NemesisRoute {
 
     private static double corner(int coordinate) {
         return Math.floorDiv(coordinate, CityLayout.CELL) * CityLayout.CELL + CityLayout.CELL / 2 + .5;
+    }
+
+    static boolean upstairs(Location here, Location goal) {
+        return goal.getY() - here.getY() >= .5 && here.toVector().distanceSquared(goal.toVector()) <= 24 * 24;
+    }
+
+    static boolean reachesLanding(Location end, Location goal) {
+        return end != null && Math.abs(end.getY() - goal.getY()) < 1 && end.toVector().distanceSquared(goal.toVector()) <= 2.25;
     }
 
     /** A short step toward the evidence, or a lateral detour if the direct path hits a building. */

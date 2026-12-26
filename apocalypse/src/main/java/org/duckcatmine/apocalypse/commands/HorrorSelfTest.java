@@ -327,13 +327,36 @@ final class HorrorSelfTest {
                             throw new IllegalStateException("Façade endommagée pendant le détour");
                 details.add("Résonant · bâtiment contourné sans casser la façade ni cibler de joueur.");
                 mob.remove();
-                firstLease();
+                // Reuse the four stairs with a two-block clearance at the top.
+                put(w.getBlockAt(399, y + 3, 410), Material.SMOOTH_STONE);
+                put(w.getBlockAt(396, y + 6, 410), Material.BRICKS);
+                tracker = new NemesisService(p);
+                nemesis = tracker.trial(new Location(w, 389.5, y, 406.5));
+                if (nemesis == null) throw new IllegalStateException("Némésis absent au pied des marches");
+                entities.add(nemesis);
+                p.mobs().forget(nemesis.getUniqueId());
+                var follow = tracker.trialStairs(nemesis, new Location(w, 399.5, y + 4, 410.5));
+                later(() -> nemesisStairs(follow, 0), 3);
                 return;
             }
             long now = p.clock().now();
             if (ticks % 5 == 0) hunter.tick(mob, now);
             hunter.motion(mob, now);
             later(() -> detour(hunter, mob, ticks + 1, outside), 1);
+        }
+
+        void nemesisStairs(Runnable follow, int ticks) {
+            if (ticks > 160 || nemesis.getTarget() != null || !nemesis.isTicking())
+                throw new IllegalStateException("Némésis bloqué dans l’escalier " + nemesis.getLocation());
+            follow.run();
+            if (nemesis.getY() >= y + 4 && nemesis.getX() >= 397.5 && nemesis.isOnGround()
+                    && nemesis.getHeight() > 2.5 && w.getType(396, y + 6, 410) == Material.BRICKS) {
+                details.add("Némésis · escalier franchi sous linteau bas, taille rétablie au palier.");
+                nemesis.remove();
+                firstLease();
+                return;
+            }
+            later(() -> nemesisStairs(follow, ticks + 5), 5);
         }
 
         void firstLease() {

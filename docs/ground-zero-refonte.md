@@ -9,58 +9,58 @@ Point de départ du 27 décembre 2026, main propre 24e3a48, alpha.148. Ce regist
 | ID | Priorité | Dépend de | Système et critère de réception | Statut | Preuve ou reste à faire |
 |---|---|---|---|---|---|
 | P00 | P0 | — | Rejouer les trois builds, JUnit, SelfTest et HorrorSelfTest isolés avant travaux | vérifié | Référence alpha.148, journal P00 ci-dessous |
-| A01 | P0 | P00 | Valley, bordure actuelle et mesure séparée urbanisation | en cours | 75, décision ci-dessus |
-| A02 | P1 | A01 | Terrain, forêt, relief, climats et eau échantillonnés par région | planifié | 76, vérifier ruptures |
-| A03 | P1 | A01 | MetroNetwork, 9 lignes, correspondances, accès, collisions et trajets réels | en cours | RegionalMetroTest, parcours client à faire |
-| A04 | P1 | A02 | StreetPlan, ponts et chemins continus, accès au port et aux épaves | en cours | 90, vérifier pente et portes inondées |
-| A05 | P1 | A02 | UrbanDetails, lianes et reconquête sans obstruction ni surcoût excessif | planifié | Mesurer sur secteurs témoins |
-| A06 | P1 | A02 | ValleySites, densité des lieux uniques et territoires par habitat | planifié | Mesurer répartition et répétition |
-| B01 | P1 | A06 | Quartiers nommés du centre 2060 au littoral, palettes et classes reconnaissables | en cours | 77, comparer les témoins |
-| B02 | P1 | B01 | Interiors, 20 plans de maison supplémentaires distincts et meublés | planifié | Ne pas recompter les 20 historiques, 86 |
-| B03 | P2 | B01 | Maisons, tours inclinées localisées, hôtels, commerces, caves facultatives et ≤3 cabanes | planifié | AccessAudit et comparaison des silhouettes |
-| B04 | P1 | A06 | Deux dépôts militaires protégés et cartes de découverte, au plus un abri secret | en cours | 79, vérifier défenses et cartes |
-| B05 | P1 | A06 | Trois hypermarchés originaux et magasins avec caisse, vitrine et réserve | en cours | 78, vérifier plan 6 et enseignes |
-| B06 | P1 | B03 | PlaceLoot, JSON par fonction, réassort sans écraser les dépôts | en cours | 63, 64, 122, vérifier rareté et usages |
-| B07 | P0 | A02 | Prototypes par région, portes, éclairage, parcours, densité et coût | planifié | Validation propriétaire avant généralisation |
-| C01 | P1 | A01 | Entrée de rue et récit d'urgence uniquement au premier accueil | en cours | 38, tester reprise et interruption |
-| C02 | P1 | C01 | SurvivorService, fuite, escortes, chute et conversion à 10 s sans travail recruté | en cours | 39, 138, vérifier pause et morsure |
-| C03 | P2 | C02 | Cris distincts par profil et état, animation de chute | à étudier | Écoute client nécessaire |
-| D01 | P0 | P00 | NoiseService, pas muets herbe et sable, portes audibles | en cours | 81, 97, 131, vérifier Résonant |
-| D02 | P1 | D01 | Atténuation, variation loin, près et appel par espèce | en cours | Mesure puis écoute en intérieur et extérieur |
-| D03 | P1 | D01 | Résonant brun, écoute immobile tête ouverte 10 s, départ au silence | en cours | 97, tester posture et poursuite |
-| D04 | P1 | A06 | SpawnDirector, territoires, rareté, son et butin par profil | à étudier | Propositions D10–D23 avant introduction |
-| E01 | P1 | P00 | TurretService, balles et roquettes métalliques à munitions illimitées | en cours | 32, comparer acquisition, PV, alliés et coûts |
-| E02 | P1 | E01 | LaserCannon, trois puissances et couleurs, portée et cadence distinctes | en cours | 32, vérifier les trois séquences |
-| E03 | P1 | E01 | Coupures électriques et générateurs, persistance des anciennes tours | bloqué | 32, 72, 73 et 123, arbitrage ouvert |
-| E04 | P1 | P00 | FieldGear, 30 ensembles complets avec pouvoir propre | en cours | Six familles existantes, distinguer les profils |
-| E05 | P1 | P00 | 40+ manuels cumulables, bornes, UUID, HUD, sacs et reprise | en cours | 106, contrôler copies et sauvegarde |
-| E06 | P1 | P00 | Armes et munitions universelles, migration et aide, projectiles spéciaux séparés | en cours | 102, tester rechargement et anciennes piles |
-| E07 | P1 | P00 | Sac porté, 36 + 72 = 108 cases nominales, poids et rareté | en cours | 85, 133, vérifier rendu et perte |
-| E08 | P1 | P00 | Thermique privée à travers murs, portée, énergie, contraste et coût bornés | en cours | 35, marqueurs existants, comparer au GPS |
-| E09 | P2 | E07 | Chariot 3 × 72 = 216, déplacement, dépôt et retrait uniques | en cours | 17, mobilité à réaliser |
-| F01 | P1 | P00 | Flotte civile et militaire, sons autorisés, épaves, parkings et garages | en cours | alpha.148, essai en conduite à compléter |
-| F02 | P1 | A02 | Embarcations pilotables eau libre et chenal, modèle rapide et HUD | planifié | 16, trois coques natives au port |
-| F03 | P1 | B05 | Trade, pièces, conversion sans perte, vente sous prix d'achat et stocks | en cours | 121, vérifier anciens soldes |
-| F04 | P0 | F01 | VehicleService, aucun véhicule coincé en habitation | en cours | Test d'obstruction de garage et volume libre |
-| G01 | P0 | P00 | Site, guide, démo et publication Pages alignés sur la livraison | planifié | Vérifier build et diffusion |
-| G02 | P0 | P00 | Page dédiée et état réel des 158 URL, provenance, licences | en cours | 83, rapprocher URL par URL |
-| G03 | P1 | C01 | Écran d'accueil Ground Zero cohérent et accessible | planifié | Vérifier lisibilité et reprise |
-| G04 | P0 | P00 | Sauvegarde, migration, retour arrière sans toucher au Val | en cours | Aucun effacement prévu |
-| G05 | P0 | P00 | Intégration, nouveau monde, reprise, charge et sessions réelles | planifié | Isoler de la production |
-| D10 | P2 | G02 | Zombie biologique, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D11 | P2 | G02 | Forêt de cauchemars (ambiance), évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D12 | P2 | G02 | Grande silhouette, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D13 | P2 | G02 | Rat des égouts, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D14 | P2 | G02 | Troll massif, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D15 | P2 | G02 | Boss, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D16 | P2 | G02 | Léviathan, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D17 | P2 | G02 | Crocodile, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D18 | P2 | G02 | Cerf lumineux, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D19 | P2 | G02 | Gobelin, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D20 | P2 | G02 | Golem, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D21 | P2 | G02 | Demogorgon, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D22 | P2 | G02 | Requins infectés, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
-| D23 | P2 | G02 | Hollow, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | à étudier | Fichier source et licence absents |
+| A01 | P0 | P00 | Valley, bordure actuelle et mesure séparée urbanisation | vérifié | Décision du propriétaire, 15 360 de côté, RegionalCoverageTest |
+| A02 | P1 | A01 | Terrain, forêt, relief, climats et eau échantillonnés par région | vérifié | 230 400 points sur 14 quartiers, voir [mesures](ground-zero-secteurs.md). Météo vécue hors de cette mesure |
+| A03 | P1 | A01 | MetroNetwork, 9 lignes, correspondances, accès, collisions et trajets réels | en cours | RegionalMetroTest et contrôles des voies dans SelfTest. Aucun déplacement de voie. Trajet en client à faire |
+| A04 | P1 | A02 | StreetPlan, ponts et chemins continus, accès au port et aux épaves | en cours | RegionalCoverageTest, 8 ruptures corrigées dans les nouveaux chunks du plan 6 sur 6 560 chemins. Anciens blocs inchangés |
+| A05 | P1 | A02 | UrbanDetails, lianes et reconquête sans obstruction ni surcoût excessif | planifié | Règle 76, mesurer le coût des lianes et vérifier en client les sorties après envahissement |
+| A06 | P1 | A02 | ValleySites, densité des lieux uniques et territoires par habitat | en cours | RegionalCoverageTest, répartition de 2 779 services et relevé des sites. D04 traite la faune marine. Répétitions à contrôler visuellement |
+| B01 | P1 | A06 | Quartiers nommés du centre 2060 au littoral, palettes et classes reconnaissables | en cours | 14 quartiers mesurés. [Choix du site et palettes de cinq quartiers](../structures/habitats2060/README.md) |
+| B02 | P1 | B01 | Interiors, 20 plans de maison supplémentaires distincts et meublés | en cours | 20 maquettes supplémentaires en dehors du générateur. 6 patios, 24 lits et 80 réserves. Accord puis intégration à faire |
+| B03 | P2 | B01 | Maisons, tours inclinées localisées, hôtels, commerces, caves facultatives et ≤3 cabanes | en cours | SelfTest, 12 façades dans les quatre orientations et tours éventrées. Reste à étendre hôtels, inclinaisons et silhouettes |
+| B04 | P1 | A06 | Deux dépôts militaires protégés et cartes de découverte, au plus un abri secret | en cours | Deux forts absents de l’annuaire aux coordonnées testées. Valider acquisition des cartes et défenses. Aucun nouvel abri secret |
+| B05 | P1 | A06 | Trois hypermarchés originaux et magasins avec caisse, vitrine et réserve | en cours | Trois sites Horizon localisés par RegionalCoverageTest. Enseignes de chaque site à contrôler en client |
+| B06 | P1 | B03 | PlaceLoot, JSON par fonction, réassort sans écraser les dépôts | en cours | 23 tables JSON de maquettes et 217 contenants retrouvés sur Paper dans le générateur courant. Raccorder les nouveaux usages au réassort |
+| B07 | P0 | A02 | Prototypes par région, portes, éclairage, parcours, densité et coût | en cours | [Comparer les 20 plans](https://drslid.github.io/DuckCatMine/habitats2060.html). Six tests d’export, circulation et stocks. Reste visite, éclairage, charge et décision du propriétaire |
+| C01 | P1 | A01 | Entrée de rue et récit d'urgence uniquement au premier accueil | en cours | ResidentialBedsTest et StoreTest, y compris deux entrées annulées. Rejouer avec un client et une interruption réelle |
+| C02 | P1 | C01 | SurvivorService, fuite, escortes, chute et conversion à 10 s sans travail recruté | en cours | SelfTest, chute, morsure, délai unique de 10 s et mutation civile réussis. Vérifier fuite et escortes simultanées |
+| C03 | P2 | C02 | Cris distincts par profil et état, animation de chute | en cours | Sons natifs et chute existants. Écoute des profils en poursuite et lors de la morsure à faire |
+| D01 | P0 | P00 | NoiseService, pas muets herbe et sable, portes audibles | vérifié | SelfTest, herbe et sable, portée divisée par deux en sprint, porte, poursuite et perte de la piste |
+| D02 | P1 | D01 | Atténuation, variation loin, près et appel par espèce | en cours | InfectedAudioTest, SelfTest, atténuation par obstacle et distances 2, 12, 16, 20. Écoute multijoueur à faire |
+| D03 | P1 | D01 | Résonant brun, écoute immobile tête ouverte 10 s, départ au silence | en cours | HorrorRigTest, HorrorSelfTest, écoute, deux volets mobiles bruns, marches et détour. Contrôler le rendu du pack en client |
+| D04 | P1 | A06 | SpawnDirector, territoires, rareté, son et butin par profil | en cours | MarineHabitatTest, distinction eau profonde et berge. Voir [étude des profils](ground-zero-faune.md), pas de modèle externe intégré |
+| E01 | P1 | P00 | TurretService, balles et roquettes métalliques à munitions illimitées | en cours | TurretSelfTest, canon, animal sain, obstacle et dégâts de zone. Équilibrage en partie à poursuivre |
+| E02 | P1 | E01 | LaserCannon, trois puissances et couleurs, portée et cadence distinctes | en cours | LaserCannonTest et TurretSelfTest. Rouge testé sur infecté, blanc et violet aussi sur Némésis à 20 blocs. Confirmer rouge sur boss réel |
+| E03 | P1 | E01 | Coupures électriques et générateurs, persistance des anciennes tours | en cours | Décision des règles 32, 72, 73 et 123 appliquée. TurretSelfTest vérifie coupure, rétablissement et pause. Vérifier redémarrage avec groupes d’équipes voisines |
+| E04 | P1 | P00 | FieldGear, 30 ensembles complets avec pouvoir propre | vérifié | Expedition, SuitTrait et ExpeditionProfilesTest. 30 quatuors distincts, pouvoir et spécialité, vérification des attributs sur Paper |
+| E05 | P1 | P00 | 40+ manuels cumulables, bornes, UUID, HUD, sacs et reprise | en cours | 40 volumes existants répartis entre 5 compétences. SelfTest vérifie sacs, doublons et lectures historiques. Équilibre des cumuls à revoir |
+| E06 | P1 | P00 | Armes et munitions universelles, migration et aide, projectiles spéciaux séparés | en cours | WeaponLabTest, armes ordinaires à balles communes. SelfTest, 46 balles et 6 roquettes conservées. Roquettes à part. Catalogue à étoffer |
+| E07 | P1 | P00 | Sac porté, 36 + 72 = 108 cases nominales, poids et rareté | en cours | SelfTest, deux sacs récupérables et poches intactes. Contrôle visuel du porteur et du second joueur à faire |
+| E08 | P1 | P00 | Thermique privée à travers murs, portée, énergie, contraste et coût bornés | en cours | ExpeditionProfilesTest, cycle de 18 s puis 6 s, 24 repères dans un rayon de 64. Aucun contour individuel derrière les murs, essai en charge requis |
+| E09 | P2 | E07 | Chariot 3 × 72 = 216, déplacement, dépôt et retrait uniques | en cours | Chariot transporté de 216 cases exclu des dépôts de mort dans SelfTest. Roulage et contrôles de transfert à réaliser |
+| F01 | P1 | P00 | Flotte civile et militaire, sons autorisés, épaves, parkings et garages | en cours | Dix modèles routiers de l’alpha.148 conservés. SelfTest, déplacements et soutes. Valider la maniabilité en équipe |
+| F02 | P1 | A02 | Embarcations pilotables eau libre et chenal, modèle rapide et HUD | en cours | BoatPassageTest et SelfTest, Rafale et Roseau, équipages, profondeur, chenal, collision et sortie à la nage. Pilotage humain à faire |
+| F03 | P1 | B05 | Trade, pièces, conversion sans perte, vente sous prix d'achat et stocks | en cours | Trade, anciens billets et pièces à parité. SelfTest, solde, sac plein, devis périmés et revente. Mesurer les prix en partie |
+| F04 | P0 | F01 | VehicleService, aucun véhicule coincé en habitation | en cours | GarageClearanceTest, VehicleModelTest, 9 garages × 4 orientations sur Paper. Pas de déplacement automatique des véhicules existants |
+| G01 | P0 | P00 | Site, guide, démo et publication Pages alignés sur la livraison | en cours | Guides, démo et build Astro locaux. Contrôler la publication Pages après fusion |
+| G02 | P0 | P00 | Page dédiée et état réel des 158 URL, provenance, licences | vérifié | [Page des sources](../site/src/content/docs/guides/sources-estuaire.md). 157 références et le dépôt, 116 mentions de licence, 17 réponses incomplètes ou sans droits établis et 24 fiches inaccessibles |
+| G03 | P1 | C01 | Écran d'accueil Ground Zero cohérent et accessible | en cours | IntroService, district, appel radio et possibilité de passer. Lisibilité à confirmer sur Java et mobile |
+| G04 | P0 | P00 | Sauvegarde, migration, retour arrière sans toucher au Val | en cours | Avant déploiement, inventaire de l’archive, JAR identique, 42 régions, empreinte et contrôle SQLite réussis. Pas de reconstruction. Restauration intégrale non jouée |
+| G05 | P0 | P00 | Intégration, nouveau monde, reprise, charge et sessions réelles | en cours | Journal ci-dessous. Reste une vraie campagne multijoueur et le profilage en charge |
+| D10 | P2 | G02 | Zombie biologique, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D10](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D11 | P2 | G02 | Forêt de cauchemars (ambiance), évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D11](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D12 | P2 | G02 | Grande silhouette, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D12](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D13 | P2 | G02 | Rat des égouts, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D13](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D14 | P2 | G02 | Troll massif, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D14](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D15 | P2 | G02 | Boss, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D15](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D16 | P2 | G02 | Léviathan, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D16](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D17 | P2 | G02 | Crocodile, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D17](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D18 | P2 | G02 | Cerf lumineux, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D18](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D19 | P2 | G02 | Gobelin, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D19](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D20 | P2 | G02 | Golem, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D20](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D21 | P2 | G02 | Demogorgon, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D21](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D22 | P2 | G02 | Requins infectés, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D22](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
+| D23 | P2 | G02 | Hollow, évaluer habitat, aptitude, gabarit, son, butin, risque et coût | vérifié | [Choix et limites du profil D23](ground-zero-faune.md#d10-à-d23--choix-de-conception). Étude de conception uniquement. Import bloqué faute de fichier et de droits établis |
 
 ## Ordre et sauvegarde
 
@@ -73,3 +73,37 @@ Avant une migration réelle, relever le chemin de dimension depuis Paper et vér
 - Copie jetable Paper 26.4 build 65, Java 25 Docker hors réseau pour Maven. `mvn -o -B -f <module>/pom.xml clean package` pour towers et welcome, `clean verify` pour apocalypse, trois succès, 765 JUnit sans échec, erreur ni omission.
 - `scripts/apocalypse-test.sh selftest` donne 116 OK, 0 échec. `scripts/apocalypse-test.sh cmd 'apocalypse admin horror-selftest'` avec vérification de l'identifiant et du JSON réussie. Traces locales non versionnées sous `.cache/refonte149/base*`. Aucun client connecté.
 - Les contrôles serveur ne valident pas la perception visuelle ni l'équilibre multijoueur. La taille est décidée. La validation des témoins régionaux précédera toute extension globale.
+
+## Livraison alpha.149
+
+Le périmètre compte **53 exigences**. Vingt critères sont vérifiés, dont les quatorze études de conception D10 à D23. Trente-deux restent en cours et un reste planifié. Les études ne sont pas des annonces de nouvelles espèces. Les 142 règles historiques ont leurs propres critères, plus larges.
+
+### Bilan par lot
+
+La colonne « Décision » indique le compromis retenu. Les résultats sont reproductibles avec les commandes ci-dessous. Le tableau détaillé conserve le statut de chaque ID.
+
+| Lot et ID | Changements effectifs | Décision | Contrôle et résultat | Limite et suite | Décision attendue |
+| --- | --- | --- | --- | --- | --- |
+| Région A01–A06, B01, B03–B05 | ValleyRoads, Terrain, audit de la Vallée | Conserver l’emprise et corriger la pente des accès neufs | 6 560 axes contrôlés, 8 ruptures évitées, vecteurs et 22 trajets du panneau identiques | Inspecter les jonctions avec les anciens chunks, les forts et les sorties sous les lianes | Taille validée |
+| Logements B02, B06, B07 | Script mcschematic, WorldEdit, tables et comparateur | Préparer quatre logements par quartier témoin avant d’étendre le plan | 20 coupes distinctes, 191 portes, 80 tonneaux, deux archives compatibles avec leurs tests NBT | Coller en monde jetable, vérifier circulation, rendu et raccord au réassort avant diffusion | Choix des quartiers témoins par le propriétaire |
+| Accueil C01–C03, G03 | IntroService, BedSpawns, journal des entrées | Chercher la rue uniquement à la première arrivée et conserver le lit en repli | StoreTest couvre deux essais annulés et une entrée validée. SelfTest vérifie la transformation à 10 s | Rejouer l’arrivée, la morsure et l’escorte avec deux clients | Aucune |
+| Perception D01–D04, D10–D23 | NoiseService, LoadedRay, volets du Résonant et filtre de profondeur marine | Réduire les signaux ordinaires derrière un obstacle, maintenir les alertes | InfectedAudioTest, MarineHabitatTest et HorrorSelfTest réussis | Écouter en intérieur et comparer Java et mobile. [Quatorze propositions](ground-zero-faune.md) sans import | Aucune intégration de modèle externe engagée |
+| Défenses E01–E03 | TurretService, LaserModel, BuildingGenerators et GeneratorGrid | Toutes les tours et la mini-arbalète s’arrêtent en panne sans groupe. La pause manuelle reste prioritaire | TurretSelfTest, coupure, rétablissement, tir, obstacles et animaux sains. Les deux lasers historiques éliminent Némésis en 20 ou 30 impacts | Essayer deux équipes et l’épuisement du groupe. Les pannes locales en mémoire ne survivent pas au redémarrage | Règles 32, 72, 73 et 123 tranchées |
+| Équipement E04–E09 | Expedition, SuitTrait, ThermalSight, descriptifs des objets | Associer les pouvoirs aux spécialités et limiter la visière à 24 repères personnels | ExpeditionProfilesTest, 30 quatuors valides et cycle de 24 s. SelfTest, réassort, manuels et dépôts | Contrôler les silhouettes, le poids et le chariot en mouvement | Aucune |
+| Mobilité et commerce F01–F04 | Deux coques, dégagement des garages, soutes et pièces du réseau | Réutiliser les sons du pack et les anciens identifiants de monnaie | BoatPassageTest, GarageClearanceTest, SelfTest des deux coques et revente | Pilotage à plusieurs, prix et cas d’anciens véhicules coincés à revoir | Aucune |
+| Livraison G01–G05 | Démo, guides, page dédiée, archive vérifiée | Maintenir le VPS sur Paper 26.3 et le dépôt sur 26.4 | Deux compilations de chaque module, tests du panneau, du pack et des registres, voir ci-dessous | Alerte de durée sur l’audit isolé. Mesurer la charge en campagne | Aucune suppression prévue |
+
+### Reproduire les contrôles
+
+- Partir de copies jetables indépendantes, sans joueur, selon [AGENTS.md](../AGENTS.md#procédure-de-validation-obligatoire). Sur la seule copie destinée au VPS, appliquer `scripts/ground-zero-26.3.patch` avant compilation. Sous Java 25 exécuter `mvn -o -B -f towers/pom.xml clean package`, la même commande pour `welcome`, puis `mvn -o -B -f apocalypse/pom.xml clean verify`. La référence avant travaux figure dans P00.
+- Lancer `scripts/apocalypse-test.sh selftest` avec le marqueur de test `.full-city-audit` dans le dossier de données jetable. Puis utiliser `scripts/apocalypse-test.sh cmd 'apocalypse admin horror-selftest'` et `scripts/apocalypse-test.sh cmd 'apocalypse admin turret-selftest'`. Contrôler l’identifiant du lancement et le champ `ok` de chaque rapport. Ne jamais exécuter ces commandes sur la partie active.
+- `python3 -m unittest discover -s tests -p 'test_*.py'` avec Python 3.13 et nbtlib 2.0.4. Voir [le protocole de génération](../structures/habitats2060/README.md) et les [mesures de couverture](ground-zero-secteurs.md). `python3 resource-pack/test_pack.py` donne 18 succès. Les exports de ValleyVectors et ValleyRoutes sont identiques aux données du site.
+- Dans `admin`, `node --test *.test.js` donne 51 succès, `node smoke-test.js` en donne 6 et les quatre suites Python du worker en donnent 66. Dans `admin/client`, `npm run check` ne signale aucune erreur ni avertissement, `node --experimental-strip-types --test *.test.js` donne 72 succès. `npm run build` et `npm run build:demo` réussissent. Dans `site`, `npm run build` construit 14 pages. Chromium local à 390 et 1 280 px affiche les 13 véhicules de démo en vue d’ensemble et les 20 propositions. Les deux téléchargements correspondent aux archives versionnées.
+
+Les journaux locaux de recette `.cache/refonte149/live263-*` et `live264-*` indiquent, par version, trois builds réussis et 784 tests JUnit sans échec, erreur ni omission. Les 118 contrôles SelfTest, HorrorSelfTest et TurretSelfTest sont réussis. L’audit complet a déclenché sur chaque copie une alerte après dix secondes sans réponse du thread principal. Sur 26.3 la trace passe par la génération des collecteurs dans AccessAudit. Garder cette suite hors production. Les 38 tests Python du dépôt passent, dont trois contrôles des registres, et le test HTTP du pack réussit. Ces essais n’incluent aucune session de jeu avec client graphique.
+
+### Migration et retour arrière
+
+L’installation ne demande ni nouvelle partie, ni effacement de monde, ni changement de version de Paper. Le panneau reçoit les positions des bateaux par le contrat des véhicules existants. L’activation des vingt intérieurs reste indépendante. Le script de conception et ses tables ne doivent pas être installés dans le scénario actif.
+
+Une fois un bateau enregistré, **éviter tout retour au seul JAR alpha.148**. Cette version ne connaît ni Roseau ni Rafale et peut relire une coque comme une berline de neuf places de stockage. En cas de retour, arrêter les écritures et conserver aussi l’état courant. Sur une copie isolée, restaurer l’archive complète précédant la mise à jour avec son plugin, ses profils et la base issue du même instantané. Vérifier la génération, les opérations en attente et les deux mondes avant bascule. Restaurer l’ensemble peut annuler le jeu survenu depuis l’archive, y compris au Val d’Aube. Obtenir un accord avant une telle bascule. Aucun test de restauration n’a utilisé les données des joueurs du VPS.

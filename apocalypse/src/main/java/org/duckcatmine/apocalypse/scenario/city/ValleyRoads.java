@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.*;
+import org.bukkit.block.BlockFace;
 import static java.lang.Math.*;
 import static org.duckcatmine.apocalypse.scenario.city.Valley.*;
 import static org.duckcatmine.apocalypse.scenario.city.EstuaryRoads.*;
@@ -13,6 +14,8 @@ final class ValleyRoads {
     private final short[][] streets=new short[SIDE*SIDE][];
     final List<Link> links;
     final ValleySites sites;
+    private final Map<Integer,short[]> approachLevels = new HashMap<>();
+    private final BitSet approachRows = new BitSet(SIDE);
 
     private static final class Node {
         final int i,j,x,z;
@@ -108,6 +111,32 @@ final class ValleyRoads {
         links=selected.stream().map(Edge::link).toList();
         for(Link l:links) pave(l);
         sites=new ValleySites(this);
+        for (var site : sites.all) {
+            if (site.use()==ValleySites.Use.STREET && site.front()==BlockFace.EAST
+                    && snow(site.x(),site.z())) checkApproach(site);
+        }
+    }
+
+    // Pilot in the snowy foothills. A bend can make terrain() switch which road
+    // shoulder it samples, leaving a two-block step in an otherwise level path.
+    // Test the centreline first, then align just the three path lanes to the road.
+    private void checkApproach(ValleySites.Site site) {
+        int start = site.x()+site.radius()+1, end = site.x()+32;
+        int previous = site.y(), centre = site.z()-3;
+        for (int x=start; x<end && at(x,centre)==0; x++) {
+            int height = terrain(x,centre,relief(x,centre),false);
+            if (abs(height-previous)>1) {
+                for (int z=centre-1; z<=centre+1; z++) {
+                    int road = at(end,z);
+                    if (road==0 || abs(y(road)-site.y())>1) continue;
+                    approachRows.set((z+Valley.HALF)>>4);
+                    for (int u=start; u<end && at(u,z)==0; u++)
+                        approachLevels.computeIfAbsent(index(u,z), k -> new short[256])[slot(u,z)] = (short)y(road);
+                }
+                return;
+            }
+            previous=height;
+        }
     }
 
     private static Node root(Map<Node,Node> parents,Node node) {
@@ -146,9 +175,13 @@ final class ValleyRoads {
         return chunk==null?0:chunk[slot(x,z)];
     }
 
-    int terrain(int x,int z,int natural) {
+    int terrain(int x,int z,int natural,boolean levelApproaches) {
         int cell=at(x,z);
         if(cell!=0) return deck(cell)?min(natural,61):y(cell);
+        if (levelApproaches && Estuary.radius(x,z)<Valley.HALF && approachRows.get((z+Valley.HALF)>>4)) {
+            short[] levels=approachLevels.get(index(x,z));
+            if (levels!=null && levels[slot(x,z)]!=0) return levels[slot(x,z)];
+        }
         int level=sites.grade(x,z,natural);
         if(sites.pad(x,z) || natural<62) return level;
         for(int d=6;d<=18;d+=6) for(int sign=-1;sign<=1;sign+=2) {

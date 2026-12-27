@@ -94,6 +94,8 @@ public final class CityLayout {
     private final boolean graded;
     private final boolean valley;
     private final boolean regionalMetro;
+    private final boolean harbour;
+    public boolean harbour() { return harbour; }
     public boolean regionalMetro() { return regionalMetro; }
     public boolean valley() { return valley; }
     public List<Estuary.Station> stations() { return valley ? Valley.STOPS : Estuary.STATIONS; }
@@ -101,8 +103,9 @@ public final class CityLayout {
     public boolean flooded(int x,int z) { return valley ? Valley.coast(x,z)<0 && terrain.height(x,z)<62 : Estuary.flooded(x,z); }
     private int roadCell(int x,int z) { return valley ? ValleyRoads.PLAN.at(x,z) : EstuaryRoads.cell(x,z); }
     private void regional(Canvas canvas,int x,int z) {
-        if (valley && ValleySites.outer(x,z)) ValleyRoads.PLAN.sites.render(canvas,seed,x,z);
-        else if (estuary && Estuary.inside(x,z)) Estuary.render(canvas,seed,x,z);
+        if (valley && ValleySites.outer(x,z)) ValleyRoads.PLAN.sites.render(canvas,seed,x,z,harbour);
+        else if (estuary && Estuary.inside(x,z)) Estuary.render(canvas,seed,x,z,harbour);
+        if (harbour && Seaport.near(x,z)) Seaport.render(canvas);
     }
     public boolean gradedRoads() { return graded; }
 
@@ -111,7 +114,8 @@ public final class CityLayout {
     private CityLayout(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
         this.estuary = revision != 0;
         this.valley = revision >= 3;
-        this.regionalMetro = revision == 4;
+        this.regionalMetro = revision >= 4;
+        this.harbour = revision == 5;
         this.graded = revision >= 2;
         this.expandedVenues = expandedVenues;
         this.seed = seed;
@@ -137,7 +141,7 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
-        if (revision < 0 || revision > 4) throw new IllegalArgumentException("Plan Estuaire inconnu");
+        if (revision < 0 || revision > 5) throw new IllegalArgumentException("Plan Estuaire inconnu");
         return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, revision),
                 key -> new CityLayout(seed, modernStreets, expandedVenues, revision));
     }
@@ -1221,6 +1225,7 @@ public final class CityLayout {
                     if (canvas.touches(placement.minX() - 1, placement.minZ() - 1, placement.maxX() + 1, placement.maxZ() + 1)) {
                         if (!Structures.renderRevision(placement, canvas, this, Structures.CURRENT))
                             UrbanDetails.decorate(placement, canvas);
+                        if (harbour) LivingRooms.centre(canvas,placement);
                     } else if(canvas.touches(placement.minX()-AccessKit.MARGIN,placement.minZ()-AccessKit.MARGIN,placement.maxX()+AccessKit.MARGIN,placement.maxZ()+AccessKit.MARGIN))
                         AccessKit.approach(placement,canvas,this);
                     if (placement.kind() == Kind.POLICE) Civic.markForecourt(placement, canvas);

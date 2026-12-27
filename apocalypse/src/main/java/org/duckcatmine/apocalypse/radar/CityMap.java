@@ -42,7 +42,7 @@ final class CityMap extends MapRenderer {
             case "armory" -> 'A';
             case "metro" -> 'M';
             case "express" -> 'X';
-            case "town_hall","church","school","lab","library" -> 'i';
+            case "harbour","town_hall","church","school","lab","library" -> 'i';
             default -> '$';
         };
     }
@@ -63,7 +63,7 @@ final class CityMap extends MapRenderer {
         boolean shows(Address a) {
             if(page==Page.METRO) return a.kind().equals("metro");
             if(page==Page.REGION && filter==Filter.TOUS)
-                return a.kind().equals("express") || a.label().equals("Horizon") || a.kind().equals("hospital");
+                return a.kind().equals("express") || a.kind().equals("harbour") || a.label().equals("Horizon") || a.kind().equals("hospital");
             return filter.accepts(a);
         }
     }

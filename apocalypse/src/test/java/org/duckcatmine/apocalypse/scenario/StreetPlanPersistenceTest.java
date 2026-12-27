@@ -18,7 +18,8 @@ class StreetPlanPersistenceTest {
         assertEquals(2, ScenarioService.estuary("2"));
         assertEquals(3, ScenarioService.estuary("3"));
         assertEquals(4, ScenarioService.estuary("4"));
-        assertThrows(IllegalArgumentException.class, () -> ScenarioService.estuary("5"));
+        assertEquals(5, ScenarioService.estuary("5"));
+        assertThrows(IllegalArgumentException.class, () -> ScenarioService.estuary("6"));
     }
     @Test void onlyACommittedNewCitySwitchesThePlanAcrossRestarts(@TempDir Path dir) {
         Path file = dir.resolve("apocalypse.db");

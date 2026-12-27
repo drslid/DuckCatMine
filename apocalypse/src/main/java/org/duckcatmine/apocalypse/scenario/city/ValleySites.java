@@ -104,16 +104,16 @@ final class ValleySites {
         return path(x,z);
     }
 
-    void render(Canvas out,long seed,int x,int z) {
+    void render(Canvas out,long seed,int x,int z,boolean modern) {
         int cx=(x&~15)+8, cz=(z&~15)+8;
         for(Site s:near(cx,cz)) {
             if(s.gap(cx,cz)>8) continue;
             long h=s.key^seed;
             switch(s.use) {
                 case TERMINAL -> EstuaryBlocks.terminal(out,s.x,s.y,s.z);
-                case MALL,FORT -> EstuaryBlocks.depot(out,s.x-26,s.y,s.z-26,s.use==Use.FORT,h);
-                case PORT -> EstuaryBlocks.harbour(out,s.x-20,s.z-12,h);
-                case STREET -> frontage(new Frame(out,s.x-17,s.z-17,35,35,s.front),s,h);
+                case MALL,FORT -> EstuaryBlocks.depot(out,s.x-26,s.y,s.z-26,s.use==Use.FORT,h,modern);
+                case PORT -> EstuaryBlocks.harbour(out,s.x-20,s.z-12,h,modern);
+                case STREET -> frontage(new Frame(out,s.x-17,s.z-17,35,35,s.front),s,h,modern);
             }
         }
     }
@@ -126,7 +126,7 @@ final class ValleySites {
         return industrial?PlaceType.WAREHOUSE:density(s.x,s.z)<.28?PlaceType.HUNTING:PlaceType.LIBRARY;
     }
 
-    private static void frontage(Frame f,Site s,long h) {
+    static void frontage(Frame f,Site s,long h,boolean modern) {
         String district=district(s.x,s.z);
         int y=s.y;
         boolean industrial=district.equals("Forges mortes"), rich=district.equals("Verre Noir");
@@ -139,8 +139,8 @@ final class ValleySites {
         PlaceType type=activity(s,h);
         int floors=rural || rich || snow ? 1 : 2+floorMod(h>>19,industrial?3:6);
         if(type==PlaceType.HOUSE && !ruined && (floors==1 || roll<64))
-            ValleyHomes.build(f,y,wall,h,snow,rich);
-        else EstuaryBlocks.build(f,5,y,7,wall,type,floors,h,ruined);
+            ValleyHomes.build(f,y,wall,h,snow,rich,modern);
+        else EstuaryBlocks.build(f,5,y,7,wall,type,floors,h,ruined,modern);
         if(type!=PlaceType.HOUSE) {
             // Rear workshops and counters stay outside the stock aisle and stair core.
             Material work=switch(type) {

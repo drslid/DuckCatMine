@@ -8,7 +8,7 @@ import static org.bukkit.block.BlockFace.*;
 /** Furniture and shells share a write-only canvas with the loot probe. */
 final class EstuaryBlocks {
     private EstuaryBlocks() {}
-    private record Room(Canvas c,int x,int y,int z) {
+    record Room(Canvas c,int x,int y,int z) {
         void box(int a,int b,int d,int w,int h,int l,Material m) {
             c.fill(x+a,y+b,z+d,x+a+w-1,y+b+h-1,z+d+l-1,B.of(m));
         }
@@ -48,7 +48,7 @@ final class EstuaryBlocks {
     private static final Material[] THEMES={BOOKSHELF,LOOM,SMOKER,JUKEBOX,LECTERN,CRAFTING_TABLE,
             CARTOGRAPHY_TABLE,FLETCHING_TABLE,SMITHING_TABLE,BLAST_FURNACE,COMPOSTER,CAULDRON,
             NOTE_BLOCK,CHISELED_BOOKSHELF,DECORATED_POT,BELL,STONECUTTER,ANVIL,END_ROD,GRINDSTONE};
-    static void build(Canvas c,int x,int y,int z,Material wall,PlaceType type,int floors,long seed,boolean broken) {
+    static void build(Canvas c,int x,int y,int z,Material wall,PlaceType type,int floors,long seed,boolean broken,boolean modern) {
         int w=17+2*Math.floorMod(seed>>7,3),d=18+Math.floorMod(seed>>11,4);
         Room base=new Room(c,x,y,z);
         base.box(-1,1,-1,w+2,4,d+2,AIR);
@@ -68,6 +68,10 @@ final class EstuaryBlocks {
             if(level==0 && type!=PlaceType.HOUSE && type!=PlaceType.BEDROOM) {
                 for(int i=3;i<w-3;i+=4) {
                     if(i==7) continue;
+                    if(modern && (type==PlaceType.BAR || type==PlaceType.CAFE || type==PlaceType.RESTAURANT)) {
+                        r.stock(i,5,type);
+                        continue;
+                    }
                     Material shelf=switch(type) {
                         case BAR,CAFE,RESTAURANT -> SPRUCE_PLANKS;
                         case ARMORY,HARDWARE,REPAIR_SHOP -> IRON_BLOCK;
@@ -82,6 +86,7 @@ final class EstuaryBlocks {
             } else {
                 // Five partitions, four living-room arrangements. Clear spine at x=9 and a cross aisle at the back.
                 int split=5+plan%5,depth=7+plan/5;
+                if(modern && floors>1) split=Math.min(split,7-shift);
                 r.box(1,1,depth,split-1,4,1,STRIPPED_BIRCH_WOOD);
                 r.box(split,1,depth,1,4,d-depth-4,STRIPPED_BIRCH_WOOD);
                 r.box(split,1,depth+1,1,2,2,AIR);
@@ -116,6 +121,7 @@ final class EstuaryBlocks {
                 r.at(12,1,d-2,CAULDRON);
                 r.stock(12,d-3,PlaceType.BATHROOM);
             }
+            if (modern) LivingRooms.suite(r,w,d,plan,level==0 ? type : PlaceType.HOUSE,broken && level>0);
             r.vines(3,d,4,seed+level);
         }
         // Fixed vertical core even when the facade is displaced one block per storey.
@@ -155,7 +161,7 @@ final class EstuaryBlocks {
         }
     }
 
-    static void depot(Canvas out,int x,int y,int z,boolean military,long seed) {
+    static void depot(Canvas out,int x,int y,int z,boolean military,long seed,boolean modern) {
         Room r=new Room(out,x,y,z);
         r.shell(50,42,7,military ? DEEPSLATE_TILES : QUARTZ_BRICKS);
         r.box(0,5,0,50,2,1,military ? GREEN_TERRACOTTA : ORANGE_CONCRETE);
@@ -178,6 +184,7 @@ final class EstuaryBlocks {
             r.box(i,1,4,3,1,1,BLACK_CONCRETE);
             r.at(i,2,4,STONE_BUTTON);
         }
+        if (modern) LivingRooms.depot(r,military);
         if(military) {
             r.box(16,-9,10,18,9,20,OBSIDIAN);
             r.box(17,-8,11,16,8,18,AIR);
@@ -190,8 +197,9 @@ final class EstuaryBlocks {
         }
     }
 
-    static void harbour(Canvas c,int x,int z,long key) {
-        build(c,x,58,z,EXPOSED_CUT_COPPER,PlaceType.WAREHOUSE,3,key,true);
+    static void harbour(Canvas c,int x,int z,long key,boolean modern) {
+        if (modern) { Seaport.boathouse(c,x,z,key); return; }
+        build(c,x,58,z,EXPOSED_CUT_COPPER,PlaceType.WAREHOUSE,3,key,true,false);
         Room r=new Room(c,x,62,z);
         r.box(22,0,-4,7,1,36,SPRUCE_PLANKS);
         r.stock(27,1,PlaceType.MOTORPOOL);

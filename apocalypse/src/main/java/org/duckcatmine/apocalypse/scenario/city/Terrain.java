@@ -26,7 +26,7 @@ public final class Terrain {
     Terrain(long seed, int cityEdge, int revision) {
         this.estuary = revision != 0;
         this.valley = revision >= 3;
-        this.regionalMetro = revision == 4;
+        this.regionalMetro = revision >= 4;
         this.graded = revision >= 2;
         this.cityEdge = cityEdge;
         hills = new SimplexOctaveGenerator(seed ^ 0x5DEECE66DL, 4);

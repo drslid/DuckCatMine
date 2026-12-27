@@ -42,6 +42,7 @@ public final class CityDirectory {
         for (var stop : MetroNetwork.stops(city))
             addresses.add(new Address("metro",stop.accessLabel(),stop.entryX(),stop.entryZ()));
         if (!city.estuary()) return;
+        if (city.harbour()) addresses.add(new Address("harbour","Port des Brisants",Seaport.ENTRY,-6));
         for (var stop : city.stations())
             addresses.add(new Address("express",stop.name(),stop.x(),stop.z()));
         for (int i=-25;i<25;i++) for (int j=-25;j<25;j++) {

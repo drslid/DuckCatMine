@@ -62,3 +62,206 @@ Le nord est en haut. Chaque moitié représente les mêmes 880 × 816 blocs du p
 | Maisons · [L-Stack](https://www.curseforge.com/minecraft/worlds/modern-house-8-l-stack-styled-part-of-modern-city) et [maison en A](https://www.curseforge.com/minecraft/worlds/modern-a-frame-house) | Réserver les volumes superposés au centre et les toits pentus aux lisières. Contrôler chaque seuil de garage depuis la rue, y compris à cheval sur deux chunks. |
 
 Les fiches publiques servent à sélectionner des idées. Aucun fichier de monde, modèle commercial ou mod tiers n’a été intégré. Les essais de conduite et de navigation restent distincts de l’audit du plan.
+
+## Comment habiter les Brisants
+
+Dans les entrepôts, la vue sur le bassin depuis une salle sèche fait écho à [Tideworn](https://www.curseforge.com/minecraft/worlds/tideworn-8-sqkm-forgotten-flooded-city). La galerie longe une cale ouverte à la mer. Une grue sert de repère pour retrouver le quai.
+
+Dans les logements, [Decorated Wooden Oak House](https://www.curseforge.com/minecraft/worlds/decorated-wooden-oak-house-interior) a inspiré les coins de lecture en bois, les tapis et les lampes près des meubles. [Super L](https://www.curseforge.com/minecraft/worlds/modern-house-11-super-l-styled-part-of-modern-city) a orienté le découpage des pièces autour de la lumière. Pour les commerces, [Fantom’s Grocery Store](https://www.curseforge.com/minecraft/mc-mods/fantoms-grocery-store) a guidé la séparation entre les rayons, les caisses et le travail en réserve.
+
+## Les 157 références du projet
+
+Les fiches sont classées dans l’ordre du dossier d’origine. Certaines présentent uniquement un aperçu du modèle. Les références aux véhicules, à la faune et aux objets restent ici pour les autres chantiers.
+
+<details>
+<summary>Personnages, créatures et défense (1–16)</summary>
+
+- 1 · [Skins](https://www.shulkr.com/fr/skins)
+- 2 · [Bio zombie dtziwa](https://spaleforce.com/marketplace/product/bio-zombie-dtziwa)
+- 3 · [Forest of nightmares a intense horror experience](https://www.curseforge.com/minecraft/modpacks/forest-of-nightmares-a-intense-horror-experience)
+- 4 · [A tall skinny horror creature qplt2](https://spaleforce.com/marketplace/product/a-tall-skinny-horror-creature-qplt2)
+- 5 · [Dark sewer rat q65218](https://spaleforce.com/marketplace/product/dark-sewer-rat-q65218)
+- 6 · [A monster troll like with a bi lxdw7r](https://spaleforce.com/marketplace/product/a-monster-troll-like-with-a-bi-lxdw7r)
+- 7 · [Boss mob opuf6e](https://spaleforce.com/marketplace/product/boss-mob-opuf6e)
+- 8 · [Scary leviathan wlyd0j](https://spaleforce.com/marketplace/product/scary-leviathan-wlyd0j)
+- 9 · [Crocodile nhu6x](https://spaleforce.com/marketplace/product/crocodile-nhu6x)
+- 10 · [Mystical light deer m92o78](https://spaleforce.com/marketplace/product/mystical-light-deer-m92o78)
+- 11 · [Massive goblin warrior 3fxevf](https://spaleforce.com/marketplace/product/massive-goblin-warrior-3fxevf)
+- 12 · [Golem txdi12](https://spaleforce.com/marketplace/product/golem-txdi12)
+- 13 · [Demongorgon 2nax7x](https://spaleforce.com/marketplace/product/demongorgon-2nax7x)
+- 14 · [Faentums sharks](https://www.curseforge.com/minecraft/mc-mods/faentums-sharks)
+- 15 · [Hollow mozwv4](https://spaleforce.com/marketplace/product/hollow-mozwv4)
+- 16 · [Pea shooter 0jngda](https://spaleforce.com/marketplace/product/pea-shooter-0jngda)
+
+</details>
+
+<details>
+<summary>Villes et logements (17–54)</summary>
+
+- 17 · [Los perrito](https://www.curseforge.com/minecraft/worlds/los-perrito)
+- 18 · [Tideworn 8 sqkm forgotten flooded city](https://www.curseforge.com/minecraft/worlds/tideworn-8-sqkm-forgotten-flooded-city)
+- 19 · [Mosslorn 1000x1000 abandoned overgrown city](https://www.curseforge.com/minecraft/worlds/mosslorn-1000x1000-abandoned-overgrown-city)
+- 20 · [Alaskan wilderness tower](https://www.curseforge.com/minecraft/worlds/alaskan-wilderness-tower)
+- 21 · [Midtown manhattan ny](https://www.curseforge.com/minecraft/worlds/midtown-manhattan-ny)
+- 22 · [Skyscrapers city lakeville](https://www.curseforge.com/minecraft/worlds/skyscrapers-city-lakeville)
+- 23 · [Radiant city](https://www.curseforge.com/minecraft/worlds/radiant-city)
+- 24 · [Rtx remix showcase world](https://www.curseforge.com/minecraft/worlds/rtx-remix-showcase-world)
+- 25 · [Skyshore city world](https://www.curseforge.com/minecraft/worlds/skyshore-city-world)
+- 26 · [Melbees swem world woodside stables](https://www.curseforge.com/minecraft/worlds/melbees-swem-world-woodside-stables)
+- 27 · [Modern a frame house](https://www.curseforge.com/minecraft/worlds/modern-a-frame-house#project-logo)
+- 28 · [A house somewhere in the air](https://www.curseforge.com/minecraft/worlds/a-house-somewhere-in-the-air)
+- 29 · [Rectangular modern house](https://www.curseforge.com/minecraft/worlds/rectangular-modern-house)
+- 30 · [Circular treehouse](https://www.curseforge.com/minecraft/worlds/circular-treehouse)
+- 31 · [Rustic farm simple starters a realistic survival](https://www.curseforge.com/minecraft/worlds/rustic-farm-simple-starters-a-realistic-survival)
+- 32 · [Modern house 1 java](https://www.curseforge.com/minecraft/worlds/modern-house-1-java)
+- 33 · [Wooden modern house](https://www.curseforge.com/minecraft/worlds/wooden-modern-house#project-logo)
+- 34 · [Lonely house hide and seek maniac](https://www.curseforge.com/minecraft/worlds/lonely-house-hide-and-seek-maniac)
+- 35 · [Modern house 11 super l styled part of modern city](https://www.curseforge.com/minecraft/worlds/modern-house-11-super-l-styled-part-of-modern-city)
+- 36 · [Giants hollow treehouse village schematic](https://www.curseforge.com/minecraft/worlds/giants-hollow-treehouse-village-schematic)
+- 37 · [Mud brick mangrove farmhouse](https://www.curseforge.com/minecraft/worlds/mud-brick-mangrove-farmhouse#project-logo)
+- 38 · [Starter houses set](https://www.curseforge.com/minecraft/worlds/starter-houses-set)
+- 39 · [Small cozy house](https://www.curseforge.com/minecraft/worlds/small-cozy-house)
+- 40 · [Birch underground house](https://www.curseforge.com/minecraft/worlds/birch-underground-house)
+- 41 · [Modern house 13 zig cube styled part of modern](https://www.curseforge.com/minecraft/worlds/modern-house-13-zig-cube-styled-part-of-modern)
+- 42 · [Beach side survival house](https://www.curseforge.com/minecraft/worlds/beach-side-survival-house)
+- 43 · [Modern house 19 neo bungalow styled part of modern](https://www.curseforge.com/minecraft/worlds/modern-house-19-neo-bungalow-styled-part-of-modern)
+- 44 · [Modern house 2](https://www.curseforge.com/minecraft/worlds/modern-house-2#project-logo)
+- 45 · [Modern house 18 dice mk2 styled part of modern](https://www.curseforge.com/minecraft/worlds/modern-house-18-dice-mk2-styled-part-of-modern)
+- 46 · [La modern house 24 java](https://www.curseforge.com/minecraft/worlds/la-modern-house-24-java#project-logo)
+- 47 · [Desert themed house](https://www.curseforge.com/minecraft/worlds/desert-themed-house)
+- 48 · [Modern house 10 ordinary styled part of modern](https://www.curseforge.com/minecraft/worlds/modern-house-10-ordinary-styled-part-of-modern)
+- 49 · [Simple savanna house](https://www.curseforge.com/minecraft/worlds/simple-savanna-house)
+- 50 · [Modern house 12 c styled part of modern city](https://www.curseforge.com/minecraft/worlds/modern-house-12-c-styled-part-of-modern-city)
+- 51 · [Modern house 13 java edition](https://www.curseforge.com/minecraft/worlds/modern-house-13-java-edition)
+- 52 · [Cozy treehouse world schematic](https://www.curseforge.com/minecraft/worlds/cozy-treehouse-world-schematic)
+- 53 · [Snowy taiga house](https://www.curseforge.com/minecraft/worlds/snowy-taiga-house#project-logo)
+- 54 · [La mansion java](https://www.curseforge.com/minecraft/worlds/la-mansion-java)
+
+</details>
+
+<details>
+<summary>Quartiers, routes et paysages (55–93)</summary>
+
+- 55 · [Modern house 8 l stack styled part of modern city](https://www.curseforge.com/minecraft/worlds/modern-house-8-l-stack-styled-part-of-modern-city)
+- 56 · [Modern house 5 cuboid styled modern city and](https://www.curseforge.com/minecraft/worlds/modern-house-5-cuboid-styled-modern-city-and)
+- 57 · [Quartzline retreat](https://www.curseforge.com/minecraft/worlds/quartzline-retreat)
+- 58 · [Modern house 3 s styled house modern city](https://www.curseforge.com/minecraft/worlds/modern-house-3-s-styled-house-modern-city)
+- 59 · [Modern house 1 dice styled house](https://www.curseforge.com/minecraft/worlds/modern-house-1-dice-styled-house)
+- 60 · [Towny house 1 twin gable market house](https://www.curseforge.com/minecraft/worlds/towny-house-1-twin-gable-market-house)
+- 61 · [The house non euclidean minecraft map](https://www.curseforge.com/minecraft/worlds/the-house-non-euclidean-minecraft-map)
+- 62 · [Redstone smarthouse](https://www.curseforge.com/minecraft/worlds/redstone-smarthouse)
+- 63 · [Huntington city 2015](https://minecraft.fr/huntington-city-2015/)
+- 64 · [Modern city with citizens](https://www.curseforge.com/minecraft/mc-mods/modern-city-with-citizens)
+- 65 · [House mountain](https://www.shulkr.com/fr/schematics/47xiGI7ARaWh/house-mountain)
+- 66 · [Tris tower](https://www.shulkr.com/fr/schematics/iIUcIeXdHIeA/tris-tower)
+- 67 · [Black villa](https://www.shulkr.com/fr/schematics/R1WriTamDxAu/black-villa)
+- 68 · [Ikea small](https://www.shulkr.com/fr/schematics/UMnPe1FrUJr5/ikea-small)
+- 69 · [Underground base](https://www.shulkr.com/fr/schematics/abv36pRy4kY8/underground-base)
+- 70 · [La cite de luo yang 洛阳](https://minecraft.fr/la-cite-de-luo-yang-%e6%b4%9b%e9%98%b3/)
+- 71 · [Blush pink luxury mansion modern](https://www.shulkr.com/fr/schematics/pOK0f1bleUmY/blush-pink-luxury-mansion-modern)
+- 72 · [New york city grid](https://www.shulkr.com/fr/schematics/H2VczR0r0QpN/new-york-city-grid)
+- 73 · [Mega survival base](https://www.shulkr.com/fr/schematics/zS1ty8omc9mE/mega-survival-base)
+- 74 · [Build](https://www.shulkr.com/fr/schematics/kcxm3VWCpUIO/build)
+- 75 · [Une map half life 2 sur minecraft 1 16](https://minecraft.fr/une-map-half-life-2-sur-minecraft-1-16/)
+- 76 · [Towns and towers](https://www.curseforge.com/minecraft/mc-mods/towns-and-towers)
+- 77 · [Modern house bloxelizer](https://www.shulkr.com/fr/schematics/K2w0wXJmkgWZ/modern-house-bloxelizer)
+- 78 · [Le monde de one piece map minecraft](https://minecraft.fr/le-monde-de-one-piece-map-minecraft/)
+- 79 · [Une map inspiree de cyberpunk 2077](https://minecraft.fr/une-map-inspiree-de-cyberpunk-2077/)
+- 80 · [Un manoir impressionnant surplombant un bidonville map minecraft](https://minecraft.fr/un-manoir-impressionnant-surplombant-un-bidonville-map-minecraft/)
+- 81 · [Les 5 plus grandes map minecraft adaptees de jeux video](https://minecraft.fr/les-5-plus-grandes-map-minecraft-adaptees-de-jeux-video/)
+- 82 · [Macaws bridges](https://www.curseforge.com/minecraft/mc-mods/macaws-bridges)
+- 83 · [Simple desert starter house](https://www.curseforge.com/minecraft/worlds/simple-desert-starter-house)
+- 84 · [Dark cherry survival house](https://www.curseforge.com/minecraft/worlds/dark-cherry-survival-house)
+- 85 · [Une fantastique cite abandonnee construite dans minecraft](https://minecraft.fr/une-fantastique-cite-abandonnee-construite-dans-minecraft/)
+- 86 · [Cottage core survival house](https://www.curseforge.com/minecraft/worlds/cottage-core-survival-house)
+- 87 · [Modern house 16 bungalow styled part of modern](https://www.curseforge.com/minecraft/worlds/modern-house-16-bungalow-styled-part-of-modern)
+- 88 · [Fusion modern house huge](https://www.curseforge.com/minecraft/worlds/fusion-modern-house-huge#project-logo)
+- 89 · [Cherry grove terrace house](https://www.curseforge.com/minecraft/worlds/cherry-grove-terrace-house)
+- 90 · [Large wooden spruce house with balcony](https://www.curseforge.com/minecraft/worlds/large-wooden-spruce-house-with-balcony)
+- 91 · [Floating water house](https://www.curseforge.com/minecraft/worlds/floating-water-house#project-logo)
+- 92 · [Farmhouse](https://www.curseforge.com/minecraft/worlds/farmhouse#project-logo)
+- 93 · [Tonis better villages](https://www.curseforge.com/minecraft/mc-mods/tonis-better-villages)
+
+</details>
+
+<details>
+<summary>Constructions, mobilier et abris (94–132)</summary>
+
+- 94 · [Modern house 4 chairy styled modern city](https://www.curseforge.com/minecraft/worlds/modern-house-4-chairy-styled-modern-city)
+- 95 · [Survival house 2 achievements on](https://www.curseforge.com/minecraft/worlds/survival-house-2-achievements-on)
+- 96 · [Simple flower forest starter house](https://www.curseforge.com/minecraft/worlds/simple-flower-forest-starter-house)
+- 97 · [Free medieval house 4](https://www.curseforge.com/minecraft/worlds/free-medieval-house-4)
+- 98 · [Modern house 6 l spherex styled part of modern](https://www.curseforge.com/minecraft/worlds/modern-house-6-l-spherex-styled-part-of-modern)
+- 99 · [Medieval house 6 curved roof townhouse](https://www.curseforge.com/minecraft/worlds/medieval-house-6-curved-roof-townhouse)
+- 100 · [Tideworn map minecraft](https://minecraft.fr/tideworn-map-minecraft/)
+- 101 · [Mountain mill simple starters series survival](https://www.curseforge.com/minecraft/worlds/mountain-mill-simple-starters-series-survival)
+- 102 · [Cherry grove lantern house](https://www.curseforge.com/minecraft/worlds/cherry-grove-lantern-house)
+- 103 · [Modern house easy](https://www.curseforge.com/minecraft/worlds/modern-house-easy)
+- 104 · [Small modern house 2](https://www.curseforge.com/minecraft/worlds/small-modern-house-2#project-logo)
+- 105 · [Towny house 14 compact gable house](https://www.curseforge.com/minecraft/worlds/towny-house-14-compact-gable-house)
+- 106 · [Vexs huge wooden plains house full interior](https://www.curseforge.com/minecraft/worlds/vexs-huge-wooden-plains-house-full-interior)
+- 107 · [Escape in the house](https://www.curseforge.com/minecraft/worlds/escape-in-the-house#project-logo)
+- 108 · [Small modern house](https://www.curseforge.com/minecraft/worlds/small-modern-house)
+- 109 · [Mansio n moderna](https://www.shulkr.com/fr/schematics/pGdpVXuiITRA/mansio-n-moderna)
+- 110 · [Small modern house 1](https://www.curseforge.com/minecraft/worlds/small-modern-house-1)
+- 111 · [Old tokyo street coffee shop](https://www.shulkr.com/fr/schematics/KUkWuscacI9h/old-tokyo-street-coffee-shop)
+- 112 · [Blacksmiths house](https://www.curseforge.com/minecraft/worlds/blacksmiths-house)
+- 113 · [The silver tower](https://www.shulkr.com/fr/schematics/tmBMX1UeuQxD/the-silver-tower)
+- 114 · [Strikeout base](https://www.shulkr.com/fr/schematics/SpAO0Lk9mkLf/strikeout-base)
+- 115 · [Mansion and cherry house](https://www.curseforge.com/minecraft/worlds/mansion-and-cherry-house#project-logo)
+- 116 · [Vexs large wooden house with pond interior design](https://www.curseforge.com/minecraft/worlds/vexs-large-wooden-house-with-pond-interior-design)
+- 117 · [The bunker zombie apocalypse](https://www.curseforge.com/minecraft/modpacks/the-bunker-zombie-apocalypse)
+- 118 · [Towny house 16 stone ground floor house](https://www.curseforge.com/minecraft/worlds/towny-house-16-stone-ground-floor-house)
+- 119 · [Muazs bunker house](https://www.curseforge.com/minecraft/worlds/muazs-bunker-house)
+- 120 · [Towny house 3 chimney corner house](https://www.curseforge.com/minecraft/worlds/towny-house-3-chimney-corner-house)
+- 121 · [Apocalypse bunker](https://www.curseforge.com/minecraft/worlds/apocalypse-bunker)
+- 122 · [Secret bunkers](https://www.curseforge.com/minecraft/mc-mods/secret-bunkers)
+- 123 · [Outpostzero](https://www.curseforge.com/minecraft/mc-mods/outpostzero)
+- 124 · [Spelunkers charm ii](https://www.curseforge.com/minecraft/mc-mods/spelunkers-charm-ii)
+- 125 · [Underground bunkers](https://www.curseforge.com/minecraft/mc-mods/underground-bunkers)
+- 126 · [Decorated wooden oak house interior](https://www.curseforge.com/minecraft/worlds/decorated-wooden-oak-house-interior)
+- 127 · [Macaws furniture](https://www.curseforge.com/minecraft/mc-mods/macaws-furniture)
+- 128 · [Yuushya townscape](https://www.curseforge.com/minecraft/mc-mods/yuushya-townscape)
+- 129 · [Zombie extreme](https://www.curseforge.com/minecraft/mc-mods/zombie-extreme)
+- 130 · [Macaws roofs](https://www.curseforge.com/minecraft/mc-mods/macaws-roofs)
+- 131 · [Macaws fences and walls](https://www.curseforge.com/minecraft/mc-mods/macaws-fences-and-walls)
+- 132 · [Macaws doors](https://www.curseforge.com/minecraft/mc-mods/macaws-doors)
+
+</details>
+
+<details>
+<summary>Véhicules, armes et bateaux (133–145)</summary>
+
+- 133 · [Trin military pack](https://www.curseforge.com/minecraft/mc-mods/trin-military-pack)
+- 134 · [Unu civilian pack for mts](https://www.curseforge.com/minecraft/mc-mods/unu-civilian-pack-for-mts)
+- 135 · [Mineturismo](https://www.curseforge.com/minecraft/mc-mods/mineturismo)
+- 136 · [Belroft motor company iv mts](https://www.curseforge.com/minecraft/mc-mods/belroft-motor-company-iv-mts)
+- 137 · [Ultimate car mod](https://www.curseforge.com/minecraft/mc-mods/ultimate-car-mod)
+- 138 · [Green boys legendary guns](https://www.curseforge.com/minecraft/mc-mods/green-boys-legendary-guns)
+- 139 · [Scorched guns](https://www.curseforge.com/minecraft/mc-mods/scorched-guns)
+- 140 · [Tacz emx gunsmith gunpack](https://www.curseforge.com/minecraft/customization/tacz-emx-gunsmith-gunpack)
+- 141 · [Daldons boat additions](https://www.curseforge.com/minecraft/mc-mods/daldons-boat-additions)
+- 142 · [Realistic speedboats](https://www.curseforge.com/minecraft/mc-mods/realistic-speedboats)
+- 143 · [Powerboats](https://www.curseforge.com/minecraft/mc-mods/powerboats)
+- 144 · [Swamp boat](https://www.curseforge.com/minecraft/mc-mods/swamp-boat)
+- 145 · [Bbboathud](https://www.curseforge.com/minecraft/mc-mods/bbboathud)
+
+</details>
+
+<details>
+<summary>Économie, commerces, animations et végétation (146–157)</summary>
+
+- 146 · [Walmart](https://www.curseforge.com/minecraft/mc-mods/walmart)
+- 147 · [Walmart](https://www.curseforge.com/minecraft/worlds/walmart)
+- 148 · [Avecoins](https://www.curseforge.com/minecraft/mc-mods/avecoins)
+- 149 · [Ultimate economy](https://www.curseforge.com/minecraft/bukkit-plugins/ultimate_economy)
+- 150 · [Fantoms grocery store](https://www.curseforge.com/minecraft/mc-mods/fantoms-grocery-store)
+- 151 · [Wasteland grocers](https://www.curseforge.com/minecraft/mc-mods/wasteland-grocers)
+- 152 · [Economy plus coins bank admin shops and player](https://www.curseforge.com/minecraft/mc-mods/economy-plus-coins-bank-admin-shops-and-player)
+- 153 · [Sdm shop](https://www.curseforge.com/minecraft/mc-mods/sdm-shop)
+- 154 · [Villager fish shop](https://www.curseforge.com/minecraft/mc-mods/villager-fish-shop)
+- 155 · [Fa player extension](https://www.curseforge.com/minecraft/texture-packs/fa-player-extension)
+- 156 · [Shopping cart boats](https://www.curseforge.com/minecraft/texture-packs/shopping-cart-boats)
+- 157 · [Florest better vegetation](https://www.curseforge.com/minecraft/mc-mods/florest-better-vegetation)
+
+</details>

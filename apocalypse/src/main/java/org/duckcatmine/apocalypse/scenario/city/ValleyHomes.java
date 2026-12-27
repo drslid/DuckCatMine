@@ -8,7 +8,7 @@ import static org.bukkit.block.BlockFace.*;
 /** Street-facing single-storey houses. Wings meet a common hall from u=13 to 16. */
 final class ValleyHomes {
     private ValleyHomes() {}
-    static void build(Frame f,int y,Material wall,long seed,boolean snow,boolean rich) {
+    static void build(Frame f,int y,Material wall,long seed,boolean snow,boolean rich,boolean modern) {
         int plan=Math.floorMod(seed,20), shape=plan%5, layout=plan/5;
         int left=shape==1 ? 12:7, right=shape==2 ? 13:7;
         int backLeft=shape==3?24:29, backRight=shape==4?23:29;
@@ -80,6 +80,7 @@ final class ValleyHomes {
         stock(f,25,y,backRight-1,PlaceType.BATHROOM);
         stock(f,18,y,backRight-1,PlaceType.HOUSE);
         f.fill(18,y+1,20,21,y+1,21,B.of(rich?CYAN_CARPET:BROWN_CARPET));
+        if (modern) LivingRooms.wings(f,y,plan,left,right,split,backLeft,backRight,rich,snow);
         for(int z:new int[]{11,22}) f.set(15,y+4,z,B.lantern(true));
         f.fill(5,y+5,15,5,y+7,16,B.of(BRICKS));
         f.fill(4,y+1,14,4,y+3,16,B.of(OAK_LEAVES));

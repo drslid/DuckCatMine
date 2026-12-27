@@ -318,7 +318,7 @@ La barre rouge, `/apoc infection`, le carnet et la [fiche du panneau](../docs/gr
 | Temps écoulé | Stade | Effet en jeu |
 | --- | --- | --- |
 | 0 s | Incubation | Termine un antidote avant la fin du compte à rebours. |
-| 45 s | 25 % · Fièvre | La consommation d’eau double si la soif est activée. Le sprint coûte toujours davantage. |
+| 45 s | 25 % · Fièvre | La consommation d’eau double si la soif est activée. Le sprint consomme 10 % de plus que la marche. |
 | 1 min 30 s | 50 % · Toux | Hors protection, une première quinte survient après 1 à 3 secondes. Les suivantes sont espacées de 4 à 8 secondes. Les infectés entendent la toux à 24 blocs, même si tu restes accroupi. |
 | 2 min 24 s | 80 % · Hallucinations | Des pas se rapprochent derrière toi, à 7, 5 puis 3 blocs. Seul ton client les entend. La vision se rétrécit et l’adrénaline ajoute 15 % de vitesse. |
 | 3 min | 100 % · Zombification | La vie s’achève. Un Revenant prend ton sac. |
@@ -568,7 +568,7 @@ Les descriptions et tableaux qui suivent retracent les précédentes versions ju
 |---|---|
 | Munitions | Pistolet, fusil à pompe et mitraillette partagent les **balles** ; le lance-roquettes utilise des **roquettes**. Une arme trouvée contient 30 à 100 balles (5 à 20 roquettes). **F** recharge depuis l’inventaire (100 balles ou 20 roquettes au plus). Balles surtout à la police, à l’armurerie et aux barrages militaires. Les armes déjà possédées reçoivent une fois leur chargement ; les anciens lance-roquettes gardent leurs tirs restants. |
 | Portée ×2 | Pistolet 80 blocs, fusil à pompe 36, mitraillette 64, lance-roquettes 192. |
-| Soif | La barre d’expérience devient la jauge d’hydratation (100 = désaltéré). Elle se vide en ~35 min de jeu (environ trois vagues), plus vite en courant. L’eau scellée et l’eau du robinet rendent 50 points, jusqu’à 100 %. En ville avec économie active, le lait et l’eau puisée en pleine nature, même purifiée, remontent la jauge jusqu’à 35 % maximum. La lenteur commence sous 25 %, la faiblesse sous 10 % et les dégâts à sec. |
+| Soif | La barre d’expérience devient la jauge d’hydratation (100 = désaltéré). Elle se vide en ~35 min de jeu (environ trois vagues), 10 % plus vite en sprintant. L’eau scellée et l’eau du robinet rendent 50 points, jusqu’à 100 %. En ville avec économie active, le lait et l’eau puisée en pleine nature, même purifiée, remontent la jauge jusqu’à 35 % maximum. La lenteur commence sous 25 %, la faiblesse sous 10 % et les dégâts à sec. |
 | Lit | Clic droit sur un lit de Ground Zero : ta prochaine vie commence à côté, s’il est encore debout. On ne dort pas (le cycle jour/nuit continue). |
 | Réveil et minuteur | Leurres à lancer. Accroupi + clic droit pour régler le délai (réveil : 30 s à 5 min, très fort ; minuteur : 10 s à 1 min, tic-tac puis sonnerie). Ils se ramassent ensuite. Trouvés dans les maisons et magasins. |
 | Ravitaillement | Toutes les 5 à 15 minutes de jeu, message radio militaire et caisse parachutée à 60–150 blocs d’un survivant : **carré blanc** sur la carte du site, barre blanche et chrono dans le jeu. **10 minutes** pour l’ouvrir, sinon elle disparaît. |

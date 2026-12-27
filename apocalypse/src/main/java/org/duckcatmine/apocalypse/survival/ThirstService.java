@@ -83,7 +83,7 @@ public final class ThirstService implements Listener {
 
     /** Fraction drunk per second of play: empty after {@code minutes}, faster while sprinting. */
     public static double drain(double minutes, boolean sprinting) {
-        return (sprinting ? 1.5 : 1) / (Math.max(1, minutes) * 60);
+        return (sprinting ? 1.10 : 1) / (Math.max(1, minutes) * 60);
     }
 
     /** Fever persists through the two later stages and compounds the cost of sprinting. */

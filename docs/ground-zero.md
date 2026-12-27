@@ -219,6 +219,8 @@ Les prix restent stables à la même adresse tant que les réglages sont inchang
 
 ## Trouver de l’eau
 
+**Le sprint consomme 10 % d’eau de plus que la marche.** Avec une autonomie réglée sur 20 minutes de marche, une jauge pleine dure environ 18 min 11 s en sprint continu sans fièvre. Dès 25 % d’infection, la fièvre double la consommation dans les deux cas.
+
 **Commence par la cuisine.** Dans les maisons et les appartements, un même conteneur peut donner une fiole vide, une bouteille d’eau scellée ou les deux. Fouille aussi la salle de bains pour une fiole. Les cabanes et les fermes peuvent également contenir les deux types de bouteilles.
 
 **Pour boire directement**, fais un clic droit sur le robinet ou le lavabo avec la main principale vide. Tu récupères 50 points, jusqu’à 100 %. Si tu tiens une fiole vide dans l’autre main, tu la remplis à la place.

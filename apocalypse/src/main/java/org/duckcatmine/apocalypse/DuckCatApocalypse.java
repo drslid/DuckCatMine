@@ -253,6 +253,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
             parachutes = new org.duckcatmine.apocalypse.items.ParachuteService(this);
             getServer().getScheduler().runTaskTimer(this, parachutes::tick, 1L, 1L);
+            getServer().getScheduler().runTaskTimer(this, expedition::followPacks, 1L, 1L);
             getServer().getScheduler().runTaskTimer(this, metro::tick, 1L, 1L);
             getServer().getScheduler().runTaskTimer(this, resonant::motion, 1L, 1L);
             scenario.load();

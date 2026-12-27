@@ -1,8 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.146** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.147** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
+
+**Sac à dos · alpha.147** — Masquer le modèle dès sa création au porteur, y compris après reconnexion. Pour les autres joueurs, suivre le torse à chaque tick en marche et en position accroupie. Conserver les deux poches, les manuels et le poids cumulatif. Contrôle visuel à deux joueurs à confirmer en jeu.
 
 **Carte web · 27 décembre 2026** — Une seule carte 2D de surface pour toute la Vallée, zoom jusqu’à ×128, recentrage, arrêts express et itinéraires. Conserver les positions en direct, les coupes et la 3D optionnelle. Les parcelles du plan régional sont indicatives. Seul le rendu daté reflète les blocs du monde au moment du relevé. Après modification de la voirie, lancer `scripts/ValleyVectors.java` avec les classes du plugin et les bibliothèques Paper puis enregistrer sa sortie JSON dans `admin/client/src/valley-vectors.json`.
 

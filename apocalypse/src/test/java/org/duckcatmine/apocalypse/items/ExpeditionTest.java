@@ -7,6 +7,26 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExpeditionTest {
+    @Test void packIsPrivateToObserversWhoCanSeeTheWearer() {
+        UUID owner = UUID.randomUUID(), observer = UUID.randomUUID();
+        assertFalse(Expedition.packVisible(owner, UUID.fromString(owner.toString()), true));
+        assertFalse(Expedition.packVisible(owner, observer, false));
+        assertTrue(Expedition.packVisible(owner, observer, true));
+    }
+
+    @Test void packFollowsCurrentBodyRatherThanPreviousPositionOrCamera() {
+        var player = new org.bukkit.Location(null, 10, 70, -5, 180f, 90f);
+        var before = Expedition.packPosition(player, 0, false);
+        assertEquals(-5.36, before.getZ(), 1e-6);
+        assertEquals(71.04, before.getY(), 1e-6);
+        assertEquals(90f, player.getPitch());
+        player.add(4, 1, 3);
+        var after = Expedition.packPosition(player, 90, true);
+        assertEquals(14.36, after.getX(), 1e-6);
+        assertEquals(-2, after.getZ(), 1e-6);
+        assertEquals(71.83, after.getY(), 1e-6);
+        assertEquals(0f, after.getPitch());
+    }
     @Test void parachuteOpensOnlyOnLongFallsAndFinishesTheLastDescent() {
         assertFalse(ParachuteService.deploy(2.49));
         assertTrue(ParachuteService.deploy(2.5));

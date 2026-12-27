@@ -470,13 +470,10 @@ final class SelfTest {
             } finally { if (target != null) target.remove(); for (Block b : touched) b.setType(Material.AIR,false); }
         });
         check(lines, "rénovation sans perte", () -> plugin.renovator().testPreservation(street(plugin,world).getBlock().getLocation().add(30,200,20)));
-        check(lines, "voiture", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
-        check(lines, "moto", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 206, 0),
-                org.duckcatmine.apocalypse.vehicles.VehicleModel.MOTORBIKE));
-        check(lines, "camionnette", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 212, 0),
-                org.duckcatmine.apocalypse.vehicles.VehicleModel.VAN));
-        check(lines, "4x4", () -> plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 218, 0),
-                org.duckcatmine.apocalypse.vehicles.VehicleModel.JEEP));
+        for (var model : org.duckcatmine.apocalypse.vehicles.VehicleModel.values()) {
+            if (model.drivable()) check(lines, model.label(), () ->
+                    plugin.vehicles().selfTest(street(plugin, world).getBlock().getLocation().add(0, 218, 0), model));
+        }
         check(lines, "soutes", () -> plugin.vehicles().holdTest(street(plugin, world).getBlock().getLocation().add(0, 230, 0)));
         check(lines, "flair et fouille", () -> plugin.search().scentTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "chien éclaireur", () -> plugin.dogs().selfTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));

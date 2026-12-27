@@ -133,6 +133,8 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading at your base. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
 
+**Choose a vehicle.** Alpha.148 adds six road models, from the two-seat Éclair coupé to the 54-slot Fret truck. The Silex pickup and Bastion patrol vehicle can climb rubble. [Compare seats, cargo capacity and fuel use](docs/ground-zero.md#les-six-nouveaux-véhicules-routiers).
+
 **Listen for traffic.** [Resource pack 1.12.0](resource-pack/README.md#sons-des-véhicules) uses real engine recordings for the quiet petrol sedan, light 150 cc motorcycle, turbo diesel van and off-road diesel 4×4. [Hear all four engines and the metro](site/public/audio/moteurs-ground-zero.mp3) in 54 seconds. The horns and metro sounds are unchanged. Lowering the volume has no effect on what infected can hear.
 
 **Watch the infected.** A Walker’s [groan](docs/ground-zero.md#repérer-un-infecté-à-loreille) fades quickly beyond three blocks and falls silent at 16. When a hunched creature turns and starts shaking, it heard something. A Howler can send nearby Walkers and Runners to the spot where it saw you. Break cover in a different direction or draw the pack away with a timer. Operators can [adjust the pack radius](docs/ground-zero.md#coordination-de-la-meute) during play.

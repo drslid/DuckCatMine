@@ -447,6 +447,12 @@ const fleet = [
   { model: 'van', label: 'camionnette', x: 68, z: -16 },
   { model: 'motorbike', label: 'moto', x: -210, z: 123 },
   { model: 'jeep', label: '4x4', x: -58, z: -101 },
+  { model: 'suv', label: 'SUV Traverse', x: -420, z: 350 },
+  { model: 'pickup', label: 'pick-up Silex', x: 212, z: 460 },
+  { model: 'ambulance', label: 'ambulance Relève', x: -370, z: -242 },
+  { model: 'patrol', label: 'blindé Bastion', x: 445, z: -219 },
+  { model: 'coupe', label: 'coupé Éclair', x: 298, z: 215 },
+  { model: 'truck', label: 'camion Fret', x: -199, z: -513 },
   { model: 'wreck', label: 'épave', x: 158, z: -74 },
 ];
 export function demoVehicles(driving: boolean) {

@@ -51,7 +51,7 @@ final class Vehicle {
         this.id = id;
         this.world = world;
         this.model = model;
-        this.paint = paint;
+        this.paint = model.paint(paint);
         this.x = x;
         this.y = y;
         this.z = z;

@@ -126,7 +126,7 @@ final class VehicleHold implements Listener {
 
     static int checkedSlots(byte[] raw, VehicleModel model) {
         boolean wreck = model == VehicleModel.WRECK;
-        int count = StoredInventory.checkedSlots(raw, wreck ? 27 : model.holdSlots());
+        int count = StoredInventory.checkedSlots(raw, wreck ? 54 : model.holdSlots());
         return wreck ? count : model.holdSlots();
     }
 

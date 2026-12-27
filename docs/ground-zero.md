@@ -631,6 +631,25 @@ Un grognement fort indique un danger tout proche. La voix d’un marcheur reste 
 
 Le cri d’un Hurleur s’estompe jusqu’à 48 blocs. Tu peux aussi entendre un Cracheur préparer son tir à 20 blocs. Le rugissement de Némésis et le grondement d’une horde en marche restent des indices de direction à grande distance. Chaque joueur entend le son depuis sa propre position, avec ou sans le pack. Le curseur **Créatures hostiles** règle les voix des infectés. Il ne change rien aux bruits que tu fais en jeu ni à la distance à laquelle les infectés te repèrent.
 
+## Les six nouveaux véhicules routiers
+
+![Aperçu des six carrosseries à partir des modèles du jeu, avec places et capacité du coffre](../site/public/flotte-148.png)
+
+| Modèle | Places | Coffre | Vitesse sur route | Consommation par rapport à la berline |
+| --- | ---: | ---: | ---: | ---: |
+| SUV Traverse | 4 | 27 | +4 % | +32 % |
+| Pick-up Silex | 2 | 36 | −4 % | +44 % |
+| Blindé Bastion | 4 | 18 | −17 % | +82 % |
+| Ambulance Relève | 4 | 27 | −6 % | +52 % |
+| Camion Fret | 2 | 54 | −22 % | +90 % |
+| Coupé Éclair | 2 | 9 | +18 % | +44 % |
+
+Cherchez le camion aux Forges mortes, le pick-up dans les Vergers et le coupé à Verre Noir. Les ambulances sont plus fréquentes près des hôpitaux et les blindés près des commissariats et des barrages de contrôle. Le tirage dépend de la place et du dégagement disponible. Certains garages de pavillons intacts abritent une moto. Utilisez le bouton intérieur pour sortir.
+
+Le pick-up et le blindé franchissent les mêmes obstacles que le 4×4. Le blindé subit 40 % de dégâts en moins lors des collisions routières et des explosions. Chaque attaque d’infecté sur un occupant coûte toujours un point d’intégrité. L’ambulance transporte quatre personnes, conducteur compris. Elle ne soigne pas automatiquement.
+
+Le coffre s’ouvre par l’arrière à main vide, véhicule vide et arrêté. Une épave permet uniquement de retirer ce qui reste. Dans une ville existante, certaines berlines encore dans leur état initial sont remplacées au chargement du quartier. Les véhicules occupés ou contenant du fret sont conservés.
+
 ## Reconnaître un moteur
 
 Le [pack 1.12.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrais enregistrements pour les quatre moteurs routiers. Dans [l’extrait de 54 secondes](../site/public/audio/moteurs-ground-zero.mp3), écoute chaque véhicule démarrer, tourner au ralenti, accélérer puis s’arrêter.
@@ -1036,7 +1055,7 @@ Le signal est personnel. Il utilise les commerces déjà présents sans remplace
 
 Dans **Ground Zero → Gestion**, choisis une scène et confirme pour lancer le préavis de 20 secondes. **Annuler le préavis** évite le déclenchement. **Arrêter l’événement** lève une alerte en cours. Le bandeau reste visible dans les autres onglets. Retrouve l’historique dans **Journal** et l’exposition à la pluie dans la fiche d’un survivant.
 
-**Pluie contaminée.** Monte dans une berline, une camionnette, un 4×4 ou sur une moto. Chaque place protège, même à l’arrêt. Comme sous un toit ou dans une rame de métro, les dégâts cessent et la jauge redescend deux fois plus vite qu’elle ne monte. Si tu ressors sous la pluie, l’exposition reprend au niveau restant. Pense à purifier l’eau prélevée à ciel ouvert.
+**Pluie contaminée.** Monte dans un véhicule routier ou sur une moto. Chaque place protège, même à l’arrêt. Comme sous un toit ou dans une rame de métro, les dégâts cessent et la jauge redescend deux fois plus vite qu’elle ne monte. Si tu ressors sous la pluie, l’exposition reprend au niveau restant. Pense à purifier l’eau prélevée à ciel ouvert.
 
 ![Gestion des trois alertes avec les données de démonstration](screens/ground-zero-atmosphere-desktop.png)
 

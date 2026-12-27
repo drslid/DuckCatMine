@@ -3,7 +3,6 @@ package org.duckcatmine.apocalypse.vehicles;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.HashSet;
-import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class VehicleAudioTest {
@@ -58,7 +57,8 @@ class VehicleAudioTest {
         var ids = new HashSet<String>();
         for (var model : VehicleModel.values()) {
             if (!model.drivable()) continue;
-            var id = model.name().toLowerCase(Locale.ROOT);
+            var id = model.soundBank();
+            assertTrue(java.util.Set.of("van", "jeep", "sedan", "motorbike").contains(id));
             double max = .75 * model.speedFactor();
             var idle = VehicleAudio.engine(0, max, true);
             var rolling = VehicleAudio.engine(.4 * max, max, false);
@@ -69,7 +69,7 @@ class VehicleAudioTest {
             assertTrue(idle.volume() < rolling.volume() && rolling.volume() < pulling.volume());
             assertEquals(idle, VehicleAudio.engine(-.003, max, false));
             for (var clip : new VehicleAudio.Clip[]{idle, rolling, pulling, VehicleAudio.START, VehicleAudio.STOP, VehicleAudio.HORN})
-                assertTrue(ids.add(clip.id(id)));
+                ids.add(clip.id(id));
         }
         assertEquals(24, ids.size());
         assertEquals(12, VehicleAudio.START.ticks());

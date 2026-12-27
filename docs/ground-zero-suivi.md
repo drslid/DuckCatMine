@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.135** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.136** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 136 — Parachute automatique.** [Fonctionnement et fabrication](ground-zero.md#parachute-de-secours).
+**Dernière règle de jeu · 137 — Voirie continue.** [Traverser le port](ground-zero.md#traverser-le-port).
+
+**136 — Parachute automatique.** [Fonctionnement et fabrication](ground-zero.md#parachute-de-secours).
 
 **135 — Manuels en direct.** Le GPS indique les gains cumulés des livres actifs. [Voir les valeurs](ground-zero.md#manuels-et-équipement).
 
@@ -16,13 +18,13 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Ville et architecture](#ville-et-architecture) | 1 | 6 | 6 | 13 | 26 |
+| [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 11 | 27 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 9 | 8 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 4 | 35 | 57 | 40 | 136 |
+| **Ensemble** | 5 | 37 | 57 | 38 | 137 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -123,13 +125,15 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 
 ## Ville et architecture
 
+- [x] **137 · Vérifié** — Contrôler hors ligne la continuité de la voirie sur tout le plan moderne de référence. Refuser les routes noyées, les dévers et les tronçons coupés. Vérifier aussi un échantillon de blocs générés sous Paper.
+
 ### Territoire et quartiers
 
 - [x] **75 · Vérifié** — Agrandir la surface urbaine au moins quatorze fois. Carré de 4 800 blocs de côté, zone portuaire, relief et bordure de 7 680 blocs. Contrôle de superficie dans EstuaryTest.
 - [ ] **76 · À réaliser** — Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.
 - [ ] **77 · À réaliser** — Centre futuriste vers 2060, quartiers riches rares, secteurs modestes et intermédiaires, noms et palettes régionales. Limiter les doublons et rendre les caves facultatives.
-- [ ] **03 · À réaliser** — Routes courbes, échangeurs, rocades et autoroutes abandonnées. Réduire la répétition du quadrillage.
-- [ ] **62 · À réaliser** — **Routes.** Profil transversal plat, montée progressive avec blocs en pente et raccords sans ressaut aux ponts, carrefours et entrées de garage.
+- [ ] **03 · Partiel** — Virages, contournement de NEXUS et liaison ouest en place. Restent les échangeurs, rocades et autoroutes abandonnées. Réduire la répétition du quadrillage.
+- [ ] **62 · Partiel** — **Routes.** Plateforme plane, rampes par demi-dalles et ponts raccordés. Vérifier en conduite les seuils de garage et toutes les variantes de véhicule.
 - [ ] **90 · À vérifier** — Voirie. Retirer les feux tricolores, améliorer les barrages, rendre les ponts franchissables et préserver les passages pour les véhicules et piétons.
 - [ ] **04 · À vérifier** — Végétation dense après des années d’abandon. Varier lianes, racines, arbres sur toiture et façades sans bloquer les portes.
 - [ ] **08 · Partiel** — Port englouti. Ajouter épaves, plongée, itinéraires dans les étages noyés et réserves sous-marines.
@@ -325,6 +329,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.136** — Sur la graine 4242, RoadAudit relie 3 064 353 cases dont 22 687 sur pont. Il vérifie 4 381 tronçons et 8 826 transitions de niveau. Sur Paper 26.3 et 26.4 isolés, 745 tests JUnit du module, 105 contrôles SelfTest dont les sondes routières sur 82 tronçons, et HorrorSelfTest réussis. Le contrôle exhaustif porte sur le plan. Les sondes vérifient le rendu de blocs après génération par échantillonnage.
 
 - **Alpha.128** — [PR 113](https://github.com/drslid/DuckCatMine/pull/113) et [PR 114](https://github.com/drslid/DuckCatMine/pull/114). Génération testée sur copies isolées de Paper 26.3 et 26.4. Vérifications des stations, des dépôts, des trois hypermarchés et des embarcations. Plan express testé à 390 et 1 280 px. Les problèmes de carte et d’habitabilité signalés après la livraison restent ouverts.
 

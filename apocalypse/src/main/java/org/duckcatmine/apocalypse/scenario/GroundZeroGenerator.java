@@ -19,6 +19,8 @@ public final class GroundZeroGenerator extends ChunkGenerator {
     private final boolean modernStreets;
     private final boolean expandedVenues;
     private final boolean estuary;
+    private final int revision;
+    public int estuaryRevision() { return revision; }
 
     public boolean estuary() { return estuary; }
 
@@ -35,7 +37,12 @@ public final class GroundZeroGenerator extends ChunkGenerator {
     }
 
     public GroundZeroGenerator(boolean modernStreets, boolean expandedVenues, boolean estuary) {
-        this.estuary = estuary;
+        this(modernStreets, expandedVenues, estuary ? 2 : 0);
+    }
+
+    public GroundZeroGenerator(boolean modernStreets, boolean expandedVenues, int revision) {
+        this.revision = revision;
+        this.estuary = revision != 0;
         this.modernStreets = modernStreets;
         this.expandedVenues = expandedVenues;
     }
@@ -49,12 +56,12 @@ public final class GroundZeroGenerator extends ChunkGenerator {
 
     @Override
     public void generateSurface(WorldInfo info, Random random, int chunkX, int chunkZ, ChunkData data) {
-        CityLayout.of(info.getSeed(), modernStreets, expandedVenues, estuary).generate(data, chunkX, chunkZ);
+        CityLayout.of(info.getSeed(), modernStreets, expandedVenues, revision).generate(data, chunkX, chunkZ);
     }
 
     @Override
     public BiomeProvider getDefaultBiomeProvider(WorldInfo info) {
-        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, estuary).terrain();
+        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, revision).terrain();
         return new BiomeProvider() {
             @Override
             public Biome getBiome(WorldInfo worldInfo, int x, int y, int z) {
@@ -70,7 +77,7 @@ public final class GroundZeroGenerator extends ChunkGenerator {
 
     @Override
     public List<BlockPopulator> getDefaultPopulators(World world) {
-        return List.of(new CityPopulator(modernStreets, expandedVenues, estuary));
+        return List.of(new CityPopulator(modernStreets, expandedVenues, revision));
     }
 
     /** Stable point for Paper world creation. Individual players enter through BedSpawns. */

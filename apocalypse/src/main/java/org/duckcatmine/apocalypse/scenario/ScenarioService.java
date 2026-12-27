@@ -78,9 +78,10 @@ public final class ScenarioService {
         if (name == null) return;
         // Even a high epoch can belong to the old grid. Decide before Paper generates any missing chunks.
         boolean bound = "bound".equals(origin);
-        boolean modern, expanded, estuary;
+        boolean modern, expanded;
+        int estuary;
         try {
-            estuary = !bound && estuary(plugin.database().call(c -> Store.meta(c, "estuary_plan")));
+            estuary = bound ? 0 : estuary(plugin.database().call(c -> Store.meta(c, "estuary_plan")));
             modern = !bound && modernStreets(plugin.database().call(c -> Store.meta(c, STREET_PLAN)));
             expanded = !bound && expandedVenues(plugin.database().call(c -> Store.meta(c, VENUE_PLAN)));
         } catch (IllegalArgumentException ex) {
@@ -106,7 +107,7 @@ public final class ScenarioService {
             return;
         }
         if ("generated".equals(origin) && (!(loaded.getGenerator() instanceof GroundZeroGenerator generator)
-                || generator.modernStreets() != modern || generator.expandedVenues() != expanded || generator.estuary() != estuary)) {
+                || generator.modernStreets() != modern || generator.expandedVenues() != expanded || generator.estuaryRevision() != estuary)) {
             problem = "Le générateur chargé ne correspond pas au plan des rues et des établissements de Ground Zero. Scénario suspendu.";
             return;
         }
@@ -154,7 +155,7 @@ public final class ScenarioService {
         String name = plugin.settings().scenario().world();
         if (Bukkit.getWorld(name) != null || storageExists(name))
             return "Le monde " + name + " existe déjà : rien n'a été modifié. Utilise /apocalypse admin world bind " + name + " confirm.";
-        World created = creator(name, true, true, true).createWorld();
+        World created = creator(name, true, true, 2).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = initializeCity(created);
         bind(created, id, true);
@@ -178,7 +179,7 @@ public final class ScenarioService {
         if (plugin.database().call(c -> !Store.activeBags(c).isEmpty())) return "Des sacs restent à récupérer.";
         String error = plugin.renderer().invalidate();
         if (error != null) return error;
-        World created = creator(name, true, true, true).createWorld();
+        World created = creator(name, true, true, 2).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = initializeCity(created);
         int next = epoch + 1;
@@ -242,9 +243,10 @@ public final class ScenarioService {
         return id;
     }
 
-    static boolean estuary(String version) {
-        if (version == null) return false;
-        if ("1".equals(version)) return true;
+    static int estuary(String version) {
+        if (version == null) return 0;
+        if ("1".equals(version)) return 1;
+        if ("2".equals(version)) return 2;
         throw new IllegalArgumentException("Version de l’estuaire inconnue. Scénario suspendu.");
     }
 
@@ -267,7 +269,7 @@ public final class ScenarioService {
         if (generated) {
             Store.putMeta(c, STREET_PLAN, CURRENT_STREETS);
             Store.putMeta(c, VENUE_PLAN, CURRENT_VENUES);
-            Store.putMeta(c, "estuary_plan", "1");
+            Store.putMeta(c, "estuary_plan", "2");
         }
     }
 
@@ -345,7 +347,7 @@ public final class ScenarioService {
                 ? 7680 : plugin.settings().scenario().borderSize());
     }
 
-    private static WorldCreator creator(String name, boolean modernStreets, boolean expandedVenues, boolean estuary) {
+    private static WorldCreator creator(String name, boolean modernStreets, boolean expandedVenues, int estuary) {
         return new WorldCreator(name)
                 .environment(World.Environment.NORMAL)
                 // Paper 26.4 merges vanilla noise and surface generation. Use a flat delegate so

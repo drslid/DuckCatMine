@@ -289,6 +289,7 @@ final class Structures {
         for (int u = -margin; u < w + margin; u++) {
             for (int v = -margin; v < d + margin; v++) {
                 int outside = Math.max(Math.max(-u, u - w + 1), Math.max(-v, v - d + 1));
+                if (outside > 0 && layout.gradedRoads() && layout.countryRoad(f.worldX(u,v), f.worldZ(u,v))) continue;
                 int natural = terrain.height(f.worldX(u, v), f.worldZ(u, v));
                 int target = outside <= 0 ? y : (int) Math.round(y + (natural - y) * (outside / (double) (margin + 1)));
                 if (natural > target) f.fill(u, target + 1, v, u, natural + 1, v, B.AIR);

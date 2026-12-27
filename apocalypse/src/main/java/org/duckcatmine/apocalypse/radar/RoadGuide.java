@@ -20,7 +20,8 @@ public final class RoadGuide {
         double distance(double px, double pz) { return Math.sqrt(squared(px, pz)); }
     }
 
-    private static final int STEP = 3, LIMIT = 1536, WIDTH = 2 * LIMIT / STEP + 1;
+    private static final int STEP = 3;
+    private static int extent(CityLayout city) { return city.gradedRoads() ? 3840 : 1536; }
     private static final int[] DX = {1, 0, -1, 0, 1, -1, -1, 1}, DZ = {0, 1, 0, -1, 1, 1, -1, -1};
     private static Grid cached;
 
@@ -33,15 +34,19 @@ public final class RoadGuide {
     private static final class Grid {
         final CityLayout city;
         // Zero is outside the network. The search arrays are indexed by road node only.
-        final int[] ids = new int[WIDTH * WIDTH];
+        final int limit, width;
+        final int[] ids;
         final Point[] points;
         final byte[] exits, penalty;
 
         Grid(CityLayout city) {
             this.city = city;
+            limit = extent(city);
+            width = 2 * limit / STEP + 1;
+            ids = new int[width * width];
             var roads = new ArrayList<Point>();
             roads.add(null);
-            for (int z = -LIMIT; z <= LIMIT; z += STEP) for (int x = -LIMIT; x <= LIMIT; x += STEP) {
+            for (int z = -limit; z <= limit; z += STEP) for (int x = -limit; x <= limit; x += STEP) {
                 if (!city.roadway(x, z)) continue;
                 ids[index(x, z)] = roads.size();
                 roads.add(new Point(x, z));
@@ -58,12 +63,12 @@ public final class RoadGuide {
             }
         }
 
-        private int index(int x, int z) { return (z + LIMIT) / STEP * WIDTH + (x + LIMIT) / STEP; }
+        private int index(int x, int z) { return (z + limit) / STEP * width + (x + limit) / STEP; }
 
         // Test the whole span. Never jump a kerb, an island or a corner between two sampled points.
         private boolean linked(Point p, int dx, int dz) {
             int x = p.x, z = p.z;
-            if (Math.abs(x + STEP * dx) > LIMIT || Math.abs(z + STEP * dz) > LIMIT) return false;
+            if (Math.abs(x + STEP * dx) > limit || Math.abs(z + STEP * dz) > limit) return false;
             for (int step = 0; step < STEP; step++) {
                 if (dx != 0 && dz != 0 && (!city.roadway(x + dx, z) || !city.roadway(x, z + dz))) return false;
                 x += dx;
@@ -76,8 +81,8 @@ public final class RoadGuide {
         private int nearest(int x, int z) {
             int best = 0, score = CityLayout.CELL * CityLayout.CELL;
             int cx = Math.floorDiv(x, STEP) * STEP, cz = Math.floorDiv(z, STEP) * STEP;
-            for (int v = Math.max(-LIMIT, cz - CityLayout.CELL); v <= Math.min(LIMIT, cz + CityLayout.CELL); v += STEP) {
-                for (int u = Math.max(-LIMIT, cx - CityLayout.CELL); u <= Math.min(LIMIT, cx + CityLayout.CELL); u += STEP) {
+            for (int v = Math.max(-limit, cz - CityLayout.CELL); v <= Math.min(limit, cz + CityLayout.CELL); v += STEP) {
+                for (int u = Math.max(-limit, cx - CityLayout.CELL); u <= Math.min(limit, cx + CityLayout.CELL); u += STEP) {
                     int id = ids[index(u, v)];
                     if (exits[id] == 0) continue;
                     int cost = (u - x) * (u - x) + (v - z) * (v - z) + penalty[id];
@@ -92,7 +97,7 @@ public final class RoadGuide {
 
     /** Bounded A* for a worker thread. A failed connection leaves the ordinary compass available. */
     public static List<Point> plan(CityLayout city, int x, int z, int tx, int tz) {
-        if (!inside(x, z) || !inside(tx, tz)) return List.of();
+        if (!inside(city, x, z) || !inside(city, tx, tz)) return List.of();
         Grid g = grid(city);
         int start = g.nearest(x, z), end = g.nearest(tx, tz);
         if (start == 0 || end == 0 || start == end) return List.of();
@@ -119,7 +124,7 @@ public final class RoadGuide {
             int index = g.index(p.x, p.z);
             for (int d = 0; d < DX.length; d++) {
                 if ((g.exits[id] & (1 << d)) == 0) continue;
-                int next = g.ids[index + DX[d] + WIDTH * DZ[d]];
+                int next = g.ids[index + DX[d] + g.width * DZ[d]];
                 int distance = cost[id] + (d < 4 ? 10 : 14) + g.penalty[next];
                 if (distance >= cost[next]) continue;
                 cost[next] = distance;
@@ -132,8 +137,9 @@ public final class RoadGuide {
         return List.of();
     }
 
-    private static boolean inside(int x, int z) {
-        return x >= -LIMIT && x <= LIMIT && z >= -LIMIT && z <= LIMIT;
+    private static boolean inside(CityLayout city, int x, int z) {
+        int limit = extent(city);
+        return x >= -limit && x <= limit && z >= -limit && z <= limit;
     }
 
     record Leg(List<Point> points, int first, double dx, double dz, long metres) {}
@@ -184,7 +190,7 @@ public final class RoadGuide {
     Leg follow(CityLayout city, double x, double z, Gps.Pin pin, long now, Predicate<Runnable> submit) {
         int sx = (int) Math.floor(x), sz = (int) Math.floor(z);
         int tx = (int) Math.floor(x + pin.dx()), tz = (int) Math.floor(z + pin.dz());
-        if (!inside(sx, sz) || !inside(tx, tz) || pin.squared() < 24 * 24) return null;
+        if (!inside(city, sx, sz) || !inside(city, tx, tz) || pin.squared() < 24 * 24) return null;
         Trip trip = ready;
         if (trip != null && trip.city == city && trip.tx == tx && trip.tz == tz) {
             int first = 0;

@@ -30,7 +30,7 @@ public final class CityLayout {
     public static final int LAB_Z = -960;
     static final int LAB_SIZE = 64;
 
-    private record Plan(long seed, boolean modernStreets, boolean expandedVenues, boolean estuary) {}
+    private record Plan(long seed, boolean modernStreets, boolean expandedVenues, int estuaryRevision) {}
     private static final Map<Plan, CityLayout> LAYOUTS = new ConcurrentHashMap<>();
 
     enum Kind {
@@ -91,14 +91,17 @@ public final class CityLayout {
     }
 
     private final boolean estuary;
+    private final boolean graded;
+    public boolean gradedRoads() { return graded; }
 
     public boolean estuary() { return estuary; }
 
-    private CityLayout(long seed, boolean modernStreets, boolean expandedVenues, boolean estuary) {
-        this.estuary = estuary;
+    private CityLayout(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
+        this.estuary = revision != 0;
+        this.graded = revision == 2;
         this.expandedVenues = expandedVenues;
         this.seed = seed;
-        this.terrain = new Terrain(seed, CITY_EDGE, estuary);
+        this.terrain = new Terrain(seed, CITY_EDGE, revision);
         streets = modernStreets ? new StreetPlan(seed) : null;
         network = new ServiceNetwork(this);
     }
@@ -116,13 +119,18 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, boolean estuary) {
-        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, estuary),
-                key -> new CityLayout(seed, modernStreets, expandedVenues, estuary));
+        return of(seed, modernStreets, expandedVenues, estuary ? 2 : 0);
+    }
+
+    public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
+        if (revision < 0 || revision > 2) throw new IllegalArgumentException("Plan Estuaire inconnu");
+        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, revision),
+                key -> new CityLayout(seed, modernStreets, expandedVenues, revision));
     }
 
     public static CityLayout of(World world) {
         return world.getGenerator() instanceof GroundZeroGenerator gen
-                ? of(world.getSeed(), gen.modernStreets(), gen.expandedVenues(), gen.estuary()) : of(world.getSeed(), false, false);
+                ? of(world.getSeed(), gen.modernStreets(), gen.expandedVenues(), gen.estuaryRevision()) : of(world.getSeed(), false, false);
     }
 
     public boolean modernStreets() { return streets != null; }
@@ -139,7 +147,7 @@ public final class CityLayout {
 
     /** Uncached instance, for determinism tests. */
     static CityLayout fresh(long seed) {
-        return new CityLayout(seed, false, true, false);
+        return new CityLayout(seed, false, true, 0);
     }
 
     public Terrain terrain() {
@@ -173,6 +181,10 @@ public final class CityLayout {
     /** Y of the walkable ground (street level) at a column, ignoring buildings. */
     public int groundY(int x, int z) {
         if (urban(x, z)) return Terrain.CITY_Y;
+        if (graded) {
+            int road = EstuaryRoads.cell(x,z);
+            if (road != 0) return EstuaryRoads.y(road);
+        }
         int h = terrain.height(x, z);
         return countryRoad(x, z) && h < Terrain.WATER_Y + 1 ? Terrain.WATER_Y + 1 : Math.max(h, Terrain.WATER_Y);
     }
@@ -725,7 +737,8 @@ public final class CityLayout {
     }
 
     boolean countryRoad(int x, int z) {
-        if (estuary && Estuary.inside(x,z)) return Estuary.road(x,z) <= 3;
+        if (estuary && !graded && Estuary.inside(x,z)) return Estuary.legacyRoad(x,z) <= 3;
+        if (graded) return EstuaryRoads.distance(EstuaryRoads.cell(x,z)) <= 3;
         if (urban(x, z)) return false;
         if (Math.abs(x - CELL / 2) <= COUNTRY_ROAD_HALF || Math.abs(z - CELL / 2) <= COUNTRY_ROAD_HALF) return true;
         return Math.abs(x - LAB_X) <= COUNTRY_ROAD_HALF && z <= CELL / 2 && z >= LAB_Z + LAB_SIZE / 2;
@@ -1226,8 +1239,13 @@ public final class CityLayout {
             data.setBlock(dx, h, dz, urbanSurface(x, z, noise));
             return;
         }
+        if (graded && EstuaryRoads.cell(x,z) != 0) {
+            Estuary.pave(data,dx,dz,x,z,noise);
+            return;
+        }
         if (estuary && Estuary.inside(x,z)) {
-            Estuary.surface(data,dx,dz,x,z,h,noise);
+            if (graded) Estuary.surface(data,dx,dz,x,z,h,noise);
+            else Estuary.legacySurface(data,dx,dz,x,z,h,noise);
             return;
         }
         if (countryRoad(x, z)) {

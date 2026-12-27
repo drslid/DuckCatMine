@@ -6,6 +6,10 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 
 ![Carte et alertes de Ground Zero avec données fictives](screens/ground-zero-desktop.png)
 
+## Traverser le port
+
+Sur une ville créée ou reconstruite depuis l’alpha.136, rejoignez le quai oriental à **X −1718**. Deux traversées desservent la rive ouest, à **Z −552** et **Z 24**. Une fois sur le viaduc à **X −2388**, tournez vers le nord ou le sud pour rejoindre l’autre pont. Le GPS tient compte de ces raccords. Sur les hauteurs, la chaussée reste horizontale sur toute sa largeur et les demi-dalles annoncent la pente.
+
 ## Changements de l’alpha.129
 
 **Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.

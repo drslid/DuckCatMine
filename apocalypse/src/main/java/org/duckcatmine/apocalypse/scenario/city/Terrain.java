@@ -15,12 +15,17 @@ public final class Terrain {
     private final SimplexOctaveGenerator moisture;
     private final int cityEdge;
 
-    private final boolean estuary;
+    private final boolean estuary, graded;
 
     Terrain(long seed, int cityEdge) { this(seed, cityEdge, false); }
 
     Terrain(long seed, int cityEdge, boolean estuary) {
-        this.estuary = estuary;
+        this(seed,cityEdge,estuary ? 2 : 0);
+    }
+
+    Terrain(long seed, int cityEdge, int revision) {
+        this.estuary = revision != 0;
+        this.graded = revision == 2;
         this.cityEdge = cityEdge;
         hills = new SimplexOctaveGenerator(seed ^ 0x5DEECE66DL, 4);
         hills.setScale(1 / 260.0);
@@ -48,6 +53,15 @@ public final class Terrain {
 
     /** Y of the top solid block. */
     public int height(int x, int z) {
+        if (graded && !CityLayout.urban(x,z)) {
+            int road = EstuaryRoads.cell(x,z);
+            if (road != 0 && !EstuaryRoads.deck(road)) return EstuaryRoads.y(road);
+        }
+        int original = rawHeight(x,z);
+        return graded && !CityLayout.urban(x,z) ? EstuaryRoads.bank(x,z,original) : original;
+    }
+
+    private int rawHeight(int x, int z) {
         if (estuary && Estuary.inside(x,z)) return Estuary.height(x,z);
         if (estuary && Estuary.radius(x,z) >= Estuary.EDGE) {
             double ridge = Math.clamp((Estuary.radius(x,z)-Estuary.EDGE)/280.,0.,1.);

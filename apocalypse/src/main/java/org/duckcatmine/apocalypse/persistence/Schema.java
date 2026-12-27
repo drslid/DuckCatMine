@@ -89,6 +89,8 @@ final class Schema {
         }
         // A non-null appearance locks the bag. Old bags are immediately accessible as before.
         addColumn(connection, "bags", "carrier", "BLOB");
+        // Pre-upgrade bags contain entire inventories and must retain their private access rules.
+        addColumn(connection, "bags", "public_packs", "INTEGER NOT NULL DEFAULT 0");
         addColumn(connection, "infections", "departure", "BLOB");
         addColumn(connection, "infections", "visual", "BLOB");
         addColumn(connection, "runs", "points", "INTEGER NOT NULL DEFAULT 0");

@@ -975,7 +975,7 @@
               {#if bag.guarded}
                 <p>Élimine le Revenant pour faire tomber le sac de {bag.owner}.</p>
               {/if}
-              <p>Le propriétaire ou un coéquipier autorisé peut ouvrir le sac au sol d’un clic droit.</p>
+              <p>Clic droit à proximité. Les nouveaux sacs à dos sont accessibles à tous les survivants pendant 10 minutes. Les anciens dépôts restent privés.</p>
             </section>
           {/if}
           <p class="muted small">

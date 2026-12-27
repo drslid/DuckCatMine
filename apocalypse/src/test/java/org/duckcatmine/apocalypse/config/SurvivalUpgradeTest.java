@@ -14,6 +14,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SurvivalUpgradeTest {
+    @Test void previousHardModeGetsTenMinutesWithoutChangingAccessRadius() throws ConfigException {
+        var old = defaults();
+        old.set("survival-content-version", 34);
+        old.set("death.bag-lifetime-seconds", 180);
+        old.set("death.bag-access-radius", 3.0);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertEquals(600_000, ApocalypseConfig.parse(old).death().bagLifetimeMs());
+        assertEquals(3.0, ApocalypseConfig.parse(old).death().bagAccessRadius());
+        assertFalse(SurvivalUpgrade.migrate(old, defaults()));
+    }
+
     private static Set<String> trainingItems() {
         var ids = new HashSet<String>();
         for (var skill : ProgressService.Skill.values()) ids.add("apocalypse:" + skill.manualId());

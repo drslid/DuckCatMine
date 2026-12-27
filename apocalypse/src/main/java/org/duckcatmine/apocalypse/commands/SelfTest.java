@@ -503,6 +503,7 @@ final class SelfTest {
         check(lines, "stades de l’infection", () -> plugin.infections().symptomsTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "tenue du Revenant", () -> org.duckcatmine.apocalypse.death.CarrierAppearance.selfTest(
                 plugin, street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
+        check(lines, "sacs à dos récupérables", plugin.deaths()::verifyBackpacks);
         check(lines, "sac du Revenant", () -> plugin.bags().carrierTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "éclipse et faisceau", () -> plugin.handLight().eclipseTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         check(lines, "pluie et purification", () -> plugin.thirst().rainTest(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));

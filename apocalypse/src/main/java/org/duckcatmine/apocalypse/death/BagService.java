@@ -58,6 +58,7 @@ public final class BagService implements Listener {
     static final class Bag {
         final String id;
         final UUID owner;
+        final boolean publicPacks;
         final String ownerName;
         final String world;
         double x, y, z;
@@ -72,6 +73,7 @@ public final class BagService implements Listener {
             guard = row.guarded() ? new Revenant(plugin, row.carrier()) : null;
             this.id = row.id();
             this.owner = row.owner();
+            this.publicPacks = row.publicPacks();
             this.ownerName = row.ownerName();
             this.world = row.world();
             this.x = row.x();
@@ -194,7 +196,7 @@ public final class BagService implements Listener {
         long second = Math.ceilDiv(bag.expiresAt - now, 1000L);
         if (second != bag.shownSecond && Bukkit.getEntity(bag.label) instanceof TextDisplay label) {
             bag.shownSecond = second;
-            label.text(Component.text("Sac de " + bag.ownerName, NamedTextColor.RED)
+            label.text(Component.text((bag.publicPacks ? "Public · " : "Sac de ") + bag.ownerName, NamedTextColor.RED)
                     .append(Component.newline())
                     .append(Component.text(Durations.clock(bag.expiresAt - now), NamedTextColor.WHITE)));
         }
@@ -360,7 +362,8 @@ public final class BagService implements Listener {
             bags.remove(bag.id);
             announce(bag, "Revenant de " + bag.ownerName + " éliminé. Son sac était vide.");
         } else {
-            announce(bag, "Sac de " + bag.ownerName + " libéré. Clic droit pour le propriétaire ou un coéquipier autorisé.");
+            announce(bag, "Sac de " + bag.ownerName + " libéré. " + (bag.publicPacks
+                    ? "Clic droit pour tout survivant à proximité." : "Accès réservé au propriétaire ou à un coéquipier autorisé."));
             syncVisual(bag, drop.getWorld(), now);
         }
     }
@@ -443,7 +446,7 @@ public final class BagService implements Listener {
         double best = Double.MAX_VALUE;
         double closestGuard = Double.MAX_VALUE;
         for (Bag bag : bags.values()) {
-            if (!plugin.teams().canOpenBag(player, bag.owner) || !player.getWorld().getName().equals(bag.world)) continue;
+            if (plugin.clock().now() >= bag.expiresAt || !mayOpen(player, bag)) continue;
             if (!withinReach(player, bag)) continue;
             double distance = distanceSquared(player, bag);
             if (bag.guard != null) {
@@ -464,13 +467,16 @@ public final class BagService implements Listener {
         open(player, nearest);
     }
 
+    private boolean mayOpen(Player player, Bag bag) {
+        return plugin.sessions().canAssist(player)
+                && (bag.publicPacks || plugin.teams().canOpenBag(player, bag.owner));
+    }
+
     private void open(Player player, Bag bag) {
-        if (!plugin.teams().canOpenBag(player, bag.owner)) {
-            Text.error(player, "Ce sac appartient à " + bag.ownerName + ".");
+        if (!mayOpen(player, bag)) {
+            Text.error(player, "Ce sac est inaccessible pour le moment.");
             return;
         }
-        if (!plugin.scenario().isEnabled() || !plugin.sessions().isSurvivor(player) || player.isDead()
-                || plugin.sessions().isTransitioning(player)) return;
         if (bag.guard != null) {
             Text.warn(player, "Élimine le Revenant de " + bag.ownerName + " avant de récupérer son sac.");
             return;
@@ -531,8 +537,7 @@ public final class BagService implements Listener {
             return;
         }
         SessionService sessions = plugin.sessions();
-        if (bag.guard != null || !plugin.scenario().isEnabled() || player.isDead() || sessions.isTransitioning(player)
-                || !plugin.teams().canOpenBag(player, bag.owner) || !sessions.isSurvivor(player) || !withinReach(player, bag)) {
+        if (bag.guard != null || !mayOpen(player, bag) || !withinReach(player, bag)) {
             player.closeInventory();
             return;
         }

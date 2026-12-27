@@ -588,13 +588,13 @@ Après une morsure ou une contamination par l’eau, surveillez la barre rouge o
 
 Les effets se cumulent. L’antidote les arrête immédiatement. Une déconnexion laisse le compte à rebours en marche tant que le scénario tourne.
 
-## Récupérer le sac du Revenant
+## Récupérer les sacs à dos
 
-Si vous mourez avant 100 %, cherchez votre sac au sol. À **100 %**, un Revenant porte votre visage, votre équipement et votre sac à dos. Il rôde près du lieu de votre mort. Tapez `/apoc bag` pour voir sa position et le temps qu’il reste à votre équipe.
+**Depuis l’alpha.133**, rangez vos trouvailles dans un sac d’expédition avant de prendre un risque. Seuls les sacs à dos et leur contenu sont récupérables après la mort. Les objets en vrac, l’équipement porté et le chariot sont perdus. Aucun objet ne reste à récupérer si vous n’aviez pas de sac.
 
-1. Vous ou l’un de vos coéquipiers devez éliminer le Revenant. Vous pouvez revenir seul après votre réapparition.
-2. Faites un clic droit sur le sac au sol ou tapez `/apoc bag open` à proximité. Le chef d’équipe peut autoriser le partage avec `/apoc team bags on`.
-3. Récupérez d’abord les objets essentiels. Les **10 minutes** du réglage par défaut commencent à la mort du joueur. Éliminer le Revenant ne relance pas le compteur.
+1. Vous avez **10 minutes de jeu actif** à partir de la mort. La commande `/apoc bag` indique vos dépôts et ceux de votre équipe.
+2. À 100 % d’infection, si le Revenant garde le dépôt, vous ou un coéquipier devez l’éliminer. La durée restante continue de diminuer pendant le combat.
+3. **Tout survivant à proximité** peut récupérer un sac au sol, même hors équipe. Faites un clic droit ou tapez `/apoc bag open`. Chaque sac revient en entier au premier qui le prend. Les dépôts antérieurs à cette mise à jour gardent leurs anciennes permissions.
 
 ## Revenir à votre lit par extraction
 

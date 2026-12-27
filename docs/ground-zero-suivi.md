@@ -1,10 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.132** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.133** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 132 — Repas et boissons.** Manger s’entend à 6 blocs, boire à 4 blocs, y compris au robinet. [Voir les règles d’infiltration](#arrivée-orientation-et-progression).
+**Dernière règle de jeu · 133 — Mort et sacs publics.** Seuls les sacs à dos et leur contenu sont récupérables par tous pendant 10 minutes de jeu actif. [Cas du Revenant](#arbitrages).
 
 ## Tableau de suivi
 
@@ -16,9 +16,9 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 7 | 8 | 2 | 18 |
-| [Survie et immersion](#survie-et-immersion) | 0 | 6 | 21 | 8 | 35 |
+| [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
 | [Administration et performances](#administration-et-performances) | 2 | 4 | 7 | 5 | 18 |
-| **Ensemble** | 4 | 31 | 57 | 40 | 132 |
+| **Ensemble** | 4 | 32 | 57 | 40 | 133 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -52,6 +52,7 @@ Cette méthode vaut pour les règles anciennes, les évolutions en cours et les 
 
 | Règles liées | Situation | Résultat attendu |
 | --- | --- | --- |
+| 65, 85, 106, 114, 133 | Deux survivants trouvent les mêmes sacs | La première prise validée retire le sac pour tous. Le poids change pour le porteur. Les manuels dans une poche restent inactifs. L’emplacement des autres joueurs n’est pas publié sur le GPS. |
 | 38, 57, 110, 119 | Première arrivée puis extraction après enregistrement d’un lit | L’arrivée se fait dans la rue. L’extraction réussie ramène au dernier lit valide, sans rétablir de refuge central. |
 | 81, 97, 107, 112, 131 | Un joueur accroupi avance dans l’herbe puis ouvre une porte | Le pas reste silencieux. L’ouverture porte à 12 blocs. Sur sol dur, même un pas étouffé peut alerter le Résonant à moins de 10 blocs. Rester immobile ne supprime pas une piste déjà mémorisée. |
 | 35, 56, 111, 125 | Un infecté se tient derrière un mur | Le GPS ordinaire ne donne pas de point rouge. La visière thermique et la carte administrateur ont leurs propres droits de visibilité. |
@@ -65,6 +66,8 @@ Cette méthode vaut pour les règles anciennes, les évolutions en cours et les 
 | 32, 98, 103, 107 | Les PV de Némésis augmentent avec la menace | Contrôler les seuils de 20 et 30 impacts sur un Némésis à pleine vie, à plusieurs vagues. Distinguer sa résistance aux armes du joueur du calibrage des canons. |
 
 ### Arbitrages
+
+À trancher — 114 et 133. À 100 % d’infection, le Revenant conserve son verrou actuel et le délai part de la mort en attendant le choix du joueur. Décider si les sacs tombent immédiatement ou après sa défaite et à quel moment commencent les dix minutes.
 
 À trancher — 32, 72, 73 et 123. Les munitions illimitées ne définissent pas l’alimentation électrique. Déterminer quelles tourelles doivent s’arrêter pendant une coupure. Conserver le fonctionnement actuel en attendant la décision.
 
@@ -258,6 +261,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 ### Santé, provisions et économie
 
 - [ ] **113 · À vérifier** — Infection. Tripler la durée d’incubation initiale. À 25 %, fièvre et soif accrue. À 50 %, toux audible par les infectés. À 80 %, hallucinations, vision tunnel et vitesse augmentée de 15 %. Retirer les effets après guérison.
+- [ ] **133 · Partiel** — À la mort, seuls les sacs d’expédition et leurs poches intactes restent récupérables. Le reste est perdu, chariots compris. Chaque sac peut être repris une seule fois par un survivant à proximité, sans condition d’équipe, dans les dix minutes de jeu actif suivant le décès. Les anciennes règles de partage restent réservées aux dépôts antérieurs. Vérifier deux joueurs concurrents et le cas 114.
 - [ ] **114 · À vérifier** — Mort à 100 % d’infection. Un Revenant reprend l’apparence et l’équipement du joueur. Son sac reste verrouillé jusqu’à la défaite du porteur. Préserver le délai de récupération et éviter les doubles retraits.
 - [ ] **115 · À vérifier** — Soif. Rendre l’eau rare, conserver les distributeurs et trouver parfois de l’eau ou une fiole vide en habitation. Boire directement au robinet domestique ou remplir une fiole à la maison et dans les égouts. Une fiole du robinet rend 50 points comme l’eau scellée, sans effacer le risque sanitaire.
 - [ ] **116 · À vérifier** — Restaurants et bars. Davantage de vivres et de boissons. Bière, vodka et whisky donnent une minute d’ivresse et divisent les dégâts reçus par deux sans cumul. La bière hydrate deux fois moins que l’eau, soit 25 points. Distinguer l’alcool médical.
@@ -319,3 +323,4 @@ Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans
 - **Alpha.130** — [PR 116](https://github.com/drslid/DuckCatMine/pull/116). 733 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Vérification du facteur de vitesse et du retrait du malus sur une entité témoin.
 - **Alpha.131** — 734 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a localisé les deux moitiés au même seuil. Le clic d’un joueur en partie reste à vérifier.
 - **Alpha.132** — 735 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a entendu un repas à 5 blocs et une boisson à 3 blocs, mais a ignoré la boisson à 5 blocs. La consommation réelle par un joueur reste à contrôler.
+- **Alpha.133** — 737 tests JUnit et 104 contrôles SelfTest ainsi que HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Filtrage des sacs, conservation des poches, migration des dépôts privés, délai du mode difficile et refus des retraits concurrents contrôlés. Le test avec deux joueurs réels reste à faire.

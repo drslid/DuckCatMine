@@ -35,7 +35,7 @@ import org.duckcatmine.apocalypse.session.ProfileSnapshot;
 import org.duckcatmine.apocalypse.session.SessionService;
 
 /**
- * Ends a life exactly once (one death per run id) and moves what was carried into one bag.
+ * Ends a life exactly once. Only expedition backpacks and their embedded pockets are recoverable.
  * If the death cannot be recorded, vanilla drops are kept so nothing is lost or duplicated.
  */
 public final class DeathService implements Listener {
@@ -85,8 +85,9 @@ public final class DeathService implements Listener {
         // A lethal hit between two infection ticks is terminal too. Never classify an earlier death by the last hit.
         boolean infection = plugin.infections().terminal(id, run, now);
         Place place = Place.of(bagLocation(player.getLocation(), plugin.safePositions().last(id), infection));
-        List<ItemStack> items = new ArrayList<>();
-        for (ItemStack drop : event.getDrops()) if (drop != null && !drop.isEmpty()) items.add(drop.clone());
+        // Expedition closes an open pocket at LOWEST. Paper may already have copied the old
+        // pocket into event drops, so take the committed inventory, never both sources.
+        List<ItemStack> items = backpacks(carried(player));
         List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
         byte[] visual = infection ? CarrierAppearance.capture(player, id, items) : null;
         String cause = infection ? "INFECTION" : causeOf(player);
@@ -100,6 +101,8 @@ public final class DeathService implements Listener {
             return;
         }
         event.getDrops().clear();
+        event.getItemsToKeep().clear();
+        player.setItemOnCursor(null);
         event.setKeepInventory(false);
         event.setKeepLevel(false);
         event.setShouldDropExperience(false);
@@ -132,7 +135,7 @@ public final class DeathService implements Listener {
         Store.BagRow bag = null;
         if (!items.isEmpty() || visual != null) {
             bag = new Store.BagRow(UUID.randomUUID().toString(), deathId, id, name, place.world(), place.x(), place.y(), place.z(),
-                    now, expires, "ACTIVE", visual);
+                    now, expires, "ACTIVE", visual, true);
             Store.insertBag(c, bag, items);
             Store.attachBag(c, deathId, bag.id());
         }
@@ -292,7 +295,7 @@ public final class DeathService implements Listener {
         }
         boolean reset = "RESET".equals(death.cause());
         if (op.type() == OpType.OFFLINE_DEATH && death.bagId() == null && !reset) {
-            List<ItemStack> items = carried(player);
+            List<ItemStack> items = backpacks(carried(player));
             long now = plugin.clock().now();
             long expires = death.at() + plugin.settings().death().bagLifetimeMs();
             boolean terminal = "INFECTION".equals(death.cause());
@@ -300,7 +303,7 @@ public final class DeathService implements Listener {
                 List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
                 Store.BagRow bag = new Store.BagRow(UUID.randomUUID().toString(), death.id(), id, player.getName(), death.world(),
                         death.x(), death.y(), death.z(), death.at(), expires, "ACTIVE",
-                        terminal ? CarrierAppearance.capture(player, id, items) : null);
+                        terminal ? CarrierAppearance.capture(player, id, items) : null, true);
                 plugin.database().call(c -> {
                     Store.insertBag(c, bag, serialized);
                     Store.attachBag(c, death.id(), bag.id());
@@ -353,7 +356,8 @@ public final class DeathService implements Listener {
             }
         }
         Place place = Place.of(bagLocation(position, SafePositions.decode(row.lastSafe()), true));
-        List<byte[]> serialized = items.stream().map(ItemStack::serializeAsBytes).toList();
+        List<ItemStack> recoverable = backpacks(items);
+        List<byte[]> serialized = recoverable.stream().map(ItemStack::serializeAsBytes).toList();
         // Without a trustworthy snapshot (e.g. crash) defer the bag to reapply(), never guess its contents.
         byte[] visual = data == null ? null : departed != null && departed.visual() != null
                 ? departed.visual() : CarrierAppearance.capture(null, id, items);
@@ -366,7 +370,7 @@ public final class DeathService implements Listener {
             }
             return result;
         });
-        if (outcome.bag() != null) plugin.bags().register(outcome.bag(), items);
+        if (outcome.bag() != null) plugin.bags().register(outcome.bag(), recoverable);
         plugin.getLogger().info("Infection mortelle hors jeu enregistrée pour " + name + ".");
         return true;
     }
@@ -381,6 +385,33 @@ public final class DeathService implements Listener {
             if (plugin.safePositions().usable(point)) return SafePositions.centered(point);
         }
         return plugin.scenario().bagFallback();
+    }
+
+    private List<ItemStack> backpacks(List<ItemStack> inventory) {
+        return inventory.stream().filter(item -> plugin.items().is(item, "backpack")).toList();
+    }
+
+    public String verifyBackpacks() {
+        var items = plugin.items();
+        ItemStack full = items.create("backpack", 1);
+        var key = java.util.Objects.requireNonNull(org.bukkit.NamespacedKey.fromString("duckcatmine:pocket_1"));
+        var bytes = org.bukkit.persistence.PersistentDataType.BYTE_ARRAY;
+        full.editPersistentDataContainer(data -> data.set(key, bytes,
+                ItemStack.serializeItemsAsBytes(List.of(ItemStack.of(org.bukkit.Material.BREAD, 3)))));
+        var empty = items.create("backpack", 1);
+        var loose = List.of(items.create("cart", 1), ItemStack.of(org.bukkit.Material.BUNDLE),
+                ItemStack.of(org.bukkit.Material.IRON_CHESTPLATE), ItemStack.of(org.bukkit.Material.BREAD));
+        if (!backpacks(loose).isEmpty()) throw new IllegalStateException("Objet hors sac récupérable");
+        var inventory = new ArrayList<>(loose);
+        inventory.add(empty);
+        inventory.add(full);
+        var kept = backpacks(inventory);
+        if (!kept.equals(List.of(empty, full))) throw new IllegalStateException("Filtrage des sacs incorrect");
+        var copy = ItemStack.deserializeBytes(kept.getLast().serializeAsBytes());
+        var pocket = ItemStack.deserializeItemsFromBytes(copy.getPersistentDataContainer().get(key, bytes));
+        if (pocket.length != 1 || pocket[0].getType() != org.bukkit.Material.BREAD || pocket[0].getAmount() != 3)
+            throw new IllegalStateException("Poche altérée");
+        return "deux sacs récupérables, poche intacte, chariot et objets en vrac exclus";
     }
 
     private static List<ItemStack> carried(Player player) {

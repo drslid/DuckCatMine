@@ -9,7 +9,7 @@ const SETTINGS = {
   'fuel-price': ['integer', 0, 100], 'ration-price': ['integer', 0, 1000],
   'water-price': ['integer', 0, 1000], 'rescue-bounty': ['integer', 0, 10000],
   'infection-seconds': ['integer', 10, 600], 'bite-multiplier': ['decimal', 0, 3],
-  'medical-boost': ['decimal', .25, 10], 'bag-seconds': ['integer', 30, 3600],
+  'medical-boost': ['decimal', .25, 10],
   'protection-seconds': ['integer', 0, 120], spawning: ['boolean'],
   density: ['decimal', .25, 5], 'per-tick': ['integer', 1, 5],
   'global-cap': ['integer', 0, 400], 'night-bonus': ['integer', 0, 16],

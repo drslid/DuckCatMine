@@ -35,7 +35,12 @@ public final class Store {
     }
 
     public record BagRow(String id, String deathId, UUID owner, String ownerName, String world, double x, double y, double z,
-                         long createdAt, long expiresAt, String state, byte[] carrier) {
+                         long createdAt, long expiresAt, String state, byte[] carrier, boolean publicPacks) {
+        public BagRow(String id, String deathId, UUID owner, String ownerName, String world, double x, double y, double z,
+                      long createdAt, long expiresAt, String state, byte[] carrier) {
+            this(id, deathId, owner, ownerName, world, x, y, z, createdAt, expiresAt, state, carrier, false);
+        }
+
         public BagRow(String id, String deathId, UUID owner, String ownerName, String world, double x, double y, double z,
                       long createdAt, long expiresAt, String state) {
             this(id, deathId, owner, ownerName, world, x, y, z, createdAt, expiresAt, state, null);
@@ -330,10 +335,10 @@ public final class Store {
     }
 
     public static void insertBag(Connection c, BagRow bag, List<byte[]> items) throws SQLException {
-        update(c, "INSERT INTO bags(bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms, expires_sys_ms, state, carrier)"
-                        + " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?)",
+        update(c, "INSERT INTO bags(bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms, expires_sys_ms, state, carrier, public_packs)"
+                        + " VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)",
                 bag.id(), bag.deathId(), bag.owner().toString(), bag.ownerName(), bag.world(), bag.x(), bag.y(), bag.z(),
-                bag.createdAt(), bag.expiresAt(), bag.carrier());
+                bag.createdAt(), bag.expiresAt(), bag.carrier(), bag.publicPacks() ? 1 : 0);
         for (int slot = 0; slot < items.size(); slot++) {
             update(c, "INSERT INTO bag_items(bag_id, slot, item, state) VALUES(?, ?, ?, 'PRESENT')", bag.id(), slot, items.get(slot));
         }
@@ -342,7 +347,7 @@ public final class Store {
     public static List<BagRow> activeBags(Connection c) throws SQLException {
         List<BagRow> rows = new ArrayList<>();
         try (PreparedStatement s = c.prepareStatement("SELECT bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms,"
-                + " expires_sys_ms, state, carrier FROM bags WHERE state = 'ACTIVE'"); ResultSet r = s.executeQuery()) {
+                + " expires_sys_ms, state, carrier, public_packs FROM bags WHERE state = 'ACTIVE'"); ResultSet r = s.executeQuery()) {
             while (r.next()) rows.add(bagRow(r));
         }
         return rows;
@@ -350,7 +355,7 @@ public final class Store {
 
     public static BagRow bag(Connection c, String bagId) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("SELECT bag_id, death_id, owner, owner_name, world, x, y, z, created_sys_ms,"
-                + " expires_sys_ms, state, carrier FROM bags WHERE bag_id = ?")) {
+                + " expires_sys_ms, state, carrier, public_packs FROM bags WHERE bag_id = ?")) {
             s.setString(1, bagId);
             try (ResultSet r = s.executeQuery()) {
                 return r.next() ? bagRow(r) : null;
@@ -360,7 +365,7 @@ public final class Store {
 
     private static BagRow bagRow(ResultSet r) throws SQLException {
         return new BagRow(r.getString(1), r.getString(2), UUID.fromString(r.getString(3)), r.getString(4), r.getString(5),
-                r.getDouble(6), r.getDouble(7), r.getDouble(8), r.getLong(9), r.getLong(10), r.getString(11), r.getBytes(12));
+                r.getDouble(6), r.getDouble(7), r.getDouble(8), r.getLong(9), r.getLong(10), r.getString(11), r.getBytes(12), r.getInt(13) != 0);
     }
 
     public static List<BagItemRow> bagItems(Connection c, String bagId) throws SQLException {

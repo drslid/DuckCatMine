@@ -2,7 +2,7 @@
 
 > Cette branche cible Minecraft Java 26.4 et Paper 65 alpha. Pour un monde existant, lis le [guide de migration](../docs/minecraft-26.4.md) avant de le lancer. Les résultats historiques ci-dessous indiquent leur version de test.
 
-Ground Zero est un scénario de survie horrifique dans un monde dédié de DuckCatMine. Après une morsure infectieuse, tu as trois minutes par défaut pour terminer un antidote. La mort met fin à ta progression de la vie en cours. Les constructions restent en place et ton équipe peut retrouver ton sac.
+Ground Zero est un scénario de survie horrifique dans un monde dédié de DuckCatMine. Après une morsure infectieuse, tu as trois minutes par défaut pour terminer un antidote. La mort met fin à ta progression de la vie en cours. Les constructions restent en place et tout survivant peut reprendre tes sacs à dos au sol.
 
 **État : alpha, jalon J5 « ensemble ou seul ».** Ce n'est pas encore la v0.1 décrite dans le cahier des charges : voir les tableaux ci-dessous.
 
@@ -325,9 +325,9 @@ La barre rouge, `/apoc infection`, le carnet et la [fiche du panneau](../docs/gr
 
 L’antidote met fin aux symptômes. La vision de l’éclipse garde la priorité dans la rue. L’adrénaline est un modificateur temporaire qui disparaît aussi à la sortie du scénario.
 
-**Retrouver le matériel.** Le Revenant garde le corps et la démarche d’un Errant. Sa tête reprend le skin du joueur. Sa tenue, ses objets en main et son sac à dos 3D permettent de l’identifier. Le casque reste dans le sac pour laisser le visage visible. Son équipement est purement visuel. Le porteur ne donne aucun butin supplémentaire. Utilise `/apoc bag` pour retrouver sa position ou celle des porteurs de ton équipe. Toi ou un coéquipier devez l’éliminer. Ensuite, le propriétaire ou un coéquipier autorisé peut ouvrir le sac au sol. Le chef règle le partage avec `/apoc team bags on` ou `off`.
+**Retrouver les sacs.** Le Revenant porte une copie visuelle de l’équipement. Seuls les sacs d’expédition et leurs poches sont récupérables. Le reste est perdu. Une fois au sol, les sacs sont accessibles à tous les survivants à proximité. Le partage d’équipe s’applique uniquement aux anciens dépôts.
 
-Le sac expire après **600 secondes par défaut** depuis la mort. Le porteur reste près du lieu du décès. Si l’endroit est dangereux, le scénario essaie la dernière position sûre puis, en dernier recours, le centre de la carte. Les chunks déchargés et les plafonds de population retardent son apparition. Un décès avant 100 % laisse le sac ordinaire au sol.
+Le délai est de **10 minutes de jeu actif** à partir du décès. Les dépôts ordinaires sont accessibles immédiatement. Lors d’une mort par infection terminale, le Revenant doit être vaincu tant qu’il garde le dépôt. Le décompte continue pendant le combat.
 
 **Reprise.** Un départ normal pendant l’infection conserve un relevé des objets portés. Si le délai expire hors ligne, l’équipe peut récupérer le sac avant le retour du joueur. Sans relevé fiable, le serveur reconstitue le sac à la reconnexion dans la limite du délai initial. Une transition interrompue doit d’abord être résolue à partir du fichier joueur. Le verrou et les retraits sont conservés dans SQLite. Un redémarrage ne déverrouille aucun sac.
 
@@ -715,7 +715,7 @@ La migration copie `config.yml`, ajoute les recettes et conserve les autres rég
 | Équipes : création, invitation cliquable (2 min), acceptation/refus, départ (le chef passe la main), retrait par le chef, dissolution, liste avec l'état de chacun ; 4 membres au plus ; propriété par UUID ; la mort ne retire pas de l'équipe | Implémenté | Tests de la base (unicité du nom, une équipe par joueur) ; **non testé en jeu** |
 | PvP désactivé par défaut, activable (`/apocalypse admin pvp on`) ; jamais entre coéquipiers ni au refuge, tirs et projectiles compris ; règles annoncées à l'entrée et à chaque changement | Implémenté | Commande testée sur serveur réel ; **combat non testé en jeu** |
 | Bases : dans le rayon d'une balise, les autres survivants ne peuvent ni casser, ni poser, ni ouvrir les conteneurs posés ou les stations (les coffres de fouille de la ville restent ouverts à tous) ; les infectés n'assiègent pas une base dont toute l'équipe est absente | Implémenté | **Non testé en jeu** |
-| Sacs : récupérables par les coéquipiers si le chef l'autorise (`/apocalypse team bags on|off`, autorisé par défaut), jamais par les autres | Implémenté | **Non testé en jeu** |
+| Sacs à dos publics pendant dix minutes, contenu conservé et autres objets perdus | Implémenté | Test multijoueur à effectuer |
 | Antidote injecté à un autre survivant mordu : accroupi, clic droit sur lui antidote en main, 2 s sans s'éloigner ; une dose consommée seulement si la guérison est validée ; ne ranime jamais une vie terminée | Implémenté | **Non testé en jeu** |
 | Points partagés en fonction des dégâts réels. Chaque compétence propose trois rangs à acheter par défaut. Les manuels transportés ajoutent des rangs passifs. Les compétences restent réservées à Ground Zero. | Implémenté | Tests de progression et vérification sur Paper avec joueur simulé |
 | Introduction d'environ 50 s à la première entrée (NEXUS-13, alarme, rupture, radio du refuge, réveil, « Survis jusqu'à la prochaine aube. ») dans le refuge protégé, puis largage ; ignorable (`/apocalypse intro skip`), rejouable depuis le refuge sans morsure, reprise si on se déconnecte pendant ; les survivants qui avaient déjà joué ne la voient pas d'office | Implémenté | Test de migration ; **non testé en jeu** |
@@ -791,11 +791,11 @@ Pas encore là : pack de ressources (modèles d'objets dédiés), scènes d'intr
 - Une porte ou un mur ne protègent pas indéfiniment : un infecté bloqué qui te veut frappe l'obstacle jusqu'à le briser (les fissures montrent l'état). Consolide au clic droit avec des planches, de la ferraille ou de la pierre. Une balise protège ta base pendant ton absence, pas quand tu es dedans.
 - Plus le monde est joué, plus la menace monte : plus d'infectés autour de toi et plus de spéciaux. Des gémissements lointains annoncent une horde ; un coup de feu la fait venir plus tôt. La nuit, ils sont plus nombreux.
 - Méfie-toi des animaux qui traînent, toussent et ralentissent : ils ont été mordus et deviendront hostiles. Leur morsure t'infecte comme celle d'un infecté.
-- À plusieurs : `/apocalypse team create <nom>`, puis `invite`. Pas de dégâts entre coéquipiers ; un coéquipier peut reprendre ton sac si le chef l'autorise, et n'importe quel survivant peut t'injecter un antidote (accroupi, clic droit). Le PvP est désactivé sauf annonce contraire.
-- Chaque infecté éliminé rapporte des points à ceux qui l’ont blessé. Dépense-les avec `/apocalypse skills` pour progresser en vitalité, force, endurance, mêlée et souffle. À ta mort, tu perds les rangs achetés. Récupère tes manuels dans ton sac pour retrouver leurs bonus.
+- À plusieurs : `/apocalypse team create <nom>`, puis `invite`. Pas de dégâts entre coéquipiers ; tout survivant peut reprendre ton sac au sol, et n'importe quel survivant peut t'injecter un antidote (accroupi, clic droit). Le PvP est désactivé sauf annonce contraire.
+- Chaque infecté éliminé rapporte des points à ceux qui l’ont blessé. Dépense-les avec `/apocalypse skills` pour progresser en vitalité, force, endurance, mêlée et souffle. À ta mort, tu perds les rangs achetés. Seuls les manuels rangés dans un sac à dos peuvent être récupérés. Remets-les dans ton inventaire pour retrouver leurs bonus.
 - Les infectés mordent au hasard : **un coup sur trois environ est une morsure**. **Une morsure infectieuse laisse 3 minutes par défaut pour finir un antidote** (clic droit maintenu 2 s). Commencer trop tard ne sauve pas.
 - Repère les infectés spéciaux : le sprinteur hurle avant de foncer puis s'essouffle ; le hurleur se fige pour crier (frappe-le pour l'interrompre) ; le briseur est lent mais encaisse ; l'abomination prépare une frappe au sol, écarte-toi.
-- À ta mort, ta vie est terminée : objets portés dans un **sac qui reste 10 minutes** par défaut. À 100 % d’infection, un Revenant le porte près du lieu du décès. Tu perds ton XP et ta progression. Tu te réveilles sur ton dernier lit valide et dois retourner chercher ton sac. Tes constructions et tes coffres restent.
+- À ta mort, les objets placés dans tes sacs à dos peuvent être récupérés avec eux par tout survivant proche pendant dix minutes. Le reste de ton inventaire est perdu. Tes constructions et tes coffres restent.
 - `/apocalypse bag` donne la position et le temps restant (aucune téléportation) ; `/apocalypse bag open` ouvre ton sac à portée si son apparence a disparu.
 - Pour quitter la ville, tape `/apocalypse leave` et reste immobile sans combattre. Soigne toute infection avant de partir.
 
@@ -939,8 +939,8 @@ Procédure manuelle J1 sur une instance isolée, avec un client Minecraft Java 2
 2. Laisser approcher un errant : protection de départ, puis fin à la première attaque.
 3. Vérifier la montée de 0 à 100 %, la soif à 25 %, la toux à 50 % et les faux pas privés à 80 %. Par défaut, une deuxième morsure ne remet pas le compteur à zéro.
 4. `/apocalypse admin give <joueur> antidote 2` : boire guérit et consomme une dose ; boire sain ne consomme rien.
-5. Atteindre 100 %. Vérifier la tenue du Revenant, le verrouillage du sac et sa libération après élimination par un coéquipier. Refaire le test en mourant avant 100 % pour vérifier le sac ordinaire.
-6. Reprendre une partie du sac : le temps restant continue ; laisser expirer : contenu perdu.
+5. Tester une mort avec deux sacs, dont un ouvert, puis sans sac. Vérifier que les poches sont intactes et que les autres objets sont perdus. Vérifier le verrou du Revenant à 100 %.
+6. Faire ouvrir le même dépôt par deux survivants de groupes différents. Retirer un sac et vérifier qu’il ne revient qu’une fois. Laisser expirer le reste.
 7. Tuer un errant : au moins un objet tombe.
 8. Depuis Ground Zero : `/spawn`, `/home`, `/warp`, coffre de l'Ender refusés.
 9. Se déconnecter après une morsure. Laisser un coéquipier récupérer le sac après la zombification, puis revenir et vérifier que les objets ne sont plus dans l’inventaire.

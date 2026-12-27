@@ -3,7 +3,7 @@
   import { nemesisLabel } from './bestiary';
   import { demo, asset } from './api';
   import journeys from './valley-routes.json';
-  import estuary from './estuary.svg';
+  import estuary from './estuary.svg?inline';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
   import { demoMap, entrance, metroColor, metroLines, metroPins, metroRoutes, SEWER_Y, type Metro } from './metro';
@@ -64,7 +64,7 @@
   const valley = $derived(stops.length > 16);
   const map = $derived(atlasBounds(raster, stops.length, raster?.sliceY));
   const maximum = $derived(stops.length ? 128 : 8);
-  const relief = $derived(valley ? import('./ground-zero-valley.png').then(m => m.default) : Promise.resolve(estuary));
+  const relief = $derived(valley ? import('./ground-zero-valley.png?inline').then(m => m.default) : Promise.resolve(estuary));
   let canvas = $state<HTMLCanvasElement>();
   let destination = $state('');
   const stop = $derived(stops.find(s => s.name === destination));

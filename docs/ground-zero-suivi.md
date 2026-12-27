@@ -1,10 +1,14 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.138** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.139** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 138 — Escorte dans les bâtiments.** Les civils suivent un chemin praticable vers le joueur et respectent les portes fermées.
+**Dernière règle · 140 — Soif en sprint.** La jauge se vide 10 % plus vite pendant le sprint que pendant la marche, avec ou sans fièvre.
+
+**139 — Région plus vaste et lisières naturelles.** [Priorités du territoire](#territoire-et-quartiers).
+
+**138 — Escorte dans les bâtiments.** Les civils suivent un chemin praticable vers le joueur et respectent les portes fermées.
 
 **106 — Manuels dans les sacs à dos.** Chaque livre distinct dans les deux poches de tous les sacs portés conserve son bonus. [Détail des effets](ground-zero.md#manuels-et-équipement).
 
@@ -22,13 +26,13 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 11 | 27 |
+| [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 12 | 28 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
-| [Survie et immersion](#survie-et-immersion) | 0 | 8 | 21 | 8 | 37 |
+| [Survie et immersion](#survie-et-immersion) | 1 | 8 | 21 | 8 | 38 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 5 | 39 | 56 | 38 | 138 |
+| **Ensemble** | 6 | 39 | 56 | 39 | 140 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -132,6 +136,10 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [x] **137 · Vérifié** — Contrôler hors ligne la continuité de la voirie sur tout le plan moderne de référence. Refuser les routes noyées, les dévers et les tronçons coupés. Vérifier aussi un échantillon de blocs générés sous Paper.
 
 ### Territoire et quartiers
+
+- [ ] **139 · À réaliser** — Agrandir de nouveau la région et la ville au-delà du premier objectif 75. Repenser ensemble le centre, les faubourgs et l’extérieur. Faire traverser la ville par le relief et l’eau. Éviter la rupture carrée entre lots de 96 blocs et forêt. Varier la profondeur des lisières et la densité des bâtiments. Conserver les chaussées planes en travers et les pentes progressives dans le sens de circulation.
+
+**Ordre proposé pour la 139** · Définir d’abord le bassin versant et les reliefs (76, 08), puis les pôles et quartiers (77, 10), les corridors de circulation (03, 62, 11, 12) et les bâtiments anciens et nouveaux (58 à 61, 78). Valider sur une copie un trajet continu du port vers les hauteurs, en passant par la ville et un village. Mesurer séparément la surface réellement urbanisée, les temps de trajet, les performances et la continuité des accès (48, 52, 53, 137). Le dimensionnement reste à tester.
 
 - [x] **75 · Vérifié** — Agrandir la surface urbaine au moins quatorze fois. Carré de 4 800 blocs de côté, zone portuaire, relief et bordure de 7 680 blocs. Contrôle de superficie dans EstuaryTest.
 - [ ] **76 · À réaliser** — Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.
@@ -279,6 +287,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **113 · À vérifier** — Infection. Tripler la durée d’incubation initiale. À 25 %, fièvre et soif accrue. À 50 %, toux audible par les infectés. À 80 %, hallucinations, vision tunnel et vitesse augmentée de 15 %. Retirer les effets après guérison.
 - [ ] **133 · Partiel** — À la mort, seuls les sacs d’expédition et leurs poches intactes restent récupérables. Le reste est perdu, chariots compris. Chaque sac peut être repris une seule fois par un survivant à proximité, sans condition d’équipe, dans les dix minutes de jeu actif suivant le décès. Les anciennes règles de partage restent réservées aux dépôts antérieurs. Vérifier deux joueurs concurrents et le cas 114.
 - [ ] **114 · À vérifier** — Mort à 100 % d’infection. Un Revenant reprend l’apparence et l’équipement du joueur. Son sac reste verrouillé jusqu’à la défaite du porteur. Préserver le délai de récupération et éviter les doubles retraits.
+- [x] **140 · Vérifié** — La consommation du sprint vaut 1,10 fois celle de la marche. La fièvre double les deux valeurs dès 25 % d’infection.
 - [ ] **115 · À vérifier** — Soif. Rendre l’eau rare, conserver les distributeurs et trouver parfois de l’eau ou une fiole vide en habitation. Boire directement au robinet domestique ou remplir une fiole à la maison et dans les égouts. Une fiole du robinet rend 50 points comme l’eau scellée, sans effacer le risque sanitaire.
 - [ ] **116 · À vérifier** — Restaurants et bars. Davantage de vivres et de boissons. Bière, vodka et whisky donnent une minute d’ivresse et divisent les dégâts reçus par deux sans cumul. La bière hydrate deux fois moins que l’eau, soit 25 points. Distinguer l’alcool médical.
 - [ ] **63 · Partiel** — **Butin.** Les contenants ordinaires reçoivent un complément commun. Les réserves souterraines spéciales, distributeurs, dépôts et anciens stocks ont des règles distinctes. À chaque première fouille ou réassort, viser au moins la moitié des cases occupées dans les conteneurs de butin. Préserver les dépôts et les 25 minutes de jeu actif entre réassorts. Pas de remplissage exploitable en rouvrant la caisse.
@@ -335,6 +344,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.139** — ThirstServiceTest vérifie le rapport entre marche et sprint pour trois durées de jauge et InfectionRulesTest contrôle la fièvre dès 25 % ainsi que les stades suivants.
 
 **27 décembre 2026 · alpha.138** — EscortRouteTest couvre un détour à contre-sens, deux étages superposés et un passage condamné. Sur Paper 26.3 isolé, le civil franchit une porte ouverte après un détour, s’arrête si elle se ferme, puis monte et redescend deux marches. La recherche est limitée à 640 nœuds par civil et par seconde.
 

@@ -208,6 +208,8 @@ Les réserves de cave reçoivent des outils, des matériaux, des vivres ou des b
 
 Pour rejoindre les contrôles militaires en périphérie, tapez `/apoc gps barrage`. Les guérites surélevées encadrent une voie ouverte aux véhicules.
 
+**Le sprint consomme 10 % d’eau de plus que la marche.** Avec une autonomie réglée sur 20 minutes de marche, une jauge pleine dure environ 18 min 11 s en sprint continu sans fièvre. Dès 25 % d’infection, la fièvre double la consommation dans les deux cas.
+
 **Fouillez la cuisine avant de sortir.** Dans les maisons et les appartements, vous pouvez trouver une fiole vide, une bouteille d’eau scellée ou les deux. Regardez aussi dans la salle de bains pour une fiole. Les cabanes et les fermes peuvent également fournir de l’eau et des fioles.
 
 **Pour boire directement**, faites un clic droit sur le robinet ou le lavabo avec la main principale vide. Vous récupérez 50 points, jusqu’à 100 %. Si vous tenez une fiole vide dans l’autre main, vous la remplissez à la place.

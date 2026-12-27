@@ -45,7 +45,7 @@ class InfectionRulesTest {
         assertEquals(base, ThirstService.drain(10, false, 24));
         for (int progress : new int[]{25, 50, 80, 99}) {
             assertEquals(base * 2, ThirstService.drain(10, false, progress));
-            assertEquals(base * 3, ThirstService.drain(10, true, progress));
+            assertEquals(base * 2.2, ThirstService.drain(10, true, progress), 1e-12);
         }
     }
 

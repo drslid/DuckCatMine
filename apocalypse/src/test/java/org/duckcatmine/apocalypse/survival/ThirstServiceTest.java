@@ -8,6 +8,15 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.Test;
 
 class ThirstServiceTest {
+    @Test void sprintDrainsTenPercentMoreThanWalking() {
+        for (int minutes : new int[]{1, 10, 30}) {
+            double walking = 1.0 / (minutes * 60);
+            assertEquals(walking, ThirstService.drain(minutes, false, 0), 1e-12);
+            assertEquals(walking * 1.10, ThirstService.drain(minutes, true, 0), 1e-12);
+            assertEquals(walking * 1.10, ThirstService.drain(minutes, true, 24), 1e-12);
+        }
+    }
+
     @Test void onlyAnEmptyMainHandDrinksAndOffhandBottlesKeepPriority() {
         assertTrue(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.AIR, Material.AIR));
         assertTrue(ContaminatedRain.directSip(EquipmentSlot.HAND, Material.AIR, Material.FILLED_MAP));

@@ -52,6 +52,22 @@ Le plan reprend la ville à sa construction. Les travaux des joueurs, les stocks
 
 ## La Vallée
 
+### Commerces et services régionaux
+
+Tapez **`/apoc gps services`**. Le GPS classe les enseignes régionales par distance à vol d’oiseau. Cliquez sur un nom pour suivre la route jusqu’à l’entrée. Le plan de ville permet aussi de choisir un établissement particulier. Sur la carte 3D, activez **Commerces de la Vallée**.
+
+| Besoin | Où aller |
+| --- | --- |
+| Manger ou boire | Les épiceries ont un distributeur rouge. Les restaurants et les cafés gardent des provisions en réserve. |
+| Sauver un civil | Amenez-le à la croix rouge d’une clinique. Restez près de lui avec une case libre pour la récompense. L’hôpital central accepte toujours les escortes. |
+| Revendre | Cherchez le guichet devant la banque. |
+| Refaire le plein | Passez à la pompe de la station-service avec un véhicule ou un jerrican. |
+| Acheter de l’équipement | Cherchez le métier à tisser des boutiques de vêtements, les distributeurs violets des ateliers ou les distributeurs or des armureries. |
+
+Les enseignes indiquent la fonction des bâtiments. Une chapelle, une école ou une ferme se fouille pour son butin local. Les services payants dépendent du courant et des stocks. Les repères montrent les adresses prévues, même si les appareils ont été endommagés.
+
+Depuis l’alpha.146, les nouvelles villes répartissent 2 779 établissements sur les 6 560 parcelles de rue de la Vallée. Les secteurs de 768 blocs de côté avec au moins une parcelle ont une épicerie. Une clinique apparaît dès trois parcelles, une pompe dès cinq et une banque dès sept. Les zones sauvages sans route restent isolées.
+
 À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les lignes M1 à M5 desservent le centre. Pour un trajet direct, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.
 
 ### Métro régional · M6 à M9

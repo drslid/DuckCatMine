@@ -414,11 +414,25 @@ public final class SurvivorService implements Listener {
         remember(m);
     }
 
-    private Location hospital(World world) {
+    private Location hospital(Location at) {
+        World world=at.getWorld();
         if (!plugin.scenario().generatedCity()) return null;
-        return org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world).destinations().stream()
+        var city=org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world);
+        Location best=city.destinations().stream()
                 .filter(p -> p.kind().equals("hospital"))
-                .map(p -> new Location(world,p.x()-13.5,65,p.z()+.5)).findFirst().orElse(null);
+                .map(p -> new Location(world,p.x()-13.5,65,p.z()+.5).setDirection(BlockFace.EAST.getDirection()))
+                .min(Comparator.comparingDouble(at::distanceSquared)).orElse(null);
+        double distance=best==null?Double.POSITIVE_INFINITY:best.distanceSquared(at);
+        for(var clinic:city.services().clinics()) {
+            double dx=clinic.x()+.5-at.getX(),dz=clinic.z()+.5-at.getZ(),dy=clinic.y()-at.getY();
+            double d=dx*dx+dz*dz+dy*dy;
+            if(d<distance) {
+                best=new Location(world,clinic.x()+.5,clinic.y(),clinic.z()+.5)
+                        .setDirection(clinic.inward().getDirection());
+                distance=d;
+            }
+        }
+        return best;
     }
 
     @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
@@ -434,7 +448,7 @@ public final class SurvivorService implements Listener {
             p.sendMessage(Component.text("Trop tard, la morsure est irréversible.",NamedTextColor.RED));
             return;
         }
-        Location desk=hospital(m.getWorld());
+        Location desk=hospital(m.getLocation());
         if (desk==null) return;
         if (ownerOf(m)!=null && !p.getUniqueId().equals(ownerOf(m))) {
             p.sendMessage(Component.text("Ce civil est déjà accompagné.",NamedTextColor.YELLOW));
@@ -446,7 +460,7 @@ public final class SurvivorService implements Listener {
         data.set(expires,PersistentDataType.LONG,plugin.clock().now()+WAITING_MS);
         m.swingMainHand();
         remember(m);
-        p.sendMessage(Component.text("Escorte "+nameOf(m)+" à la croix rouge de l’hôpital · X "+desk.getBlockX()
+        p.sendMessage(Component.text("Escorte "+nameOf(m)+" à la croix rouge de la clinique ou de l’hôpital · X "+desk.getBlockX()
                 +" Z "+desk.getBlockZ()+" · marche à proximité ou prends un véhicule.",NamedTextColor.AQUA));
     }
 
@@ -473,7 +487,7 @@ public final class SurvivorService implements Listener {
 
     private boolean admit(Mannequin m, Player p, Location entrance) {
         if (entrance==null || !entrance.isChunkLoaded() || !m.hasLineOfSight(entrance.clone().add(0,1,0))) return false;
-        Location ward=entrance.clone().add(2,0,0);
+        Location ward=entrance.clone().add(entrance.getDirection().multiply(2));
         if (!ward.isChunkLoaded() || !ward.getBlock().isPassable() || !ward.getBlock().getRelative(BlockFace.UP).isPassable()
                 || !ward.getBlock().getRelative(BlockFace.DOWN).isSolid()) return false;
         if (p.getInventory().firstEmpty()<0) {
@@ -517,7 +531,7 @@ public final class SurvivorService implements Listener {
                 .min(Comparator.comparingDouble(e->e.getLocation().distanceSquared(at))).orElse(null);
         Player escort=leader(m,now);
         if (escort!=null) {
-            var entrance=hospital(m.getWorld());
+            var entrance=hospital(m.getLocation());
             if (entrance!=null && entrance.distanceSquared(at)<=36 && escort.getLocation().distanceSquared(entrance)<=100
                     && admit(m,escort,entrance)) return;
         }

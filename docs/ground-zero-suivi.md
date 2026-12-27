@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.145** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.146** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernières règles · 66 et 141** — Un appui sur Saut sans accélérer coupe le moteur après freinage. [Choisir une destination sur le plan](ground-zero.md#guider-le-gps-depuis-le-plan) active le guidage dans la boussole.
+**Dernière règle · 87 — [Commerces de la Vallée](ground-zero.md#commerces-et-services-régionaux).** Donner aux secteurs habités hors du centre des réserves adaptées et des services utilisables. Le GPS guide vers les entrées, les escortes peuvent rejoindre les cliniques.
+
+**66 et 141** — Un appui sur Saut sans accélérer coupe le moteur après freinage. [Choisir une destination sur le plan](ground-zero.md#guider-le-gps-depuis-le-plan) active le guidage dans la boussole.
 
 **142 — [Port des Brisants](ground-zero.md#traverser-le-port).** Aucun accès sec par une porte sous la mer. Conserver les fenêtres, les cales inondées et les navires fixes. Contrôler les passages après chaque ajout de mobilier.
 
@@ -189,7 +191,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Commerces et souterrains
 
-- [ ] **87 · À vérifier** — Quartiers vivants avant la catastrophe. Prévoir cafés, bars, restaurants, coiffeurs, vêtements, ateliers, garages, armureries, écoles, bibliothèques, mairies, banques, bureaux, églises, marchés, pharmacies, cliniques, commissariats, casernes, laboratoires, usines, chantiers, magasins de chasse, fermes, serres et camps. Adapter enseigne, mobilier et butin au lieu.
+- [ ] **87 · À vérifier** — Plan 6 avec 25 types d’établissements régionaux. Tester en partie les escortes, paiements et ravitaillements hors du centre. Quartiers vivants avant la catastrophe. Prévoir cafés, bars, restaurants, coiffeurs, vêtements, ateliers, garages, armureries, écoles, bibliothèques, mairies, banques, bureaux, églises, marchés, pharmacies, cliniques, commissariats, casernes, laboratoires, usines, chantiers, magasins de chasse, fermes, serres et camps. Adapter enseigne, mobilier et butin au lieu.
 - [ ] **78 · À réaliser** — Refaire les commerces ordinaires, leurs vitrines, réserves et zones de caisse. Conserver exactement trois hypermarchés sans marque réelle. Prévoir une poissonnerie près de l’eau.
 - [ ] **05 · À réaliser** — Hôtels avec accueil et chambres, centres commerciaux et parkings souterrains utilisables.
 - [ ] **07 · Partiel** — Deux bunkers militaires. Deux dépôts avec plans existent. Ajouter des défenses actives et des accès sécurisés.
@@ -369,6 +371,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.146** — Règles 44, 87, 121 et 138. Le plan 6 distribue 2 779 établissements de 25 types dans 169 secteurs habités de la Vallée, dont 169 épiceries, 153 cliniques, 144 stations et 138 banques. Les deux copies isolées ont passé 761 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest. L’audit a parcouru 6 560 façades par graine et échantillonné les blocs de 98 et 100 combinaisons métier/orientation. Une alerte de 10 secondes a été observée sur la copie 26.4 pendant la suite complète, réservée aux tests. Les paiements, escortes et interactions de chaque nouvelle enseigne restent à confirmer en multijoueur.
 
 **27 décembre 2026 · alpha.145** — Règles 66 et 141. Sur chaque copie isolée de Paper 26.3 et 26.4, 760 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest réussis. Vérifications du freinage, de la reprise, du viseur, de la bordure et de la sélection. Prise en main à confirmer en jeu.
 

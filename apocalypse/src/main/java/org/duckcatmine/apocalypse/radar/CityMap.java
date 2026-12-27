@@ -36,8 +36,8 @@ final class CityMap extends MapRenderer {
     static char symbol(Address a) {
         return switch(a.kind()) {
             case "hospital","pharmacy" -> 'H';
-            case "supermarket","bar","cafe","restaurant","greenhouse" -> 'F';
-            case "police","fire_station","checkpoint" -> 'P';
+            case "supermarket","bar","cafe","restaurant","greenhouse","farm" -> 'F';
+            case "police","fire_station","firestation","checkpoint" -> 'P';
             case "gas_station" -> 'E';
             case "armory" -> 'A';
             case "metro" -> 'M';

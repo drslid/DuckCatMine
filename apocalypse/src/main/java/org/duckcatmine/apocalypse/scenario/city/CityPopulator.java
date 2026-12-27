@@ -53,6 +53,16 @@ public final class CityPopulator extends BlockPopulator {
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0, layout);
+        for(var sign:layout.services().signs(chunkX,chunkZ)) {
+            String hint=switch(sign.type()) {
+                case BANK -> "Revente";
+                case HOSPITAL -> "Escortes";
+                case GAS_STATION -> "Carburant";
+                case SUPERMARKET -> "Vivres";
+                default -> "Fouille";
+            };
+            label(region,x0,z0,sign.x(),sign.y(),sign.z(),ValleyServices.label(sign.type()),hint);
+        }
         if (estuary && (Estuary.inside(x0,z0) || layout.valley())) {
             int i=Math.floorDiv(x0,Estuary.TILE), j=Math.floorDiv(z0,Estuary.TILE);
             for (var s : layout.stations()) if (s.i()==i && s.j()==j)

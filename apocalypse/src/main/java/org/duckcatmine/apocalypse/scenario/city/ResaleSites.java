@@ -92,6 +92,7 @@ public final class ResaleSites {
         city.venues().forEach((plot, type) -> {
             if (type == PlaceType.BANK) sites.add(bank(plot));
         });
+        sites.addAll(city.services().banks());
         sites.sort(Comparator.comparingInt(Site::x).thenComparingInt(Site::z));
         for (var stop : MetroNetwork.STOPS) sites.add(station(stop));
         return List.copyOf(sites);

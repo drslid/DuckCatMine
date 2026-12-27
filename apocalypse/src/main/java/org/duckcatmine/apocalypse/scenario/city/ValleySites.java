@@ -104,7 +104,8 @@ final class ValleySites {
         return path(x,z);
     }
 
-    void render(Canvas out,long seed,int x,int z,boolean modern) {
+    void render(Canvas out,long seed,int x,int z,CityLayout city) {
+        boolean modern=city.harbour();
         int cx=(x&~15)+8, cz=(z&~15)+8;
         for(Site s:near(cx,cz)) {
             if(s.gap(cx,cz)>8) continue;
@@ -113,7 +114,7 @@ final class ValleySites {
                 case TERMINAL -> EstuaryBlocks.terminal(out,s.x,s.y,s.z);
                 case MALL,FORT -> EstuaryBlocks.depot(out,s.x-26,s.y,s.z-26,s.use==Use.FORT,h,modern);
                 case PORT -> EstuaryBlocks.harbour(out,s.x-20,s.z-12,h,modern);
-                case STREET -> frontage(new Frame(out,s.x-17,s.z-17,35,35,s.front),s,h,modern);
+                case STREET -> frontage(new Frame(out,s.x-17,s.z-17,35,35,s.front),s,h,city);
             }
         }
     }
@@ -126,7 +127,12 @@ final class ValleySites {
         return industrial?PlaceType.WAREHOUSE:density(s.x,s.z)<.28?PlaceType.HUNTING:PlaceType.LIBRARY;
     }
 
-    static void frontage(Frame f,Site s,long h,boolean modern) {
+    static PlaceType activity(Site s,CityLayout city) {
+        return city.regionalShops()?city.services().type(s):activity(s,s.key^city.seed());
+    }
+
+    static void frontage(Frame f,Site s,long h,CityLayout city) {
+        boolean modern=city.harbour();
         String district=district(s.x,s.z);
         int y=s.y;
         boolean industrial=district.equals("Forges mortes"), rich=district.equals("Verre Noir");
@@ -136,7 +142,7 @@ final class ValleySites {
         Material wall=industrial?TUFF_BRICKS:rich?QUARTZ_BRICKS:snow?STRIPPED_SPRUCE_WOOD:dry?CUT_SANDSTONE:
                 rural?OAK_PLANKS:(h&1)==0?WHITE_TERRACOTTA:LIGHT_GRAY_CONCRETE;
         int roll=floorMod(h>>5,100);
-        PlaceType type=activity(s,h);
+        PlaceType type=activity(s,city);
         int floors=rural || rich || snow ? 1 : 2+floorMod(h>>19,industrial?3:6);
         if(type==PlaceType.HOUSE && !ruined && (floors==1 || roll<64))
             ValleyHomes.build(f,y,wall,h,snow,rich,modern);
@@ -163,6 +169,7 @@ final class ValleySites {
         }
         f.fill(13,y,0,15,y,6,B.of(rural?GRAVEL:POLISHED_ANDESITE));
         f.fill(13,y+1,0,15,y+3,4,B.AIR);
+        if(city.regionalShops() && type!=PlaceType.HOUSE) ValleyServices.furnish(f,y,type);
         if((h&7)<3) {
             f.fill(23,y,0,29,y,5,B.of(SMOOTH_STONE));
             f.fill(23,y+1,0,29,y+4,5,B.AIR);

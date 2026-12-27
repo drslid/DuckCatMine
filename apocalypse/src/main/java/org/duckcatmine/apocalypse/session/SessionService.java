@@ -35,7 +35,7 @@ public final class SessionService {
     static final String CLASSIC_KIND = "CLASSIC";
     static final String SURVIVOR_KIND = "APOCALYPSE";
 
-    private record Entry(long seq, String run, byte[] survivor, boolean inconsistent) {
+    private record Entry(long seq, String run, byte[] survivor, boolean inconsistent, boolean first) {
     }
 
     private record Exit(long seq, byte[] classic) {
@@ -138,18 +138,20 @@ public final class SessionService {
         UUID id = player.getUniqueId();
         if (isJoining(player)) return;
         // A normal return resumes the exact position, even when no house is available.
-        boolean saved;
+        record ReturnState(boolean saved, boolean first) {}
+        ReturnState state;
         try {
-            saved = plugin.database().call(c -> Store.profile(c, id, SURVIVOR_KIND) != null);
+            state = plugin.database().call(c -> new ReturnState(
+                    Store.profile(c, id, SURVIVOR_KIND) != null, Store.firstArrival(c, id)));
         } catch (PersistenceException e) {
             Text.error(player, "Chargement de ta vie impossible. Ton inventaire reste intact.");
             return;
         }
-        if (saved && !needsBed(player)) {
+        if (state.saved() && !needsBed(player)) {
             enter(player, null);
             return;
         }
-        prepareBed(player, epoch(player) == scenario.epoch(), false);
+        prepareBed(player, epoch(player) == scenario.epoch(), false, state.first());
     }
 
     /** Absent on pre-bed profiles. Migrate once without rerolling equipment or granting a free trip on reconnect. */
@@ -164,17 +166,18 @@ public final class SessionService {
     }
 
     /** The world, login and life must still match when the bedroom's chunks finish loading. */
-    private void prepareBed(Player player, boolean useSaved, boolean inside) {
+    private void prepareBed(Player player, boolean useSaved, boolean inside, boolean newcomer) {
         UUID id = player.getUniqueId();
-        if (!pendingJoins.add(id)) return;
         ScenarioService scenario = plugin.scenario();
         var world = scenario.world();
         int generation = scenario.epoch();
         String run = runOf(player);
         long seq = appliedSeq(player);
         if (inside) player.sendActionBar(net.kyori.adventure.text.Component.text("Réveil…"));
-        else Text.info(player, "Tu entends du bruit derrière la porte…");
-        plugin.beds().find(id, world, useSaved).whenComplete((at, error) -> {
+        else Text.info(player, newcomer ? "Une radio grésille à l’entrée de la ville…" : "Tu entends du bruit derrière la porte…");
+        boolean first = newcomer && plugin.intro().enabled() && scenario.generatedCity();
+        if (!pendingJoins.add(id)) return;
+        plugin.beds().find(id, world, useSaved, first).whenComplete((at, error) -> {
             if (!plugin.isEnabled()) return;
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 Player current = plugin.getServer().getPlayer(id);
@@ -228,16 +231,17 @@ public final class SessionService {
                         Store.confirmExtraction(c, id, op.seq());
                     }
                 }
+                boolean first = Store.firstArrival(c, id);
                 Store.insertOp(c, id, seq, OpType.ENTER, null, now);
                 Store.putProfile(c, id, CLASSIC_KIND, null, classic.encode(), now, seq);
                 byte[] stored = Store.profile(c, id, SURVIVOR_KIND);
                 Store.PlayerRow row = Store.player(c, id);
                 Store.RunRow run = row.currentRun() == null ? null : Store.run(c, row.currentRun());
-                if (stored != null && run != null && run.alive()) return new Entry(seq, run.id(), stored, false);
-                if (stored != null) return new Entry(seq, null, null, true);
+                if (stored != null && run != null && run.alive()) return new Entry(seq, run.id(), stored, false, false);
+                if (stored != null) return new Entry(seq, null, null, true, false);
                 String fresh = UUID.randomUUID().toString();
                 Store.createRun(c, id, fresh, scenarioId, now);
-                return new Entry(seq, fresh, null, false);
+                return new Entry(seq, fresh, null, false, first);
             });
         } catch (PersistenceException e) {
             plugin.getLogger().log(Level.SEVERE, "Entrée de " + name + " refusée : écriture impossible", e);
@@ -283,7 +287,7 @@ public final class SessionService {
         else plugin.progress().applyProfile(player, survivor.health());
         if (bed != null) {
             plugin.protection().start(player);
-            plugin.intro().wake(player);
+            plugin.intro().wake(player, entry.first());
         } else {
             Text.good(player, "Tu reprends ta route là où tu l’avais laissée.");
             Text.warn(player, scenario.rulesLine());
@@ -664,7 +668,7 @@ public final class SessionService {
         plugin.progress().apply(player);
         plugin.infections().show(player);
         if (needsBed(player) && !isJoining(player)) {
-            prepareBed(player, epoch(player) == scenario.epoch(), true);
+            prepareBed(player, epoch(player) == scenario.epoch(), true, false);
         }
     }
 

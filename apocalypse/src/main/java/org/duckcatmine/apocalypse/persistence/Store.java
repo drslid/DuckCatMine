@@ -643,6 +643,24 @@ public final class Store {
         }
     }
 
+    public static boolean firstArrival(Connection c, UUID player) throws SQLException {
+        // ENTER creates a life before teleporting. Only retry if the journal proves that
+        // every recorded life was a cancelled entry. An interrupted or old life is not proof.
+        try (PreparedStatement s = c.prepareStatement("""
+                SELECT intro_seen = 0 AND (lives = 0 OR (
+                    lives = (SELECT COUNT(*) FROM ops WHERE uuid = players.uuid
+                        AND type = 'ENTER' AND state = 'ROLLED_BACK')
+                    AND NOT EXISTS (SELECT 1 FROM ops WHERE uuid = players.uuid
+                        AND type = 'ENTER' AND state <> 'ROLLED_BACK')
+                )) FROM players WHERE uuid = ?
+                """)) {
+            s.setString(1, player.toString());
+            try (ResultSet r = s.executeQuery()) {
+                return !r.next() || r.getBoolean(1);
+            }
+        }
+    }
+
     public static boolean introSeen(Connection c, UUID player) throws SQLException {
         try (PreparedStatement s = c.prepareStatement("SELECT intro_seen FROM players WHERE uuid = ?")) {
             s.setString(1, player.toString());

@@ -18,9 +18,10 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.Text;
+import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.persistence.Store;
 
-/** First-person wake-up played in the selected room. All sounds are private and do not attract mobs. */
+/** First arrival on a loaded street. Later wakes keep their bed. All sounds are private and do not attract mobs. */
 public final class IntroService implements Listener {
     private static final int LENGTH = 6;
 
@@ -35,18 +36,18 @@ public final class IntroService implements Listener {
         return plugin.settings().play().intro();
     }
 
-    public boolean seen(UUID player) {
-        return plugin.database().call(c -> Store.introSeen(c, player));
-    }
-
     public boolean playing(Player player) {
         return playing.containsKey(player.getUniqueId());
     }
 
     public void wake(Player player) {
+        wake(player,false);
+    }
+
+    public void wake(Player player, boolean first) {
         stop(player, false);
         if (!enabled()) return;
-        if (!seen(player.getUniqueId())) {
+        if (first) {
             street(player);
             play(player);
         }
@@ -56,28 +57,55 @@ public final class IntroService implements Listener {
         }
     }
 
-    private void street(Player player) {
-        var world=player.getWorld();
-        if(!plugin.scenario().generatedCity()) return;
-        var city=org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world);
-        if(!city.estuary()) return;
-        int x=player.getLocation().getBlockX(), z=player.getLocation().getBlockZ();
-        for(int r=4;r<=40;r++) for(int i=-r;i<=r;i++) for(int edge=0;edge<4;edge++) {
-            int u=x+(edge<2?i:edge==2?-r:r),v=z+(edge<2?edge==0?-r:r:i);
-            if(!world.isChunkLoaded(u>>4,v>>4) || !city.roadway(u,v)) continue;
-            var at=new Location(world,u+.5,city.groundY(u,v)+1,v+.5,player.getYaw(),0);
-            var b=at.getBlock();
-            if(b.getType().isAir() && b.getRelative(0,1,0).getType().isAir() && b.getRelative(0,-1,0).getType().isSolid()
-                    && plugin.placed().claimsAt(at).isEmpty() && !plugin.vehicles().occupiesColumn(at,2)
-                    && world.getWorldBorder().isInside(at) && plugin.sessions().teleport(player,at)) return;
+    public record Approach(int x, int z) {}
+
+    /** Plan only. Loading the selected chunk is the responsibility of BedSpawns. */
+    public static Approach approach(CityLayout city, int x, int z) {
+        return findRoad(city, x, z, point -> true);
+    }
+
+    private static Approach findRoad(CityLayout city, int x, int z, java.util.function.Predicate<Approach> usable) {
+        if (!city.estuary()) return null;
+        for (int r = 4; r <= 40; r++) {
+            for (int edge = 0; edge < 4; edge++) {
+                for (int i = -r; i < r; i++) {
+                    int u = x + switch (edge) { case 0 -> i; case 1 -> r; case 2 -> -i; default -> -r; };
+                    int v = z + switch (edge) { case 0 -> -r; case 1 -> i; case 2 -> r; default -> -i; };
+                    if (!city.roadway(u,v)) continue;
+                    var point = new Approach(u,v);
+                    if (usable.test(point)) return point;
+                }
+            }
         }
+        return null;
+    }
+
+    private void street(Player player) {
+        if (!plugin.scenario().generatedCity()) return;
+        var world = player.getWorld();
+        var city = CityLayout.of(world);
+        var bed = player.getLocation();
+        findRoad(city, bed.getBlockX(), bed.getBlockZ(), point -> {
+            int u = point.x(), v = point.z();
+            if (!world.isChunkLoaded(u >> 4, v >> 4)) return false;
+            var at = new Location(world,u+.5,city.groundY(u,v)+1,v+.5,player.getYaw(),0);
+            var b = at.getBlock();
+            return b.getType().isAir() && b.getRelative(0,1,0).getType().isAir()
+                    && b.getRelative(0,-1,0).getType().isSolid() && plugin.placed().claimsAt(at).isEmpty()
+                    && !plugin.vehicles().occupiesColumn(at,2) && world.getWorldBorder().isInside(at)
+                    && world.getNearbyPlayers(at, 2).stream().noneMatch(other -> other != player)
+                    && plugin.sessions().teleport(player,at);
+        });
     }
 
     private void play(Player player) {
         stop(player, false);
         UUID id = player.getUniqueId();
         String life = plugin.sessions().runOf(player);
-        player.sendMessage(Component.text("[Passer le réveil]", NamedTextColor.GRAY)
+        String district = plugin.scenario().generatedCity()
+                ? CityLayout.of(player.getWorld()).district(player.getLocation().getBlockX(),player.getLocation().getBlockZ())
+                : "Périmètre de quarantaine";
+        player.sendMessage(Component.text("[Passer la transmission]", NamedTextColor.GRAY)
                 .clickEvent(ClickEvent.runCommand("/apocalypse intro skip")));
         int[] second = {0};
         BukkitTask task = plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
@@ -90,15 +118,15 @@ public final class IntroService implements Listener {
             switch (second[0]++) {
                 case 0 -> {
                     player.playSound(at, Sound.ENTITY_PLAYER_BREATH, SoundCategory.PLAYERS, .9f, .75f);
-                    title(player, "GROUND ZERO", "2060 · Dans la rue, tu es à découvert. Abrite-toi !", NamedTextColor.DARK_RED);
+                    title(player, "GROUND ZERO", "2060 · " + district + " · Mets-toi à couvert", NamedTextColor.DARK_RED);
                 }
-                case 1 -> Text.info(player,"Radio • On a évacué l’estuaire il y a neuf ans. Il reste quelques voix sur cette fréquence.");
-                case 4 -> Text.info(player,"Radio • Les habitants mordus se relèvent. D’autres créatures rôdent sous les voies. Trouve un abri, vite !");
-                case 5 -> Text.info(player,"Dans une station, utilise /apoc metro express pour gagner la périphérie.");
+                case 1 -> Text.info(player,"Radio • Ici le dernier poste de secours. Neuf ans depuis l’évacuation. On est encore quelques-uns.");
+                case 4 -> Text.info(player,"Radio • Les mordus se relèvent. Sous les voies, il y a autre chose. Ferme la porte et reste silencieux.");
+                case 5 -> Text.info(player,"Suis la flèche orange. Un clic droit sur un autre lit change ton point de retour.");
                 case 2 -> player.playSound(at.add(-4, 0, 3), Sound.ENTITY_ZOMBIE_AMBIENT, SoundCategory.HOSTILE, .4f, .75f);
                 case 3 -> {
                     player.playSound(at, Sound.BLOCK_NOTE_BLOCK_BIT, SoundCategory.PLAYERS, .3f, 1.65f);
-                    title(player, "GPS", "Orange · ton lit      Bleu · les survivants", NamedTextColor.GOLD);
+                    title(player, "GPS", "Orange · ton abri    Bleu · survivants", NamedTextColor.GOLD);
                 }
                 case LENGTH -> stop(player, true);
             }

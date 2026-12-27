@@ -28,6 +28,23 @@ class ResidentialBedsTest {
         assertTrue(EnumSet.of(Kind.HOUSE_SMALL, Kind.HOUSE_LARGE, Kind.APARTMENT, Kind.FARMHOUSE, Kind.FARM, Kind.CABIN).containsAll(kinds));
     }
 
+    @Test void firstArrivalsPreferTheOuterRingOfTheHistoricCity() {
+        var beds = new ResidentialBeds(CityLayout.fresh(4242),0,0,1488);
+        var random = new Random(421);
+        var sides = EnumSet.noneOf(org.bukkit.block.BlockFace.class);
+        for (int i=0; i<200; i++) {
+            var house = beds.gate(random);
+            assertNotNull(house);
+            int x = (house.minX()+house.maxX())/2, z = (house.minZ()+house.maxZ())/2;
+            assertTrue(Math.max(Math.abs(x),Math.abs(z)) >= CityLayout.CITY_EDGE-CityLayout.CELL);
+            sides.add(Math.abs(x)>Math.abs(z)
+                    ? x>0 ? org.bukkit.block.BlockFace.EAST : org.bukkit.block.BlockFace.WEST
+                    : z>0 ? org.bukkit.block.BlockFace.SOUTH : org.bukkit.block.BlockFace.NORTH);
+        }
+        assertEquals(4,sides.size());
+        assertNull(new ResidentialBeds(CityLayout.fresh(4242),0,0,120).gate(random));
+    }
+
     @Test void narrowBorderFallsBackToTheAvailableResidentialPoolOnly() {
         var layout = CityLayout.fresh(-9);
         var random = new Random(42);

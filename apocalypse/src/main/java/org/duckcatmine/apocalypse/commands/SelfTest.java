@@ -172,6 +172,7 @@ final class SelfTest {
                 if (new EntityCombustEvent(walker, 8f).callEvent()) throw new IllegalStateException("brûle encore au soleil");
                 if (walker.getAttribute(Attribute.SPAWN_REINFORCEMENTS).getBaseValue() != 0) throw new IllegalStateException("renforts actifs");
                 org.duckcatmine.apocalypse.items.Expedition.verifyWeight(walker);
+                org.duckcatmine.apocalypse.items.Expedition.verifyPack(walker);
                 return "apparu, protégé du soleil, puis retiré, vitesse " + walker.getAttribute(Attribute.MOVEMENT_SPEED).getBaseValue();
             } finally {
                 walker.remove();

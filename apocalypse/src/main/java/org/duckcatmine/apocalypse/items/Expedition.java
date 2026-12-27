@@ -119,17 +119,17 @@ public final class Expedition implements Listener {
     @EventHandler(priority=EventPriority.LOWEST)
     public void death(org.bukkit.event.entity.PlayerDeathEvent e) {
         var p=e.getEntity();
-        weight(p, 0);
+        removePack(p);
         closePocket(p);
     }
 
     @EventHandler public void leave(org.bukkit.event.player.PlayerQuitEvent e) {
-        weight(e.getPlayer(), 0);
+        removePack(e.getPlayer());
         pages.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler public void changeWorld(org.bukkit.event.player.PlayerChangedWorldEvent e) {
-        weight(e.getPlayer(), 0);
+        removePack(e.getPlayer());
     }
 
     @EventHandler public void close(InventoryCloseEvent e) {
@@ -246,26 +246,73 @@ public final class Expedition implements Listener {
         }
     }
 
-    private void pack(Player p) {
-        var pos=p.getLocation();
+    private void removePack(Player player) {
+        weight(player, 0);
+        var display = packs.remove(player.getUniqueId());
+        if (display != null) display.remove();
+    }
+
+    static Location packPosition(Location at, float bodyYaw, boolean crouching) {
+        Location pos = at.clone();
+        pos.setYaw(bodyYaw);
         pos.setPitch(0);
-        pos.add(pos.getDirection().multiply(-.36)).add(0,p.isSneaking()?.83:1.04,0);
-        var display=packs.get(p.getUniqueId());
-        if(display==null || !display.isValid()) {
-            display=p.getWorld().spawn(pos,ItemDisplay.class,d->{
-                d.setPersistent(false);
-                var icon = ItemStack.of(Material.PAPER);
-                GunModels.apply(icon,"backpack");
-                d.setItemStack(icon);
-                d.setTeleportDuration(5);
-                var t=d.getTransformation();
-                t.getScale().set(.73f);
-                d.setTransformation(t);
-            });
-            p.hideEntity(plugin,display);
-            packs.put(p.getUniqueId(),display);
+        return pos.add(pos.getDirection().multiply(-.36)).add(0, crouching ? .83 : 1.04, 0);
+    }
+
+    private static ItemDisplay spawnPack(Location pos) {
+        return pos.getWorld().spawn(pos, ItemDisplay.class, d -> {
+            // Hide before the first tracking packet, including on reconnect.
+            d.setVisibleByDefault(false);
+            d.setPersistent(false);
+            var icon = ItemStack.of(Material.PAPER);
+            GunModels.apply(icon, "backpack");
+            d.setItemStack(icon);
+            d.setTeleportDuration(1);
+            var t = d.getTransformation();
+            t.getScale().set(.73f);
+            d.setTransformation(t);
+        });
+    }
+
+    static boolean packVisible(UUID wearer, UUID viewer, boolean seesWearer) {
+        return !wearer.equals(viewer) && seesWearer;
+    }
+
+    private void pack(Player wearer) {
+        var id = wearer.getUniqueId();
+        var display = packs.get(id);
+        if (display == null || !display.isValid() || display.getWorld() != wearer.getWorld()) {
+            if (display != null) display.remove();
+            display = spawnPack(packPosition(wearer.getLocation(), wearer.getBodyYaw(), wearer.isSneaking()));
+            packs.put(id, display);
         }
-        display.teleport(pos);
+        for (Player viewer : wearer.getWorld().getPlayers()) {
+            boolean visible = packVisible(id, viewer.getUniqueId(), viewer.canSee(wearer));
+            if (visible && !viewer.canSee(display)) viewer.showEntity(plugin, display);
+            if (!visible && viewer.canSee(display)) viewer.hideEntity(plugin, display);
+        }
+    }
+
+    /** Only the visual follows at server tick rate. Inventory and weight stay on the one-second clock. */
+    public void followPacks() {
+        for (var entry : packs.entrySet()) {
+            var display = entry.getValue();
+            if (!display.isValid()) continue;
+            Player wearer = Bukkit.getPlayer(entry.getKey());
+            if (wearer == null || wearer.isDead() || wearer.getWorld() != display.getWorld()) continue;
+            Location pos = packPosition(wearer.getLocation(), wearer.getBodyYaw(), wearer.isSneaking());
+            if (!pos.equals(display.getLocation())) display.teleport(pos);
+        }
+    }
+
+    public static void verifyPack(LivingEntity carrier) {
+        var display = spawnPack(packPosition(carrier.getLocation(), carrier.getBodyYaw(), false));
+        try {
+            if (display.isVisibleByDefault() || display.isPersistent() || display.getTeleportDuration() != 1)
+                throw new IllegalStateException("Visibilité ou suivi du sac incorrect");
+        } finally {
+            display.remove();
+        }
     }
 
     private void scan(Player p) {

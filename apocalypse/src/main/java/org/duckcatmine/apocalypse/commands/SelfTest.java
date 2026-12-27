@@ -490,6 +490,7 @@ final class SelfTest {
         check(lines, "pouls du radar", () -> plugin.hudRadar().heartbeatTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "repérage visuel", () -> plugin.sightings().selfTest(street(plugin, world).add(0, 200, 0)));
         check(lines, "relief GPS", () -> plugin.radar().selfTest(street(plugin, world)));
+        check(lines, "plan de ville", () -> plugin.radar().verifyCityMap(world));
         check(lines, "anciens feux tricolores", () -> plugin.sites().trialSignals(street(plugin, world).getBlock().getLocation().add(0, 200, 0)));
         // Keep the vertical column clear of falling entities from the vehicle and fauna fixtures.
         check(lines, "entrées des habitations", () -> plugin.sites().trialHomes(street(plugin, world).getBlock().getLocation().add(0, 200, -32)));

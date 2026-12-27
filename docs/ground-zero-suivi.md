@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.141** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.142** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle · 140 — Soif en sprint.** La jauge se vide 10 % plus vite pendant le sprint que pendant la marche, avec ou sans fièvre.
+**Dernière règle · 141 — [Plan de la ville](ground-zero.md#plan-de-la-ville).** Un objet courant des logements, distinct du GPS.
+
+**140 — Soif en sprint.** La jauge se vide 10 % plus vite pendant le sprint que pendant la marche, avec ou sans fièvre.
 
 **139 — Région plus vaste et lisières naturelles.** [Priorités du territoire](#territoire-et-quartiers).
 
@@ -30,9 +32,9 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
-| [Survie et immersion](#survie-et-immersion) | 1 | 8 | 21 | 8 | 38 |
+| [Survie et immersion](#survie-et-immersion) | 1 | 9 | 21 | 8 | 39 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 6 | 43 | 56 | 35 | 140 |
+| **Ensemble** | 6 | 44 | 56 | 35 | 141 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -273,6 +275,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Arrivée, orientation et progression
 
+- [ ] **141 · Partiel** — Plan de la ville dans les chambres et séjours, 50 % par rangement avec place pour un objet courant. Point rouge personnel, quatre vues, métro M1 à M5, commerces, hôpitaux et filtres. Confirmer la prise en main sur client Java et sur mobile.
+
 - [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
 - [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
 - [ ] **111 · À vérifier** — GPS. Toujours afficher le fond de carte, les rues et les repères utiles. Placer toutes les flèches directionnelles en dehors du cercle. Afficher en rouge les infectés visibles sans révéler les ennemis derrière les murs hors équipement spécial.
@@ -355,6 +359,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.142** — Plan de la ville. Sur chaque copie isolée de Paper 26.3 et 26.4, 755 tests JUnit, 108 contrôles SelfTest et HorrorSelfTest passent. Les quatre vues ont été générées sans charger de chunk. Les deux graines de test donnent 2 304 et 2 367 adresses publiques. Le rendu dans le guide montre la graine 4242 avant conversion à la palette du client.
 
 **27 décembre 2026 · alpha.141** — Le calcul précédent pouvait s’arrêter à 6 144 blocs ou ignorer une borne éloignée de la chaussée. Le test GPS rejoint désormais la route des 22 destinations depuis le centre. La limite de recherche reste à 80 000 visites. Sur les longs trajets, le guidage peut proposer un détour. Le dernier segment à pied est indicatif. Les 752 tests JUnit, les 107 contrôles SelfTest et HorrorSelfTest passent sur les deux versions de Paper.
 

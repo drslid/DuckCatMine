@@ -5,11 +5,17 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.bukkit.GameEvent;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Door;
+import org.bukkit.block.data.type.Gate;
+import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.entity.Horse;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -23,6 +29,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.world.GenericGameEvent;
 import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
@@ -393,6 +400,39 @@ public final class NoiseService implements Listener {
         if (event.getDamager() instanceof Player player && plugin.mobs().isScenarioMob(event.getEntity())
                 && !plugin.turrets().isLaserHit(event))
             emit(event.getEntity().getLocation(), plugin.settings().play().noise().melee(), player, Kind.MELEE);
+    }
+
+    // Paper emits one BLOCK_OPEN after a successful use, regardless of hand or door half.
+    // The garage and secured doors use their own scripted sounds instead.
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onDoor(GenericGameEvent event) {
+        if (event.getEvent() != GameEvent.BLOCK_OPEN || event.isAsynchronous()
+                || !(event.getEntity() instanceof Player player) || !plugin.sessions().canAssist(player)
+                || !plugin.scenario().isScenarioWorld(event.getWorld())) return;
+        Location at = event.getLocation();
+        if (at.isChunkLoaded()) doorNoise(at, at.getBlock().getBlockData(), player);
+    }
+
+    private void doorNoise(Location at, BlockData data, Player player) {
+        if (!(data instanceof Door || data instanceof TrapDoor || data instanceof Gate)) return;
+        Location origin = at.toCenterLocation();
+        if (data instanceof Door door && door.getHalf() == Bisected.Half.TOP) origin.subtract(0, 1, 0);
+        emit(origin, 12, player, Kind.DOOR);
+    }
+
+    public void verifyDoorNoise(Location lower, Mob listener) {
+        var door = (Door) Material.OAK_DOOR.createBlockData();
+        door.setOpen(true);
+        long before = emitted;
+        doorNoise(lower, Material.CHEST.createBlockData(), null);
+        if (emitted != before) throw new IllegalStateException("coffre confondu avec une porte");
+        for (var half : Bisected.Half.values()) {
+            door.setHalf(half);
+            doorNoise(lower.clone().add(0, half == Bisected.Half.TOP ? 1 : 0, 0), door, null);
+            Location goal = plugin.mobs().searchGoal(listener);
+            if (emitted != ++before || goal == null || goal.distanceSquared(lower.toCenterLocation()) > .001)
+                throw new IllegalStateException("bruit de porte mal localisé");
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

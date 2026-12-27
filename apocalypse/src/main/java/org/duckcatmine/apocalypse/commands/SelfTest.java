@@ -271,6 +271,7 @@ final class SelfTest {
             Zombie mob = plugin.mobs().spawnWalker(here);
             try {
                 Location noise = here.clone().add(4, 0, 0);
+                plugin.noise().verifyDoorNoise(here.clone().add(9, 0, 0), mob);
                 plugin.mobs().hear(noise, 8, true);
                 Location remembered = plugin.mobs().searchGoal(mob);
                 if (remembered == null || remembered.distanceSquared(noise) > .001) throw new IllegalStateException("bruit non mémorisé");

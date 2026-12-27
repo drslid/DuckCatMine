@@ -107,6 +107,8 @@ Dès la fin de l’introduction, regarde les deux indications sous le radar. À 
 
 Accroupi, tu restes silencieux. Les bottes silencieuses suppriment aussi le bruit de marche debout. Le sol ne modifie ni les tirs ni la portée des autres actions. Les infectés peuvent toujours te voir.
 
+**PORTE 12 m** — Ouvrir une porte ordinaire, une trappe ou un portillon à la main s’entend à 12 blocs, même accroupi ou avec des bottes silencieuses. Les infectés à portée cherchent au seuil. Fermer la porte ou tenter une ouverture refusée ne crée pas de nouvelle piste. Les garages et les accès sécurisés ont leur propre portée.
+
 Le GPS garde le bruit le plus fort parmi les actions des deux dernières secondes et le dernier déplacement des 1,25 dernières secondes. Une toux, une fouille, un tir ou un moteur peuvent donc apparaître à la place des pas. Pour une explosion, la portée part du point d’impact. **SILENCE 0 m** peut apparaître avec **PISTE 3 s**. Tu ne fais plus de bruit, mais un infecté cherche encore ta trace.
 
 Tape `/apoc gps bruit` sur la terre ferme pour comparer les pas accroupis, la marche et la course sur ce sol avec tes bottes actuelles. La commande indique aussi la portée d’une ouverture de coffre, du verre brisé, d’un tir et d’une explosion selon les réglages de la partie.

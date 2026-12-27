@@ -1,8 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.130** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.131** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
-**Dernière règle · 85 — Poids des sacs.** Chaque sac, même vide, enlève 20 % de la vitesse restante. Un sac laisse 80 %, deux laissent 64 %, trois laissent 51,2 %. Déposer un sac rend la vitesse correspondante. [Voir les règles d’équipement](#sacs-et-équipement).
+**[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
+
+**Dernière règle de jeu · 131 — Bruit des portes.** Ouvrir une porte à la main produit un bruit de 12 blocs. Les infectés entendent l’ouverture, même si les pas sont silencieux. [Voir les règles d’infiltration](#arrivée-orientation-et-progression).
 
 ## Tableau de suivi
 
@@ -14,9 +16,9 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 7 | 8 | 2 | 18 |
-| [Survie et immersion](#survie-et-immersion) | 0 | 6 | 19 | 8 | 33 |
+| [Survie et immersion](#survie-et-immersion) | 0 | 6 | 20 | 8 | 34 |
 | [Administration et performances](#administration-et-performances) | 2 | 4 | 7 | 5 | 18 |
-| **Ensemble** | 4 | 31 | 55 | 40 | 130 |
+| **Ensemble** | 4 | 31 | 56 | 40 | 131 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -48,6 +50,40 @@ Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieur
 | 5 | Escorter un civil, traverser une vague de froid et rétablir le courant. | 39, 69–74, 123 |
 
 **Cadre permanent.** Ground Zero doit être jouable sur Paper avec le pack serveur, sans mod obligatoire. Conserver les versions épinglées et protéger le Val d’Aube et ses inventaires. Utiliser des créations originales ou des ressources autorisées. Les crédits sont sur la page dédiée. Une ancienne autorisation de reconstruction ou de suppression de sauvegardes ne vaut que pour l’opération concernée.
+
+## Construction modulaire
+
+Ces consignes s’appliquent aux anciennes demandes, aux chantiers en cours et aux futurs bâtiments. Elles servent de critères de réception pour chaque module, y compris les rénovations. Elles ne valident pas rétroactivement les bâtiments existants.
+
+1. **Justifier le site avant de générer.** Décrire le biome, le relief, les arrivées d’eau, les liaisons routières et commerciales, les livraisons, la population et les écarts de richesse. Expliquer le rôle défensif des sites militaires. Vérifier les accès à pied et en véhicule, les parcelles voisines et les réseaux souterrains.
+2. **Donner du relief aux façades.** Définir une palette par quartier et par usage. Varier les tons, accentuer les soubassements humides par la mousse et les fissures, modeler tableaux de fenêtres, corniches et retraits avec escaliers, dalles et trappes. Éviter les grands murs plats uniformes. Adapter l’usure au climat et à l’exposition.
+3. **Aménager chaque pièce.** Prévoir cuisine, chauffage, rangement, couchage et circulation dans chaque logement. Dans les habitations modestes, employer bois brut, terre ou paille si l’environnement le justifie, matériaux de récupération et mobilier réparé. Dans les logements aisés, prévoir tapis, bibliothèque, luminaires et lits doubles. Dans les commerces, installer enseigne, comptoir, caisse, atelier ou réserve à l’arrière, tonneaux, éclairage chaleureux, lanternes et foyers éteints lorsque pertinents. Vérifier chaque étage, lit, porte, escalier et contenant.
+4. **Relier le butin à la vie du bâtiment.** Livrer pour chaque bâtiment une table JSON dans `data/<namespace>/loot_table/<quartier>/<batiment>.json`, avec des variantes par pièce si nécessaire. Justifier chaque objet par l’activité ou l’occupant. Une ferme fournit par exemple des céréales et des outils usés, un atelier du métal et du combustible. Aucun diamant ni tirage générique hors sujet. Contrôler la rareté et le remplissage avec les règles 63, 64 et 122. Préserver les dépôts et éviter un double remplissage par le datapack et le plugin.
+5. **Livrer un module reproductible.** Fournir un script Python utilisant `mcschematic` ou des commandes WorldEdit précises pour les blocs, meubles et coffres reliés aux bonnes tables. Fournir les JSON du datapack et, si un assemblage procédural est demandé, les éléments Jigsaw nécessaires. Préciser version, dépendances de création, point d’ancrage, orientation et méthode d’installation. Tester sur une copie isolée avec les versions du projet, sans imposer de mod client.
+6. **Tracer les contrôles.** Conserver dans le suivi les liens vers le plan, le script ou les commandes, les tables et les résultats des contrôles de circulation, de collisions et de fouille. Pour une rénovation, préciser ce qui change dans les zones existantes et ce qui nécessite une régénération.
+
+## Premier quartier
+
+Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Paper. Les versions et thèmes d’exemple ne changent pas les versions déployées. Les trois choix ci-dessous ont été confirmés le 27 décembre 2026.
+
+| Décision | Choix du joueur |
+| --- | --- |
+| Style architectural | Ville de 2060 abandonnée, béton fissuré et végétation dense. |
+| Biomes dominants | Forêt tempérée, fleuve et marais en plaine. Taïga enneigée et montagnes en altitude. |
+| Progression et rareté du butin | Croiser risque et difficulté d’accès avec la vague de menace et le type de bâtiment. |
+
+### Proposition de parcours — Les Écluses
+
+**Étude préalable, quartier non construit.** Le plan actuel d’`Estuary.java` place Amirauté à X −1 584, Z −528, près du Port englouti, et Aurore à X −1 296, Z −1 968 dans les Hauts de givre. Le fleuve et les marais sont des aménagements proposés. Réserver les emprises après vérification des routes, du pont, des stations, des parcelles occupées et des galeries. Respecter les modules de 96 blocs de la couronne.
+
+| Étape proposée | Pourquoi à cet endroit | Découverte et risque |
+| --- | --- | --- |
+| Quai bas, ouest d’Amirauté | Un débarcadère reçoit les vivres. Une digue sépare la forêt humide et les ateliers de pompage des eaux du port. | Cantine ouverte avec conserves et bouteilles. Local de maintenance inondé avec pièces de pompe et outils. |
+| Rue des ateliers | La voie de livraison rejoint les Forges mortes. Les ouvriers habitaient au-dessus des boutiques, près des équipes de nuit. | Petites cuisines, casiers et chambres réparées. Réserve fermée donnant sur une cour bruyante. |
+| Terrasses hautes | Les logements aisés occupaient les hauteurs hors crue. Un poste de contrôle surveillait la route industrielle et le pont. | Séjours vitrés et bibliothèque. Matériel de soins dans les salles d’eau. Les munitions restent au poste de garde. |
+| Route d’Aurore | La forêt tempérée laisse progressivement place aux conifères puis à la taïga enneigée dans la montée vers les Hauts de givre. | Relais de déneigement avec vêtements chauds et pièces de rechange. Froid et isolement compliquent le retour. |
+
+**Règle de tirage proposée.** Sélectionner d’abord la liste autorisée pour la pièce. La difficulté d’accès fixe le palier local, la vague ajuste les chances à l’intérieur de ce palier. Une cuisine reste alimentaire même à la vague 200. Une armoire technique difficile à atteindre peut fournir une meilleure pièce de pompe. Garder les produits courants majoritaires et ne jamais améliorer le butin à chaque réouverture.
 
 ## Ville et architecture
 
@@ -173,6 +209,7 @@ Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieur
 - [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
 - [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
 - [ ] **111 · À vérifier** — GPS. Toujours afficher le fond de carte, les rues et les repères utiles. Placer toutes les flèches directionnelles en dehors du cercle. Afficher en rouge les infectés visibles sans révéler les ennemis derrière les murs hors équipement spécial.
+- [ ] **131 · À vérifier** — Ouverture manuelle d’une porte ordinaire, trappe ou portillon. Un bruit de 12 blocs part du seuil et alimente la jauge. Contrôler en partie les deux mains, les bottes silencieuses et les clics refusés. Conserver les portées propres aux accès spéciaux.
 - [ ] **112 · À vérifier** — Infiltration. Jauge de bruit indiquant le risque d’être entendu et la fin de la recherche. Accroupi hors de vue, réduire la détection. Camouflage de 60 secondes contre les Marcheurs et Rampants, rompu par la course, un tir ou la pluie. Pulsations discrètes si une menace majeure invisible approche à moins de 15 blocs.
 - [ ] **107 · À vérifier** — Progression. Passer de 50 à 200 vagues de menace, augmenter les PV et les dégâts des infectés à chaque vague. Permettre de renforcer vie, force, endurance et mobilité avec les compétences et le butin. Prévoir bottes de vitesse et bottes silencieuses trouvables.
 - [ ] **119 · À vérifier** — Extraction. Une balise sur un toit civique ou une place lance deux minutes d’alarme avec fusée. Intensifier les vagues et attirer Némésis. À l’issue du délai, les survivants présents conservent leur butin, reçoivent progression et schémas rares et retournent au dernier lit.
@@ -250,3 +287,4 @@ Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans
 - **Alpha.129** — 732 tests JUnit du plugin sur chaque version de Paper, 103 contrôles SelfTest et HorrorSelfTest réussis sur les deux copies isolées. Les 18 tests du pack passent. Contrôle du panneau avec Chromium à 390 et 1 280 px. La sauvegarde du 27 décembre 2026 à 16 h 23 précède le redémarrage. Cette version ne redessine pas les quartiers existants.
 - **Cartes de la génération 10** — Rendu 2D central de 1 920 × 1 920 blocs terminé en 170 secondes sur le VPS. Rendu 3D BlueMap réactivé en présence de joueurs. Les secteurs non calculés restent noirs pendant le traitement.
 - **Alpha.130** — [PR 116](https://github.com/drslid/DuckCatMine/pull/116). 733 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Vérification du facteur de vitesse et du retrait du malus sur une entité témoin.
+- **Alpha.131** — 734 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a localisé les deux moitiés au même seuil. Le clic d’un joueur en partie reste à vérifier.

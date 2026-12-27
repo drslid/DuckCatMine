@@ -138,7 +138,7 @@ public final class RadarService implements Listener {
 
     public static final int SHOP_RADIUS = 128;
     private static final int PAGE_SIZE = 6;
-    public static final List<String> COMMANDS = List.of("carte", "zoom", "bruit", "soins", "vivres", "eau", "marche", "revente", "habits", "essence", "metro", "egout",
+    public static final List<String> COMMANDS = List.of("carte", "zoom", "bruit", "services", "soins", "vivres", "eau", "marche", "revente", "habits", "essence", "metro", "egout",
             "police", "caserne", "barrage", "labo", "chasse", "bibliotheque", "serre", "usine", "camp", "abri",
             "sac", "lit", "largage", "extraction", "route", "direct", "stop");
     public static final List<String> METRO_LINES = MetroNetwork.STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
@@ -467,6 +467,31 @@ public final class RadarService implements Listener {
         }
         switch (action) {
             case "bruit" -> noiseGuide(player);
+            case "services" -> {
+                if(!plugin.scenario().generatedCity()) {
+                    Text.info(player,"Services indisponibles dans ce monde.");
+                    return;
+                }
+                var at=player.getLocation();
+                var places=CityLayout.of(player.getWorld()).services().nearest(at.getBlockX(),at.getBlockZ());
+                if(places.isEmpty()) { Text.info(player,"Cette ville ne possède pas de relais régionaux."); return; }
+                if(line!=null) {
+                    for(var place:places) if(place.kind().equalsIgnoreCase(line)) {
+                        navigate(player,new org.duckcatmine.apocalypse.scenario.city.CityDirectory.Address(
+                                place.kind(),place.label(),place.x(),place.z()));
+                        return;
+                    }
+                    Text.info(player,"Service inconnu. Choisis une enseigne ci-dessous.");
+                }
+                Text.info(player,"Vallée · Clique sur une enseigne pour rejoindre la plus proche. Distances à vol d’oiseau.");
+                var buttons=Component.text();
+                for(var place:places) {
+                    long distance=Math.round(Math.hypot(place.x()-at.getX(),place.z()-at.getZ()));
+                    buttons.append(Component.text("["+place.label()+" "+distance+" m] ",NamedTextColor.YELLOW)
+                            .clickEvent(ClickEvent.runCommand("/apoc gps services "+place.kind())));
+                }
+                player.sendMessage(buttons.build());
+            }
             case "carte" -> give(player, pref);
             case "zoom" -> {
                 pref.scale = pref.scale == 1 ? .5 : pref.scale == .5 ? 2 : 1;

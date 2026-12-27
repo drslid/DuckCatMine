@@ -63,10 +63,11 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
         static Icon landmark(String kind) {
             return switch (kind) {
                 case "pharmacy", "hospital" -> SOINS;
-                case "supermarket" -> VIVRES;
+                case "supermarket", "cafe", "bar", "restaurant", "farm" -> VIVRES;
+
                 case "gas_station" -> ESSENCE;
                 case "police" -> POLICE;
-                case "fire_station" -> CASERNE;
+                case "fire_station", "firestation" -> CASERNE;
                 case "checkpoint" -> BARRAGE;
                 case "lab" -> LABO;
                 case "hunting" -> CHASSE;
@@ -150,6 +151,19 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                         || Math.abs(landmark.z() - z) > 132)) continue;
                 pins.add(new Pin(icon, landmark.label(), landmark.x() + .5 - x, landmark.z() + .5 - z));
             }
+            // Distant addresses are immutable. Never probe the terrain for a regional destination.
+            Pin closest=null;
+            for(var service:city.services().entrances()) {
+                double dx=service.x()+.5-x,dz=service.z()+.5-z;
+                boolean local=!underground && Math.abs(dx)<=132 && Math.abs(dz)<=132;
+                if(!local && goal==null) continue;
+                Icon icon=Icon.landmark(service.kind());
+                if(icon==null) continue;
+                if(local) pins.add(new Pin(icon,service.label(),dx,dz));
+                else if(icon==goal && (closest==null || dx*dx+dz*dz<closest.squared()))
+                    closest=new Pin(icon,service.label(),dx,dz);
+            }
+            if(closest!=null) pins.add(closest);
             if (goal == Icon.HABITS || !underground) for (var site : plugin.clothing().sites(city)) {
                 double dx = site.entryX() + .5 - x, dz = site.entryZ() + .5 - z;
                 if (goal == Icon.HABITS || Math.abs(dx) <= 132 && Math.abs(dz) <= 132)

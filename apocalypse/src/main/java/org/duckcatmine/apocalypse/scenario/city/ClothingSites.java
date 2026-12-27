@@ -32,8 +32,8 @@ public final class ClothingSites {
     }
 
     public static List<Site> forCity(CityLayout city) {
-        return city.venues().entrySet().stream().filter(e -> e.getValue() == PlaceType.CLOTHING)
-                .map(e -> loom(e.getKey())).sorted(Comparator.comparingInt(Site::x).thenComparingInt(Site::z))
+        return java.util.stream.Stream.concat(city.services().clothing().stream(),city.venues().entrySet().stream()
+                .filter(e -> e.getValue() == PlaceType.CLOTHING).map(e -> loom(e.getKey()))).sorted(Comparator.comparingInt(Site::x).thenComparingInt(Site::z))
                 .toList();
     }
 

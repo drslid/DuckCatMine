@@ -220,6 +220,28 @@ public final class FixtureService implements Listener {
         try {
             CityLayout layout = CityLayout.of(world);
             if (rev == null || rev < 1) {
+                for (var point : layout.services().machines(cx,cz)) {
+                    int x=point.x(),y=point.y(),z=point.z();
+                    if(point.type()==org.duckcatmine.apocalypse.scenario.city.PlaceType.GAS_STATION) {
+                        placePump(world,x,y,z);
+                        continue;
+                    }
+                    var pad=world.getBlockAt(x,y-1,z);
+                    if(pad.getType()!=Material.SMOOTH_STONE || !world.getType(x,y,z).isAir()
+                            || !world.getType(x,y+1,z).isAir() || near(world,x,y,z,1)) continue;
+                    boolean modified=false;
+                    for(int h=0;h<=2;h++) {
+                        var block=pad.getRelative(0,h,0);
+                        if(plugin.placed().get(block)!=null || plugin.placed().unreadable(block)
+                                || plugin.siege().hasDamage(block)) modified=true;
+                    }
+                    if(!modified) spawnVendor(world,x,y,z,switch(point.type()) {
+                        case HOSPITAL,PHARMACY -> StreetMarket.CYAN;
+                        case SUPERMARKET -> StreetMarket.RED;
+                        case ARMORY -> StreetMarket.GOLD;
+                        default -> StreetMarket.PURPLE;
+                    });
+                }
                 for (int[] pump : layout.pumps(cx, cz)) placePump(world, pump[0], pump[1], pump[2]);
                 for (CityLayout.VehicleSpot spot : layout.vehicles(cx, cz)) placeStreet(world, layout, spot);
                 chunk.getPersistentDataContainer().set(revKey, PersistentDataType.INTEGER, 1);

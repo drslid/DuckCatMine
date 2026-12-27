@@ -60,12 +60,14 @@ public final class BuildingAudit {
     }
 
     public static String verify(World world) {
-        var city=CityLayout.of(world.getSeed(),true,true,5);
+        var city=CityLayout.of(world.getSeed(),true,true,6);
         var sites=ValleyRoads.PLAN.sites;
         boolean full=java.nio.file.Files.isRegularFile(java.nio.file.Path.of(".full-city-audit"));
         int homes=0,wet=0,centre=0,inner=0;
         var seen=new HashSet<String>();
         var errors=new java.util.ArrayList<String>();
+        var checked=new HashSet<String>();
+        var exported=java.util.EnumSet.noneOf(PlaceType.class);
         for(var site:sites.all) {
             var plan=new BlueprintCanvas();
             long h=site.key()^city.seed();
@@ -84,9 +86,27 @@ public final class BuildingAudit {
                     Estuary.check(city,world,x+14,58,z+6,BARREL,PlaceType.MOTORPOOL);
                 }
             } else if(site.use()==ValleySites.Use.STREET) {
-                if(!full && !seen.add(ValleySites.activity(site,h)+":"+Math.floorMod(h,20))) continue;
+                if(!full && !seen.add(ValleySites.activity(site,city)+":"+Math.floorMod(h,20))) continue;
                 var frame=new Frame(plan,site.x()-17,site.z()-17,35,35,site.front());
-                ValleySites.frontage(frame,site,h,true);
+                ValleySites.frontage(frame,site,h,city);
+                var type=ValleySites.activity(site,city);
+                if(full && type!=PlaceType.HOUSE && exported.add(type))
+                    export("vallee-"+type.id(),plan,frame.worldX(14,0),site.y(),frame.worldZ(14,0));
+                if(type!=PlaceType.HOUSE && checked.add(type.id()+site.front())) {
+                    int y=site.y();
+                    Estuary.check(city,world,frame.worldX(14,4),y+3,frame.worldZ(14,4),WARPED_WALL_SIGN,null);
+                    Estuary.check(city,world,frame.worldX(8,12),y+1,frame.worldZ(8,12),BARREL,type);
+                    if(type==PlaceType.GAS_STATION) {
+                        Estuary.check(city,world,frame.worldX(9,4),y+1,frame.worldZ(9,4),IRON_BLOCK,null);
+                        Estuary.check(city,world,frame.worldX(9,4),y+2,frame.worldZ(9,4),ANDESITE_WALL,null);
+                    }
+                }
+                if(type==PlaceType.BANK) {
+                    var bank=city.services().banks().stream().filter(b->b.x()==frame.worldX(9,5) && b.z()==frame.worldZ(9,5))
+                            .findFirst().orElseThrow();
+                    if(!bank.intact((x,y,z)->plan.blocks.getOrDefault(new Pos(x,y,z),B.AIR).getMaterial()))
+                        throw new IllegalStateException("Guichet inaccessible "+bank);
+                }
                 try { walk(plan,new Pos(frame.worldX(14,0),site.y()+1,frame.worldZ(14,0))); }
                 catch(IllegalStateException ex) { errors.add(site+" seed="+h+" "+ex.getMessage()); }
                 homes++;
@@ -136,6 +156,6 @@ public final class BuildingAudit {
         walk(port,new Pos(Seaport.ENTRY,71,-8));
         for(var s:Seaport.FLEET) Estuary.check(city,world,s.x(),64,-57,BARREL,PlaceType.MOTORPOOL);
         if(full) examples(port);
-        return "Port et cinq navires, "+wet+" entrepôts, "+homes+" façades, "+inner+" lots et "+centre+" parcelles centrales";
+        return city.services().entrances().size()+" services régionaux, "+checked.size()+" variantes vérifiées. Port et cinq navires, "+wet+" entrepôts, "+homes+" façades, "+inner+" lots et "+centre+" parcelles centrales";
     }
 }

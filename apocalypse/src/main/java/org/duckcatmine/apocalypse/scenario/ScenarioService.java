@@ -155,7 +155,7 @@ public final class ScenarioService {
         String name = plugin.settings().scenario().world();
         if (Bukkit.getWorld(name) != null || storageExists(name))
             return "Le monde " + name + " existe déjà : rien n'a été modifié. Utilise /apocalypse admin world bind " + name + " confirm.";
-        World created = creator(name, true, true, 5).createWorld();
+        World created = creator(name, true, true, 6).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = initializeCity(created);
         bind(created, id, true);
@@ -179,7 +179,7 @@ public final class ScenarioService {
         if (plugin.database().call(c -> !Store.activeBags(c).isEmpty())) return "Des sacs restent à récupérer.";
         String error = plugin.renderer().invalidate();
         if (error != null) return error;
-        World created = creator(name, true, true, 5).createWorld();
+        World created = creator(name, true, true, 6).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = initializeCity(created);
         int next = epoch + 1;
@@ -250,6 +250,7 @@ public final class ScenarioService {
         if ("3".equals(version)) return 3;
         if ("4".equals(version)) return 4;
         if ("5".equals(version)) return 5;
+        if ("6".equals(version)) return 6;
         throw new IllegalArgumentException("Version de l’estuaire inconnue. Scénario suspendu.");
     }
 
@@ -272,7 +273,7 @@ public final class ScenarioService {
         if (generated) {
             Store.putMeta(c, STREET_PLAN, CURRENT_STREETS);
             Store.putMeta(c, VENUE_PLAN, CURRENT_VENUES);
-            Store.putMeta(c, "estuary_plan", "5");
+            Store.putMeta(c, "estuary_plan", "6");
         }
     }
 

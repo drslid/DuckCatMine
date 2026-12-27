@@ -95,6 +95,10 @@ public final class CityLayout {
     private final boolean valley;
     private final boolean regionalMetro;
     private final boolean harbour;
+    private final boolean regionalShops;
+    private final ValleyServices services;
+    public ValleyServices services() { return services; }
+    boolean regionalShops() { return regionalShops; }
     public boolean harbour() { return harbour; }
     public boolean regionalMetro() { return regionalMetro; }
     public boolean valley() { return valley; }
@@ -103,7 +107,7 @@ public final class CityLayout {
     public boolean flooded(int x,int z) { return valley ? Valley.coast(x,z)<0 && terrain.height(x,z)<62 : Estuary.flooded(x,z); }
     private int roadCell(int x,int z) { return valley ? ValleyRoads.PLAN.at(x,z) : EstuaryRoads.cell(x,z); }
     private void regional(Canvas canvas,int x,int z) {
-        if (valley && ValleySites.outer(x,z)) ValleyRoads.PLAN.sites.render(canvas,seed,x,z,harbour);
+        if (valley && ValleySites.outer(x,z)) ValleyRoads.PLAN.sites.render(canvas,seed,x,z,this);
         else if (estuary && Estuary.inside(x,z)) Estuary.render(canvas,seed,x,z,harbour);
         if (harbour && Seaport.near(x,z)) Seaport.render(canvas);
     }
@@ -115,7 +119,9 @@ public final class CityLayout {
         this.estuary = revision != 0;
         this.valley = revision >= 3;
         this.regionalMetro = revision >= 4;
-        this.harbour = revision == 5;
+        this.harbour = revision >= 5;
+        this.regionalShops = revision >= 6;
+        this.services = new ValleyServices(seed,regionalShops);
         this.graded = revision >= 2;
         this.expandedVenues = expandedVenues;
         this.seed = seed;
@@ -141,7 +147,7 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
-        if (revision < 0 || revision > 5) throw new IllegalArgumentException("Plan Estuaire inconnu");
+        if (revision < 0 || revision > 6) throw new IllegalArgumentException("Plan Estuaire inconnu");
         return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, revision),
                 key -> new CityLayout(seed, modernStreets, expandedVenues, revision));
     }

@@ -232,8 +232,8 @@ class GpsChartTest {
         assertNull(Gps.nearest(pins, Icon.SAC));
         assertFalse(RadarService.COMMANDS.contains("infecte"));
         assertFalse(RadarService.COMMANDS.contains("trace"));
-        assertTrue(RadarService.COMMANDS.containsAll(List.of("route", "direct", "bruit")));
-        for (String action : RadarService.COMMANDS) if (!List.of("carte", "stop", "zoom", "route", "direct", "bruit").contains(action))
+        assertTrue(RadarService.COMMANDS.containsAll(List.of("route", "direct", "bruit", "services")));
+        for (String action : RadarService.COMMANDS) if (!List.of("carte", "stop", "zoom", "route", "direct", "bruit", "services").contains(action))
             assertNotNull(Icon.valueOf(action.toUpperCase(java.util.Locale.ROOT)));
     }
 

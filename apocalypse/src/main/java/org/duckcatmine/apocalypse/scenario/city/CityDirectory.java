@@ -61,8 +61,11 @@ public final class CityDirectory {
         if (city.valley()) for (var site : ValleyRoads.PLAN.sites.all) {
             if (site.use()!=ValleySites.Use.STREET) continue;
             var f=new Frame(null,site.x()-17,site.z()-17,35,35,site.front());
-            var type=ValleySites.activity(site,site.key()^city.seed());
-            if (type!=PlaceType.HOUSE) shop(type,f.worldX(14,7),f.worldZ(14,7));
+            var type=ValleySites.activity(site,city);
+            if (type!=PlaceType.HOUSE) {
+                if(city.regionalShops()) addresses.add(new Address(type.id(),ValleyServices.label(type),f.worldX(14,6),f.worldZ(14,6)));
+                else shop(type,f.worldX(14,7),f.worldZ(14,7));
+            }
             blocks.add(new Block(site.x()-9,site.z()-9,site.x()+9,site.z()+9,false));
         }
     }

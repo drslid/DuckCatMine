@@ -226,7 +226,7 @@ const definitions: [
     'integer',
     0.0,
     100.0,
-    'Essence : prix du litre (billets)',
+    'Essence : prix du litre (pièces)',
     'Économie',
     2,
   ],
@@ -235,7 +235,7 @@ const definitions: [
     'integer',
     0.0,
     1000.0,
-    'Ration · prix de base en billets',
+    'Ration · prix de base en pièces',
     'Économie',
     6,
   ],
@@ -244,7 +244,7 @@ const definitions: [
     'integer',
     0.0,
     1000.0,
-    'Bouteille d’eau · prix de base en billets',
+    'Bouteille d’eau · prix de base en pièces',
     'Économie',
     3,
   ],
@@ -253,7 +253,7 @@ const definitions: [
     'integer',
     0.0,
     10000.0,
-    'Prime pour un survivant sauvé (billets)',
+    'Prime pour un survivant sauvé (pièces)',
     'Économie',
     25,
   ],
@@ -453,12 +453,14 @@ const fleet = [
   { model: 'patrol', label: 'blindé Bastion', x: 445, z: -219 },
   { model: 'coupe', label: 'coupé Éclair', x: 298, z: 215 },
   { model: 'truck', label: 'camion Fret', x: -199, z: -513 },
+  { model: 'speedboat', label: 'hors-bord Rafale', x: -2056, z: -44 },
+  { model: 'river_patrol', label: 'patrouilleur Roseau', x: -2024, z: -44 },
   { model: 'wreck', label: 'épave', x: 158, z: -74 },
 ];
 export function demoVehicles(driving: boolean) {
   const capacity = bestiary.environment.tankLitres;
   const vehiclePositions = gzSettings.vehicles ? fleet.map(p => ({
-    ...p, id: p.model, y: 65, yaw: 90, occupied: driving && p.model === 'sedan',
+    ...p, id: p.model, y: p.model === 'speedboat' || p.model === 'river_patrol' ? 63 : 65, yaw: 90, occupied: driving && p.model === 'sedan',
   })) : [];
   const car = vehiclePositions.find(p => p.occupied);
   const gauges = car && {

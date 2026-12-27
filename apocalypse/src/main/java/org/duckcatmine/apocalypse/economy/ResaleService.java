@@ -258,7 +258,7 @@ public final class ResaleService implements Listener {
             Text.good(player, message);
             player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, .65f, .85f);
         } else {
-            String message = result == Trade.Result.FULL ? "Libère de la place pour les billets ou vends moins d’objets."
+            String message = result == Trade.Result.FULL ? "Libère de la place pour les pièces ou vends moins d’objets."
                     : "Offre périmée ou objet modifié. Sélectionne à nouveau l’objet.";
             menu.reset(balance, message);
             Text.warn(player, message + " Aucun objet vendu.");
@@ -269,7 +269,13 @@ public final class ResaleService implements Listener {
     public String selfTest(CityLayout city) {
         var inv = Bukkit.createInventory(null, 9);
         for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, ItemStack.of(Material.DIRT, 64));
-        inv.setItem(0, plugin.items().create(Trade.CASH, 63));
+        var legacy = plugin.items().create(Trade.CASH,62);
+        legacy.editMeta(meta -> meta.displayName(net.kyori.adventure.text.Component.text("Billet")));
+        inv.setItem(0, ItemStack.deserializeBytes(legacy.serializeAsBytes()));
+        if (trade.pay(inv, 2) != 0 || trade.balance(inv) != 64 || !trade.charge(inv, 1)
+                || trade.balance(inv) != 63 || !legacy.isSimilar(inv.getItem(0)))
+            throw new IllegalStateException("Solde ou apparence de l’ancienne monnaie perdu");
+
         inv.setItem(1, ItemStack.of(Material.BREAD, 3));
         ItemStack bread = inv.getItem(1).clone();
         if (ResalePrices.quote(plugin.settings(), plugin.items(), bread).payout(3) != 3
@@ -286,7 +292,7 @@ public final class ResaleService implements Listener {
         inv.setItem(2, plugin.items().create("manual_vitality", 1));
         if (trade.resell(inv, 2, prior, 1, 6) != Trade.Result.SOLD_OUT || trade.balance(inv) != 66
                 || trade.resell(inv, 0, inv.getItem(0), 1, 2) != Trade.Result.SOLD_OUT)
-            throw new IllegalStateException("Exemplaire remplacé ou billet repris");
+            throw new IllegalStateException("Exemplaire remplacé ou pièce reprise");
         // A block of gold needs three bill stacks. No partial payment when only two fit.
         var gold = ItemStack.of(Material.GOLD_BLOCK);
         inv.setItem(3, gold.clone());

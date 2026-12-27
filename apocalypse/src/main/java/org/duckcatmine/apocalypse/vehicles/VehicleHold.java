@@ -84,7 +84,7 @@ final class VehicleHold implements Listener {
         if (!eligible(player, vehicle)) return true;
         Entity body = vehicle.body == null ? null : Bukkit.getEntity(vehicle.body);
         if (body == null || !body.isValid()) return true;
-        boolean wreck = vehicle.model == VehicleModel.WRECK;
+        boolean wreck = !vehicle.model.drivable();
         if (wreck && !body.getPersistentDataContainer().has(plugin.keys().vehicleHold)) return false;
         if (vehicle.model == VehicleModel.MOTORBIKE || !atRear(vehicle, player)) {
             if (!player.isSneaking()) return false;
@@ -116,7 +116,7 @@ final class VehicleHold implements Listener {
         if (existing != null) return existing;
         byte[] raw = body.getPersistentDataContainer().get(plugin.keys().vehicleHold, PersistentDataType.BYTE_ARRAY);
         int slots = raw == null ? vehicle.model.holdSlots() : checkedSlots(raw, vehicle.model);
-        String title = vehicle.model == VehicleModel.WRECK ? "Épave · Retrait uniquement"
+        String title = !vehicle.model.drivable() ? "Épave · Retrait uniquement"
                 : "Coffre · " + vehicle.model.label();
         Hold hold = new Hold(vehicle, body, slots, title);
         if (raw != null) hold.inventory.setContents(ItemStack.deserializeItemsFromBytes(raw));
@@ -125,7 +125,7 @@ final class VehicleHold implements Listener {
     }
 
     static int checkedSlots(byte[] raw, VehicleModel model) {
-        boolean wreck = model == VehicleModel.WRECK;
+        boolean wreck = !model.drivable();
         int count = StoredInventory.checkedSlots(raw, wreck ? 54 : model.holdSlots());
         return wreck ? count : model.holdSlots();
     }
@@ -174,7 +174,7 @@ final class VehicleHold implements Listener {
     public void onClick(InventoryClickEvent event) {
         if (!(event.getInventory().getHolder(false) instanceof Hold hold)) return;
         boolean top = event.getRawSlot() >= 0 && event.getRawSlot() < hold.inventory.getSize();
-        if (!valid(hold, event.getWhoClicked()) || hold.vehicle.model == VehicleModel.WRECK && !withdrawal(top, event.getAction()))
+        if (!valid(hold, event.getWhoClicked()) || !hold.vehicle.model.drivable() && !withdrawal(top, event.getAction()))
             event.setCancelled(true);
         else hold.dirty = true;
     }
@@ -182,7 +182,7 @@ final class VehicleHold implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onDrag(InventoryDragEvent event) {
         if (!(event.getInventory().getHolder(false) instanceof Hold hold)) return;
-        if (!valid(hold, event.getWhoClicked()) || hold.vehicle.model == VehicleModel.WRECK
+        if (!valid(hold, event.getWhoClicked()) || !hold.vehicle.model.drivable()
                 && event.getRawSlots().stream().anyMatch(slot -> slot < hold.inventory.getSize()))
             event.setCancelled(true);
         else hold.dirty = true;
@@ -241,7 +241,7 @@ final class VehicleHold implements Listener {
         reopened.dirty = true;
         destroy.run();
         Entity wreck = Bukkit.getEntity(vehicle.body);
-        if (vehicle.model != VehicleModel.WRECK || wreck == null || wreck.getUniqueId().equals(body.getUniqueId()))
+        if (vehicle.model.drivable() || wreck == null || wreck.getUniqueId().equals(body.getUniqueId()))
             throw new IllegalStateException("Carrosserie non remplacée");
         Hold again = load(vehicle, wreck);
         ItemStack diamonds = again.inventory.getItem(0);

@@ -129,8 +129,8 @@ test('static demo shares its population, fleet and atmosphere across both pollin
   assert.equal(initial.settingsCatalog.length, new Set(initial.settingsCatalog.map(f => f.key)).size);
   assert.equal(initial.infectedTotal, initial.infectedPositions.length);
   assert.deepEqual(initial.vehiclePositions, (await live()).vehiclePositions);
-  assert.deepEqual(initial.vehiclePositions.map(p => p.model).sort(), ['ambulance', 'coupe', 'jeep', 'motorbike', 'patrol', 'pickup', 'sedan', 'suv', 'truck', 'van', 'wreck']);
-  assert.deepEqual(initial.vehicles, { loaded: 11, driven: 1, enabled: true });
+  assert.deepEqual(initial.vehiclePositions.map(p => p.model).sort(), ['ambulance', 'coupe', 'jeep', 'motorbike', 'patrol', 'pickup', 'river_patrol', 'sedan', 'speedboat', 'suv', 'truck', 'van', 'wreck']);
+  assert.deepEqual(initial.vehicles, { loaded: 13, driven: 1, enabled: true });
   assert.equal(initial.survivors.find(s => s.inVehicle).gauges.capacity, readDemoBestiary().environment.tankLitres);
   await set('vehicles', false);
   assert.deepEqual((await live()).vehiclePositions, []);

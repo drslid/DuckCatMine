@@ -29,7 +29,7 @@ class VehicleModelTest {
                 lamps++;
             }
             assertEquals(1, shadows);
-            assertEquals(model == VehicleModel.WRECK ? 0 : model == VehicleModel.MOTORBIKE ? 2 : 3, lamps);
+            assertEquals(!model.drivable() ? 0 : model == VehicleModel.MOTORBIKE ? 2 : 3, lamps);
         }
         assertTrue(VehicleModel.brightness(VehicleModel.HEADLIGHT, tunnel).getBlockLight()
                 > VehicleModel.brightness(VehicleModel.TAILLIGHT, tunnel).getBlockLight());
@@ -57,7 +57,7 @@ class VehicleModelTest {
             for (var part : model.parts(Material.BLACK_CONCRETE)) {
                 String role = part.role();
                 String surface = model.surface(role);
-                if (model == VehicleModel.WRECK || !part.material().name().endsWith("_CONCRETE") || role.equals("plate")) {
+                if (!model.drivable() || !part.material().name().endsWith("_CONCRETE") || role.equals("plate")) {
                     assertNull(surface, role);
                     continue;
                 }

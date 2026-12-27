@@ -173,7 +173,7 @@ public final class ClothingService implements Listener {
                 ? trade.buy(inv, choice.tailor(plugin.items()), choice.price()) : Trade.Result.SOLD_OUT;
         String message = switch (result) {
             case OK -> plugin.items().label(choice.id()) + " · −" + choice.price() + " $";
-            case BROKE -> "Billets insuffisants";
+            case BROKE -> "Pièces insuffisantes";
             case FULL -> "Libère une case dans ton sac";
             case SOLD_OUT -> "Nouveau palier de bottes. Rouvre l’atelier";
         };
@@ -182,7 +182,7 @@ public final class ClothingService implements Listener {
             Text.good(player, message + " · Équipe la pièce pour activer ses bonus.");
             player.playSound(player.getLocation(), Sound.UI_LOOM_TAKE_RESULT, .7f, 1f);
         } else {
-            Text.warn(player, message + ". Aucun billet débité.");
+            Text.warn(player, message + ". Aucune pièce débitée.");
         }
     }
 

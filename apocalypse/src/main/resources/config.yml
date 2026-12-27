@@ -2097,7 +2097,7 @@ intro:
 session:
   leave-seconds: 10
 
-# Économie de survie : l'argent est un objet (« billet ») trouvé en fouillant, dans le sac de mort ou en prime de sauvetage.
+# Économie de survie : les pièces du réseau se trouvent en fouillant ou en prime de sauvetage.
 # Les prix des vivres rouges varient selon l’adresse autour de la valeur de base (0 reste gratuit).
 # Les machines cyan, violettes et or ont leur propre catalogue. Le délai de rue est commun aux quatre couleurs.
 # En cas de panne, verse de l’essence dans le groupe électrogène du quartier pour rétablir les machines et les pompes.

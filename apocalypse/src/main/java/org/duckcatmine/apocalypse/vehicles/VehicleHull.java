@@ -30,6 +30,25 @@ record VehicleHull(double side, double rear, double front, double roof) {
         return new VehicleHull(side, rear, front, roof);
     }
 
+    interface Column { boolean open(int x, int z); }
+
+    /** Test every block overlapped by the rotated hull, including both ends when turning. */
+    static boolean clear(VehicleModel model, double x, double z, float yaw, Column column) {
+        var hull = VehicleHull.of(model);
+        double c = Math.cos(Math.toRadians(yaw)), s = Math.sin(Math.toRadians(yaw));
+        double w = hull.side(), l = Math.max(hull.front(), hull.rear());
+        double dx = Math.abs(c) * w + Math.abs(s) * l, dz = Math.abs(s) * w + Math.abs(c) * l;
+        double margin = .5 * (Math.abs(s) + Math.abs(c));
+        for (int bx = (int)Math.floor(x - dx); bx < x + dx; bx++) {
+            for (int bz = (int)Math.floor(z - dz); bz < z + dz; bz++) {
+                double rx = bx + .5 - x, rz = bz + .5 - z;
+                if (Math.abs(rx*c + rz*s) >= w + margin || Math.abs(rz*c - rx*s) >= l + margin) continue;
+                if (!column.open(bx,bz)) return false;
+            }
+        }
+        return true;
+    }
+
     // A mob's square footprint stays aligned with the world, even when the car turns.
     static double radius(double width, double cos, double sin) {
         return width * .5 * (Math.abs(cos) + Math.abs(sin));

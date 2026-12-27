@@ -68,10 +68,37 @@ final class CityMap extends MapRenderer {
         }
     }
 
+    record Aim(View view,float yaw,float pitch,int border) {
+        Cursor move(float facing,float tilt) {
+            double turn=Math.IEEEremainder(facing-yaw,360);
+            int u=Math.clamp(64+Math.round(turn*2),3,124);
+            int v=Math.clamp(64+Math.round((tilt-pitch)*2),15,112);
+            return new Cursor(u,v);
+        }
+
+        Address select(Cursor cursor,List<Address> markers) {
+            Address best=null;
+            int limit=17;
+            for(var a:markers) {
+                int dx=view.col(a.x())-cursor.x, dz=view.row(a.z())-cursor.z;
+                int distance=dx*dx+dz*dz;
+                if(distance<limit) { best=a; limit=distance; }
+            }
+            if(best!=null) return best;
+            int x=view.x+(cursor.x-64)*view.scale, z=view.z+(cursor.z-64)*view.scale;
+            return x < -border || x>=border || z < -border || z>=border ? null : new Address("pin","Repère",x,z);
+        }
+    }
+
+    record Cursor(int x,int z) {}
+
     private static final class State {
         Page page=Page.QUARTIER;
         Filter filter=Filter.TOUS;
         View view;
+        Aim aim;
+        Cursor cursor;
+        List<Address> markers=List.of();
         int x=Integer.MIN_VALUE,z;
         int clicked=-1;
         GpsChart base;
@@ -99,13 +126,39 @@ final class CityMap extends MapRenderer {
 
     void use(PlayerInteractEvent event) {
         Player p=event.getPlayer();
-        if(!event.getAction().isRightClick() || !plugin.items().is(event.getItem(),ItemRegistry.CITY_MAP)
+        if((!event.getAction().isRightClick() && !event.getAction().isLeftClick()) || !plugin.items().is(event.getItem(),ItemRegistry.CITY_MAP)
                 || !plugin.sessions().canAssist(p) || !plugin.scenario().generatedCity()) return;
         event.setCancelled(true);
         if(event.getHand()!=EquipmentSlot.HAND) return;
         var s=state(p);
         if(s.clicked==p.getTicksLived()) return;
         s.clicked=p.getTicksLived();
+        if(event.getAction().isLeftClick()) {
+            var at=p.getLocation();
+            if(s.aim==null) {
+                var view=View.at(s.page,s.filter,at.getBlockX(),at.getBlockZ(),layout);
+                s.aim=new Aim(view,at.getYaw(),at.getPitch(),(int)(p.getWorld().getWorldBorder().getSize()/2));
+                s.markers=markers(directory,view);
+                Text.info(p,"Tourne la tête pour déplacer le viseur · clic droit pour guider · clic gauche pour annuler.");
+            } else {
+                s.aim=null;
+                Text.info(p,"Sélection annulée.");
+            }
+            s.cursor=null;
+            s.x=Integer.MIN_VALUE;
+            return;
+        }
+        if(s.aim!=null) {
+            // Confirm the last cursor drawn, even if the player turned since the map frame.
+            if(s.cursor==null) return;
+            var target=s.aim.select(s.cursor,s.markers);
+            if(target==null) { Text.error(p,"Hors de la carte. Vise à l’intérieur de la région."); return; }
+            s.aim=null;
+            s.cursor=null;
+            s.x=Integer.MIN_VALUE;
+            plugin.radar().navigate(p,target);
+            return;
+        }
         if(p.isSneaking()) {
             if(s.page==Page.METRO) s.page=Page.VILLE;
             s.filter=Filter.values()[(s.filter.ordinal()+1)%Filter.values().length];
@@ -141,14 +194,27 @@ final class CityMap extends MapRenderer {
         State s=state(player);
         var at=player.getLocation();
         int x=at.getBlockX(),z=at.getBlockZ();
-        if(s.view!=null && s.x==x && s.z==z && s.view.page==s.page && s.view.filter==s.filter) return;
-        var v=View.at(s.page,s.filter,x,z,layout);
+        var cursor=s.aim==null?null:s.aim.move(at.getYaw(),at.getPitch());
+        if(s.view!=null && Objects.equals(cursor,s.cursor) && s.x==x && s.z==z && s.view.page==s.page && s.view.filter==s.filter) return;
+        s.cursor=cursor;
+        var v=s.aim==null?View.at(s.page,s.filter,x,z,layout):s.aim.view;
         if(!v.equals(s.view)) {
             s.base=background(layout,directory,v);
             s.view=v;
         }
         s.x=x; s.z=z;
         var chart=overlay(s.base,v,nearest(directory,v,x,z),x,z,layout.regionalMetro());
+        if(cursor!=null) {
+            var choice=s.aim.select(cursor,s.markers);
+            RadarService.strip(chart,0,"Clic droit : GPS",Gps.GUIDE);
+            RadarService.strip(chart,117,choice==null?"Hors region":choice.kind().equals("pin")
+                    ?"X "+choice.x()+" Z "+choice.z():choice.label(),Gps.GUIDE);
+            for(int i=-5;i<=5;i++) if(Math.abs(i)>=2) {
+                int color= Math.abs(i)==5?INK:Gps.GUIDE;
+                dot(chart,cursor.x+i,cursor.z,color);
+                dot(chart,cursor.x,cursor.z+i,color);
+            }
+        }
         boolean fresh=s.sent==null;
         if(fresh) s.sent=new byte[16384];
         for(int i=0;i<s.sent.length;i++) {
@@ -201,6 +267,12 @@ final class CityMap extends MapRenderer {
                 }
             }
         }
+        for(var a:markers(directory,v)) marker(chart,v.col(a.x()),v.row(a.z()),a,v.page!=Page.QUARTIER);
+        return chart;
+    }
+
+    private static List<Address> markers(CityDirectory directory,View v) {
+        var result=new ArrayList<Address>();
         var visible=new ArrayList<Address>();
         for(var a:directory.addresses()) {
             int x=v.col(a.x()),z=v.row(a.z());
@@ -215,9 +287,9 @@ final class CityMap extends MapRenderer {
             int pad=small?3:8;
             for(int j=Math.max(0,z-pad);j<=Math.min(127,z+pad);j++)
                 Arrays.fill(used[j],Math.max(0,x-pad),Math.min(128,x+pad+1),true);
-            marker(chart,x,z,a,small);
+            result.add(a);
         }
-        return chart;
+        return result;
     }
 
     private static int priority(Address a) {

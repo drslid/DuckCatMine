@@ -7,6 +7,10 @@ final class VehiclePhysics {
     static final double REVERSE_ACCELERATION = 0.006;
     static final double MAX_REVERSE = 0.2;
     static final double ROLLING = 0.982;
+    static boolean parking(boolean pending, boolean brake, boolean forward, boolean backward) {
+        return (pending || brake) && !forward && !backward;
+    }
+
     static boolean cutIgnition(boolean brake, boolean forward, boolean backward, double speed) {
         return brake && !forward && !backward && Math.abs(speed) < .02;
     }

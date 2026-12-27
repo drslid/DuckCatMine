@@ -224,7 +224,8 @@ public final class ItemRegistry {
                 List.of("Clic gauche · 1 roquette à longue portée","F : recharger avec tes roquettes (20 au plus).","Explosion puissante sur 6 blocs · attention à la proximité !","Attention aux façades et aux barricades.")));
         definitions.put(CITY_MAP, new Definition("Plan de la ville", NamedTextColor.YELLOW, Material.FILLED_MAP, null, 1,
                 List.of("En main · nord en haut · point rouge = toi", "Clic droit · quartier, ville, métro, région",
-                        "Accroupi + clic droit · filtrer les lieux", "H soins · $ boutiques · F vivres · E essence",
+                        "Accroupi + clic droit · filtrer les lieux", "Clic gauche · viser un lieu ou annuler",
+                        "Clic droit · guider vers le viseur", "H soins · $ boutiques · F vivres · E essence",
                         "M métro · X express · P police · A armurerie")));
         definitions.put(RADAR, new Definition("GPS de survie", NamedTextColor.AQUA, Material.FILLED_MAP, null, 1,
                 List.of("Nord en haut · orange lit · bleu survivants", "Points rouges · infectés en vue",

@@ -48,7 +48,7 @@ Utilisez `/apoc skills` pour voir également vos rangs achetés.
 
 ## Changements de l’alpha.129
 
-**Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
+**Couper le moteur.** Relâchez avancer et reculer, puis appuyez une fois sur **Saut**. Le véhicule freine jusqu’à l’arrêt. La jauge de bruit moteur passe à 0 m. Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
 
 **Secourir un habitant.** Faites un clic droit sur un civil indemne. Le message indique les coordonnées de l’entrée de l’hôpital. À pied, laissez les portes ouvertes jusqu’à son passage. Le civil peut contourner un mur et monter ou descendre un escalier. Si une porte se referme, il cherche une autre entrée ou attend le passage. En véhicule, descendez devant la croix rouge. Gardez une case libre pour la récompense qui apparaît à l’écran à son admission. Si le civil tombe après une morsure, éloignez-vous.
 
@@ -69,6 +69,14 @@ Placez le **Plan de la ville** en main principale. Videz la main secondaire pour
 - **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. La vue métro détaille les lignes centrales M1 à M5. La vue région ajoute les tracés M6 à M9. La région indique notamment les bornes express et les hypermarchés Horizon.
 - **Accroupi + clic droit** pour parcourir les filtres soins, vivres, boutiques, essence, transports et sécurité. Depuis la vue métro, ce geste revient à la ville. Le jeu indique les coordonnées du lieu le plus proche. La distance en bas du plan est à vol d’oiseau.
 - **Légende du quartier** — H soins, F vivres, $ commerce, A armurerie, E essence, P sécurité, M entrée du métro, X express et i lieu public. Un repère en bordure peut indiquer une destination située au-delà du cadre.
+
+### Guider le GPS depuis le plan
+
+1. Choisissez la vue et le filtre avec le clic droit. Pour repérer une rue précisément, préférez la vue quartier.
+2. Faites **clic gauche** dans le vide, puis bougez légèrement la souris. Le viseur jaune suit votre regard. Le bas de la carte indique le lieu visé ou les coordonnées d’un point libre.
+3. Faites **clic droit** pour confirmer ou **clic gauche** pour annuler. Vous pouvez ranger le plan. Suivez la flèche jaune autour de la boussole en haut à droite, à pied ou au volant.
+
+En surface, le GPS calcule un trajet routier. Il indique le cap direct pendant le calcul, en souterrain ou en dehors du réseau. Visez une station pour rejoindre son entrée. Le guidage s’arrête à quatre blocs de la destination en surface, ou avec `/apoc gps stop`.
 
 Le plan reprend la ville à sa construction. Les travaux des joueurs, les stocks et les dépôts militaires secrets ne sont pas publiés. Le GPS de survie reste disponible séparément.
 
@@ -152,7 +160,7 @@ Le GPS s’affiche automatiquement. Le point central marque votre position. Tout
 
 - Les **flèches bleues** indiquent les autres survivants visibles connectés à Ground Zero, toutes équipes confondues. Tapez `/apoc gps` pour voir leurs noms et leurs directions.
 - La **flèche orange** indique votre dernier lit. Faites un clic droit sur un autre lit entier, sous un toit et dégagé, pour y fixer votre point de réveil. Attendez la confirmation **Lit mémorisé**. Après une mort, vous vous réveillez dans ce lit. Si le lit est détruit ou bloqué, le jeu cherche une autre chambre.
-- La **flèche jaune** indique la destination choisie avec `/apoc gps`. En surface, elle suit les virages. La flèche orange garde le cap direct vers le lit, même quand vous suivez la route pour rentrer.
+- La **flèche jaune** indique la destination choisie sur le plan ou avec `/apoc gps`. En surface, elle suit les virages. La flèche orange garde le cap direct vers le lit, même quand vous suivez la route pour rentrer.
 
 Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infecté sort de votre champ de vision ou passe derrière un mur ou un écran de fumée, son point disparaît. L’obscurité réduit la portée, tout comme l’éclipse en extérieur.
 
@@ -567,7 +575,7 @@ Le pack 1.12.0 utilise de vrais enregistrements de moteurs. Comparez le ronronne
 
 **Dans cet extrait** · 0:00 berline · 0:12 moto · 0:24 camionnette · 0:36 4×4 · 0:48 métro.
 
-Pour couper le moteur, maintenez **Saut** sans accélérer jusqu’à l’arrêt. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
+Pour couper le moteur, appuyez une fois sur **Saut** sans accélérer. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
 
 Même si vous baissez le volume ou refusez le pack, les infectés peuvent toujours entendre le véhicule.
 

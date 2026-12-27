@@ -40,6 +40,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
 
     // Five rows of five pixels, also used for the legend on the handheld map.
     enum Icon {
+        PLAN(GUIDE, 14,17,14,4,4),
         SOINS(0x64ffad, 4,4,31,4,4), VIVRES(0xaff674, 17,31,14,0,10), EAU(0x52d5ff, 4,14,31,23,14),
         MARCHE(0xffda73, 31,21,31,17,31),
         HABITS(0xff9fdb, 10,31,31,14,14),

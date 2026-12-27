@@ -149,6 +149,7 @@ public final class RadarService implements Listener {
     private static final class Settings {
         final String run;
         Icon goal;
+        org.duckcatmine.apocalypse.scenario.city.CityDirectory.Address destination;
         String metroLine;
         Offer vending;
         long nextShopScan;
@@ -186,6 +187,17 @@ public final class RadarService implements Listener {
         if (world == null) settings.clear();
     }
 
+    void navigate(Player player, org.duckcatmine.apocalypse.scenario.city.CityDirectory.Address place) {
+        Settings pref = settings(player);
+        pref.goal = Icon.PLAN;
+        pref.destination = place;
+        pref.byRoad = true;
+        pref.vending = null;
+        pref.metroLine = null;
+        Text.info(player, "GPS · " + place.label() + " · X " + place.x() + " Z " + place.z()
+                + " · Suis la flèche jaune. /apoc gps stop pour arrêter.");
+    }
+
     Gps read(Player player) { return read(player, null, false); }
 
     /** Vendors in a generated city follow the GPS layer. Galleries retain street guidance. */
@@ -216,6 +228,17 @@ public final class RadarService implements Listener {
                 Location at = pref.vending.shop().at();
                 if (at.getWorld() == player.getWorld() && player.getWorld().isChunkLoaded(at.getBlockX() >> 4, at.getBlockZ() >> 4))
                     pin = Gps.shopPin(goal, player.getLocation(), at, pref.vending.price() + " $ · " + productName(pref.vending.product()));
+            }
+        }
+        if (goal == Icon.PLAN && pref.destination != null) {
+            var at = player.getLocation();
+            var place = pref.destination;
+            pin = new Gps.Pin(Icon.PLAN, place.label(), place.x() + .5 - at.getX(), place.z() + .5 - at.getZ());
+            if (pin.squared() <= 16 && GpsTerrain.Level.at(at, true) == GpsTerrain.Level.SURFACE) {
+                Text.info(player, "Arrivée · " + place.label());
+                pref.destination = null;
+                pref.goal = goal = null;
+                pin = null;
             }
         }
         Gps gps = Gps.read(plugin, player, goal, handheld, pin, pref.metroLine);
@@ -309,6 +332,7 @@ public final class RadarService implements Listener {
                 return;
             }
             pref.vending = offer;
+            pref.destination = null;
             pref.goal = Icon.MARCHE;
             pref.nextShopScan = plugin.clock().now() + 1000;
             player.sendMessage(read(player).text(false));
@@ -455,6 +479,7 @@ public final class RadarService implements Listener {
                         : "Cap direct vers la destination. /apoc gps route pour suivre les rues.");
             }
             case "stop" -> {
+                pref.destination = null;
                 pref.goal = null;
                 pref.metroLine = null;
                 pref.vending = null;
@@ -508,6 +533,7 @@ public final class RadarService implements Listener {
                     });
                     return;
                 }
+                pref.destination = null;
                 pref.goal = goal;
                 if (goal == Icon.HABITS) {
                     Text.info(player, "Fouille libre · Deux tonneaux et un coffre. Repère le t-shirt rose à l’entrée.");

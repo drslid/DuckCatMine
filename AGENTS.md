@@ -345,3 +345,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 - Pour les ressources visuelles, contrôler aussi le rendu et le repli dans un client Java. La pile locale HTTP ne propose pas automatiquement le pack HTTPS.
 - Pour les sauvegardes, restaurations, extensions ou modifications entre services, exécuter les scénarios pertinents du [README](README.md) et de [tests/README.md](tests/README.md) avant l’arrêt de la pile isolée. Inclure `TEST_TERRAIN=1` pour les retours par monde.
 - Terminer avec `git diff --check` et `git status --short`. Relire le diff, vérifier les fichiers générés, actualiser la documentation concernée et rendre compte des commandes exécutées, résultats et limites.
+
+### Voirie de l’Estuaire
+
+Conserver la génération historique pour `estuary_plan=1`. Réserver le plan 2 aux créations et reconstructions. Garder les altitudes, le GPS et les réservations de terrain synchronisés sur `EstuaryRoads`. Exécuter `mvn -B -f apocalypse/pom.xml -Dtest=EstuaryTest,RoadGuideTest,StreetPlanPersistenceTest test` pour contrôler la connectivité du carré de 7 680 blocs, les ponts et les pentes avec RoadAudit. Compléter par SelfTest sur Paper jetable pour contrôler les blocs après les décors. Ne jamais charger toute la carte en production pour cet audit.

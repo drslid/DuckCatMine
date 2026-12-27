@@ -5,6 +5,22 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class EstuaryTest {
+    @Test void oldWorldsKeepTheirGradeAndNewMapsKeepWaterUnderTheDeck() {
+        var legacy=CityLayout.of(4242,true,true,1);
+        var city=CityLayout.of(4242,true,true,2);
+        assertNotSame(legacy,city);
+        assertFalse(legacy.gradedRoads());
+        assertTrue(city.gradedRoads());
+        assertEquals(52,city.terrain().height(-2000,24));
+        assertEquals(69,city.groundY(-2000,24));
+        assertTrue(city.roadway(-2000,24));
+        assertFalse(city.roadway(-2000,0));
+        assertFalse(city.roadway(960,-960));
+        for (int x=800; x<2300; x+=13) assertEquals(Estuary.height(x,-1654),legacy.terrain().height(x,-1654));
+    }
+    @Test void allRoadsAreConnectedAndLevel() {
+        System.out.println(RoadAudit.verify(CityLayout.of(4242,true,true,true)));
+    }
     @Test void noSitesLostToWaterAndOnlyThreeMallsTwoForts() {
         int tiles=0, malls=0, forts=0, wet=0;
         var stops=new HashSet<String>();

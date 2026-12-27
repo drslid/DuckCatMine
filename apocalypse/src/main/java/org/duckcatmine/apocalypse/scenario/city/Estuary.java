@@ -62,10 +62,11 @@ public final class Estuary {
                 + Math.max(0,-j-12)*2));
     }
 
+    // Existing V1 worlds keep their exact grade and road footprints until a rebuild.
     private static int bend(int v) {
         return (int)Math.round(7*Math.sin(v*.016)+3*Math.sin(v*.007));
     }
-    static int road(int x,int z) {
+    static int legacyRoad(int x,int z) {
         int r=radius(x,z);
         if (r<786 || r>2382) {
             int spur=Math.min(Math.abs(x-24),Math.abs(z-24));
@@ -77,7 +78,7 @@ public final class Estuary {
                         Math.abs(Math.floorMod(z-bend(x)+48,TILE)-48));
     }
 
-    static void surface(ChunkGenerator.ChunkData data,int dx,int dz,int x,int z,int y,int noise) {
+    static void legacySurface(ChunkGenerator.ChunkData data,int dx,int dz,int x,int z,int y,int noise) {
         if (flooded(x,z)) {
             data.setBlock(dx,y,dz,B.GRAVEL);
             data.setRegion(dx,y+1,dz,dx+1,63,dz+1,B.WATER);
@@ -89,13 +90,50 @@ public final class Estuary {
             }
             return;
         }
-        int d=road(x,z);
+        int d=legacyRoad(x,z);
         boolean desert=z>1550 && x>400;
         Material m=d==0 && Math.floorMod(x+z,9)<4 ? YELLOW_TERRACOTTA :
                 d<=3 ? noise<55 ? CRACKED_DEEPSLATE_TILES : GRAY_CONCRETE :
                 d<=5 ? SMOOTH_STONE : desert ? RED_SAND : z< -1550 ? SNOW_BLOCK : GRASS_BLOCK;
         data.setBlock(dx,y,dz,B.of(m));
         if (d>5 && noise<260) data.setBlock(dx,y+1,dz,B.of(desert ? DEAD_BUSH : noise<14 ? POPPY : SHORT_GRASS));
+    }
+
+    static void pave(ChunkGenerator.ChunkData data,int dx,int dz,int x,int z,int noise) {
+        int cell = EstuaryRoads.cell(x,z), y = EstuaryRoads.y(cell), d = EstuaryRoads.distance(cell);
+        int along = EstuaryRoads.along(cell,x,z);
+        boolean deck = EstuaryRoads.deck(cell), junction = EstuaryRoads.crossing(cell);
+        if (deck) {
+            data.setBlock(dx,52,dz,B.GRAVEL);
+            data.setRegion(dx,53,dz,dx+1,63,dz+1,B.WATER);
+            data.setBlock(dx,y-1,dz,B.of(DEEPSLATE_TILES));
+            if (Math.floorMod(along,32) < 2 && d == 4 && !junction)
+                data.setRegion(dx,53,dz,dx+1,y,dz+1,B.of(STONE_BRICKS));
+        }
+        Material surface;
+        if (d == 5) surface = deck ? POLISHED_ANDESITE : noise < 80 ? MOSSY_STONE_BRICKS : SMOOTH_STONE;
+        else if (d == 4) surface = POLISHED_ANDESITE;
+        else if (EstuaryRoads.zebra(cell,x,z)) surface = WHITE_CONCRETE;
+        else if (!junction && d == 0 && Math.floorMod(along,9) < 4) surface = YELLOW_TERRACOTTA;
+        else if (deck && d == 3 && !junction) surface = WHITE_CONCRETE;
+        else surface = noise < 55 ? CRACKED_DEEPSLATE_TILES : GRAY_CONCRETE;
+        data.setBlock(dx,y,dz,B.of(surface));
+        if ((cell & EstuaryRoads.HALF) != 0)
+            data.setBlock(dx,y+1,dz,B.slab(d>=4 ? SMOOTH_STONE_SLAB : POLISHED_DEEPSLATE_SLAB,false));
+        if (deck && d == 5 && !junction) {
+            data.setBlock(dx,y+1,dz,B.of(Math.floorMod(along,16)==0 ? SEA_LANTERN : POLISHED_DEEPSLATE));
+        }
+    }
+
+    static void surface(ChunkGenerator.ChunkData data,int dx,int dz,int x,int z,int y,int noise) {
+        if (flooded(x,z)) {
+            data.setBlock(dx,y,dz,B.GRAVEL);
+            data.setRegion(dx,y+1,dz,dx+1,63,dz+1,B.WATER);
+            return;
+        }
+        boolean desert=z>1550 && x>400;
+        data.setBlock(dx,y,dz,B.of(desert ? RED_SAND : z< -1550 ? SNOW_BLOCK : GRASS_BLOCK));
+        if (noise<260) data.setBlock(dx,y+1,dz,B.of(desert ? DEAD_BUSH : noise<14 ? POPPY : SHORT_GRASS));
     }
 
     static boolean mall(int i,int j) {
@@ -171,7 +209,43 @@ public final class Estuary {
             check(city,world,x+9,height(x,z)+1,z,DARK_OAK_DOOR,null);
             check(city,world,x+5,height(x,z)+1,z+1,BARREL,PlaceType.KITCHEN);
         }
-        return "16 stations, 2 dépôts souterrains, 3 hypermarchés, port et 8 maisons";
+        int roadChunks = checkRoads(city,world);
+        return "16 stations, 2 dépôts souterrains, 3 hypermarchés, port, 8 maisons et "+roadChunks+" tronçons routiers";
+    }
+
+    // Inspect generated Paper buffers after structures and decoration, without loading real chunks.
+    private static int checkRoads(CityLayout city, org.bukkit.World world) {
+        var samples = new java.util.LinkedHashSet<Long>();
+        for (int[] point : new int[][]{{-2400,24},{-2388,24},{-2388,-552},{-2388,-960},{-2388,959},
+                {-1728,-552},{-1728,24},{-1718,-970},{-1718,970},{-1776,24},{-2000,-552},
+                {960,-916},{912,-960},{1008,-960},{960,-1008},{24,-1100},{1100,24},
+                {24,768},{-168,-768},{768,-360},{-768,264},{24,-3000},{3792,24}}) {
+            samples.add(((long)(point[0]>>4)<<32) | ((point[1]>>4)&0xffffffffL));
+        }
+        var spans = EstuaryRoads.PLAN.spans();
+        for (int i=0;i<spans.size();i+=73) {
+            var span=spans.get(i);
+            int a=(span.start()+span.end())/2;
+            int x=span.east()?a:span.centre(a), z=span.east()?span.centre(a):a;
+            samples.add(((long)(x>>4)<<32) | ((z>>4)&0xffffffffL));
+        }
+        for (long key:samples) {
+            int cx=(int)(key>>32), cz=(int)key;
+            var data=org.bukkit.Bukkit.createChunkData(world);
+            city.generate(data,cx,cz);
+            for (int dx=0;dx<16;dx++) for (int dz=0;dz<16;dz++) {
+                int x=cx*16+dx, z=cz*16+dz, cell=EstuaryRoads.cell(x,z);
+                if (EstuaryRoads.distance(cell)>3) continue;
+                int y=city.groundY(x,z);
+                Material top=data.getType(dx,y+1,dz);
+                if (!data.getType(dx,y,dz).isSolid()
+                        || ((cell & EstuaryRoads.HALF)!=0 ? top!=POLISHED_DEEPSLATE_SLAB : !top.isAir())
+                        || !data.getType(dx,y+2,dz).isAir() || !data.getType(dx,y+3,dz).isAir()
+                        || EstuaryRoads.deck(cell) && data.getType(dx,62,dz)!=WATER)
+                    throw new IllegalStateException("Route obstruée ou inondée en "+x+","+y+","+z+" ("+top+")");
+            }
+        }
+        return samples.size();
     }
 
     private static void check(CityLayout city,org.bukkit.World world,int x,int y,int z,Material expected,PlaceType type) {

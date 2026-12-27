@@ -19,6 +19,8 @@ public final class CityPopulator extends BlockPopulator {
     private final boolean modernStreets;
     private final boolean expandedVenues;
     private final boolean estuary;
+    private final int revision;
+    public int estuaryRevision() { return revision; }
 
     public boolean estuary() { return estuary; }
 
@@ -35,14 +37,19 @@ public final class CityPopulator extends BlockPopulator {
     }
 
     public CityPopulator(boolean modernStreets, boolean expandedVenues, boolean estuary) {
-        this.estuary = estuary;
+        this(modernStreets, expandedVenues, estuary ? 2 : 0);
+    }
+
+    public CityPopulator(boolean modernStreets, boolean expandedVenues, int revision) {
+        this.revision = revision;
+        this.estuary = revision != 0;
         this.modernStreets = modernStreets;
         this.expandedVenues = expandedVenues;
     }
 
     @Override
     public void populate(WorldInfo info, Random random, int chunkX, int chunkZ, LimitedRegion region) {
-        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, estuary);
+        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, revision);
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0);

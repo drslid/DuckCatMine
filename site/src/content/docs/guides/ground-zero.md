@@ -12,6 +12,10 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 
 Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
 
+## Traverser le port
+
+Sur une ville créée ou reconstruite depuis l’alpha.136, rejoignez le quai oriental à **X −1718**. Deux traversées desservent la rive ouest, à **Z −552** et **Z 24**. Une fois sur le viaduc à **X −2388**, tournez vers le nord ou le sud pour rejoindre l’autre pont. Le GPS tient compte de ces raccords. Sur les hauteurs, la chaussée reste horizontale sur toute sa largeur et les demi-dalles annoncent la pente.
+
 ## Parachute de secours
 
 Gardez le parachute dans votre inventaire, en main secondaire ou dans l’un des deux compartiments d’un sac d’expédition porté. Après **2,5 blocs de chute libre**, il s’ouvre automatiquement et ralentit la descente pour éviter les dégâts à l’atterrissage. Aucun bouton à maintenir. Un chariot ou un coffre ne compte pas. La poussée et la chute lente du jetpack ont priorité.

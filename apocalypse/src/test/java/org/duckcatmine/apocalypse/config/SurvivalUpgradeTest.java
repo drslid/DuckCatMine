@@ -14,6 +14,16 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class SurvivalUpgradeTest {
+    @Test void parachuteRecipeIsAddedOnceWithoutResettingCustomSettings() throws ConfigException {
+        var old = defaults();
+        old.set("survival-content-version", 35);
+        old.set("recipes.parachute", null);
+        old.set("death.bag-access-radius", 3.0);
+        assertTrue(SurvivalUpgrade.migrate(old, defaults()));
+        assertTrue(old.isSet("recipes.parachute.result.item"));
+        assertEquals(3.0, ApocalypseConfig.parse(old).death().bagAccessRadius());
+        assertFalse(SurvivalUpgrade.migrate(old, defaults()));
+    }
     @Test void previousHardModeGetsTenMinutesWithoutChangingAccessRadius() throws ConfigException {
         var old = defaults();
         old.set("survival-content-version", 34);

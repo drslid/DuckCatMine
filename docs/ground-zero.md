@@ -365,6 +365,14 @@ Pour repérer une infection, observe les bords de l’écran. La fièvre colore 
 
 Pour couper les filtres et les cendres, tape `/apoc effets off`. Ton choix persiste à la reconnexion. Pour réactiver les effets, tape `/apoc effets on`. Ce réglage conserve les symptômes de l’infection et les règles de visibilité du jeu.
 
+## Parachute de secours
+
+Gardez le parachute dans votre inventaire, en main secondaire ou dans l’un des deux compartiments d’un sac d’expédition porté. Après **2,5 blocs de chute libre**, il s’ouvre automatiquement et ralentit la descente pour éviter les dégâts à l’atterrissage. Aucun bouton à maintenir. Un chariot ou un coffre ne compte pas. La poussée et la chute lente du jetpack ont priorité.
+
+La jauge en vol indique les points restants sur **250**. L’ouverture coûte un point, puis chaque tranche complète de 10 blocs sous voile coûte un point supplémentaire. Une descente de 24 blocs sous voile coûte donc trois points. À 25 points, la jauge passe au rouge. Le dernier point protège jusqu’au sol, puis il faut un nouveau parachute.
+
+À l’atelier mécanique, assemblez **8 tissus récupérés, 4 ficelles, 2 rubans techniques et 2 ferrailles**. Fouillez aussi les armureries, les stocks militaires et les largages.
+
 ## Jauge du jetpack
 
 Porte le jetpack sur le torse. La barre en haut de l’écran indique les litres disponibles dans tes jerricans et ton autonomie, même sans décoller. Avec 20 L, tu disposes de **2 min 30 s** de poussée à 20 ticks par seconde. La barre devient jaune pour les 30 dernières secondes puis rouge pour les 10 dernières. Elle reste visible à sec et disparaît quand tu retires le jetpack. Les jauges de soif et d’infection restent indépendantes.

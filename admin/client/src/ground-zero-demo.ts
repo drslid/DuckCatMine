@@ -413,6 +413,7 @@ const demoItems: [string, string, string, number?][] = [
   ['macabre_veil', 'Voile macabre', 'rabbit_hide', 4],
   ['jetpack_turbine', 'Turbine de jetpack', 'nautilus_shell', 4],
   ['jetpack', 'Jetpack', 'elytra', 1],
+  ['parachute', 'Parachute de secours', 'phantom_membrane', 1],
   ['silent_boots', 'Bottes silencieuses', 'leather_boots', 1],
   ['speed_boots', 'Bottes de rapidité I', 'leather_boots', 1],
   ['speed_boots_2', 'Bottes de rapidité II', 'leather_boots', 1],

@@ -286,6 +286,8 @@ public final class SupplyDropService implements Listener {
         }
         if (random.nextInt(5) == 0 && !free.isEmpty())
             inventory.setItem(free.remove(random.nextInt(free.size())), plugin.items().create(JetpackService.ID, 1));
+        if (!free.isEmpty() && random.nextInt(100) < 12)
+            inventory.setItem(free.get(random.nextInt(free.size())), plugin.items().create("parachute", 1));
     }
 
     private void vanish(Drop drop, boolean announce) {

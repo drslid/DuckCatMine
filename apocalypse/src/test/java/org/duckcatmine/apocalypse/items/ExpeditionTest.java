@@ -7,6 +7,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ExpeditionTest {
+    @Test void parachuteOpensOnlyOnLongFallsAndFinishesTheLastDescent() {
+        assertFalse(ParachuteService.deploy(2.49));
+        assertTrue(ParachuteService.deploy(2.5));
+        var flight = new ParachuteService.Flight(80, 1);
+        assertFalse(flight.due(70.01));
+        assertTrue(flight.due(70));
+        flight.update(0);
+        assertFalse(flight.due(20));
+    }
     @Test void collectionsReachableWithStableVolumeIds() {
         var found=new HashSet<String>();
         var random=new Random(4242);
@@ -18,6 +27,6 @@ class ExpeditionTest {
             assertTrue(found.contains(id));
             assertEquals(skill,Skill.fromManual(id));
         }
-        assertTrue(found.containsAll(List.of("thermal","backpack","cart","bunker_plan","laser_red","marksman")));
+        assertTrue(found.containsAll(List.of("parachute","thermal","backpack","cart","bunker_plan","laser_red","marksman")));
     }
 }

@@ -2,7 +2,7 @@
 
 **Référence au 27 décembre 2026 · alpha.131** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
-**[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
+**[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
 **Dernière règle de jeu · 131 — Bruit des portes.** Ouvrir une porte à la main produit un bruit de 12 blocs. Les infectés entendent l’ouverture, même si les pas sont silencieux. [Voir les règles d’infiltration](#arrivée-orientation-et-progression).
 
@@ -38,6 +38,34 @@ Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieur
 | Nuit | La coupure électrique par quartier doit remplacer l’éclipse. Cette évolution reste à terminer. | 43, 72–74, 123 |
 | Visibilité | Les administrateurs peuvent tout afficher. Le GPS du joueur garde ses limites de détection. | 54–56, 111, 125 |
 | Manuels | Les exemplaires portés se cumulent sans clic ni consommation. | 34, 106 |
+
+## Compatibilité des règles
+
+Cette méthode vaut pour les règles anciennes, les évolutions en cours et les prochaines demandes. Une règle demandée décrit la cible. Son statut indique ce qui a réellement été vérifié.
+
+1. **Avant de modifier**, retrouver les numéros concernés et les décisions antérieures. Comparer les acteurs, les lieux, les déclencheurs, les durées, les valeurs et les exceptions. Vérifier aussi les effets sur les sauvegardes, le panneau et les guides.
+2. **Quand les règles se complètent**, conserver les deux. Préciser le domaine de chacune et le résultat attendu lorsqu’elles s’appliquent en même temps. Une correction explicite remplace uniquement le point corrigé.
+3. **En cas de contradiction non résolue**, indiquer les numéros, donner un exemple concret et présenter les options et leurs conséquences au joueur. Noter « À trancher » sous le tableau. Garder le comportement existant sur ce point et continuer les travaux indépendants. Ne pas décider par le seul ordre des messages.
+4. **Après arbitrage**, consigner le choix et la règle remplacée, puis aligner les fiches liées, les guides et les tests. Un arbitrage fixe la cible sans valider l’implémentation. Conserver les identifiants historiques et actualiser les totaux si un statut change.
+
+### Cas à vérifier ensemble
+
+| Règles liées | Situation | Résultat attendu |
+| --- | --- | --- |
+| 38, 57, 110, 119 | Première arrivée puis extraction après enregistrement d’un lit | L’arrivée se fait dans la rue. L’extraction réussie ramène au dernier lit valide, sans rétablir de refuge central. |
+| 81, 97, 107, 112, 131 | Un joueur accroupi avance dans l’herbe puis ouvre une porte | Le pas reste silencieux. L’ouverture porte à 12 blocs. Sur sol dur, même un pas étouffé peut alerter le Résonant à moins de 10 blocs. Rester immobile ne supprime pas une piste déjà mémorisée. |
+| 35, 56, 111, 125 | Un infecté se tient derrière un mur | Le GPS ordinaire ne donne pas de point rouge. La visière thermique et la carte administrateur ont leurs propres droits de visibilité. |
+| 17, 36, 65, 85, 106, 113 | Un joueur sous adrénaline porte deux sacs et dépose un manuel dans une poche | Le manuel rangé cesse de donner son bonus. Les sacs laissent 64 % de la vitesse obtenue avec les bonus encore actifs. Un chariot ne compte pas comme un sac. |
+| 63, 64, 78, 122 | Une boutique est fouillée à nouveau avant puis après 25 minutes de jeu actif | Aucun nouveau tirage avant échéance. Au réassort, préserver les dépôts et compléter les stocks ordinaires avec des objets communs du lieu. Une seule source de remplissage par contenant, même si une table JSON est fournie. |
+| 64, 87, 107, 122 | La menace augmente dans un bâtiment accessible | Le type de pièce borne la liste des objets. Risque, accès et vague font varier la rareté dans cette liste. Le remplissage ne doit pas créer d’objets hors sujet. |
+| 66–68, 94, 95 | Moteur coupé, un occupant mange sous la pluie pendant une attaque | Le moteur reste silencieux et ne consomme rien. L’habitacle protège de la pluie. Chaque attaque effective retire un point d’intégrité. Les autres actions gardent leur bruit propre. |
+| 39, 69, 70, 94 | Un civil secouru monte en voiture puis rejoint les soins | Le trajet reste une escorte temporaire, sans recrutement. Une seule récompense à l’admission. |
+| 43, 72–74, 123 | Une coupure commence de nuit, un seul bâtiment possède un groupe alimenté | L’électricité revient dans son quartier uniquement. La protection contre les apparitions intérieures reste locale au bâtiment équipé. Les bougies fonctionnent de part et d’autre de la limite. |
+| 32, 98, 103, 107 | Les PV de Némésis augmentent avec la menace | Contrôler les seuils de 20 et 30 impacts sur un Némésis à pleine vie, à plusieurs vagues. Distinguer sa résistance aux armes du joueur du calibrage des canons. |
+
+### Arbitrages
+
+À trancher — 32, 72, 73 et 123. Les munitions illimitées ne définissent pas l’alimentation électrique. Déterminer quelles tourelles doivent s’arrêter pendant une coupure. Conserver le fonctionnement actuel en attendant la décision.
 
 ## Priorités de contrôle
 

@@ -92,7 +92,7 @@ Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infec
 
 **SILENCE 0 m** à gauche et **PISTE 3 s** à droite signifient que vous ne faites plus de bruit et qu’un infecté cherche encore votre trace. Attendez à couvert.
 
-La jauge de droite avertit avec un **!** si un pas peut alerter un infecté. **BRUIT** indique qu’un infecté vous a entendu. Si **VU** apparaît, cachez-vous derrière un mur. Pendant **PISTE**, restez silencieux. Le compteur suit le temps restant avant que le dernier poursuivant abandonne la recherche. Une toux peut relancer le décompte. À **OK**, repartez accroupi si le **!** est encore visible.
+La jauge de droite avertit avec un **!** si un pas peut alerter un infecté. **BRUIT** indique qu’un infecté vous a entendu. Si **VU** apparaît, cachez-vous derrière un mur. Pendant **PISTE**, restez silencieux. Le compteur suit le temps restant avant que le dernier poursuivant abandonne la recherche. Une toux peut relancer le décompte. À **OK**, vérifiez le **!** avant de repartir. Sur sol dur, un Résonant à moins de 10 blocs peut entendre vos pas même accroupi ou en bottes silencieuses. Restez immobile ou marchez sur l’herbe ou le sable.
 
 Sans pack, le GPS affiche ces informations en texte avec une barre colorée. La jauge ne révèle aucun emplacement et les autres joueurs ne voient pas votre état.
 
@@ -160,7 +160,7 @@ Lisez l’enseigne au-dessus des portes. Avec les réglages par défaut, chaque 
 
 Cherchez des biscuits au café, des cisailles dans les salons de coiffure et des documents à la mairie.
 
-**Équipez-vous en boutique.** Avec `/apoc gps habits`, suivez le t-shirt rose vers **La Friperie** ou **Fil de Nuit**. Fouillez gratuitement les deux tonneaux et le coffre. Chacun offre 5 à 8 piles par défaut quand il y a assez de place, dont une pièce en cuir. Vous pouvez aussi trouver des bandages, des billets, des jambières spéciales et des bottes silencieuses.
+**Équipez-vous en boutique.** Avec `/apoc gps habits`, suivez le t-shirt rose vers **La Friperie** ou **Fil de Nuit**. Fouillez gratuitement les deux tonneaux et le coffre. Le tirage initial prévoit 5 à 8 piles, dont une pièce en cuir. Les objets communs complètent le lot jusqu’à 14 piles dans un contenant ordinaire de 27 cases si la place suffit. Vous pouvez aussi trouver des bandages, des billets, des jambières spéciales et des bottes silencieuses.
 
 **Pour une pièce renforcée**, faites un clic droit sur le métier à tisser près de la vitrine. Sélectionnez une des dix pièces et vérifiez le prix avant de payer avec le bouton vert. Le rouge annule. Prévoyez une case libre et 36 à 80 $ en billets. L’atelier ferme pendant les coupures de courant.
 

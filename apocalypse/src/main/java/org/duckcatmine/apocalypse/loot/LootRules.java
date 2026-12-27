@@ -13,6 +13,11 @@ public final class LootRules {
     private LootRules() {
     }
 
+    static boolean cityMap(PlaceType place, Reserve reserve, int remaining, RandomGenerator random) {
+        return (place == PlaceType.HOUSE || place == PlaceType.BEDROOM)
+                && reserve != Reserve.CELLAR && remaining > 0 && random.nextBoolean();
+    }
+
     private static final LootTable HOME_WEAPONS = new LootTable(List.of(
             new LootTable.Entry("apocalypse:pistol", 3, 1),
             new LootTable.Entry("apocalypse:shotgun", 2, 1),

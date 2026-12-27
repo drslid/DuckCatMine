@@ -148,6 +148,15 @@ public final class Estuary {
         return false;
     }
 
+    static boolean reserved(int i,int j) {
+        return (i==9 || i==10) && (j==-11 || j==-10) || (i==0 && Math.abs(j)==11)
+                || (j==0 && Math.abs(i)==11) || i==0 && j==-12 || j==0 && i==-12;
+    }
+
+    static boolean grove(int k,boolean rural,boolean rich,long h) {
+        return k!=0 && (rural || rich && k!=3 || (h&7)<2);
+    }
+
     static void render(Canvas out,long seed,int x,int z) {
         int i=Math.floorDiv(x,TILE),j=Math.floorDiv(z,TILE);
         int a=i*TILE,b=j*TILE,y=height(a+48,b+48);
@@ -158,8 +167,7 @@ public final class Estuary {
             return;
         }
         // Keep the NEXUS compound and its original access road clear.
-        if ((i==9 || i==10) && (j==-11 || j==-10) || (i==0 && Math.abs(j)==11)
-                || (j==0 && Math.abs(i)==11) || i==0 && j==-12 || j==0 && i==-12) return;
+        if (reserved(i,j)) return;
         if (station(i,j)) {
             EstuaryBlocks.terminal(out,a+48,y,b+48);
             return;
@@ -178,7 +186,7 @@ public final class Estuary {
             long h=CityLayout.mix(key,k,17);
             int u=a+21+32*(k%2),v=b+21+32*(k/2);
             if (out instanceof ChunkCanvas canvas && !canvas.touches(u-2,v-2,u+24,v+24)) continue;
-            if (k!=0 && (rural || rich && k!=3 || (h&7)<2)) {
+            if (grove(k,rural,rich,h)) {
                 EstuaryBlocks.grove(out,u,y,v,h);
                 continue;
             }

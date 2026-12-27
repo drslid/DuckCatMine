@@ -507,14 +507,16 @@ public final class SearchService implements Listener {
         }
         return stock(inventory, previous, free -> {
             var lot = plugin.loot().containerLoot(place, fixedRolls, free, find, reserve);
-            return fixedRolls < 0 && market == null && place != PlaceType.SUBLEVEL ? pad(inventory, place, free, lot) : lot;
+            return fixedRolls < 0 && market == null && place != PlaceType.SUBLEVEL ? pad(inventory, place, free, lot, reserve) : lot;
         });
     }
 
-    private List<ItemStack> pad(Inventory inventory, PlaceType place, int free, List<ItemStack> lot) {
+    private List<ItemStack> pad(Inventory inventory, PlaceType place, int free, List<ItemStack> lot, Reserve reserve) {
         int target = CommonStock.target(inventory.getSize(), free);
         if (lot.size() >= target) return lot;
         var result = new ArrayList<>(lot);
+        if (plugin.scenario().generatedCity() && LootRules.cityMap(place, reserve, target - result.size(), random))
+            result.add(plugin.items().create(ItemRegistry.CITY_MAP, 1));
         while (result.size() < target) result.add(new ItemStack(CommonStock.draw(place, random)));
         return result;
     }

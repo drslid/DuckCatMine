@@ -73,6 +73,7 @@ public final class ItemRegistry {
     }
 
     public static final String PISTOL = "pistol";
+    public static final String CITY_MAP = "city_map";
     public static final String SHOTGUN = "shotgun", SMG = "smg", RADAR = "radar";
     public static final String ROCKET_LAUNCHER="rocket_launcher";
     public static final Set<String> GUNS = Set.of(PISTOL, SHOTGUN, SMG,ROCKET_LAUNCHER, "carbine", "marksman");
@@ -221,6 +222,10 @@ public final class ItemRegistry {
                 List.of("Clic gauche · 1 balle. Clic droit maintenu · tir automatique.", "Une balle par tir · F : recharger · réparable à l'atelier.")));
         definitions.put(ROCKET_LAUNCHER,new Definition("Lance-roquettes",NamedTextColor.LIGHT_PURPLE,"minecraft:crossbow",1,
                 List.of("Clic gauche · 1 roquette à longue portée","F : recharger avec tes roquettes (20 au plus).","Explosion puissante sur 6 blocs · attention à la proximité !","Attention aux façades et aux barricades.")));
+        definitions.put(CITY_MAP, new Definition("Plan de la ville", NamedTextColor.YELLOW, Material.FILLED_MAP, null, 1,
+                List.of("En main · nord en haut · point rouge = toi", "Clic droit · quartier, ville, métro, région",
+                        "Accroupi + clic droit · filtrer les lieux", "H soins · $ boutiques · F vivres · E essence",
+                        "M métro · X express · P police · A armurerie")));
         definitions.put(RADAR, new Definition("GPS de survie", NamedTextColor.AQUA, Material.FILLED_MAP, null, 1,
                 List.of("Nord en haut · orange lit · bleu survivants", "Points rouges · infectés en vue",
                         "/apoc gps · destinations · /apoc gps zoom")));
@@ -494,8 +499,9 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.CONSUMABLE, drink.build());
             stack.setData(DataComponentTypes.USE_REMAINDER, io.papermc.paper.datacomponent.item.UseRemainder.useRemainder(ItemStack.of(Material.GLASS_BOTTLE)));
         }
-        if (RADAR.equals(id)) radarConfigurer.accept(stack);
+
         stack.editPersistentDataContainer(data -> data.set(keys.item, PersistentDataType.STRING, id));
+        if (RADAR.equals(id) || CITY_MAP.equals(id)) radarConfigurer.accept(stack);
         stack.setAmount(Math.max(1, Math.min(amount, definition.maxStack())));
         if (JERRYCAN.equals(id)) setFuel(stack, 0);
         return stack;

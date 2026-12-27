@@ -50,6 +50,20 @@ Utilisez `/apoc skills` pour voir également vos rangs achetés.
 
 **Constructions et météo.** Les nouveaux immeubles de la couronne ont des escaliers et du mobilier supplémentaire. Les quartiers déjà construits gardent leur agencement. Pendant une vague de froid, de la neige apparaît sur les surfaces exposées proches du joueur. Cet effet disparaît à la fin de la vague.
 
+## Plan de la ville
+
+Fouillez les séjours et les chambres des maisons et des appartements. Chaque rangement qui peut encore recevoir un objet courant a **une chance sur deux** de contenir un plan. Les rangements déjà visités gardent leur contenu jusqu’au prochain réassort de 25 minutes de jeu actif.
+
+Placez le **Plan de la ville** en main principale. Videz la main secondaire pour le grand affichage. Le nord est en haut et **le point rouge vous représente**. Les autres joueurs et les infectés restent hors du plan.
+
+![Aperçu du plan en quatre vues, du quartier à la région](/DuckCatMine/screens/plan-ville.png)
+
+- **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. Le métro reprend les couleurs M1 à M5. La région indique notamment les bornes express et les hypermarchés Horizon.
+- **Accroupi + clic droit** pour parcourir les filtres soins, vivres, boutiques, essence, transports et sécurité. Depuis la vue métro, ce geste revient à la ville. Le jeu indique les coordonnées du lieu le plus proche. La distance en bas du plan est à vol d’oiseau.
+- **Légende du quartier** — H soins, F vivres, $ commerce, A armurerie, E essence, P sécurité, M entrée du métro, X express et i lieu public. Un repère en bordure peut indiquer une destination située au-delà du cadre.
+
+Le plan reprend la ville à sa construction. Les travaux des joueurs, les stocks et les dépôts militaires secrets ne sont pas publiés. Le GPS de survie reste disponible séparément.
+
 ## La Vallée
 
 À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les cinq lignes de métro desservent le centre. Pour partir au-delà, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.

@@ -118,6 +118,14 @@ final class ValleySites {
         }
     }
 
+    static PlaceType activity(Site s,long h) {
+        int roll=floorMod(h>>5,100);
+        if(roll>=28) return PlaceType.HOUSE;
+        boolean industrial=district(s.x,s.z).equals("Forges mortes");
+        if(roll<23) return EstuaryBlocks.shop(h,industrial);
+        return industrial?PlaceType.WAREHOUSE:density(s.x,s.z)<.28?PlaceType.HUNTING:PlaceType.LIBRARY;
+    }
+
     private static void frontage(Frame f,Site s,long h) {
         String district=district(s.x,s.z);
         int y=s.y;
@@ -128,8 +136,7 @@ final class ValleySites {
         Material wall=industrial?TUFF_BRICKS:rich?QUARTZ_BRICKS:snow?STRIPPED_SPRUCE_WOOD:dry?CUT_SANDSTONE:
                 rural?OAK_PLANKS:(h&1)==0?WHITE_TERRACOTTA:LIGHT_GRAY_CONCRETE;
         int roll=floorMod(h>>5,100);
-        PlaceType type=roll<23 ? EstuaryBlocks.shop(h,industrial) : roll<28 ?
-                (industrial?PlaceType.WAREHOUSE:rural?PlaceType.HUNTING:PlaceType.LIBRARY) : PlaceType.HOUSE;
+        PlaceType type=activity(s,h);
         int floors=rural || rich || snow ? 1 : 2+floorMod(h>>19,industrial?3:6);
         if(type==PlaceType.HOUSE && !ruined && (floors==1 || roll<64))
             ValleyHomes.build(f,y,wall,h,snow,rich);

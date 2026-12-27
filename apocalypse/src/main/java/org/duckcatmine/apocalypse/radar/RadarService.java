@@ -44,47 +44,96 @@ import org.duckcatmine.apocalypse.loot.MetroMarket;
 @SuppressWarnings("deprecation")
 public final class RadarService implements Listener {
     private final DuckCatApocalypse plugin;
-    private final Path file;
-    private int mapId = -1;
-    private MapView view;
     private final Renderer renderer = new Renderer();
+    private final CityMap atlas;
+    private final Sheet gpsSheet, citySheet;
 
     public RadarService(DuckCatApocalypse plugin) {
         this.plugin = plugin;
-        file = plugin.getDataFolder().toPath().resolve("radar-map-id.txt");
-        try { if (Files.isRegularFile(file)) mapId = Integer.parseInt(Files.readString(file).trim()); }
-        catch (Exception e) { plugin.getLogger().warning("Identifiant du radar illisible : création d'une nouvelle carte."); }
+        atlas = new CityMap(plugin);
+        gpsSheet = new Sheet("radar-map-id.txt", renderer);
+        citySheet = new Sheet("city-map-id.txt", atlas);
     }
 
-    private void bind(MapView map) {
-        for (var old : map.getRenderers()) map.removeRenderer(old);
-        map.setTrackingPosition(false);
-        map.setUnlimitedTracking(false);
-        map.setLocked(true);
-        map.addRenderer(renderer);
-        view = map;
-    }
+    /** One persistent map ID per design, with separate canvases per viewer. */
+    private final class Sheet {
+        final Path file;
+        final MapRenderer painter;
+        int id = -1;
+        MapView view;
 
-    @EventHandler public void onMap(MapInitializeEvent event) { if (event.getMap().getId() == mapId) bind(event.getMap()); }
-    @EventHandler public void onQuit(PlayerQuitEvent event) { renderer.states.remove(event.getPlayer().getUniqueId()); settings.remove(event.getPlayer().getUniqueId()); }
-
-    /** Maps can have been loaded with the world before listeners were registered. Rebind them on startup too. */
-    public void restore() {
-        if (mapId >= 0) {
-            MapView existing = Bukkit.getMap(mapId);
-            if (existing != null) bind(existing);
+        Sheet(String filename, MapRenderer painter) {
+            file = plugin.getDataFolder().toPath().resolve(filename);
+            this.painter = painter;
+            try { if (Files.isRegularFile(file)) id = Integer.parseInt(Files.readString(file).trim()); }
+            catch (Exception e) { plugin.getLogger().warning("Identifiant de carte illisible " + filename); }
         }
+
+        void bind(MapView map) {
+            for (var old : map.getRenderers()) map.removeRenderer(old);
+            map.setTrackingPosition(false);
+            map.setUnlimitedTracking(false);
+            map.setLocked(true);
+            map.addRenderer(painter);
+            view = map;
+        }
+
+        void restore() {
+            MapView old = id < 0 ? null : Bukkit.getMap(id);
+            if (old != null) bind(old);
+        }
+
+        void configure(ItemStack item) {
+            if (view == null && plugin.scenario().world() != null) {
+                restore();
+                if (view == null) {
+                    bind(Bukkit.createMap(plugin.scenario().world()));
+                    id = view.getId();
+                    try { Files.writeString(file, String.valueOf(id)); }
+                    catch (Exception e) { plugin.getLogger().severe("Carte non sauvegardée " + file + " " + e.getMessage()); }
+                }
+            }
+            if (view != null && item.getItemMeta() instanceof MapMeta meta) {
+                meta.setMapView(view);
+                item.setItemMeta(meta);
+            }
+        }
+    }
+
+    @EventHandler public void onMap(MapInitializeEvent event) {
+        var map = event.getMap();
+        if (map.getId() == gpsSheet.id) gpsSheet.bind(map);
+        if (map.getId() == citySheet.id) citySheet.bind(map);
+    }
+
+    @EventHandler public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        renderer.states.remove(id);
+        settings.remove(id);
+        atlas.forget(id);
+    }
+
+    @EventHandler public void usePlan(org.bukkit.event.player.PlayerInteractEvent event) {
+        atlas.use(event);
+    }
+
+    public void restore() {
+        gpsSheet.restore();
+        citySheet.restore();
     }
 
     public void configure(ItemStack item) {
-        if (view == null && plugin.scenario().world() != null) {
-            MapView old = mapId < 0 ? null : Bukkit.getMap(mapId);
-            bind(old == null ? Bukkit.createMap(plugin.scenario().world()) : old);
-            mapId = view.getId();
-            try { Files.writeString(file, String.valueOf(mapId)); }
-            catch (Exception e) { plugin.getLogger().severe("Identifiant du radar non sauvegardé : " + e.getMessage()); }
-        }
-        if (view != null && item.getItemMeta() instanceof MapMeta meta) { meta.setMapView(view); item.setItemMeta(meta); }
+        (plugin.items().is(item, ItemRegistry.CITY_MAP) ? citySheet : gpsSheet).configure(item);
+    }
+
+    public String verifyCityMap(World world) {
+        var plan = plugin.items().create(ItemRegistry.CITY_MAP, 1);
+        var gps = plugin.items().create(ItemRegistry.RADAR, 1);
+        if (!(plan.getItemMeta() instanceof MapMeta p) || !(gps.getItemMeta() instanceof MapMeta g)
+                || !p.hasMapView() || !g.hasMapView() || p.getMapView().getId() == g.getMapView().getId()
+                || !p.getMapView().getRenderers().contains(atlas))
+            throw new IllegalStateException("Plan urbain et GPS non séparés");
+        return CityMap.verify(world);
     }
 
     public static final int SHOP_RADIUS = 128;
@@ -129,6 +178,7 @@ public final class RadarService implements Listener {
         World world = plugin.scenario().isEnabled() && plugin.clock().running() ? plugin.scenario().world() : null;
         terrain.begin(world, plugin.scenario().epoch(), plugin.clock().now(), world == null ? 0 : world.getPlayers().size());
         renderer.frame++;
+        if (world == null) atlas.clear();
         if (world == null) settings.clear();
     }
 
@@ -319,7 +369,7 @@ public final class RadarService implements Listener {
         return chart;
     }
 
-    private static void strip(GpsChart chart, int top, String label, int color) {
+    static void strip(GpsChart chart, int top, String label, int color) {
         for (int i = top; i < top + 11; i++) java.util.Arrays.fill(chart.pixels[i], 0x09161E);
         int start = 3;
         // MinecraftFont indexes its built-in bitmap by byte. Accented Unicode can render as unrelated symbols.
@@ -493,7 +543,7 @@ public final class RadarService implements Listener {
     }
 
     private static final Map<Integer, Byte> PALETTE = new HashMap<>();
-    private static byte color(int rgb) { return PALETTE.computeIfAbsent(rgb, value -> MapPalette.matchColor(new Color(value))); }
+    static byte color(int rgb) { return PALETTE.computeIfAbsent(rgb, value -> MapPalette.matchColor(new Color(value))); }
     private static final class State { long frame = -1; boolean contacts; byte[] last; }
     private final class Renderer extends MapRenderer {
         final Map<UUID, State> states = new HashMap<>();

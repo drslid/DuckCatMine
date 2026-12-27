@@ -44,6 +44,16 @@ class InfectedAudioTest {
         assertTrue(ROAR.gain(32) < .11 && ROAR.gain(32) > CRY.gain(32));
     }
 
+    @Test void wallsMuffleLocalVoicesButPreserveDirectionalWarnings() {
+        for (InfectedAudio profile : values()) assertEquals(1f, profile.transmission(false));
+        assertEquals(.3f, VOICE.transmission(true));
+        assertEquals(.3f, STEP.transmission(true));
+        assertEquals(.65f, ACTION.transmission(true));
+        assertEquals(.8f, CRY.transmission(true));
+        assertEquals(1f, ROAR.transmission(true));
+        assertEquals(1f, COLUMN.transmission(true));
+    }
+
     @Test void eachProfileIsBoundedAndFadesToSilence() {
         for (InfectedAudio profile : values()) {
             float previous = 1;

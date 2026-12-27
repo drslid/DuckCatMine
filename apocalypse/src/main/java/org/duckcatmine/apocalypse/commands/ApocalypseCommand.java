@@ -127,12 +127,16 @@ public final class ApocalypseCommand implements TabExecutor {
                     player.sendMessage(Component.text("↗ Express · 16 stations extérieures", NamedTextColor.AQUA)
                             .clickEvent(ClickEvent.runCommand("/apoc metro express")));
                 Text.info(player, "Clique sur une ligne pour les arrêts et correspondances. [GPS] vise la station la plus proche de cette ligne.");
-                for (String line : RadarService.METRO_LINES) {
+                for (String line : RadarService.lines(player)) {
                     String direction = switch (line) {
                         case "M1" -> "Les Docks ↔ Terminus Est";
                         case "M2" -> "Boucle centrale";
                         case "M3" -> "Boucle nord";
                         case "M4" -> "Boucle ouest";
+                        case "M6" -> "Crêtes · Observatoire";
+                        case "M7" -> "Chantiers · La Plaine";
+                        case "M8" -> "Grand Sud · Les Bains";
+                        case "M9" -> "Estuaire · Écluses";
                         default -> "Boucle sud et est";
                     };
                     player.sendMessage(Component.text(line + " · " + direction, TextColor.color(MetroNetwork.color(line)))
@@ -182,18 +186,19 @@ public final class ApocalypseCommand implements TabExecutor {
     }
 
     private static void metroStops(Player player, String line) {
-        if (!RadarService.METRO_LINES.contains(line)) {
-            Text.error(player, "Choisis une ligne de M1 à M5 avec /apoc metro.");
+        if (!RadarService.lines(player).contains(line)) {
+            Text.error(player, "Choisis une ligne disponible avec /apoc metro.");
             return;
         }
-        var stops = MetroNetwork.STOPS.stream().filter(s -> s.line().equals(line)).toList();
+        var city = org.duckcatmine.apocalypse.scenario.city.CityLayout.of(player.getWorld());
+        var stops = MetroNetwork.stops(city).stream().filter(s -> s.line().equals(line)).toList();
         String route = String.join(" · ", stops.stream().map(MetroNetwork.Stop::name).toList());
         player.sendMessage(Component.text(line + " · " + (line.equals("M1") ? "Ouest ← " + route + " → Est"
                 : "Boucle ↔ " + route + " ↔ " + stops.getFirst().name()), TextColor.color(MetroNetwork.color(line))));
         for (var stop : stops) {
             var links = new ArrayList<String>();
             if (stop.sharedEntry()) links.add(line.equals("M1") ? "M2" : "M1");
-            for (var link : MetroNetwork.TRANSFERS) {
+            for (var link : city.regionalMetro() ? MetroNetwork.ALL_TRANSFERS : MetroNetwork.TRANSFERS) {
                 if (link.from().equals(stop)) links.add(link.to().accessLabel());
                 if (link.to().equals(stop)) links.add(link.from().accessLabel());
             }
@@ -212,7 +217,7 @@ public final class ApocalypseCommand implements TabExecutor {
         Text.info(sender, "/apoc meteo — alerte en cours et gestes de survie");
         Text.info(sender, "/apoc froid — prévisions et protections contre le froid");
         Text.info(sender, "/apoc rue — adresse à copier, horaires du métro et raccourcis GPS");
-        Text.info(sender, "/apoc metro [M1…M5] — arrêts, correspondances et embarquement");
+        Text.info(sender, "/apoc metro [M1…M9] — arrêts, correspondances et embarquement");
         Text.info(sender, "/apoc carnet — objectif, réserves, repères et appels de secours");
         Text.info(sender, "/apoc alertes [stop] — associe ton appareil aux alertes de siège et de largage ou révoque tes appareils");
         Text.info(sender, "/apoc effets [on|off] — ciel rouge et effets visuels d’infection et d’éclipse");
@@ -926,7 +931,7 @@ public final class ApocalypseCommand implements TabExecutor {
         } else if (args.length == 2 && args[0].equalsIgnoreCase("metro")
                 || args.length == 3 && List.of("gps", "radar", "sonar").contains(args[0].toLowerCase(Locale.ROOT))
                 && (args[1].equalsIgnoreCase("metro") || args[1].equalsIgnoreCase("métro"))) {
-            options.addAll(RadarService.METRO_LINES);
+            options.addAll(sender instanceof Player p ? RadarService.lines(p) : RadarService.METRO_LINES);
         } else if (args.length == 2 && args[0].equalsIgnoreCase("extraction")) {
             options.addAll(List.of("pret", "lancer", "annuler"));
         } else if (args.length == 2 && args[0].equalsIgnoreCase("alertes")) {

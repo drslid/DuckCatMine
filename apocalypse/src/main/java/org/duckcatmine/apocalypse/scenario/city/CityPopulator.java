@@ -52,12 +52,12 @@ public final class CityPopulator extends BlockPopulator {
         CityLayout layout = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, revision);
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
-        metroSigns(region, x0, z0);
+        metroSigns(region, x0, z0, layout);
         if (estuary && (Estuary.inside(x0,z0) || layout.valley())) {
             int i=Math.floorDiv(x0,Estuary.TILE), j=Math.floorDiv(z0,Estuary.TILE);
             for (var s : layout.stations()) if (s.i()==i && s.j()==j)
                 label(region,x0,z0,s.x(),terrain.height(s.x(),s.z())+5,s.z()-7,
-                        "EXPRESS",s.name(),"Clic droit","↓ balise ↓");
+                        "EXPRESS",s.name(),layout.regionalMetro()?"↓ Métro":"Clic droit",layout.regionalMetro()?"Clic accroupi":"↓ balise ↓");
             if (Estuary.mall(i,j) || Estuary.bunker(i,j)) {
                 int x=i*Estuary.TILE+46, z=j*Estuary.TILE+21;
                 label(region,x0,z0,x,terrain.height(x,z)+6,z,Estuary.mall(i,j)?"HORIZON":"ZONE MILITAIRE",
@@ -110,11 +110,11 @@ public final class CityPopulator extends BlockPopulator {
     }
 
     /** Use the same stop order and direction as the moving trains, including both M1 turnarounds. */
-    private static void metroSigns(LimitedRegion region, int x0, int z0) {
-        for (var s : MetroNetwork.STOPS) {
+    private static void metroSigns(LimitedRegion region, int x0, int z0, CityLayout layout) {
+        for (var s : MetroNetwork.stops(layout)) {
             if (s.x() < x0 - 15 || s.x() > x0 + 30 || s.z() < z0 - 15 || s.z() > z0 + 30) continue;
             var frame = Metro.frame(null, s);
-            String connection = stairsTransfer(s);
+            String connection = stairsTransfer(s,layout.regionalMetro());
             for (var bench : MetroFurniture.BENCHES) {
                 label(region, x0, z0, frame.worldX(bench.centre(), bench.aisle()), Metro.FLOOR + 4,
                         frame.worldZ(bench.centre(), bench.aisle()), MetroFurniture.benchLabel());
@@ -127,7 +127,7 @@ public final class CityPopulator extends BlockPopulator {
                         "↓ MÉTRO", s.sharedEntry() ? "M1 / M2" : s.line(), s.name(),
                         s.sharedEntry() || connection.isEmpty() ? "Quais · Y 45" : connection);
             label(region, x0, z0, frame.worldX(0, -6), Metro.FLOOR + 2, frame.worldZ(0, -6),
-                    s.line(), s.name(), "Quai indiqué", "sur l’afficheur");
+                    s.line(), s.name(), s.lift()?"↑ Sortie":"Quai indiqué", s.lift()?"Clic balise":"sur l’afficheur");
             for (int v : new int[]{-4, 0, 6})
                 label(region, x0, z0, frame.worldX(-5, v), Metro.FLOOR + 4, frame.worldZ(-5, v),
                         s.line(), v == 0 ? "Quais / Sortie" : "Autre quai", "↓ Passage ↓", connection);
@@ -140,12 +140,16 @@ public final class CityPopulator extends BlockPopulator {
         }
         label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.Z + 7, "République", "↓ Vers M2");
         label(region, x0, z0, 3, Metro.FLOOR + 4, Metro.TRANSFER_Z - 7, "République", "↓ Vers M1", "et sortie");
-        MetroTransfers.labels(region, x0, z0);
+        MetroTransfers.labels(region, x0, z0, layout.regionalMetro());
     }
 
     /** République connects on the platform level. The other transfers start in the underpass. */
     static String stairsTransfer(MetroNetwork.Stop stop) {
-        String lines = MetroTransfers.connections(stop);
+        return stairsTransfer(stop,false);
+    }
+
+    private static String stairsTransfer(MetroNetwork.Stop stop,boolean regional) {
+        String lines = MetroTransfers.connections(stop,regional);
         if (lines.isEmpty()) return "";
         return stop.sharedEntry() ? lines + " · Y " + (Metro.FLOOR + 1) : "Vers " + lines;
     }

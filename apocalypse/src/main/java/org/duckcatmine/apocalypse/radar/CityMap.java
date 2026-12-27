@@ -148,7 +148,7 @@ final class CityMap extends MapRenderer {
             s.view=v;
         }
         s.x=x; s.z=z;
-        var chart=overlay(s.base,v,nearest(directory,v,x,z),x,z);
+        var chart=overlay(s.base,v,nearest(directory,v,x,z),x,z,layout.regionalMetro());
         boolean fresh=s.sent==null;
         if(fresh) s.sent=new byte[16384];
         for(int i=0;i<s.sent.length;i++) {
@@ -187,12 +187,12 @@ final class CityMap extends MapRenderer {
         }
         if(v.page==Page.REGION && city.valley())
             CityDirectory.regionalRoads((x,z)->dot(chart,v.col(x),v.row(z),0xa49772));
-        if(v.page!=Page.REGION) {
-            for(var route:MetroNetwork.ROUTES) {
+        if(v.page!=Page.REGION || city.regionalMetro()) {
+            for(var route:city.regionalMetro()?MetroNetwork.ALL_ROUTES:MetroNetwork.ROUTES) {
                 int color=MetroNetwork.color(route.line());
                 for(var t:route.tracks()) dot(chart,v.col(t.x()),v.row(t.z()),color);
             }
-            for(var stop:MetroNetwork.STOPS) {
+            for(var stop:MetroNetwork.stops(city)) {
                 int color=MetroNetwork.color(stop.line());
                 int x=v.col(stop.x()),z=v.row(stop.z()),u=v.col(stop.entryX()),w=v.row(stop.entryZ());
                 while(x!=u || z!=w) {
@@ -256,14 +256,17 @@ final class CityMap extends MapRenderer {
             if(glyph.get(j,i)) dot(chart,x+i-glyph.getWidth()/2,z+j-3,INK);
     }
 
-    private static GpsChart overlay(GpsChart base,View v,Address near,int x,int z) {
+    private static GpsChart overlay(GpsChart base,View v,Address near,int x,int z,boolean regional) {
         var chart=new GpsChart(128,1,180);
         for(int j=11;j<117;j++) System.arraycopy(base.pixels[j],0,chart.pixels[j],0,128);
         int u=v.col(x),w=v.row(z);
         String label="N "+(v.filter==Filter.TOUS?v.page:v.filter);
-        if(v.page==Page.METRO) label="M1  M2  M3   M4   M5";
+        if(regional && v.page==Page.REGION && v.filter==Filter.TOUS) label="M6   M7   M8   M9";
+        else if(v.page==Page.METRO) label="M1  M2  M3   M4   M5";
         else if(v.page!=Page.REGION) label+=" "+(128*v.scale)+"m";
         RadarService.strip(chart,0,label,PAPER);
+        if(regional && v.page==Page.REGION) for(int i=0;i<4;i++)
+            Arrays.fill(chart.pixels[10],i*32,i*32+32,MetroNetwork.color("M"+(6+i)));
         if(v.page==Page.METRO) for(int i=1;i<=5;i++)
             Arrays.fill(chart.pixels[10],(i-1)*25,i*25,MetroNetwork.color("M"+i));
         if(near!=null) {
@@ -294,12 +297,12 @@ final class CityMap extends MapRenderer {
 
     static String verify(World world) {
         int count=world.getLoadedChunks().length;
-        var city=CityLayout.of(world.getSeed(),true,true,3);
+        var city=CityLayout.of(world.getSeed(),true,true,4);
         var directory=new CityDirectory(city);
         for(var page:Page.values()) {
             var v=View.at(page,Filter.TOUS,-168,-360,city);
             var near=nearest(directory,v,-168,-360);
-            var chart=overlay(background(city,directory,v),v,near,-168,-360);
+            var chart=overlay(background(city,directory,v),v,near,-168,-360,true);
             if(near==null || chart.pixels[v.row(-360)][v.col(-168)]!=RED)
                 throw new IllegalStateException("Plan incomplet "+page);
         }

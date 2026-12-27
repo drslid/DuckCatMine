@@ -154,7 +154,7 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
                 if (goal == Icon.HABITS || Math.abs(dx) <= 132 && Math.abs(dz) <= 132)
                     pins.add(new Pin(Icon.HABITS, site.name(), dx, dz));
             }
-            metroPins(pins, x, z, underground, goal == Icon.METRO, metroLine);
+            metroPins(pins, x, z, underground, goal == Icon.METRO, metroLine, MetroNetwork.stops(city));
             if (goal == Icon.REVENTE || handheld) {
                 var site = plugin.resale().nearest(viewer);
                 if (site != null) pins.add(resalePin(site, at));
@@ -191,7 +191,11 @@ record Gps(Integer bed, List<Contact> players, List<Pin> pins, Pin target, float
     }
 
     static void metroPins(List<Pin> pins, double x, double z, boolean underground, boolean guiding, String line) {
-        for (var station : MetroNetwork.STOPS) {
+        metroPins(pins,x,z,underground,guiding,line,MetroNetwork.STOPS);
+    }
+
+    static void metroPins(List<Pin> pins,double x,double z,boolean underground,boolean guiding,String line, List<MetroNetwork.Stop> stops) {
+        for (var station : stops) {
             if (guiding && line != null && !line.equals(station.line())) continue;
             // République has two platforms but just one street entrance.
             if (!underground && station.sharedEntry() && !station.line().equals("M1") && (!guiding || line == null)) continue;

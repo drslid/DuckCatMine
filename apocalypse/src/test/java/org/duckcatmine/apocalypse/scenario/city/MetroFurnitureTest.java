@@ -73,10 +73,10 @@ class MetroFurnitureTest {
     }
 
     @Test void allThreeKiosksFaceTheStreetLandingAndNeverReplaceRareLootOrSewerAccess() {
-        var city = CityLayout.of(482131L);
+        var city = CityLayout.of(482131L,true,true,4);
         var outlets = new HashSet<MetroFurniture.Outlet>();
         var products = List.of(MetroMarket.WATER, MetroMarket.FOOD, MetroMarket.AID);
-        for (var stop : MetroNetwork.STOPS) {
+        for (var stop : MetroNetwork.ALL_STOPS) {
             for (int i = 0; i < products.size(); i++) {
                 var market = products.get(i);
                 int x = stop.x() + (stop.vertical() ? -5 - i : 14);
@@ -95,8 +95,8 @@ class MetroFurnitureTest {
                 assertEquals(market.priceLabel(), text[3]);
             }
         }
-        assertEquals(3 * MetroNetwork.STOPS.size(), outlets.size());
-        assertEquals(3 * MetroNetwork.STOPS.size(), MetroFurniture.supplies().size());
+        assertEquals(3 * MetroNetwork.ALL_STOPS.size(), outlets.size());
+        assertEquals(3 * MetroNetwork.ALL_STOPS.size(), MetroFurniture.supplies().size());
         assertEquals(outlets, new HashSet<>(MetroFurniture.supplies()));
     }
 }

@@ -103,7 +103,7 @@ public final class Metro {
         if (y <= UNDERPASS || y > FLOOR + 4) return false;
         if (y <= UNDERPASS + 3 && MetroTransfers.contains(x, z)) return true;
         if (y == FLOOR && MetroNetwork.track(x, z) != null) return true;
-        for (var s : MetroNetwork.STOPS) {
+        for (var s : MetroNetwork.ALL_STOPS) {
             int u = s.vertical() ? z - s.z() : x - s.x();
             int v = s.vertical() ? s.x() - x : z - s.z();
             if (Math.abs(u) > 14 || Math.abs(v) > 7) continue;
@@ -199,12 +199,14 @@ public final class Metro {
 
     // Initialised lazily because MetroNetwork itself uses the retained M1 station list.
     private static final class Tunnels {
-        static final List<Tube> ALL = tubes();
+        static final List<Tube> CORE = tubes(false), ALL = tubes(true);
 
-        private static List<Tube> tubes() {
+        private static List<Tube> tubes(boolean regional) {
             var tubes = new ArrayList<Tube>();
             tubes.add(new Tube(-END, Z, END, Z));
-            for (var loop : MetroNetwork.LOOPS) {
+            var loops = new ArrayList<>(MetroNetwork.LOOPS);
+            if (regional) loops.addAll(MetroNetwork.OUTER);
+            for (var loop : loops) {
                 var previous = loop.getLast();
                 for (var p : loop) {
                     tubes.add(new Tube(Math.min(previous.x(), p.x()), Math.min(previous.z(), p.z()),
@@ -216,13 +218,21 @@ public final class Metro {
         }
     }
 
+    static boolean overTube(int x,int z) {
+        for (var t : Tunnels.ALL)
+            if (x>=t.x0-16 && x<=t.x1+16 && z>=t.z0-16 && z<=t.z1+16) return true;
+        return false;
+    }
+
     static void render(Canvas out, CityLayout city) {
+        boolean regional = city.regionalMetro() && out instanceof ChunkCanvas;
+        var tubes = regional ? Tunnels.ALL : Tunnels.CORE;
         boolean onLine = false;
-        for (var tube : Tunnels.ALL) if (tube.touches(out)) {
+        for (var tube : tubes) if (tube.touches(out)) {
             tube.shell(out);
             onLine = true;
         }
-        if (onLine) for (var tube : Tunnels.ALL) if (tube.touches(out)) tube.hollow(out);
+        if (onLine) for (var tube : tubes) if (tube.touches(out)) tube.hollow(out);
 
         for (var site : RECESSES) {
             if (out instanceof ChunkCanvas c && !c.touches(site.minX() - 1, site.minZ() - 1,
@@ -236,7 +246,7 @@ public final class Metro {
             out.set(x, FLOOR + 2, Z + side * 4, B.of(Material.WAXED_COPPER_GRATE));
             out.set(x, FLOOR + 1, Z + side * 8, B.of(Material.CUT_COPPER));
         }
-        for (var s : MetroNetwork.STOPS) {
+        for (var s : regional ? MetroNetwork.ALL_STOPS : MetroNetwork.STOPS) {
             if (out instanceof ChunkCanvas c && !c.touches(s.x() - 15, s.z() - 15, s.x() + 15, s.z() + 15)) continue;
             var frame = frame(out, s);
             station(frame, s, false);
@@ -244,7 +254,7 @@ public final class Metro {
         }
         if (!(out instanceof ChunkCanvas c) || c.touches(LINK - 2, LINK_Z, LINK + 2, Z - 4)) interchange(out);
         if (!(out instanceof ChunkCanvas c) || c.touches(1, Z + 7, 5, TRANSFER_Z - 7)) transfer(out);
-        MetroTransfers.render(out);
+        MetroTransfers.render(out, regional);
         if (onLine) rails(out);
     }
 
@@ -289,7 +299,7 @@ public final class Metro {
     }
 
     static boolean streetAccess(MetroNetwork.Stop stop) {
-        return !stop.sharedEntry() || stop.line().equals("M1");
+        return !stop.regional() && (!stop.sharedEntry() || stop.line().equals("M1"));
     }
 
     static void station(Frame out, MetroNetwork.Stop s, boolean legacyFurniture) {
@@ -345,6 +355,7 @@ public final class Metro {
             out.set(8, y + 3, -7, lamp);
         }
         if (!legacyFurniture) MetroFurniture.render(out, s, wreck);
+        if (s.lift()) out.set(0, y, 0, B.of(Material.BEACON));
         if (streetAccess(s)) stairs(out, s.line(), false);
         underpass(out);
     }

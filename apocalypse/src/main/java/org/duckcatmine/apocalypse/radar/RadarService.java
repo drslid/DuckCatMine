@@ -142,6 +142,10 @@ public final class RadarService implements Listener {
             "police", "caserne", "barrage", "labo", "chasse", "bibliotheque", "serre", "usine", "camp", "abri",
             "sac", "lit", "largage", "extraction", "route", "direct", "stop");
     public static final List<String> METRO_LINES = MetroNetwork.STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
+    private static final List<String> ALL_LINES = MetroNetwork.ALL_STOPS.stream().map(MetroNetwork.Stop::line).distinct().toList();
+    public static List<String> lines(Player p) {
+        return org.duckcatmine.apocalypse.scenario.city.CityLayout.of(p.getWorld()).regionalMetro() ? ALL_LINES : METRO_LINES;
+    }
     private static final class Settings {
         final String run;
         Icon goal;
@@ -466,6 +470,7 @@ public final class RadarService implements Listener {
                         : "La flèche jaune indique le cap direct. [route] pour suivre les rues en surface.");
                 Text.info(player, "Égouts · Jaune pour les accès, bleu pour les canaux. Suis la couleur de ta ligne de métro.");
                 Text.info(player, "M1 orange · M2 cyan · M3 verte · M4 violette · M5 rose");
+                if (lines(player)==ALL_LINES) Text.info(player,"M6 rouge · M7 bleue · M8 jaune · M9 blanche");
                 var buttons = Component.text();
                 for (String name : COMMANDS) {
                     var color = switch (name) {
@@ -482,8 +487,8 @@ public final class RadarService implements Listener {
                 if (!COMMANDS.contains(action)) { Text.error(player, "Ouvre /apoc gps pour choisir une destination."); return; }
                 Icon goal = Icon.valueOf(action.toUpperCase(Locale.ROOT));
                 if (goal == Icon.METRO) {
-                    if (line != null && !METRO_LINES.contains(line.toUpperCase(Locale.ROOT))) {
-                        Text.error(player, "Choisis une ligne de M1 à M5 ou tape /apoc gps metro pour l’entrée la plus proche.");
+                    if (line != null && !lines(player).contains(line.toUpperCase(Locale.ROOT))) {
+                        Text.error(player, "Choisis une ligne disponible ou tape /apoc gps metro pour l’entrée la plus proche.");
                         return;
                     }
                     pref.metroLine = line == null ? null : line.toUpperCase(Locale.ROOT);

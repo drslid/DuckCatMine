@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class MetroStatusTest {
     @Test void demoMatchesTheSameStationsBendsAndTransfersAsThePanel() throws Exception {
         var gson = new GsonBuilder().setPrettyPrinting().create();
-        var plan = gson.toJsonTree(StatusWriter.metroPlan());
+        var plan = gson.toJsonTree(StatusWriter.metroPlan(true));
         Files.writeString(Path.of("target/metro-plan.json"), gson.toJson(plan) + "\n");
         assertEquals(JsonParser.parseString(Files.readString(Path.of("src/test/resources/metro-plan.json"))),
                 plan, "Review target/metro-plan.json and refresh the demo snapshot");

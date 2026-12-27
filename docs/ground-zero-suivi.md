@@ -1,10 +1,14 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.142** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.143** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle · 141 — [Plan de la ville](ground-zero.md#plan-de-la-ville).** Un objet courant des logements, distinct du GPS.
+**Dernière règle · 11 — Métro régional.** Les 22 bornes de la Vallée sont aussi desservies par des rames physiques. Voir [le tracé et les accès](ground-zero.md#métro-régional--m6-à-m9).
+
+**Exploitation.** Pour une mise à jour Ground Zero autorisée, sauvegarder et déconnecter les joueurs si nécessaire sans nouvelle demande. Pour cette extension, remplacer le terrain seul et conserver la progression.
+
+**141 — [Plan de la ville](ground-zero.md#plan-de-la-ville).** Un objet courant des logements, distinct du GPS.
 
 **140 — Soif en sprint.** La jauge se vide 10 % plus vite pendant le sprint que pendant la marche, avec ou sans fièvre.
 
@@ -145,7 +149,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 | --- | --- | --- |
 | 1 · Terrain et routes (139, 76, 03, 62) | Bordure de 15 360 blocs, cours d’eau au nord, côte et îles à l’ouest, relief au nord, salines au sud-est. 2 662 tronçons régionaux et 6 656 emplacements réservés hors centre. | Revoir la grille du noyau historique, conduire sur les pentes et les culées de pont, tester les accès au port. |
 | 2 · Architecture (58–61, 77) | Cinq formes de maison et quatre agencements par forme, parcelles orientées sur la voirie, ateliers et mobilier selon le commerce. | Développer de véritables duplex, suites et patios. Contrôler chaque étage, les anciens immeubles et les garages. |
-| 3 · Transports (11, 12) | Six nouvelles bornes, plan régional et aperçu des trajets depuis le centre dans le panneau. | Étendre les voies physiques au-delà de M1 à M5 et mesurer les temps de trajet. |
+| 3 · Transports (11, 12) | Quatre boucles souterraines, 22 ascenseurs et vue régionale. | Vérifier les trajets en client réel et étudier les viaducs. |
 | 4 · Exploration et charge (08, 48, 52, 53) | Carte régionale hors ligne, index du GPS alloué par pages. | Plongée et épaves, mesure des performances avec plusieurs explorateurs. Les autres priorités de jeu restent détaillées dans les rubriques suivantes. |
 
 La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de secteurs denses compte les pixels terrestres du plan dont la densité dépasse 0,35, centre compris. Elle inclut les jardins et les rues. Les bâtiments ne couvrent donc pas toute cette surface.
@@ -194,7 +198,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 - [ ] **91 · À vérifier** — Métro. Conserver les cinq lignes centrales M1 à M5. Rames automatiques dans les deux sens, virages, rails en contrebas, arrêt de 10 secondes et ouverture du côté du quai. Les portes se ferment avant le départ. Préserver la vitesse accrue en trajet.
 - [ ] **92 · À vérifier** — Rames accessibles à pied, sans clic ni siège obligatoire. Entrer en diagonale, circuler à bord et sortir par les portes ouvertes. Empêcher les traversées de la coque par les infectés. Une rame en marche blesse ceux qui restent sur les rails.
 - [ ] **93 · À vérifier** — Stations. Grandes entrées, bancs dégagés, cloisons vitrées infranchissables pour les joueurs et les infectés. Traversée par les escaliers. Distributeurs payants de produits rares, eau, nourriture et fournitures à prix intermédiaires à élevés.
-- [ ] **11 · Partiel** — Prolonger les rails et les rames sur les quartiers extérieurs. Les 22 bornes express de la Vallée sont des transferts directs. Vérifier les correspondances, les deux sens et les quais.
+- [ ] **11 · À vérifier** — Rails et rames M6 à M9, 26 arrêts supplémentaires et quatre correspondances. Parcourir les boucles sur client Java et mobile.
 - [ ] **12 · À réaliser** — Métro aérien, viaducs et stations extérieures adaptés aux dénivelés.
 
 ### Conduite et entretien
@@ -275,7 +279,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Arrivée, orientation et progression
 
-- [ ] **141 · Partiel** — Plan de la ville dans les chambres et séjours, 50 % par rangement avec place pour un objet courant. Point rouge personnel, quatre vues, métro M1 à M5, commerces, hôpitaux et filtres. Confirmer la prise en main sur client Java et sur mobile.
+- [ ] **141 · Partiel** — Plan de la ville dans les chambres et séjours, 50 % par rangement avec place pour un objet courant. Point rouge personnel, quatre vues, métro M1 à M9, commerces, hôpitaux et filtres. Confirmer la prise en main sur client Java et sur mobile.
 
 - [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
 - [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
@@ -359,6 +363,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.143** — M6 à M9. Sur chacune des copies isolées de Paper 26.3 et 26.4, 756 tests JUnit, 109 contrôles SelfTest et HorrorSelfTest réussis. Les tampons de génération couvrent les 22 ascenseurs, les rails des 26 stations et les quatre liaisons à pied. Le panneau passe 69 tests et les outils d’administration 66. Vérification du trajet Serrières → Chantiers et des 22 destinations du panneau dans Chromium à 390 et 1 280 px. La traversée intégrale en client reste à confirmer.
 
 **27 décembre 2026 · alpha.142** — Plan de la ville. Sur chaque copie isolée de Paper 26.3 et 26.4, 755 tests JUnit, 108 contrôles SelfTest et HorrorSelfTest passent. Les quatre vues ont été générées sans charger de chunk. Les deux graines de test donnent 2 304 et 2 367 adresses publiques. Le rendu dans le guide montre la graine 4242 avant conversion à la palette du client.
 

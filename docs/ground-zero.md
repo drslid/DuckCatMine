@@ -30,7 +30,7 @@ Placez le **Plan de la ville** en main principale. Videz la main secondaire pour
 
 ![Aperçu du plan en quatre vues, du quartier à la région](screens/plan-ville.png)
 
-- **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. Le métro reprend les couleurs M1 à M5. La région indique notamment les bornes express et les hypermarchés Horizon.
+- **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. La vue métro détaille les lignes centrales M1 à M5. La vue région ajoute les tracés M6 à M9. La région indique notamment les bornes express et les hypermarchés Horizon.
 - **Accroupi + clic droit** pour parcourir les filtres soins, vivres, boutiques, essence, transports et sécurité. Depuis la vue métro, ce geste revient à la ville. Le jeu indique les coordonnées du lieu le plus proche. La distance en bas du plan est à vol d’oiseau.
 - **Légende du quartier** — H soins, F vivres, $ commerce, A armurerie, E essence, P sécurité, M entrée du métro, X express et i lieu public. Un repère en bordure peut indiquer une destination située au-delà du cadre.
 
@@ -38,9 +38,23 @@ Le plan reprend la ville à sa construction. Les travaux des joueurs, les stocks
 
 ## La Vallée
 
-À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les cinq lignes de métro desservent le centre. Pour partir au-delà, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.
+À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les lignes M1 à M5 desservent le centre. Pour un trajet direct, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.
 
-Le plan régional situe 22 bornes. Sélectionnez une destination pour voir un itinéraire routier depuis le centre (X −168, Z −360). La distance à pied depuis la route est mesurée à vol d’oiseau. En jeu, le transfert express vous dépose directement à la borne.
+### Métro régional · M6 à M9
+
+Sur le terrain créé ou reconstruit avec l’alpha.143, les **22 bornes express** donnent aussi accès aux rames. En surface, faites un **clic droit accroupi sur la balise**. Depuis le quai central, empruntez le passage sous les voies vers le quai indiqué par l’afficheur. Au retour, cliquez sur la balise au sol du quai central pour remonter. Le clic droit debout conserve le menu express.
+
+| Ligne | Arrêts dans un sens de la boucle | Correspondance | Longueur au centre des voies |
+| --- | --- | --- | --- |
+| M6 rouge | Observatoire → Belvédère → Col Blanc → Cryoparc → Nacelle | M3 à Observatoire | 10528 m |
+| M7 bleue | La Plaine → Solstice → Chantiers → Verre Noir → Arcades → Silex | M5 à La Plaine | 15324 m |
+| M8 jaune | Les Bains → Silice → Cantera → Bois Long → Roselière → Vergers → Canopée → Équinoxe | M5 à Les Bains | 24000 m |
+| M9 blanche | Écluses → Marée → Aurore → Ferrières → Amirauté → Serrières → Digue | M4 à Écluses | 15456 m |
+
+Les rames passent dans les deux sens. Les distances sont longues, surtout au sud. Vérifiez le prochain arrêt avant de monter. Par exemple, pour aller de La Plaine aux Chantiers, prenez la M7 vers Solstice. Pour rejoindre la station la plus proche de cette ligne, tapez `/apoc gps metro M7`.
+
+Le panneau permet de basculer entre **Métro** et **Route** pour situer une borne. Le plan papier affiche le tracé régional sur sa quatrième vue. Les anciennes villes conservent leurs voies jusqu’au remplacement du terrain.
+
 
 Partez de **Belvédère** pour les hauteurs enneigées ou des **Chantiers** pour les Forges mortes. À l’ouest, **Serrières** dessert l’archipel. Vers le sud, **Roselière** et **Bois Long** ouvrent sur les Vergers. Rejoignez **Cantera** pour les Salines rouges. Le plan montre les axes régionaux en jaune. Les vues 2D et 3D détaillées dépendent des secteurs chargés et rendus.
 
@@ -638,12 +652,12 @@ Dans **Ground Zero → Carte**, choisis **Égouts · Y 56**. La [coupe de démon
 
 ## Le métro automatique
 
-Depuis l’alpha.98, le métro compte **5 lignes, 60 arrêts et 13 correspondances**. Repère ton trajet sur le [plan interactif](https://drslid.github.io/DuckCatMine/metro/). La M1 traverse la ville d’ouest en est. La M2 dessert le centre, la M3 le nord, la M4 l’ouest et la M5 le sud et l’est. Les rames circulent dans les deux sens, même à vide.
+Depuis l’alpha.143, le métro des villes neuves compte **9 lignes, 86 arrêts et 17 correspondances**. Repère ton trajet sur le [plan interactif](https://drslid.github.io/DuckCatMine/metro/). La M1 traverse la ville d’ouest en est. La M2 dessert le centre, la M3 le nord, la M4 l’ouest et la M5 le sud et l’est. Les rames circulent dans les deux sens, même à vide.
 
 - Tape `/apoc gps metro` pour rejoindre l’entrée la plus proche. Avec `/apoc gps metro M3`, tu limites la recherche à la ligne verte.
 - Tape `/apoc metro` puis clique sur une ligne, ou lance directement `/apoc metro M4` pour lire les arrêts et les correspondances de la ligne violette. Clique sur **[GPS]** pour rejoindre cette ligne.
 
-Le réseau complet compte **59 entrées** en surface. Dans le carré où X et Z vont de −600 à 600 inclus, une entrée se trouve toujours à **197 blocs au plus à vol d’oiseau**. Les détours par les rues peuvent rallonger le trajet.
+Le centre compte **59 entrées** en surface. Dans le carré où X et Z vont de −600 à 600 inclus, une entrée se trouve toujours à **197 blocs au plus à vol d’oiseau**. Les détours par les rues peuvent rallonger le trajet.
 
 Pour installer les trois nouvelles lignes dans toute une **ville existante**, fais une sauvegarde complète puis utilise [Redessiner le terrain → Ville neuve](#redessiner-le-terrain). Cette opération remplace les constructions et les objets laissés sur place.
 
@@ -651,7 +665,7 @@ Depuis l’alpha.63, tu peux croiser un autre survivant dès le palier jaune. Su
 
 Depuis le pack 1.10.0, le freinage annonce l’arrivée de la rame. À quai, tu entends la ventilation. Au départ, le moteur électrique monte en régime puis le roulement des roues sur les rails prend le relais.
 
-Les rames des cinq lignes atteignent **7,2 blocs par seconde** à 20 ticks par seconde. Sur la M1, compte **21 secondes de trajet entre République et Hôpital**, accélération et freinage compris.
+Les rames des neuf lignes atteignent **7,2 blocs par seconde** à 20 ticks par seconde. Sur la M1, compte **21 secondes de trajet entre République et Hôpital**, accélération et freinage compris.
 
 | Ligne | Desserte dans un sens, à lire à l’envers pour l’autre voie |
 | --- | --- |
@@ -667,11 +681,11 @@ Les rames des cinq lignes atteignent **7,2 blocs par seconde** à 20 ticks par s
 2. L’afficheur au-dessus de chaque voie indique la prochaine station, le temps d’attente et le quai desservi. Compte au maximum une minute entre deux passages si la voie est continue et dégagée.
 3. Choisis l’une des deux voitures. Dans les deux sens, les portes côté **quai extérieur** s’ouvrent pendant **10 secondes**. Les portes vitrées s’ouvrent en même temps que celles des voitures. L’ouverture fait deux blocs de large. Traverse à pied, même de biais, sans cliquer. Si tu frôles le montant, ton pas se décale légèrement vers l’ouverture. Deux signaux sonores annoncent la fermeture.
 4. Tu peux te déplacer dans ta voiture pendant le trajet. Pour changer de voiture, repasse par le quai à l’arrêt suivant. Les portes fermées bloquent le passage.
-5. À ta station, attends l’ouverture puis marche vers le quai. Les lignes M2 à M5 tournent en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
+5. À ta station, attends l’ouverture puis marche vers le quai. Les lignes M2 à M9 tournent en boucle. Aux deux terminus de la M1, tout le monde descend avant que la rame reparte sur l’autre voie.
 
 ### Changer de ligne sans remonter dans la rue
 
-À **République**, la M1 et la M2 partagent une entrée et un couloir au niveau des quais. Pour les douze autres correspondances, descends le petit escalier **↓ Passage**. Les panneaux indiquent la ligne à rejoindre, la station d’arrivée et la distance à parcourir.
+À **République**, la M1 et la M2 partagent une entrée et un couloir au niveau des quais. Pour les seize autres correspondances, descends le petit escalier **↓ Passage**. Les panneaux indiquent la ligne à rejoindre, la station d’arrivée et la distance à parcourir.
 
 | Lignes | Stations reliées à pied dans les deux sens |
 | --- | --- |
@@ -688,7 +702,7 @@ Les rames des cinq lignes atteignent **7,2 blocs par seconde** à 20 ticks par s
 
 **Pour t’asseoir**, approche-toi d’un banc depuis l’allée. Fais un clic droit sur une place libre avec la main principale vide. Appuie sur la touche d’accroupissement pour te lever. Chaque station neuve ou rénovée compte neuf places réparties sur trois bancs éclairés. À Gare du Sud comme sur les autres quais, le banc qui remplace le guichet vitré garde trois blocs de passage jusqu’à la bande jaune. Les deux autres bancs disposent de deux blocs libres devant les sièges.
 
-**Avec 11 $, tu peux acheter une bouteille et une ration.** Chaque station neuve ou rénovée compte quatre distributeurs, soit 240 sur le réseau complet. Les tarifs sont les mêmes sur les cinq lignes.
+**Avec 11 $, tu peux acheter une bouteille et une ration.** Chaque station neuve ou rénovée compte quatre distributeurs, soit 344 sur le réseau complet. Les tarifs sont les mêmes sur les cinq lignes.
 
 | Repère sur la coupe Y 46 | Articles | Prix | Stock par défaut |
 | --- | --- | --- | --- |
@@ -705,7 +719,7 @@ Chaque distributeur a son propre stock partagé entre les survivants. Par défau
 
 Les galeries techniques rejoignent le tunnel de la M1 par le nord, à **X 72**, entre République et Hôpital. Le bruit des rames peut attirer les infectés. Des embuscades peuvent surgir des renfoncements.
 
-Sur les cinq lignes, une rame qui percute un infecté sur les rails lui inflige **2 à 24 points de dégâts** avant protections, selon sa vitesse. Les deux voitures ne comptent que pour un seul choc par passage. Si l’infecté survit, la rame l’écarte. Les Revenants porteurs de sac gardent leur protection. À l’arrêt ou sur le quai, aucun dégât de collision. Les joueurs ne subissent pas ces dégâts.
+Sur les neuf lignes, une rame qui percute un infecté sur les rails lui inflige **2 à 24 points de dégâts** avant protections, selon sa vitesse. Les deux voitures ne comptent que pour un seul choc par passage. Si l’infecté survit, la rame l’écarte. Les Revenants porteurs de sac gardent leur protection. À l’arrêt ou sur le quai, aucun dégât de collision. Les joueurs ne subissent pas ces dégâts.
 
 Les horaires suivent l’horloge du scénario. Les wagons et les portes apparaissent près des voyageurs, dans les secteurs chargés. Une voie interrompue, obstruée ou indisponible provoque un arrêt de sécurité.
 
@@ -780,7 +794,7 @@ Le bouton **Nouvelle partie** se trouve en haut de chaque mode. Vérifie le nom 
 | Bouton | Effet | Confirmation |
 | --- | --- | --- |
 | **Val d’Aube → Nouvelle partie** | Recrée le Val, le Nether et l’End. Remet à zéro les constructions, les tours, les inventaires, les coffres personnels, les maisons, les destinations, les progrès et les statistiques du Val. La graine change si elle est laissée vide dans la configuration. | `EFFACER VAL` |
-| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les cinq lignes de métro. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
+| **Ground Zero → Nouvelle partie** | Recrée la ville, les maisons, les sous-sols et les neuf lignes de métro. Efface aussi les bases, véhicules, sacs, vies, équipes, carrières et scores du scénario. Le jeu rouvre en préparation de la première vague. | `EFFACER ZERO` |
 | **Ground Zero → Gestion → Carte et rues → Ville neuve** | Remplace seulement la ville. Les vies, les objets portés et la progression sont conservés. Le scénario reste fermé. | `RECONSTRUIRE` |
 | **Gestion → Réinitialiser les vies uniquement** | Garde la ville et les constructions. Termine les vies et remet à zéro leurs inventaires et sacs. | `RECOMMENCER` |
 
@@ -794,7 +808,7 @@ Le gestionnaire vérifie une sauvegarde complète avant l’arrêt. Il garde ég
 
 Ouvre **Ground Zero → Gestion → Carte et rues → Redessiner le terrain**.
 
-Pour obtenir [le nouveau tracé des rues](#choisir-son-itinéraire) et les cinq lignes de métro dans une partie existante, choisis **Ville neuve**. Une mise à jour du plugin, un rendu de la carte ou une rénovation conservent le plan de ta ville, y compris dans les secteurs encore inexplorés.
+Pour obtenir [le nouveau tracé des rues](#choisir-son-itinéraire) et les neuf lignes de métro dans une partie existante, choisis **Ville neuve**. Une mise à jour du plugin, un rendu de la carte ou une rénovation conservent le plan de ta ville, y compris dans les secteurs encore inexplorés.
 
 - **Carte 2D** actualise l’image de surface, du métro ou d’une hauteur libre. Elle conserve les bâtiments et peut générer des tronçons inexplorés. Prévois un moment calme pour couvrir les 1 280 blocs de la ville.
 - **Actualiser les rues existantes** lance les travaux de rénovation avec leurs protections. Les nouveaux décors de façade et les tunnels complets apparaissent à la génération.

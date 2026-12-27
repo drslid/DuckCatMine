@@ -81,6 +81,7 @@ public final class MetroService {
             var at = player.getLocation();
             nearby.addAll(MetroTimetable.nearby(at.getBlockX(), at.getBlockZ()));
         }
+        if (!CityLayout.of(world).regionalMetro()) nearby.removeIf(t -> t.legs.getFirst().platform().stop().regional());
         for (var table : visible) if (!nearby.contains(table)) retire(table);
         visible = nearby;
         for (var table : visible) {

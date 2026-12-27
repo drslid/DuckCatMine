@@ -10,7 +10,7 @@ import org.duckcatmine.apocalypse.scenario.city.MetroNetwork.Stop;
 /** Extend the existing three-wide pedestrian underpasses, below the track beds and station furniture. */
 final class MetroTransfers {
     private static final int Y = Metro.UNDERPASS;
-    private static final List<Passage> PASSAGES = MetroNetwork.TRANSFERS.stream()
+    private static final List<Passage> PASSAGES = MetroNetwork.ALL_TRANSFERS.stream()
             .map(t -> new Passage(t.from(), t.to())).toList();
 
     private MetroTransfers() {}
@@ -54,9 +54,11 @@ final class MetroTransfers {
         }
     }
 
-    static String connections(Stop stop) {
+    static String connections(Stop stop) { return connections(stop,false); }
+
+    static String connections(Stop stop,boolean regional) {
         if (stop.sharedEntry()) return stop.line().equals("M1") ? "M2" : "M1";
-        return PASSAGES.stream().filter(p -> p.from.equals(stop) || p.to.equals(stop))
+        return passages(regional).stream().filter(p -> p.from.equals(stop) || p.to.equals(stop))
                 .map(p -> (p.from.equals(stop) ? p.to : p.from).line()).collect(Collectors.joining(" / "));
     }
 
@@ -66,12 +68,16 @@ final class MetroTransfers {
         return false;
     }
 
-    static void render(Canvas out) {
-        for (var p : PASSAGES) p.render(out);
+    private static List<Passage> passages(boolean regional) {
+        return regional ? PASSAGES : PASSAGES.subList(0,MetroNetwork.TRANSFERS.size());
     }
 
-    static void labels(LimitedRegion region, int x0, int z0) {
-        for (var p : PASSAGES) {
+    static void render(Canvas out,boolean regional) {
+        for (var p : passages(regional)) p.render(out);
+    }
+
+    static void labels(LimitedRegion region, int x0, int z0, boolean regional) {
+        for (var p : passages(regional)) {
             int a = p.start() + 2, b = p.end() - 2;
             CityPopulator.label(region, x0, z0, p.x(a, 0), Y + 3, p.z(a, 0), "↑ " + p.to.line(), p.to.name(), (b - a) + " m");
             CityPopulator.label(region, x0, z0, p.x(b, 0), Y + 3, p.z(b, 0), "↑ " + p.from.line(), p.from.name(), (b - a) + " m");

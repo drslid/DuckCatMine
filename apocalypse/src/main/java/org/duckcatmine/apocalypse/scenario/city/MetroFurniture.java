@@ -39,7 +39,7 @@ public final class MetroFurniture {
 
     /** Planned positions only. The GPS must still check the loaded block, stock and access. */
     public record Outlet(MetroMarket market, int x, int z) {}
-    private static final List<Outlet> OUTLETS = MetroNetwork.STOPS.stream().flatMap(stop -> {
+    private static final List<Outlet> OUTLETS = MetroNetwork.ALL_STOPS.stream().flatMap(stop -> {
         Frame frame = Metro.frame(null, stop);
         return MACHINES.stream().map(machine -> machine.outlet(frame));
     }).toList();
@@ -155,7 +155,7 @@ public final class MetroFurniture {
         if (block.getY() != FLOOR + 1 || !(block.getBlockData() instanceof Stairs step)
                 || step.getHalf() != Bisected.Half.BOTTOM || step.getShape() != Stairs.Shape.STRAIGHT
                 || block.getRelative(0, -1, 0).getType() != Material.POLISHED_BLACKSTONE_BRICKS) return null;
-        for (var stop : MetroNetwork.STOPS) {
+        for (var stop : MetroNetwork.ALL_STOPS) {
             if (block.getType() != wood(stop)) continue;
             Bench bench = benchAt(stop, block.getX(), block.getZ());
             if (bench == null) continue;

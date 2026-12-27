@@ -1,6 +1,6 @@
 type Point = { x: number; z: number };
 export type Station = Point & { entryX: number; entryZ: number; name: string; vertical?: boolean };
-type Loop = { line: 'M2' | 'M3' | 'M4' | 'M5'; color?: number; stations: Station[]; corners: Point[] };
+type Loop = { line: 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'M9'; color?: number; stations: Station[]; corners: Point[] };
 type Transfer = { from: Point; to: Point };
 export type Metro = {
   line: 'M1'; color?: number; y: number; stations: Station[];
@@ -43,10 +43,10 @@ export function metroPlan(status: any): Metro | null {
   const main: Metro = { line: plan.line, y: plan.y, stations: plan.stations };
   if (Number.isInteger(plan.color)) main.color = plan.color;
   if (plan.loop?.line === 'M2' && validLoop(plan.loop)) main.loop = plan.loop;
-  if (Array.isArray(plan.loops) && plan.loops.length <= 3) {
+  if (Array.isArray(plan.loops) && plan.loops.length <= 7) {
     const loops: Loop[] = [];
     for (const route of plan.loops) {
-      if (['M3', 'M4', 'M5'].includes(route?.line) && !loops.some(l => l.line === route.line)
+      if (['M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9'].includes(route?.line) && !loops.some(l => l.line === route.line)
           && validLoop(route) && Number.isInteger(route.color) && route.color >= 0 && route.color <= 0xffffff)
         loops.push(route);
     }

@@ -69,7 +69,7 @@ class MetroBarrierTest {
             assertNull(crossing(at(rail, 0, -6, 50), at(rail, 0, 6, 51)));
             assertNotNull(crossing(at(rail, -4, -7, 45), at(rail, 4, 7, 45)));
         }
-        assertEquals(2 * MetroNetwork.STOPS.size(), platforms);
+        assertEquals(2 * MetroNetwork.ALL_STOPS.size(), platforms);
     }
 
     @Test void suburbanTracksRequireTheirOwnLoadedRailBeyondTheM1Turnarounds() {

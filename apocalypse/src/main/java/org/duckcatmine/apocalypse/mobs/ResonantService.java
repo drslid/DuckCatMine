@@ -142,6 +142,11 @@ public final class ResonantService implements AutoCloseable {
         return owner != null && plugin.threat().exposed(owner) && echo.source.equals(Awareness.Source.of(plugin, owner));
     }
 
+    boolean listening(UUID id,long now) {
+        Hunt hunt=hunts.get(id);
+        return hunt!=null && hunt.brain.listening(now);
+    }
+
     public void motion() {
         if (!plugin.clock().running() || !plugin.scenario().isEnabled()) return;
         long now = plugin.clock().now();
@@ -398,13 +403,14 @@ public final class ResonantService implements AutoCloseable {
                 throw new IllegalStateException("dernier bruit perdu");
             brain.hear(mob, where, 1, owner, now, now);
             brain.tick(mob, now);
-            if (!brain.tick(mob, now + 2100) || memory.goal(now + 2100) != null || brain.tick(mob, now + 10500))
+            if (!brain.tick(mob, now + 2100) || memory.goal(now + 2100) != null || !brain.listening(now+9999)
+                    || brain.listening(now+10000) || !brain.tick(mob,now+10000) || brain.tick(mob, now + 18500))
                 throw new IllegalStateException("oubli après inspection");
             second = plugin.mobs().spawn(ApocalypseConfig.RESONANT, Appearance.RESONANT, where.clone().add(2, 0, 0));
             if (second == null) throw new IllegalStateException("Second Résonant absent");
             var otherMemory = plugin.mobs().resonantMemory(second);
             var other = new ResonantHunter(plugin, otherMemory, now);
-            long later = now + 11_000;
+            long later = now + 19_000;
             if (!brain.hear(mob, sound, 8, owner, later, later)
                     || !other.hear(second, sound, 8, owner, later, later)
                     || !sound.equals(memory.goal(later)) || !sound.equals(otherMemory.goal(later)))

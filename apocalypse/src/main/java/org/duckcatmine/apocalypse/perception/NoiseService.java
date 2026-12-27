@@ -274,6 +274,9 @@ public final class NoiseService implements Listener {
 
     public double resonantStepReach(Player player, double walk) {
         if (player.isInsideVehicle() || plugin.metro().aboard(player) || !player.isOnGround()) return 0;
+        var feet = player.getLocation().getBlock();
+        if (Footsteps.soft(feet.getRelative(org.bukkit.block.BlockFace.DOWN).getType(), feet.getType())
+                && !player.isSprinting()) return 0;
         return ResonantHunter.stepReach(sneaking(player) ? 0 : walk);
     }
 
@@ -293,7 +296,7 @@ public final class NoiseService implements Listener {
         if (Tag.DAMPENS_VIBRATIONS.isTagged(floor) || Tag.WOOL_CARPETS.isTagged(floor)) return 0;
         var noise = plugin.settings().play().noise();
         double radius = sound.reach(plugin.items().is(boots, ItemRegistry.SILENT_BOOTS), noise.walk(), noise.sprint());
-        return Footsteps.onSurface(radius, floor, feet);
+        return sound == Footsteps.Sound.WALK && Footsteps.soft(floor,feet) ? 0 : Footsteps.onSurface(radius, floor, feet);
     }
 
     public String verifySilentBoots() {
@@ -315,8 +318,8 @@ public final class NoiseService implements Listener {
                 || stepReach(walk, items.create("speed_boots", 1), Material.STONE, Material.AIR) != noise.walk()
                 || stepReach(walk, null, Material.STONE, Material.AIR) != noise.walk())
             throw new IllegalStateException("Portée des pas incorrecte selon l’équipement");
-        if (stepReach(walk, null, Material.GRASS_BLOCK, Material.TALL_GRASS) != noise.walk() / 2
-                || stepReach(walk, imitation, Material.MOSS_BLOCK, Material.SHORT_GRASS) != noise.walk() / 2
+        if (stepReach(walk, null, Material.GRASS_BLOCK, Material.TALL_GRASS) != 0
+                || stepReach(walk, imitation, Material.MOSS_BLOCK, Material.SHORT_GRASS) != 0
                 || stepReach(walk, pair, Material.RED_SAND, Material.AIR) != 0
                 || stepReach(sprint, pair, Material.SAND, Material.AIR) != noise.sprint() / 2
                 || stepReach(sprint, null, Material.WHITE_WOOL, Material.AIR) != 0
@@ -352,6 +355,7 @@ public final class NoiseService implements Listener {
             Footsteps.Sound sound = Footsteps.sound(dx*dx+dz*dz, player.isOnGround(), sneaking(player), player.isSprinting(), player.isInsideVehicle());
             double radius = sound == Footsteps.Sound.NONE ? 0 : stepReach(player, sound, at);
             if (radius == 0 && Footsteps.quietStep(dx*dx+dz*dz, player.isOnGround())
+                    && !Footsteps.soft(at.getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getType(),at.getBlock().getType())
                     && plugin.threat().exposed(player))
                 plugin.resonant().step(at, 0, Awareness.Source.of(plugin, player));
             if (radius > 0) emit(at, radius, player, Sound.STEP,

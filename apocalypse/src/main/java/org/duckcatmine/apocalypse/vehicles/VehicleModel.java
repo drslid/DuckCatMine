@@ -67,6 +67,7 @@ public enum VehicleModel {
             return parts;
         }
         if (this == MOTORBIKE) {
+            for(double x:new double[]{-.34,.17}) parts.add(part("rack",Material.GRAY_CONCRETE,x,.48,-1.03,.17,.29,.45));
             parts.add(part(BODY, paint, -0.20, 0.55, -0.35, 0.40, 0.30, 0.95));                    // tank and frame
             parts.add(part("seat", Material.BLACK_WOOL, -0.18, 0.80, -0.95, 0.36, 0.10, 0.75));
             parts.add(part("engine", Material.GRAY_CONCRETE, -0.17, 0.25, -0.35, 0.34, 0.30, 0.55));
@@ -81,6 +82,7 @@ public enum VehicleModel {
             return parts;
         }
         if (this == VAN) {
+            for(double x:new double[]{-.95,.87}) parts.add(part("rack",Material.BLACK_CONCRETE,x,2.15,-2.16,.08,.14,3.04));
             parts.add(part(BODY, paint, -1.00, 0.35, -2.45, 2.00, 1.75, 4.20));                    // cargo box and cabin
             parts.add(part("hood", paint, -1.00, 0.35, 1.75, 2.00, 0.85, 0.70));
             parts.add(part("glass", Material.BLACK_STAINED_GLASS, -0.92, 1.25, 1.70, 1.84, 0.75, 0.06));  // windscreen
@@ -98,6 +100,7 @@ public enum VehicleModel {
             return parts;
         }
         if (this == JEEP) {
+            for(double x:new double[]{-.65,.55}) parts.add(part("grille",Material.GRAY_CONCRETE,x,.58,2.18,.1,.76,.1));
             parts.add(part(BODY, paint, -1.00, 0.55, -2.15, 2.00, 0.80, 4.30));                    // lifted body
             parts.add(part("glass", Material.BLACK_STAINED_GLASS, -0.92, 1.35, -1.55, 1.84, 0.80, 2.55));
             parts.add(part("roof", paint, -0.95, 2.15, -1.60, 1.90, 0.10, 2.65));
@@ -124,6 +127,7 @@ public enum VehicleModel {
         parts.add(light(HEADLIGHT, 0.48, 0.62, 2.08, 0.36, 0.16, 0.04));
         parts.add(light(HEADLIGHT, -0.84, 0.62, 2.08, 0.36, 0.16, 0.04));
         parts.add(light(TAILLIGHT, -0.85, 0.66, -2.12, 1.70, 0.12, 0.04));
+        parts.add(part("grille",Material.BLACK_CONCRETE,-.68,.56,2.09,1.36,.22,.07));
         parts.add(part("bumper", Material.LIGHT_GRAY_CONCRETE, -0.97, 0.28, 2.06, 1.94, 0.16, 0.10));
         parts.add(part("bumper", Material.LIGHT_GRAY_CONCRETE, -0.97, 0.28, -2.16, 1.94, 0.16, 0.10));
         parts.add(part("grille", Material.BLACK_CONCRETE, -0.40, 0.46, 2.09, 0.80, 0.12, 0.03));

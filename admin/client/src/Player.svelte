@@ -455,7 +455,7 @@
     </div>
   {/if}
   <Items player={name} {toast} {scenario} {apocalypseInstalled} />
-{:else if tab === 'skins' && Skins}<Skins player={name} {toast} />
+{:else if tab === 'skins' && Skins}{#key scenario}<Skins player={name} {toast} {scenario} />{/key}
 {/if}
 {#if choosingItem && Items && !scenario}<div class="modal-backdrop" role="presentation">
     <div

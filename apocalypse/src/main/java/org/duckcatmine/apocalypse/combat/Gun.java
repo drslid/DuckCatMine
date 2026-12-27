@@ -10,6 +10,8 @@ public record Gun(String id, String label, double damage, double range, int pell
         if (id == null) return null;
         var pistol = config.play().pistol();
         return switch (id) {
+            case "carbine" -> new Gun(id,"Carabine Aube",9,92,1,.009,390,220,false,BULLETS,Ammo.CAPACITY,2300);
+            case "marksman" -> new Gun(id,"Atlas",18,140,1,.002,1600,130,false,BULLETS,Ammo.CAPACITY,3300);
             case "pistol" -> new Gun(id, "Pistolet", pistol.damage(), pistol.range(), 1, 0, (long) (pistol.fireDelaySeconds() * 1000),
                     pistol.durability(), false, BULLETS, Ammo.CAPACITY, (long) (pistol.reloadSeconds() * 1000));
             case "shotgun" -> new Gun(id, "Fusil à pompe", 2.5, 36, 8, .11, 1100, 96, false, BULLETS, Ammo.CAPACITY, 3000);

@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.12.0"
+VERSION = "1.13.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -18,7 +18,7 @@ ROSTER = {
     "abomination": ("Abomination", (92, 70, 77), (235, 72, 44)),
     "nemesis": ("Némésis", (176, 160, 160), (236, 52, 36)),
     "smiler": ("Souriant", (138, 132, 120), (255, 246, 214)),
-    "resonant": ("Le Résonant", (47, 51, 65), (85, 233, 208)),
+    "resonant": ("Le Résonant", (69, 40, 26), (176, 86, 39)),
 }
 CLOTH = {"spitter": (61, 74, 52), "jumper": (88, 64, 52), "crawler": (72, 76, 84), "stalker": (96, 92, 82), "bloated": (70, 88, 96),
          "breaker": (52, 70, 104), "abomination": (46, 40, 44), "nemesis": (24, 24, 27), "smiler": (54, 44, 44)}

@@ -106,8 +106,8 @@ RESONANT_MATERIALS = {
 def resonant_textures(stone, seam):
     """Faceted, non-emissive 32 px surfaces. A single unbroken porcelain face."""
     colors = {'basalt': stone, 'crystal': seam, 'copper': (185, 97, 52),
-              'patina': (41, 106, 101), 'mask': (218, 210, 181),
-              'claw': (145, 172, 171), 'hollow': (23, 19, 34)}
+              'patina': (94, 54, 29), 'mask': (218, 210, 181),
+              'claw': (179, 132, 90), 'hollow': (26, 13, 9)}
     result = {key: [] for key in colors}
     for y in range(32):
         for x in range(32):

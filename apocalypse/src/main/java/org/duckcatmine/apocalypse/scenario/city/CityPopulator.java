@@ -18,6 +18,9 @@ public final class CityPopulator extends BlockPopulator {
 
     private final boolean modernStreets;
     private final boolean expandedVenues;
+    private final boolean estuary;
+
+    public boolean estuary() { return estuary; }
 
     public CityPopulator() {
         this(false);
@@ -28,16 +31,40 @@ public final class CityPopulator extends BlockPopulator {
     }
 
     public CityPopulator(boolean modernStreets, boolean expandedVenues) {
+        this(modernStreets, expandedVenues, false);
+    }
+
+    public CityPopulator(boolean modernStreets, boolean expandedVenues, boolean estuary) {
+        this.estuary = estuary;
         this.modernStreets = modernStreets;
         this.expandedVenues = expandedVenues;
     }
 
     @Override
     public void populate(WorldInfo info, Random random, int chunkX, int chunkZ, LimitedRegion region) {
-        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets, expandedVenues);
+        CityLayout layout = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, estuary);
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0);
+        if (estuary && Estuary.inside(x0,z0)) {
+            int i=Math.floorDiv(x0,Estuary.TILE), j=Math.floorDiv(z0,Estuary.TILE);
+            for (var s : Estuary.STATIONS) if (s.i()==i && s.j()==j)
+                label(region,x0,z0,s.x(),Estuary.height(s.x(),s.z())+5,s.z()-7,
+                        "EXPRESS",s.name(),"Clic droit","↓ balise ↓");
+            if (Estuary.mall(i,j) || Estuary.bunker(i,j)) {
+                int x=i*Estuary.TILE+46, z=j*Estuary.TILE+21;
+                label(region,x0,z0,x,Estuary.height(x,z)+6,z,Estuary.mall(i,j)?"HORIZON":"ZONE MILITAIRE",
+                        Estuary.mall(i,j)?"Hypermarché":"Accès interdit");
+            }
+        }
+        if(estuary && x0==-1760 && Math.floorMod(z0,192)==48 && Estuary.flooded(x0,z0)) {
+            var boat=switch(Math.floorMod(Math.floorDiv(z0,192),3)) {
+                case 0 -> EntityType.SPRUCE_CHEST_BOAT;
+                case 1 -> EntityType.BAMBOO_RAFT;
+                default -> EntityType.DARK_OAK_BOAT;
+            };
+            region.spawnEntity(new Location(null,x0+8.5,63,z0+8.5),boat);
+        }
         if (CityLayout.urban(x0, z0)) {
             for (var s : SewerTransfers.signs()) label(region, x0, z0, s.x(), s.y(), s.z(), s.lines());
             for (var s : layout.sewers().signs()) label(region, x0, z0, s.x(), s.y(), s.z(), s.lines());
@@ -66,7 +93,7 @@ public final class CityPopulator extends BlockPopulator {
         int trees = density > 0.22 ? 4 + (int) Math.round(density * 8) : density > 0 ? 1 : random.nextInt(5) == 0 ? 1 : 0;
         for (int k = 0; k < trees; k++) {
             int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16);
-            if (CityLayout.urban(x, z) || nearRoad(layout, x, z) || nearPlacement(layout, x, z)) continue;
+            if ((estuary && Estuary.inside(x,z)) || CityLayout.urban(x, z) || nearRoad(layout, x, z) || nearPlacement(layout, x, z)) continue;
             int y = terrain.height(x, z);
             if (y <= Terrain.WATER_Y || !region.isInRegion(x, y + 1, z) || region.getType(x, y, z) != Material.GRASS_BLOCK) continue;
             region.generateTree(new Location(null, x, y + 1, z), random, treeType(terrain.biome(x, z), random));

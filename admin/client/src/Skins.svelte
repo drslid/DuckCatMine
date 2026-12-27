@@ -3,7 +3,8 @@
   import { api, fold } from './api';
   import SkinFigure from './SkinFigure.svelte';
   import Icon from './Icon.svelte';
-  let { player, toast } = $props();
+  let { player, toast, scenario = false } = $props();
+  const themes = [['survivor', 'Survie'], ['medic', 'Secours'], ['hazmat', 'Décontamination'], ['ranger', 'Éclaireur'], ['soldier','Garde']];
   let query = $state(''),
     skins = $state<any[]>([]),
     selected = $state<any>(null),
@@ -34,7 +35,7 @@
         `/api/skins/catalog?query=${encodeURIComponent(q)}`,
       );
       if (id === sequence) {
-        skins = data.skins;
+        skins = scenario ? data.skins.filter(s => fold(s.name || "").includes(q)) : data.skins;
         source = data.source;
         selected = null;
       }
@@ -64,7 +65,7 @@
     }
   }
   onMount(() => {
-    search();
+    search(scenario ? "survivor" : "");
     return () => clearTimeout(timer);
   });
   function previewLoaded(value: boolean) {
@@ -72,6 +73,7 @@
   }
 </script>
 
+{#if !scenario}
 <div class="catalog-search">
   <Icon name="search" /><input
     type="search"
@@ -84,8 +86,9 @@
     }}
   />
 </div>
+{/if}
 <div class="segments wrap">
-  {#each [['', 'Tendances'], ['knight', 'Chevalier'], ['wizard', 'Mage'], ['robot', 'Robot'], ['cat', 'Chat']] as [id, label]}<button
+  {#each scenario ? themes : [['', 'Tendances'], ['knight', 'Chevalier'], ['wizard', 'Mage'], ['robot', 'Robot'], ['cat', 'Chat']] as [id, label]}<button
       class:active={query === id}
       onclick={() => search(id)}>{label}</button
     >{/each}
@@ -135,7 +138,7 @@
     >
   </aside>
 </div>
-<details class="disclosure">
+{#if !scenario}<details class="disclosure">
   <summary>Utiliser le skin d’un compte Minecraft</summary>
   <form
     class="inline"
@@ -155,7 +158,7 @@
   <a href="https://skinsrestorer.net/upload" target="_blank" rel="noreferrer"
     >Importer un PNG avec SkinsRestorer</a
   >
-</details>
+</details>{/if}
 <small class="muted"
   >Source : <a
     href={source || 'https://craftdex.net'}

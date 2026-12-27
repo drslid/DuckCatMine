@@ -15,7 +15,12 @@ public final class Terrain {
     private final SimplexOctaveGenerator moisture;
     private final int cityEdge;
 
-    Terrain(long seed, int cityEdge) {
+    private final boolean estuary;
+
+    Terrain(long seed, int cityEdge) { this(seed, cityEdge, false); }
+
+    Terrain(long seed, int cityEdge, boolean estuary) {
+        this.estuary = estuary;
         this.cityEdge = cityEdge;
         hills = new SimplexOctaveGenerator(seed ^ 0x5DEECE66DL, 4);
         hills.setScale(1 / 260.0);
@@ -43,6 +48,12 @@ public final class Terrain {
 
     /** Y of the top solid block. */
     public int height(int x, int z) {
+        if (estuary && Estuary.inside(x,z)) return Estuary.height(x,z);
+        if (estuary && Estuary.radius(x,z) >= Estuary.EDGE) {
+            double ridge = Math.clamp((Estuary.radius(x,z)-Estuary.EDGE)/280.,0.,1.);
+            return (int)Math.round(64 + ridge * (natural(x,z)-64 + (z < -1100 ? 72 : 14)
+                    * (1 + Math.cos(x*.012 + z*.009)) * .5));
+        }
         double w = cityWeight(x, z);
         if (w >= 1) return CITY_Y;
         return (int) Math.round(natural(x, z) * (1 - w) + CITY_Y * w);
@@ -57,6 +68,11 @@ public final class Terrain {
     }
 
     public Biome biome(int x, int z) {
+        if (estuary && Estuary.radius(x,z) > 720) {
+            if (Estuary.flooded(x,z)) return Biome.OCEAN;
+            if (z < -1550) return Biome.SNOWY_TAIGA;
+            if (z > 1550 && x > 400) return Biome.DESERT;
+        }
         if (cityWeight(x, z) > 0.5) return Biome.PLAINS;
         if (height(x, z) <= WATER_Y) return Biome.RIVER;
         double trees = forestDensity(x, z), wet = moisture(x, z);

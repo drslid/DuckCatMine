@@ -46,10 +46,30 @@ public final class IntroService implements Listener {
     public void wake(Player player) {
         stop(player, false);
         if (!enabled()) return;
-        if (!seen(player.getUniqueId())) play(player);
+        if (!seen(player.getUniqueId())) {
+            street(player);
+            play(player);
+        }
         else {
             player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_BREATH, SoundCategory.PLAYERS, .65f, .8f);
             player.playSound(player.getLocation().add(3, 0, 2), Sound.BLOCK_WOODEN_DOOR_CLOSE, SoundCategory.BLOCKS, .3f, .7f);
+        }
+    }
+
+    private void street(Player player) {
+        var world=player.getWorld();
+        if(!plugin.scenario().generatedCity()) return;
+        var city=org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world);
+        if(!city.estuary()) return;
+        int x=player.getLocation().getBlockX(), z=player.getLocation().getBlockZ();
+        for(int r=4;r<=40;r++) for(int i=-r;i<=r;i++) for(int edge=0;edge<4;edge++) {
+            int u=x+(edge<2?i:edge==2?-r:r),v=z+(edge<2?edge==0?-r:r:i);
+            if(!world.isChunkLoaded(u>>4,v>>4) || !city.roadway(u,v)) continue;
+            var at=new Location(world,u+.5,city.groundY(u,v)+1,v+.5,player.getYaw(),0);
+            var b=at.getBlock();
+            if(b.getType().isAir() && b.getRelative(0,1,0).getType().isAir() && b.getRelative(0,-1,0).getType().isSolid()
+                    && plugin.placed().claimsAt(at).isEmpty() && !plugin.vehicles().occupiesColumn(at,2)
+                    && world.getWorldBorder().isInside(at) && plugin.sessions().teleport(player,at)) return;
         }
     }
 
@@ -70,9 +90,11 @@ public final class IntroService implements Listener {
             switch (second[0]++) {
                 case 0 -> {
                     player.playSound(at, Sound.ENTITY_PLAYER_BREATH, SoundCategory.PLAYERS, .9f, .75f);
-                    title(player, "GROUND ZERO", "Quelqu’un gratte derrière la porte.", NamedTextColor.DARK_RED);
+                    title(player, "GROUND ZERO", "2060 · Dans la rue, tu es à découvert. Abrite-toi !", NamedTextColor.DARK_RED);
                 }
-                case 1 -> player.playSound(at.add(3, 0, 2), Sound.ENTITY_ZOMBIE_ATTACK_WOODEN_DOOR, SoundCategory.HOSTILE, .35f, .65f);
+                case 1 -> Text.info(player,"Radio • On a évacué l’estuaire il y a neuf ans. Il reste quelques voix sur cette fréquence.");
+                case 4 -> Text.info(player,"Radio • Les habitants mordus se relèvent. D’autres créatures rôdent sous les voies. Trouve un abri, vite !");
+                case 5 -> Text.info(player,"Dans une station, utilise /apoc metro express pour gagner la périphérie.");
                 case 2 -> player.playSound(at.add(-4, 0, 3), Sound.ENTITY_ZOMBIE_AMBIENT, SoundCategory.HOSTILE, .4f, .75f);
                 case 3 -> {
                     player.playSound(at, Sound.BLOCK_NOTE_BLOCK_BIT, SoundCategory.PLAYERS, .3f, 1.65f);

@@ -18,6 +18,9 @@ public final class GroundZeroGenerator extends ChunkGenerator {
     public static final int SURFACE = Terrain.CITY_Y;
     private final boolean modernStreets;
     private final boolean expandedVenues;
+    private final boolean estuary;
+
+    public boolean estuary() { return estuary; }
 
     public GroundZeroGenerator() {
         this(false);
@@ -28,6 +31,11 @@ public final class GroundZeroGenerator extends ChunkGenerator {
     }
 
     public GroundZeroGenerator(boolean modernStreets, boolean expandedVenues) {
+        this(modernStreets, expandedVenues, false);
+    }
+
+    public GroundZeroGenerator(boolean modernStreets, boolean expandedVenues, boolean estuary) {
+        this.estuary = estuary;
         this.modernStreets = modernStreets;
         this.expandedVenues = expandedVenues;
     }
@@ -41,12 +49,12 @@ public final class GroundZeroGenerator extends ChunkGenerator {
 
     @Override
     public void generateSurface(WorldInfo info, Random random, int chunkX, int chunkZ, ChunkData data) {
-        CityLayout.of(info.getSeed(), modernStreets, expandedVenues).generate(data, chunkX, chunkZ);
+        CityLayout.of(info.getSeed(), modernStreets, expandedVenues, estuary).generate(data, chunkX, chunkZ);
     }
 
     @Override
     public BiomeProvider getDefaultBiomeProvider(WorldInfo info) {
-        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets, expandedVenues).terrain();
+        Terrain terrain = CityLayout.of(info.getSeed(), modernStreets, expandedVenues, estuary).terrain();
         return new BiomeProvider() {
             @Override
             public Biome getBiome(WorldInfo worldInfo, int x, int y, int z) {
@@ -55,14 +63,14 @@ public final class GroundZeroGenerator extends ChunkGenerator {
 
             @Override
             public List<Biome> getBiomes(WorldInfo worldInfo) {
-                return List.of(Biome.PLAINS, Biome.RIVER, Biome.FOREST, Biome.BIRCH_FOREST, Biome.TAIGA, Biome.SWAMP, Biome.MEADOW);
+                return List.of(Biome.PLAINS, Biome.RIVER, Biome.FOREST, Biome.BIRCH_FOREST, Biome.TAIGA, Biome.SWAMP, Biome.MEADOW, Biome.SNOWY_TAIGA, Biome.DESERT, Biome.OCEAN);
             }
         };
     }
 
     @Override
     public List<BlockPopulator> getDefaultPopulators(World world) {
-        return List.of(new CityPopulator(modernStreets, expandedVenues));
+        return List.of(new CityPopulator(modernStreets, expandedVenues, estuary));
     }
 
     /** Stable point for Paper world creation. Individual players enter through BedSpawns. */

@@ -242,6 +242,9 @@ public final class PlacedBlocks implements Listener {
         Player player = event.getPlayer();
         put(event.getBlockPlaced(), new Placed(id, player.getUniqueId(), 0));
         String model = switch (id) {
+            case "laser_red" -> "Hélios · laser rouge";
+            case "sentry_rocket" -> "Orage · roquettes";
+            case "sentry_bullet" -> "Vigile · balles";
             case ItemRegistry.LASER_TURRET -> "Aurore · laser blanc · 20 blocs · 1 tir toutes les 2 s";
             case ItemRegistry.LASER_TURRET_GOLD -> "Pulsar · laser violet · 20 blocs · 1 tir par seconde";
             default -> "Mini-arbalète · 8 blocs";

@@ -30,7 +30,7 @@ public final class CityLayout {
     public static final int LAB_Z = -960;
     static final int LAB_SIZE = 64;
 
-    private record Plan(long seed, boolean modernStreets, boolean expandedVenues) {}
+    private record Plan(long seed, boolean modernStreets, boolean expandedVenues, boolean estuary) {}
     private static final Map<Plan, CityLayout> LAYOUTS = new ConcurrentHashMap<>();
 
     enum Kind {
@@ -90,10 +90,15 @@ public final class CityLayout {
         return venues();
     }
 
-    private CityLayout(long seed, boolean modernStreets, boolean expandedVenues) {
+    private final boolean estuary;
+
+    public boolean estuary() { return estuary; }
+
+    private CityLayout(long seed, boolean modernStreets, boolean expandedVenues, boolean estuary) {
+        this.estuary = estuary;
         this.expandedVenues = expandedVenues;
         this.seed = seed;
-        this.terrain = new Terrain(seed, CITY_EDGE);
+        this.terrain = new Terrain(seed, CITY_EDGE, estuary);
         streets = modernStreets ? new StreetPlan(seed) : null;
         network = new ServiceNetwork(this);
     }
@@ -107,13 +112,17 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues) {
-        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues),
-                key -> new CityLayout(seed, modernStreets, expandedVenues));
+        return of(seed, modernStreets, expandedVenues, false);
+    }
+
+    public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, boolean estuary) {
+        return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, estuary),
+                key -> new CityLayout(seed, modernStreets, expandedVenues, estuary));
     }
 
     public static CityLayout of(World world) {
         return world.getGenerator() instanceof GroundZeroGenerator gen
-                ? of(world.getSeed(), gen.modernStreets(), gen.expandedVenues()) : of(world.getSeed(), false, false);
+                ? of(world.getSeed(), gen.modernStreets(), gen.expandedVenues(), gen.estuary()) : of(world.getSeed(), false, false);
     }
 
     public boolean modernStreets() { return streets != null; }
@@ -130,7 +139,7 @@ public final class CityLayout {
 
     /** Uncached instance, for determinism tests. */
     static CityLayout fresh(long seed) {
-        return new CityLayout(seed, false, true);
+        return new CityLayout(seed, false, true, false);
     }
 
     public Terrain terrain() {
@@ -170,6 +179,12 @@ public final class CityLayout {
 
     public Sector sectorAt(int x, int z) {
         if (Math.abs(x - LAB_X) <= LAB_SIZE && Math.abs(z - LAB_Z) <= LAB_SIZE) return Sector.LAB;
+        if (estuary && Estuary.inside(x,z)) return switch (Estuary.district(x,z)) {
+            case "Forges mortes", "Docks", "Port englouti" -> Sector.INDUSTRIAL;
+            case "Verre Noir", "Silex" -> Sector.DOWNTOWN;
+            case "Hauts de givre", "Salines rouges" -> Sector.OUTSKIRTS;
+            default -> Sector.RESIDENTIAL;
+        };
         if (!urban(x, z)) return Sector.COUNTRYSIDE;
         int i = cellOf(x), j = cellOf(z);
         // Keep the historical building plans and street furniture while applying normal threat rules.
@@ -180,6 +195,11 @@ public final class CityLayout {
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
+        if (estuary && Estuary.inside(x, z)) {
+            var probe = new ProbeCanvas(x,y,z);
+            Estuary.render(probe, seed, x, z);
+            if (probe.found() != null) return probe.found();
+        }
         if (y == Metro.FLOOR + 1 && MetroFurniture.marketAt(x, z) != null) return PlaceType.SUBLEVEL;
         if (y == SUBLEVEL_Y + 1 && (network.hasChest(x, z)
                 || sewers().lockers().stream().anyMatch(c -> c.x() == x && c.z() == z))) return PlaceType.SUBLEVEL;
@@ -705,6 +725,7 @@ public final class CityLayout {
     }
 
     boolean countryRoad(int x, int z) {
+        if (estuary && Estuary.inside(x,z)) return Estuary.road(x,z) <= 3;
         if (urban(x, z)) return false;
         if (Math.abs(x - CELL / 2) <= COUNTRY_ROAD_HALF || Math.abs(z - CELL / 2) <= COUNTRY_ROAD_HALF) return true;
         return Math.abs(x - LAB_X) <= COUNTRY_ROAD_HALF && z <= CELL / 2 && z >= LAB_Z + LAB_SIZE / 2;
@@ -975,6 +996,8 @@ public final class CityLayout {
         int x0 = a * REGION, z0 = b * REGION;
         Random r = new Random(mix(seed ^ 0x51ED270B27L, a, b));
         addFixed(list, x0, z0);
+        if (estuary && Math.max(Math.abs(x0 + REGION / 2), Math.abs(z0 + REGION / 2)) <= Estuary.EDGE + REGION / 2)
+            return List.copyOf(list);
         int far = CITY_EDGE + Terrain.BLEND + 24;
         boolean nearCity = Math.max(Math.abs(x0 + REGION / 2), Math.abs(z0 + REGION / 2)) < far + REGION / 2;
         int roll = r.nextInt(100);
@@ -1086,6 +1109,7 @@ public final class CityLayout {
     /** Draws every structure that touches the chunk on a canvas, without placing anything in the world. */
     private void replay(int chunkX, int chunkZ, Canvas canvas) {
         int x0 = chunkX << 4, z0 = chunkZ << 4;
+        if (estuary && Estuary.inside(x0,z0)) Estuary.render(canvas, seed, x0,z0);
         int ci1 = cellOf(x0), ci2 = cellOf(x0 + 15), cj1 = cellOf(z0), cj2 = cellOf(z0 + 15);
         for (int i = ci1; i <= ci2; i++) {
             for (int j = cj1; j <= cj2; j++) {
@@ -1158,6 +1182,7 @@ public final class CityLayout {
                 surface(data, dx, dz, x, z, h);
             }
         }
+        if (estuary && Estuary.inside(x0,z0)) Estuary.render(canvas, seed, x0,z0);
         int ci1 = cellOf(x0), ci2 = cellOf(x0 + 15), cj1 = cellOf(z0), cj2 = cellOf(z0 + 15);
         for (int i = ci1; i <= ci2; i++) {
             for (int j = cj1; j <= cj2; j++) {
@@ -1199,6 +1224,10 @@ public final class CityLayout {
         int noise = (int) (hash & 1023);
         if (urban(x, z)) {
             data.setBlock(dx, h, dz, urbanSurface(x, z, noise));
+            return;
+        }
+        if (estuary && Estuary.inside(x,z)) {
+            Estuary.surface(data,dx,dz,x,z,h,noise);
             return;
         }
         if (countryRoad(x, z)) {

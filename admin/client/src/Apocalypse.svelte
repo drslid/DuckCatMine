@@ -788,6 +788,7 @@
           </div>
           {#if plan}
             <GroundZeroMetro
+              express={status.express || []}
               {plan}
               bind:showMetro
               {ask}
@@ -1372,7 +1373,7 @@
         {/if}
         {#if status.capabilities.includes('survivors')}
           <section>
-            <h2><Icon name="users" size={17} />Recrues</h2>
+            <h2><Icon name="users" size={17} />Civils en fuite</h2>
             {#each status.survivorNpcs || [] as npc}
               <p>
                 {npc.name} · {(
@@ -1386,12 +1387,7 @@
                 )[npc.role] || npc.role}
                 · {npc.state === 'infected'
                   ? 'mordu'
-                  : npc.state === 'away'
-                    ? 'en exploration'
-                    : npc.owner
-                      ? survivors.find((s) => s.uuid === npc.owner)?.name ||
-                        'protégé'
-                      : 'appelle à l’aide'}
+                  : 'en fuite'}
               </p>
             {:else}<p>Aucun appel en cours</p>{/each}
           </section>

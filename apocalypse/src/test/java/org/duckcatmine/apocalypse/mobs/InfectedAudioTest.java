@@ -15,9 +15,9 @@ class InfectedAudioTest {
         var near = VOICE.mix(at(10, 72, -10), mob, 1);
         assertEquals(mob, near.at());
         assertEquals(1f, near.volume());
-        assertEquals(.5f, VOICE.mix(at(17, 72, -10), mob, 1).volume());
-        assertEquals(.138f, VOICE.mix(at(20, 72, -10), mob, 1).volume(), .001);
-        assertEquals(.047f, VOICE.mix(at(12, 60, -10), mob, 1).volume(), .001);
+        assertEquals(.2f, VOICE.mix(at(17, 72, -10), mob, 1).volume());
+        assertEquals(.03846f, VOICE.mix(at(20, 72, -10), mob, 1).volume(), .001);
+        assertEquals(.0122f, VOICE.mix(at(12, 60, -10), mob, 1).volume(), .001);
         assertNull(VOICE.mix(at(12, 56, -10), mob, 1));
         assertNull(VOICE.mix(at(12, 72, 6), mob, 1));
     }
@@ -38,9 +38,9 @@ class InfectedAudioTest {
         assertNull(VOICE.mix(target, source, 1));
         assertTrue(ACTION.mix(target, source, 1).volume() > .05f);
         assertEquals(0, ACTION.gain(24));
-        assertEquals(.129f, CRY.gain(16), .001);
+        assertEquals(.03566f, CRY.gain(16), .001);
         assertTrue(CRY.gain(32) < .03 && CRY.gain(32) > 0);
-        assertEquals(.372f, ROAR.gain(16), .001);
+        assertEquals(.12886f, ROAR.gain(16), .001);
         assertTrue(ROAR.gain(32) < .11 && ROAR.gain(32) > CRY.gain(32));
     }
 

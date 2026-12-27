@@ -18,6 +18,9 @@ import org.duckcatmine.apocalypse.mobs.NemesisService;
 
 /** Existing placed blocks and inventory items retain their historical IDs. */
 enum LaserCannon {
+    HELIOS("Hélios", 16, 15, 0xff2828),
+    VIGILE("Vigile", 10, 52, 0xffbf55),
+    ORAGE("Orage", 60, 12, 0xff7722),
     AURORE("Aurore", 40, 30, 0xf6ffff),
     PULSAR("Pulsar", 20, 20, 0xb249ff);
 
@@ -36,6 +39,9 @@ enum LaserCannon {
 
     static LaserCannon of(String id) {
         return switch (id) {
+            case "laser_red" -> HELIOS;
+            case "sentry_bullet" -> VIGILE;
+            case "sentry_rocket" -> ORAGE;
             case ItemRegistry.LASER_TURRET -> AURORE;
             case ItemRegistry.LASER_TURRET_GOLD -> PULSAR;
             default -> null;
@@ -89,6 +95,17 @@ enum LaserCannon {
         double distance = direction.length();
         if (distance < .01) return;
         direction.normalize();
+        if(this==ORAGE || this==VIGILE) {
+            boolean rocket=this==ORAGE;
+            for(double d=.7;d<distance;d+=rocket?.45:1.6)
+                world.spawnParticle(rocket?Particle.SMOKE:Particle.CRIT,pivot.clone().add(direction.clone().multiply(d)),1,0,0,0,0);
+            world.playSound(pivot,rocket?Sound.ENTITY_FIREWORK_ROCKET_LAUNCH:Sound.ENTITY_GENERIC_EXPLODE,.42f,rocket?.6f:1.9f);
+            if(rocket) {
+                world.spawnParticle(Particle.EXPLOSION,end,1);
+                world.playSound(end,Sound.ENTITY_GENERIC_EXPLODE,.8f,.9f);
+            }
+            return;
+        }
         var dust = new Particle.DustOptions(Color.fromRGB(rgb), this == PULSAR ? 1.16f : .89f);
         var core = new Particle.DustOptions(Color.fromRGB(0xefd5ff), .65f);
         var point = pivot.clone().add(direction.clone().multiply(.67));

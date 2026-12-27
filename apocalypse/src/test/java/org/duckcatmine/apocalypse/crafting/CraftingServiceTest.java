@@ -125,14 +125,14 @@ class CraftingServiceTest {
         var white = recipes.get(ItemRegistry.LASER_TURRET);
         var violet = recipes.get(ItemRegistry.LASER_TURRET_GOLD);
         for (String query : List.of("LASER", "canon", "canons"))
-            assertEquals(List.of(white, violet), new Pages(Station.CATALOG, query, recipes.values()).visible());
+            assertEquals(List.of(recipes.get("laser_red"), white, violet), new Pages(Station.CATALOG, query, recipes.values()).visible());
         for (String query : List.of("blanc", "Aurore"))
             assertEquals(List.of(white), new Pages(Station.CATALOG, query, recipes.values()).visible());
         for (String query : List.of("violet", "Pulsar"))
             assertEquals(List.of(violet), new Pages(Station.CATALOG, query, recipes.values()).visible());
         assertTrue(new Pages(Station.CATALOG, "tourelle", recipes.values()).visible().containsAll(List.of(white, violet)));
         assertEquals(List.of(white), new Pages(Station.WORKBENCH, "laser", recipes.values()).visible());
-        assertEquals(List.of(violet), new Pages(Station.WORKSHOP, "laser", recipes.values()).visible());
+        assertEquals(List.of(recipes.get("laser_red"), violet), new Pages(Station.WORKSHOP, "laser", recipes.values()).visible());
         assertTrue(new Pages(Station.MEDICAL, "laser", recipes.values()).visible().isEmpty());
         assertEquals(0, CraftingService.requiredExtractions(white));
         assertEquals(0, CraftingService.requiredExtractions(violet));

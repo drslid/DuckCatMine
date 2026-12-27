@@ -1,0 +1,215 @@
+package org.duckcatmine.apocalypse.items;
+
+import java.util.*;
+import net.kyori.adventure.text.Component;
+import org.bukkit.*;
+import org.bukkit.entity.*;
+import org.bukkit.event.*;
+import org.bukkit.event.inventory.*;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.*;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.potion.*;
+import org.duckcatmine.apocalypse.DuckCatApocalypse;
+import org.duckcatmine.apocalypse.progress.ProgressService.Skill;
+import org.duckcatmine.apocalypse.scenario.city.PlaceType;
+
+/** Expedition equipment. The contents travel with the actual item, including in death bags. */
+public final class Expedition implements Listener {
+    static final List<String> SUITS=List.of("Sentinelle","Brise-lames","Vigie","Coursier","Taupe","Débardeur",
+            "Cendre","Calypso","Luciole","Faucon","Carrière","Bélier","Bastion","Nautile","Sélène","Transit",
+            "Forage","Colosse","Rempart","Abysses","Orion","Rafale","Prospecteur","Titan","Égide","Hadal",
+            "Minuit","Éclair","Foreuse","Atlas");
+    static final List<String> VOLUMES=List.of("Première garde","Nuits sans feu","Le fleuve","Ligne de crête",
+            "Zone rouge","Après la pluie","Le dernier convoi","Point de rupture");
+    static final List<String> PARTS=List.of("Bottes","Jambières","Plastron","Casque");
+    static final List<Material> ARMOR=List.of(Material.LEATHER_BOOTS,Material.LEATHER_LEGGINGS,
+            Material.LEATHER_CHESTPLATE,Material.LEATHER_HELMET);
+    static final List<String> POWERS=List.of("Résistance","Apnée","Vision nocturne","Vitesse","Célérité","Force");
+    static String id(int suit,int part) { return "suit_"+suit+"_"+part; }
+
+    static void dye(ItemStack stack,int i) {
+        stack.editMeta(org.bukkit.inventory.meta.LeatherArmorMeta.class,m->
+                m.setColor(Color.fromRGB(java.awt.Color.HSBtoRGB(i*.618034f,.32f,.45f+i/6*.09f)&0xffffff)));
+    }
+
+    public static String find(PlaceType place,Random r) {
+        int roll=r.nextInt(100);
+        return switch(place) {
+            case SUPERMARKET,MARKET -> roll<18?"cart":roll<36?"backpack":null;
+            case BEDROOM,HOUSE,CELLAR,STOCKPILE -> roll<9?"backpack":null;
+            case CLOTHING, SURVIVOR -> roll<74?id(r.nextInt(30),r.nextInt(4)):roll<88?"backpack":null;
+            case SCHOOL,TOWN_HALL,CHURCH -> roll<50?Skill.values()[r.nextInt(5)].manualId()+"_vol"+(1+r.nextInt(8)):null;
+            case ARMORY,MILITARY,RESERVE,QUARANTINE -> roll<7?"thermal":roll<17?"marksman":roll<36?"carbine":
+                    roll<42?ItemRegistry.LASER_TURRET:roll==42?ItemRegistry.LASER_TURRET_GOLD:
+                    roll<51?"sentry_bullet":roll<54?"sentry_rocket":roll==54?"laser_red":null;
+            case POLICE,PATROL,BANK -> roll<9?"bunker_plan":roll<21?"carbine":null;
+            default -> null;
+        };
+    }
+
+    private final DuckCatApocalypse plugin;
+    private final Map<UUID,List<TextDisplay>> heat=new HashMap<>();
+    private final Map<UUID,ItemDisplay> packs=new HashMap<>();
+    private final Map<UUID,Integer> pages=new HashMap<>();
+    public Expedition(DuckCatApocalypse plugin) { this.plugin=plugin; }
+    private boolean active(Player p) {
+        return plugin.scenario().isEnabled() && p.getWorld()==plugin.scenario().world()
+                && plugin.sessions().canAssist(p) && !p.isDead();
+    }
+    private static int pockets(String id) { return "backpack".equals(id)?2:"cart".equals(id)?6:0; }
+
+    private static final class Pocket implements InventoryHolder {
+        final Inventory inventory;
+        final NamespacedKey key;
+        final ItemStack original;
+        final int slot;
+        Pocket(ItemStack item,int slot,int page,int count) {
+            this.slot=slot;
+            original=item.clone();
+            key=Objects.requireNonNull(NamespacedKey.fromString("duckcatmine:pocket_"+page));
+            inventory=Bukkit.createInventory(this,36,Component.text("Compartiment "+(page+1)+" / "+count));
+            byte[] data=item.getPersistentDataContainer().get(key,PersistentDataType.BYTE_ARRAY);
+            if(data!=null) inventory.setContents(ItemStack.deserializeItemsFromBytes(data));
+        }
+        public Inventory getInventory() { return inventory; }
+    }
+
+    @EventHandler(priority=EventPriority.HIGH)
+    public void open(PlayerInteractEvent event) {
+        if(!event.getAction().isRightClick() || event.getHand()!=EquipmentSlot.HAND) return;
+        Player p=event.getPlayer();
+        int n=pockets(plugin.items().idOf(event.getItem()));
+        if(n==0 || !active(p)) return;
+        event.setCancelled(true);
+        var uuid=p.getUniqueId();
+        int page=Math.floorMod(pages.getOrDefault(uuid,0)+(p.isSneaking()?1:0),n);
+        pages.put(uuid,page);
+        p.openInventory(new Pocket(event.getItem(),p.getInventory().getHeldItemSlot(),page,n).inventory);
+    }
+
+    @EventHandler(priority=EventPriority.HIGHEST)
+    public void click(InventoryClickEvent e) {
+        if(!(e.getView().getTopInventory().getHolder() instanceof Pocket pocket)) return;
+        if(e.getClickedInventory()==e.getWhoClicked().getInventory() && e.getSlot()==pocket.slot
+                || e.getClick().isKeyboardClick() || e.getClick()==ClickType.DOUBLE_CLICK
+                || e.getClick()==ClickType.SWAP_OFFHAND || forbidden(e.getCurrentItem()) || forbidden(e.getCursor()))
+            e.setCancelled(true);
+    }
+    private boolean forbidden(ItemStack stack) {
+        return stack!=null && (pockets(plugin.items().idOf(stack))>0 || stack.getType().name().endsWith("SHULKER_BOX")
+                || stack.getType().name().endsWith("BUNDLE"));
+    }
+    @EventHandler public void drag(InventoryDragEvent e) {
+        if(e.getView().getTopInventory().getHolder() instanceof Pocket) e.setCancelled(true);
+    }
+    @EventHandler(priority=EventPriority.LOWEST)
+    public void death(org.bukkit.event.entity.PlayerDeathEvent e) {
+        var p=e.getEntity();
+        if(p.getOpenInventory().getTopInventory().getHolder() instanceof Pocket) p.closeInventory();
+    }
+
+    @EventHandler public void close(InventoryCloseEvent e) {
+        if(!(e.getInventory().getHolder() instanceof Pocket pocket)) return;
+        var bag=e.getPlayer().getInventory().getItem(pocket.slot);
+        if(!pocket.original.equals(bag)) return;
+        byte[] bytes=ItemStack.serializeItemsAsBytes(e.getInventory().getContents());
+        bag.editPersistentDataContainer(data->data.set(pocket.key,PersistentDataType.BYTE_ARRAY,bytes));
+        e.getPlayer().getInventory().setItem(pocket.slot,bag);
+    }
+
+    public void tick() {
+        Set<UUID> visible=new HashSet<>(),carrying=new HashSet<>();
+        if(plugin.scenario().isEnabled() && plugin.scenario().world()!=null)
+            for(Player p:plugin.scenario().world().getPlayers()) if(active(p)) {
+                armor(p);
+                if(plugin.items().is(p.getInventory().getHelmet(),"thermal")) {
+                    visible.add(p.getUniqueId());
+                    scan(p);
+                }
+                if(Arrays.stream(p.getInventory().getStorageContents()).anyMatch(i->plugin.items().is(i,"backpack"))) {
+                    carrying.add(p.getUniqueId());
+                    pack(p);
+                }
+            }
+        heat.entrySet().removeIf(e->{
+            if(visible.contains(e.getKey())) return false;
+            e.getValue().forEach(Entity::remove);
+            return true;
+        });
+        packs.entrySet().removeIf(e->{
+            if(carrying.contains(e.getKey())) return false;
+            e.getValue().remove();
+            return true;
+        });
+    }
+
+    private void armor(Player p) {
+        var gear=p.getInventory().getArmorContents();
+        String boots=plugin.items().idOf(gear[0]);
+        if(boots==null || !boots.startsWith("suit_")) return;
+        for(int i=0;i<SUITS.size();i++) if(id(i,0).equals(boots)) {
+            for(int j=1;j<4;j++) if(!plugin.items().is(gear[j],id(i,j))) return;
+            var power=switch(i%6) {
+                case 0 -> PotionEffectType.RESISTANCE;
+                case 1 -> PotionEffectType.WATER_BREATHING;
+                case 2 -> PotionEffectType.NIGHT_VISION;
+                case 3 -> PotionEffectType.SPEED;
+                case 4 -> PotionEffectType.HASTE;
+                default -> PotionEffectType.STRENGTH;
+            };
+            p.addPotionEffect(new PotionEffect(power,i%6==2?250:32,i>=24 && i%6!=0?1:0,true,false));
+        }
+    }
+
+    private void pack(Player p) {
+        var pos=p.getLocation();
+        pos.setPitch(0);
+        pos.add(pos.getDirection().multiply(-.36)).add(0,p.isSneaking()?.83:1.04,0);
+        var display=packs.get(p.getUniqueId());
+        if(display==null || !display.isValid()) {
+            display=p.getWorld().spawn(pos,ItemDisplay.class,d->{
+                d.setPersistent(false);
+                d.setItemStack(ItemStack.of(Material.BUNDLE));
+                d.setTeleportDuration(5);
+                var t=d.getTransformation();
+                t.getScale().set(.73f);
+                d.setTransformation(t);
+            });
+            p.hideEntity(plugin,display);
+            packs.put(p.getUniqueId(),display);
+        }
+        display.teleport(pos);
+    }
+
+    private void scan(Player p) {
+        var markers=heat.computeIfAbsent(p.getUniqueId(),k->new ArrayList<>());
+        int n=0;
+        for(var mob:p.getWorld().getNearbyEntitiesByType(Mob.class,p.getLocation(),64)) {
+            if(!plugin.mobs().isScenarioMob(mob) || p.getLocation().distanceSquared(mob.getLocation())>4096) continue;
+            if(n==24) break;
+            if(n>=markers.size() || !markers.get(n).isValid()) {
+                var dot=p.getWorld().spawn(mob.getEyeLocation(),TextDisplay.class,d->{
+                    d.setPersistent(false);
+                    d.setVisibleByDefault(false);
+                    d.setSeeThrough(true);
+                    d.setBillboard(Display.Billboard.CENTER);
+                    d.text(Component.text("◆",net.kyori.adventure.text.format.NamedTextColor.RED));
+                    d.setBackgroundColor(Color.fromARGB(0));
+                });
+                p.showEntity(plugin,dot);
+                if(n==markers.size()) markers.add(dot); else markers.set(n,dot);
+            }
+            markers.get(n++).teleport(mob.getEyeLocation());
+        }
+        while(markers.size()>n) markers.removeLast().remove();
+    }
+
+    public void stop() {
+        heat.values().forEach(list->list.forEach(Entity::remove));
+        heat.clear();
+        packs.values().forEach(Entity::remove);
+        packs.clear();
+        pages.clear();
+    }
+}

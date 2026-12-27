@@ -570,10 +570,10 @@ final class SelfTest {
             try { return plugin.survivors().trial(at); }
             finally { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.AIR, false); }
         });
-        check(lines, "cuisinier", () -> {
+        check(lines, "mutation civile", () -> {
             Location at = street(plugin, world).getBlock().getLocation().add(-24.5, 200, 0.5);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.STONE, false);
-            try { return plugin.survivors().trialCook(at); }
+            try { return plugin.survivors().trialTurn(at); }
             finally { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.AIR, false); }
         });
         check(lines, "bombe artisanale", () -> {
@@ -605,6 +605,7 @@ final class SelfTest {
         check(lines, "radio", () -> plugin.radio().selfTest(world));
         CityLayout layout = CityLayout.of(world);
         check(lines, "bibliothèque de structures", () -> layout.verifyStructures(world));
+        check(lines, "Estuaire", () -> org.duckcatmine.apocalypse.scenario.city.Estuary.verify(world));
         check(lines, "commerces, édifices et caves", () ->
                 org.duckcatmine.apocalypse.scenario.city.VenueAudit.verify(world));
         check(lines, "plaques de rue et horaires de surface", () -> plugin.streetGuide().selfTest(street(plugin, world).add(0, 150, 0)));

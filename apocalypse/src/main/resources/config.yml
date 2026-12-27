@@ -1,4 +1,4 @@
-survival-content-version: 32
+survival-content-version: 33
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -1579,6 +1579,24 @@ recipes:
     ingredients: {"minecraft:crossbow": 1, "apocalypse:scrap": 6, "apocalypse:spring": 2, "#planks": 4}
     noise: medium
     usage: Infectés à 8 blocs, un tir / 1,25 s, sans munitions. Clic droit main vide pour mettre en pause.
+  laser_red:
+    station: workshop
+    result: {item: apocalypse:laser_red}
+    ingredients: {"apocalypse:laser_turret_gold": 1, "minecraft:copper_ingot": 8, "minecraft:redstone": 8}
+    noise: medium
+    usage: Hélios · laser rouge · pose sur sol plat avec un bloc libre au-dessus.
+  sentry_rocket:
+    station: workshop
+    result: {item: apocalypse:sentry_rocket}
+    ingredients: {"apocalypse:gun_parts": 4, "apocalypse:rocket": 2, "apocalypse:scrap": 8}
+    noise: medium
+    usage: Orage · roquettes · pose sur sol plat avec un bloc libre au-dessus.
+  sentry_bullet:
+    station: workshop
+    result: {item: apocalypse:sentry_bullet}
+    ingredients: {"apocalypse:gun_parts": 1, "apocalypse:ammo": 8, "apocalypse:scrap": 5}
+    noise: medium
+    usage: Vigile · balles · pose sur sol plat avec un bloc libre au-dessus.
   laser_turret:
     station: workbench
     result: {item: apocalypse:laser_turret}

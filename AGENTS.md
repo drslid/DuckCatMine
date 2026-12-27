@@ -22,6 +22,12 @@ Ne pas versionner de secrets, de comptes, d’états d’exécution, de mondes, 
 
 Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckcatmine/apocalypse/`. Les tests suivent la même arborescence sous `apocalypse/src/test/java/`.
 
+### Registre des règles et conception des quartiers
+
+Avant une modification de Ground Zero, lire les règles concernées dans le [registre des demandes](docs/ground-zero-suivi.md). Le tenir à jour dans la même modification, y compris pour les demandes en cours et les changements de consigne. Conserver les numéros, les décisions qui remplacent une ancienne règle, les totaux et les contrôles restant à faire. Ne cocher une livraison qu’après vérification.
+
+Appliquer les [règles de construction modulaire](docs/ground-zero-suivi.md#construction-modulaire) aux bâtiments neufs et aux rénovations. Justifier le site avant toute génération, puis contrôler façades, aménagement complet et circulation. Pour chaque bâtiment demandé, fournir un script Python `mcschematic` ou des commandes WorldEdit et les tables JSON sous `data/<namespace>/loot_table/`. Rattacher chaque contenant à son usage, exclure diamant et objets hors sujet, vérifier l’intégration avec le réassort du plugin. Fournir les JSON Jigsaw pour les assemblages procéduraux demandés. Préserver les versions épinglées et les contrôles du générateur ci-dessous.
+
 ### Cycle de vie et responsabilité des packages
 
 - `DuckCatApocalypse.java` assemble le plugin. Garder les règles de Ground Zero isolées du Val d’Aube. Dans `onEnable`, respecter l’ordre configuration → clés et validation des objets → base et horloge → services → écouteurs et `commands/ApocalypseCommand`. Conserver le mode de sécurité en cas de panne. Dans `onDisable`, libérer tâches, entités temporaires et tickets de chunks, puis terminer les écritures avant de fermer la base.

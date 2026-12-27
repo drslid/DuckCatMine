@@ -11,6 +11,14 @@ class PersonalNoiseTest {
     private final Awareness.Source alice = new Awareness.Source(UUID.randomUUID(), "a", 9);
     private final Awareness.Source bob = new Awareness.Source(UUID.randomUUID(), "b", 9);
 
+    @Test void aDoorRemainsAudibleAfterAStepUntilTheActionExpires() {
+        meter.record(alice, Kind.DOOR, 12, 100);
+        meter.record(alice, Kind.WALK, 8, 200);
+        assertEquals(new PersonalNoise(Kind.DOOR, 12), meter.read(alice, 201));
+        assertEquals("PORTE", meter.read(alice, 2099).kind().code);
+        assertEquals(PersonalNoise.SILENT, meter.read(alice, 2101));
+    }
+
     @Test void onlyTheCurrentLifeSeesItsOwnEmissions() {
         meter.record(alice, Kind.COUGH, 24, 500);
         meter.record(bob, Kind.CONTAINER, 5, 550);

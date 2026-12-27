@@ -13,7 +13,8 @@ class VehicleHoldTest {
     }
 
     @Test void rearFollowsTheVehicleAtAnyYawAndExcludesTheHoodRoofAndRoadside() {
-        for (var model : new VehicleModel[] { VehicleModel.SEDAN, VehicleModel.JEEP, VehicleModel.VAN, VehicleModel.WRECK }) {
+        for (var model : VehicleModel.values()) {
+            if (model == VehicleModel.MOTORBIKE) continue;
             Vehicle car = car(model);
             for (float yaw : new float[] { 0, 90, 180, 270, -90, 45, 122, 401 }) {
                 car.yaw = yaw;
@@ -67,13 +68,17 @@ class VehicleHoldTest {
         assertEquals(9, VehicleHold.checkedSlots(car, VehicleModel.SEDAN));
         assertEquals(27, VehicleHold.checkedSlots(car, VehicleModel.VAN));
         assertEquals(27, VehicleHold.checkedSlots(van, VehicleModel.WRECK));
+        assertEquals(36, VehicleHold.checkedSlots(emptySlots(36), VehicleModel.PICKUP));
+        assertEquals(54, VehicleHold.checkedSlots(emptySlots(54), VehicleModel.TRUCK));
+        assertEquals(54, VehicleHold.checkedSlots(emptySlots(54), VehicleModel.WRECK));
+        assertThrows(IllegalArgumentException.class, () -> VehicleHold.checkedSlots(emptySlots(54), VehicleModel.PICKUP));
         assertThrows(IllegalArgumentException.class, () -> VehicleHold.checkedSlots(van, VehicleModel.JEEP));
         assertThrows(IllegalArgumentException.class, () -> VehicleHold.checkedSlots(car, VehicleModel.MOTORBIKE));
     }
 
     @Test void refusesBrokenPayloadsBeforeDeserializationOrOverwriting() {
         for (byte[] bytes : new byte[][] {
-                new byte[0], emptySlots(10), emptySlots(36),
+                new byte[0], emptySlots(10), emptySlots(63),
                 ByteBuffer.wrap(emptySlots(9)).put(0, (byte) 2).array(),
                 ByteBuffer.wrap(emptySlots(9)).putInt(1, Integer.MAX_VALUE).array(),
                 ByteBuffer.wrap(emptySlots(9)).putInt(5, Integer.MAX_VALUE).array(),

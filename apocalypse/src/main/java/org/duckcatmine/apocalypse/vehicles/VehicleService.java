@@ -82,11 +82,10 @@ public final class VehicleService implements Listener {
     public static final int MAP_LIMIT = 256;
     public record Position(String id, int x, int y, int z, String model, String label, boolean occupied, float yaw) {}
 
-    public static final int REVISION = 7;
+    public static final int REVISION = 8;
     /** Distance from a parked car's centre to the motorbike behind it (clear of a van's rear). */
     private static final double BIKE_GAP = 4.3;
     private static final String ESCORT_SEAT = "escort_seat";
-    private static final double SEAT_HEIGHT = 0.40;
     private static final Set<Material> SIDEWALK = Set.of(Material.STONE_BRICKS, Material.CRACKED_STONE_BRICKS,
             Material.MOSSY_STONE_BRICKS, Material.SMOOTH_STONE);
 
@@ -455,12 +454,21 @@ public final class VehicleService implements Listener {
             CityLayout layout = CityLayout.of(world);
             boolean old = revision == null || revision < 2;
             for (CityLayout.VehicleSpot spot : layout.vehicles(cx, cz)) {
-                if (old) convert(world, spot);
+                if (old) convert(world, spot, layout);
+                else if (revision == 7) refreshFleet(world, layout, spot);
                 else if (revision < 4) toVan(spot);
                 if (!old && revision < 7 && jeep(spot.seed())) swap(spot, VehicleModel.JEEP);
                 if (!old && revision < 5) moreFuel(spot);
                 if (revision == null || revision < 3) motorbike(world, spot);
                 else if (revision < 6) moveBike(world, spot);
+            }
+            for (var bay : layout.garageBays(plugin, world, cx, cz)) {
+                if (!bikeFits(world, bay.x(), bay.y(), bay.z(), null)) continue;
+                Location at = new Location(world, bay.x(), bay.y(), bay.z());
+                if (!world.getNearbyEntities(at, 1, 1.5, 1.5).isEmpty()) continue;
+                park(spawn(world, bay.x(), bay.y(), bay.z(), bay.yaw(), VehicleModel.MOTORBIKE,
+                        Streets.carPaint(bay.seed()), 2 + Math.floorMod(bay.seed(), 5), 65));
+                converted++;
             }
             if (!isNew && old) plantTrees(world, layout, cx, cz);
         } catch (RuntimeException e) {
@@ -482,7 +490,7 @@ public final class VehicleService implements Listener {
     }
 
     /** Swaps an old block car for an entity car, or adds the car of a freshly generated chunk. Never removes player blocks. */
-    private void convert(World world, CityLayout.VehicleSpot spot) {
+    private void convert(World world, CityLayout.VehicleSpot spot, CityLayout layout) {
         int y = spot.y();
         int[][] cells = footprint(spot);
         int legacy = 0;
@@ -504,15 +512,88 @@ public final class VehicleService implements Listener {
         for (Entity near : world.getNearbyEntities(center, 1.5, 2, 1.5)) if (tag(near, NamespacedKeyKind.ID) != null) return;
         long seed = spot.seed();
         boolean burnt = Streets.carBurnt(seed);
-        boolean flip = ((seed >>> 5) & 1) == 0;
-        float yaw = spot.alongX() ? (flip ? 90f : -90f) : (flip ? 0f : 180f);
+        float yaw = parkedYaw(spot);
         double fuel = burnt || Math.floorMod(seed >>> 40, 100L) < 35 ? 0 : 4 + 2 * Math.floorMod(seed >>> 48, 13L);
         double health = burnt ? 0 : 45 + Math.floorMod(seed >>> 52, 56L);
-        Vehicle vehicle = spawn(world, spot.centerX(), y, spot.centerZ(), yaw, burnt ? VehicleModel.WRECK : van(seed) ? VehicleModel.VAN
-                : jeep(seed) ? VehicleModel.JEEP : VehicleModel.SEDAN,
+        VehicleModel model = fleet(layout, spot);
+        if (!clearance(world, spot, model, null)) return;
+        Vehicle vehicle = spawn(world, spot.centerX(), y, spot.centerZ(), yaw, model,
                 Streets.carPaint(seed), fuel, health);
         park(vehicle);
         converted++;
+    }
+
+    private static float parkedYaw(CityLayout.VehicleSpot spot) {
+        boolean flip = ((spot.seed() >>> 5) & 1) == 0;
+        return spot.alongX() ? (flip ? 90f : -90f) : (flip ? 0f : 180f);
+    }
+
+    static VehicleModel fleet(CityLayout layout, CityLayout.VehicleSpot spot) {
+        long seed = spot.seed();
+        if (Streets.carBurnt(seed)) return VehicleModel.WRECK;
+        if (van(seed)) return VehicleModel.VAN;
+        if (jeep(seed)) return VehicleModel.JEEP;
+        int roll = Math.floorMod(seed ^ (seed >>> 32), 100);
+        for (var site : layout.landmarks()) {
+            if (Math.abs(site.x() - spot.centerX()) > 60 || Math.abs(site.z() - spot.centerZ()) > 60) continue;
+            if (site.kind().equals("hospital") && roll < 55) return VehicleModel.AMBULANCE;
+            if ((site.kind().equals("police") || site.kind().equals("checkpoint")) && roll < 30)
+                return VehicleModel.PATROL;
+        }
+        String area = layout.district(spot.minX(), spot.minZ());
+        if (area.equals("Verre Noir") && roll < 36) return VehicleModel.COUPE;
+        if (area.equals("Forges mortes") && roll < 38) return VehicleModel.TRUCK;
+        if (area.equals("Les Vergers") && roll < 40) return VehicleModel.PICKUP;
+        if (roll < 4) return VehicleModel.PATROL;
+        if (roll < 11) return VehicleModel.AMBULANCE;
+        if (roll < 21) return VehicleModel.COUPE;
+        if (roll < 32) return VehicleModel.TRUCK;
+        if (roll < 51) return VehicleModel.PICKUP;
+        if (roll < 71) return VehicleModel.SUV;
+        return VehicleModel.SEDAN;
+    }
+
+    /** Test the actual roof and overhangs, not just the old two-by-four wheel footprint. */
+    private static boolean clearance(World world, CityLayout.VehicleSpot spot, VehicleModel model, Vehicle old) {
+        var hull = VehicleHull.of(model);
+        int length = (int) Math.ceil(Math.max(hull.front(), hull.rear()));
+        int side = (int) Math.ceil(hull.side());
+        for (int u = -length; u < length; u++) for (int v = -side; v < side; v++) {
+            int x = (int) spot.centerX() + (spot.alongX() ? u : v);
+            int z = (int) spot.centerZ() + (spot.alongX() ? v : u);
+            if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;
+            Block ground = world.getBlockAt(x, spot.y()-1, z);
+            if (v >= -1 && v < 1 && u >= -2 && u < 2 && !ground.isSolid()) return false;
+            for (int h = 0; h < hull.roof(); h++) {
+                Block b = ground.getRelative(0, h+1, 0);
+                if (b.isLiquid()) return false;
+                if (b.isPassable() || softVegetation(b.getType())) continue;
+                if (old == null || b.getType() != Material.BARRIER ||
+                        old.barriers.stream().noneMatch(c -> c[0] == x && c[1] == b.getY() && c[2] == z)) return false;
+            }
+        }
+        return true;
+    }
+
+    private void refreshFleet(World world, CityLayout layout, CityLayout.VehicleSpot spot) {
+        var next = fleet(layout, spot);
+        if (next == VehicleModel.SEDAN || next == VehicleModel.WRECK || van(spot.seed()) || jeep(spot.seed())) return;
+        long seed = spot.seed();
+        for (Vehicle car : vehicles.values()) {
+            if (car.world != world || car.model != VehicleModel.SEDAN || !car.stationary() || car.salvaged
+                    || car.x != spot.centerX() || car.z != spot.centerZ() || car.y != spot.y()
+                    || (car.yaw - parkedYaw(spot)) % 360 != 0 || car.interaction == null
+                    || !(Bukkit.getEntity(car.interaction) instanceof Interaction)
+                    || car.paint != Streets.carPaint(seed) || active.contains(car.id)
+                    || car.health != 45 + Math.floorMod(seed >>> 52, 56L)
+                    || car.fuel != (Math.floorMod(seed >>> 40, 100L) < 35 ? 0 : 4 + 2 * Math.floorMod(seed >>> 48, 13L))
+                    || car.body == null || car.parts.stream().anyMatch(id -> Bukkit.getEntity(id) == null)
+                    || !clearance(world, spot, next, car)) continue;
+            Entity body = Bukkit.getEntity(car.body);
+            if (body != null && !body.getPersistentDataContainer().has(plugin.keys().vehicleHold))
+                replaceBody(car, next);
+            return;
+        }
     }
 
     private static boolean van(long seed) {
@@ -533,20 +614,40 @@ public final class VehicleService implements Listener {
         for (Vehicle vehicle : List.copyOf(vehicles.values())) {
             if (vehicle.model != VehicleModel.SEDAN || vehicle.occupied() || active.contains(vehicle.id)
                     || Math.abs(vehicle.x - spot.centerX()) > 1.5 || Math.abs(vehicle.z - spot.centerZ()) > 1.5) continue;
-            byte[] cargo = holds.takeSnapshot(vehicle);
-            for (UUID id : vehicle.parts) { Entity part = Bukkit.getEntity(id); if (part != null) part.remove(); }
-            vehicle.parts.clear();
-            vehicle.body = null;
-            unpark(vehicle);
-            vehicle.model = model;
-            spawnParts(vehicle);
-            holds.restore(vehicle, cargo);
-            Entity door = vehicle.interaction == null ? null : Bukkit.getEntity(vehicle.interaction);
-            if (door instanceof Interaction hitbox) { hitbox.setInteractionWidth(model.hitboxWidth()); hitbox.setInteractionHeight(model.hitboxHeight()); }
-            park(vehicle);
-            converted++;
+            replaceBody(vehicle, model);
             return;
         }
+    }
+
+    private void replaceBody(Vehicle vehicle, VehicleModel model) {
+        byte[] cargo = holds.takeSnapshot(vehicle);
+        if (cargo != null) VehicleHold.checkedSlots(cargo, model);
+        // Keep the original display and cargo alive until the replacement exists.
+        var next = new Vehicle(vehicle.id, vehicle.world, model, vehicle.paint,
+                vehicle.x, vehicle.y, vehicle.z, vehicle.yaw, vehicle.fuel, vehicle.health);
+        try {
+            spawnParts(next);
+            holds.restore(next, cargo);
+        } catch (RuntimeException failure) {
+            for (UUID id : next.parts) {
+                Entity part = Bukkit.getEntity(id);
+                if (part != null) part.remove();
+            }
+            throw failure;
+        }
+        for (UUID id : vehicle.parts) {
+            Entity part = Bukkit.getEntity(id);
+            if (part != null) part.remove();
+        }
+        vehicle.parts.clear();
+        vehicle.parts.addAll(next.parts);
+        vehicle.body = next.body;
+        vehicle.model = next.model;
+        vehicle.paint = next.paint;
+        Entity door = vehicle.interaction == null ? null : Bukkit.getEntity(vehicle.interaction);
+        if (door instanceof Interaction hitbox) { hitbox.setInteractionWidth(model.hitboxWidth()); hitbox.setInteractionHeight(model.hitboxHeight()); }
+        park(vehicle);
+        converted++;
     }
 
     /** Cars and vans parked before fuel was doubled: double what is left in the tank, once. */
@@ -783,8 +884,7 @@ public final class VehicleService implements Listener {
 
     private Location seatLocation(Vehicle vehicle, int seat) {
         double[] at = vehicle.model.seat(seat);
-        Location location = local(vehicle, at[0], vehicle.model == VehicleModel.MOTORBIKE ? 0.62 : vehicle.model == VehicleModel.VAN ? 0.8
-                : vehicle.model == VehicleModel.JEEP ? 0.95 : SEAT_HEIGHT, at[1]);
+        Location location = local(vehicle, at[0], vehicle.model.seatY(), at[1]);
         // Keep the invisible mount's rotation fixed: changing it would rotate the player's camera every tick.
         location.setYaw(0);
         return location;
@@ -877,8 +977,21 @@ public final class VehicleService implements Listener {
     public String holdTest(Location base) {
         World world = base.getWorld();
         verifyLegacyBody(base);
+        var city = CityLayout.of(4242, true, true, 6);
+        var random = new java.util.Random(148);
+        var models = java.util.EnumSet.noneOf(VehicleModel.class);
+        for (int i=0; i<1000; i++) {
+            var spot = new CityLayout.VehicleSpot(1600, 65, 1800, true, random.nextLong());
+            var model = fleet(city, spot);
+            if (model != fleet(city,spot) || Streets.carBurnt(spot.seed()) != (model == VehicleModel.WRECK))
+                throw new IllegalStateException("Plan de stationnement incohérent");
+            models.add(model);
+        }
+        if (!models.equals(java.util.EnumSet.complementOf(java.util.EnumSet.of(VehicleModel.MOTORBIKE))))
+            throw new IllegalStateException("Flotte incomplète " + models);
         StringBuilder summary = new StringBuilder();
-        for (VehicleModel model : new VehicleModel[] {VehicleModel.SEDAN, VehicleModel.JEEP, VehicleModel.VAN}) {
+        for (VehicleModel model : VehicleModel.values()) {
+            if (model.holdSlots() == 0) continue;
             Vehicle vehicle = spawn(world, base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0f, model, Material.RED_CONCRETE, 5, 100);
             try {
                 holds.selfTest(vehicle, () -> toWreck(vehicle));
@@ -1759,7 +1872,7 @@ public final class VehicleService implements Listener {
         vehicle.world.playSound(at, Sound.ENTITY_ZOMBIE_ATTACK_IRON_DOOR, 1.4f, 0.6f);
         if (impact > 0.4) vehicle.world.playSound(at, Sound.BLOCK_GLASS_BREAK, 1f, 0.8f);
         vehicle.world.spawnParticle(Particle.CRIT, at, 12, 0.4, 0.3, 0.4, 0.1);
-        vehicle.health = Math.max(0, vehicle.health - (impact - 0.15) * 70);
+        vehicle.health = Math.max(0, vehicle.health - vehicle.model.impactDamage((impact - 0.15) * 70));
         plugin.noise().emit(at, 20, driver, PersonalNoise.Kind.IMPACT);
         if (impact > 0.45) {
             for (int seat = 0; seat < Vehicle.SEATS; seat++) {
@@ -1974,7 +2087,7 @@ public final class VehicleService implements Listener {
             double reach = radius + 2;
             if (distance > reach) continue;
             boolean alive = vehicle.health > 0;
-            vehicle.health = Math.max(0, vehicle.health - power * 1.5 * (1 - distance / reach));
+            vehicle.health = Math.max(0, vehicle.health - vehicle.model.impactDamage(power * 1.5 * (1 - distance / reach)));
             if (alive && vehicle.health <= 0) {
                 engineDestroyed(vehicle);
                 if (vehicle.fuel >= 3) burnOut(vehicle, source);

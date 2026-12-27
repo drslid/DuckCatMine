@@ -20,7 +20,43 @@ import org.joml.Vector3f;
  * so one yaw turns the whole model. Local axes: x towards the left side, y up, z towards the front.
  */
 public enum VehicleModel {
-    SEDAN, WRECK, MOTORBIKE, VAN, JEEP;
+    // Stable identifiers are written to vehicle_state. Dimensions use the existing road chassis.
+    SEDAN("voiture", Chassis.CAR, 2, 9, 1, 1, .5),
+    WRECK("épave", Chassis.CAR, 2, 0, 1, 1, .5),
+    MOTORBIKE("moto", Chassis.BIKE, 2, 0, 1.25, .35, .5),
+    VAN("camionnette", Chassis.VAN, 4, 27, .85, 1.6, .7),
+    JEEP("4x4", Chassis.FIELD, 4, 18, 1, 1.3, .6),
+    SUV("SUV Traverse", Chassis.FIELD, 4, 27, 1.04, 1.35, .66),
+    PICKUP("pick-up Silex", Chassis.FIELD, 2, 36, .96, 1.45, .72),
+    PATROL("blindé Bastion", Chassis.FIELD, 4, 18, .83, 1.8, .91),
+    AMBULANCE("ambulance Relève", Chassis.VAN, 4, 27, .94, 1.5, .76),
+    TRUCK("camion Fret", Chassis.VAN, 2, 54, .78, 2, .95),
+    COUPE("coupé Éclair", Chassis.CAR, 2, 9, 1.18, 1, .72);
+
+    private enum Chassis {
+        CAR(2.3f,1.75f,.75,1.85,.40,"sedan"),
+        BIKE(1.1f,1.3f,.2,.85,.62,"motorbike"),
+        VAN(2.6f,2.4f,.85,2.3,.80,"van"),
+        FIELD(2.4f,2.2f,.8,2,.95,"jeep");
+
+        final float width, height;
+        final double halfWidth, halfLength, seatY;
+        final String sound;
+        Chassis(float width,float height,double halfWidth,double halfLength,double seatY,String sound) {
+            this.width=width; this.height=height; this.halfWidth=halfWidth;
+            this.halfLength=halfLength; this.seatY=seatY; this.sound=sound;
+        }
+    }
+
+    private final String label;
+    private final Chassis chassis;
+    private final int seats, slots;
+    private final double speed, tank, consumption;
+
+    VehicleModel(String label, Chassis chassis, int seats, int slots, double speed, double tank, double consumption) {
+        this.label=label; this.chassis=chassis; this.seats=seats; this.slots=slots;
+        this.speed=speed; this.tank=tank; this.consumption=consumption;
+    }
 
     /** Infected heavy enough to reach someone sitting in a car or a van. */
     public static final java.util.Set<String> HEAVY_INFECTED = java.util.Set.of("breaker", "abomination", "nemesis");
@@ -29,26 +65,117 @@ public enum VehicleModel {
     private static final double[][] BIKE_SEATS = {{0, -0.15}, {0, -0.75}};
 
     public boolean drivable() { return this != WRECK; }
-    public boolean shields() { return this == SEDAN || this == VAN || this == JEEP; }
-    /** Cars take a driver and a passenger, vans and 4x4s four people; the first one in drives. */
-    public int seatCount() { return this == VAN || this == JEEP ? 4 : 2; }
-    public double[] seat(int index) { return (this == MOTORBIKE ? BIKE_SEATS : this == VAN ? VAN_SEATS : CAR_SEATS)[index]; }
-    /** Motorbikes: faster and frugal, small tank. Cars burn half the configured rate. Vans: slower, big tank. */
-    public double speedFactor() { return this == MOTORBIKE ? 1.25 : this == VAN ? 0.85 : 1; }
-    public double tankFactor() { return this == MOTORBIKE ? 0.35 : this == VAN ? 1.6 : this == JEEP ? 1.3 : 1; }
-    public double fuelFactor() { return this == MOTORBIKE ? 0.5 : this == VAN ? 0.7 : this == JEEP ? 0.6 : 0.5; }
-    /** Highest step the wheels climb, in blocks: a 4x4 climbs like a horse jumps. */
-    public double climb() { return this == JEEP ? 1.55 : 1.05; }
-    public boolean offroad() { return this == JEEP; }
-    public float hitboxWidth() { return this == MOTORBIKE ? 1.1f : this == VAN ? 2.6f : this == JEEP ? 2.4f : 2.3f; }
-    public float hitboxHeight() { return this == MOTORBIKE ? 1.3f : this == VAN ? 2.4f : this == JEEP ? 2.2f : 1.75f; }
-    public double halfWidth() { return this == MOTORBIKE ? 0.2 : this == VAN ? 0.85 : this == JEEP ? 0.8 : 0.75; }
-    public double halfLength() { return this == MOTORBIKE ? 0.85 : this == VAN ? 2.3 : this == JEEP ? 2.0 : 1.85; }
-    /** Usable slots. A wreck only permits recovery of whatever cargo survived the fire. */
-    public int holdSlots() { return this == SEDAN ? 9 : this == JEEP ? 18 : this == VAN ? 27 : 0; }
-    public String label() { return this == MOTORBIKE ? "moto" : this == VAN ? "camionnette" : this == JEEP ? "4x4" : "voiture"; }
+    public boolean shields() { return drivable() && this != MOTORBIKE; }
+    public int seatCount() { return seats; }
+    public double[] seat(int index) {
+        return (chassis == Chassis.BIKE ? BIKE_SEATS : chassis == Chassis.VAN ? VAN_SEATS : CAR_SEATS)[index];
+    }
+    double seatY() { return chassis.seatY; }
+    String soundBank() { return chassis.sound; }
+    Material paint(Material requested) {
+        return this == PATROL ? Material.GREEN_CONCRETE : this == AMBULANCE ? Material.WHITE_CONCRETE : requested;
+    }
+    public double speedFactor() { return speed; }
+    public double tankFactor() { return tank; }
+    public double fuelFactor() { return consumption; }
+    double impactDamage(double raw) { return this == PATROL ? raw * .6 : raw; }
+    public double climb() { return offroad() ? 1.55 : 1.05; }
+    public boolean offroad() { return chassis == Chassis.FIELD && this != SUV; }
+    public float hitboxWidth() { return chassis.width; }
+    public float hitboxHeight() { return chassis.height; }
+    public double halfWidth() { return chassis.halfWidth; }
+    public double halfLength() { return chassis.halfLength; }
+    public int holdSlots() { return slots; }
+    public String label() { return label; }
 
     public record Part(String role, Material material, Transformation transformation) {}
+    /** Short-wheelbase cab-over. The rear box sits behind the driver and leaves the windscreen clear. */
+    private List<Part> utility(Material paint) {
+        boolean medic = this == AMBULANCE;
+        var parts = new ArrayList<Part>();
+        Material cab = medic ? Material.WHITE_CONCRETE : paint;
+        parts.add(part(BODY, cab, -1,.38,-2.45,2,.72,4.90));
+        parts.add(part("glass", Material.GRAY_STAINED_GLASS,-.94,1.10,.35,1.88,.89,1.96));
+        parts.add(part("roof",cab,-.98,1.99,.32,1.96,.14,2.03));
+        parts.add(part("roof",medic ? cab : Material.LIGHT_GRAY_CONCRETE,-1,1.10,-2.45,2,1.24,2.76));
+        parts.add(part("doors",Material.GRAY_CONCRETE,-.86,.76,-2.48,1.72,1.45,.04));
+        parts.add(part("rack",Material.BLACK_CONCRETE,-.024,.77,-2.50,.048,1.44,.04));
+        parts.add(part("grille",Material.BLACK_CONCRETE,-.55,.62,2.44,1.1,.36,.04));
+        parts.add(part("bumper",Material.GRAY_CONCRETE,-1,.34,2.43,2,.19,.09));
+        double[] axles = medic ? new double[]{-1.77,1.18} : new double[]{-2.15,-1.34,1.18};
+        for (double z : axles)
+            parts.add(part("rack",Material.LIGHT_GRAY_CONCRETE,-1.032,.22,z+.22,2.064,.34,.34));
+        parts.add(part("rack",Material.BLACK_CONCRETE,-1.04,1.26,.39,2.08,.14,.33));
+        parts.add(part("stripe",cab,-.99,1.88,2.21,1.98,.12,.19));
+        for (int side : new int[]{-1,1}) {
+            double x = side < 0 ? -1.02 : .72;
+            for (double z : axles)
+                parts.add(part("wheel",Material.BLACK_CONCRETE,x,0,z,.30,.78,.78));
+            parts.add(light(HEADLIGHT,side*.77-.14,.75,2.44,.28,.19,.05));
+            parts.add(part("rack",Material.GRAY_CONCRETE,side*.98-.035,1.09,2.19,.07,.92,.11));
+            double wall = side < 0 ? -1.025 : .995;
+            if (medic) {
+                parts.add(part("stripe",Material.RED_CONCRETE,wall,.92,-2.42,.03,.15,4.81));
+                parts.add(part("stripe",Material.CYAN_CONCRETE,wall,1.58,-1.62,.03,.23,.96));
+                parts.add(part("stripe",Material.CYAN_CONCRETE,wall,1.23,-1.25,.03,.93,.22));
+                parts.add(part("beacon", Material.BLUE_STAINED_GLASS,side*.53-.25,2.13,1.53,.5,.18,.33));
+            } else {
+                for (int i=0;i<4;i++) parts.add(part("rack",Material.GRAY_CONCRETE,wall,1.1,-2.39+i*.83,.03,1.25,.07));
+                parts.add(part("stripe",Material.ORANGE_CONCRETE,wall,.88,-2.41,.03,.14,2.68));
+            }
+        }
+        parts.add(light(TAILLIGHT,-.94,.55,-2.49,1.88,.13,.05));
+        return parts;
+    }
+
+    private List<Part> crossover(Material paint) {
+        boolean patrol = this == PATROL, sport = this == COUPE, bed = this == PICKUP;
+        Material shell = patrol ? Material.GREEN_CONCRETE : paint;
+        var parts = new ArrayList<Part>();
+        double deck = sport ? .83 : 1.13, top = sport ? 1.53 : 1.95;
+        double rear = bed ? -.57 : sport ? -1.08 : -1.86;
+        double axle = sport ? .62 : .8;
+        parts.add(part(BODY,shell,-.95,.36,-2.09,1.90,deck-.36,4.18));
+        parts.add(part("glass",patrol ? Material.BLACK_STAINED_GLASS : Material.GRAY_STAINED_GLASS,
+                -.87,deck,rear,1.74,top-deck,.93-rear));
+        parts.add(part("roof",shell,-.89,top,rear,1.78,.11,.93-rear));
+        parts.add(part("grille",Material.BLACK_CONCRETE,-.54,deck-.35,2.08,1.08,.29,.045));
+        parts.add(part("bumper",Material.GRAY_CONCRETE,-.98,.32,2.08,1.96,.17,.12));
+        for (double z : new double[]{-1.34,1.30})
+            parts.add(part("rack",patrol ? Material.GRAY_CONCRETE : Material.LIGHT_GRAY_CONCRETE,
+                    -1.015,axle*.27,z-axle*.23,2.03,axle*.46,axle*.46));
+        if (sport) {
+            for (double x : new double[]{-.32,.12})
+                parts.add(part("stripe", Material.BLACK_CONCRETE,x,deck,.97,.20,.015,1.10));
+        } else {
+            parts.add(part("bumper",Material.BLACK_CONCRETE,-1.0,.38,-.88,2,.12,1.76));
+        }
+        for (int side : new int[]{-1,1}) {
+            parts.add(part("rack",Material.BLACK_CONCRETE,side*.86-.045,deck,.81,.09,top-deck,.12));
+            if (!sport && !bed)
+                parts.add(part("rack",Material.BLACK_CONCRETE,side*.86-.045,deck,-.52,.09,top-deck,.12));
+            for (double z : new double[]{-1.34,1.30})
+                parts.add(part("wheel",Material.BLACK_CONCRETE,side*.86-.14,0,z-axle/2,.28,axle,axle));
+            parts.add(light(HEADLIGHT,side*.73-.17,deck-.2,2.08,.34,.14,.05));
+            parts.add(part("rack",Material.BLACK_CONCRETE,side*.86-.04,deck,rear,.08,top-deck,.12));
+            if (bed) parts.add(part("fender",shell,side*.88-.07,deck,-2.08,.14,.39,1.50));
+            if (this == SUV) parts.add(part("rack",Material.BLACK_CONCRETE,side*.68-.05,top+.11,-1.62,.1,.09,2.3));
+            if (patrol) {
+                parts.add(part("doors",Material.GRAY_CONCRETE,side*.94-.045,.80,-1.76,.09,.69,2.68));
+                parts.add(part("rack",Material.BLACK_CONCRETE,side*.47-.06,.49,2.12,.12,.89,.12));
+            }
+            if (sport) parts.add(part("rack",Material.BLACK_CONCRETE,side*.62-.055,deck,-1.9,.11,.23,.18));
+        }
+        if (bed) {
+            parts.add(part("doors",Material.GRAY_CONCRETE,-.81,deck,-2,1.62,.035,1.41));
+            parts.add(part("fender",shell,-.82,deck,-2.09,1.64,.36,.10));
+        }
+        if (patrol) parts.add(part("hood",Material.GRAY_CONCRETE,-.57,top+.11,-1.16,1.14,.12,.91));
+        if (sport) parts.add(part("rack",Material.BLACK_CONCRETE,-.96,deck+.23,-2.03,1.92,.08,.32));
+        parts.add(light(TAILLIGHT,-.87,deck-.19,-2.13,1.74,.12,.045));
+        return parts;
+    }
+
 
     static final String BODY = "body";
     static final String HEADLIGHT = "headlight";
@@ -81,6 +208,8 @@ public enum VehicleModel {
             parts.add(light(TAILLIGHT, -0.08, 0.80, -1.35, 0.16, 0.08, 0.04));
             return parts;
         }
+        if (this == AMBULANCE || this == TRUCK) return utility(paint);
+        if (this == SUV || this == PATROL || this == PICKUP || this == COUPE) return crossover(paint);
         if (this == VAN) {
             for(double x:new double[]{-.95,.87}) parts.add(part("rack",Material.BLACK_CONCRETE,x,2.15,-2.16,.08,.14,3.04));
             parts.add(part(BODY, paint, -1.00, 0.35, -2.45, 2.00, 1.75, 4.20));                    // cargo box and cabin

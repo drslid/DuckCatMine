@@ -1,8 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.147** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.148** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
+
+**Flotte routière · alpha.148** — [Six nouveaux véhicules](ground-zero.md#les-six-nouveaux-véhicules-routiers), quatre sons de moteur existants, coffres jusqu’à 54 cases et motos dans certains garages. La flotte nautique reste suivie au numéro 16.
 
 **Sac à dos · alpha.147** — Masquer le modèle dès sa création au porteur, y compris après reconnexion. Pour les autres joueurs, suivre le torse à chaque tick en marche et en position accroupie. Conserver les deux poches, les manuels et le poids cumulatif. Contrôle visuel à deux joueurs à confirmer en jeu.
 
@@ -43,12 +45,12 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Ville et architecture](#ville-et-architecture) | 2 | 13 | 7 | 7 | 29 |
-| [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
+| [Transports et véhicules](#transports-et-véhicules) | 0 | 7 | 8 | 1 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 1 | 9 | 21 | 8 | 39 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 6 | 45 | 57 | 34 | 142 |
+| **Ensemble** | 6 | 46 | 59 | 31 | 142 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -220,9 +222,9 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 - [ ] **68 · Partiel** — **Attaques.** Les coups enregistrés sur les occupants retirent un point avant le bouclier. Vérifier les cas où les infectés restent bloqués contre la carrosserie sans atteindre l’occupant. Chaque attaque effective de chaque infecté retire un point de pourcentage d’intégrité à un véhicule occupé. Tester plusieurs agresseurs, les sièges passagers, la panne et le véhicule vide.
 - [ ] **94 · À vérifier** — Conduite. Traverser les feuilles et les herbes, rester bloqué par les troncs et les murs. Empêcher les infectés de traverser l’habitacle. Autoriser les objets, notamment la nourriture. Protéger les occupants de la pluie contaminée et embarquer le civil escorté.
 - [ ] **95 · À vérifier** — Entretien. Afficher essence et intégrité, remplir les jerrycans aux pompes et réparer avec un kit. Coffre arrière partagé. L’accélération et les dégâts augmentent le bruit. Les Sprinteurs et Bondisseurs attirés peuvent s’accrocher et ralentir le véhicule.
-- [ ] **15 · À réaliser** — Garages, parkings, véhicules abandonnés et épaves irrécupérables. Aucune voiture coincée dans un logement.
-- [ ] **13 · À réaliser** — Remplacer les carrosseries par des modèles 3D originaux à l’échelle des rues, portes et passagers.
-- [ ] **14 · À réaliser** — SUV, pickups, véhicules militaires, ambulances et camions. Définir maniabilité, places, coffre et consommation.
+- [ ] **15 · À vérifier** — Garages, parkings, véhicules abandonnés et épaves irrécupérables. Aucune voiture coincée dans un logement.
+- [ ] **13 · Partiel** — Remplacer les carrosseries par des modèles 3D originaux à l’échelle des rues, portes et passagers.
+- [ ] **14 · À vérifier** — SUV, pickups, véhicules militaires, ambulances et camions. Définir maniabilité, places, coffre et consommation.
 - [ ] **18 · À vérifier** — Sons par motorisation au ralenti, à l’accélération et au freinage. Réutiliser les sons validés si besoin. Choix A retenu pour la berline, la moto, la camionnette et le 4×4. Faire valider les futurs changements véhicule par véhicule. Conserver le son du métro.
 
 ### Port et magasins

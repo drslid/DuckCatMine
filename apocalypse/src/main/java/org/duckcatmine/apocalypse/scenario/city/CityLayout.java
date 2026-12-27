@@ -1108,6 +1108,41 @@ public final class CityLayout {
     // ------------------------------------------------------------------ chunk generation
 
     /** A parked car of the plan: 4 x 2 footprint from (minX, minZ), standing at {@code y}. */
+    public record GarageBay(double x, int y, double z, float yaw, long seed) {}
+
+    /** Only bikes fit while leaving a walkable aisle to the inside shutter button. */
+    public List<GarageBay> garageBays(org.duckcatmine.apocalypse.DuckCatApocalypse plugin, World world, int cx, int cz) {
+        List<GarageBay> result = new ArrayList<>();
+        int x0 = cx << 4, z0 = cz << 4;
+        for (int i = cellOf(x0); i <= cellOf(x0+15); i++) for (int j = cellOf(z0); j <= cellOf(z0+15); j++) {
+            if (Math.max(Math.abs(i), Math.abs(j)) > CITY_CELLS) continue;
+            for (var p : cell(i,j).placements()) {
+                if (!HomeRepairs.porch(p) || Math.floorMod(p.seed() >>> 18, 3) != 0) continue;
+                var garage = StructureLibrary.garage(p.seed());
+                if (garage == null) continue;
+                var frame = new Frame(null,p.minX(),p.minZ(),p.width(),p.depth(),p.front());
+                int u = garage.mirrored() ? 3 : 11, v = garage.front()+3;
+                int x = frame.worldX(u,v), z = frame.worldZ(u,v);
+                if ((x >> 4) != cx || (z >> 4) != cz || !HomeRepairs.loaded(p, world::isChunkLoaded) || HomeRepairs.protectedBuilding(plugin,world,p)) continue;
+                boolean free = true;
+                for (int k = -3; k <= 1 && free; k++) {
+                    int bx = frame.worldX(u,v+k), bz = frame.worldZ(u,v+k);
+                    if (!world.isChunkLoaded(bx >> 4,bz >> 4)) { free = false; break; }
+                    var floor = world.getBlockAt(bx,p.floorY(),bz);
+                    if (!floor.isSolid() || !HomeRepairs.untouched(plugin,floor)) free = false;
+                    for (int dy = 1; dy <= 2; dy++) {
+                        var b = floor.getRelative(0,dy,0);
+                        if (!HomeRepairs.untouched(plugin,b) || (k == -3 ? b.getType() != Material.IRON_BLOCK : !b.isEmpty()))
+                            free = false;
+                    }
+                }
+                if (free) result.add(new GarageBay(x+.5,p.floorY()+1,z+.5,
+                        (float)Math.toDegrees(Math.atan2(-p.front().getModX(),p.front().getModZ())),p.seed()));
+            }
+        }
+        return result;
+    }
+
     public record VehicleSpot(int minX, int y, int minZ, boolean alongX, long seed) {
         public double centerX() {
             return minX + (alongX ? 2.0 : 1.0);

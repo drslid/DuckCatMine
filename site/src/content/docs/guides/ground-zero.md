@@ -579,6 +579,25 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un véhicule abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
 4. Garez-vous à couvert et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
 
+### Les six nouveaux véhicules routiers
+
+![Aperçu des six carrosseries à partir des modèles du jeu, avec places et capacité du coffre](/DuckCatMine/flotte-148.png)
+
+| Modèle | Places | Coffre | Vitesse sur route | Consommation par rapport à la berline |
+| --- | ---: | ---: | ---: | ---: |
+| SUV Traverse | 4 | 27 | +4 % | +32 % |
+| Pick-up Silex | 2 | 36 | −4 % | +44 % |
+| Blindé Bastion | 4 | 18 | −17 % | +82 % |
+| Ambulance Relève | 4 | 27 | −6 % | +52 % |
+| Camion Fret | 2 | 54 | −22 % | +90 % |
+| Coupé Éclair | 2 | 9 | +18 % | +44 % |
+
+Cherchez le camion aux Forges mortes, le pick-up dans les Vergers et le coupé à Verre Noir. Les ambulances sont plus fréquentes près des hôpitaux et les blindés près des commissariats et des barrages de contrôle. Le tirage dépend de la place et du dégagement disponible. Certains garages de pavillons intacts abritent une moto. Utilisez le bouton intérieur pour sortir.
+
+Le pick-up et le blindé franchissent les mêmes obstacles que le 4×4. Le blindé subit 40 % de dégâts en moins lors des collisions routières et des explosions. Chaque attaque d’infecté sur un occupant coûte toujours un point d’intégrité. L’ambulance transporte quatre personnes, conducteur compris. Elle ne soigne pas automatiquement.
+
+Le coffre s’ouvre par l’arrière à main vide, véhicule vide et arrêté. Une épave permet uniquement de retirer ce qui reste. Dans une ville existante, certaines berlines encore dans leur état initial sont remplacées au chargement du quartier. Les véhicules occupés ou contenant du fret sont conservés.
+
 ### Utiliser ses objets à bord
 
 Au volant comme à l’arrière, vous pouvez manger, boire et vous soigner, même en roulant. Sélectionnez l’objet, visez un espace libre et maintenez le **clic droit** comme à pied. Si vous relâchez trop tôt, vous gardez l’objet. Vous pouvez aussi appliquer le voile macabre depuis votre siège.

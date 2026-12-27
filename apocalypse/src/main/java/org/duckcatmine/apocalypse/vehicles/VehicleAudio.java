@@ -1,6 +1,5 @@
 package org.duckcatmine.apocalypse.vehicles;
 
-import java.util.Locale;
 import java.util.Set;
 import org.bukkit.Location;
 import org.bukkit.Sound;
@@ -70,7 +69,7 @@ public final class VehicleAudio {
         if (!car.model.drivable() || !plugin.scenario().isEnabled()) return;
         Entity body = car.body == null ? null : car.world.getEntity(car.body);
         Set<Player> tracking = body != null && body.isValid() && !body.isSilent() ? body.getTrackedBy() : Set.of();
-        String key = clip == null ? null : clip.id(car.model.name().toLowerCase(Locale.ROOT));
+        String key = clip == null ? null : clip.id(car.model.soundBank());
         int radius = (clip == null ? fallback : clip).range();
         for (Player listener : car.world.getPlayers()) {
             if (listener.getLocation().distanceSquared(hood) > radius * radius) continue;
@@ -89,8 +88,8 @@ public final class VehicleAudio {
     private static void vanilla(Player listener, Location hood, VehicleModel model, Clip clip) {
         float tone = switch (model) {
             case MOTORBIKE -> 1.38f;
-            case VAN -> .82f;
-            case JEEP -> .7f;
+            case VAN, TRUCK, AMBULANCE -> .82f;
+            case JEEP, PICKUP, SUV, PATROL -> .7f;
             default -> 1f;
         };
         Sound sound = switch (clip.action) {

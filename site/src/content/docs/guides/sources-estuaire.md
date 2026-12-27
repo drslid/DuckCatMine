@@ -31,6 +31,10 @@ Ces variantes utilisent des corps animés de Minecraft et des sons natifs. Leur 
 | [Faentum’s Sharks](https://www.curseforge.com/minecraft/mc-mods/faentums-sharks) et [Crocodile](https://spaleforce.com/marketplace/product/crocodile-nhu6x) | Dévoreur de vase | Eau, faiblesse | Visière thermique |
 | [Scary Leviathan](https://spaleforce.com/marketplace/product/scary-leviathan-wlyd0j) | Sonde des abysses | Eau profonde, obscurité et endurance élevée | Fusil Atlas |
 
+## Flotte routière de l’alpha.148
+
+Les silhouettes ont été construites pour les rues de Ground Zero. [Trin Military Pack](https://www.curseforge.com/minecraft/mc-mods/trin-military-pack) a inspiré la patrouille blindée et [UNU Civilian](https://www.curseforge.com/minecraft/mc-mods/unu-civilian-pack-for-mts) les véhicules de service. [MineTurismo](https://www.curseforge.com/minecraft/mc-mods/mineturismo), [Belroft](https://www.curseforge.com/minecraft/mc-mods/belroft-motor-company-iv-mts) et [Ultimate Car Mod](https://www.curseforge.com/minecraft/mc-mods/ultimate-car-mod) ont guidé le choix entre vitesse, capacité de transport et consommation. Les modèles et les sons fonctionnent avec Paper et le pack existant.
+
 ## Pistes écartées ou à prototyper
 
 - [Mystical Light Deer](https://spaleforce.com/marketplace/product/mystical-light-deer-m92o78) et [Forest of Nightmares](https://www.curseforge.com/minecraft/modpacks/forest-of-nightmares-a-intense-horror-experience) suggèrent une fausse piste lumineuse en forêt. Une balise abandonnée sur un animal donnerait une explication à cette lumière.

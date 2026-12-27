@@ -99,7 +99,7 @@ class VehiclePhysicsTest {
             assertFalse(VehiclePhysics.canClimb(.5, climb, true));
             assertTrue(VehiclePhysics.canClimb(0, climb, true));
             assertTrue(VehiclePhysics.canClimb(1, climb, false));
-            assertEquals(model == VehicleModel.JEEP, VehiclePhysics.canClimb(1.5, climb, false));
+            assertEquals(model.offroad(), VehiclePhysics.canClimb(1.5, climb, false));
             assertFalse(VehiclePhysics.canClimb(2, climb, false));
         }
     }

@@ -19,10 +19,10 @@ public final class Express implements Listener {
     public Express(DuckCatApocalypse plugin) { this.plugin=plugin; }
 
     private static boolean near(Player p) {
-        if(p.getY()<43 || p.getY()>105 || p.isInsideVehicle()) return false;
+        if(p.getY()<43 || p.getY()>260 || p.isInsideVehicle()) return false;
         for(var s:MetroNetwork.STOPS)
             if(Math.hypot(s.entryX()-p.getX(),s.entryZ()-p.getZ())<13) return true;
-        for(var s:Estuary.STATIONS)
+        for(var s:CityLayout.of(p.getWorld()).stations())
             if(Math.hypot(s.x()-p.getX(),s.z()-p.getZ())<10) return true;
         return false;
     }
@@ -31,7 +31,7 @@ public final class Express implements Listener {
         var b=e.getClickedBlock();
         if(b==null || e.getHand()!=EquipmentSlot.HAND || !e.getAction().isRightClick()
                 || b.getType()!=Material.BEACON || b.getWorld()!=plugin.scenario().world()
-                || Estuary.STATIONS.stream().noneMatch(s->s.x()==b.getX() && s.z()==b.getZ())) return;
+                || CityLayout.of(b.getWorld()).stations().stream().noneMatch(s->s.x()==b.getX() && s.z()==b.getZ())) return;
         e.setCancelled(true);
         choose(e.getPlayer(),null);
     }
@@ -42,8 +42,8 @@ public final class Express implements Listener {
         if(!near(p)) { Text.info(p,"Rejoins une bouche du métro ou une borne express."); return; }
         if(selection==null) {
             Text.info(p,"Express · 8 s d’attente sur place. Choisis une destination.");
-            for(int i=0;i<=Estuary.STATIONS.size();i++) {
-                String name=i==0?"République · M1 / M2":Estuary.STATIONS.get(i-1).name();
+            for(int i=0;i<=CityLayout.of(p.getWorld()).stations().size();i++) {
+                String name=i==0?"République · M1 / M2":CityLayout.of(p.getWorld()).stations().get(i-1).name();
                 p.sendMessage(Component.text("› "+name,i%2==0?NamedTextColor.AQUA:NamedTextColor.GRAY)
                         .clickEvent(ClickEvent.runCommand("/apoc metro express "+i)));
             }
@@ -51,14 +51,14 @@ public final class Express implements Listener {
         }
         int index;
         try { index=Integer.parseInt(selection); } catch(NumberFormatException e) { return; }
-        if(index<0 || index>Estuary.STATIONS.size()) return;
+        if(index<0 || index>CityLayout.of(p.getWorld()).stations().size()) return;
         var id=p.getUniqueId();
         if(!pending.add(id)) return;
         var run=plugin.sessions().runOf(p);
         var start=p.getLocation();
-        var station=index==0?null:Estuary.STATIONS.get(index-1);
+        var station=index==0?null:CityLayout.of(p.getWorld()).stations().get(index-1);
         int x=index==0?-10:station.x(),z=index==0?Metro.Z+4:station.z()-2;
-        int y=index==0?65:Estuary.height(x,z)+1;
+        int y=index==0?65:CityLayout.of(w).terrain().height(x,z)+1;
         p.playSound(start,Sound.BLOCK_NOTE_BLOCK_CHIME,1f,.75f);
         Text.info(p,"Départ dans 8 s · reste à moins de 4 m.");
         Bukkit.getScheduler().runTaskLater(plugin,()->{

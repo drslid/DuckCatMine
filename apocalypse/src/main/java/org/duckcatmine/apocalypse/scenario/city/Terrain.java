@@ -15,7 +15,7 @@ public final class Terrain {
     private final SimplexOctaveGenerator moisture;
     private final int cityEdge;
 
-    private final boolean estuary, graded;
+    private final boolean estuary, graded, valley;
 
     Terrain(long seed, int cityEdge) { this(seed, cityEdge, false); }
 
@@ -25,7 +25,8 @@ public final class Terrain {
 
     Terrain(long seed, int cityEdge, int revision) {
         this.estuary = revision != 0;
-        this.graded = revision == 2;
+        this.valley = revision == 3;
+        this.graded = revision >= 2;
         this.cityEdge = cityEdge;
         hills = new SimplexOctaveGenerator(seed ^ 0x5DEECE66DL, 4);
         hills.setScale(1 / 260.0);
@@ -53,6 +54,15 @@ public final class Terrain {
 
     /** Y of the top solid block. */
     public int height(int x, int z) {
+        if (valley && Estuary.radius(x,z)>Valley.JOIN) {
+            int h=Valley.relief(x,z);
+            int r=Estuary.radius(x,z);
+            if(r<1320) {
+                double w=Valley.smooth((r-Valley.JOIN)/163.);
+                h=(int)Math.round(Estuary.height(x,z)*(1-w)+h*w);
+            }
+            return ValleyRoads.PLAN.terrain(x,z,h);
+        }
         if (graded && !CityLayout.urban(x,z)) {
             int road = EstuaryRoads.cell(x,z);
             if (road != 0 && !EstuaryRoads.deck(road)) return EstuaryRoads.y(road);
@@ -82,6 +92,7 @@ public final class Terrain {
     }
 
     public Biome biome(int x, int z) {
+        if (valley && ValleySites.outer(x,z)) return Valley.biome(x,z);
         if (estuary && Estuary.radius(x,z) > 720) {
             if (Estuary.flooded(x,z)) return Biome.OCEAN;
             if (z < -1550) return Biome.SNOWY_TAIGA;

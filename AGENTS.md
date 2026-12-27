@@ -353,3 +353,7 @@ Conserver la génération historique pour `estuary_plan=1`. Réserver le plan 2 
 ### Civils escortés
 
 Conserver le trajet à pied de `EscortRoute` dans les secteurs chargés. Recalculer le trajet à la seconde, contrôler chaque pas sur le monde courant et interrompre la marche en véhicule, après morsure, au changement de vie ou à la suspension. Ne pas forcer de porte. Vérifier `EscortRouteTest` et le parcours de `SelfTest` sur Paper isolé avec porte refermée et escalier aller-retour.
+
+### La Vallée (alpha.140)
+
+La révision 3 de `estuary_plan` active la bordure de 15 360 blocs lors de la création ou reconstruction. Conserver les révisions 0 à 2. `ValleyRoads` fixe les profils de route avant la réservation des parcelles dans `ValleySites`. Garder le terrain, les sondes de butin, les véhicules et les 22 bornes alignés. Relancer `ValleyTest`, `StreetPlanPersistenceTest` et le contrôle Vallée de SelfTest sur copie isolée. Avec les classes de test et dépendances Maven au classpath, exécuter `org.duckcatmine.apocalypse.scenario.city.ValleyAtlas admin/client/src/ground-zero-valley.png` et reporter les destinations imprimées dans `admin/client/src/demo.ts`.

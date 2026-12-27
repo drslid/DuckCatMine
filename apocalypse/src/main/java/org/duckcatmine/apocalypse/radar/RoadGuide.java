@@ -21,7 +21,7 @@ public final class RoadGuide {
     }
 
     private static final int STEP = 3;
-    private static int extent(CityLayout city) { return city.gradedRoads() ? 3840 : 1536; }
+    private static int extent(CityLayout city) { return city.valley() ? 7680 : city.gradedRoads() ? 3840 : 1536; }
     private static final int[] DX = {1, 0, -1, 0, 1, -1, -1, 1}, DZ = {0, 1, 0, -1, 1, 1, -1, -1};
     private static Grid cached;
 
@@ -35,7 +35,7 @@ public final class RoadGuide {
         final CityLayout city;
         // Zero is outside the network. The search arrays are indexed by road node only.
         final int limit, width;
-        final int[] ids;
+        final int[][] ids;
         final Point[] points;
         final byte[] exits, penalty;
 
@@ -43,12 +43,14 @@ public final class RoadGuide {
             this.city = city;
             limit = extent(city);
             width = 2 * limit / STEP + 1;
-            ids = new int[width * width];
+            ids = new int[(width * width + 63) >> 6][];
             var roads = new ArrayList<Point>();
             roads.add(null);
             for (int z = -limit; z <= limit; z += STEP) for (int x = -limit; x <= limit; x += STEP) {
                 if (!city.roadway(x, z)) continue;
-                ids[index(x, z)] = roads.size();
+                int cell = index(x,z);
+                if (ids[cell >> 6] == null) ids[cell >> 6] = new int[64];
+                ids[cell >> 6][cell & 63] = roads.size();
                 roads.add(new Point(x, z));
             }
             points = roads.toArray(Point[]::new);
@@ -63,6 +65,10 @@ public final class RoadGuide {
             }
         }
 
+        private int id(int cell) {
+            int[] page = ids[cell >> 6];
+            return page == null ? 0 : page[cell & 63];
+        }
         private int index(int x, int z) { return (z + limit) / STEP * width + (x + limit) / STEP; }
 
         // Test the whole span. Never jump a kerb, an island or a corner between two sampled points.
@@ -83,7 +89,7 @@ public final class RoadGuide {
             int cx = Math.floorDiv(x, STEP) * STEP, cz = Math.floorDiv(z, STEP) * STEP;
             for (int v = Math.max(-limit, cz - CityLayout.CELL); v <= Math.min(limit, cz + CityLayout.CELL); v += STEP) {
                 for (int u = Math.max(-limit, cx - CityLayout.CELL); u <= Math.min(limit, cx + CityLayout.CELL); u += STEP) {
-                    int id = ids[index(u, v)];
+                    int id = id(index(u, v));
                     if (exits[id] == 0) continue;
                     int cost = (u - x) * (u - x) + (v - z) * (v - z) + penalty[id];
                     if (cost < score) { best = id; score = cost; }
@@ -124,7 +130,7 @@ public final class RoadGuide {
             int index = g.index(p.x, p.z);
             for (int d = 0; d < DX.length; d++) {
                 if ((g.exits[id] & (1 << d)) == 0) continue;
-                int next = g.ids[index + DX[d] + g.width * DZ[d]];
+                int next = g.id(index + DX[d] + g.width * DZ[d]);
                 int distance = cost[id] + (d < 4 ? 10 : 14) + g.penalty[next];
                 if (distance >= cost[next]) continue;
                 cost[next] = distance;

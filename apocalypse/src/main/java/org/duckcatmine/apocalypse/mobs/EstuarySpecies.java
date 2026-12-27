@@ -34,7 +34,7 @@ enum EstuarySpecies {
     }
     static EstuarySpecies land(Location at,int roll) {
         if(roll>=12) return null;
-        return switch(Estuary.district(at.getBlockX(),at.getBlockZ())) {
+        return switch(org.duckcatmine.apocalypse.scenario.city.CityLayout.of(at.getWorld()).district(at.getBlockX(),at.getBlockZ())) {
             case "Hauts de givre" -> FROST;
             case "Salines rouges","Forges mortes" -> ASH;
             default -> null;

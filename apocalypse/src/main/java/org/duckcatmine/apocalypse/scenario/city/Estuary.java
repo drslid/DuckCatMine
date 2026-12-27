@@ -99,21 +99,22 @@ public final class Estuary {
         if (d>5 && noise<260) data.setBlock(dx,y+1,dz,B.of(desert ? DEAD_BUSH : noise<14 ? POPPY : SHORT_GRASS));
     }
 
-    static void pave(ChunkGenerator.ChunkData data,int dx,int dz,int x,int z,int noise) {
-        int cell = EstuaryRoads.cell(x,z), y = EstuaryRoads.y(cell), d = EstuaryRoads.distance(cell);
+    static void pave(ChunkGenerator.ChunkData data,int dx,int dz,int x,int z,int noise,int cell,int ground,boolean valley) {
+        int y = EstuaryRoads.y(cell), d = EstuaryRoads.distance(cell);
         int along = EstuaryRoads.along(cell,x,z);
         boolean deck = EstuaryRoads.deck(cell), junction = EstuaryRoads.crossing(cell);
         if (deck) {
-            data.setBlock(dx,52,dz,B.GRAVEL);
-            data.setRegion(dx,53,dz,dx+1,63,dz+1,B.WATER);
+            int floor=valley?ground:52;
+            data.setBlock(dx,floor,dz,B.GRAVEL);
+            data.setRegion(dx,floor+1,dz,dx+1,63,dz+1,B.WATER);
             data.setBlock(dx,y-1,dz,B.of(DEEPSLATE_TILES));
             if (Math.floorMod(along,32) < 2 && d == 4 && !junction)
-                data.setRegion(dx,53,dz,dx+1,y,dz+1,B.of(STONE_BRICKS));
+                data.setRegion(dx,floor+1,dz,dx+1,y,dz+1,B.of(STONE_BRICKS));
         }
         Material surface;
         if (d == 5) surface = deck ? POLISHED_ANDESITE : noise < 80 ? MOSSY_STONE_BRICKS : SMOOTH_STONE;
         else if (d == 4) surface = POLISHED_ANDESITE;
-        else if (EstuaryRoads.zebra(cell,x,z)) surface = WHITE_CONCRETE;
+        else if (!valley && EstuaryRoads.zebra(cell,x,z)) surface = WHITE_CONCRETE;
         else if (!junction && d == 0 && Math.floorMod(along,9) < 4) surface = YELLOW_TERRACOTTA;
         else if (deck && d == 3 && !junction) surface = WHITE_CONCRETE;
         else surface = noise < 55 ? CRACKED_DEEPSLATE_TILES : GRAY_CONCRETE;
@@ -248,7 +249,7 @@ public final class Estuary {
         return samples.size();
     }
 
-    private static void check(CityLayout city,org.bukkit.World world,int x,int y,int z,Material expected,PlaceType type) {
+    static void check(CityLayout city,org.bukkit.World world,int x,int y,int z,Material expected,PlaceType type) {
         var buffer=org.bukkit.Bukkit.createChunkData(world);
         city.generate(buffer,x>>4,z>>4);
         if(buffer.getType(x&15,y,z&15)!=expected || type!=null && city.placeAt(x,y,z)!=type)

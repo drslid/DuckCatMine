@@ -641,7 +641,7 @@ public final class SpawnDirector {
                 }
                 Location spot=site==null?outdoorSpot(world,sx,sz):indoor.spot(world,sx,sz,site);
                 boolean marine=spot==null && site==null && !walkersOnly && layout!=null && layout.estuary()
-                        && org.duckcatmine.apocalypse.scenario.city.Estuary.flooded(sx,sz)
+                        && layout.flooded(sx,sz)
                         && world.isChunkLoaded(sx>>4,sz>>4) && world.getBlockAt(sx,60,sz).getType()==org.bukkit.Material.WATER;
                 if(marine) {
                     spot=new Location(world,sx+.5,60,sz+.5);

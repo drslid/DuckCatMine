@@ -53,18 +53,19 @@ public final class CityPopulator extends BlockPopulator {
         Terrain terrain = layout.terrain();
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         metroSigns(region, x0, z0);
-        if (estuary && Estuary.inside(x0,z0)) {
+        if (estuary && (Estuary.inside(x0,z0) || layout.valley())) {
             int i=Math.floorDiv(x0,Estuary.TILE), j=Math.floorDiv(z0,Estuary.TILE);
-            for (var s : Estuary.STATIONS) if (s.i()==i && s.j()==j)
-                label(region,x0,z0,s.x(),Estuary.height(s.x(),s.z())+5,s.z()-7,
+            for (var s : layout.stations()) if (s.i()==i && s.j()==j)
+                label(region,x0,z0,s.x(),terrain.height(s.x(),s.z())+5,s.z()-7,
                         "EXPRESS",s.name(),"Clic droit","↓ balise ↓");
             if (Estuary.mall(i,j) || Estuary.bunker(i,j)) {
                 int x=i*Estuary.TILE+46, z=j*Estuary.TILE+21;
-                label(region,x0,z0,x,Estuary.height(x,z)+6,z,Estuary.mall(i,j)?"HORIZON":"ZONE MILITAIRE",
+                label(region,x0,z0,x,terrain.height(x,z)+6,z,Estuary.mall(i,j)?"HORIZON":"ZONE MILITAIRE",
                         Estuary.mall(i,j)?"Hypermarché":"Accès interdit");
             }
         }
-        if(estuary && x0==-1760 && Math.floorMod(z0,192)==48 && Estuary.flooded(x0,z0)) {
+        if(estuary && x0==(layout.valley()?-2048:-1760) && Math.floorMod(z0,192)==48 && layout.flooded(x0+8,z0+8)
+                && (!layout.valley() || !ValleyRoads.PLAN.sites.reserved(x0+8,z0+8) && !nearRoad(layout,x0+8,z0+8))) {
             var boat=switch(Math.floorMod(Math.floorDiv(z0,192),3)) {
                 case 0 -> EntityType.SPRUCE_CHEST_BOAT;
                 case 1 -> EntityType.BAMBOO_RAFT;
@@ -100,7 +101,7 @@ public final class CityPopulator extends BlockPopulator {
         int trees = density > 0.22 ? 4 + (int) Math.round(density * 8) : density > 0 ? 1 : random.nextInt(5) == 0 ? 1 : 0;
         for (int k = 0; k < trees; k++) {
             int x = x0 + random.nextInt(16), z = z0 + random.nextInt(16);
-            if ((estuary && Estuary.inside(x,z)) || CityLayout.urban(x, z) || nearRoad(layout, x, z) || nearPlacement(layout, x, z)) continue;
+            if ((layout.valley() && ValleySites.outer(x,z) ? ValleyRoads.PLAN.sites.reserved(x,z) : estuary && Estuary.inside(x,z)) || CityLayout.urban(x, z) || nearRoad(layout, x, z) || nearPlacement(layout, x, z)) continue;
             int y = terrain.height(x, z);
             if (y <= Terrain.WATER_Y || !region.isInRegion(x, y + 1, z) || region.getType(x, y, z) != Material.GRASS_BLOCK) continue;
             region.generateTree(new Location(null, x, y + 1, z), random, treeType(terrain.biome(x, z), random));

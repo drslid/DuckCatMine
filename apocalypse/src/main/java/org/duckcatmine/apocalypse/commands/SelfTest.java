@@ -613,6 +613,7 @@ final class SelfTest {
         CityLayout layout = CityLayout.of(world);
         check(lines, "bibliothèque de structures", () -> layout.verifyStructures(world));
         check(lines, "Estuaire", () -> org.duckcatmine.apocalypse.scenario.city.Estuary.verify(world));
+        check(lines, "Vallée", () -> org.duckcatmine.apocalypse.scenario.city.Valley.verify(world));
         check(lines, "commerces, édifices et caves", () ->
                 org.duckcatmine.apocalypse.scenario.city.VenueAudit.verify(world));
         check(lines, "plaques de rue et horaires de surface", () -> plugin.streetGuide().selfTest(street(plugin, world).add(0, 150, 0)));

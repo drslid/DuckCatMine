@@ -219,9 +219,11 @@ public final class StatusWriter {
         root.addProperty("epoch", scenario.epoch());
         root.addProperty("generatedCity", scenario.generatedCity());
         if (world!=null && scenario.generatedCity() && org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world).estuary()) {
-            root.add("express",gson.toJsonTree(org.duckcatmine.apocalypse.scenario.city.Estuary.STATIONS.stream()
+            var city=org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world);
+            root.addProperty("valley",city.valley());
+            root.add("express",gson.toJsonTree(city.stations().stream()
                     .map(station->Map.of("name",station.name(),"x",station.x(),"z",station.z(),
-                            "district",org.duckcatmine.apocalypse.scenario.city.Estuary.district(station.x(),station.z()))).toList()));
+                            "district",city.district(station.x(),station.z()))).toList()));
         }
         root.addProperty("mapRendering", plugin.renderer().running());
         if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(metroPlan()));

@@ -112,7 +112,7 @@
   {/if}
   {#if express.length}
     <details class="express">
-      <summary>Express · Estuaire <span>{express.length} stations</span></summary>
+      <summary>Express · {express.length > 16 ? "La Vallée" : "Estuaire"} <span>{express.length} stations</span></summary>
       <p>Choisis un arrêt pour le situer. En jeu, tape <code>/apoc metro express</code> près du métro ou clique sur une borne. Reste sur place pendant 8 secondes.</p>
       <EstuaryChart stops={express} locate={(s) => choosePoint({world,x:s.x,z:s.z,label:'Express · '+s.name})} />
     </details>

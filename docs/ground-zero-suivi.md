@@ -1,6 +1,6 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.139** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.140** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
@@ -26,13 +26,13 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 12 | 28 |
+| [Ville et architecture](#ville-et-architecture) | 2 | 12 | 6 | 8 | 28 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 1 | 8 | 21 | 8 | 38 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 6 | 39 | 56 | 39 | 140 |
+| **Ensemble** | 6 | 43 | 56 | 35 | 140 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -137,13 +137,24 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 
 ### Territoire et quartiers
 
-- [ ] **139 · À réaliser** — Agrandir de nouveau la région et la ville au-delà du premier objectif 75. Repenser ensemble le centre, les faubourgs et l’extérieur. Faire traverser la ville par le relief et l’eau. Éviter la rupture carrée entre lots de 96 blocs et forêt. Varier la profondeur des lisières et la densité des bâtiments. Conserver les chaussées planes en travers et les pentes progressives dans le sens de circulation.
+**La Vallée · alpha.140** · [Plan calculé à partir du générateur](../admin/client/src/ground-zero-valley.png)
 
-**Ordre proposé pour la 139** · Définir d’abord le bassin versant et les reliefs (76, 08), puis les pôles et quartiers (77, 10), les corridors de circulation (03, 62, 11, 12) et les bâtiments anciens et nouveaux (58 à 61, 78). Valider sur une copie un trajet continu du port vers les hauteurs, en passant par la ville et un village. Mesurer séparément la surface réellement urbanisée, les temps de trajet, les performances et la continuité des accès (48, 52, 53, 137). Le dimensionnement reste à tester.
+| Priorité | Disponible dans le code | Reste à faire |
+| --- | --- | --- |
+| 1 · Terrain et routes (139, 76, 03, 62) | Bordure de 15 360 blocs, cours d’eau au nord, côte et îles à l’ouest, relief au nord, salines au sud-est. 2 662 tronçons régionaux et 6 656 emplacements réservés hors centre. | Revoir la grille du noyau historique, conduire sur les pentes et les culées de pont, tester les accès au port. |
+| 2 · Architecture (58–61, 77) | Cinq formes de maison et quatre agencements par forme, parcelles orientées sur la voirie, ateliers et mobilier selon le commerce. | Développer de véritables duplex, suites et patios. Contrôler chaque étage, les anciens immeubles et les garages. |
+| 3 · Transports (11, 12) | Six nouvelles bornes et plan régional dans le panneau. | Étendre les voies physiques au-delà de M1 à M5 et mesurer les temps de trajet. |
+| 4 · Exploration et charge (08, 48, 52, 53) | Carte régionale hors ligne, index du GPS alloué par pages. | Plongée et épaves, mesure des performances avec plusieurs explorateurs. Les autres priorités de jeu restent détaillées dans les rubriques suivantes. |
+
+La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de secteurs denses compte les pixels terrestres du plan dont la densité dépasse 0,35, centre compris. Elle inclut les jardins et les rues. Les bâtiments ne couvrent donc pas toute cette surface.
+
+- [ ] **139 · Partiel** — Agrandir de nouveau la région et la ville au-delà du premier objectif 75. Repenser ensemble le centre, les faubourgs et l’extérieur. Faire traverser la ville par le relief et l’eau. Éviter la rupture carrée entre lots de 96 blocs et forêt. Varier la profondeur des lisières et la densité des bâtiments. Conserver les chaussées planes en travers et les pentes progressives dans le sens de circulation.
+
+**Ordre proposé pour la 139** · Définir d’abord le bassin versant et les reliefs (76, 08), puis les pôles et quartiers (77, 10), les corridors de circulation (03, 62, 11, 12) et les bâtiments anciens et nouveaux (58 à 61, 78). Valider sur une copie un trajet continu du port vers les hauteurs, en passant par la ville et un village. Mesurer séparément la surface réellement urbanisée, les temps de trajet, les performances et la continuité des accès (48, 52, 53, 137). Mesurer la charge en exploration simultanée avant de précharger de grandes zones.
 
 - [x] **75 · Vérifié** — Agrandir la surface urbaine au moins quatorze fois. Carré de 4 800 blocs de côté, zone portuaire, relief et bordure de 7 680 blocs. Contrôle de superficie dans EstuaryTest.
-- [ ] **76 · À réaliser** — Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.
-- [ ] **77 · À réaliser** — Centre futuriste vers 2060, quartiers riches rares, secteurs modestes et intermédiaires, noms et palettes régionales. Limiter les doublons et rendre les caves facultatives.
+- [ ] **76 · Partiel** — Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.
+- [ ] **77 · Partiel** — Centre futuriste vers 2060, quartiers riches rares, secteurs modestes et intermédiaires, noms et palettes régionales. Limiter les doublons et rendre les caves facultatives.
 - [ ] **03 · Partiel** — Virages, contournement de NEXUS et liaison ouest en place. Restent les échangeurs, rocades et autoroutes abandonnées. Réduire la répétition du quadrillage.
 - [ ] **62 · Partiel** — **Routes.** Plateforme plane, rampes par demi-dalles et ponts raccordés. Vérifier en conduite les seuils de garage et toutes les variantes de véhicule.
 - [ ] **90 · À vérifier** — Voirie. Retirer les feux tricolores, améliorer les barrages, rendre les ponts franchissables et préserver les passages pour les véhicules et piétons.
@@ -157,7 +168,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **57 · Partiel** — **Lits.** L’alpha.129 accepte les décorations hors du volume du joueur. Les deux moitiés d’un lit intact, accessible et couvert doivent enregistrer le point de retour. Vérifier les maisons anciennes et neuves, les étages, les tapis, les frontières de chunks et le GPS après reconnexion.
 - [ ] **58 · À réaliser** — **Ancienne ville.** Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
 - [ ] **59 · Partiel** — **Nouveaux bâtiments trop vides.** Première passe de mobilier dans les nouveaux logements extérieurs. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
-- [ ] **60 · À réaliser** — **Formes intérieures.** Vingt véritables plans supplémentaires de maisons, avec pièces en L, circulations, suites, studios, duplex ou patios. Varier aussi les immeubles. Les variantes actuelles de cloisons et de meubles ne suffisent pas.
+- [ ] **60 · Partiel** — **Formes intérieures.** Vingt véritables plans supplémentaires de maisons, avec pièces en L, circulations, suites, studios, duplex ou patios. Varier aussi les immeubles. Les variantes actuelles de cloisons et de meubles ne suffisent pas.
 - [ ] **61 · Partiel** — **Étages.** Escaliers doubles sur les nouveaux tronçons résidentiels de l’Estuaire. Escaliers praticables dans les deux sens à chaque niveau habitable. Réserver les échelles aux accès techniques. Vérifier hauteur libre, paliers et accès depuis le rez-de-chaussée.
 - [ ] **01 · À réaliser** — Villas contemporaines et logements haut de gamme rares. Distinguer plans, volumes, jardins, matériaux et vue depuis les pièces.
 - [ ] **02 · Partiel** — Immeubles éventrés ou penchés dans certains quartiers. Vérifier chaque étage, les décombres et les voies de fuite.
@@ -181,7 +192,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **91 · À vérifier** — Métro. Conserver les cinq lignes centrales M1 à M5. Rames automatiques dans les deux sens, virages, rails en contrebas, arrêt de 10 secondes et ouverture du côté du quai. Les portes se ferment avant le départ. Préserver la vitesse accrue en trajet.
 - [ ] **92 · À vérifier** — Rames accessibles à pied, sans clic ni siège obligatoire. Entrer en diagonale, circuler à bord et sortir par les portes ouvertes. Empêcher les traversées de la coque par les infectés. Une rame en marche blesse ceux qui restent sur les rails.
 - [ ] **93 · À vérifier** — Stations. Grandes entrées, bancs dégagés, cloisons vitrées infranchissables pour les joueurs et les infectés. Traversée par les escaliers. Distributeurs payants de produits rares, eau, nourriture et fournitures à prix intermédiaires à élevés.
-- [ ] **11 · Partiel** — Prolonger les rails et les rames sur les quartiers extérieurs. Les 16 bornes express actuelles sont des transferts directs. Vérifier les correspondances, les deux sens et les quais.
+- [ ] **11 · Partiel** — Prolonger les rails et les rames sur les quartiers extérieurs. Les 22 bornes express de la Vallée sont des transferts directs. Vérifier les correspondances, les deux sens et les quais.
 - [ ] **12 · À réaliser** — Métro aérien, viaducs et stations extérieures adaptés aux dénivelés.
 
 ### Conduite et entretien
@@ -344,6 +355,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.140** — Sur la graine 4242, ValleyTest parcourt les 4 215 681 blocs de chaussée du plan en une seule composante et contrôle les profils en travers. Le contrôle Paper vérifie 22 bornes, les portes et les réserves de cuisine de 20 variantes ainsi que 86 tronçons échantillonnés. Sur chaque copie isolée de Paper 26.3 et 26.4, 751 tests JUnit, 107 contrôles SelfTest et HorrorSelfTest passent. Les 22 destinations ont été sélectionnées dans Chromium à 390 et 1 280 px. Il reste à parcourir la région en conditions de jeu.
 
 **27 décembre 2026 · alpha.139** — ThirstServiceTest vérifie le rapport entre marche et sprint pour trois durées de jauge et InfectionRulesTest contrôle la fièvre dès 25 % ainsi que les stades suivants.
 

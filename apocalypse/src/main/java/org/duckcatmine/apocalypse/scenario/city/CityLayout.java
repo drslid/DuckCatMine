@@ -92,13 +92,24 @@ public final class CityLayout {
 
     private final boolean estuary;
     private final boolean graded;
+    private final boolean valley;
+    public boolean valley() { return valley; }
+    public List<Estuary.Station> stations() { return valley ? Valley.STOPS : Estuary.STATIONS; }
+    public String district(int x,int z) { return valley ? Valley.district(x,z) : Estuary.district(x,z); }
+    public boolean flooded(int x,int z) { return valley ? Valley.coast(x,z)<0 && terrain.height(x,z)<62 : Estuary.flooded(x,z); }
+    private int roadCell(int x,int z) { return valley ? ValleyRoads.PLAN.at(x,z) : EstuaryRoads.cell(x,z); }
+    private void regional(Canvas canvas,int x,int z) {
+        if (valley && ValleySites.outer(x,z)) ValleyRoads.PLAN.sites.render(canvas,seed,x,z);
+        else if (estuary && Estuary.inside(x,z)) Estuary.render(canvas,seed,x,z);
+    }
     public boolean gradedRoads() { return graded; }
 
     public boolean estuary() { return estuary; }
 
     private CityLayout(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
         this.estuary = revision != 0;
-        this.graded = revision == 2;
+        this.valley = revision == 3;
+        this.graded = revision >= 2;
         this.expandedVenues = expandedVenues;
         this.seed = seed;
         this.terrain = new Terrain(seed, CITY_EDGE, revision);
@@ -123,7 +134,7 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
-        if (revision < 0 || revision > 2) throw new IllegalArgumentException("Plan Estuaire inconnu");
+        if (revision < 0 || revision > 3) throw new IllegalArgumentException("Plan Estuaire inconnu");
         return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, revision),
                 key -> new CityLayout(seed, modernStreets, expandedVenues, revision));
     }
@@ -182,7 +193,7 @@ public final class CityLayout {
     public int groundY(int x, int z) {
         if (urban(x, z)) return Terrain.CITY_Y;
         if (graded) {
-            int road = EstuaryRoads.cell(x,z);
+            int road = roadCell(x,z);
             if (road != 0) return EstuaryRoads.y(road);
         }
         int h = terrain.height(x, z);
@@ -191,9 +202,10 @@ public final class CityLayout {
 
     public Sector sectorAt(int x, int z) {
         if (Math.abs(x - LAB_X) <= LAB_SIZE && Math.abs(z - LAB_Z) <= LAB_SIZE) return Sector.LAB;
-        if (estuary && Estuary.inside(x,z)) return switch (Estuary.district(x,z)) {
+        if (valley && ValleySites.outer(x,z) || estuary && Estuary.inside(x,z)) return switch (district(x,z)) {
             case "Forges mortes", "Docks", "Port englouti" -> Sector.INDUSTRIAL;
             case "Verre Noir", "Silex" -> Sector.DOWNTOWN;
+            case "Canopée", "Archipel" -> Sector.COUNTRYSIDE;
             case "Hauts de givre", "Salines rouges" -> Sector.OUTSKIRTS;
             default -> Sector.RESIDENTIAL;
         };
@@ -207,9 +219,9 @@ public final class CityLayout {
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
-        if (estuary && Estuary.inside(x, z)) {
+        if (valley && ValleySites.outer(x,z) || estuary && Estuary.inside(x, z)) {
             var probe = new ProbeCanvas(x,y,z);
-            Estuary.render(probe, seed, x, z);
+            regional(probe,x,z);
             if (probe.found() != null) return probe.found();
         }
         if (y == Metro.FLOOR + 1 && MetroFurniture.marketAt(x, z) != null) return PlaceType.SUBLEVEL;
@@ -738,7 +750,7 @@ public final class CityLayout {
 
     boolean countryRoad(int x, int z) {
         if (estuary && !graded && Estuary.inside(x,z)) return Estuary.legacyRoad(x,z) <= 3;
-        if (graded) return EstuaryRoads.distance(EstuaryRoads.cell(x,z)) <= 3;
+        if (graded) return EstuaryRoads.distance(roadCell(x,z)) <= 3;
         if (urban(x, z)) return false;
         if (Math.abs(x - CELL / 2) <= COUNTRY_ROAD_HALF || Math.abs(z - CELL / 2) <= COUNTRY_ROAD_HALF) return true;
         return Math.abs(x - LAB_X) <= COUNTRY_ROAD_HALF && z <= CELL / 2 && z >= LAB_Z + LAB_SIZE / 2;
@@ -1009,6 +1021,7 @@ public final class CityLayout {
         int x0 = a * REGION, z0 = b * REGION;
         Random r = new Random(mix(seed ^ 0x51ED270B27L, a, b));
         addFixed(list, x0, z0);
+        if (valley) return List.copyOf(list);
         if (estuary && Math.max(Math.abs(x0 + REGION / 2), Math.abs(z0 + REGION / 2)) <= Estuary.EDGE + REGION / 2)
             return List.copyOf(list);
         int far = CITY_EDGE + Terrain.BLEND + 24;
@@ -1122,7 +1135,7 @@ public final class CityLayout {
     /** Draws every structure that touches the chunk on a canvas, without placing anything in the world. */
     private void replay(int chunkX, int chunkZ, Canvas canvas) {
         int x0 = chunkX << 4, z0 = chunkZ << 4;
-        if (estuary && Estuary.inside(x0,z0)) Estuary.render(canvas, seed, x0,z0);
+        regional(canvas,x0,z0);
         int ci1 = cellOf(x0), ci2 = cellOf(x0 + 15), cj1 = cellOf(z0), cj2 = cellOf(z0 + 15);
         for (int i = ci1; i <= ci2; i++) {
             for (int j = cj1; j <= cj2; j++) {
@@ -1195,7 +1208,7 @@ public final class CityLayout {
                 surface(data, dx, dz, x, z, h);
             }
         }
-        if (estuary && Estuary.inside(x0,z0)) Estuary.render(canvas, seed, x0,z0);
+        regional(canvas,x0,z0);
         int ci1 = cellOf(x0), ci2 = cellOf(x0 + 15), cj1 = cellOf(z0), cj2 = cellOf(z0 + 15);
         for (int i = ci1; i <= ci2; i++) {
             for (int j = cj1; j <= cj2; j++) {
@@ -1239,8 +1252,26 @@ public final class CityLayout {
             data.setBlock(dx, h, dz, urbanSurface(x, z, noise));
             return;
         }
-        if (graded && EstuaryRoads.cell(x,z) != 0) {
-            Estuary.pave(data,dx,dz,x,z,noise);
+        if (graded && roadCell(x,z) != 0) {
+            Estuary.pave(data,dx,dz,x,z,noise,roadCell(x,z),h,valley);
+            return;
+        }
+        if (valley && ValleySites.outer(x,z)) {
+            if (h<62) {
+                data.setBlock(dx,h,dz,noise<460 ? B.GRAVEL : B.SAND);
+                data.setRegion(dx,h+1,dz,dx+1,63,dz+1,B.WATER);
+            } else {
+                if(ValleyRoads.PLAN.sites.path(x,z)) {
+                    data.setBlock(dx,h,dz,B.of(noise<140 ? Material.GRAVEL : Material.ANDESITE));
+                    return;
+                }
+                boolean frost=Valley.snow(x,z), dry=Valley.dry(x,z);
+                data.setBlock(dx,h,dz,B.of(h<=63 ? Material.SAND : frost ? Material.SNOW_BLOCK
+                        : dry ? Material.RED_SAND : h>135 && noise<350 ? Material.ANDESITE : Material.GRASS_BLOCK));
+                if (noise<185 && h>63 && !ValleyRoads.PLAN.sites.reserved(x,z))
+                    data.setBlock(dx,h+1,dz,B.of(frost ? Material.SNOW : dry ? Material.DEAD_BUSH :
+                            noise<12 ? Material.FERN : Material.SHORT_GRASS));
+            }
             return;
         }
         if (estuary && Estuary.inside(x,z)) {

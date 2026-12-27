@@ -833,7 +833,7 @@
                 · {demo ? 'Tracé théorique' : 'Rails relevés · Accès et passages prévus'}{/if}</p>
           {/if}
           {#if overview && status.express?.length}
-            <p class="notice">Plan des quartiers · 4 800 blocs. Les bâtiments et les positions en direct sont sur les vues de terrain.</p>
+            <p class="notice">Plan des quartiers · {status.express.length > 16 ? '15 360' : '4 800'} blocs. Les bâtiments et les positions en direct sont sur les vues de terrain.</p>
             <EstuaryChart stops={status.express} locate={(s) => {
               choosePoint({world:status.world,x:s.x,z:s.z,label:s.name});
               if (status.blueMap?.available && !demo) { overview = false; lightMap = false; }
@@ -860,7 +860,7 @@
             />
             {/key}
           {:else if map && status.mapRenderedAt}
-            {#if status.express?.length && map.size < 4800}
+            {#if status.express?.length && map.size < (status.express.length > 16 ? 15360 : 4800)}
               <p class="notice">Rendu partiel de {map.size.toLocaleString('fr-FR')} blocs de côté · <button class="secondary" onclick={() => overview=true}>Voir tous les quartiers</button></p>
             {/if}
             <GroundZeroAtlas

@@ -3,11 +3,22 @@
   let { stops, locate }: { stops: Stop[]; locate: (s: Stop) => void } = $props();
   let selected = $state('');
   const target = $derived(stops.find(s => s.name === selected) ?? stops[0]);
-  const percent = (n: number) => (50 + n / 54) + '%';
+  const valley = $derived(stops.length > 16);
+  const relief = $derived(valley ? import('./ground-zero-valley.png?inline') : null);
+  const percent = (n: number) => (50 + n / (valley ? 153.6 : 54)) + '%';
 </script>
 
 <div class="atlas">
-  <div class="chart" role="group" aria-label="Plan indicatif des arrêts express, nord en haut">
+  <div class="chart" class:valley role="group" aria-label="Plan indicatif des arrêts express, nord en haut">
+    {#if relief}
+      {#await relief}
+        <span>Chargement du relief…</span>
+      {:then atlas}
+        <img src={atlas.default} alt="La Vallée, archipel à l’ouest, montagnes au nord et salines au sud-est" />
+      {:catch}
+        <span>Plan indisponible. Les coordonnées restent accessibles dans la liste.</span>
+      {/await}
+    {:else}
     <svg viewBox="-2700 -2700 5400 5400" aria-hidden="true">
       <defs>
         <pattern id="plots" width="192" height="192" patternUnits="userSpaceOnUse">
@@ -40,6 +51,7 @@
         <text x="2230" y="-2490">N ↑</text>
       </g>
     </svg>
+    {/if}
     {#each stops as stop, i}
       <button type="button" class="pin" aria-label={stop.name + ' · ' + stop.district}
         aria-pressed={stop === target} title={stop.name}
@@ -48,7 +60,8 @@
     {/each}
   </div>
   <div class="route-info">
-    <span>PLAN INDICATIF · 4,8 KM</span>
+    <span>{valley ? 'LA VALLÉE · 15,36 KM' : 'PLAN INDICATIF · 4,8 KM'}</span>
+    {#if valley}<small>Nord en haut · Routes régionales en jaune, centre en gris. Les points numérotés indiquent les bornes express.</small>{/if}
     <label for="station-picker">Destination express</label>
     <select id="station-picker" value={target.name} onchange={(e) => selected=e.currentTarget.value}>
       {#each stops as stop, i}<option value={stop.name}>{i+1} · {stop.name}</option>{/each}
@@ -64,7 +77,7 @@
 <style>
   .atlas { display:grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); align-items:center; gap:1rem; }
   .chart { position:relative; aspect-ratio:1; border:1px solid #456b69; }
-  svg { display:block; width:100%; }
+  svg, img { display:block; width:100%; }
   button.pin { position:absolute; transform:translate(-50%,-50%); border:2px solid #8cecdf;
     background:#08202a; color:white; padding:0; width:25px; height:25px; min-height:0;
     font: bold 12px monospace; border-radius:50%; display:grid; place-items:center; }
@@ -78,4 +91,6 @@
   button.locate { background:#8cecdf; color:#0a2528; font-weight:700; padding:.7rem; }
   @container (max-width: 530px) { .atlas { grid-template-columns:1fr; } }
   @container (max-width: 305px) { button.pin { width:20px; height:20px; font-size:10px; } }
+  .valley { container-type:inline-size; }
+  .valley button.pin { width:clamp(11px,4.4cqw,25px); height:clamp(11px,4.4cqw,25px); border-width:1px; font-size:clamp(7px,2.3cqw,12px); }
 </style>

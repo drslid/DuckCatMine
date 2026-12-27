@@ -3,6 +3,9 @@ package org.duckcatmine.apocalypse.radar;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Map;
+import org.duckcatmine.apocalypse.config.ApocalypseConfig.Progression;
+import org.duckcatmine.apocalypse.progress.ProgressService.Skill;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import org.junit.jupiter.api.Test;
@@ -31,6 +34,42 @@ class HudRadarTest {
         StringBuilder text = new StringBuilder(((TextComponent) title).content());
         for (Component child : title.children()) text.append(flatten(child));
         return text.toString();
+    }
+
+    @Test void manualsShowOnlyActiveTotalsAndLeaveTheGpsInPlace() {
+        var rules = new Progression(List.of(150), .03, .08, 1, 4, .20, 10);
+        var ranks = Map.of(Skill.VITALITY, 2, Skill.STRENGTH, 3, Skill.ENDURANCE, 1, Skill.MELEE, 2, Skill.BREATH, 1);
+        assertEquals(List.of(new ManualHud.Line("PV", "+8"), new ManualHud.Line("INF", "+60%"),
+                new ManualHud.Line("VIT", "+3%"), new ManualHud.Line("MELEE", "+16%"),
+                new ManualHud.Line("AIR", "+1")), ManualHud.lines(ranks, rules));
+        var hud = new ManualHud();
+        hud.update(ranks, rules);
+        var panel = hud.panel();
+        assertEquals(4, panel.children().size());
+        int cursor = 0;
+        for (char c : flatten(panel).toCharArray()) {
+            if (c >= 0xE200 && c < 0xE200 + HudRadarService.ROWS)
+                assertTrue(cursor >= -70 && cursor < -14);
+            cursor += advance(String.valueOf(c));
+        }
+        assertEquals(0, cursor);
+        hud.update(ranks, rules);
+        assertSame(panel, hud.panel());
+        hud.update(Map.of(Skill.ENDURANCE, 1), rules);
+        assertNotEquals(panel, hud.panel());
+        hud.update(Map.of(), rules);
+        assertNull(hud.panel());
+    }
+
+    @Test void manualPanelTracksLiveTuningAndSkipsDisabledEffects() {
+        var hud = new ManualHud();
+        var ranks = Map.of(Skill.STRENGTH, 37);
+        var rules = new Progression(List.of(150), 0, 0, 0, 0, .315, 10);
+        assertEquals("+1165,5%", ManualHud.lines(ranks, rules).getFirst().value());
+        hud.update(ranks, rules);
+        assertNotNull(hud.panel());
+        hud.update(ranks, new Progression(List.of(150), 0, 0, 0, 0, 0, 10));
+        assertNull(hud.panel());
     }
 
     @Test void spacesAddUpExactly() {

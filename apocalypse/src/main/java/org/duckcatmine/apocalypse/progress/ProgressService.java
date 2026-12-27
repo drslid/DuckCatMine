@@ -235,10 +235,16 @@ public final class ProgressService implements Listener {
         if (life == null || player.isDead() || plugin.sessions().isTransitioning(player)) return life;
         var carried = plugin.items().carriedManuals(player.getInventory(), redeemedManuals);
         if (!life.manuals.equals(carried)) {
-            life.manuals = carried;
+            life.manuals = Map.copyOf(carried);
             applyBonuses(player, life, player.getHealth());
         }
         return life;
+    }
+
+    /** Snapshot from this tick, excluding purchases and previous lives. */
+    public Map<Skill, Integer> manualRanks(Player player) {
+        Life life = lives.get(player.getUniqueId());
+        return life != null && life.run.equals(plugin.sessions().runOf(player)) ? life.manuals : Map.of();
     }
 
     /** Effective ranks, including carried manuals, for the panel. */
@@ -466,7 +472,7 @@ public final class ProgressService implements Listener {
             clear(player);
             return;
         }
-        life.manuals = plugin.items().carriedManuals(player.getInventory(), redeemedManuals);
+        life.manuals = Map.copyOf(plugin.items().carriedManuals(player.getInventory(), redeemedManuals));
         applyBonuses(player, life, health);
         if (health > ProfileCodec.maxHealth(player)) restoreEquipmentHealth(player, life, health);
     }

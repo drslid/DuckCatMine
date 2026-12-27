@@ -263,6 +263,12 @@ Tes points et tes rangs achetés restent acquis pour la vie en cours, même si t
 
 ### Manuels et équipement
 
+Avec le pack Java, **LIVRES** apparaît en haut à droite, à gauche du GPS. Sans pack, regarde la ligne de texte en haut. Le jeu actualise les bonus quatre fois par seconde en partie active. Les rangs achetés, l’équipement et les vagues n’entrent pas dans ces chiffres.
+
+![Aperçu agrandi des bonus de sept manuels, avec les réglages par défaut](screens/bonus-manuels.png)
+
+**PV** indique les points de vie maximum supplémentaires, **INF** les dégâts contre les infectés, **VIT** la vitesse de déplacement, **MELEE** les dégâts au corps à corps et **AIR** le bonus de respiration sous l’eau. Par exemple, deux livres de Force donnent **INF +40 %**. Range l’un des deux pour revenir à **+20 %**. Range le dernier pour faire disparaître cette ligne.
+
 L’école peut contenir les cinq types de manuels. **Chaque exemplaire que tu transportes ajoute automatiquement un rang** à sa compétence. Garde-le dans l’une des 36 cases de ton inventaire, barre rapide comprise, ou en main secondaire. Aucun clic à faire. Le livre reste intact et tes points restent disponibles.
 
 Les bonus se cumulent, même au-delà du plafond d’achat. Avec trois rangs de Force achetés, deux manuels de Force et un manuel de Vitalité, tu obtiens cinq rangs de Force et un rang de Vitalité. Vérifie le total avec `/apoc skills`.

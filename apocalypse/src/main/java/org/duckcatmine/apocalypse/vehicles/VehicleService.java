@@ -250,11 +250,16 @@ public final class VehicleService implements Listener {
         if (!(event.getEntity() instanceof Player || event.getEntity() instanceof Mannequin)) return;
         UUID id = riderToCar.get(event.getEntity().getUniqueId());
         Vehicle vehicle = id == null ? null : vehicles.get(id);
-        if (vehicle == null || !vehicle.model.shields()) return;
+        if (vehicle == null || !vehicle.occupied() || !scenarioWorld(vehicle.world)) return;
         Entity source = event.getDamageSource().getCausingEntity();
         if (source == null && event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent hit) source = hit.getDamager();
         String kind = source == null ? null : plugin.mobs().archetypeOf(source);
-        if (kind != null && !VehicleModel.HEAVY_INFECTED.contains(kind)) event.setCancelled(true);
+        if (kind == null) return;
+        if (event.getDamage() > 0 && vehicle.health > 0 && plugin.scenario().isEnabled()) {
+            vehicle.health = VehiclePhysics.afterStrike(vehicle.health);
+            if (vehicle.health <= 0) engineDestroyed(vehicle);
+        }
+        if (vehicle.model.shields() && !VehicleModel.HEAVY_INFECTED.contains(kind)) event.setCancelled(true);
     }
 
     /** Only synchronous passenger moves of a registered seat, in the same world and next to its new position. */
@@ -992,10 +997,10 @@ public final class VehicleService implements Listener {
         vehicle.world.playSound(seatLocation(vehicle, seat), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.9f, 1.4f);
         boardFollowers(player);
         if (seat == 0) {
-            Text.info(player, "Au volant. Avancer/reculer : tes touches habituelles. Direction : souris (ou gauche/droite). Saut : frein à main. Sprint : klaxon."
+            Text.info(player, "Au volant. Avancer/reculer : tes touches habituelles. Direction : souris (ou gauche/droite). Maintiens Saut sans accélérer pour freiner et couper le moteur. Sprint : klaxon."
                     + " Maj : descendre. Le moteur s'entend de loin.");
             if (!plugin.settings().play().vehicles().enabled()) Text.warn(player, "Les voitures sont immobilisées sur ce serveur.");
-            else if (vehicle.health <= 0) Text.warn(player, "Moteur en panne. Descends puis utilise un kit de réparation ou de la ferraille.");
+            else if (vehicle.health <= 0) Text.warn(player, "Véhicule en panne. Descends puis utilise un kit de réparation ou de la ferraille.");
             else if (vehicle.fuel <= 0) Text.warn(player, "Réservoir vide : siphonne une autre voiture avec un jerrican.");
             else Text.info(player, "Plus tu accélères, plus les infectés t’entendent. Un coup de frein à main les décroche.");
             if (vehicle.model.holdSlots() > 0) Text.info(player, "Coffre partagé à l’arrêt. Clic droit à main vide à l’arrière.");
@@ -1182,7 +1187,7 @@ public final class VehicleService implements Listener {
     private void repair(Player player, Vehicle vehicle, ItemStack supplies, boolean kit) {
         double restored = vehicle.repair(kit);
         if (restored <= 0) {
-            Text.info(player, "Le moteur est en bon état.");
+            Text.info(player, "Le véhicule est en bon état.");
             return;
         }
         if (supplies.getAmount() == 1) player.getInventory().setItemInMainHand(null);
@@ -1190,7 +1195,7 @@ public final class VehicleService implements Listener {
         save(vehicle);
         vehicle.world.playSound(player.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.3f);
         plugin.noise().emit(player.getLocation(), 10, player, PersonalNoise.Kind.CRAFT);
-        Text.good(player, String.format(Locale.FRANCE, "Moteur réparé de %.0f points · état %.0f %%", restored, vehicle.health));
+        Text.good(player, String.format(Locale.FRANCE, "Véhicule réparé de %.0f points · état %.0f %%", restored, vehicle.health));
     }
 
     /** A burnt-out car gives a little scrap, once. */
@@ -1349,7 +1354,12 @@ public final class VehicleService implements Listener {
         boolean driven = driver != null || simulated;
         boolean canRun = (simulated || rules.enabled() && plugin.scenario().isEnabled()) && vehicle.model.drivable()
                 && vehicle.fuel > 0 && vehicle.health > 0;
-        if (driven && canRun && !vehicle.engineOn && (forward || backward)) startEngine(vehicle);
+        if (driven && vehicle.engineOn && VehiclePhysics.cutIgnition(handbrake, forward, backward, vehicle.speed)) {
+            vehicle.speed = 0;
+            stopEngine(vehicle);
+            if (driver != null) Text.info(driver, "Moteur coupé · avance ou recule pour redémarrer.");
+        }
+        if (driven && canRun && !handbrake && !vehicle.engineOn && (forward || backward)) startEngine(vehicle);
         if (vehicle.engineOn && (!driven || !canRun)) {
             if (driver != null && vehicle.fuel <= 0) Text.warn(driver, "Panne sèche : le réservoir est vide.");
             stopEngine(vehicle);
@@ -1888,11 +1898,11 @@ public final class VehicleService implements Listener {
         int count = clingers.count(vehicle);
         String warn = vehicle.health <= 0 ? " · Panne" : vehicle.fuel <= 0 ? " · À sec"
                 : count == 1 ? " · 1 accroché · Saut" : count == 2 ? " · 2 accrochés · Saut"
-                : !vehicle.engineOn ? " · Arrêt" : "";
+                : !vehicle.engineOn ? " · Moteur coupé" : Math.abs(vehicle.speed) < .02 ? " · Saut pour couper" : "";
         String litres = vehicle.fuel > 0 && vehicle.fuel < 1 ? "<1" : Long.toString(Math.round(vehicle.fuel));
         driver.sendActionBar(Component.text(VehiclePhysics.kmh(vehicle.speed) + " km/h", NamedTextColor.WHITE)
                 .append(meter("Ess.", 100 * vehicle.fuel / capacity(vehicle), litres + " L"))
-                .append(meter("Moteur", vehicle.health, vehicle.enginePercent() + "%"))
+                .append(meter("État", vehicle.health, vehicle.enginePercent() + "%"))
                 .append(Component.text(warn, vehicle.engineOn || vehicle.fuel <= 0 || vehicle.health <= 0
                         ? NamedTextColor.RED : NamedTextColor.GRAY)));
     }
@@ -1945,7 +1955,7 @@ public final class VehicleService implements Listener {
         if (vehicle.engineOn) stopEngine(vehicle);
         vehicle.world.playSound(local(vehicle, 0, 1, 1.4), Sound.BLOCK_FIRE_EXTINGUISH, 1f, 0.6f);
         Player driver = rider(vehicle, 0);
-        if (driver != null) Text.warn(driver, "Le moteur a lâché. À l’arrêt, utilise un kit de réparation ou de la ferraille.");
+        if (driver != null) Text.warn(driver, "Le véhicule est immobilisé. À l’arrêt, utilise un kit de réparation ou de la ferraille.");
         save(vehicle);
     }
 

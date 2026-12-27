@@ -277,3 +277,18 @@ test('rescue countdown runs only for visible drops, alongside sites and new laye
   assert.equal(b.intervals.size, 0);
   assert.equal(b.sets.length, 0);
 });
+
+test('scenario controls also toggle native BlueMap POIs after late loading', () => {
+  const b = bridge();
+  const layers = b.window.bluemap.mapViewer.markers.markerSets = new Map();
+  const overlay = {type:'overlay',world:'ground_zero',showPlaces:false,showMetro:false};
+  b.send(overlay);
+  for (const key of ['gz-sites','gz-districts','gz-metro','players']) layers.set(key,{visible:true});
+  const visibility = () => [...layers.values()].map(layer => layer.visible);
+  b.send(overlay);
+  assert.deepEqual(visibility(), [false,false,false,true]);
+  b.send({...overlay,showMetro:true});
+  assert.deepEqual(visibility(), [false,false,true,true]);
+  b.send({...overlay,showPlaces:true});
+  assert.deepEqual(visibility(), [true,true,false,true]);
+});

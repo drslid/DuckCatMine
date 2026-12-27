@@ -96,6 +96,7 @@ public final class MapRenderer {
 
     private void finish(BufferedImage image, Consumer<String> report, int minX, int minZ, int size, Integer sliceY) {
         File target = output();
+        int epoch = plugin.scenario().epoch();
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             String message;
             try {
@@ -103,7 +104,7 @@ public final class MapRenderer {
                 File temp = new File(target.getParentFile(), "map.png.tmp");
                 ImageIO.write(image, "png", temp);
                 if (!temp.renameTo(target)) throw new IOException("renommage impossible");
-                String meta = "{\"minX\":" + minX + ",\"minZ\":" + minZ + ",\"size\":" + size + ",\"sliceY\":"
+                String meta = "{\"epoch\":" + epoch + ",\"minX\":" + minX + ",\"minZ\":" + minZ + ",\"size\":" + size + ",\"sliceY\":"
                         + (sliceY == null ? "null" : sliceY) + ",\"renderedAt\":" + System.currentTimeMillis() + "}";
                 java.nio.file.Path metaTemp = new File(target.getParentFile(), "map.json.tmp").toPath();
                 java.nio.file.Files.writeString(metaTemp, meta);

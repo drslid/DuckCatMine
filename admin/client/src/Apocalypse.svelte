@@ -11,6 +11,7 @@
   import GroundZeroAtmosphere from './GroundZeroAtmosphere.svelte';
   import GroundZeroCold from './GroundZeroCold.svelte';
   import GroundZeroWatch from './GroundZeroWatch.svelte';
+  import EstuaryChart from './EstuaryChart.svelte';
   import GroundZeroAtlas from './GroundZeroAtlas.svelte';
   import GroundZeroJournal from './GroundZeroJournal.svelte';
   import GroundZeroRules from './GroundZeroRules.svelte';
@@ -59,7 +60,8 @@
     teleportJob = $state(''),
     teleportAt = 0;
   let lightMap = $state(true);
-  let showMetro = $state(true);
+  let overview = $state(false);
+  let showMetro = $state(demo);
   const beds = $derived(status?.capabilities?.includes('bed-spawns'));
   const plan = $derived(metroPlan(status));
   const sliceY = $derived(lightMap && status?.mapRenderedAt ? status.map?.sliceY ?? null : undefined);
@@ -69,7 +71,7 @@
   let rebuildJob = $state('');
   let rebuildMessage = $state('');
   let rebuildFailed = $state(false);
-  let showPlaces = $state(true);
+  let showPlaces = $state(demo);
   let showRescue = $state(true);
   let showNoise = $state(true);
   let showSieges = $state(true);
@@ -133,6 +135,7 @@
   }
   function pickSignal(p: any) {
     lightMap = true;
+    overview = false;
     choosePoint({ x: p.x, z: p.z, world: status.world, label: p.label, bagId: p.bagId });
   }
   const sections = [
@@ -142,7 +145,7 @@
     { id: 'journal', label: 'Journal', icon: 'chat' },
     { id: 'maintenance', label: 'Gestion', icon: 'shield' },
   ];
-  let showInfected = $state(true);
+  let showInfected = $state(demo);
   let frame = $state.raw<any>(null);
   let fetchingFrame = false;
   const liveMap = $derived(!!status?.capabilities?.includes('live-map'));
@@ -271,7 +274,9 @@
         return;
       weatherPending = false;
       const initial = !status;
-      if (!initial && (status.world !== next.world || status.epoch !== next.epoch)) {
+      if (overview && !status?.mapRenderedAt && next.mapRenderedAt) overview = false;
+      const worldChanged = initial || status.world !== next.world || status.epoch !== next.epoch;
+      if (!initial && worldChanged) {
         selection = null;
         if (['teleport-point', 'terrain-rebuild'].includes(intent?.action)) intent = null;
       }
@@ -286,7 +291,11 @@
       received = now - Math.max(0, Number(next.ageSeconds || 0)) * 1000;
       if (!open || !liveMap) frame = null;
       else if (!frame || frame.epoch !== next.epoch || frame.world !== next.world) void loadFrame();
-      if (initial && !next.mapRenderedAt && next.blueMap?.available) lightMap = false;
+
+      if (worldChanged) {
+        lightMap = !!(next.map && next.mapRenderedAt) || !next.blueMap?.available;
+        overview = !next.mapRenderedAt && !!next.express?.length;
+      }
       if (!next.stale && !next.survivors?.some((s: any) => s.name === selected))
         selected = '';
       if (initial && focus) {
@@ -335,8 +344,7 @@
   onMount(() => {
     disposed = false;
     try {
-      showInfected =
-        localStorage.getItem('duckcatmine.groundzero.infected') !== 'false';
+      showInfected = demo || localStorage.getItem('duckcatmine.groundzero.infected') === 'true';
       if (!demo) {
         const job = sessionStorage.getItem(rebuildKey);
         if (job && /^[a-f0-9]{32}$/.test(job)) void trackRebuild(job);
@@ -468,6 +476,7 @@
         status = { ...status, enabled: action === 'enable' };
       if (action === 'map') {
         lightMap = true;
+        overview = false;
         if (value?.slice === plan?.y && plan) showMetro = true;
         changeTab('map');
       }
@@ -506,12 +515,23 @@
     tab = 'map';
     selected = name;
     selection = null;
+    if (name) reveal(status.survivors?.find((p: any) => p.name === name));
     requestAnimationFrame(() => {
       if (window.innerWidth <= 1000)
         context?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
   }
+  function reveal(point: any) {
+    if (!point) return;
+    if (status.mapRenderedAt) overview = false;
+    if (status.blueMap?.available && !demo && (!map || !status.mapRenderedAt ||
+        point.x < map.minX || point.z < map.minZ || point.x >= map.minX + map.size || point.z >= map.minZ + map.size)) {
+      overview = false;
+      lightMap = false;
+    }
+  }
   function choosePoint(point: any) {
+    reveal(point);
     selection = point?.bagId ? { bagId: point.bagId, world: point.world, epoch: status.epoch } : point;
     if (point) selected = '';
     requestAnimationFrame(() => {
@@ -741,14 +761,20 @@
                   {mapStatus.stale ? 'En attente' : 'Direct · 1 s'}
                 </span>
               {/if}
+              {#if status.express?.length && status.mapRenderedAt}
+                <button class="secondary" aria-pressed={overview} onclick={() => { overview = !overview; lightMap = true; }}>
+                  {overview ? 'Retour en 2D' : 'Plan complet'}
+                </button>
+              {/if}
               {#if status.blueMap?.available && !demo}
                 <button
                   class="secondary"
-                  disabled={!status.mapRenderedAt}
+                  disabled={!lightMap && !status.mapRenderedAt && !status.express?.length}
                   onclick={() => {
-                    lightMap = !lightMap;
+                    lightMap = overview ? false : !lightMap;
+                    overview = lightMap && !status.mapRenderedAt && !!status.express?.length;
                     selection = null;
-                  }}>{lightMap ? 'Vue 3D' : 'Vue 2D'}</button
+                  }}>{overview || lightMap ? 'Vue 3D' : 'Vue 2D'}</button
                 >
               {/if}
               <button
@@ -806,7 +832,17 @@
               {:else if plan?.y === map.sliceY} · Repères à ±3 blocs{plan.transfers?.length ? ' et dans les correspondances' : ''}
                 · {demo ? 'Tracé théorique' : 'Rails relevés · Accès et passages prévus'}{/if}</p>
           {/if}
-          {#if status.blueMap?.available && !lightMap && !demo}
+          {#if overview && status.express?.length}
+            <p class="notice">Plan des quartiers · 4 800 blocs. Les bâtiments et les positions en direct sont sur les vues de terrain.</p>
+            <EstuaryChart stops={status.express} locate={(s) => {
+              choosePoint({world:status.world,x:s.x,z:s.z,label:s.name});
+              if (status.blueMap?.available && !demo) { overview = false; lightMap = false; }
+            }} />
+            {#if !status.mapRenderedAt}
+              <button class="secondary" onclick={() => changeTab('maintenance')}>Préparer l’image 2D</button>
+            {/if}
+          {:else if status.blueMap?.available && !lightMap && !demo}
+            {#if policy === 'idle'}<p class="notice">Le rendu 3D attend la déconnexion des joueurs. Les marqueurs continuent de bouger.</p>{/if}
             {#key status.epoch}
             <GroundZeroMap
               {metro}
@@ -824,6 +860,9 @@
             />
             {/key}
           {:else if map && status.mapRenderedAt}
+            {#if status.express?.length && map.size < 4800}
+              <p class="notice">Rendu partiel de {map.size.toLocaleString('fr-FR')} blocs de côté · <button class="secondary" onclick={() => overview=true}>Voir tous les quartiers</button></p>
+            {/if}
             <GroundZeroAtlas
               {metro}
               initialZoom={focus && 'bagId' in focus && selection?.bagId === focus.bagId ? 2 : 1}
@@ -844,9 +883,9 @@
                 ? (showNoise ? 'Bruits sur 12 s · cercle = portée' : 'Positions toutes les secondes')
                 : 'Positions toutes les 5 s'}</span>
               <span
-                >Terrain du {new Date(status.mapRenderedAt).toLocaleDateString(
+                >Terrain du {new Date(status.mapRenderedAt).toLocaleString(
                   'fr-FR',
-                )}{policy === 'idle' ? ' · rendu hors partie' : ''}</span
+                )}</span
               >
             </div>
           {:else}
@@ -1027,8 +1066,8 @@
                 <progress max={gauges.capacity} value={gauges.fuel} aria-label="Essence"></progress>
               </label>
               <label class:low={gauges.engine < 30}>
-                <span>Moteur <b>{gauges.engine} %</b></span>
-                <progress max="100" value={gauges.engine} aria-label="État du moteur"></progress>
+                <span>Véhicule <b>{gauges.engine} %</b></span>
+                <progress max="100" value={gauges.engine} aria-label="Intégrité du véhicule"></progress>
               </label>
               <small><Icon name="sound" size={15} /> Bruit du moteur · {gauges.noise} blocs</small>
               {#if gauges.attached > 0}
@@ -1037,7 +1076,7 @@
                   Frein à main avec <kbd>Saut</kbd>
                 </aside>
               {:else if gauges.engine === 0 || gauges.fuel === 0}
-                <aside>{gauges.engine === 0 ? 'Moteur en panne · Kit ou ferraille' : 'Réservoir vide · Jerrican requis'}</aside>
+                <aside>{gauges.engine === 0 ? 'Véhicule immobilisé · Kit ou ferraille' : 'Réservoir vide · Jerrican requis'}</aside>
               {/if}
             </section>
           {/if}

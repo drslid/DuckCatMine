@@ -321,6 +321,90 @@ public final class SurvivorService implements Listener {
         remember(m);
     }
 
+    private Location hospital(World world) {
+        if (!plugin.scenario().generatedCity()) return null;
+        return org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world).destinations().stream()
+                .filter(p -> p.kind().equals("hospital"))
+                .map(p -> new Location(world,p.x()-13.5,65,p.z()+.5)).findFirst().orElse(null);
+    }
+
+    @EventHandler(priority=EventPriority.HIGH,ignoreCancelled=true)
+    public void rescue(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        if (!(e.getRightClicked() instanceof Mannequin m) || !isSurvivor(m)
+                || e.getHand()!=org.bukkit.inventory.EquipmentSlot.HAND) return;
+        Player p=e.getPlayer();
+        if (!plugin.sessions().canAssist(p) || p.getWorld()!=plugin.scenario().world()
+                || m.getWorld()!=p.getWorld() || p.getLocation().distanceSquared(m.getLocation())>25) return;
+        e.setCancelled(true);
+        var data=m.getPersistentDataContainer();
+        if ("infected".equals(data.get(state,PersistentDataType.STRING))) {
+            p.sendMessage(Component.text("Trop tard, la morsure est irréversible.",NamedTextColor.RED));
+            return;
+        }
+        Location desk=hospital(m.getWorld());
+        if (desk==null) return;
+        if (ownerOf(m)!=null && !p.getUniqueId().equals(ownerOf(m))) {
+            p.sendMessage(Component.text("Ce civil est déjà accompagné.",NamedTextColor.YELLOW));
+            return;
+        }
+        enlist(m,p.getUniqueId());
+        data.set(state,PersistentDataType.STRING,"escort");
+        data.set(key("escort_run"),PersistentDataType.STRING,plugin.sessions().runOf(p));
+        data.set(expires,PersistentDataType.LONG,plugin.clock().now()+WAITING_MS);
+        m.swingMainHand();
+        remember(m);
+        p.sendMessage(Component.text("Escorte "+nameOf(m)+" à la croix rouge de l’hôpital · X "+desk.getBlockX()
+                +" Z "+desk.getBlockZ()+" · marche à proximité ou prends un véhicule.",NamedTextColor.AQUA));
+    }
+
+    private Player leader(Mannequin m,long now) {
+        var data=m.getPersistentDataContainer();
+        UUID uuid=ownerOf(m);
+        if (uuid==null) return null;
+        Player p=plugin.getServer().getPlayer(uuid);
+        if (plugin.sessions().canAssist(p) && p.getWorld()==m.getWorld()
+                && plugin.sessions().runOf(p).equals(data.get(key("escort_run"),PersistentDataType.STRING))) {
+            data.set(expires,PersistentDataType.LONG,now+WAITING_MS);
+            return p;
+        }
+        if (now>=data.getOrDefault(expires,PersistentDataType.LONG,0L)) {
+            data.remove(owner);
+            data.remove(follow);
+            data.remove(key("escort_run"));
+            data.set(state,PersistentDataType.STRING,"idle");
+            data.set(expires,PersistentDataType.LONG,now+WAITING_MS);
+            remember(m);
+        }
+        return null;
+    }
+
+    private boolean admit(Mannequin m, Player p, Location entrance) {
+        if (entrance==null || !entrance.isChunkLoaded() || !m.hasLineOfSight(entrance.clone().add(0,1,0))) return false;
+        Location ward=entrance.clone().add(2,0,0);
+        if (!ward.isChunkLoaded() || !ward.getBlock().isPassable() || !ward.getBlock().getRelative(BlockFace.UP).isPassable()
+                || !ward.getBlock().getRelative(BlockFace.DOWN).isSolid()) return false;
+        if (p.getInventory().firstEmpty()<0) {
+            p.sendActionBar(Component.text("Libère une case pour la récompense de l’hôpital.",NamedTextColor.GOLD));
+            return true;
+        }
+        String id=switch(random.nextInt(4)) {
+            case 0 -> "laser_red";
+            case 1 -> "thermal";
+            case 2 -> "marksman";
+            default -> "silent_boots";
+        };
+        var prize=plugin.items().create(id,1);
+        if(prize==null || !m.teleport(ward)) return false;
+        var title=Component.text(nameOf(m)+" à l’abri",NamedTextColor.GREEN);
+        forget(m);
+        m.remove();
+        p.getInventory().addItem(prize).values().forEach(item->p.getWorld().dropItemNaturally(p.getLocation(),item));
+        p.showTitle(net.kyori.adventure.title.Title.title(title,Component.text("Récompense rare · ",NamedTextColor.GOLD)
+                .append(prize.displayName())));
+        p.playSound(p.getLocation(),Sound.UI_TOAST_CHALLENGE_COMPLETE,.45f,1.2f);
+        return true;
+    }
+
     private void behave(Mannequin m,long now) {
         var data=m.getPersistentDataContainer();
         if("infected".equals(data.get(state,PersistentDataType.STRING))) {
@@ -338,19 +422,31 @@ public final class SurvivorService implements Listener {
         Mob enemy=m.getWorld().getNearbyEntitiesByType(Mob.class,at,18).stream()
                 .filter(plugin.mobs()::isScenarioMob).filter(m::hasLineOfSight)
                 .min(Comparator.comparingDouble(e->e.getLocation().distanceSquared(at))).orElse(null);
-        if(enemy==null) return;
-        if(enemy.getLocation().distanceSquared(at)<4) { bite(m,now); return; }
-        if(now>=screams.getOrDefault(m.getUniqueId(),0L)) {
+        Player escort=leader(m,now);
+        if (escort!=null) {
+            var entrance=hospital(m.getWorld());
+            if (entrance!=null && entrance.distanceSquared(at)<=36 && escort.getLocation().distanceSquared(entrance)<=100
+                    && admit(m,escort,entrance)) return;
+        }
+        if (enemy==null && escort==null) return;
+        if(enemy!=null && enemy.getLocation().distanceSquared(at)<4) { bite(m,now); return; }
+        if(enemy!=null && now>=screams.getOrDefault(m.getUniqueId(),0L)) {
             screams.put(m.getUniqueId(),now+4600);
             scream(m,false);
         }
-        double away=Math.atan2(at.getZ()-enemy.getZ(),at.getX()-enemy.getX());
+        if (escort!=null && escort.getLocation().distanceSquared(at)<3) {
+            m.setRotation((float)Math.toDegrees(Math.atan2(at.getX()-escort.getX(),escort.getZ()-at.getZ())),0);
+            return;
+        }
+        double away=escort==null ? Math.atan2(at.getZ()-enemy.getZ(),at.getX()-enemy.getX())
+                : Math.atan2(escort.getZ()-at.getZ(),escort.getX()-at.getX());
         for(double turn:new double[]{0,.65,-.65,1.3,-1.3}) {
             double dx=Math.cos(away+turn),dz=Math.sin(away+turn);
             var next=at.clone();
             for(int step=0;step<7;step++) {
                 var target=next.clone().add(dx*.45,0,dz*.45);
                 if(!target.isChunkLoaded()) break;
+                if (escort!=null && target.distanceSquared(escort.getLocation())<1.6) break;
                 var block=target.getBlock();
                 if(!block.isPassable() || block.isLiquid() || !block.getRelative(BlockFace.UP).isPassable()
                         || !block.getRelative(BlockFace.DOWN).getType().isSolid()) break;
@@ -358,6 +454,7 @@ public final class SurvivorService implements Listener {
             }
             if(next.distanceSquared(at)<.5) continue;
             next.setYaw((float)Math.toDegrees(Math.atan2(-dx,dz)));
+            if (enemy!=null) m.swingMainHand();
             m.teleport(next);
             break;
         }

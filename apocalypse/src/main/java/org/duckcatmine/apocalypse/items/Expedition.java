@@ -79,12 +79,14 @@ public final class Expedition implements Listener {
     public void open(PlayerInteractEvent event) {
         if(!event.getAction().isRightClick() || event.getHand()!=EquipmentSlot.HAND) return;
         Player p=event.getPlayer();
+        if (event.getClickedBlock()!=null && Tag.BEDS.isTagged(event.getClickedBlock().getType())) return;
         int n=pockets(plugin.items().idOf(event.getItem()));
         if(n==0 || !active(p)) return;
         event.setCancelled(true);
         var uuid=p.getUniqueId();
         int page=Math.floorMod(pages.getOrDefault(uuid,0)+(p.isSneaking()?1:0),n);
         pages.put(uuid,page);
+        p.sendMessage(Component.text("Poche "+(page+1)+" / "+n+" · Ferme puis fais Maj + clic droit pour changer."));
         p.openInventory(new Pocket(event.getItem(),p.getInventory().getHeldItemSlot(),page,n).inventory);
     }
 
@@ -127,7 +129,7 @@ public final class Expedition implements Listener {
                     visible.add(p.getUniqueId());
                     scan(p);
                 }
-                if(Arrays.stream(p.getInventory().getStorageContents()).anyMatch(i->plugin.items().is(i,"backpack"))) {
+                if (carryingBackpack(p)) {
                     carrying.add(p.getUniqueId());
                     pack(p);
                 }
@@ -142,6 +144,19 @@ public final class Expedition implements Listener {
             e.getValue().remove();
             return true;
         });
+    }
+
+    private boolean carryingBackpack(Player p) {
+        var inv = p.getInventory();
+        boolean carrying = false;
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = inv.getItem(slot);
+            if (!plugin.items().is(stack,"backpack")) continue;
+            carrying = true;
+            if (!(p.getOpenInventory().getTopInventory().getHolder() instanceof Pocket)
+                    && GunModels.apply(stack,"backpack")) inv.setItem(slot,stack);
+        }
+        return carrying;
     }
 
     private void armor(Player p) {
@@ -170,7 +185,9 @@ public final class Expedition implements Listener {
         if(display==null || !display.isValid()) {
             display=p.getWorld().spawn(pos,ItemDisplay.class,d->{
                 d.setPersistent(false);
-                d.setItemStack(ItemStack.of(Material.BUNDLE));
+                var icon = ItemStack.of(Material.PAPER);
+                GunModels.apply(icon,"backpack");
+                d.setItemStack(icon);
                 d.setTeleportDuration(5);
                 var t=d.getTransformation();
                 t.getScale().set(.73f);

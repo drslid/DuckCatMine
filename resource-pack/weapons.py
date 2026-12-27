@@ -82,6 +82,6 @@ def build_weapons(assets,output,png,box,write_json,thumbnail):
     # Only opt-in named strings select a weapon. Ordinary paper keeps its vanilla model,
     # and clients declining the pack see a usable named paper item, never a missing texture.
     write_json(assets.parent/'minecraft/items/paper.json',{'model':{'type':'minecraft:select','property':'minecraft:custom_model_data','index':0,
-        'cases':[{'when':'duckcatmine:'+kind,'model':{'type':'minecraft:model','model':'duckcatmine:item/weapons/'+kind}} for kind in [*WEAPONS,'rocket_projectile']],
+        'cases':[{'when':'duckcatmine:'+kind,'model':{'type':'minecraft:model','model':'duckcatmine:item/weapons/'+kind}} for kind in [*WEAPONS,'rocket_projectile','backpack']],
         'fallback':{'type':'minecraft:model','model':'minecraft:item/paper'}}})
     return models

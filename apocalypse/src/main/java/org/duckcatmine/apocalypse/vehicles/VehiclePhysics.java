@@ -7,6 +7,14 @@ final class VehiclePhysics {
     static final double REVERSE_ACCELERATION = 0.006;
     static final double MAX_REVERSE = 0.2;
     static final double ROLLING = 0.982;
+    static boolean cutIgnition(boolean brake, boolean forward, boolean backward, double speed) {
+        return brake && !forward && !backward && Math.abs(speed) < .02;
+    }
+
+    static double afterStrike(double integrity) {
+        return Math.max(0, integrity - 1);
+    }
+
     static final double HANDBRAKE = 0.86;
     static final double TURN_DEGREES = 4.2;
     // At full lock this follows a radius of 6.7 blocks, midway around a street-plan roundabout.

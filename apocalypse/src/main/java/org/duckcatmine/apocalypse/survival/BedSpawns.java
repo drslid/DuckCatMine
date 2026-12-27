@@ -176,6 +176,7 @@ public final class BedSpawns implements Listener {
         Player player = event.getPlayer();
         if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().isScenarioWorld(block.getWorld())) return;
         event.setUseInteractedBlock(Event.Result.DENY);
+        event.setUseItemInHand(Event.Result.DENY);
         if (player.isDead() || plugin.sessions().isJoining(player) || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player)) return;
         Location foot = block.getLocation();
         if (bed.getPart() == Bed.Part.HEAD) foot.add(bed.getFacing().getOppositeFace().getDirection());
@@ -241,6 +242,20 @@ public final class BedSpawns implements Listener {
                 && head.getPart() == Bed.Part.HEAD && head.getFacing() == bed.getFacing();
     }
 
+    // Check the actual standing volume. High shelves, recessed lamps and wall decorations
+    // can occupy the same two block cells without touching the waking player.
+    private static boolean clearAbove(Block foot) {
+        double x=foot.getX()+.5, y=foot.getY()+BED_HEIGHT, z=foot.getZ()+.5;
+        var body=new org.bukkit.util.BoundingBox(x-.31,y,z-.31,x+.31,y+1.81,z+.31);
+        for (int dy=1;dy<=2;dy++) {
+            Block block=foot.getRelative(BlockFace.UP,dy);
+            if (block.isLiquid() || block.getType()==org.bukkit.Material.FIRE
+                    || block.getType()==org.bukkit.Material.SOUL_FIRE || block.getType()==org.bukkit.Material.COBWEB
+                    || block.getCollisionShape().overlaps(body.clone().shift(-block.getX(),-block.getY(),-block.getZ()))) return false;
+        }
+        return true;
+    }
+
     /** Both halves must still match. No cross-chunk block reads until both sides are loaded. */
     private Location check(UUID id, World world, Foot foot) {
         if (foot == null || !inside(world, foot) || !world.isChunkLoaded(foot.x() >> 4, foot.z() >> 4)) return null;
@@ -250,11 +265,11 @@ public final class BedSpawns implements Listener {
         Location pillow = at.clone().add(bed.getFacing().getDirection());
         if (!pillow.isChunkLoaded() || !world.getWorldBorder().isInside(pillow)
                 || !intact(block, bed, pillow.getBlock()) || ((Bed) pillow.getBlock().getBlockData()).isOccupied()) return null;
-        if (!block.getRelative(BlockFace.UP).getType().isAir() || !block.getRelative(BlockFace.UP, 2).getType().isAir()
-                || !block.getRelative(BlockFace.DOWN).isSolid() || !IndoorSpawns.sheltered(at)
+        if (!clearAbove(block) || !block.getRelative(BlockFace.DOWN).isSolid()
+                || !(IndoorSpawns.sheltered(at) || IndoorSpawns.sheltered(pillow))
                 || !accessible(id, at) || !accessible(id, pillow)) return null;
-        for (var entity : world.getNearbyEntities(at.clone().add(0, .9, 0), .35, .9, .35))
-            if (entity instanceof LivingEntity && !entity.isDead() && !id.equals(entity.getUniqueId())) return null;
+        for (var entity : world.getNearbyEntities(at.clone().add(0, .9, 0), .31, .9, .31))
+            if (entity instanceof LivingEntity living && living.isCollidable() && !entity.isDead() && !id.equals(entity.getUniqueId())) return null;
         return at.setDirection(bed.getFacing().getOppositeFace().getDirection());
     }
 
@@ -411,6 +426,14 @@ public final class BedSpawns implements Listener {
                 Block above = at.getBlock().getRelative(BlockFace.UP);
                 var previous = above.getBlockData();
                 try {
+                    var high = above.getRelative(BlockFace.UP);
+                    var savedHigh = high.getBlockData();
+                    try {
+                        var slab = (org.bukkit.block.data.type.Slab) org.bukkit.Material.OAK_SLAB.createBlockData();
+                        slab.setType(org.bukkit.block.data.type.Slab.Type.TOP);
+                        high.setBlockData(slab,false);
+                        if (!valid(id,at)) throw new IllegalStateException("Étagère haute considérée comme obstacle");
+                    } finally { high.setBlockData(savedHigh,false); }
                     above.setType(org.bukkit.Material.STONE, false);
                     if (valid(id, at)) throw new IllegalStateException("Lit obstrué accepté");
                 } finally {

@@ -5,7 +5,7 @@ import argparse, base64, hashlib, html, json, math, random, shutil, struct, subp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.13.0"
+VERSION = "1.14.0"
 MIN_FORMAT = [97, 1]  # Minecraft Java 26.3
 MAX_FORMAT = [104, 0]  # Minecraft Java 26.4
 ROSTER = {
@@ -352,12 +352,41 @@ def build_effects(assets: Path):
             })
 
 
+def backpack(assets: Path):
+    """Waxed olive canvas, orange rescue straps, roll mat and two side pockets."""
+    # Reuse the PBR olive fabric, rubber webbing and brass accents.
+    palette = dict(canvas="olive", web="grip", lid="wood", buckle="metal", tag="warning", particle="olive")
+    textures = {k:"duckcatmine:item/weapons/"+v for k,v in palette.items()}
+    parts = []
+    def block(lo, hi, color):
+        parts.append({"from":lo,"to":hi,"faces":{f:{"texture":"#"+color,"uv":[0,0,16,16]} for f in ("north","south","west","east","up","down")}})
+    block([3,1,5],[13,13,11],"canvas")
+    block([3,1,5],[13,2,11],"web")
+    block([3,9,10],[13,13,12],"lid")
+    block([2,12,6],[14,15,10],"web")
+    block([2,12.5,6.5],[14,14.5,9.5],"lid")
+    block([4,2,11],[12,7,13],"canvas")
+    block([4,6,11],[12,7,13.2],"web")
+    block([6,3,13],[10,5,13.25],"tag")
+    for x in (4,10):
+        block([x,7,11],[x+2,12,12.4],"web")
+        block([x,8,12.4],[x+2,9,12.7],"buckle")
+        block([x,12,5.8],[x+2,15.2,10.2],"tag")
+        block([x,3,4],[x+2,12,5],"web")
+    for x in (1,13):
+        block([x,2,6],[x+2,8,10],"canvas")
+        block([x,7,6],[x+2,8,10.2],"lid")
+    write_json(assets/"models/item/weapons/backpack.json",{"textures":textures,"elements":parts,
+        "display":{"gui":{"rotation":[22,30,0],"scale":[.86,.86,.86]}}})
+
+
 def build(output: Path, ffmpeg: str):
     output = output.resolve(); output.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="pack-build-",dir=output) as temporary:
         work=Path(temporary);pack=work/"pack";assets=pack/"assets"/"duckcatmine";preview=[]
         write_json(pack/"pack.mcmeta",{"pack":{"min_format":MIN_FORMAT,"max_format":MAX_FORMAT,"description":"DuckCatMine · Ground Zero — bestiaire, véhicules, sons et effets visuels"}})
         shutil.copyfile(ROOT.parent/"LICENSE",pack/"LICENSE.txt")
+        backpack(assets)
         rig=json.loads((ROOT.parent/"apocalypse/src/main/resources/horror-rigs.json").read_text(encoding="utf-8"))
         for index,(kind,(label,base,eye)) in enumerate(ROSTER.items()):
             materials = RESONANT_MATERIALS if kind == "resonant" else MATERIALS

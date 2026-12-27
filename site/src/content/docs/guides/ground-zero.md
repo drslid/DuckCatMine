@@ -10,6 +10,18 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 
 Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
 
+## Changements de l’alpha.129
+
+**Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
+
+**Secourir un habitant.** Faites un clic droit sur un civil indemne. Le message indique les coordonnées de l’entrée de l’hôpital. Guidez-le à pied ou en véhicule, descendez devant la croix rouge et gardez une case libre. La récompense apparaît à l’écran à son admission. Si le civil tombe après une morsure, éloignez-vous.
+
+**Fouiller.** À la première ouverture et au réassort, un tonneau ordinaire de 27 cases reçoit au moins 14 piles si la place suffit. Le complément dépend de la pièce et contient des objets communs. Les réserves souterraines spéciales et les distributeurs gardent leurs propres tables. Les dépôts sont conservés.
+
+**Retrouver la carte.** Dans l’onglet Carte, activez les calques Lieux, Infectés et Tracé du métro à la demande. Le plan complet situe les quartiers. La vue 2D montre le dernier rendu demandé, avec son étendue et sa date. Pour le changer, ouvrez **Gestion → Carte et rues → Redessiner le terrain → Carte 2D**. Le calcul de 4 800 blocs peut générer 90 000 tronçons. Réservez-le aux périodes creuses. BlueMap actualise les secteurs générés en arrière-plan.
+
+**Constructions et météo.** Les nouveaux immeubles de la couronne ont des escaliers et du mobilier supplémentaire. Les quartiers déjà construits gardent leur agencement. Pendant une vague de froid, de la neige apparaît sur les surfaces exposées proches du joueur. Cet effet disparaît à la fin de la vague.
+
 ## Expédition dans l’Estuaire
 
 À la première entrée avec l’introduction active, la radio vous demande de trouver un abri. Le jeu cherche une rue dégagée près de votre lit et garde la chambre comme solution de repli. **Repérez la flèche orange du GPS** avant de quitter le quartier.
@@ -460,8 +472,8 @@ Cherchez les chevaux sellés dans les bois en périphérie. Les sabots s’enten
 ## Ramener le butin en véhicule
 
 1. Cherchez les pompes d’une station-service le long des routes. Jerrican en main, faites un clic droit sur une pompe, choisissez les litres puis confirmez. Pour siphonner une voiture garée, accroupissez-vous et faites un clic droit avec le jerrican. Relevez-vous pour verser le carburant dans votre véhicule.
-2. À l’arrêt, faites descendre tous les occupants. Un clic droit avec une ferraille rend 15 points de moteur. Un kit de réparation en rend 50. Fabriquez-le à l’atelier avec deux ferrailles, un ruban adhésif et un ressort ou fouillez les garages et les stations.
-3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un moteur abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
+2. À l’arrêt, faites descendre tous les occupants. Un clic droit avec une ferraille rend 15 points d’intégrité. Un kit de réparation en rend 50. Fabriquez-le à l’atelier avec deux ferrailles, un ruban adhésif et un ressort ou fouillez les garages et les stations.
+3. Montez par le côté. Surveillez les jauges en roulant. Une accélération ou un véhicule abîmé attire les infectés. Si un Sprinteur ou un Bondisseur s’accroche, utilisez **Saut** pour le décrocher au frein à main.
 4. Garez-vous à couvert et descendez avec **Maj**. À main vide, faites un clic droit derrière le véhicule pour ouvrir le coffre partagé. La voiture offre 9 cases, le 4×4 en offre 18 et la camionnette 27. Sur une épave, vous pouvez encore retirer le butin. La moto ne possède pas de coffre.
 
 ### Utiliser ses objets à bord
@@ -476,7 +488,7 @@ Le pack 1.12.0 utilise de vrais enregistrements de moteurs. Comparez le ronronne
 
 **Dans cet extrait** · 0:00 berline · 0:12 moto · 0:24 camionnette · 0:36 4×4 · 0:48 métro.
 
-Pour écouter le ralenti, avancez ou reculez une première fois, puis immobilisez le véhicule avec **Saut**. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
+Pour couper le moteur, maintenez **Saut** sans accélérer jusqu’à l’arrêt. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
 
 Même si vous baissez le volume ou refusez le pack, les infectés peuvent toujours entendre le véhicule.
 
@@ -549,7 +561,7 @@ Un grondement annonce le passage de **32 Errants**. Quittez la chaussée, rangez
 
 ## Survivre à une vague de froid
 
-Consultez la prévision avec `/apoc froid` ou ouvrez le carnet. Quand la radio annonce une vague, vous avez **30 secondes** pour trouver un abri. Par défaut, la vague dure trois minutes.
+Consultez la prévision avec `/apoc froid` ou ouvrez le carnet. Quand la radio annonce une vague, vous avez **30 secondes** pour trouver un abri. Par défaut, la vague dure huit minutes.
 
 - À découvert, les flocons apparaissent et la jauge de froid monte. Au bout d’environ **45 secondes**, vos dents claquent. Les infectés à proximité peuvent vous entendre même si vous restez immobile.
 - Passez sous un toit, équipez une seule pièce d’armure en cuir ou restez à trois blocs au plus d’un feu de camp allumé. La jauge devient verte et les claquements s’arrêtent immédiatement. Comptez neuf secondes à l’abri pour vous réchauffer complètement.

@@ -723,8 +723,11 @@ public final class ApocalypseCommand implements TabExecutor {
                 } catch (NumberFormatException e) {
                     radius = -1;
                 }
-                if (radius < 32 || radius > 1536) {
-                    Text.error(sender, "Rayon entre 32 et 1536 blocs.");
+                var mappedWorld=plugin.scenario().world();
+                int limit = mappedWorld!=null && mappedWorld.getGenerator() instanceof org.duckcatmine.apocalypse.scenario.GroundZeroGenerator gen
+                        && gen.estuary() ? org.duckcatmine.apocalypse.scenario.city.Estuary.EDGE : 1536;
+                if (radius < 32 || radius > limit) {
+                    Text.error(sender, "Rayon entre 32 et "+limit+" blocs.");
                     return;
                 }
                 String error = renderer.start(radius, slice, line -> {

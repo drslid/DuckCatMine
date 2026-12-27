@@ -127,6 +127,17 @@
   };
   const updateOverlay = data => {
     if (!scenarioMap || data.world !== scenarioMap) return;
+    // BlueMap also publishes its own POIs. Apply the panel switches when those
+    // sets arrive, including after a map reload. Leave unrelated layers alone.
+    const native = window.bluemap.mapViewer.markers.markerSets;
+    for (const id of ['gz-sites', 'gz-districts', 'gz-metro']) {
+      const layer = native?.get(id);
+      const visible = id === 'gz-metro' ? data.showMetro : data.showPlaces;
+      if (layer && typeof visible === 'boolean' && layer.visible !== visible) {
+        layer.visible = visible;
+        window.bluemap.mapViewer.redraw();
+      }
+    }
     if (!overlayLayer) {
       overlayLayer = new window.BlueMap.MarkerSet('duckcatmine-overlay');
       overlayLayer.data.toggleable = false;

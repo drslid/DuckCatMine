@@ -131,6 +131,8 @@ Appliquer les [règles de construction modulaire](docs/ground-zero-suivi.md#cons
 
 ### Infection et sacs
 
+- Depuis l’alpha.133, conserver uniquement les objets identifiés `backpack` avec leurs compartiments dans les nouveaux dépôts de mort de Ground Zero. Appliquer le même filtre en ligne, hors ligne et en reprise. `bags.public_packs` vaut 1 pour un dépôt public, 0 pour les anciens inventaires privés. Ne jamais rendre publics les anciens stocks. Revérifier la vie, la portée, le verrou, les dix minutes de jeu actif et le retrait unique à chaque prise. L’accès public sur place n’étend pas la diffusion des coordonnées. Les préréglages de difficulté ne doivent pas raccourcir ce délai.
+
 - Calculer les stades dans `InfectionRules` à partir du début et de l’échéance enregistrés pour la vie courante. Garder la toux dans `NoiseService`, les hallucinations côté client et l’adrénaline transitoire. Nettoyer ces effets lors d’une guérison, d’une mort, d’une suspension et d’un changement de profil. Le panneau lit le pourcentage du serveur.
 - Dans `Store`, un `bags.carrier` non nul verrouille le sac, même avec une apparence vide. Seule la défaite du Revenant actif libère ce sac une fois. Le déchargement du chunk, la suppression d’une entité ou un redémarrage ne valent jamais une victoire. Conserver le délai initial et le journal des retraits. Le porteur reste sans inventaire réel.
 - Une déconnexion peut laisser une copie temporaire dans `infections.departure`. Vérifier la vie et toute transition en attente avant de matérialiser le sac. Rejouer le décès uniquement sur le profil survivant correspondant. Couvrir ces cas par `StoreTest`, `InfectionRulesTest`, `CarrierAppearanceTest` et les contrôles Paper de la toux, de la tenue et du sac.

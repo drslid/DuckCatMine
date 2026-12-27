@@ -61,7 +61,7 @@ public final class ScenarioService {
     /** Looting and PvP rules, shown when entering and when they change. */
     public String rulesLine() {
         return (pvp ? "PvP activé, sauf entre coéquipiers." : "PvP désactivé.")
-                + " Les sacs restent réservés à leur propriétaire et à son équipe si elle l'autorise."
+                + " À la mort, seuls les sacs à dos et leur contenu sont récupérables par tous pendant 10 minutes."
                 + " Les bases avec balise sont protégées.";
     }
 

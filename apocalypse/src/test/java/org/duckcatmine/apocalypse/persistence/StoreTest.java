@@ -654,6 +654,29 @@ class StoreTest {
     }
 
     @Test
+    void publicPacksKeepTheirAccessAndDeadlineAfterRestart() {
+        String run = life();
+        die(run, "packs");
+        db.call(c -> {
+            Store.insertBag(c, new Store.BagRow("lost", "packs", alex, "Alex", "ground_zero", 1, 65, 2,
+                    5_000, 605_000, "ACTIVE", null, true), List.of(new byte[]{1}, new byte[]{2}));
+            return null;
+        });
+        db.close();
+        open();
+        var bag = db.call(Store::activeBags).getFirst();
+        assertTrue(bag.publicPacks());
+        assertEquals(600_000L, bag.expiresAt() - bag.createdAt());
+        db.call(c -> {
+            assertTrue(Store.moveBagItem(c, "lost", 0, SlotState.PRESENT, SlotState.MOVING, 1L));
+            assertFalse(Store.moveBagItem(c, "lost", 0, SlotState.PRESENT, SlotState.MOVING, 2L));
+            Store.expireBag(c, "lost");
+            assertFalse(Store.moveBagItem(c, "lost", 1, SlotState.PRESENT, SlotState.MOVING, 3L));
+            return null;
+        });
+    }
+
+    @Test
     void upgradingKeepsAnOrdinaryBagOpenAndDoesNotInventADeparture() {
         String run = life();
         die(run, "ordinary");
@@ -662,6 +685,7 @@ class StoreTest {
                     5_000, 305_000, "ACTIVE"), List.of(new byte[]{1, 2}));
             try (var s = c.createStatement()) {
                 s.execute("ALTER TABLE bags DROP COLUMN carrier");
+                s.execute("ALTER TABLE bags DROP COLUMN public_packs");
                 s.execute("ALTER TABLE infections DROP COLUMN departure");
                 s.execute("ALTER TABLE infections DROP COLUMN visual");
             }
@@ -671,6 +695,7 @@ class StoreTest {
         open();
         db.call(c -> {
             assertFalse(Store.bag(c, "old").guarded());
+            assertFalse(Store.bag(c, "old").publicPacks());
             assertTrue(Store.moveBagItem(c, "old", 0, SlotState.PRESENT, SlotState.MOVING, 1L));
             assertNull(Store.departure(c, alex, run));
             return null;

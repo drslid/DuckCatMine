@@ -348,7 +348,7 @@ public final class ItemRegistry {
             definitions.put(gear.id(), new Definition(gear.label, gear.color, gear.material, null, 1, gear.lore));
         }
         definitions.put(CASH, new Definition("Pièce du réseau", NamedTextColor.GOLD, Material.PAPER, "minecraft:gold_nugget", 64,
-                List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
+                List.of("De quoi payer : une ration, quelques litres.", "Range les billets dans un sac à dos avant de mourir.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
                 List.of("Une portion scellée sortie d'un distributeur.")));
     }

@@ -35,7 +35,12 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 34) return false;
+        if (version >= 35) return false;
+        if (version == 34) {
+            config.set("death.bag-lifetime-seconds", 600);
+            config.set("survival-content-version", 35);
+            return true;
+        }
         if (version < 2) {
             for (String id : List.of("shotgun", "smg")) {
                 String path = "recipes." + id;
@@ -264,7 +269,8 @@ public final class SurvivalUpgrade {
             if(!config.isSet(path)) copy(config,defaults,path);
         }
         if (config.getInt("cold-front.duration-minutes") == 3) config.set("cold-front.duration-minutes", 8);
-        config.set("survival-content-version", 34);
+        config.set("death.bag-lifetime-seconds", 600);
+        config.set("survival-content-version", 35);
         return true;
     }
 

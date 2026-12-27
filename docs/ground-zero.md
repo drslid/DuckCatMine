@@ -838,7 +838,9 @@ Clique sur l’alerte d’infection pour ouvrir la fiche du survivant le plus pr
 - **80 %** · Les faux pas et la vision assombrie sont privés. Les faux pas ne créent aucune piste sur la carte. La vitesse augmente de 15 %.
 - **100 %** · La vie se termine. Dans le calque **Secours**, suis le crâne rouge sur la carte, le sonar ou BlueMap. Le joueur réapparu ou un coéquipier doit éliminer le Revenant. La fiche du même sac passe alors à la récupération au sol.
 
-Le compte à rebours du sac part du décès. Les réglages par défaut accordent dix minutes et une portée de 4,5 blocs pour l’ouvrir. Le partage se règle en jeu avec `/apoc team bags on` ou `off`. Le porteur réapparaît quand le secteur est chargé et qu’une place se libère parmi les infectés. La carte indique le point de retour tant qu’il est absent.
+**Mort et récupération depuis l’alpha.133.** Range les objets que tu veux sauver dans tes sacs d’expédition. Les sacs et leurs poches restent intacts. Tu perds tout ce que tu portes en dehors de ces sacs, y compris les armes en main, l’armure et le chariot. Sans sac à dos, aucun objet n’est récupérable.
+
+Tout survivant à proximité peut reprendre un sac au sol d’un clic droit ou avec `/apoc bag open` dans les **10 minutes de jeu actif** suivant le décès. La portée par défaut est de 4,5 blocs. Chaque sac revient en entier au premier qui le prend. La commande `/apoc bag` reste limitée aux positions de ton groupe. Le partage d’équipe ne concerne que les anciens dépôts. Si un Revenant porte le sac, le décompte continue pendant le combat.
 
 [Voir la fiche de Sam à 63 % sur ordinateur](screens/ground-zero-infection-desktop.png) · [Retrouver le Revenant de Lea sur téléphone](screens/ground-zero-infection-mobile.png)
 

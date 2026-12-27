@@ -303,7 +303,7 @@ public final class TeamService implements Listener {
         Team team = led(player);
         if (team == null) return;
         if (!mode.equals("on") && !mode.equals("off")) {
-            Text.info(player, "Sacs accessibles aux coéquipiers : " + (team.bagAccess ? "oui" : "non") + ". /apocalypse team bags on|off");
+            Text.info(player, "Anciens sacs privés accessibles aux coéquipiers : " + (team.bagAccess ? "oui" : "non") + ". /apocalypse team bags on|off");
             return;
         }
         boolean value = mode.equals("on");
@@ -312,7 +312,7 @@ public final class TeamService implements Listener {
             return null;
         });
         team.bagAccess = value;
-        broadcast(team, value ? "Les coéquipiers peuvent récupérer les sacs de l'équipe." : "Chaque sac n'est plus accessible qu'à son propriétaire.");
+        broadcast(team, value ? "Partage des anciens sacs activé. Les nouveaux sacs à dos sont publics." : "Partage des anciens sacs désactivé. Les nouveaux sacs à dos restent publics.");
     }
 
     private void info(Player player) {
@@ -322,7 +322,7 @@ public final class TeamService implements Listener {
             return;
         }
         Text.info(player, "Équipe " + team.name + " (" + team.members.size() + "/" + plugin.settings().play().social().teamMaxSize()
-                + ") — sacs partagés : " + (team.bagAccess ? "oui" : "non"));
+                + ") — anciens sacs partagés : " + (team.bagAccess ? "oui" : "non"));
         for (UUID member : team.members) {
             Player online = Bukkit.getPlayer(member);
             String state = online == null ? "hors ligne" : !plugin.sessions().isSurvivor(online) ? "hors de Ground Zero"

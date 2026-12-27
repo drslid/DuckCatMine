@@ -834,7 +834,7 @@
           {/if}
           {#if overview && status.express?.length}
             <p class="notice">Plan des quartiers · {status.express.length > 16 ? '15 360' : '4 800'} blocs. Les bâtiments et les positions en direct sont sur les vues de terrain.</p>
-            <EstuaryChart stops={status.express} locate={(s) => {
+            <EstuaryChart {plan} stops={status.express} locate={(s) => {
               choosePoint({world:status.world,x:s.x,z:s.z,label:s.name});
               if (status.blueMap?.available && !demo) { overview = false; lightMap = false; }
             }} />

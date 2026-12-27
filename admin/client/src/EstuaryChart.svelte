@@ -1,11 +1,15 @@
 <script lang="ts">
+  import { metroColor, type Metro } from './metro';
   import routes from './valley-routes.json';
   type Stop = { name: string; district: string; x: number; z: number };
-  let { stops, locate }: { stops: Stop[]; locate: (s: Stop) => void } = $props();
+  let { stops, locate, plan }: { plan: Metro | null; stops: Stop[]; locate: (s: Stop) => void } = $props();
   let selected = $state('');
   const target = $derived(stops.find(s => s.name === selected) ?? stops[0]);
   const valley = $derived(stops.length > 16);
   const route = $derived(valley ? routes[target.x + ',' + target.z] : null);
+  const lines = $derived((plan?.loops ?? []).filter(l => l.line >= 'M6'));
+  const line = $derived(lines.find(l => l.stations.some(s => s.x === target.x && s.z === target.z)));
+  let roads = $state(false);
   const relief = $derived(valley ? import('./ground-zero-valley.png?inline') : null);
   const percent = (n: number) => (50 + n / (valley ? 153.6 : 54)) + '%';
 </script>
@@ -17,7 +21,19 @@
         <span>Chargement du relief…</span>
       {:then atlas}
         <img src={atlas.default} alt="La Vallée, archipel à l’ouest, montagnes au nord et salines au sud-est" />
-        {#if route}
+        {#if line && !roads}
+          <svg class="journey" viewBox="-7680 -7680 15360 15360" aria-hidden="true">
+            {#each lines as l}
+              <g opacity={line === l ? 1 : .58}>
+                {#each ['#101723',metroColor(l)] as color,i}
+                  <polygon points={l.corners.map(p => p.x+','+p.z).join(' ')} fill="none" stroke={color}
+                    stroke-width={(line === l ? 5 : 3)-i*2} vector-effect="non-scaling-stroke" />
+                {/each}
+                <circle cx={l.stations[0].x} cy={l.stations[0].z} r="96" fill={metroColor(l)} stroke="#101723" stroke-width="32"/>
+              </g>
+            {/each}
+          </svg>
+        {:else if route}
           <svg class="journey" viewBox="-7680 -7680 15360 15360" aria-hidden="true">
             <polyline points={route.points} fill="none" stroke="#111a24" stroke-width="5" vector-effect="non-scaling-stroke" />
             <polyline points={route.points} fill="none" stroke="#ffe075" stroke-width="2.5" vector-effect="non-scaling-stroke" />
@@ -70,7 +86,13 @@
   </div>
   <div class="route-info">
     <span>{valley ? 'LA VALLÉE · 15,36 KM' : 'PLAN INDICATIF · 4,8 KM'}</span>
-    {#if valley}<small>Nord en haut · Routes régionales en jaune, centre en gris. Les points numérotés indiquent les bornes express.</small>{/if}
+    {#if valley}<small>Nord en haut · {line && !roads ? 'La ligne sélectionnée est en surbrillance.' : 'Routes régionales en jaune, centre en gris.'} Les points numérotés indiquent les bornes express.</small>{/if}
+    {#if line}
+      <div class="modes">
+        <button aria-pressed={!roads} onclick={() => roads=false}>Métro</button>
+        <button aria-pressed={roads} onclick={() => roads=true}>Route</button>
+      </div>
+    {/if}
     <label for="station-picker">Destination express</label>
     <select id="station-picker" value={target.name} onchange={(e) => selected=e.currentTarget.value}>
       {#each stops as stop, i}<option value={stop.name}>{i+1} · {stop.name}</option>{/each}
@@ -78,7 +100,10 @@
     <div aria-live="polite">
       <strong>{target.district}</strong>
       <p>X {target.x} · Z {target.z}</p>
-      {#if route}
+      {#if line && !roads}
+        <p style:color={metroColor(line)}>{line.line} · Correspondance à {line.stations[0].name}</p>
+        <small>Clic droit accroupi sur la balise express pour descendre. Clique sur celle du quai pour remonter.</small>
+      {:else if route}
         <p class="distance">{route.metres.toLocaleString('fr-FR')} m de route · {route.walk} m à pied</p>
         <small>Trajet indicatif depuis le centre (−168, −360). La marche finale est estimée à vol d’oiseau.</small>
       {/if}
@@ -105,6 +130,9 @@
   @container (max-width: 530px) { .atlas { grid-template-columns:1fr; } }
   @container (max-width: 305px) { button.pin { width:20px; height:20px; font-size:10px; } }
   .journey { position:absolute; inset:0; pointer-events:none; }
+  .modes { display:flex; gap:4px; }
+  .modes button { flex:1; border:1px solid #508b84; color:white; background:#0b1821; padding:.45rem; }
+  .modes button[aria-pressed=true] { background:#8cecdf; color:#0a2528; font-weight:700; }
   .distance { color:#ffe075; }
   .valley { container-type:inline-size; }
   .valley button.pin { width:clamp(11px,4.4cqw,25px); height:clamp(11px,4.4cqw,25px); border-width:1px; font-size:clamp(7px,2.3cqw,12px); }

@@ -2,7 +2,7 @@
 import network from '../../../apocalypse/src/test/resources/metro-plan.json';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const lines = [network, network.loop, ...network.loops];
-const districts = ['Transversale', 'Centre', 'Nord', 'Ouest', 'Sud et est'];
+const districts = ['Transversale', 'Centre', 'Nord', 'Ouest', 'Sud et est','Crêtes','Chantiers','Grand Sud','Estuaire'];
 const rgb = (n: number) => '#' + n.toString(16).padStart(6, '0');
 const stations = lines.flatMap(l => l.stations);
 const coords = (p: {x:number, z:number}) => p.x + ',' + p.z;
@@ -34,6 +34,11 @@ for (const l of lines) {
 for (const {from,to} of links) edges.push({a:index(from),b:index(to),points:coords(from)+' '+coords(to),line:'',color:'#f9f4dc'});
 if (edges.length !== stations.length-1+links.length || edges.some(e=>e.a<0 || e.b<0)) throw new Error('Desserte incomplète');
 function label(p:typeof stations[number]) {
+  if (p.line >= 'M6') {
+    const right = ['La Plaine','Canopée','Nacelle','Col Blanc','Belvédère','Verre Noir','Solstice','Arcades','Chantiers','Cantera','Silice','Équinoxe','Observatoire'].includes(p.name);
+    const y = ({'Observatoire':132,'Nacelle':-40,'Équinoxe':180,'Les Bains':20,'Écluses':215,'La Plaine':-110,'Silex':-100,'Marée':-100})[p.name] ?? 55;
+    return {x:right ? 110 : -110,y,'text-anchor':right?'start':'end'};
+  }
   if (p.vertical) {
     const right = p.x < -400 || (p.x > 0 && p.x < 400 && p.name !== 'Jardin Est') || p.name === 'Université' || p.name === 'Plage Ouest';
     return {x:right ? 16 : -16, y:6, 'text-anchor': right ? 'start' : 'end'};
@@ -73,6 +78,11 @@ function label(p:typeof stations[number]) {
     .chosen polyline:not(.selected){opacity:.25}.chosen polyline.selected{stroke-width:12}.chosen polyline.walk.selected{stroke-width:7}
     g{cursor:pointer} g text{fill:#fff;font-size:17px;font-weight:650;paint-order:stroke;stroke-width:6px;stroke:#101a21;stroke-linejoin:round}
     .stop{fill:#101a21;stroke-width:4} .hub{fill:white;stroke:#101a21} g.chosenStop .stop,g:hover .stop{stroke:white;fill:#ec6046;stroke-width:5;r:11}
+    svg.region [data-area=centre],svg:not(.region) [data-area=region]{display:none}
+    svg.region polyline{stroke-width:35} svg.region.chosen polyline.selected{stroke-width:59}
+    svg.region g text{font-size:145px;stroke-width:44px}
+    svg.region g circle{r:105} svg.region g .stop{r:58;stroke-width:27}
+    svg.region g.chosenStop .stop,svg.region g:hover .stop{r:79;stroke-width:35}
     .mapnote{padding:12px 16px;font-size:13px;color:#c3d4d7;border-top:1px solid #34424a}
     aside{padding:22px} h2{margin:0 0 14px;font-size:21px} select,button{font:inherit;background:#25343e;color:#fff;border:1px solid #536470;border-radius:6px;padding:8px 10px;cursor:pointer}
     button{font-size:14px;white-space:nowrap}button:hover,select:hover{background:#324753}select{width:100%;margin:5px 0 12px}
@@ -95,12 +105,13 @@ function label(p:typeof stations[number]) {
   <div class="sheet">
     <div class="tools">
       <div class="lines">{lines.map((l,i)=><span><b class="badge" style={'--ink:'+rgb(l.color)}>{l.line}</b> {districts[i]}</span>)}</div>
+      <button id="extent" aria-pressed="false">Voir la région</button>
       <button id="zoom" aria-pressed="false">Agrandir ＋</button>
     </div>
     <div class="board">
-      <svg viewBox="-636 -572 1272 1144" role="img" aria-label="Les cinq lignes du métro. Les correspondances à pied sont en pointillés.">
+      <svg viewBox="-636 -572 1272 1144" role="img" aria-label="Les neuf lignes du métro. Les correspondances à pied sont en pointillés.">
         {edges.map(e=><polyline class={e.line ? 'rail' : 'walk'} stroke={e.color} points={e.points} />)}
-        {stations.map((p,i)=><g transform={'translate('+p.x+' '+p.z+')'} data-stop={i}>
+        {stations.map((p,i)=><g transform={'translate('+p.x+' '+p.z+')'} data-stop={i} data-area={p.line >= "M6" ? "region" : "centre"}>
           <title>{p.line+' · '+p.name+' · Entrée '+p.entryX+' / '+p.entryZ}</title>
           <circle r="19" fill="transparent" />
           <circle class:list={['stop',{hub:hubs.has(coords(p))}]} stroke={rgb(lines.find(l=>l.line===p.line)!.color)} r={hubs.has(coords(p)) ? 10 : 7}/>
@@ -132,10 +143,19 @@ function label(p:typeof stations[number]) {
   const svg = document.querySelector('.board svg'), paths = [...svg.querySelectorAll('polyline')];
   const stops = [...svg.querySelectorAll('[data-stop]')];
   // Penalise long transfers and changes of train. These are route preferences, not live timings.
+  function region(active) {
+    svg.setAttribute('viewBox',active?'-6250 -5500 12500 11000':'-636 -572 1272 1144');
+    svg.classList.toggle('region',active);
+    byId('extent').textContent=active?'Voir le centre':'Voir la région';
+    byId('extent').setAttribute('aria-pressed',String(active));
+  }
+  byId('extent').onclick=()=>region(!svg.classList.contains('region'));
   const graph = stations.map(() => []);
-  edges.forEach(({a,b,line,color},index) => {
+  edges.forEach(({a,b,line,color,points},index) => {
+    const path=points.split(' ').map(p=>p.split(',').map(Number));
+    const length=path.slice(1).reduce((n,[x,z],i)=>n+Math.abs(x-path[i][0])+Math.abs(z-path[i][1]),0);
     const gap = Math.hypot(stations[a].x-stations[b].x, stations[a].z-stations[b].z);
-    for(const [start,end] of [[a,b],[b,a]]) graph[start].push({start,end,line,color,index,cost:line?1:2+gap/48});
+    for(const [start,end] of [[a,b],[b,a]]) graph[start].push({start,end,line,color,index,cost:line?11+length/7.2:30+gap/4});
   });
   function route(a,b) {
     const dist = stations.map(()=>Infinity), prev = [], queue = new Set(graph.keys());
@@ -162,12 +182,14 @@ function label(p:typeof stations[number]) {
     paths.forEach(p=>p.classList.remove('selected'));
     svg.classList.remove('chosen');
     if(!from.value) {
-      text(directions,'strong','5 lignes · 59 entrées');
-      text(directions,'p','Choisissez votre départ pour lire les coordonnées de la bouche de métro.');
+      text(directions,'strong','9 lignes · 81 entrées');
+      text(directions,'p','Choisissez votre départ sur le plan ou dans la liste. Passez en vue région pour les lignes M6 à M9.');
       text(directions,'small','Essayez un trajet de Glacière à Campus.');
       return;
     }
     const a=stations[+from.value], b=stations[+to.value];
+    if(a.line>='M6' || to.value && b.line>='M6') region(true);
+    if(a.entryX===a.x && a.entryZ===a.z) text(directions,'small','À la borne express, faites un clic droit accroupi pour descendre. Rejoignez les quais latéraux par le passage sous les voies.');
     text(directions,'div','Entrée · '+a.name,'micro');
     text(directions,'p','X '+a.entryX+'  /  Z '+a.entryZ,'end');
     if(!to.value || a===b) {

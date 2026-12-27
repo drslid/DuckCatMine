@@ -43,23 +43,23 @@ test('M2 closes through all its corners and shares the République entrance with
     { world: 'ground_zero', x: -10, z: -116, label: 'M1 / M2 · République' });
 });
 
-test('all five lines follow the Paper plan with one pin per entrance and distinct route colours', () => {
+test('all nine lines follow the Paper plan with one pin per entrance and distinct route colours', () => {
   const plan = metroPlan({ ...status, metro: demoMetro });
   assert.deepEqual(plan, demoMetro);
   const routes = metroRoutes(plan);
   const lines = routes.filter(r => r.line !== 'transfer');
-  assert.deepEqual(lines.map(r => r.line), ['M1', 'M2', 'M3', 'M4', 'M5']);
-  assert.equal(new Set(lines.map(r => r.color)).size, 5);
+  assert.deepEqual(lines.map(r => r.line), ['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'M7', 'M8', 'M9']);
+  assert.equal(new Set(lines.map(r => r.color)).size, 9);
   const platforms = metroPins(plan, true);
-  assert.equal(platforms.length, 60);
-  assert.equal(metroPins(plan).length, 59);
+  assert.equal(platforms.length, 86);
+  assert.equal(metroPins(plan).length, 81);
   for (const route of lines) {
     assert.match(route.color, /^#[0-9a-f]{6}$/);
     if (route.line !== 'M1') assert.deepEqual(route.points[0], route.points.at(-1));
     for (const pin of platforms.filter(p => p.line === route.line)) {
       assert.equal(pin.color, route.color);
       const { x, z, entryX, entryZ } = pin.station;
-      assert.ok(Math.max(...[x, z, entryX, entryZ].map(Math.abs)) < 640);
+      assert.ok(Math.max(...[x, z, entryX, entryZ].map(Math.abs)) < (route.line < 'M6' ? 640 : 5000));
       assert.ok(route.points.slice(1).some((b, i) => {
         const a = route.points[i];
         return (a.x === b.x || a.z === b.z) && (x - a.x) * (x - b.x) <= 0 && (z - a.z) * (z - b.z) <= 0;
@@ -67,7 +67,7 @@ test('all five lines follow the Paper plan with one pin per entrance and distinc
     }
   }
   const links = routes.filter(r => r.line === 'transfer');
-  assert.equal(links.length, 13);
+  assert.equal(links.length, 17);
   for (const { points: [a, b] } of links) assert.ok(a.x === b.x || a.z === b.z);
   assert.ok(links.some(({ points: [a, b] }) => a.x === -492 && b.x === -492 && a.z === -168 && b.z === -120));
 });
@@ -77,7 +77,7 @@ test('invalid loops and disconnected footpaths are ignored without hiding valid 
   const read = overrides => metroPlan({ ...status, metro: { ...demoMetro, ...overrides } });
   assert.deepEqual(read({ loops: [null, m4, m4] }).loops, [m4]);
   assert.deepEqual(read({ loops: [m3, { ...m4, color: 'var(--fake)' }, m5] }).loops, [m3, m5]);
-  assert.deepEqual(read({ loops: [m3, m4, m5, m3] }).loops, undefined);
+  assert.deepEqual(read({ loops: [m3, m4, m5, m3, m3, m3, m3, m3] }).loops, undefined);
   const invalid = [null, {}, { from: m3.stations[0], to: m3.stations[1] }, { from: m4.stations[0], to: m5.stations[0] }];
   assert.deepEqual(read({ transfers: invalid }).transfers, []);
   assert.equal(read({ transfers: Array(33).fill(demoMetro.transfers[0]) }).transfers, undefined);

@@ -71,7 +71,7 @@ public final class StreetGuide implements Listener {
                 return display(new Location(world, x, Y + 5.02, z, s.vertical() ? 180 : 90, 0),
                         "gz_departures", 0x0d1822, .92f);
             });
-            Component text = forecast(stop, plugin.clock().now() / 50);
+            Component text = forecast(stop, plugin.clock().now() / 50, CityLayout.of(world).regionalMetro());
             if (!text.equals(board.text())) board.text(text);
         }
     }
@@ -146,8 +146,12 @@ public final class StreetGuide implements Listener {
     }
 
     static Component forecast(Stop s, long tick) {
+        return forecast(s,tick,false);
+    }
+
+    static Component forecast(Stop s,long tick,boolean regional) {
         var text = Component.text().append(Component.text(s.name() + " · passages prévus", NamedTextColor.WHITE));
-        for (var row : StreetAtlas.timetable(s, tick)) {
+        for (var row : StreetAtlas.timetable(s, tick,regional)) {
             var color = TextColor.color(MetroNetwork.color(row.line()));
             text.append(Component.newline()).append(Component.text(row.line() + " → " + row.next(), color))
                     .append(Component.text(row.seconds() == 0 ? "  maintenant" : "  " + row.seconds() + " s", NamedTextColor.WHITE));
@@ -181,7 +185,7 @@ public final class StreetGuide implements Listener {
         p.sendMessage(Component.text(address + " ", NamedTextColor.WHITE)
                 .append(Component.text("[Copier]", NamedTextColor.YELLOW).clickEvent(ClickEvent.copyToClipboard(address))));
         p.sendMessage(Component.text("Entrée la plus proche · " + StreetAtlas.bearing(station, p.getX(), p.getZ()),
-                NamedTextColor.GRAY).append(Component.newline()).append(forecast(station, plugin.clock().now() / 50)));
+                NamedTextColor.GRAY).append(Component.newline()).append(forecast(station, plugin.clock().now() / 50, CityLayout.of(p.getWorld()).regionalMetro())));
         p.sendMessage(Component.text("GPS  ", NamedTextColor.GOLD).append(link("Métro", "metro"))
                 .append(link("Eau", "eau")).append(link("Soins", "soins")).append(link("Essence", "essence"))
                 .append(link("Receleur", "revente")));

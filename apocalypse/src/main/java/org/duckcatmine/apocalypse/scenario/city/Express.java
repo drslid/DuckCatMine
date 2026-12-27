@@ -33,7 +33,29 @@ public final class Express implements Listener {
                 || b.getType()!=Material.BEACON || b.getWorld()!=plugin.scenario().world()
                 || CityLayout.of(b.getWorld()).stations().stream().noneMatch(s->s.x()==b.getX() && s.z()==b.getZ())) return;
         e.setCancelled(true);
-        choose(e.getPlayer(),null);
+        Player p = e.getPlayer();
+        CityLayout city = CityLayout.of(b.getWorld());
+        if (!city.regionalMetro() || b.getY()!=Metro.FLOOR && !p.isSneaking()) {
+            choose(p,null);
+            return;
+        }
+        if (!plugin.sessions().canAssist(p) || p.isInsideVehicle()
+                || p.getLocation().distanceSquared(b.getLocation().add(.5,.5,.5))>36) return;
+        int x=b.getX(), z=b.getZ(), surface=city.terrain().height(x,z);
+        boolean up=b.getY()==Metro.FLOOR;
+        if (!up && b.getY()!=surface+2) return;
+        var dest=new Location(p.getWorld(),x+.5,up?surface+1:Metro.FLOOR+1,z+.5,
+                p.getLocation().getYaw(),0);
+        if (up) dest.add(1,0,0);
+        var feet=dest.getBlock();
+        if (!feet.getType().isAir() || !feet.getRelative(0,1,0).getType().isAir()
+                || feet.getRelative(0,-1,0).getType()!=(up?Material.STONE_BRICKS:Material.BEACON)
+                || !plugin.placed().claimsAt(dest).isEmpty()) {
+            Text.warn(p,"Ascenseur obstrué.");
+            return;
+        }
+        if (plugin.sessions().teleport(p,dest))
+            Text.info(p,up?"Sortie · Express":"Quai central · clic sur la balise au sol pour remonter.");
     }
 
     public void choose(Player p,String selection) {

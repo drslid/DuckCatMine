@@ -58,7 +58,7 @@ Placez le **Plan de la ville** en main principale. Videz la main secondaire pour
 
 ![Aperçu du plan en quatre vues, du quartier à la région](/DuckCatMine/screens/plan-ville.png)
 
-- **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. Le métro reprend les couleurs M1 à M5. La région indique notamment les bornes express et les hypermarchés Horizon.
+- **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. La vue métro détaille les lignes centrales M1 à M5. La vue région ajoute les tracés M6 à M9. La région indique notamment les bornes express et les hypermarchés Horizon.
 - **Accroupi + clic droit** pour parcourir les filtres soins, vivres, boutiques, essence, transports et sécurité. Depuis la vue métro, ce geste revient à la ville. Le jeu indique les coordonnées du lieu le plus proche. La distance en bas du plan est à vol d’oiseau.
 - **Légende du quartier** — H soins, F vivres, $ commerce, A armurerie, E essence, P sécurité, M entrée du métro, X express et i lieu public. Un repère en bordure peut indiquer une destination située au-delà du cadre.
 
@@ -66,9 +66,23 @@ Le plan reprend la ville à sa construction. Les travaux des joueurs, les stocks
 
 ## La Vallée
 
-À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les cinq lignes de métro desservent le centre. Pour partir au-delà, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.
+À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les lignes M1 à M5 desservent le centre. Pour un trajet direct, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.
 
-Le plan régional situe 22 bornes. Sélectionnez une destination pour voir un itinéraire routier depuis le centre (X −168, Z −360). La distance à pied depuis la route est mesurée à vol d’oiseau. En jeu, le transfert express vous dépose directement à la borne.
+### Métro régional · M6 à M9
+
+Sur le terrain créé ou reconstruit avec l’alpha.143, les **22 bornes express** donnent aussi accès aux rames. En surface, faites un **clic droit accroupi sur la balise**. Depuis le quai central, empruntez le passage sous les voies vers le quai indiqué par l’afficheur. Au retour, cliquez sur la balise au sol du quai central pour remonter. Le clic droit debout conserve le menu express.
+
+| Ligne | Arrêts dans un sens de la boucle | Correspondance | Longueur au centre des voies |
+| --- | --- | --- | --- |
+| M6 rouge | Observatoire → Belvédère → Col Blanc → Cryoparc → Nacelle | M3 à Observatoire | 10528 m |
+| M7 bleue | La Plaine → Solstice → Chantiers → Verre Noir → Arcades → Silex | M5 à La Plaine | 15324 m |
+| M8 jaune | Les Bains → Silice → Cantera → Bois Long → Roselière → Vergers → Canopée → Équinoxe | M5 à Les Bains | 24000 m |
+| M9 blanche | Écluses → Marée → Aurore → Ferrières → Amirauté → Serrières → Digue | M4 à Écluses | 15456 m |
+
+Les rames passent dans les deux sens. Les distances sont longues, surtout au sud. Vérifiez le prochain arrêt avant de monter. Par exemple, pour aller de La Plaine aux Chantiers, prenez la M7 vers Solstice. Pour rejoindre la station la plus proche de cette ligne, tapez `/apoc gps metro M7`.
+
+Le panneau permet de basculer entre **Métro** et **Route** pour situer une borne. Le plan papier affiche le tracé régional sur sa quatrième vue. Les anciennes villes conservent leurs voies jusqu’au remplacement du terrain.
+
 
 Partez de **Belvédère** pour les hauteurs enneigées ou des **Chantiers** pour les Forges mortes. À l’ouest, **Serrières** dessert l’archipel. Vers le sud, **Roselière** et **Bois Long** ouvrent sur les Vergers. Rejoignez **Cantera** pour les Salines rouges. Le plan montre les axes régionaux en jaune. Les vues 2D et 3D détaillées dépendent des secteurs chargés et rendus.
 
@@ -285,7 +299,7 @@ Les galeries de l’alpha.60 apparaissent dans les nouveaux secteurs. Pour rempl
 
 [**Ouvrir le plan interactif du métro**](/DuckCatMine/metro/) et choisir deux stations pour voir les changements de ligne et les coordonnées des entrées.
 
-Depuis l’alpha.98, le réseau complet compte **60 stations et 59 entrées**. À République, M1 et M2 partagent la même verrière. Dans les rues, tapez `/apoc gps metro` pour rejoindre l’entrée la plus proche ou `/apoc gps metro M3` pour viser la ligne verte. Avec `/apoc metro`, cliquez sur une ligne pour voir ses arrêts. La commande `/apoc metro M4` ouvre directement la ligne violette.
+Depuis l’alpha.143, le réseau complet compte **86 arrêts, 81 entrées et 17 correspondances**. À République, M1 et M2 partagent la même verrière. Dans les rues, tapez `/apoc gps metro` pour rejoindre l’entrée la plus proche ou `/apoc gps metro M3` pour viser la ligne verte. Avec `/apoc metro`, cliquez sur une ligne pour voir ses arrêts. La commande `/apoc metro M4` ouvre directement la ligne violette.
 
 | Ligne | Secteur | Où changer de ligne |
 | --- | --- | --- |
@@ -297,7 +311,7 @@ Depuis l’alpha.98, le réseau complet compte **60 stations et 59 entrées**. �
 
 **Pour aller du Phare au Littoral**, prenez la M4 vers Stade. Descendez aux Dunes et empruntez le passage sous les voies vers Plage Ouest. Prenez la M5 en direction des Bains et descendez à l’arrêt suivant, Littoral.
 
-Les quatre boucles circulent dans les deux sens. Les cinq lignes roulent jusqu’à **7,2 blocs par seconde**. Sur la M1, comptez **21 secondes** entre République et Hôpital, du départ de la rame à son arrêt.
+Les huit boucles circulent dans les deux sens. Les neuf lignes roulent jusqu’à **7,2 blocs par seconde**. Sur la M1, comptez **21 secondes** entre République et Hôpital, du départ de la rame à son arrêt.
 
 Repérez le **palier jaune sous la verrière**. Les entrées neuves ou rénovées font deux blocs de large dès le trottoir. Vous pouvez vous croiser sur les 20 marches éclairées.
 
@@ -328,7 +342,7 @@ Si un ancien escalier laisse trop peu de place sur le quai extérieur, l’affic
 
 Entre République et Hôpital, un passage au nord du tunnel rejoint les galeries techniques. Les zones sombres abritent des embuscades. Le bruit de la rame peut attirer des infectés. À pied, coupez leur ligne de vue, éteignez votre lampe et changez de cachette en avançant accroupi. Sans nouvelle piste, les infectés inspectent votre dernière position puis s’éloignent.
 
-**Surveillez les rails.** Sur les cinq lignes, une rame qui percute un infecté lui inflige de 2 à 24 points de dégâts avant protections, selon sa vitesse. Un Briseur peut survivre au choc et se retrouver sur le côté. La deuxième voiture ne le blessera pas à nouveau. Les infectés sur le quai sont hors de portée et une rame à l’arrêt ne fait aucun dégât.
+**Surveillez les rails.** Sur les neuf lignes, une rame qui percute un infecté lui inflige de 2 à 24 points de dégâts avant protections, selon sa vitesse. Un Briseur peut survivre au choc et se retrouver sur le côté. La deuxième voiture ne le blessera pas à nouveau. Les infectés sur le quai sont hors de portée et une rame à l’arrêt ne fait aucun dégât.
 
 Dans **Ground Zero → Gestion → Carte et rues**, choisissez **Carte 2D → Métro** pour inspecter les voies existantes à Y 46. Les secteurs déjà construits gardent leurs anciens tunnels. Pour raccorder les cinq lignes, sauvegardez avant de redessiner le terrain. **Ville neuve** remplace toute la dimension après sauvegarde et redémarrage. Les constructions et le butin stocké restent dans l’ancienne ville. Consultez le [guide de reconstruction](/DuckCatMine/guides/sauvegardes-et-maintenance/#reconstruire-ground-zero) avant de confirmer.
 

@@ -1,105 +1,1321 @@
 {
-  "line": "M1", "color": 16756035, "y": 46,
-  "stations": [
-    {"line":"M1","name":"Les Docks","x":-480,"z":-120,"entryX":-490,"entryZ":-116,"vertical":false},
-    {"line":"M1","name":"Briqueterie","x":-288,"z":-120,"entryX":-298,"entryZ":-116,"vertical":false},
-    {"line":"M1","name":"Halles","x":-96,"z":-120,"entryX":-106,"entryZ":-116,"vertical":false},
-    {"line":"M1","name":"République","x":0,"z":-120,"entryX":-10,"entryZ":-116,"vertical":false},
-    {"line":"M1","name":"Hôpital","x":144,"z":-120,"entryX":134,"entryZ":-116,"vertical":false},
-    {"line":"M1","name":"Fonderie","x":288,"z":-120,"entryX":278,"entryZ":-116,"vertical":false},
-    {"line":"M1","name":"Terminus Est","x":480,"z":-120,"entryX":470,"entryZ":-116,"vertical":false}
-  ],
-  "loop": {
-    "line": "M2", "color": 3658981,
-    "stations": [
-      {"line":"M2","name":"Atelier","x":-96,"z":24,"entryX":-106,"entryZ":28,"vertical":false},
-      {"line":"M2","name":"République","x":0,"z":-96,"entryX":-10,"entryZ":-116,"vertical":false},
-      {"line":"M2","name":"Archives","x":96,"z":24,"entryX":86,"entryZ":28,"vertical":false},
-      {"line":"M2","name":"Jardin Est","x":264,"z":152,"entryX":260,"entryZ":142,"vertical":true},
-      {"line":"M2","name":"Verrerie","x":192,"z":264,"entryX":182,"entryZ":268,"vertical":false},
-      {"line":"M2","name":"Gare du Sud","x":48,"z":264,"entryX":38,"entryZ":268,"vertical":false},
-      {"line":"M2","name":"Marché Sud","x":-96,"z":264,"entryX":-106,"entryZ":268,"vertical":false},
-      {"line":"M2","name":"Université","x":-168,"z":140,"entryX":-172,"entryZ":130,"vertical":true}
-    ],
-    "corners": [{"x":-168,"z":24},{"x":-72,"z":24},{"x":-72,"z":-96},{"x":72,"z":-96},{"x":72,"z":24},{"x":264,"z":24},{"x":264,"z":264},{"x":-168,"z":264}]
-  },
-  "loops": [
+  "transfers": [
     {
-      "line": "M3", "color": 9820754,
-      "stations": [
-        {"line":"M3","name":"Glacière","x":-480,"z":-504,"entryX":-490,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Les Pins","x":-336,"z":-504,"entryX":-346,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Remparts","x":-192,"z":-504,"entryX":-202,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Belvédère","x":-96,"z":-504,"entryX":-106,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Observatoire","x":48,"z":-504,"entryX":38,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Neiges","x":192,"z":-504,"entryX":182,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Fort Nord","x":336,"z":-504,"entryX":326,"entryZ":-500,"vertical":false},
-        {"line":"M3","name":"Cèdres","x":480,"z":-456,"entryX":470,"entryZ":-452,"vertical":false},
-        {"line":"M3","name":"Fourneaux","x":552,"z":-336,"entryX":548,"entryZ":-346,"vertical":true},
-        {"line":"M3","name":"Aciéries","x":480,"z":-168,"entryX":470,"entryZ":-164,"vertical":false},
-        {"line":"M3","name":"Les Forges","x":288,"z":-168,"entryX":278,"entryZ":-164,"vertical":false},
-        {"line":"M3","name":"Sanatorium","x":192,"z":-216,"entryX":182,"entryZ":-212,"vertical":false},
-        {"line":"M3","name":"Tisserands","x":48,"z":-216,"entryX":38,"entryZ":-212,"vertical":false},
-        {"line":"M3","name":"Chapelle","x":-96,"z":-216,"entryX":-106,"entryZ":-212,"vertical":false},
-        {"line":"M3","name":"Scierie","x":-288,"z":-168,"entryX":-298,"entryZ":-164,"vertical":false},
-        {"line":"M3","name":"Vieux Port","x":-480,"z":-168,"entryX":-490,"entryZ":-164,"vertical":false},
-        {"line":"M3","name":"Les Grues","x":-552,"z":-336,"entryX":-556,"entryZ":-346,"vertical":true}
-      ],
-      "corners": [{"x":-552,"z":-504},{"x":360,"z":-504},{"x":360,"z":-456},{"x":552,"z":-456},{"x":552,"z":-216},{"x":504,"z":-216},{"x":504,"z":-168},{"x":264,"z":-168},{"x":264,"z":-216},{"x":-264,"z":-216},{"x":-264,"z":-168},{"x":-504,"z":-168},{"x":-504,"z":-216},{"x":-552,"z":-216}]
+      "from": {
+        "x": -480,
+        "z": -168
+      },
+      "to": {
+        "x": -480,
+        "z": -120
+      }
     },
     {
-      "line": "M4", "color": 11699455,
-      "stations": [
-        {"line":"M4","name":"Entrepôts","x":-480,"z":-72,"entryX":-490,"entryZ":-68,"vertical":false},
-        {"line":"M4","name":"La Fabrique","x":-288,"z":-72,"entryX":-298,"entryZ":-68,"vertical":false},
-        {"line":"M4","name":"Poste","x":-216,"z":0,"entryX":-220,"entryZ":-10,"vertical":true},
-        {"line":"M4","name":"Campus","x":-216,"z":140,"entryX":-220,"entryZ":130,"vertical":true},
-        {"line":"M4","name":"Moulins","x":-216,"z":288,"entryX":-220,"entryZ":278,"vertical":true},
-        {"line":"M4","name":"Les Dunes","x":-216,"z":432,"entryX":-220,"entryZ":422,"vertical":true},
-        {"line":"M4","name":"Stade","x":-384,"z":504,"entryX":-394,"entryZ":508,"vertical":false},
-        {"line":"M4","name":"Phare","x":-504,"z":436,"entryX":-508,"entryZ":426,"vertical":true},
-        {"line":"M4","name":"Canal","x":-504,"z":288,"entryX":-508,"entryZ":278,"vertical":true},
-        {"line":"M4","name":"Écluses","x":-504,"z":144,"entryX":-508,"entryZ":134,"vertical":true},
-        {"line":"M4","name":"Bassin","x":-504,"z":48,"entryX":-508,"entryZ":38,"vertical":true}
-      ],
-      "corners": [{"x":-504,"z":-72},{"x":-216,"z":-72},{"x":-216,"z":504},{"x":-504,"z":504}]
+      "from": {
+        "x": -288,
+        "z": -168
+      },
+      "to": {
+        "x": -288,
+        "z": -120
+      }
     },
     {
-      "line": "M5", "color": 16745141,
-      "stations": [
-        {"line":"M5","name":"Potiers","x":336,"z":-72,"entryX":326,"entryZ":-68,"vertical":false},
-        {"line":"M5","name":"Levant","x":480,"z":-72,"entryX":470,"entryZ":-68,"vertical":false},
-        {"line":"M5","name":"Vignes","x":552,"z":48,"entryX":548,"entryZ":38,"vertical":true},
-        {"line":"M5","name":"La Plaine","x":552,"z":192,"entryX":548,"entryZ":182,"vertical":true},
-        {"line":"M5","name":"Parc Est","x":552,"z":288,"entryX":548,"entryZ":278,"vertical":true},
-        {"line":"M5","name":"Citadelle","x":552,"z":432,"entryX":548,"entryZ":422,"vertical":true},
-        {"line":"M5","name":"Les Genêts","x":480,"z":504,"entryX":470,"entryZ":508,"vertical":false},
-        {"line":"M5","name":"Salines","x":336,"z":504,"entryX":326,"entryZ":508,"vertical":false},
-        {"line":"M5","name":"Littoral","x":192,"z":504,"entryX":182,"entryZ":508,"vertical":false},
-        {"line":"M5","name":"Les Bains","x":0,"z":504,"entryX":-10,"entryZ":508,"vertical":false},
-        {"line":"M5","name":"Plage Ouest","x":-168,"z":432,"entryX":-172,"entryZ":422,"vertical":true},
-        {"line":"M5","name":"Marché Neuf","x":-96,"z":360,"entryX":-106,"entryZ":364,"vertical":false},
-        {"line":"M5","name":"Midi","x":48,"z":360,"entryX":38,"entryZ":364,"vertical":false},
-        {"line":"M5","name":"Rosiers","x":192,"z":360,"entryX":182,"entryZ":364,"vertical":false},
-        {"line":"M5","name":"Lavoir","x":312,"z":288,"entryX":308,"entryZ":278,"vertical":true},
-        {"line":"M5","name":"Orangerie","x":360,"z":152,"entryX":356,"entryZ":142,"vertical":true},
-        {"line":"M5","name":"Les Lilas","x":312,"z":48,"entryX":308,"entryZ":38,"vertical":true}
-      ],
-      "corners": [{"x":312,"z":-72},{"x":552,"z":-72},{"x":552,"z":504},{"x":-168,"z":504},{"x":-168,"z":360},{"x":312,"z":360},{"x":312,"z":216},{"x":360,"z":216},{"x":360,"z":72},{"x":312,"z":72}]
+      "from": {
+        "x": -96,
+        "z": -216
+      },
+      "to": {
+        "x": -96,
+        "z": -120
+      }
+    },
+    {
+      "from": {
+        "x": 288,
+        "z": -168
+      },
+      "to": {
+        "x": 288,
+        "z": -120
+      }
+    },
+    {
+      "from": {
+        "x": 480,
+        "z": -168
+      },
+      "to": {
+        "x": 480,
+        "z": -120
+      }
+    },
+    {
+      "from": {
+        "x": -480,
+        "z": -120
+      },
+      "to": {
+        "x": -480,
+        "z": -72
+      }
+    },
+    {
+      "from": {
+        "x": -288,
+        "z": -120
+      },
+      "to": {
+        "x": -288,
+        "z": -72
+      }
+    },
+    {
+      "from": {
+        "x": 480,
+        "z": -120
+      },
+      "to": {
+        "x": 480,
+        "z": -72
+      }
+    },
+    {
+      "from": {
+        "x": -216,
+        "z": 140
+      },
+      "to": {
+        "x": -168,
+        "z": 140
+      }
+    },
+    {
+      "from": {
+        "x": 264,
+        "z": 152
+      },
+      "to": {
+        "x": 360,
+        "z": 152
+      }
+    },
+    {
+      "from": {
+        "x": 48,
+        "z": 264
+      },
+      "to": {
+        "x": 48,
+        "z": 360
+      }
+    },
+    {
+      "from": {
+        "x": -216,
+        "z": 432
+      },
+      "to": {
+        "x": -168,
+        "z": 432
+      }
+    },
+    {
+      "from": {
+        "x": 48,
+        "z": -640
+      },
+      "to": {
+        "x": 48,
+        "z": -504
+      }
+    },
+    {
+      "from": {
+        "x": 552,
+        "z": 192
+      },
+      "to": {
+        "x": 672,
+        "z": 192
+      }
+    },
+    {
+      "from": {
+        "x": 0,
+        "z": 504
+      },
+      "to": {
+        "x": 0,
+        "z": 672
+      }
+    },
+    {
+      "from": {
+        "x": -672,
+        "z": 144
+      },
+      "to": {
+        "x": -504,
+        "z": 144
+      }
     }
   ],
-  "transfers": [
-    {"from":{"x":-480,"z":-168},"to":{"x":-480,"z":-120}},
-    {"from":{"x":-288,"z":-168},"to":{"x":-288,"z":-120}},
-    {"from":{"x":-96,"z":-216},"to":{"x":-96,"z":-120}},
-    {"from":{"x":288,"z":-168},"to":{"x":288,"z":-120}},
-    {"from":{"x":480,"z":-168},"to":{"x":480,"z":-120}},
-    {"from":{"x":-480,"z":-120},"to":{"x":-480,"z":-72}},
-    {"from":{"x":-288,"z":-120},"to":{"x":-288,"z":-72}},
-    {"from":{"x":480,"z":-120},"to":{"x":480,"z":-72}},
-    {"from":{"x":-216,"z":140},"to":{"x":-168,"z":140}},
-    {"from":{"x":264,"z":152},"to":{"x":360,"z":152}},
-    {"from":{"x":48,"z":264},"to":{"x":48,"z":360}},
-    {"from":{"x":-216,"z":432},"to":{"x":-168,"z":432}}
+  "y": 46,
+  "line": "M1",
+  "loops": [
+    {
+      "corners": [
+        {
+          "x": -552,
+          "z": -504
+        },
+        {
+          "x": 360,
+          "z": -504
+        },
+        {
+          "x": 360,
+          "z": -456
+        },
+        {
+          "x": 552,
+          "z": -456
+        },
+        {
+          "x": 552,
+          "z": -216
+        },
+        {
+          "x": 504,
+          "z": -216
+        },
+        {
+          "x": 504,
+          "z": -168
+        },
+        {
+          "x": 264,
+          "z": -168
+        },
+        {
+          "x": 264,
+          "z": -216
+        },
+        {
+          "x": -264,
+          "z": -216
+        },
+        {
+          "x": -264,
+          "z": -168
+        },
+        {
+          "x": -504,
+          "z": -168
+        },
+        {
+          "x": -504,
+          "z": -216
+        },
+        {
+          "x": -552,
+          "z": -216
+        }
+      ],
+      "line": "M3",
+      "color": 9820754,
+      "stations": [
+        {
+          "line": "M3",
+          "name": "Glacière",
+          "x": -480,
+          "z": -504,
+          "entryX": -490,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Les Pins",
+          "x": -336,
+          "z": -504,
+          "entryX": -346,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Remparts",
+          "x": -192,
+          "z": -504,
+          "entryX": -202,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Belvédère",
+          "x": -96,
+          "z": -504,
+          "entryX": -106,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Observatoire",
+          "x": 48,
+          "z": -504,
+          "entryX": 38,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Neiges",
+          "x": 192,
+          "z": -504,
+          "entryX": 182,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Fort Nord",
+          "x": 336,
+          "z": -504,
+          "entryX": 326,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Cèdres",
+          "x": 480,
+          "z": -456,
+          "entryX": 470,
+          "entryZ": -452,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Fourneaux",
+          "x": 552,
+          "z": -336,
+          "entryX": 548,
+          "entryZ": -346,
+          "vertical": true
+        },
+        {
+          "line": "M3",
+          "name": "Aciéries",
+          "x": 480,
+          "z": -168,
+          "entryX": 470,
+          "entryZ": -164,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Les Forges",
+          "x": 288,
+          "z": -168,
+          "entryX": 278,
+          "entryZ": -164,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Sanatorium",
+          "x": 192,
+          "z": -216,
+          "entryX": 182,
+          "entryZ": -212,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Tisserands",
+          "x": 48,
+          "z": -216,
+          "entryX": 38,
+          "entryZ": -212,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Chapelle",
+          "x": -96,
+          "z": -216,
+          "entryX": -106,
+          "entryZ": -212,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Scierie",
+          "x": -288,
+          "z": -168,
+          "entryX": -298,
+          "entryZ": -164,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Vieux Port",
+          "x": -480,
+          "z": -168,
+          "entryX": -490,
+          "entryZ": -164,
+          "vertical": false
+        },
+        {
+          "line": "M3",
+          "name": "Les Grues",
+          "x": -552,
+          "z": -336,
+          "entryX": -556,
+          "entryZ": -346,
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "corners": [
+        {
+          "x": -504,
+          "z": -72
+        },
+        {
+          "x": -216,
+          "z": -72
+        },
+        {
+          "x": -216,
+          "z": 504
+        },
+        {
+          "x": -504,
+          "z": 504
+        }
+      ],
+      "line": "M4",
+      "color": 11699455,
+      "stations": [
+        {
+          "line": "M4",
+          "name": "Entrepôts",
+          "x": -480,
+          "z": -72,
+          "entryX": -490,
+          "entryZ": -68,
+          "vertical": false
+        },
+        {
+          "line": "M4",
+          "name": "La Fabrique",
+          "x": -288,
+          "z": -72,
+          "entryX": -298,
+          "entryZ": -68,
+          "vertical": false
+        },
+        {
+          "line": "M4",
+          "name": "Poste",
+          "x": -216,
+          "z": 0,
+          "entryX": -220,
+          "entryZ": -10,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Campus",
+          "x": -216,
+          "z": 140,
+          "entryX": -220,
+          "entryZ": 130,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Moulins",
+          "x": -216,
+          "z": 288,
+          "entryX": -220,
+          "entryZ": 278,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Les Dunes",
+          "x": -216,
+          "z": 432,
+          "entryX": -220,
+          "entryZ": 422,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Stade",
+          "x": -384,
+          "z": 504,
+          "entryX": -394,
+          "entryZ": 508,
+          "vertical": false
+        },
+        {
+          "line": "M4",
+          "name": "Phare",
+          "x": -504,
+          "z": 436,
+          "entryX": -508,
+          "entryZ": 426,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Canal",
+          "x": -504,
+          "z": 288,
+          "entryX": -508,
+          "entryZ": 278,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Écluses",
+          "x": -504,
+          "z": 144,
+          "entryX": -508,
+          "entryZ": 134,
+          "vertical": true
+        },
+        {
+          "line": "M4",
+          "name": "Bassin",
+          "x": -504,
+          "z": 48,
+          "entryX": -508,
+          "entryZ": 38,
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "corners": [
+        {
+          "x": 312,
+          "z": -72
+        },
+        {
+          "x": 552,
+          "z": -72
+        },
+        {
+          "x": 552,
+          "z": 504
+        },
+        {
+          "x": -168,
+          "z": 504
+        },
+        {
+          "x": -168,
+          "z": 360
+        },
+        {
+          "x": 312,
+          "z": 360
+        },
+        {
+          "x": 312,
+          "z": 216
+        },
+        {
+          "x": 360,
+          "z": 216
+        },
+        {
+          "x": 360,
+          "z": 72
+        },
+        {
+          "x": 312,
+          "z": 72
+        }
+      ],
+      "line": "M5",
+      "color": 16745141,
+      "stations": [
+        {
+          "line": "M5",
+          "name": "Potiers",
+          "x": 336,
+          "z": -72,
+          "entryX": 326,
+          "entryZ": -68,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Levant",
+          "x": 480,
+          "z": -72,
+          "entryX": 470,
+          "entryZ": -68,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Vignes",
+          "x": 552,
+          "z": 48,
+          "entryX": 548,
+          "entryZ": 38,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "La Plaine",
+          "x": 552,
+          "z": 192,
+          "entryX": 548,
+          "entryZ": 182,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "Parc Est",
+          "x": 552,
+          "z": 288,
+          "entryX": 548,
+          "entryZ": 278,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "Citadelle",
+          "x": 552,
+          "z": 432,
+          "entryX": 548,
+          "entryZ": 422,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "Les Genêts",
+          "x": 480,
+          "z": 504,
+          "entryX": 470,
+          "entryZ": 508,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Salines",
+          "x": 336,
+          "z": 504,
+          "entryX": 326,
+          "entryZ": 508,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Littoral",
+          "x": 192,
+          "z": 504,
+          "entryX": 182,
+          "entryZ": 508,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Les Bains",
+          "x": 0,
+          "z": 504,
+          "entryX": -10,
+          "entryZ": 508,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Plage Ouest",
+          "x": -168,
+          "z": 432,
+          "entryX": -172,
+          "entryZ": 422,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "Marché Neuf",
+          "x": -96,
+          "z": 360,
+          "entryX": -106,
+          "entryZ": 364,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Midi",
+          "x": 48,
+          "z": 360,
+          "entryX": 38,
+          "entryZ": 364,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Rosiers",
+          "x": 192,
+          "z": 360,
+          "entryX": 182,
+          "entryZ": 364,
+          "vertical": false
+        },
+        {
+          "line": "M5",
+          "name": "Lavoir",
+          "x": 312,
+          "z": 288,
+          "entryX": 308,
+          "entryZ": 278,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "Orangerie",
+          "x": 360,
+          "z": 152,
+          "entryX": 356,
+          "entryZ": 142,
+          "vertical": true
+        },
+        {
+          "line": "M5",
+          "name": "Les Lilas",
+          "x": 312,
+          "z": 48,
+          "entryX": 308,
+          "entryZ": 38,
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "corners": [
+        {
+          "x": -480,
+          "z": -640
+        },
+        {
+          "x": 528,
+          "z": -640
+        },
+        {
+          "x": 528,
+          "z": -4896
+        },
+        {
+          "x": -48,
+          "z": -4896
+        },
+        {
+          "x": -48,
+          "z": -760
+        },
+        {
+          "x": -480,
+          "z": -760
+        }
+      ],
+      "line": "M6",
+      "color": 16738137,
+      "stations": [
+        {
+          "line": "M6",
+          "name": "Observatoire",
+          "x": 48,
+          "z": -640,
+          "entryX": 38,
+          "entryZ": -500,
+          "vertical": false
+        },
+        {
+          "line": "M6",
+          "name": "Belvédère",
+          "x": 528,
+          "z": -4656,
+          "entryX": 528,
+          "entryZ": -4656,
+          "vertical": true
+        },
+        {
+          "line": "M6",
+          "name": "Col Blanc",
+          "x": -48,
+          "z": -2256,
+          "entryX": -48,
+          "entryZ": -2256,
+          "vertical": true
+        },
+        {
+          "line": "M6",
+          "name": "Cryoparc",
+          "x": -48,
+          "z": -1584,
+          "entryX": -48,
+          "entryZ": -1584,
+          "vertical": true
+        },
+        {
+          "line": "M6",
+          "name": "Nacelle",
+          "x": -48,
+          "z": -816,
+          "entryX": -48,
+          "entryZ": -816,
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "corners": [
+        {
+          "x": 672,
+          "z": 480
+        },
+        {
+          "x": 672,
+          "z": -1872
+        },
+        {
+          "x": 2160,
+          "z": -1872
+        },
+        {
+          "x": 2160,
+          "z": -2990
+        },
+        {
+          "x": 4368,
+          "z": -2990
+        },
+        {
+          "x": 4368,
+          "z": -816
+        },
+        {
+          "x": 2064,
+          "z": -816
+        },
+        {
+          "x": 2064,
+          "z": 256
+        },
+        {
+          "x": 1008,
+          "z": 256
+        },
+        {
+          "x": 1008,
+          "z": -240
+        },
+        {
+          "x": 840,
+          "z": -240
+        },
+        {
+          "x": 840,
+          "z": 480
+        }
+      ],
+      "line": "M7",
+      "color": 5807359,
+      "stations": [
+        {
+          "line": "M7",
+          "name": "La Plaine",
+          "x": 672,
+          "z": 192,
+          "entryX": 548,
+          "entryZ": 182,
+          "vertical": true
+        },
+        {
+          "line": "M7",
+          "name": "Solstice",
+          "x": 1584,
+          "z": -1872,
+          "entryX": 1584,
+          "entryZ": -1872,
+          "vertical": false
+        },
+        {
+          "line": "M7",
+          "name": "Chantiers",
+          "x": 4368,
+          "z": -2736,
+          "entryX": 4368,
+          "entryZ": -2736,
+          "vertical": true
+        },
+        {
+          "line": "M7",
+          "name": "Verre Noir",
+          "x": 2160,
+          "z": -816,
+          "entryX": 2160,
+          "entryZ": -816,
+          "vertical": false
+        },
+        {
+          "line": "M7",
+          "name": "Arcades",
+          "x": 2064,
+          "z": 48,
+          "entryX": 2064,
+          "entryZ": 48,
+          "vertical": true
+        },
+        {
+          "line": "M7",
+          "name": "Silex",
+          "x": 1008,
+          "z": -48,
+          "entryX": 1008,
+          "entryZ": -48,
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "corners": [
+        {
+          "x": -240,
+          "z": 672
+        },
+        {
+          "x": 480,
+          "z": 672
+        },
+        {
+          "x": 480,
+          "z": 1776
+        },
+        {
+          "x": 4176,
+          "z": 1776
+        },
+        {
+          "x": 4176,
+          "z": 4944
+        },
+        {
+          "x": -2736,
+          "z": 4944
+        },
+        {
+          "x": -2736,
+          "z": 1776
+        },
+        {
+          "x": -1100,
+          "z": 1776
+        },
+        {
+          "x": -1100,
+          "z": 2304
+        },
+        {
+          "x": 48,
+          "z": 2304
+        },
+        {
+          "x": 48,
+          "z": 800
+        },
+        {
+          "x": -240,
+          "z": 800
+        }
+      ],
+      "line": "M8",
+      "color": 16768853,
+      "stations": [
+        {
+          "line": "M8",
+          "name": "Les Bains",
+          "x": 0,
+          "z": 672,
+          "entryX": -10,
+          "entryZ": 508,
+          "vertical": false
+        },
+        {
+          "line": "M8",
+          "name": "Silice",
+          "x": 1872,
+          "z": 1776,
+          "entryX": 1872,
+          "entryZ": 1776,
+          "vertical": false
+        },
+        {
+          "line": "M8",
+          "name": "Cantera",
+          "x": 4176,
+          "z": 3216,
+          "entryX": 4176,
+          "entryZ": 3216,
+          "vertical": true
+        },
+        {
+          "line": "M8",
+          "name": "Bois Long",
+          "x": -240,
+          "z": 4944,
+          "entryX": -240,
+          "entryZ": 4944,
+          "vertical": false
+        },
+        {
+          "line": "M8",
+          "name": "Roselière",
+          "x": -2736,
+          "z": 3120,
+          "entryX": -2736,
+          "entryZ": 3120,
+          "vertical": true
+        },
+        {
+          "line": "M8",
+          "name": "Vergers",
+          "x": -1392,
+          "z": 1776,
+          "entryX": -1392,
+          "entryZ": 1776,
+          "vertical": false
+        },
+        {
+          "line": "M8",
+          "name": "Canopée",
+          "x": 48,
+          "z": 2160,
+          "entryX": 48,
+          "entryZ": 2160,
+          "vertical": true
+        },
+        {
+          "line": "M8",
+          "name": "Équinoxe",
+          "x": 48,
+          "z": 912,
+          "entryX": 48,
+          "entryZ": 912,
+          "vertical": true
+        }
+      ]
+    },
+    {
+      "corners": [
+        {
+          "x": -672,
+          "z": 528
+        },
+        {
+          "x": -672,
+          "z": -320
+        },
+        {
+          "x": -912,
+          "z": -320
+        },
+        {
+          "x": -912,
+          "z": 256
+        },
+        {
+          "x": -1152,
+          "z": 256
+        },
+        {
+          "x": -1152,
+          "z": -1968
+        },
+        {
+          "x": -1968,
+          "z": -1968
+        },
+        {
+          "x": -1968,
+          "z": -900
+        },
+        {
+          "x": -1584,
+          "z": -900
+        },
+        {
+          "x": -1584,
+          "z": -384
+        },
+        {
+          "x": -4944,
+          "z": -384
+        },
+        {
+          "x": -4944,
+          "z": 528
+        }
+      ],
+      "line": "M9",
+      "color": 15201535,
+      "stations": [
+        {
+          "line": "M9",
+          "name": "Écluses",
+          "x": -672,
+          "z": 144,
+          "entryX": -508,
+          "entryZ": 134,
+          "vertical": true
+        },
+        {
+          "line": "M9",
+          "name": "Marée",
+          "x": -912,
+          "z": 48,
+          "entryX": -912,
+          "entryZ": 48,
+          "vertical": true
+        },
+        {
+          "line": "M9",
+          "name": "Aurore",
+          "x": -1296,
+          "z": -1968,
+          "entryX": -1296,
+          "entryZ": -1968,
+          "vertical": false
+        },
+        {
+          "line": "M9",
+          "name": "Ferrières",
+          "x": -1968,
+          "z": -1200,
+          "entryX": -1968,
+          "entryZ": -1200,
+          "vertical": true
+        },
+        {
+          "line": "M9",
+          "name": "Amirauté",
+          "x": -1584,
+          "z": -528,
+          "entryX": -1584,
+          "entryZ": -528,
+          "vertical": true
+        },
+        {
+          "line": "M9",
+          "name": "Serrières",
+          "x": -4944,
+          "z": 144,
+          "entryX": -4944,
+          "entryZ": 144,
+          "vertical": true
+        },
+        {
+          "line": "M9",
+          "name": "Digue",
+          "x": -1584,
+          "z": 528,
+          "entryX": -1584,
+          "entryZ": 528,
+          "vertical": false
+        }
+      ]
+    }
+  ],
+  "loop": {
+    "corners": [
+      {
+        "x": -168,
+        "z": 24
+      },
+      {
+        "x": -72,
+        "z": 24
+      },
+      {
+        "x": -72,
+        "z": -96
+      },
+      {
+        "x": 72,
+        "z": -96
+      },
+      {
+        "x": 72,
+        "z": 24
+      },
+      {
+        "x": 264,
+        "z": 24
+      },
+      {
+        "x": 264,
+        "z": 264
+      },
+      {
+        "x": -168,
+        "z": 264
+      }
+    ],
+    "line": "M2",
+    "color": 3658981,
+    "stations": [
+      {
+        "line": "M2",
+        "name": "Atelier",
+        "x": -96,
+        "z": 24,
+        "entryX": -106,
+        "entryZ": 28,
+        "vertical": false
+      },
+      {
+        "line": "M2",
+        "name": "République",
+        "x": 0,
+        "z": -96,
+        "entryX": -10,
+        "entryZ": -116,
+        "vertical": false
+      },
+      {
+        "line": "M2",
+        "name": "Archives",
+        "x": 96,
+        "z": 24,
+        "entryX": 86,
+        "entryZ": 28,
+        "vertical": false
+      },
+      {
+        "line": "M2",
+        "name": "Jardin Est",
+        "x": 264,
+        "z": 152,
+        "entryX": 260,
+        "entryZ": 142,
+        "vertical": true
+      },
+      {
+        "line": "M2",
+        "name": "Verrerie",
+        "x": 192,
+        "z": 264,
+        "entryX": 182,
+        "entryZ": 268,
+        "vertical": false
+      },
+      {
+        "line": "M2",
+        "name": "Gare du Sud",
+        "x": 48,
+        "z": 264,
+        "entryX": 38,
+        "entryZ": 268,
+        "vertical": false
+      },
+      {
+        "line": "M2",
+        "name": "Marché Sud",
+        "x": -96,
+        "z": 264,
+        "entryX": -106,
+        "entryZ": 268,
+        "vertical": false
+      },
+      {
+        "line": "M2",
+        "name": "Université",
+        "x": -168,
+        "z": 140,
+        "entryX": -172,
+        "entryZ": 130,
+        "vertical": true
+      }
+    ]
+  },
+  "color": 16756035,
+  "stations": [
+    {
+      "line": "M1",
+      "name": "Les Docks",
+      "x": -480,
+      "z": -120,
+      "entryX": -490,
+      "entryZ": -116,
+      "vertical": false
+    },
+    {
+      "line": "M1",
+      "name": "Briqueterie",
+      "x": -288,
+      "z": -120,
+      "entryX": -298,
+      "entryZ": -116,
+      "vertical": false
+    },
+    {
+      "line": "M1",
+      "name": "Halles",
+      "x": -96,
+      "z": -120,
+      "entryX": -106,
+      "entryZ": -116,
+      "vertical": false
+    },
+    {
+      "line": "M1",
+      "name": "République",
+      "x": 0,
+      "z": -120,
+      "entryX": -10,
+      "entryZ": -116,
+      "vertical": false
+    },
+    {
+      "line": "M1",
+      "name": "Hôpital",
+      "x": 144,
+      "z": -120,
+      "entryX": 134,
+      "entryZ": -116,
+      "vertical": false
+    },
+    {
+      "line": "M1",
+      "name": "Fonderie",
+      "x": 288,
+      "z": -120,
+      "entryX": 278,
+      "entryZ": -116,
+      "vertical": false
+    },
+    {
+      "line": "M1",
+      "name": "Terminus Est",
+      "x": 480,
+      "z": -120,
+      "entryX": 470,
+      "entryZ": -116,
+      "vertical": false
+    }
   ]
 }

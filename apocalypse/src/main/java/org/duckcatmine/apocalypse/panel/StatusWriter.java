@@ -182,12 +182,19 @@ public final class StatusWriter {
     }
 
     // Older panels read M1 at the top level and M2 from "loop". Extra loops need every bend.
-    static Map<String, Object> metroPlan() {
+    static Map<String, Object> metroPlan() { return metroPlan(false); }
+
+    static Map<String, Object> metroPlan(boolean regional) {
+        var loops = new java.util.ArrayList<Map<String,Object>>();
+        loops.add(loop(MetroNetwork.M3, MetroNetwork.M3_CORNERS));
+        loops.add(loop(MetroNetwork.M4, MetroNetwork.M4_CORNERS));
+        loops.add(loop(MetroNetwork.M5, MetroNetwork.M5_CORNERS));
+        if (regional) for (int i=0; i<MetroNetwork.OUTER.size(); i++)
+            loops.add(loop(MetroNetwork.EXTENSIONS.get(i),MetroNetwork.OUTER.get(i)));
         return Map.of("line", "M1", "color", MetroNetwork.color("M1"), "y", Metro.FLOOR + 2,
                 "stations", MetroNetwork.M1, "loop", loop(MetroNetwork.M2, MetroNetwork.M2_CORNERS),
-                "loops", List.of(loop(MetroNetwork.M3, MetroNetwork.M3_CORNERS),
-                        loop(MetroNetwork.M4, MetroNetwork.M4_CORNERS), loop(MetroNetwork.M5, MetroNetwork.M5_CORNERS)),
-                "transfers", MetroNetwork.TRANSFERS.stream().map(t -> Map.of(
+                "loops", loops,
+                "transfers", (regional ? MetroNetwork.ALL_TRANSFERS : MetroNetwork.TRANSFERS).stream().map(t -> Map.of(
                         "from", new MetroNetwork.Point(t.from().x(), t.from().z()),
                         "to", new MetroNetwork.Point(t.to().x(), t.to().z()))).toList());
     }
@@ -226,7 +233,7 @@ public final class StatusWriter {
                             "district",city.district(station.x(),station.z()))).toList()));
         }
         root.addProperty("mapRendering", plugin.renderer().running());
-        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(metroPlan()));
+        if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(metroPlan(world!=null && CityLayout.of(world).regionalMetro())));
         root.addProperty("problem", scenario.problem());
         root.addProperty("configProblem", plugin.configProblem());
         root.addProperty("database", plugin.database().healthy());

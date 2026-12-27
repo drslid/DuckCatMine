@@ -20,7 +20,7 @@ final class MetroTimetable {
     static final double SPEED = .36; // Cruise up to 7.2 blocks/s at 20 TPS.
     // Let two ticks of deck motion plus a small input step reach the client before resyncing.
     static final double RIDER_DRIFT = 2 * SPEED + .07;
-    static final List<MetroTimetable> LINES = MetroNetwork.ROUTES.stream().map(MetroTimetable::new).toList();
+    static final List<MetroTimetable> LINES = MetroNetwork.ALL_ROUTES.stream().map(MetroTimetable::new).toList();
     private static final Map<Stop, List<Leg>> PLATFORMS = LINES.stream().flatMap(line -> line.legs.stream())
             .collect(Collectors.groupingBy(leg -> leg.platform.stop(), Collectors.toUnmodifiableList()));
     static final int VIEW = 64;

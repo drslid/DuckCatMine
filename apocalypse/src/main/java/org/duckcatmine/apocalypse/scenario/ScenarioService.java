@@ -155,7 +155,7 @@ public final class ScenarioService {
         String name = plugin.settings().scenario().world();
         if (Bukkit.getWorld(name) != null || storageExists(name))
             return "Le monde " + name + " existe déjà : rien n'a été modifié. Utilise /apocalypse admin world bind " + name + " confirm.";
-        World created = creator(name, true, true, 3).createWorld();
+        World created = creator(name, true, true, 4).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = initializeCity(created);
         bind(created, id, true);
@@ -179,7 +179,7 @@ public final class ScenarioService {
         if (plugin.database().call(c -> !Store.activeBags(c).isEmpty())) return "Des sacs restent à récupérer.";
         String error = plugin.renderer().invalidate();
         if (error != null) return error;
-        World created = creator(name, true, true, 3).createWorld();
+        World created = creator(name, true, true, 4).createWorld();
         if (created == null) return "Création du monde impossible.";
         String id = initializeCity(created);
         int next = epoch + 1;
@@ -248,6 +248,7 @@ public final class ScenarioService {
         if ("1".equals(version)) return 1;
         if ("2".equals(version)) return 2;
         if ("3".equals(version)) return 3;
+        if ("4".equals(version)) return 4;
         throw new IllegalArgumentException("Version de l’estuaire inconnue. Scénario suspendu.");
     }
 
@@ -270,7 +271,7 @@ public final class ScenarioService {
         if (generated) {
             Store.putMeta(c, STREET_PLAN, CURRENT_STREETS);
             Store.putMeta(c, VENUE_PLAN, CURRENT_VENUES);
-            Store.putMeta(c, "estuary_plan", "3");
+            Store.putMeta(c, "estuary_plan", "4");
         }
     }
 
@@ -345,7 +346,7 @@ public final class ScenarioService {
         WorldBorder border = target.getWorldBorder();
         border.setCenter(refuge.centerX() + 0.5, refuge.centerZ() + 0.5);
         border.setSize(target.getGenerator() instanceof GroundZeroGenerator gen && gen.estuary()
-                ? (gen.estuaryRevision()==3 ? 15360 : 7680) : plugin.settings().scenario().borderSize());
+                ? (gen.estuaryRevision()>=3 ? 15360 : 7680) : plugin.settings().scenario().borderSize());
     }
 
     private static WorldCreator creator(String name, boolean modernStreets, boolean expandedVenues, int estuary) {

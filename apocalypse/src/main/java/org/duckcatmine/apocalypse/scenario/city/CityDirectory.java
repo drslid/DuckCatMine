@@ -39,7 +39,7 @@ public final class CityDirectory {
                 }
             }
         }
-        for (var stop : MetroNetwork.STOPS)
+        for (var stop : MetroNetwork.stops(city))
             addresses.add(new Address("metro",stop.accessLabel(),stop.entryX(),stop.entryZ()));
         if (!city.estuary()) return;
         for (var stop : city.stations())

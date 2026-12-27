@@ -21,7 +21,7 @@
   const route = $derived(lines.find(l => l.line === selected) ?? plan);
   const links = $derived(transfers.flatMap(({ from, to }) => from.line === route.line ? [{ from, to }]
     : to.line === route.line ? [{ from: to, to: from }] : []));
-  const sectors = { M2: 'Centre', M3: 'Nord', M4: 'Ouest', M5: 'Sud et est' };
+  const sectors = { M2: 'Centre', M3: 'Nord', M4: 'Ouest', M5: 'Sud et est', M6: 'Crêtes', M7: 'Chantiers', M8: 'Grand Sud', M9: 'Estuaire' };
   const levels = $derived([
     { name: 'Surface', y: null },
     { name: 'Égouts', y: SEWER_Y },
@@ -42,7 +42,7 @@
     <ul class="map-key" aria-label="Légende des égouts">
       <li style:--swatch="#318eff">Eau</li>
       <li style:--swatch="#ffe377">Échelles et sorties</li>
-      {#each lines as line}
+      {#each lines.slice(0,5) as line}
         <li style:--swatch={metroColor(line)}>Accès {line.line}</li>
       {/each}
       <li style:--swatch="#ff87cc">Réserves</li>
@@ -91,6 +91,9 @@
         <p>En jeu, <strong>/apoc gps metro {route.line}</strong> indique la station la plus proche sur cette ligne.
           {#if links.length}Les pointillés blancs indiquent les correspondances à pied.{/if}</p>
       </div>
+      {#if route.line >= "M6"}
+        <p>En région, accroupis-toi et fais un clic droit sur la balise express pour descendre. Clique sur la balise au sol du quai central pour sortir.</p>
+      {/if}
       {#if plan.loop}
         <p>L’escalier mène à un <strong>quai extérieur</strong>. Passe sous les voies pour rejoindre l’autre.
           Si l’ancien escalier gêne l’accès, l’afficheur indique le <strong>quai central</strong>.</p>
@@ -112,9 +115,9 @@
   {/if}
   {#if express.length}
     <details class="express">
-      <summary>Express · {express.length > 16 ? "La Vallée" : "Estuaire"} <span>{express.length} stations</span></summary>
+      <summary>{lines.length > 5 ? 'Métro et express' : 'Express'} · {express.length > 16 ? "La Vallée" : "Estuaire"} <span>{express.length} stations</span></summary>
       <p>Choisis un arrêt pour le situer. En jeu, tape <code>/apoc metro express</code> près du métro ou clique sur une borne. Reste sur place pendant 8 secondes.</p>
-      <EstuaryChart stops={express} locate={(s) => choosePoint({world,x:s.x,z:s.z,label:'Express · '+s.name})} />
+      <EstuaryChart {plan} stops={express} locate={(s) => choosePoint({world,x:s.x,z:s.z,label:'Express · '+s.name})} />
     </details>
   {/if}
 </section>

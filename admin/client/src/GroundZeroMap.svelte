@@ -112,7 +112,7 @@
           live && showRescue ? bounded(status.extractions, 1) : [],
         survivors:
           !showRescue || status.stale ? [] : bounded(status.survivorNpcs, 64),
-        // Keep the 59 entrances independent of the existing 64 public landmarks.
+        // Keep the metro entrances independent of the existing 64 public landmarks.
         metro: metro ? metroPins(metro).slice(0, 64).map(({ station, line, color }) => ({
           ...entrance(station, world, line), line, color,
         })) : [],

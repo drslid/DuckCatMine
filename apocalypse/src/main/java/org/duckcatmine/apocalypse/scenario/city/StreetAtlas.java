@@ -82,9 +82,14 @@ final class StreetAtlas {
     record Passage(String line, String next, int seconds) {}
 
     static List<Passage> timetable(Stop entry, long tick) {
+        return timetable(entry,tick,entry.regional());
+    }
+
+    static List<Passage> timetable(Stop entry, long tick, boolean regional) {
         var rows = new ArrayList<Passage>();
         for (var table : MetroTimetable.LINES) for (var leg : table.legs) {
             var stop = leg.platform().stop();
+            if (stop.regional() && !regional) continue;
             if (stop.entryX() != entry.entryX() || stop.entryZ() != entry.entryZ() || leg.terminus()) continue;
             rows.add(new Passage(stop.line(), leg.next().name(), Math.ceilDiv(table.waitTicks(leg, tick), 20)));
         }

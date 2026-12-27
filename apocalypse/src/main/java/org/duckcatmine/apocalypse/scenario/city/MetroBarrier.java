@@ -42,7 +42,7 @@ final class MetroBarrier {
 
     private static List<Span> spans() {
         var result = new ArrayList<Span>();
-        for (var route : MetroNetwork.ROUTES) {
+        for (var route : MetroNetwork.ALL_ROUTES) {
             for (int i = 0; i < route.tracks().size();) {
                 var a = route.at(i);
                 do { i++; } while (i < route.tracks().size() && route.at(i).dx() == a.dx() && route.at(i).dz() == a.dz());

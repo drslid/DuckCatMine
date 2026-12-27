@@ -93,6 +93,8 @@ public final class CityLayout {
     private final boolean estuary;
     private final boolean graded;
     private final boolean valley;
+    private final boolean regionalMetro;
+    public boolean regionalMetro() { return regionalMetro; }
     public boolean valley() { return valley; }
     public List<Estuary.Station> stations() { return valley ? Valley.STOPS : Estuary.STATIONS; }
     public String district(int x,int z) { return valley ? Valley.district(x,z) : Estuary.district(x,z); }
@@ -108,7 +110,8 @@ public final class CityLayout {
 
     private CityLayout(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
         this.estuary = revision != 0;
-        this.valley = revision == 3;
+        this.valley = revision >= 3;
+        this.regionalMetro = revision == 4;
         this.graded = revision >= 2;
         this.expandedVenues = expandedVenues;
         this.seed = seed;
@@ -134,7 +137,7 @@ public final class CityLayout {
     }
 
     public static CityLayout of(long seed, boolean modernStreets, boolean expandedVenues, int revision) {
-        if (revision < 0 || revision > 3) throw new IllegalArgumentException("Plan Estuaire inconnu");
+        if (revision < 0 || revision > 4) throw new IllegalArgumentException("Plan Estuaire inconnu");
         return LAYOUTS.computeIfAbsent(new Plan(seed, modernStreets, expandedVenues, revision),
                 key -> new CityLayout(seed, modernStreets, expandedVenues, revision));
     }
@@ -219,12 +222,13 @@ public final class CityLayout {
 
     /** Place type of a generated searchable container at this exact block, or {@code null}. */
     public PlaceType placeAt(int x, int y, int z) {
+        if (y == Metro.FLOOR + 1 && MetroFurniture.marketAt(x, z) != null
+                && (regionalMetro || Math.max(Math.abs(x),Math.abs(z)) < 600)) return PlaceType.SUBLEVEL;
         if (valley && ValleySites.outer(x,z) || estuary && Estuary.inside(x, z)) {
             var probe = new ProbeCanvas(x,y,z);
             regional(probe,x,z);
             if (probe.found() != null) return probe.found();
         }
-        if (y == Metro.FLOOR + 1 && MetroFurniture.marketAt(x, z) != null) return PlaceType.SUBLEVEL;
         if (y == SUBLEVEL_Y + 1 && (network.hasChest(x, z)
                 || sewers().lockers().stream().anyMatch(c -> c.x() == x && c.z() == z))) return PlaceType.SUBLEVEL;
         for (Placement placement : placementsAt(x, z)) {
@@ -359,7 +363,7 @@ public final class CityLayout {
         List<ContainerSpot> spots = new ArrayList<>();
         canvas.found().forEach((spot, place) -> spots.add(new ContainerSpot(spot.x(), spot.y(), spot.z(), place)));
         if (revision >= 3) {
-            var stops = revision >= 11 ? MetroNetwork.STOPS : revision >= 7 ? MetroNetwork.ORIGINAL : MetroNetwork.M1;
+            var stops = revision >= 11 ? MetroNetwork.stops(this) : revision >= 7 ? MetroNetwork.ORIGINAL : MetroNetwork.M1;
             for (var station : stops) {
                 var frame = Metro.frame(null, station);
                 for (var machine : MetroFurniture.MACHINES) {

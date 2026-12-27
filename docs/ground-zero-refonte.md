@@ -21,7 +21,7 @@ Point de départ du 27 décembre 2026, main propre 24e3a48, alpha.148. Ce regist
 | B04 | P1 | A06 | Deux dépôts militaires protégés et cartes de découverte, au plus un abri secret | en cours | Deux forts absents de l’annuaire aux coordonnées testées. Valider acquisition des cartes et défenses. Aucun nouvel abri secret |
 | B05 | P1 | A06 | Trois hypermarchés originaux et magasins avec caisse, vitrine et réserve | en cours | Trois sites Horizon localisés par RegionalCoverageTest. Enseignes de chaque site à contrôler en client |
 | B06 | P1 | B03 | PlaceLoot, JSON par fonction, réassort sans écraser les dépôts | en cours | 23 tables JSON de maquettes et 217 contenants retrouvés sur Paper dans le générateur courant. Raccorder les nouveaux usages au réassort |
-| B07 | P0 | A02 | Prototypes par région, portes, éclairage, parcours, densité et coût | en cours | [Comparer les 20 plans](https://drslid.github.io/DuckCatMine/habitats2060.html). Six tests d’export, circulation et stocks. Reste visite, éclairage, charge et décision du propriétaire |
+| B07 | P0 | A02 | Prototypes par région, portes, éclairage, parcours, densité et coût | en cours | [Comparer les 20 plans](https://drslid.github.io/DuckCatMine/habitats2060.html). Six tests d’export, circulation et stocks, puis collage par WorldEdit sur les deux versions. Reste visite, charge et décision du propriétaire |
 | C01 | P1 | A01 | Entrée de rue et récit d'urgence uniquement au premier accueil | en cours | ResidentialBedsTest et StoreTest, y compris deux entrées annulées. Rejouer avec un client et une interruption réelle |
 | C02 | P1 | C01 | SurvivorService, fuite, escortes, chute et conversion à 10 s sans travail recruté | en cours | SelfTest, chute, morsure, délai unique de 10 s et mutation civile réussis. Vérifier fuite et escortes simultanées |
 | C03 | P2 | C02 | Cris distincts par profil et état, animation de chute | en cours | Sons natifs et chute existants. Écoute des profils en poursuite et lors de la morsure à faire |
@@ -42,7 +42,7 @@ Point de départ du 27 décembre 2026, main propre 24e3a48, alpha.148. Ce regist
 | F02 | P1 | A02 | Embarcations pilotables eau libre et chenal, modèle rapide et HUD | en cours | BoatPassageTest et SelfTest, Rafale et Roseau, équipages, profondeur, chenal, collision et sortie à la nage. Pilotage humain à faire |
 | F03 | P1 | B05 | Trade, pièces, conversion sans perte, vente sous prix d'achat et stocks | en cours | Trade, anciens billets et pièces à parité. SelfTest, solde, sac plein, devis périmés et revente. Mesurer les prix en partie |
 | F04 | P0 | F01 | VehicleService, aucun véhicule coincé en habitation | en cours | GarageClearanceTest, VehicleModelTest, 9 garages × 4 orientations sur Paper. Pas de déplacement automatique des véhicules existants |
-| G01 | P0 | P00 | Site, guide, démo et publication Pages alignés sur la livraison | en cours | Guides, démo et build Astro locaux. Contrôler la publication Pages après fusion |
+| G01 | P0 | P00 | Site, guide, démo et publication Pages alignés sur la livraison | vérifié | [Publication Pages](https://github.com/drslid/DuckCatMine/actions/runs/52181079741), guides, 13 véhicules, 20 plans et 2 archives vérifiés en ligne |
 | G02 | P0 | P00 | Page dédiée et état réel des 158 URL, provenance, licences | vérifié | [Page des sources](../site/src/content/docs/guides/sources-estuaire.md). 157 références et le dépôt, 116 mentions de licence, 17 réponses incomplètes ou sans droits établis et 24 fiches inaccessibles |
 | G03 | P1 | C01 | Écran d'accueil Ground Zero cohérent et accessible | en cours | IntroService, district, appel radio et possibilité de passer. Lisibilité à confirmer sur Java et mobile |
 | G04 | P0 | P00 | Sauvegarde, migration, retour arrière sans toucher au Val | en cours | Avant déploiement, inventaire de l’archive, JAR identique, 42 régions, empreinte et contrôle SQLite réussis. Pas de reconstruction. Restauration intégrale non jouée |
@@ -76,7 +76,7 @@ Avant une migration réelle, relever le chemin de dimension depuis Paper et vér
 
 ## Livraison alpha.149
 
-Le périmètre compte **53 exigences**. Vingt critères sont vérifiés, dont les quatorze études de conception D10 à D23. Trente-deux restent en cours et un reste planifié. Les études ne sont pas des annonces de nouvelles espèces. Les 142 règles historiques ont leurs propres critères, plus larges.
+Le périmètre compte **53 exigences**. Vingt et un critères sont vérifiés, dont les quatorze études de conception D10 à D23. Trente et un restent en cours et un reste planifié. Les études ne sont pas des annonces de nouvelles espèces. Les 142 règles historiques ont leurs propres critères, plus larges.
 
 ### Bilan par lot
 
@@ -85,7 +85,7 @@ La colonne « Décision » indique le compromis retenu. Les résultats sont repr
 | Lot et ID | Changements effectifs | Décision | Contrôle et résultat | Limite et suite | Décision attendue |
 | --- | --- | --- | --- | --- | --- |
 | Région A01–A06, B01, B03–B05 | ValleyRoads, Terrain, audit de la Vallée | Conserver l’emprise et corriger la pente des accès neufs | 6 560 axes contrôlés, 8 ruptures évitées, vecteurs et 22 trajets du panneau identiques | Inspecter les jonctions avec les anciens chunks, les forts et les sorties sous les lianes | Taille validée |
-| Logements B02, B06, B07 | Script mcschematic, WorldEdit, tables et comparateur | Préparer quatre logements par quartier témoin avant d’étendre le plan | 20 coupes distinctes, 191 portes, 80 tonneaux, deux archives compatibles avec leurs tests NBT | Coller en monde jetable, vérifier circulation, rendu et raccord au réassort avant diffusion | Choix des quartiers témoins par le propriétaire |
+| Logements B02, B06, B07 | Script mcschematic, WorldEdit, tables et comparateur | Préparer quatre logements par quartier témoin avant d’étendre le plan | 20 coupes distinctes, 191 portes, 80 tonneaux, deux archives compatibles avec leurs tests NBT | Vérifier en client le rendu et le cheminement. Raccorder le réassort avant diffusion | Choix des quartiers témoins par le propriétaire |
 | Accueil C01–C03, G03 | IntroService, BedSpawns, journal des entrées | Chercher la rue uniquement à la première arrivée et conserver le lit en repli | StoreTest couvre deux essais annulés et une entrée validée. SelfTest vérifie la transformation à 10 s | Rejouer l’arrivée, la morsure et l’escorte avec deux clients | Aucune |
 | Perception D01–D04, D10–D23 | NoiseService, LoadedRay, volets du Résonant et filtre de profondeur marine | Réduire les signaux ordinaires derrière un obstacle, maintenir les alertes | InfectedAudioTest, MarineHabitatTest et HorrorSelfTest réussis | Écouter en intérieur et comparer Java et mobile. [Quatorze propositions](ground-zero-faune.md) sans import | Aucune intégration de modèle externe engagée |
 | Défenses E01–E03 | TurretService, LaserModel, BuildingGenerators et GeneratorGrid | Toutes les tours et la mini-arbalète s’arrêtent en panne sans groupe. La pause manuelle reste prioritaire | TurretSelfTest, coupure, rétablissement, tir, obstacles et animaux sains. Les deux lasers historiques éliminent Némésis en 20 ou 30 impacts | Essayer deux équipes et l’épuisement du groupe. Les pannes locales en mémoire ne survivent pas au redémarrage | Règles 32, 72, 73 et 123 tranchées |
@@ -107,3 +107,22 @@ Les journaux locaux de recette `.cache/refonte149/live263-*` et `live264-*` indi
 L’installation ne demande ni nouvelle partie, ni effacement de monde, ni changement de version de Paper. Le panneau reçoit les positions des bateaux par le contrat des véhicules existants. L’activation des vingt intérieurs reste indépendante. Le script de conception et ses tables ne doivent pas être installés dans le scénario actif.
 
 Une fois un bateau enregistré, **éviter tout retour au seul JAR alpha.148**. Cette version ne connaît ni Roseau ni Rafale et peut relire une coque comme une berline de neuf places de stockage. En cas de retour, arrêter les écritures et conserver aussi l’état courant. Sur une copie isolée, restaurer l’archive complète précédant la mise à jour avec son plugin, ses profils et la base issue du même instantané. Vérifier la génération, les opérations en attente et les deux mondes avant bascule. Restaurer l’ensemble peut annuler le jeu survenu depuis l’archive, y compris au Val d’Aube. Obtenir un accord avant une telle bascule. Aucun test de restauration n’a utilisé les données des joueurs du VPS.
+
+### Essai B02, B06 et B07 dans WorldEdit
+
+Les deux archives ont été décompressées séparément dans les installations jetables. Chacune a chargé le datapack, vérifié par `datapack list enabled`, et collé les vingt fichiers avec l’API de WorldEdit. Aucun collage dans une dimension de production. Les plans sont espacés de 48 blocs sur une grille de cinq colonnes. La première origine est en −112, 244, 80. La suivante est à l’est et les rangées suivantes sont au sud.
+
+| Copie | Maisons | Portes avec les deux moitiés | Lits avec tête et pied | Lanternes émettant de la lumière | Tonneaux avec table | Tables distinctes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Paper 26.3, WorldEdit 7.4.6 | 20 | 191 | 24 | 341 | 80 | 23 |
+| Paper 26.4, WorldEdit 7.4.7 beta 01 | 20 | 191 | 24 | 341 | 80 | 23 |
+
+La sonde temporaire a attendu huit ticks après chaque collage avant de vérifier le seuil et de compter les blocs. Pour chaque tonneau, le serveur a lu la table et simulé un tirage avec la graine 94. La somme des quantités vaut 14, ce qui ne garantit pas quatorze cases distinctes à l’ouverture. Après un arrêt normal et un redémarrage sans recoller les plans, les vingt relevés individuels et les tirages de contrôle sont identiques pour chaque version. Aucun joueur n’a parcouru les pièces. Le contrôle ne mesure ni le confort visuel ni la tenue de l’éclairage pendant une coupure.
+
+### Contrôle après publication du 27 décembre 2026
+
+[La PR 139](https://github.com/drslid/DuckCatMine/pull/139) a rejoint main dans `3d668e8`. [Compilation des plugins](https://github.com/drslid/DuckCatMine/actions/runs/52181079791) et [publication Pages](https://github.com/drslid/DuckCatMine/actions/runs/52181079741) réussies. Les deux guides sont en ligne. Sur [le comparateur public](https://drslid.github.io/DuckCatMine/habitats2060.html), la sélection du vingtième logement fonctionne à 390 et 1 280 px. Les deux archives téléchargées sont identiques aux fichiers versionnés. [La démo](https://drslid.github.io/DuckCatMine/demo/#apocalypse) affiche treize véhicules dans la vue d’ensemble à ces deux largeurs.
+
+Le VPS conserve Paper 26.3. Après l’enregistrement de la partie, le redémarrage a chargé le JAR alpha.149 identique à la copie testée. Les vérifications de santé, la réponse de la console et le dernier rapport d’état confirment Ground Zero ouvert, génération 15 inchangée et base disponible. Geyser a ouvert le port UDP 19132. Aucune reconstruction ni suppression d’archive n’a eu lieu. La connexion d’un client mobile reste à vérifier.
+
+**Anomalie séparée.** Windfarer 8.13.0-TTE signale deux entrées de registre introuvables, `minecraft:ominous_vault` et `minecraft:chain`. Les trois journaux de démarrage précédents les signalent aussi. Windfarer s’active ensuite. Aucun fichier de cette extension n’a été modifié.

@@ -382,6 +382,8 @@ Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans
 
 ## Journal de validation
 
+**27 décembre 2026 · activation alpha.149** — [Contrôle de production et de publication](ground-zero-refonte.md#contrôle-après-publication-du-27-décembre-2026). Génération 15 et progression conservées. Les vingt maquettes sont consultables sur Pages, hors de la partie active.
+
 **27 décembre 2026 · alpha.149** — [Registre et preuves de la refonte](ground-zero-refonte.md#livraison-alpha149). Sur chaque copie jetable de Paper 26.3 et 26.4, les trois modules compilent, 784 tests JUnit et 118 contrôles SelfTest réussissent, HorrorSelfTest et TurretSelfTest également. Pendant la suite exhaustive, une alerte de dix secondes par version a signalé un blocage du thread de test. L’audit porte sur 6 560 façades par graine, 98 et 100 variantes de services échantillonnées, les souterrains et le port. Le panneau affiche les treize véhicules de démonstration en vue d’ensemble à 390 et 1 280 px. La prise en main et les performances en présence de plusieurs joueurs restent à confirmer.
 
 **27 décembre 2026 · alpha.146** — Règles 44, 87, 121 et 138. Le plan 6 distribue 2 779 établissements de 25 types dans 169 secteurs habités de la Vallée, dont 169 épiceries, 153 cliniques, 144 stations et 138 banques. Les deux copies isolées ont passé 761 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest. L’audit a parcouru 6 560 façades par graine et échantillonné les blocs de 98 et 100 combinaisons métier/orientation. Une alerte de 10 secondes a été observée sur la copie 26.4 pendant la suite complète, réservée aux tests. Les paiements, escortes et interactions de chaque nouvelle enseigne restent à confirmer en multijoueur.

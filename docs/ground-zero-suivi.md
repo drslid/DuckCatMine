@@ -61,6 +61,8 @@ Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieur
 
 ## Décisions qui remplacent une ancienne consigne
 
+**27 décembre · A01, règle 75** — Le propriétaire maintient la bordure actuelle de 15 360 blocs. Pas de nouvel agrandissement ×14. Le [registre de refonte 2060](ground-zero-refonte.md) détaille les sous-exigences, leurs dépendances et les preuves sans les compter deux fois.
+
 | Sujet | Décision retenue | Règles |
 | --- | --- | --- |
 | Départ | Première arrivée dans la rue, puis dernier lit enregistré. Le refuge central est retiré. | 38, 110 |

@@ -5,6 +5,7 @@ import com.google.gson.reflect.TypeToken;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.DyedItemColor;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -208,6 +209,61 @@ public final class SurvivorService implements Listener {
         m.getPersistentDataContainer().set(follow, PersistentDataType.BOOLEAN, true);
     }
 
+    /** Exercise real block shapes and mannequin movement in the disposable Paper world. */
+    public String trialRoute(Location at) {
+        var world=at.getWorld();
+        var changed=new ArrayList<org.bukkit.block.Block>();
+        Mannequin m=null;
+        try {
+            for (int x=0;x<=7;x++) for (int z=0;z<=3;z++) for (int y=-1;y<=4;y++) {
+                var block=at.getBlock().getRelative(x,y,z);
+                if (!block.getType().isAir()) throw new IllegalStateException("Zone de test de l’escorte occupée");
+                if (y==-1 && x<=3 || x==2 && y>=0 && y<=2 || x>=6 && z==2 && y==1) {
+                    changed.add(block);
+                    block.setType(Material.STONE,false);
+                }
+            }
+            for (int i=0;i<2;i++) {
+                var stair=at.getBlock().getRelative(4+i,i,2);
+                changed.add(stair);
+                var shape=(org.bukkit.block.data.type.Stairs)Material.OAK_STAIRS.createBlockData();
+                shape.setFacing(BlockFace.EAST);
+                stair.setBlockData(shape,false);
+                var door=(org.bukkit.block.data.type.Door)Material.OAK_DOOR.createBlockData();
+                door.setFacing(BlockFace.EAST);
+                door.setHalf(i==0 ? org.bukkit.block.data.Bisected.Half.BOTTOM : org.bukkit.block.data.Bisected.Half.TOP);
+                door.setOpen(true);
+                at.getBlock().getRelative(2,i,2).setBlockData(door,false);
+            }
+            m=trialFollower(at,UUID.randomUUID());
+            Location goal=at.clone().add(7,2,2);
+            var route=EscortRoute.find(EscortRoute.Step.at(at),EscortRoute.Step.at(goal),new EscortRoute.Terrain(world));
+            var doorBlock=at.getBlock().getRelative(2,0,2);
+            var door=(org.bukkit.block.data.type.Door)doorBlock.getBlockData();
+            boolean checked=false;
+            for (var step:route) {
+                if (step.x()==doorBlock.getX() && step.z()==doorBlock.getZ()) {
+                    door.setOpen(false);
+                    doorBlock.setBlockData(door,false);
+                    if (advance(m,step,goal)) throw new IllegalStateException("Porte fermée franchie");
+                    door.setOpen(true);
+                    doorBlock.setBlockData(door,false);
+                    checked=true;
+                }
+                if (!advance(m,step,goal)) throw new IllegalStateException("Escorte bloquée en "+step);
+            }
+            if (!checked || m.getLocation().distanceSquared(goal)>1.01)
+                throw new IllegalStateException("Palier inaccessible "+route);
+            var back=EscortRoute.find(EscortRoute.Step.at(m.getLocation()),EscortRoute.Step.at(at),new EscortRoute.Terrain(world));
+            for (var step:back) if (!advance(m,step,at)) throw new IllegalStateException("Descente bloquée");
+            if (m.getLocation().distanceSquared(at)>1.01) throw new IllegalStateException("Retour impossible");
+            return "Mur contourné, porte refermée puis ouverte, escalier aller-retour";
+        } finally {
+            if (m!=null) { forget(m); m.remove(); }
+            for (var block:changed) block.setType(Material.AIR,false);
+        }
+    }
+
     public String trial(Location at) {
         Mannequin m=create(at, Role.ENGINEER, false, false);
         try {
@@ -232,7 +288,44 @@ public final class SurvivorService implements Listener {
         } finally { forget(m); m.remove(); }
     }
 
+    private record Walk(UUID leader, ArrayDeque<EscortRoute.Step> steps) {}
+    private final Map<UUID,Walk> walks = new HashMap<>();
+
+    /** One block per five ticks. Recheck the next edge in case a door has closed since planning. */
+    public void walkTick() {
+        World world = plugin.scenario().world();
+        if (walks.isEmpty()) return;
+        if (world == null || !plugin.scenario().isEnabled()) { walks.clear(); return; }
+        for (var id : List.copyOf(walks.keySet())) {
+            Walk walk = walks.get(id);
+            if (walk == null) continue;
+            Player p = plugin.getServer().getPlayer(walk.leader);
+            if (!(world.getEntity(id) instanceof Mannequin m) || !follows(m,walk.leader) || m.isInsideVehicle()
+                    || p == null || p.getWorld()!=world || !plugin.sessions().canAssist(p)
+                    || !plugin.sessions().runOf(p).equals(m.getPersistentDataContainer().get(key("escort_run"),PersistentDataType.STRING))
+                    || !advance(m, walk.steps.removeFirst(), p.getLocation())) {
+                walks.remove(id);
+                continue;
+            }
+            if (walk.steps.isEmpty()) walks.remove(id);
+            remember(m);
+        }
+    }
+
+    private static boolean advance(Mannequin m, EscortRoute.Step step, Location goal) {
+        Location at=m.getLocation();
+        var from=EscortRoute.Step.at(at);
+        var terrain=new EscortRoute.Terrain(m.getWorld());
+        if (from.distance(step)!=1 || !step.equals(terrain.next(from,step.x(),step.z()))
+                || !terrain.clear(at.getX(),at.getZ(),from.x()+.5,from.z()+.5,at.getY(),at.getY()+1.8)) return false;
+        Location next=new Location(m.getWorld(),step.x()+.5,step.y(),step.z()+.5);
+        if (next.distanceSquared(goal)<.49) return false;
+        next.setYaw((float)Math.toDegrees(Math.atan2(at.getX()-next.getX(),next.getZ()-at.getZ())));
+        return m.teleport(next);
+    }
+
     public void tick() {
+        walks.clear();
         seconds++;
         World world = plugin.scenario().world();
         if (world == null || !plugin.scenario().isEnabled()) return;
@@ -434,19 +527,24 @@ public final class SurvivorService implements Listener {
             screams.put(m.getUniqueId(),now+4600);
             scream(m,false);
         }
-        if (escort!=null && escort.getLocation().distanceSquared(at)<3) {
-            m.setRotation((float)Math.toDegrees(Math.atan2(at.getX()-escort.getX(),escort.getZ()-at.getZ())),0);
+        if (escort!=null) {
+            Location goal=escort.getLocation();
+            var route=EscortRoute.find(EscortRoute.Step.at(at), EscortRoute.Step.at(goal), new EscortRoute.Terrain(m.getWorld()));
+            if (route.isEmpty()) {
+                m.setRotation((float)Math.toDegrees(Math.atan2(at.getX()-goal.getX(),goal.getZ()-at.getZ())),0);
+            } else {
+                if (enemy!=null) m.swingMainHand();
+                walks.put(m.getUniqueId(), new Walk(escort.getUniqueId(), route));
+            }
             return;
         }
-        double away=escort==null ? Math.atan2(at.getZ()-enemy.getZ(),at.getX()-enemy.getX())
-                : Math.atan2(escort.getZ()-at.getZ(),escort.getX()-at.getX());
+        double away=Math.atan2(at.getZ()-enemy.getZ(),at.getX()-enemy.getX());
         for(double turn:new double[]{0,.65,-.65,1.3,-1.3}) {
             double dx=Math.cos(away+turn),dz=Math.sin(away+turn);
             var next=at.clone();
             for(int step=0;step<7;step++) {
                 var target=next.clone().add(dx*.45,0,dz*.45);
                 if(!target.isChunkLoaded()) break;
-                if (escort!=null && target.distanceSquared(escort.getLocation())<1.6) break;
                 var block=target.getBlock();
                 if(!block.isPassable() || block.isLiquid() || !block.getRelative(BlockFace.UP).isPassable()
                         || !block.getRelative(BlockFace.DOWN).getType().isSolid()) break;
@@ -463,6 +561,7 @@ public final class SurvivorService implements Listener {
 
     private void forget(Mannequin m) {
         registry.remove(m.getUniqueId().toString());
+        walks.remove(m.getUniqueId());
         screams.remove(m.getUniqueId());
     }
 
@@ -492,5 +591,5 @@ public final class SurvivorService implements Listener {
             forget(m);
         }
     }
-    public void stop() { screams.clear(); persist(); }
+    public void stop() { walks.clear(); screams.clear(); persist(); }
 }

@@ -575,6 +575,8 @@ final class SelfTest {
             try { return plugin.survivors().trial(at); }
             finally { for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.AIR, false); }
         });
+        check(lines, "escorte intérieure", () -> plugin.survivors().trialRoute(
+                street(plugin,world).getBlock().getLocation().add(-29.5, 200, 8.5)));
         check(lines, "mutation civile", () -> {
             Location at = street(plugin, world).getBlock().getLocation().add(-24.5, 200, 0.5);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) at.clone().add(dx, -1, dz).getBlock().setType(Material.STONE, false);

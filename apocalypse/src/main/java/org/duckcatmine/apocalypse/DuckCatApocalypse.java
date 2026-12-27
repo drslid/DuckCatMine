@@ -464,6 +464,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
                 mobs.sweep();
             }
             hudRadar.tick(); // Include this tick’s footsteps and the searches they started.
+            survivors.walkTick();
             if (ticks % (TICKS_PER_SECOND * settings.spawning().intervalSeconds()) == 0) director.tick();
             if (ticks % TICKS_PER_SECOND == 0) status.tick(ticks % (TICKS_PER_SECOND * 5) == 0);
             if (ticks % (TICKS_PER_SECOND * settings.checkpointMs() / 1000) == 0 && clock.running()) persistClock();

@@ -4,6 +4,35 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 
 ![Carte et alertes de Ground Zero avec données fictives](screens/ground-zero-desktop.png)
 
+## Expédition dans l’Estuaire
+
+À la première entrée avec l’introduction active, la radio vous demande de trouver un abri. Le jeu cherche une rue dégagée près de votre lit et garde la chambre comme solution de repli. **Repérez la flèche orange du GPS** avant de quitter le quartier.
+
+Les villes créées ou reconstruites avec l’alpha.128 occupent un carré de **4 800 blocs de côté** dans une bordure de 7 680 blocs. Le centre conserve les lignes M1 à M5. À moins de 13 blocs d’une entrée, tapez `/apoc metro express`, choisissez un arrêt et restez près du point de départ pendant huit secondes. Le transfert est direct. Pour revenir, cliquez sur la balise de la station et choisissez République. La rubrique **Express · Estuaire** de la carte du panneau situe les 16 arrêts.
+
+| Destination | À chercher | Danger |
+| --- | --- | --- |
+| Amirauté ou Digue | Continuez vers l’ouest. Des embarcations longent le rivage du port englouti. Deux ponts traversent la zone. | Dévoreurs de vase et Sondes des abysses |
+| Col Blanc | Chalets des Hauts de givre | Naufragés du gel |
+| Silice | Quartier des Salines rouges | Veilleurs des cendres |
+| Verre Noir | Villas et jardins | Les haies masquent les déplacements |
+| Égouts du centre | Réserves sur les berges | Rats des drains |
+
+Les trois hypermarchés **Horizon** se trouvent près de X/Z −1104/432, 1296/−1296 et 528/1584. Cherchez les cartes des deux dépôts militaires dans les commissariats, les banques et les postes de patrouille. Les dépôts cachent une réserve sous les rayons.
+
+### Faire son sac
+
+- **Sac à dos** – deux compartiments de 36 cases. Clic droit en main principale pour ouvrir, puis Maj et clic droit pour passer au compartiment suivant. Les autres joueurs voient le sac dans votre dos.
+- **Chariot de magasin** – six compartiments de 36 cases. Il se transporte comme un objet. Les sacs et chariots ne s’emboîtent pas.
+- **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 modèles se répartissent entre résistance, respiration aquatique, vision nocturne, vitesse, célérité et force.
+- **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans l’inventaire du personnage pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
+- **Lunettes thermiques** – portez-les à la place du casque. Des losanges signalent jusqu’à 24 infectés dans un rayon de 64 blocs, même derrière une façade.
+- **Armureries** – la carabine Aube et le fusil Atlas partagent les balles des autres armes à feu. Les lance-roquettes utilisent encore des roquettes. Les tourelles Vigile, Orage et les trois lasers ont des tirs illimités. Dégagez leurs abords pour éviter que les infectés les détruisent au contact.
+
+### Civils en fuite
+
+Les habitants fuient les infectés. Si un civil mordu tombe, vous avez dix secondes avant qu’il se relève infecté. Écartez-vous des cris. Le Résonant s’immobilise pour écouter pendant dix secondes quand il rejoint un bruit. Profitez du silence pour le laisser repartir.
+
 ## En cours de partie
 
 - **Carte** affiche la vue 2D et permet de basculer vers BlueMap 3D quand elle est disponible. Les calques Infectés, Secours et Lieux permettent de retrouver les appels, les caisses, les sacs et les bâtiments utiles. Dans la vue 2D, zoome sur une sélection ou déplace la carte agrandie. Les repères ne couvrent que le terrain rendu. Passe par Gestion pour actualiser son étendue.
@@ -15,7 +44,7 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 
 ## Régler le réveil
 
-Chaque nouveau survivant se réveille dans le lit d’une maison. Sur une ancienne carte, la place du terminus conserve ses murs. La pancarte d’entrée d’origine indique maintenant **ÉVACUÉ**. Les panneaux personnalisés restent en place. Les infectés peuvent entrer et poursuivre les joueurs jusque dans la chambre.
+Le jeu attribue à chaque nouveau survivant un lit et cherche une rue de départ à proximité. Sur une ancienne carte, la place du terminus conserve ses murs. La pancarte d’entrée d’origine indique maintenant **ÉVACUÉ**. Les panneaux personnalisés restent en place. Les infectés peuvent entrer et poursuivre les joueurs jusque dans la chambre.
 
 Dans **Ground Zero → Règles**, modifie la ligne voulue puis valide la valeur. Les pourcentages s’affichent de 0 à 100 dans le panneau.
 
@@ -53,12 +82,12 @@ Dès la fin de l’introduction, regarde les deux indications sous le radar. À 
 
 **Lis la portée en blocs.** Un mètre vaut un bloc. Sur un sol dur, avec les réglages de départ, **PAS 8 m** signifie qu’un pas peut s’entendre à huit blocs. **COURSE 32 m** porte quatre fois plus loin. Les cinq barres s’allument progressivement aux seuils de 1, 6, 11, 21 et 41 blocs. Les portées fractionnaires sont arrondies au bloc supérieur.
 
-**Dans l’herbe ou sur le sable**, les infectés entendent tes pas deux fois moins loin. Longe une bande d’herbe pour contourner un rôdeur. Les herbes hautes ou basses amortissent aussi les pas sur la terre et la mousse. Traverser de l’herbe sur du sable ne double pas le bonus.
+**Dans l’herbe ou sur le sable**, la marche est silencieuse. Le sprint porte deux fois moins loin. Longe une bande d’herbe pour contourner un rôdeur. Les herbes hautes ou basses amortissent aussi les pas sur la terre et la mousse. Traverser de l’herbe sur du sable ne double pas le bonus.
 
 | Sol, avec les réglages de départ | Marche | Course |
 | --- | ---: | ---: |
 | Sol dur | 8 blocs | 32 blocs |
-| Herbe, sable ou sable rouge | 4 blocs | 16 blocs |
+| Herbe, sable ou sable rouge | 0 bloc | 16 blocs |
 | Laine ou tapis de laine | Silence | Silence |
 
 Accroupi, tu restes silencieux. Les bottes silencieuses suppriment aussi le bruit de marche debout. Le sol ne modifie ni les tirs ni la portée des autres actions. Les infectés peuvent toujours te voir.
@@ -512,18 +541,6 @@ Le [pack 1.12.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrai
 Le moteur démarre au premier mouvement en avant ou en arrière. Freine avec **Saut** et reste au volant pour entendre le ralenti. Utilise **Sprint** pour klaxonner. Descends pour couper le moteur. Une épave reste silencieuse.
 
 Les klaxons et les sons du métro restent inchangés. Le pack 1.10.0 conserve ses moteurs de synthèse et leur cadence d’origine. Le réglage du volume et le choix d’accepter le pack sont personnels. Les infectés entendent toujours les mêmes signaux. Une accélération ou un moteur endommagé les attire de plus loin.
-
-## Emmener un survivant en véhicule
-
-**Manger et se soigner à bord.** Au volant comme sur les sièges passagers, tu peux utiliser tes objets pendant le trajet. Pour manger, boire ou poser un bandage, vise une zone libre et maintiens le **clic droit** jusqu’à la fin du geste. Tu peux aussi appliquer un voile macabre. Un tir dissipe toujours le camouflage.
-
-Recrute le PNJ avec un clic droit. Il passe directement en mode **Me suivre**. Approche-toi du véhicule avec lui et monte par le côté. Même si tu es passager, tes survivants montent avec toi dans les places libres. Tu peux aussi recruter un PNJ depuis ton siège à l’arrêt.
-
-- Les PNJ à 12 blocs ou moins du véhicule montent du plus proche au plus éloigné. Garde-les à ton étage, avec au plus quatre blocs de dénivelé.
-- La voiture et la moto ont une place passager. La camionnette et le 4×4 en ont trois. Si le véhicule est plein, un message t’indique que des PNJ attendent sur place.
-- Les PNJ en mode **Rester ici**, les gardes à leur poste et les explorateurs en mission restent sur place ou poursuivent leur mission.
-
-À l’arrivée, descends avec **Maj**. Les PNJ qui ont voyagé avec toi descendent, gardent le contenu de leur sac et reprennent le suivi à pied.
 
 ## Traverser la ville par les égouts
 

@@ -49,6 +49,11 @@ public final class LootService implements Listener {
             stacks.add(plugin.items().create(ItemRegistry.SILENT_BOOTS, 1));
         if (fixedRolls < 0 && reserve != Reserve.NONE)
             addEntries(stacks, LootRules.supplies(table, lot, freeSlots - stacks.size(), reserve, random));
+        if(fixedRolls<0 && stacks.size()<freeSlots && plugin.scenario().world()!=null
+                && org.duckcatmine.apocalypse.scenario.city.CityLayout.of(plugin.scenario().world()).estuary()) {
+            var extra=org.duckcatmine.apocalypse.items.Expedition.find(place,random);
+            if(extra!=null) stacks.add(plugin.items().create(extra,1));
+        }
         return stacks;
     }
 

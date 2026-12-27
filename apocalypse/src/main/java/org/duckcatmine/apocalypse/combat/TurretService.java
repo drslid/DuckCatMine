@@ -61,7 +61,7 @@ public final class TurretService implements Listener {
         PlacedBlocks.Placed placed;
         ItemDisplay model;
         LaserModel cannon;
-        long nextShot;
+        long nextShot, nextBite;
         void clearVisuals() {
             if (model != null) model.remove();
             if (cannon != null) cannon.remove();
@@ -110,6 +110,9 @@ public final class TurretService implements Listener {
                 && block.getRelative(BlockFace.UP).getType().isAir();
     }
     private static Material base(String kind) {
+        if ("laser_red".equals(kind)) return Material.WAXED_COPPER_BLOCK;
+        if ("sentry_rocket".equals(kind)) return Material.NETHERITE_BLOCK;
+        if ("sentry_bullet".equals(kind)) return Material.RAW_IRON_BLOCK;
         return ItemRegistry.LASER_TURRET_GOLD.equals(kind) ? Material.GOLD_BLOCK : ItemRegistry.LASER_TURRET.equals(kind) ? Material.IRON_BLOCK : Material.DISPENSER;
     }
     public String placementProblem(Block block, String kind) {
@@ -148,6 +151,7 @@ public final class TurretService implements Listener {
             if (block.getType() != base(kind)) { plugin.placed().remove(block); continue; }
             var laser = LaserCannon.of(kind);
             if (laser != null) {
+                if (activeTicks >= turret.nextBite && bite(turret,block,laser)) continue;
                 if (operate(turret, block, laser)) searches++;
                 continue;
             }
@@ -163,6 +167,27 @@ public final class TurretService implements Listener {
     }
 
     /** A paused or recharging cannon does not consume a target search from this batch. */
+    // Bit 0 retains the original pause switch. Higher bits store damage across unloads.
+    private boolean bite(Turret turret, Block block, LaserCannon model) {
+        turret.nextBite=activeTicks+20;
+        var center=block.getLocation().add(.5,.5,.5);
+        for(var mob:block.getWorld().getNearbyEntitiesByType(Mob.class,center,1.8)) {
+            if(!plugin.mobs().isScenarioMob(mob) || mob.isDead() || !mob.hasLineOfSight(center.clone().add(0,.6,0))) continue;
+            var old=turret.placed;
+            int hp=switch(model) {case VIGILE -> 60;case AURORE -> 90;case ORAGE -> 120;case PULSAR -> 150;case HELIOS -> 180;};
+            int data=old.data()+10;
+            block.getWorld().playSound(center,Sound.BLOCK_ANVIL_LAND,.3f,1.4f);
+            if((data>>1)>=hp) {
+                plugin.placed().remove(block);
+                block.setType(Material.AIR,false);
+                return true;
+            }
+            plugin.placed().put(block,new PlacedBlocks.Placed(old.kind(),old.owner(),data));
+            break;
+        }
+        return false;
+    }
+
     private boolean operate(Turret turret, Block block, LaserCannon laser) {
         if (!flat(block)) {
             turret.clearVisuals();
@@ -172,9 +197,9 @@ public final class TurretService implements Listener {
         Location pivot = foot.clone().add(0, LaserModel.PIVOT, 0);
         if (turret.cannon == null || !turret.cannon.valid()) {
             turret.clearVisuals();
-            turret.cannon = new LaserModel(pivot, laser == LaserCannon.PULSAR);
+            turret.cannon = new LaserModel(pivot, laser == LaserCannon.PULSAR || laser == LaserCannon.HELIOS);
         }
-        boolean active = turret.placed.data() == 0 && plugin.generators().supplied(block, turret.placed.owner());
+        boolean active = (turret.placed.data() & 1) == 0;
         turret.cannon.power(active);
         if (!active || activeTicks < turret.nextShot) return false;
         Player owner = Bukkit.getPlayer(turret.placed.owner());
@@ -188,6 +213,10 @@ public final class TurretService implements Listener {
         turret.fired++;
         double before = enemy.getHealth();
         laser.fire(plugin, pivot, enemy, owner);
+        if(laser==LaserCannon.ORAGE) for(var other:block.getWorld().getNearbyEntitiesByType(Mob.class,end,3)) {
+            if(other!=enemy && plugin.mobs().isScenarioMob(other) && plugin.bags().canTargetCarrier(owner,other)
+                    && other.hasLineOfSight(end)) other.damage(9);
+        }
         if (enemy.isDead() || enemy.getHealth() < before) turret.hits++;
         plugin.noise().emit(pivot, 6, null);
         return true;
@@ -327,13 +356,13 @@ public final class TurretService implements Listener {
         String label = laser == null ? "Mini-arbalète" : laser.name;
         int range = laser == null ? (int) RANGE : LaserCannon.RANGE;
         if (!canManage(event.getPlayer(), placed.owner())) { Text.info(event.getPlayer(), label + " · portée " + range + " blocs · propriété d'une autre équipe."); return; }
-        int paused = placed.data() == 0 ? 1 : 0;
-        plugin.placed().put(event.getClickedBlock(), new PlacedBlocks.Placed(placed.kind(), placed.owner(), paused));
+        int paused = (placed.data() ^ 1) & 1;
+        plugin.placed().put(event.getClickedBlock(), new PlacedBlocks.Placed(placed.kind(), placed.owner(), placed.data() ^ 1));
         if (paused == 0 && laser != null && !flat(event.getClickedBlock())) {
             Text.info(event.getPlayer(), label + " · Rétablis le socle plat et dégage le bloc au-dessus.");
             return;
         }
-        if (paused == 0 && !plugin.generators().supplied(event.getClickedBlock(), placed.owner())) {
+        if (paused == 0 && laser == null && !plugin.generators().supplied(event.getClickedBlock(), placed.owner())) {
             Text.info(event.getPlayer(), label + " · En attente du courant de l’équipe.");
             return;
         }

@@ -218,6 +218,11 @@ public final class StatusWriter {
         root.addProperty("world", world == null ? null : world.getName());
         root.addProperty("epoch", scenario.epoch());
         root.addProperty("generatedCity", scenario.generatedCity());
+        if (world!=null && scenario.generatedCity() && org.duckcatmine.apocalypse.scenario.city.CityLayout.of(world).estuary()) {
+            root.add("express",gson.toJsonTree(org.duckcatmine.apocalypse.scenario.city.Estuary.STATIONS.stream()
+                    .map(station->Map.of("name",station.name(),"x",station.x(),"z",station.z(),
+                            "district",org.duckcatmine.apocalypse.scenario.city.Estuary.district(station.x(),station.z()))).toList()));
+        }
         root.addProperty("mapRendering", plugin.renderer().running());
         if (scenario.generatedCity()) root.add("metro", gson.toJsonTree(metroPlan()));
         root.addProperty("problem", scenario.problem());
@@ -378,7 +383,7 @@ public final class StatusWriter {
             }
         }
         root.addProperty("classicProfilesHeld", classicProfiles);
-        root.addProperty("borderSize", plugin.settings().scenario().borderSize());
+        root.addProperty("borderSize", world == null ? plugin.settings().scenario().borderSize() : (int) world.getWorldBorder().getSize());
         Path map = plugin.getDataFolder().toPath().resolve("map.json");
         try {
             long modified = Files.isRegularFile(map) ? Files.getLastModifiedTime(map).toMillis() : 0;

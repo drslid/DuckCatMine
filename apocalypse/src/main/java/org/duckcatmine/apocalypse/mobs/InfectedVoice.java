@@ -34,7 +34,10 @@ final class InfectedVoice {
         if (nativeMuted) steps(mob);
         if (now < nextVoice) return;
         nextVoice = now + ThreadLocalRandom.current().nextLong(3800, 7800);
-        if ("stalker".equals(kind)) {
+        var species=EstuarySpecies.of(mob);
+        if (species!=null) {
+            InfectedAudio.VOICE.play(mob.getEyeLocation(),species.cry,.75f,mob.getTarget()==null?.63f:1.14f);
+        } else if ("stalker".equals(kind)) {
             // Stalkers already move silently. Only the pack adds their breathing.
             InfectedAudio.VOICE.cue(plugin, mob.getEyeLocation(), "breath", null, .82f, 1f);
             nextVoice += 4500;

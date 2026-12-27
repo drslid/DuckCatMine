@@ -326,6 +326,10 @@ public final class HorrorModels implements Listener,AutoCloseable {
             if (refreshLighting) lighting(display, part, mob.getWidth());
             var pose = part.equals("body") ? body : HorrorRig.pose(rig.kind(), part, motion);
             var offset=HorrorRig.offset(rig.kind(),part,scale,yaw,body);
+            if (part.equals("head") && rig.kind().equals("resonant") && plugin.resonant().listening(mob.getUniqueId(),now)) {
+                offset.y += .18f * scale;
+                pose = new HorrorRig.Pose(-.64f,.18f*(float)Math.sin(now*.003));
+            }
             offset.add((float)(mob.getX()-display.getX()),(float)(mob.getY()-display.getY()),(float)(mob.getZ()-display.getZ()));
             // Passengers retain their own entity yaw. Neutralize it so world-facing rotation is applied exactly once.
             display.setRotation(0,0);

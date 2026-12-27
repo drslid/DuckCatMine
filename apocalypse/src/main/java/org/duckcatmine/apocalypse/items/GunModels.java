@@ -10,6 +10,8 @@ public final class GunModels {
     private GunModels(){}
     public static boolean apply(ItemStack item,String id){
         if(item==null||!ItemRegistry.GUNS.contains(id==null?"":id))return false;
+        if ("carbine".equals(id)) id="smg";
+        if ("marksman".equals(id)) id="shotgun";
         var data=item.getData(DataComponentTypes.CUSTOM_MODEL_DATA);
         if(Key.key("minecraft:paper").equals(item.getData(DataComponentTypes.ITEM_MODEL))&&data!=null&&data.strings().equals(java.util.List.of("duckcatmine:"+id)))return false;
         item.setData(DataComponentTypes.ITEM_MODEL,Key.key("minecraft:paper"));

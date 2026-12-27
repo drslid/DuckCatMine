@@ -109,8 +109,9 @@ public final class CraftingService implements Listener {
             boolean white = result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.LASER_TURRET);
             boolean violet = result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.LASER_TURRET_GOLD);
             return switch (query) {
-                case "canon", "canons", "lasers" -> white || violet;
-                case "tourelle", "tourelles" -> white || violet || result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.AUTO_TURRET);
+                case "canon", "canons", "lasers" -> white || violet || recipe.id().equals("laser_red");
+                case "rouge", "hélios" -> recipe.id().equals("laser_red");
+                case "tourelle", "tourelles" -> recipe.id().startsWith("sentry_") || recipe.id().equals("laser_red") || white || violet || result.equals(ItemRegistry.NAMESPACE + ":" + ItemRegistry.AUTO_TURRET);
                 case "aurore", "blanc", "blanche" -> white;
                 case "pulsar", "violet", "violette" -> violet;
                 default -> false;

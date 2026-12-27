@@ -19,7 +19,7 @@ class LaserCannonTest {
 
     @Test void exactShotsEvenWithPaperFloatRoundingAndAScaledBoss() {
         for (var cannon : LaserCannon.values()) {
-            int required = cannon == LaserCannon.AURORE ? 30 : 20;
+            int required = switch(cannon) {case AURORE -> 30; case PULSAR -> 20; case HELIOS -> 15; case VIGILE -> 52;case ORAGE -> 12;};
             for (double max : List.of(20d, 139.25, 380d, 625.95, 750.33, 1024d)) {
                 float hp = (float) max;
                 for (int i = 1; i <= required; i++) {
@@ -28,7 +28,7 @@ class LaserCannonTest {
                     if (i < required) assertTrue(hp > 0);
                 }
                 assertEquals(0f, hp);
-                assertEquals(0.5, cannon.damage(max, .5));
+                assertEquals(Math.min(.5,max/required), cannon.damage(max, .5));
             }
         }
     }

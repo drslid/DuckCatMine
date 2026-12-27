@@ -223,7 +223,8 @@ public final class SpawnDirector {
                         var sector = sectorAt(spot);
                         String kind = patrolKind(sector, group.members.size() == 2);
                         if (kind == null) continue;
-                        var mob = plugin.mobs().spawn(kind, pickAppearance(plugin.settings().archetype(kind), sector), spot);
+                        Mob mob = city.estuary() && random.nextInt(7)==0 ? EstuarySpecies.RAT.spawn(plugin,kind,spot)
+                                : plugin.mobs().spawn(kind, pickAppearance(plugin.settings().archetype(kind), sector), spot);
                         if (mob == null) continue;
                         if (!mob.isValid()) { plugin.mobs().forget(mob.getUniqueId()); continue; }
                         plugin.mobs().sewerRunner(mob);
@@ -639,15 +640,32 @@ public final class SpawnDirector {
                     sz = z + random.nextInt(7) - 3;
                 }
                 Location spot=site==null?outdoorSpot(world,sx,sz):indoor.spot(world,sx,sz,site);
+                boolean marine=spot==null && site==null && !walkersOnly && layout!=null && layout.estuary()
+                        && org.duckcatmine.apocalypse.scenario.city.Estuary.flooded(sx,sz)
+                        && world.isChunkLoaded(sx>>4,sz>>4) && world.getBlockAt(sx,60,sz).getType()==org.bukkit.Material.WATER;
+                if(marine) {
+                    spot=new Location(world,sx+.5,60,sz+.5);
+                    if(!unclaimed(spot) || !world.getWorldBorder().isInside(spot)) continue;
+                }
                 if(spot==null||nearAnySurvivor(world,spot,Math.max(SpawnDistance.MINIMUM,plugin.settings().spawning().minDistance())))continue;
                 if (underground && SpawnDistance.outside(spot.getX(), spot.getZ(), current.getX(), current.getZ(),
                         plugin.settings().spawning().maxDistance())) continue;
-                if(world.getPlayers().stream().noneMatch(p->!SpawnDistance.outside(spot.getX(),spot.getZ(),p.getX(),p.getZ(),SpawnDistance.MAXIMUM)))continue;
+                var chosen=spot;
+                if(world.getPlayers().stream().noneMatch(p->!SpawnDistance.outside(chosen.getX(),chosen.getZ(),p.getX(),p.getZ(),SpawnDistance.MAXIMUM)))continue;
                 boolean boosted = eclipse && plugin.threat().eclipseAt(spot);
                 if (group.members.size() >= encounterSlots(count, regular, boosted)) continue;
                 String id=walkersOnly?ApocalypseConfig.WALKER:pickArchetype(mix, boosted);if(id==null)continue;
                 if(walkersOnly&&!allowed(id,plugin.mobs().countByArchetype()))continue;
-                LivingEntity entity = site == null && !walkersOnly ? outdoorAnimal(spot, id) : null;
+                LivingEntity entity=null;
+                if(marine) {
+                    if(!"walker".equals(id) || random.nextInt(4)!=0) continue;
+                    entity=(random.nextInt(12)==0?EstuarySpecies.ABYSS:EstuarySpecies.SILT).spawn(plugin,id,spot);
+                    if(entity==null) continue;
+                } else if(site==null && !walkersOnly) {
+                    var species=layout!=null && layout.estuary() && "walker".equals(id)
+                            ? EstuarySpecies.land(spot,random.nextInt(100)):null;
+                    entity=species==null?outdoorAnimal(spot,id):species.spawn(plugin,id,spot);
+                }
                 if (entity == null && !FaunaService.isAnimalKind(id)) {
                     Appearance look = pickAppearance(plugin.settings().archetype(id), sector);
                     boolean frostbite = plugin.mobs().frostbiteAvailable()

@@ -68,6 +68,8 @@ public final class ProgressService implements Listener {
         public static Skill fromManual(String item) {
             if (item == null || !item.startsWith("manual_")) return null;
             for (Skill skill : values()) if (skill.manualId().equals(item)) return skill;
+            for (Skill skill : values()) for (int i=1;i<=8;i++)
+                if ((skill.manualId()+"_vol"+i).equals(item)) return skill;
             return null;
         }
 

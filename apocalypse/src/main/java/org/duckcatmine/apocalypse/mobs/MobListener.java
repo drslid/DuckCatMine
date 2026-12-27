@@ -139,6 +139,10 @@ public final class MobListener implements Listener {
         // The revenant only releases its existing bag. It has no ordinary loot or repeatable kill reward.
         if (plugin.bags().isCarrier(event.getEntity())) return;
         plugin.loot().reward(event);
+        var species=EstuarySpecies.of(mob);
+        if(species!=null && mob.getKiller()!=null && plugin.sessions().isSurvivor(mob.getKiller())
+                && java.util.concurrent.ThreadLocalRandom.current().nextInt(5)==0)
+            event.getDrops().add(plugin.items().create(species.reward,1));
         plugin.progress().onKill(event.getEntity(), plugin.settings().archetype(plugin.mobs().archetypeOf(event.getEntity())));
         plugin.mobs().forget(event.getEntity().getUniqueId());
     }
@@ -154,5 +158,13 @@ public final class MobListener implements Listener {
         plugin.mobs().forget(event.getEntity().getUniqueId());
         plugin.loot().forget(event.getEntity().getUniqueId());
         plugin.progress().forget(event.getEntity().getUniqueId());
+    }
+
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void mutation(EntityDamageByEntityEvent event) {
+        if(event.getFinalDamage()<=0 || !(event.getEntity() instanceof Player p)
+                || !plugin.sessions().isSurvivor(p) || !(event.getDamager() instanceof Mob m)) return;
+        var species=EstuarySpecies.of(m);
+        if(species!=null) species.attack(p);
     }
 }

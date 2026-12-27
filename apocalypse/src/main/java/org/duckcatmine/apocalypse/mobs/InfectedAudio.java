@@ -9,10 +9,10 @@ import org.duckcatmine.apocalypse.DuckCatApocalypse;
 /** Listener-side mix only. AI hearing, alarms and horde recruitment use NoiseService independently. */
 public enum InfectedAudio {
     STEP(12, 3),
-    VOICE(16, 2),
+    VOICE(16, 1),
     ACTION(24, 5), // Allow time to react to attacks, including spitting from 20 blocks away.
-    CRY(48, 5),
-    ROAR(160, 10),
+    CRY(48, 2.5),
+    ROAR(160, 5),
     COLUMN(320, 38);
 
     private final double range;

@@ -494,7 +494,7 @@ public final class VehicleService implements Listener {
         for (int[] cell : cells) {
             for (int dy = 0; dy <= 1; dy++) if (!world.getBlockAt(cell[0], y + dy, cell[1]).isPassable()) blocked++;
         }
-        if (blocked > 2) return;
+        if (blocked > 0) return;
         Location center = new Location(world, spot.centerX(), y, spot.centerZ());
         for (Entity near : world.getNearbyEntities(center, 1.5, 2, 1.5)) if (tag(near, NamespacedKeyKind.ID) != null) return;
         long seed = spot.seed();

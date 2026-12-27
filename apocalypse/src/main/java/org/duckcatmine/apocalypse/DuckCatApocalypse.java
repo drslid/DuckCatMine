@@ -128,6 +128,9 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.mobs.ResonantService resonant;
     private org.duckcatmine.apocalypse.survival.SupplyDropService supplyDrops;
     private org.duckcatmine.apocalypse.survivors.SurvivorService survivors;
+    private org.duckcatmine.apocalypse.items.Expedition expedition;
+    private org.duckcatmine.apocalypse.scenario.city.Express express;
+    public org.duckcatmine.apocalypse.scenario.city.Express express() { return express; }
     private org.duckcatmine.apocalypse.survival.TreasureService treasures;
     private org.duckcatmine.apocalypse.scenario.city.SiteService sites;
     private org.duckcatmine.apocalypse.radar.HudRadarService hudRadar;
@@ -231,6 +234,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
             resonant = new org.duckcatmine.apocalypse.mobs.ResonantService(this);
             supplyDrops = new org.duckcatmine.apocalypse.survival.SupplyDropService(this);
             survivors = new org.duckcatmine.apocalypse.survivors.SurvivorService(this);
+            expedition = new org.duckcatmine.apocalypse.items.Expedition(this);
             treasures = new org.duckcatmine.apocalypse.survival.TreasureService(this);
             sites = new org.duckcatmine.apocalypse.scenario.city.SiteService(this);
             sightings = new org.duckcatmine.apocalypse.radar.Sightings(this);
@@ -326,6 +330,9 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(nemesis.adaptation(), this);
         events.registerEvents(supplyDrops, this);
         events.registerEvents(survivors, this);
+        events.registerEvents(expedition, this);
+        express = new org.duckcatmine.apocalypse.scenario.city.Express(this);
+        events.registerEvents(express,this);
         events.registerEvents(treasures, this);
         events.registerEvents(sites, this);
         fauna.resumeLoaded();
@@ -441,6 +448,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
                 nemesis.smilers();
                 supplyDrops.tick();
                 survivors.tick();
+                expedition.tick();
                 treasures.tick();
                 sites.tick();
                 fauna.tick();
@@ -513,6 +521,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if(alarms!=null)alarms.stop();
         if(supplyDrops!=null)supplyDrops.stop();
         if(survivors!=null)survivors.stop();
+        if(expedition!=null) expedition.stop();
         if (camouflage != null) camouflage.clear();
         if(hudRadar!=null)hudRadar.stop();
         if (sightings != null) sightings.clear();

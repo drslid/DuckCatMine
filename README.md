@@ -53,7 +53,9 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Val d’Aube** is the classic survival world. Explore the map, manage players and builds, or open **Climat et règles** to change the time, weather and survival rules on the surface.
 
-**Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. Use `/apoc join` to enter. A group can start the countdown together, but each new survivor wakes up in a separate bedroom. By default, the game looks for a house in town 65% of the time and in the countryside otherwise.
+**[Estuary expedition](docs/ground-zero.md#expédition-dans-lestuaire)** · New Ground Zero worlds span 4,800 blocks across. Reach the flooded port, snowy highlands and salt flats via 16 express stops. Use `/apoc metro express` near a subway entrance. Existing worlds retain their original terrain until rebuilt.
+
+**Ground Zero** is an optional horror scenario. Pass `--apocalypse` during a fresh setup and follow the printed city creation and activation commands. Use `/apoc join` to enter. A group can start the countdown together, but each new survivor gets a separate bed and starts outside when a safe street is available. By default, the game looks for a house in town 65% of the time and in the countryside otherwise.
 
 **Your first morning.** The six-second introduction opens in your room. You have 30 seconds of personal protection by default. Attacking ends it early. Each new life has a 50% chance of starting empty-handed and a 50% chance of getting a single shovel, pickaxe, axe or kitchen knife. Search houses and shops for supplies and weapons. [Adjust wake-up settings](docs/ground-zero.md#régler-le-réveil) · [Desktop](docs/screens/ground-zero-wake.png) · [Mobile](docs/screens/ground-zero-wake-mobile.png)
 
@@ -119,7 +121,7 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **Admin map and sonar.** Follow sound zones, supply drops, active sieges and loaded vehicles on the [admin map](docs/ground-zero.md#carte-et-sonar-en-direct). Select a survivor to inspect nearby activity on the panel’s sonar. The [personal GPS](docs/ground-zero.md#lire-le-gps) uses each survivor’s own sightings and private bag markers. The bestiary reads base health, damage and movement speed from the running plugin.
 
-**Rescue runs.** [Recruited survivors](docs/ground-zero.md#emmener-un-survivant-en-véhicule) follow you into free passenger seats and get out with their gear when you leave. Take a van or a 4×4 for a group of three. Drivers and passengers can hold right-click to eat or drink on the move. Watch for black infected wolves on the way back. They can outrun a sprinting player on level ground.
+**Civilians flee infected.** A bitten civilian turns ten seconds after falling. Move away from the screams.
 
 **Supply runs.** Fill a jerrycan at a gas station, repair your engine and load the shared trunk from the rear. A damaged engine draws more infected. Hit the handbrake to shake off a Runner or Jumper before unloading at your base. Select a rider to check [fuel, engine condition and noise](docs/ground-zero.md#suivre-un-véhicule).
 
@@ -139,7 +141,7 @@ Glass screens separate the platforms from the tracks. To change direction, follo
 
 **[Check your noise](docs/ground-zero.md#savoir-quand-repartir).** The GPS shows how far your recent actions carry on the left and how long infected may keep searching on the right. If you see **SILENCE** and **PISTE** together, stay hidden. Type `/apoc gps bruit` to compare walking and sprinting with your current boots and floor.
 
-**Move quietly.** On grass or sand, your footsteps carry half as far. By default, ordinary infected can hear you walking from 4 blocks away and sprinting from 16. Look for [silent boots](docs/ground-zero.md#marcher-en-bottes-silencieuses) in clothing shops, guard posts and bedrooms. Equip them to walk upright without alerting infected. They can still hear you sprint or fire a weapon.
+**Move quietly.** Walking on grass or sand is silent. Sprinting still carries 16 blocks by default. Look for [silent boots](docs/ground-zero.md#marcher-en-bottes-silencieuses) in clothing shops, guard posts and bedrooms. Equip them to walk upright without alerting infected. They can still hear you sprint or fire a weapon.
 
 **Move unseen.** Crouch without moving for five seconds in the dark or use a Macabre Veil to reduce Walker and Crawler sight to three blocks for one minute. Sprinting, shooting or walking in rain breaks cover. A private heartbeat pulses faster when a hidden Stalker, Némésis or horde closes in within fifteen blocks. [Stealth guide](apocalypse/README.md#camouflage-macabre-et-battements-de-cœur--alpha41)
 

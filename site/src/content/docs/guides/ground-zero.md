@@ -1,6 +1,6 @@
 ---
 title: Ground Zero et la ligne 7
-description: Se réveiller dans une maison, retrouver son groupe au GPS, suivre la ligne 7 et revenir au Val d’Aube.
+description: Trouver un premier abri, retrouver son groupe au GPS, suivre la ligne 7 et revenir au Val d’Aube.
 sidebar: { order: 4 }
 ---
 
@@ -9,6 +9,35 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 ![Illustration de la ville de Ground Zero au crépuscule](/DuckCatMine/demo/zero.webp)
 
 Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
+
+## Expédition dans l’Estuaire
+
+À la première entrée avec l’introduction active, la radio vous demande de trouver un abri. Le jeu cherche une rue dégagée près de votre lit et garde la chambre comme solution de repli. **Repérez la flèche orange du GPS** avant de quitter le quartier.
+
+Les villes créées ou reconstruites avec l’alpha.128 occupent un carré de **4 800 blocs de côté** dans une bordure de 7 680 blocs. Le centre conserve les lignes M1 à M5. À moins de 13 blocs d’une entrée, tapez `/apoc metro express`, choisissez un arrêt et restez près du point de départ pendant huit secondes. Le transfert est direct. Pour revenir, cliquez sur la balise de la station et choisissez République. La rubrique **Express · Estuaire** de la carte du panneau situe les 16 arrêts.
+
+| Destination | À chercher | Danger |
+| --- | --- | --- |
+| Amirauté ou Digue | Continuez vers l’ouest. Des embarcations longent le rivage du port englouti. Deux ponts traversent la zone. | Dévoreurs de vase et Sondes des abysses |
+| Col Blanc | Chalets des Hauts de givre | Naufragés du gel |
+| Silice | Quartier des Salines rouges | Veilleurs des cendres |
+| Verre Noir | Villas et jardins | Les haies masquent les déplacements |
+| Égouts du centre | Réserves sur les berges | Rats des drains |
+
+Les trois hypermarchés **Horizon** se trouvent près de X/Z −1104/432, 1296/−1296 et 528/1584. Cherchez les cartes des deux dépôts militaires dans les commissariats, les banques et les postes de patrouille. Les dépôts cachent une réserve sous les rayons.
+
+### Faire son sac
+
+- **Sac à dos** – deux compartiments de 36 cases. Clic droit en main principale pour ouvrir, puis Maj et clic droit pour passer au compartiment suivant. Les autres joueurs voient le sac dans votre dos.
+- **Chariot de magasin** – six compartiments de 36 cases. Il se transporte comme un objet. Les sacs et chariots ne s’emboîtent pas.
+- **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 modèles se répartissent entre résistance, respiration aquatique, vision nocturne, vitesse, célérité et force.
+- **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans l’inventaire du personnage pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
+- **Lunettes thermiques** – portez-les à la place du casque. Des losanges signalent jusqu’à 24 infectés dans un rayon de 64 blocs, même derrière une façade.
+- **Armureries** – la carabine Aube et le fusil Atlas partagent les balles des autres armes à feu. Les lance-roquettes utilisent encore des roquettes. Les tourelles Vigile, Orage et les trois lasers ont des tirs illimités. Dégagez leurs abords pour éviter que les infectés les détruisent au contact.
+
+### Civils en fuite
+
+Les habitants fuient les infectés. Si un civil mordu tombe, vous avez dix secondes avant qu’il se relève infecté. Écartez-vous des cris. Le Résonant s’immobilise pour écouter pendant dix secondes quand il rejoint un bruit. Profitez du silence pour le laisser repartir.
 
 ## Jouer avec des shaders
 
@@ -23,8 +52,8 @@ Les deux profils activent [Complementary Reimagined](https://modrinth.com/shader
 ## Entrer dans la ville
 
 1. Tapez `/apoc join` dans le chat de Minecraft. Choisissez **Départ solo** ou lancez directement `/apoc join solo`. Votre inventaire du Val d’Aube reste à part.
-2. Pour partir à plusieurs, choisissez chacun **Attendre le groupe** ou tapez `/apoc group`. L’un de vous lance `/apoc start`. Après cinq secondes de décompte commun, chaque nouveau survivant se réveille dans une chambre différente.
-3. Écoutez derrière la porte. L’introduction dure six secondes. Pour la passer, tapez `/apoc intro skip`. Par défaut, votre protection personnelle dure **30 secondes** et s’arrête dès votre première attaque. Les infectés peuvent entrer dans la maison.
+2. Pour partir à plusieurs, choisissez chacun **Attendre le groupe** ou tapez `/apoc group`. L’un de vous lance `/apoc start`. Après cinq secondes de décompte commun, chaque nouveau survivant reçoit un lit différent.
+3. Mettez-vous à couvert. L’introduction dure six secondes. Pour la passer, tapez `/apoc intro skip`. Par défaut, votre protection personnelle dure **30 secondes** et s’arrête dès votre première attaque. Les infectés peuvent entrer dans la maison.
 
 Lors du premier réveil, le jeu cherche une maison au hasard en ville dans 65 % des cas, à la campagne dans les autres cas. À chaque nouvelle vie, vous avez **une chance sur deux** de commencer les mains vides. Sinon, vous recevez un seul objet tiré au sort parmi la pelle, la pioche, la hache et le couteau de cuisine. Fouillez les maisons et les commerces pour trouver des armes et des provisions.
 
@@ -40,7 +69,7 @@ Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infec
 
 ### Savoir quand sortir de sa cachette
 
-**Votre bruit** s’affiche à gauche sous le radar. Les cinq barres indiquent jusqu’où il porte. Sur un sol dur, avec les réglages de départ, **PAS 8 m** correspond à huit blocs et **COURSE 32 m** à trente-deux blocs. Dans l’herbe ou sur le sable, la portée des pas diminue de moitié. Comptez **4 blocs en marchant** et **16 en courant**. Un tir reste aussi audible que sur le béton. Tapez `/apoc gps bruit` pour comparer la marche et la course avec vos bottes sur le sol où vous êtes.
+**Votre bruit** s’affiche à gauche sous le radar. Les cinq barres indiquent jusqu’où il porte. Sur un sol dur, avec les réglages de départ, **PAS 8 m** correspond à huit blocs et **COURSE 32 m** à trente-deux blocs. Dans l’herbe ou sur le sable, comptez **0 bloc en marchant** et **16 en courant**. Un tir reste aussi audible que sur le béton. Tapez `/apoc gps bruit` pour comparer la marche et la course avec vos bottes sur le sol où vous êtes.
 
 **SILENCE 0 m** à gauche et **PISTE 3 s** à droite signifient que vous ne faites plus de bruit et qu’un infecté cherche encore votre trace. Attendez à couvert.
 
@@ -446,10 +475,6 @@ Le pack 1.12.0 utilise de vrais enregistrements de moteurs. Comparez le ronronne
 Pour écouter le ralenti, avancez ou reculez une première fois, puis immobilisez le véhicule avec **Saut**. **Sprint** actionne le klaxon. Lorsque vous quittez le siège du conducteur, le moteur se coupe.
 
 Même si vous baissez le volume ou refusez le pack, les infectés peuvent toujours entendre le véhicule.
-
-### Voyager avec les survivants secourus
-
-Après le recrutement, laissez le PNJ en mode **Me suivre**. Attendez qu’il soit à moins de 12 blocs du véhicule, puis montez. Les plus proches prennent les places libres. La voiture et la moto accueillent un passager, la camionnette et le 4×4 en accueillent trois. À l’arrivée, descendez avec **Maj**. Vos passagers descendent avec leur sac et reprennent la marche à vos côtés.
 
 ## Semer un loup noir infecté
 

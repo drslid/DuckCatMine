@@ -28,6 +28,8 @@ public final class ResonantHunter {
     private final ResonantBreach breach;
     private final MetroBreach metro;
     private Location opening;
+    private long listeningUntil;
+    boolean listening(long now) { return now < listeningUntil; }
     private long nextCry, nextJump, nextPath, leaveAt, nextStrike;
     private Location lastSound;
     private Player striking;
@@ -96,6 +98,7 @@ public final class ResonantHunter {
     boolean striking(Player player) { return striking == player; }
 
     public void motion(Mob mob, long now) {
+        if (listening(now)) return;
         Location goal = hunt.goal(now);
         if (goal == null || mining || mob.getPathfinder().hasPath()) return;
         // The wall cancels horizontal velocity at take-off. Resume it only once the feet clear the lip.
@@ -118,6 +121,12 @@ public final class ResonantHunter {
     /** False releases the approach lease after retreat. The hunter keeps listening in its district. */
     public boolean tick(Mob mob, long now) {
         if (mob.getTarget() != null) mob.setTarget(null);
+        if (listening(now)) {
+            mob.getPathfinder().stopPathfinding();
+            mob.setVelocity(new Vector(0,mob.getVelocity().getY(),0));
+            mob.setBodyYaw((float)(90*Math.sin((listeningUntil-now)*.0015)));
+            return true;
+        }
         Location here = mob.getLocation();
         Location goal = hunt.goal(now);
         mining = false;
@@ -146,6 +155,7 @@ public final class ResonantHunter {
             breach.clear();
             mob.getPathfinder().stopPathfinding();
             hunt.searched(now);
+            listeningUntil=now+10_000;
             if (now >= nextStrike) {
                 strike(mob, goal);
                 nextStrike = now + 1_000;
@@ -287,5 +297,5 @@ public final class ResonantHunter {
         }
     }
 
-    void clear() { opening = null; metro.clear(); breach.clear(); hunt.clear(); }
+    void clear() { listeningUntil=0; opening = null; metro.clear(); breach.clear(); hunt.clear(); }
 }

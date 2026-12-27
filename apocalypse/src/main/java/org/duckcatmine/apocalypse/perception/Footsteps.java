@@ -29,14 +29,17 @@ public final class Footsteps {
 
     /** Street verges also grow grass on dirt and moss. Count the ground and its cover only once. */
     static double onSurface(double radius, Material floor, Material feet) {
-        boolean soft = switch (floor) {
+        return soft(floor, feet) ? radius / 2 : radius;
+    }
+
+    static boolean soft(Material floor, Material feet) {
+        return switch (floor) {
             case GRASS_BLOCK, SAND, RED_SAND, SUSPICIOUS_SAND -> true;
             default -> switch (feet) {
                 case SHORT_GRASS, TALL_GRASS, SHORT_DRY_GRASS, TALL_DRY_GRASS -> true;
                 default -> false;
             };
         };
-        return soft ? radius / 2 : radius;
     }
 
     /** A real step can wash a veil away even when the floor or posture masks its sound. */

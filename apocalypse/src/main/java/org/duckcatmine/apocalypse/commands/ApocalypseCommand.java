@@ -111,6 +111,10 @@ public final class ApocalypseCommand implements TabExecutor {
                 if (!plugin.streetGuide().locate(player)) Text.info(player, "Rejoins la ville de Ground Zero pour te repérer.");
             }
             case "metro" -> {
+                if(args.length>1 && args[1].equalsIgnoreCase("express")) {
+                    plugin.express().choose(player,args.length>2?args[2]:null);
+                    break;
+                }
                 if (!plugin.sessions().isSurvivor(player) || !plugin.scenario().generatedCity()) {
                     Text.info(player, "Le métro dessert la ville générée de Ground Zero.");
                     break;
@@ -119,6 +123,9 @@ public final class ApocalypseCommand implements TabExecutor {
                     metroStops(player, args[1].toUpperCase(Locale.ROOT));
                     break;
                 }
+                if(org.duckcatmine.apocalypse.scenario.city.CityLayout.of(player.getWorld()).estuary())
+                    player.sendMessage(Component.text("↗ Express · 16 stations extérieures", NamedTextColor.AQUA)
+                            .clickEvent(ClickEvent.runCommand("/apoc metro express")));
                 Text.info(player, "Clique sur une ligne pour les arrêts et correspondances. [GPS] vise la station la plus proche de cette ligne.");
                 for (String line : RadarService.METRO_LINES) {
                     String direction = switch (line) {

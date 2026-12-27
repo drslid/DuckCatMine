@@ -74,7 +74,7 @@ public final class ItemRegistry {
     public static final String PISTOL = "pistol";
     public static final String SHOTGUN = "shotgun", SMG = "smg", RADAR = "radar";
     public static final String ROCKET_LAUNCHER="rocket_launcher";
-    public static final Set<String> GUNS = Set.of(PISTOL, SHOTGUN, SMG,ROCKET_LAUNCHER);
+    public static final Set<String> GUNS = Set.of(PISTOL, SHOTGUN, SMG,ROCKET_LAUNCHER, "carbine", "marksman");
     public static final String AMMO = "ammo", ROCKET = "rocket";
     public static final String DECOY = "decoy";
     public static final String SONIC_DECOY = "sonic_decoy";
@@ -96,7 +96,7 @@ public final class ItemRegistry {
     public static final String VAULT_KIT = "vault_kit";
     public static final String AUTO_TURRET = "auto_turret";
     public static final String LASER_TURRET = "laser_turret", LASER_TURRET_GOLD = "laser_turret_gold";
-    public static final Set<String> TURRETS = Set.of(AUTO_TURRET, LASER_TURRET, LASER_TURRET_GOLD);
+    public static final Set<String> TURRETS = Set.of(AUTO_TURRET, LASER_TURRET, "laser_red", "sentry_rocket", "sentry_bullet", LASER_TURRET_GOLD);
     public static final String TREASURE_FRAGMENT = "treasure_fragment", TREASURE_MAP = "treasure_map",
             ARSENAL_FRAGMENT = "arsenal_fragment", ARSENAL_MAP = "arsenal_map";
     public static final String PIPE_BOMB = "pipe_bomb";
@@ -119,7 +119,7 @@ public final class ItemRegistry {
     public static final Set<String> OUTFITS = Set.of(OUTFIT_PATROL, OUTFIT_HANDLER, OUTFIT_SCOUT, OUTFIT_RESCUER);
     /** Items that become a tracked block when placed (station, defence or claim). */
     public static final Set<String> PLACEABLE = Set.of(WORKSHOP, MEDICAL_STATION, BARRICADE, BARRICADE_REINFORCED, SPIKE_TRAP, BEACON, AUTO_TURRET,
-            LASER_TURRET, LASER_TURRET_GOLD, GENERATOR);
+            LASER_TURRET, "laser_red", "sentry_rocket", "sentry_bullet", LASER_TURRET_GOLD, GENERATOR);
 
     private final Keys keys;
     private final Map<String, Definition> definitions = new LinkedHashMap<>();
@@ -139,6 +139,28 @@ public final class ItemRegistry {
                     "Chaque exemplaire ajoute un rang, même au maximum.",
                     "Si tu le déposes, tu perds son bonus.")));
         }
+        for (Skill skill:Skill.values()) for(int i=1;i<=8;i++) {
+            var original=definitions.get(skill.manualId());
+            definitions.put(skill.manualId()+"_vol"+i,new Definition(skill.manualName()+" · "+Expedition.VOLUMES.get(i-1),
+                    original.color(),original.model(),1,original.lore()));
+        }
+        for(int i=0;i<Expedition.SUITS.size();i++) for(int k=0;k<4;k++) {
+            definitions.put(Expedition.id(i,k),new Definition(Expedition.SUITS.get(i)+" · "+Expedition.PARTS.get(k),
+                    NamedTextColor.AQUA,Expedition.ARMOR.get(k),null,1,
+                    List.of("Tenue complète · "+Expedition.POWERS.get(i%6),"Série "+(1+i/6)+" / 5")));
+        }
+        definitions.put("thermal",new Definition("Visière thermique",NamedTextColor.GOLD,Material.CHAINMAIL_HELMET,null,1,
+                List.of("Équipe-la pour repérer les infectés derrière les murs.")));
+        definitions.put("backpack",new Definition("Sac d’expédition",NamedTextColor.GOLD,"minecraft:bundle",1,
+                List.of("72 places · clic droit pour ouvrir","Accroupi pour changer de poche")));
+        definitions.put("cart",new Definition("Chariot de collecte",NamedTextColor.GOLD,"minecraft:chest_minecart",1,
+                List.of("216 places · clic droit pour ouvrir","Accroupi pour changer de compartiment")));
+        definitions.put("bunker_plan",new Definition("Carte · dépôts de la Garde",NamedTextColor.AQUA,"minecraft:map",1,
+                List.of("Bastion Nord   −1776 / −1680","Bastion Sud   1584 / 1296","Accès souterrain entre les rayons")));
+        definitions.put("carbine",new Definition("Carabine Aube",NamedTextColor.GOLD,"minecraft:crossbow",1,
+                List.of("Clic gauche · 9 dégâts · 92 m", "F pour recharger avec des balles")));
+        definitions.put("marksman",new Definition("Fusil de précision Atlas",NamedTextColor.GOLD,"minecraft:crossbow",1,
+                List.of("Clic gauche · 18 dégâts · 140 m", "F pour recharger avec des balles")));
         reload(config);
         definitions.put(ANTIDOTE, new Definition("Antidote NEXUS", NamedTextColor.GREEN, "minecraft:experience_bottle", 4,
                 List.of("Arrête l'infection NEXUS-13 si l'administration", "se termine avant la fin du compte à rebours.",
@@ -231,6 +253,12 @@ public final class ItemRegistry {
         definitions.put(AUTO_TURRET, new Definition("Mini-arbalète automatique", NamedTextColor.AQUA, Material.DISPENSER, "minecraft:crossbow", 1,
                 List.of("À poser sur un sol solide.", "Infectés à 8 blocs · un tir / 1,25 s · sans munitions.",
                         "Clic droit main vide : activer / mettre en pause.", "Casse-la pour la récupérer (propriétaire ou équipe).")));
+        definitions.put("laser_red", new Definition("Hélios · laser rouge", NamedTextColor.GOLD, Material.WAXED_COPPER_BLOCK, null, 1,
+                List.of("Sol plat · portée 20 m · tirs illimités","Main vide pour suspendre ou reprendre.")));
+        definitions.put("sentry_rocket", new Definition("Orage · roquettes", NamedTextColor.GOLD, Material.NETHERITE_BLOCK, null, 1,
+                List.of("Sol plat · portée 20 m · tirs illimités","Main vide pour suspendre ou reprendre.")));
+        definitions.put("sentry_bullet", new Definition("Vigile · balles", NamedTextColor.GOLD, Material.RAW_IRON_BLOCK, null, 1,
+                List.of("Sol plat · portée 20 m · tirs illimités","Main vide pour suspendre ou reprendre.")));
         definitions.put(LASER_TURRET, new Definition("Canon laser blanc · Aurore", NamedTextColor.WHITE, Material.IRON_BLOCK, null, 1,
                 List.of("Portée de 20 blocs · 1 tir toutes les 2 s.",
                         "30 impacts pour abattre un Némésis.",
@@ -318,7 +346,7 @@ public final class ItemRegistry {
         for (FieldGear gear : FieldGear.values()) {
             definitions.put(gear.id(), new Definition(gear.label, gear.color, gear.material, null, 1, gear.lore));
         }
-        definitions.put(CASH, new Definition("Billet", NamedTextColor.GREEN, Material.PAPER, "minecraft:emerald", 64,
+        definitions.put(CASH, new Definition("Pièce du réseau", NamedTextColor.GOLD, Material.PAPER, "minecraft:gold_nugget", 64,
                 List.of("De quoi payer : une ration, quelques litres.", "Se trouve en fouillant ; reste dans ton sac de mort.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
                 List.of("Une portion scellée sortie d'un distributeur.")));
@@ -435,6 +463,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
         if (OUTFITS.contains(id)) outfit(stack, id);
+        if(id.startsWith("suit_")) Expedition.dye(stack,Integer.parseInt(id.split("_")[1]));
         if (SILENT_BOOTS.equals(id)) stack.setData(DataComponentTypes.DYED_COLOR,
                 io.papermc.paper.datacomponent.item.DyedItemColor.dyedItemColor(Color.fromRGB(0x204441)));
         SpeedBoots boots = SpeedBoots.byId(id);

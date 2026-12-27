@@ -26,6 +26,8 @@ Les chemins Java de cette section partent de `apocalypse/src/main/java/org/duckc
 
 Avant une modification de Ground Zero, lire les règles concernées dans le [registre des demandes](docs/ground-zero-suivi.md). Le tenir à jour dans la même modification, y compris pour les demandes en cours et les changements de consigne. Conserver les numéros, les décisions qui remplacent une ancienne règle, les totaux et les contrôles restant à faire. Ne cocher une livraison qu’après vérification.
 
+Vérifier la [compatibilité des règles](docs/ground-zero-suivi.md#compatibilité-des-règles) avant chaque évolution, y compris les reprises d’anciennes demandes. Comparer les règles qui s’appliquent simultanément et tester leur interaction. En cas de conflit que les consignes explicites ne résolvent pas, noter les numéros et les conséquences dans « Arbitrages », puis demander à l’utilisateur de trancher. Ne suspendre que le point concerné. Inscrire sa décision dans toutes les règles liées sans confondre décision et mise en service.
+
 Appliquer les [règles de construction modulaire](docs/ground-zero-suivi.md#construction-modulaire) aux bâtiments neufs et aux rénovations. Justifier le site avant toute génération, puis contrôler façades, aménagement complet et circulation. Pour chaque bâtiment demandé, fournir un script Python `mcschematic` ou des commandes WorldEdit et les tables JSON sous `data/<namespace>/loot_table/`. Rattacher chaque contenant à son usage, exclure diamant et objets hors sujet, vérifier l’intégration avec le réassort du plugin. Fournir les JSON Jigsaw pour les assemblages procéduraux demandés. Préserver les versions épinglées et les contrôles du générateur ci-dessous.
 
 ### Cycle de vie et responsabilité des packages

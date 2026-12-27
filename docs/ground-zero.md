@@ -105,7 +105,7 @@ Dès la fin de l’introduction, regarde les deux indications sous le radar. À 
 | Herbe, sable ou sable rouge | 0 bloc | 16 blocs |
 | Laine ou tapis de laine | Silence | Silence |
 
-Accroupi, tu restes silencieux. Les bottes silencieuses suppriment aussi le bruit de marche debout. Le sol ne modifie ni les tirs ni la portée des autres actions. Les infectés peuvent toujours te voir.
+Accroupi ou équipé de bottes silencieuses, tu peux marcher sans alerter les infectés ordinaires. **À moins de 10 blocs, le Résonant peut encore entendre ces pas sur sol dur.** Sur l’herbe et le sable, la marche reste silencieuse même pour lui. Le sol ne modifie ni les tirs ni la portée des autres actions. Les infectés peuvent toujours te voir.
 
 **PORTE 12 m** — Ouvrir une porte ordinaire, une trappe ou un portillon à la main s’entend à 12 blocs, même accroupi ou avec des bottes silencieuses. Les infectés à portée cherchent au seuil. Fermer la porte ou tenter une ouverture refusée ne crée pas de nouvelle piste. Les garages et les accès sécurisés ont leur propre portée.
 
@@ -119,7 +119,7 @@ Tape `/apoc gps bruit` sur la terre ferme pour comparer les pas accroupis, la ma
 | **BRUIT** orange | Un infecté vient de réagir à un bruit qui t’est attribué. Arrête-toi ou éloigne-toi en silence. |
 | **VU** rouge | Un infecté te voit. Mets un mur entre vous pour couper la vue. Rester immobile devant lui ne suffit pas. |
 | **PISTE** jaune | Au moins un infecté cherche encore à ta dernière position connue. La jauge se vide et le nombre indique les secondes restantes. |
-| **OK** vert | Aucun infecté suivi ne te cible ou ne recherche encore ta piste. Si **!** reste allumé, repars accroupi. |
+| **OK** vert | Aucun infecté suivi ne te cible ou ne recherche encore ta piste. Si **!** reste allumé, vérifie le risque avant de repartir. |
 
 Le décompte suit la recherche la plus longue. Il peut raccourcir après inspection d’un lieu vide ou repartir après un nouveau bruit, par exemple une toux. Un leurre peut détourner les poursuivants. La jauge reste personnelle, même si deux joueurs se trouvent côte à côte. Elle ne donne aucune direction ni position. Les points rouges sur la carte indiquent les infectés que **tu vois**. La jauge indique **si tu as été repéré**.
 
@@ -290,7 +290,7 @@ Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habit
 
 ### Acheter des vêtements renforcés
 
-Tape `/apoc gps habits` et rejoins le t-shirt rose de **Fil de Nuit** ou de **La Friperie**. Les deux tonneaux et le coffre se fouillent gratuitement. Avec les réglages par défaut et assez de place, chacun offre **5 à 8 piles**, dont une pièce en cuir. Tu peux aussi trouver des cisailles, de la laine, du ruban adhésif, des bandages, des billets, des jambières spéciales et des bottes silencieuses ordinaires. Le réassort se fait toutes les 25 minutes de jeu actif.
+Tape `/apoc gps habits` et rejoins le t-shirt rose de **Fil de Nuit** ou de **La Friperie**. Les deux tonneaux et le coffre se fouillent gratuitement. Avec les réglages par défaut et assez de place, le tirage de départ donne **5 à 8 piles**, dont une pièce en cuir. Dans un contenant ordinaire de 27 cases, le complément commun porte le lot à 14 piles si la place suffit. Tu peux aussi trouver des cisailles, de la laine, du ruban adhésif, des bandages, des billets, des jambières spéciales et des bottes silencieuses ordinaires. Le réassort se fait toutes les 25 minutes de jeu actif.
 
 Pour une pièce renforcée, fais un **clic droit sur le métier à tisser** près de la vitrine. Le premier clic gauche sélectionne une pièce. Le bouton vert confirme le prix en billets de Ground Zero, le rouge annule. Libère une case et reste près du métier. L’atelier travaille à la commande et ferme pendant les coupures de courant. Tu peux toujours fouiller le magasin.
 
@@ -313,7 +313,7 @@ Chaque pièce de l’atelier ajoute **Protection III et Solidité III** aux bonu
 
 Fouille en priorité les **boutiques de vêtements** (environ 33 % de chances par lot), puis les **postes de garde** (19 %) et les **chambres** (5,5 %). Une élimination créditée du Résonant laisse une paire environ **39 %** du temps. Ces estimations correspondent aux réglages par défaut et à un conteneur vide, hors trouvailles spéciales. Si le contenant est plein, tes dépôts restent à leur place. Les lots déjà ouverts changent au prochain réassort.
 
-Équipe les **bottes silencieuses** aux pieds. Tu peux marcher debout derrière un infecté sans l’alerter. Le **!** du GPS disparaît en marchant. Une paire dans le sac ne suffit pas. Tu peux toujours entendre tes propres pas dans Minecraft.
+Équipe les **bottes silencieuses** aux pieds. Tu peux marcher debout sans alerter les infectés ordinaires. Près du Résonant, surveille le **!** du GPS et reste immobile sur sol dur. Une paire dans le sac ne suffit pas. Tu peux toujours entendre tes propres pas dans Minecraft.
 
 Un infecté qui t’a repéré continue sa recherche. Garde un mur entre vous jusqu’au retour de **OK**. Sprinter, tirer, fouiller ou tousser peut lui donner une nouvelle piste.
 
@@ -725,7 +725,7 @@ Pour rénover les 15 stations historiques de la M1 et de la M2, la commande `met
 
 Un bruit isolé ou une alarme ne suffit pas. Si l’infecté perd ta piste pendant le geste, il lâche la poignée. Le Marcheur givré sait aussi ouvrir les portes quand il apparaît. Les enfants infectés, les animaux et les mutants ne savent pas actionner la poignée. Les portes en métal, celles alimentées par la redstone et celles des bases revendiquées échappent à ce geste. Les règles de siège continuent de s’appliquer aux obstacles.
 
-Passe derrière un mur puis avance accroupi pour quitter ta dernière position connue. Un pas lent, jusqu’à 1,5 bloc en une seconde sans sprinter, reste également silencieux. Un infecté qui inspecte un emplacement vide abandonne cette piste au bout de deux secondes. S’il ne peut pas le rejoindre, la mémoire varie selon l’espèce. Avec les réglages livrés, compte jusqu’à 6 secondes pour l’Errant, 8 pour le Sprinteur et 15 pour le Poursuivant.
+Passe derrière un mur puis avance accroupi pour quitter ta dernière position connue. Un pas lent, jusqu’à 1,5 bloc en une seconde sans sprinter, reste également silencieux pour les infectés ordinaires. Un infecté qui inspecte un emplacement vide abandonne cette piste au bout de deux secondes. S’il ne peut pas le rejoindre, la mémoire varie selon l’espèce. Avec les réglages livrés, compte jusqu’à 6 secondes pour l’Errant, 8 pour le Sprinteur et 15 pour le Poursuivant.
 
 Accroupi et sans lampe, tu restes visible de face à courte distance. Une toux, une alarme ou un moteur donne une nouvelle piste. Némésis conserve sa mémoire des bruits forts.
 
@@ -905,7 +905,7 @@ Tape **`/apoc recettes laser`** ou ouvre le carnet pour voir les deux plans. Le 
 
 - Fouille les garages et entrepôts, puis les commissariats et les barrages pour les pièces d’arme. Pour fabriquer l’atelier mécanique, réunis un établi, 4 ferrailles et 2 planches. L’amélioration consomme ton Aurore. Un bloc de fer ordinaire ne suffit pas.
 - Pose le canon sur une face supérieure plane et entière, avec un bloc d’air libre au-dessus du socle. Le sol, un toit plat et une dalle haute conviennent. Un support retiré ou une tête obstruée interrompt la défense jusqu’au dégagement.
-- Chaque canon pivote et tire automatiquement sur l’infecté visible le plus proche dans un rayon de **20 blocs**, loups infectés inclus. Un mur bloque le laser. Le canon ne touche ni les joueurs ni les animaux sains. Les deux modèles fonctionnent sans munitions. Dans un bâtiment relié, vérifie le courant du générateur de l’équipe.
+- Chaque canon pivote et tire automatiquement sur l’infecté visible le plus proche dans un rayon de **20 blocs**, loups infectés inclus. Un mur bloque le laser. Le canon ne touche ni les joueurs ni les animaux sains. En alpha.131, Aurore et Pulsar tirent sans recharge de munitions et fonctionnent sans générateur.
 - Fais un clic droit à main vide sur le socle pour suspendre ou reprendre les tirs. Le propriétaire, son équipe ou un administrateur peuvent le casser pour récupérer le canon. La limite est de quatre tourelles par secteur de 16 × 16 blocs, mini-arbalètes comprises.
 
 Tu peux aussi assembler trois fragments de carte au trésor. Chaque cache contient un canon, Aurore dans 85 % des cas et Pulsar dans 15 %. Les distributeurs or proposent également Pulsar.

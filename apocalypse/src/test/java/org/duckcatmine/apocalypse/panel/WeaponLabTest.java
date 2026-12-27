@@ -18,6 +18,16 @@ class WeaponLabTest {
                 new InputStreamReader(getClass().getResourceAsStream("/config.yml"), StandardCharsets.UTF_8));
     }
 
+    @Test void allBulletWeaponsAcceptTheSameAmmunition() throws Exception {
+        var config = ApocalypseConfig.parse(defaults());
+        for (String id : java.util.List.of("pistol","shotgun","smg","carbine","marksman")) {
+            var gun = org.duckcatmine.apocalypse.combat.Gun.of(id, config);
+            assertEquals("ammo", gun.ammo(), id);
+            assertEquals(100, gun.capacity(), id);
+        }
+        assertEquals("rocket", org.duckcatmine.apocalypse.combat.Gun.of("rocket_launcher", config).ammo());
+    }
+
     @Test void matchesPublishedDemo() throws Exception {
         var lab = WeaponLab.snapshot(ApocalypseConfig.parse(defaults()));
         var gson = new GsonBuilder().setPrettyPrinting().create();

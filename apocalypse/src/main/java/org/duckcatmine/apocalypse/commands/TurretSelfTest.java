@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import org.duckcatmine.apocalypse.economy.PowerGrid;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -53,7 +54,33 @@ final class TurretSelfTest {
         Cow friend;
         double hp, farHp, friendHp, pausedHp;
         int before, waits;
+        final java.util.Set<Long> cut = new java.util.HashSet<>();
         boolean ended;
+        void cutPower(Block block) {
+            var power = plugin.fixtures().power();
+            long circuit = PowerGrid.district(block.getX(), block.getZ());
+            if (cut.contains(circuit)) return;
+            require(!power.isOff(block.getX(), block.getZ(), System.currentTimeMillis()), "Quartier déjà en panne");
+            power.cut(circuit, System.currentTimeMillis() + 60_000);
+            cut.add(circuit);
+        }
+        void restorePower() {
+            cut.forEach(plugin.fixtures().power()::restore);
+            cut.clear();
+        }
+        void cycle(Zombie target, Runnable resume) {
+            if (!plugin.settings().economy().enabled() || !plugin.settings().economy().outages()) {
+                resume.run();
+                return;
+            }
+            double initial = target.getHealth();
+            cutPower(base);
+            later(() -> {
+                require(target.getHealth() == initial, "Tir sans courant");
+                restorePower();
+                resume.run();
+            }, 12L);
+        }
         Trial(DuckCatApocalypse plugin, World world) { this.plugin = plugin; this.world = world; }
         void step(Runnable run) {
             if (ended) return;
@@ -97,7 +124,7 @@ final class TurretSelfTest {
             // carry the same enemy identity without entering the director's population registry.
             Zombie z=world.spawn(at,Zombie.class,e -> {
                 e.getPersistentDataContainer().set(plugin.keys().archetype,org.bukkit.persistence.PersistentDataType.STRING,"walker");
-                e.setAI(false); e.setGravity(false); e.setSilent(true); e.setRemoveWhenFarAway(false); e.setPersistent(false);
+                e.setShouldBurnInDay(false); e.setAI(false); e.setGravity(false); e.setSilent(true); e.setRemoveWhenFarAway(false); e.setPersistent(false);
             });
             entities.add(z); return z;
         }
@@ -108,7 +135,7 @@ final class TurretSelfTest {
             require(plugin.turrets().count()==before+1 && plugin.turrets().hasVisual(base),"Tourelle non indexée ou modèle absent.");
             details.add("Mur : aucun dégât derrière l'obstacle.");
             for (Block b:wall) b.setType(Material.AIR,false);
-            later(this::fired,40L);
+            cycle(near, () -> later(this::fired,40L));
         }
         void fired() {
             require(near.isValid(),"Cible proche disparue avant le contrôle du tir.");
@@ -125,7 +152,7 @@ final class TurretSelfTest {
             details.add("Un animal sain intercepte les carreaux sans subir de dégât.");
             plugin.placed().put(base,new PlacedBlocks.Placed(ItemRegistry.AUTO_TURRET,owner,1));
             friend.teleport(base.getLocation().add(2.2,0,5.5));
-            later(() -> { pausedHp=near.getHealth(); later(this::paused,35L); },10L);
+            cycle(near, () -> later(() -> { pausedHp=near.getHealth(); later(this::paused,35L); },10L));
         }
         void paused() {
             require(near.isValid() && near.getHealth()==pausedHp,"La pause n'arrête pas les tirs.");
@@ -139,19 +166,74 @@ final class TurretSelfTest {
                 plugin.placed().remove(base);
                 near.remove();
                 far.remove();
-                far = infected(base.getLocation().add(.5, 0, 21.5));
-                farHp = far.getHealth();
-                for (Block b : wall) b.setType(Material.BRICKS, false);
-                lanes.add(new Lane(-1, ItemRegistry.LASER_TURRET, Material.IRON_BLOCK, 30, 40));
-                lanes.add(new Lane(1, ItemRegistry.LASER_TURRET_GOLD, Material.GOLD_BLOCK, 20, 20));
-                checkBlastLists();
-                later(() -> {
-                    for (Lane lane : lanes) require(lane.boss.getHealth() == lane.start && plugin.turrets().hasVisual(lane.block),
-                            lane.id + " · mur traversé ou canon absent");
-                    for (Block b : wall) b.setType(Material.AIR, false);
-                    later(this::lasers, 1);
-                }, 45);
+                directFire("sentry_bullet", Material.RAW_IRON_BLOCK);
             },5L);
+        }
+
+        void directFire(String id, Material metal) {
+            var target = infected(base.getLocation().add(.5, 0, 5.5));
+            double start = target.getHealth();
+            base.setType(metal, false);
+            plugin.placed().put(base, new PlacedBlocks.Placed(id, owner, 0));
+            cycle(target, () -> later(() -> {
+                require(plugin.turrets().hasVisual(base) && target.getHealth() < start,
+                        id + " · tir ou modèle absent");
+                require(friend.getHealth() == friendHp, id + " · animal sain touché");
+                details.add(id + " · modèle, tir et animal sain contrôlés.");
+                plugin.placed().remove(base);
+                target.remove();
+                if (id.equals("sentry_bullet")) directFire("laser_red", Material.WAXED_COPPER_BLOCK);
+                else rocket();
+            }, 8L));
+        }
+
+        void rocket() {
+            var impact = infected(base.getLocation().add(.5, 0, 5.5));
+            var exposed = infected(base.getLocation().add(-1.2, 0, 5.5));
+            var sheltered = infected(base.getLocation().add(.5, 0, 7.5));
+            double start = impact.getHealth(), open = exposed.getHealth(), hidden = sheltered.getHealth();
+            var cover = base.getRelative(0, 0, 6);
+            for (int dy = 0; dy <= 2; dy++) put(cover.getRelative(0, dy, 0), Material.BRICKS);
+            base.setType(Material.NETHERITE_BLOCK, false);
+            plugin.placed().put(base, new PlacedBlocks.Placed("sentry_rocket", owner, 0));
+            cycle(impact, () -> later(() -> {
+                require(plugin.turrets().hasVisual(base) && impact.getHealth() < start && exposed.getHealth() < open,
+                        "Orage · modèle, impact ou souffle absent");
+                require(sheltered.getHealth() == hidden && friend.getHealth() == friendHp,
+                        "Orage · mur traversé ou animal sain touché");
+                for (int dy = 0; dy <= 2; dy++) {
+                    var brick = cover.getRelative(0, dy, 0);
+                    require(brick.getType() == Material.BRICKS, "Orage · mur endommagé");
+                    brick.setType(Material.AIR, false);
+                }
+                details.add("Orage · impact et souffle, animal sain, mur et infecté abrité épargnés.");
+                plugin.placed().remove(base);
+                for (var mob : List.of(impact, exposed, sheltered)) mob.remove();
+                laserLanes();
+            }, 8L));
+        }
+
+        void laserLanes() {
+            far = infected(base.getLocation().add(.5, 0, 21.5));
+            farHp = far.getHealth();
+            for (Block b : wall) b.setType(Material.BRICKS, false);
+            lanes.add(new Lane(-1, ItemRegistry.LASER_TURRET, Material.IRON_BLOCK, 30, 40));
+            lanes.add(new Lane(1, ItemRegistry.LASER_TURRET_GOLD, Material.GOLD_BLOCK, 20, 20));
+            checkBlastLists();
+            later(() -> {
+                for (Lane lane : lanes) require(lane.boss.getHealth() == lane.start && plugin.turrets().hasVisual(lane.block),
+                        lane.id + " · mur traversé ou canon absent");
+                for (Block b : wall) b.setType(Material.AIR, false);
+                if (plugin.settings().economy().enabled() && plugin.settings().economy().outages()) {
+                    for (Lane lane : lanes) cutPower(lane.block);
+                    later(() -> {
+                        for (Lane lane : lanes) require(lane.boss.getHealth() == lane.start, "Tir laser sans courant");
+                        restorePower();
+                        details.add("Coupure et reprise des cinq tours et de la mini-arbalète, pause manuelle conservée.");
+                        later(this::lasers, 1);
+                    }, 12L);
+                } else later(this::lasers, 1);
+            }, 45);
         }
 
         void checkBlastLists() {
@@ -218,13 +300,14 @@ final class TurretSelfTest {
                     "Animal sain ou infecté hors portée touché");
             boolean complete = true;
             for (Lane lane : lanes) complete &= lane.done();
-            if (complete) finish(true, "Mini-arbalète, Aurore et Pulsar vérifiés.");
+            if (complete) finish(true, "Mini-arbalète et cinq tourelles vérifiées.");
             else later(this::lasers, 1);
         }
         static void require(boolean value,String message) { if(!value) throw new IllegalStateException(message); }
         void finish(boolean ok,String message) {
             if (ended) return;
             ended=true;
+            restorePower();
             if (base!=null) plugin.placed().remove(base);
             for (Lane lane : lanes) plugin.placed().remove(lane.block);
             for (Entity e:entities) { e.remove(); plugin.mobs().forget(e.getUniqueId()); }

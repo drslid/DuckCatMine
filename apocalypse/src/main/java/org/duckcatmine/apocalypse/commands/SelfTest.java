@@ -173,6 +173,7 @@ final class SelfTest {
                 if (walker.getAttribute(Attribute.SPAWN_REINFORCEMENTS).getBaseValue() != 0) throw new IllegalStateException("renforts actifs");
                 org.duckcatmine.apocalypse.items.Expedition.verifyWeight(walker);
                 org.duckcatmine.apocalypse.items.Expedition.verifyPack(walker);
+                org.duckcatmine.apocalypse.items.Expedition.verifyProfiles(walker);
                 return "apparu, protégé du soleil, puis retiré, vitesse " + walker.getAttribute(Attribute.MOVEMENT_SPEED).getBaseValue();
             } finally {
                 walker.remove();

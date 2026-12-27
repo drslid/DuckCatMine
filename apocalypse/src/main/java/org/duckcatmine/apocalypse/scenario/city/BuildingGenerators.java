@@ -101,10 +101,16 @@ public final class BuildingGenerators implements Listener {
                 && !plugin.renovator().protectedBuilding(plugin.scenario().world(), base.building);
     }
 
-    /** Existing stand-alone devices outside the building retain their old behaviour. */
+    /** A claimed building uses its own circuit. Outdoors only a live team generator
+     * on the same 48-block grid can bridge a blackout. No neighbouring chunks are loaded. */
     public boolean supplied(Block device, UUID owner) {
         Base base = grid.at(device.getLocation());
-        return base == null || member(base.claim.owner(), owner) && powered(base);
+        if (base != null) return powered(base) && member(base.claim.owner(),owner);
+        boolean outage = plugin.threat().eclipse() || plugin.fixtures().powerOffAt(device.getX(), device.getZ());
+        if (!outage) return true;
+        for (Base nearby : grid.circuit(device))
+            if (powered(nearby) && member(nearby.claim.owner(), owner)) return true;
+        return false;
     }
 
     public boolean shelters(World world, InteriorSite site) {

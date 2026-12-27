@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.ArrayList;
+import org.duckcatmine.apocalypse.economy.PowerGrid;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +25,7 @@ final class GeneratorGrid {
     private static final String PREFIX = "building_generator_";
     private final DuckCatApocalypse plugin;
     private World world;
+    private final Map<Long, List<Base>> circuits = new HashMap<>();
     private final Map<Long, List<Base>> byChunk = new HashMap<>();
     private final Map<Position, Base> bases = new HashMap<>();
 
@@ -53,6 +55,7 @@ final class GeneratorGrid {
     GeneratorGrid(DuckCatApocalypse plugin) { this.plugin = plugin; }
 
     void bind(World next) {
+        circuits.clear();
         byChunk.clear();
         bases.clear();
         world = next;
@@ -96,6 +99,7 @@ final class GeneratorGrid {
         if (previous != null) unindex(previous);
         Base base = new Base(world, pos, owner, p, CityLayout.of(world).interiorAt(pos.x, pos.z));
         bases.put(pos, base);
+        circuits.computeIfAbsent(PowerGrid.district(pos.x, pos.z), k -> new ArrayList<>()).add(base);
         for (int x = p.minX() >> 4; x <= p.maxX() >> 4; x++)
             for (int z = p.minZ() >> 4; z <= p.maxZ() >> 4; z++)
                 byChunk.computeIfAbsent(Chunk.getChunkKey(x, z), ignored -> new ArrayList<>()).add(base);
@@ -115,7 +119,15 @@ final class GeneratorGrid {
         return base;
     }
 
+    List<Base> circuit(Block device) {
+        return circuits.getOrDefault(PowerGrid.district(device.getX(), device.getZ()), List.of());
+    }
+
     private void unindex(Base base) {
+        long district = PowerGrid.district(base.claim.x(), base.claim.z());
+        var circuit = circuits.get(district);
+        circuit.remove(base);
+        if (circuit.isEmpty()) circuits.remove(district);
         Placement p = base.building;
         for (int x = p.minX() >> 4; x <= p.maxX() >> 4; x++)
             for (int z = p.minZ() >> 4; z <= p.maxZ() >> 4; z++) {

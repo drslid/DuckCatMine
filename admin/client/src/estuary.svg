@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2700 -2700 5400 5400" aria-hidden="true">
+      <defs>
+        <pattern id="plots" width="192" height="192" patternUnits="userSpaceOnUse">
+          <path fill="#d9e8ed" opacity=".14" d="M12 12h72v24H48v48H12zM108 12h72v72h-72zM12 108h72v72H12zM108 108h24v48h48v24h-72z"/>
+        </pattern>
+        <pattern id="pine" width="240" height="240" patternUnits="userSpaceOnUse">
+          <path fill="#7abd85" opacity=".18" d="M35 10h30v30h30v55H5V40h30zM155 130h30v30h30v55h-90v-55h30z"/>
+        </pattern>
+        <pattern id="surf" width="200" height="120" patternUnits="userSpaceOnUse">
+          <path stroke="#59cbea" opacity=".35" stroke-width="14" d="M0 10h80m10 60h90"/>
+        </pattern>
+      </defs>
+      <rect x="-2700" y="-2700" width="5400" height="5400" fill="#102d27"/>
+      <rect x="-2700" y="-2700" width="5400" height="5400" fill="url(#pine)"/>
+      <path fill="#254442" d="M-2400 -2400h4800v4800h-4800z"/>
+      <path fill="#385a71" d="M-2400 -2400h4800v850h-4800z"/>
+      <path fill="#543939" d="M-2400 -1550h1600v1050h-1600z"/>
+      <path fill="#2c3d62" d="M1680 -1550h720V0h-720z"/>
+      <path fill="#34522e" d="M-2400 1550H400v850h-2800z"/>
+      <path fill="#73452c" d="M400 1550h2000v850H400z"/>
+      <path fill="url(#plots)" d="M-2400 -1550h4800v3100h-4800z"/>
+      <path fill="#0b4563" d="M-2400 -960h672V960h-672z"/>
+      <path fill="url(#surf)" d="M-2400 -960h672V960h-672z"/>
+      <path stroke="#b3d2c4" stroke-width="32" d="M-2400 -552h672M-2400 24h672"/>
+      <path fill="#172833" stroke="#90b3b0" stroke-width="15" stroke-dasharray="48 32" d="M-768 -768h1536V768H-768z"/>
+      <g fill="#e1eeec" text-anchor="middle" font-size="192" font-weight="700">
+        <text y="-80">CENTRE</text><text y="170">M1–M5</text>
+        <text x="-2040" y="430">PORT</text><text x="1140" y="2160">SEL</text>
+        <text x="-800" y="2180">VERGERS</text><text x="780" y="-2000">GIVRE</text>
+        <text x="2230" y="-2490">N ↑</text>
+      </g>
+    </svg>

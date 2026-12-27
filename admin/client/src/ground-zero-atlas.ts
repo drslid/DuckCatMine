@@ -124,3 +124,26 @@ export function labels(
     return label;
   });
 }
+
+export function atlasBounds(raster: Bounds | undefined, stops: number, slice?: number | null): Bounds {
+  if (raster && (!stops || slice != null)) return raster;
+  const half = stops > 16 ? 7680 : 2700;
+  return { minX: -half, minZ: -half, size: half * 2 };
+}
+
+// Fractional screen coordinates preserve the block under the mouse or between two fingers.
+export function anchoredCenter(view: Bounds, size: number, before: Point, after = before): Point {
+  return {
+    x: view.minX + before.x * view.size + (.5 - after.x) * size,
+    z: view.minZ + before.z * view.size + (.5 - after.z) * size,
+  };
+}
+
+export function regionalPlaces(data: any) {
+  const markers = data?.['gz-valley']?.markers ?? {};
+  return Object.values(markers).flatMap((marker: any) => {
+    const { x, z } = marker?.position ?? {};
+    if (!Number.isFinite(x) || !Number.isFinite(z) || typeof marker.label !== 'string') return [];
+    return [{ x: Math.floor(x), z: Math.floor(z), label: marker.label.slice(0, 100) }];
+  });
+}

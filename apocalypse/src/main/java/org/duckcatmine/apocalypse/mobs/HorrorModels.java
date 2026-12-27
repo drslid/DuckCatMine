@@ -27,6 +27,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private static final List<String> PARTS=HorrorRig.PARTS;
     private static final class Rig {
         final Mob mob;final String kind;final List<ItemDisplay> parts;
+        final List<ItemDisplay> plates = new ArrayList<>(2);
+        long opened;
         Location previous;
         float climb, bank;
         float heading = Float.NaN;
@@ -191,6 +193,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
         double height=mob.getHeight();Rig rig=create(mob,kind);
         if(rig==null)throw new IllegalStateException("Rig non créé : "+kind);
         rigs.put(mob.getUniqueId(),rig);
+        List<ItemDisplay> opened = List.of();
         try{
             // Simulate stale display overrides and a native invisibility effect expiring mid-rig.
             ItemDisplay hand = rig.parts().get(2);
@@ -224,8 +227,10 @@ public final class HorrorModels implements Listener,AutoCloseable {
                 if(Math.abs(rig.parts().get(2).getTransformation().getLeftRotation().dot(rig.parts().get(3).getTransformation().getLeftRotation()))>.999)throw new IllegalStateException("Bras non articulés");
             }
             if (kind.equals("spitter")) verifyNoise(rig);
+            if (kind.equals("resonant")) opened = verifyPlates(rig);
         }finally{remove(mob.getUniqueId());}
-        if(mob.isInvisible()!=invisible||!mob.getPassengers().isEmpty())throw new IllegalStateException("Repli natif incomplet");
+        if(mob.isInvisible()!=invisible||!mob.getPassengers().isEmpty()||opened.stream().anyMatch(Entity::isValid))
+            throw new IllegalStateException("Repli natif incomplet");
         if (!invisible && "smiler".equals(kind)) {
             mob.setInvisible(true);
             try {
@@ -236,6 +241,28 @@ public final class HorrorModels implements Listener,AutoCloseable {
             } finally { mob.setInvisible(false); }
         }
         before.forEach((slot,item)->{if(!item.equals(equipment.getItem(slot)))throw new IllegalStateException("Équipement du rig modifié");});
+    }
+
+    /** Simulate the listening signal without changing a real hunter's memory. */
+    private List<ItemDisplay> verifyPlates(Rig rig) {
+        var offset = new Vector3f(0, 1.5f, 0);
+        var pose = new HorrorRig.Pose(-.64f, 0);
+        long now = plugin.clock().now();
+        plates(rig, true, now, offset, pose, 1, 0);
+        var first = List.copyOf(rig.plates);
+        var closed = first.getFirst().getTransformation().getTranslation();
+        plates(rig, true, now + 700, offset, pose, 1, 0);
+        if (!first.equals(rig.plates) || first.size() != 2 || rig.parts().size() != 6
+                || first.getFirst().getTransformation().getTranslation().x >= closed.x
+                || first.stream().anyMatch(d -> !d.isValid() || d.getVehicle() != rig.mob()
+                    || d.isVisibleByDefault() || d.isPersistent() || d.getBrightness() != null || d.getShadowRadius() != 0))
+            throw new IllegalStateException("Masque du Résonant mal articulé");
+        plates(rig, false, now + 10_000, offset, pose, 1, 0);
+        if (!rig.plates.isEmpty() || first.stream().anyMatch(Entity::isValid))
+            throw new IllegalStateException("Masque conservé après l’écoute");
+        // Exercise the fallback path with the second pair still attached.
+        plates(rig, true, now + 11_000, offset, pose, 1, 0);
+        return List.copyOf(rig.plates);
     }
 
     /** Exercise the full auditory path, including the actual head display, with a stationary test creature. */
@@ -276,18 +303,66 @@ public final class HorrorModels implements Listener,AutoCloseable {
         try{
             for(String part:PARTS){
                 ItemStack model=ItemStack.of(Material.PAPER);model.setData(DataComponentTypes.ITEM_MODEL,Key.key("duckcatmine:"+kind+"_"+part));
-                ItemDisplay display=mob.getWorld().spawn(mob.getLocation(),ItemDisplay.class,e->{
-                    e.setVisibleByDefault(false);e.setPersistent(false);e.setInvulnerable(true);e.setGravity(false);
-                    e.setItemStack(model);e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);e.setRotation(0,0);e.setInterpolationDuration(2);e.setInterpolationDelay(0);
-                    e.setViewRange(1f);e.setDisplayWidth(3);e.setDisplayHeight(4);
-                    lighting(e, part, mob.getWidth());
-                });displays.add(display);
-                if(!mob.addPassenger(display))throw new IllegalStateException("modèle non attaché");
-                for(Player p:mob.getWorld().getPlayers())if(ready.contains(p.getUniqueId()))p.showEntity(plugin,display);
+                show(attach(mob, part, model, displays));
             }
             rig.hideHost();hideEquipment(mob,true);return rig;
         }catch(RuntimeException e){release(rig);return null;}
     }
+    private ItemDisplay attach(Mob mob, String part, ItemStack model, List<ItemDisplay> owned) {
+        ItemDisplay display = mob.getWorld().spawn(mob.getLocation(), ItemDisplay.class, e -> {
+            e.setVisibleByDefault(false);
+            e.setPersistent(false);
+            e.setInvulnerable(true);
+            e.setGravity(false);
+            e.setItemStack(model);
+            e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
+            e.setRotation(0, 0);
+            e.setInterpolationDuration(2);
+            e.setInterpolationDelay(0);
+            e.setViewRange(1f);
+            e.setDisplayWidth(3);
+            e.setDisplayHeight(4);
+            lighting(e, part, mob.getWidth());
+        });
+        owned.add(display);
+        if (!mob.addPassenger(display)) throw new IllegalStateException("Modèle non attaché");
+        return display;
+    }
+
+    private void show(ItemDisplay display) {
+        for (Player viewer : display.getWorld().getPlayers())
+            if (ready.contains(viewer.getUniqueId())) viewer.showEntity(plugin, display);
+    }
+
+    private static void closePlates(Rig rig) {
+        rig.plates.forEach(Entity::remove);
+        rig.plates.clear();
+    }
+
+    private void plates(Rig rig, boolean listening, long now, Vector3f head, HorrorRig.Pose pose, float scale, float yaw) {
+        if (!listening) {
+            if (!rig.plates.isEmpty()) closePlates(rig);
+            return;
+        }
+        Mob mob = rig.mob();
+        boolean create = rig.plates.isEmpty();
+        if (create) rig.opened = now;
+        for (int i = 0; i < 2; i++) {
+            var display = create ? attach(mob, "mask", ItemStack.of(Material.BROWN_TERRACOTTA), rig.plates)
+                    : rig.plates.get(i);
+            if (!display.isValid() || display.getVehicle() != mob)
+                throw new IllegalStateException("Volet du masque détaché");
+            var plate = HorrorRig.listeningPlate(i == 0 ? -1 : 1, now - rig.opened, scale, yaw, pose);
+            var position = plate.offset().add(head).add((float)(mob.getX()-display.getX()),
+                    (float)(mob.getY()-display.getY()), (float)(mob.getZ()-display.getZ()));
+            display.setRotation(0, 0);
+            display.setInterpolationDelay(0);
+            display.setTransformation(new Transformation(position, plate.rotation(), plate.size(),
+                    HorrorRig.itemRendererCorrection()));
+            if (create) show(display);
+        }
+    }
+
     private static Motion motion(Rig rig, Action action, boolean walking, boolean running, long now) {
         double seconds = action.durationMs() == 0 ? now / 1000.0 + (rig.mob().getEntityId() & 31) * .17
                 : (now - rig.started) / 1000.0;
@@ -328,9 +403,18 @@ public final class HorrorModels implements Listener,AutoCloseable {
             if (refreshLighting) lighting(display, part, mob.getWidth());
             var pose = part.equals("body") ? body : HorrorRig.pose(rig.kind(), part, motion);
             var offset=HorrorRig.offset(rig.kind(),part,scale,yaw,body);
-            if (part.equals("head") && rig.kind().equals("resonant") && plugin.resonant().listening(mob.getUniqueId(),now)) {
-                offset.y += .18f * scale;
-                pose = new HorrorRig.Pose(-.64f,.18f*(float)Math.sin(now*.003));
+            if (part.equals("head") && rig.kind().equals("resonant")) {
+                boolean listening = plugin.resonant().listening(mob.getUniqueId(), now);
+                if (listening) {
+                    offset.y += .18f * scale;
+                    pose = new HorrorRig.Pose(-.64f, .18f * (float) Math.sin(now * .003));
+                }
+                try {
+                    plates(rig, listening, now, offset, pose, scale, yaw);
+                } catch (RuntimeException failed) {
+                    remove(mob.getUniqueId());
+                    return;
+                }
             }
             offset.add((float)(mob.getX()-display.getX()),(float)(mob.getY()-display.getY()),(float)(mob.getZ()-display.getZ()));
             // Passengers retain their own entity yaw. Neutralize it so world-facing rotation is applied exactly once.
@@ -352,6 +436,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
             p.playSound(at,"duckcatmine:horror."+name,SoundCategory.HOSTILE,volume,1f);
     }
     private void release(Rig rig) {
+        closePlates(rig);
         rig.parts().forEach(Entity::remove);
         if (rig.mob().isValid()) {
             if (rig.hidHost) rig.mob().setInvisible(false);

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les maisons de la Vallée · Ground Zero</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--edge:#425350;--paper:#f0f3e7;--lime:#d8f981;--orange:#ffad7c}
+body{margin:auto;max-width:1120px;padding:32px 22px 60px;background:#111917;color:var(--paper);font:16px/1.5 system-ui,sans-serif}
+header,nav,.legend,.tools,.stat{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--edge);padding-bottom:18px;justify-content:space-between}
+b,.stat,small,.code,a{font:600 13px/1.4 ui-monospace,monospace}
+b,.code{letter-spacing:.08em;text-transform:uppercase}
+b,a,.code{color:var(--lime)}
+a{padding:9px 13px;text-decoration:none;border:1px solid var(--edge);border-radius:4px}
+h1{font-size:clamp(28px,5vw,47px);letter-spacing:-.05em;line-height:1.04;margin:32px 0 12px}
+h2{font-size:22px;letter-spacing:-.04em}
+p{margin:0 0 20px;color:#c1cdc4}
+.compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+article{border:1px solid var(--edge);background:#192522;border-radius:8px;overflow:hidden;padding:15px}
+article:last-child .code{color:var(--orange)}
+select{display:block;width:100%;padding:5px 0;background:#192522;border:none;font:bold 20px/1.5 system-ui;color:var(--paper)}
+canvas{display:block;width:100%;max-width:400px;aspect-ratio:1;margin:8px auto 16px}
+.stat{justify-content:space-between;color:#c1cdc4}
+.legend{margin:20px auto 26px;gap:8px 17px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+i{display:inline-block;width:11px;height:11px}
+.tools{border-top:1px solid var(--edge);padding-top:10px;justify-content:space-between}
+[role=group]{display:flex;gap:5px}
+button{color:inherit;cursor:pointer;background:transparent;border:1px solid var(--edge);border-radius:5px;font:inherit;padding:9px}
+[aria-pressed=true]{color:#111917;background:var(--lime);font-weight:bold}
+#b[aria-pressed=true]{background:var(--orange)}
+button:hover,a:hover{border-color:var(--paper)}
+#catalogue{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:26px}
+#catalogue button{text-align:left;display:flex;flex-direction:column;align-items:flex-start;font-weight:600;line-height:1.2;font-size:14px;background:#192522}
+#catalogue canvas{width:85%;max-width:130px}
+small{font-size:12px;color:#b5c5b9;margin:6px 0}
+#catalogue .left{border-color:var(--lime)}
+#catalogue .right{border-color:var(--orange)}
+@media(max-width:770px){#catalogue{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:580px){body{padding:15px 12px}.compare{grid-template-columns:100%}#catalogue{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{margin:0 0 12px}.tools h2{margin-bottom:0}article{padding:12px}select{font-size:17px}.stat{gap:4px}small{font-size:11px}}
+</style>
+<header><b>Ground Zero &nbsp; / &nbsp; Atlas 2060</b>
+<nav aria-label="Télécharger les 20 maquettes WorldEdit"><a href="habitats2060.26.3.zip" download>↓ Java 26.3</a><a href="habitats2060.26.4.zip" download>↓ Java 26.4</a></nav></header>
+<main>
+<h1>Les maisons de la Vallée</h1>
+<p>20 prototypes hors scénario. Compare deux maisons avant de choisir celles qui rejoindront la ville.</p>
+<div class="compare">
+<article><label for="left" class="code"></label><select id="left" aria-label="Maison A"></select><canvas aria-hidden="true"></canvas><div class="stat"></div></article>
+<article><label for="right" class="code"></label><select id="right" aria-label="Maison B"></select><canvas aria-hidden="true"></canvas><div class="stat"></div></article>
+</div>
+<div class="legend"></div>
+<div class="tools"><h2>Les cinq quartiers</h2><div role="group" aria-label="Remplacer le plan"><button id="a" aria-pressed="true">Choisir A</button><button id="b" aria-pressed="false">Choisir B</button></div></div>
+<div id="catalogue"></div>
+<p>Chaque carreau représente un bloc. La flèche indique le seuil côté rue, au nord. Les vues en coupe montrent le mobilier au sol et les vitrages à hauteur des yeux. Les archives contiennent les plans WorldEdit, les tables de butin et la notice. Utilise un monde de création séparé.</p>
+</main>
+<script>
+const {homes, palette, rooms} = __PLANS__;
+function draw(canvas,home){
+  canvas.width=canvas.height=540;
+  const g=canvas.getContext('2d');
+  function tile(x,y,color,inset=0,w=20-inset*2,h=w){
+    g.fillStyle=color;g.fillRect(x+inset,y+inset,w,h)
+  }
+  home.layers.forEach(([floor,objects],j)=>{
+    for(let i=0;i<27;i++){
+      const x=i*20,y=j*20,s=objects[i];
+      tile(x,y,palette[floor[i]]||'#25342e');
+      g.strokeStyle='#13252618';g.strokeRect(x,y,20,20);
+      if(s==='#')tile(x,y,'#48524f');
+      if(s==='='){tile(x,y,'#99dae2');tile(x,y,'#d7fafd',6)}
+      if(s==='f')tile(x,y,'#283534a8',3)
+      if(s==='b'){tile(x,y,'#36456e',1);tile(x,y,'#f8f2d5',3,14,6)}
+      if(s==='d'){tile(x,y,'#f8f8e9');tile(x,y,'#607569',8)}
+      if(s==='+'){tile(x,y,'#282817',1);tile(x,y,'#ffc500',4)}
+      if(s==='v'){g.fillStyle='#ff623c';g.beginPath();g.moveTo(x,y);g.lineTo(x+20,y);g.lineTo(x+10,y+20);g.fill()}
+    }
+  })
+}
+const picks=[...document.querySelectorAll('select')], cards=document.querySelector('#catalogue');
+for (const [label,color] of [...Object.entries(rooms).map(([k,v])=>[v,palette[k]]),['Porte','#f8f8e9'],['Vitre','#99dae2'],['Lit','#526698'],['Réserve','#ffc500'],['Accès','#ff623c']]){
+  const item=document.createElement('span'),chip=document.createElement('i');
+  chip.style.background=color;item.append(chip,label);document.querySelector('.legend').append(item)
+}
+const tabs=[...document.querySelectorAll('.tools button')];let active=0;
+tabs.forEach((tab,i)=>tab.onclick=()=>{active=i;tabs.forEach((t,k)=>t.setAttribute('aria-pressed',String(i===k)))});
+function update(){
+  picks.forEach((p,i)=>{
+    const home=homes[p.selectedIndex], panel=p.parentElement;
+    panel.querySelector('label').textContent=(i?'B':'A')+'  /  '+home.district;
+    draw(panel.querySelector('canvas'),home);
+    panel.querySelector('.stat').replaceChildren(...[home.beds+(home.beds>1?' lits':' lit'),home.doors+' portes',home.patios?'Cour intérieure':'4 réserves'].map(t=>{
+      const s=document.createElement('span');s.textContent=t;return s;
+    }))
+  });
+  [...cards.children].forEach((el,k)=>el.className=picks.find(p=>p.selectedIndex===k)?.id||'')
+}
+homes.forEach((home,i)=>{
+  const title=home.name.slice(0,2)+'  '+home.title;
+  picks.forEach(p=>p.add(new Option(title)));
+  const card=document.createElement('button'), thumb=document.createElement('canvas'), label=document.createElement('small');
+  label.textContent=home.district;thumb.setAttribute('aria-hidden','true');draw(thumb,home);
+  card.append(thumb,label,title);cards.append(card);
+  card.onclick=()=>{
+    picks[active].selectedIndex=i;update();
+    picks[active].focus();picks[active].parentElement.scrollIntoView({block:'center'})
+  }
+});
+picks.forEach(p=>p.onchange=update);picks[1].selectedIndex=17;update();
+</script>
+</html>

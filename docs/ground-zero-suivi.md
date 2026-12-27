@@ -1,8 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.148** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.149** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
+
+**Expédition 2060 · alpha.149** — [Registre détaillé](ground-zero-refonte.md) · [Mesures des quartiers](ground-zero-secteurs.md) · [Faune et son](ground-zero-faune.md) · [Comparer les vingt logements témoins](https://drslid.github.io/DuckCatMine/habitats2060.html). Bordure inchangée. Aucun remplacement de maison avant validation.
 
 **Flotte routière · alpha.148** — [Six nouveaux véhicules](ground-zero.md#les-six-nouveaux-véhicules-routiers), quatre sons de moteur existants, coffres jusqu’à 54 cases et motos dans certains garages. La flotte nautique reste suivie au numéro 16.
 
@@ -18,7 +20,7 @@
 
 **11 — Métro régional.** Les 22 bornes de la Vallée sont aussi desservies par des rames physiques. Voir [le tracé et les accès](ground-zero.md#métro-régional--m6-à-m9).
 
-**Exploitation.** Pour une mise à jour Ground Zero autorisée, sauvegarder et déconnecter les joueurs si nécessaire sans nouvelle demande. Pour cette extension, remplacer le terrain seul et conserver la progression.
+**Exploitation.** Pour une mise à jour Ground Zero autorisée, sauvegarder et déconnecter les joueurs si nécessaire sans nouvelle demande. Pour l’alpha.149, garder le terrain, les profils et les archives.
 
 **141 — [Plan de la ville](ground-zero.md#plan-de-la-ville).** Un objet courant des logements, distinct du GPS.
 
@@ -45,12 +47,12 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Ville et architecture](#ville-et-architecture) | 2 | 13 | 7 | 7 | 29 |
-| [Transports et véhicules](#transports-et-véhicules) | 0 | 7 | 8 | 1 | 16 |
+| [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 9 | 1 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
-| [Survie et immersion](#survie-et-immersion) | 1 | 9 | 21 | 8 | 39 |
+| [Survie et immersion](#survie-et-immersion) | 1 | 11 | 21 | 6 | 39 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 6 | 46 | 59 | 31 | 142 |
+| **Ensemble** | 6 | 47 | 60 | 29 | 142 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -60,6 +62,8 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieurs fonctions. Les règles historiques restent à contrôler individuellement, même quand les tests généraux passent.
 
 ## Décisions qui remplacent une ancienne consigne
+
+**27 décembre · A01, règle 75** — Le propriétaire maintient la bordure actuelle de 15 360 blocs. Pas de nouvel agrandissement ×14. Le [registre de refonte 2060](ground-zero-refonte.md) détaille les sous-exigences, leurs dépendances et les preuves sans les compter deux fois.
 
 | Sujet | Décision retenue | Règles |
 | --- | --- | --- |
@@ -101,7 +105,7 @@ Cette méthode vaut pour les règles anciennes, les évolutions en cours et les 
 
 À trancher — 114 et 133. À 100 % d’infection, le Revenant conserve son verrou actuel et le délai part de la mort en attendant le choix du joueur. Décider si les sacs tombent immédiatement ou après sa défaite et à quel moment commencent les dix minutes.
 
-À trancher — 32, 72, 73 et 123. Les munitions illimitées ne définissent pas l’alimentation électrique. Déterminer quelles tourelles doivent s’arrêter pendant une coupure. Conserver le fonctionnement actuel en attendant la décision.
+Décision du 27 décembre 2026 — 32, 72, 73 et 123. Pendant une coupure, toutes les tours, mini-arbalète comprise, cessent le tir sans groupe électrogène alimenté. Les munitions restent illimitées. À la remise sous tension, les appareils arrêtés manuellement restent en pause. Le [guide des circuits](ground-zero.md#pendant-la-coupure) détaille les secteurs de 48 blocs et les bâtiments revendiqués.
 
 ## Priorités de contrôle
 
@@ -153,7 +157,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 
 - [ ] **142 · À vérifier** — Port, cinq navires fixes et entrepôts vitrés. Tester en jeu la plongée et la remontée, les passerelles, la circulation de nuit et le rendu des intérieurs. [Contrôles de génération](../structures/brisants/README.md).
 
-- [x] **137 · Vérifié** — Contrôler hors ligne la continuité de la voirie sur tout le plan moderne de référence. Refuser les routes noyées, les dévers et les tronçons coupés. Vérifier aussi un échantillon de blocs générés sous Paper.
+- [x] **137 · Vérifié** — Contrôler hors ligne la continuité de la voirie sur tout le plan moderne de référence. Refuser les routes noyées, les dévers et les tronçons coupés. Vérifier aussi un échantillon de blocs générés sous Paper. Les nouveaux chunks du plan 6 corrigent huit ruptures des Hauts de givre, sans réécrire les anciennes liaisons.
 
 ### Territoire et quartiers
 
@@ -184,7 +188,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Maisons et immeubles
 
-- [ ] **86 · À vérifier** — Maisons et immeubles. Diversifier au moins cinq types de chaque famille, vingt intérieurs par famille, garages avec ouverture par bouton intérieur, greniers accessibles et caves facultatives bien fournies. Préserver les escaliers, le passage et les portes entourées de murs.
+- [ ] **86 · À vérifier** — Maisons et immeubles. Diversifier au moins cinq types de chaque famille, vingt intérieurs par famille, garages avec ouverture par bouton intérieur, greniers accessibles et caves facultatives bien fournies. Préserver les escaliers, le passage et les portes entourées de murs. Vingt maquettes supplémentaires en comparaison hors jeu. Attendre la validation B07 avant généralisation.
 - [ ] **57 · Partiel** — **Lits.** L’alpha.129 accepte les décorations hors du volume du joueur. Les deux moitiés d’un lit intact, accessible et couvert doivent enregistrer le point de retour. Vérifier les maisons anciennes et neuves, les étages, les tapis, les frontières de chunks et le GPS après reconnexion.
 - [ ] **58 · Partiel** — **Ancienne ville.** Ajout de détails sur les meubles des bâtiments centraux neufs. Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
 - [ ] **59 · Partiel** — **Nouveaux bâtiments trop vides.** Salons, salles d’eau, bureaux, commerces et dépôts meublés dans la Vallée. Vérifier les variations en jeu. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
@@ -229,7 +233,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Port et magasins
 
-- [ ] **16 · Partiel** — Hors-bord rapides, bateaux à moteur, embarcations militaires et de marais pilotables. Trois types natifs existent au port.
+- [ ] **16 · Partiel** — Hors-bord rapides, bateaux à moteur, embarcations militaires et de marais pilotables. Rafale et Roseau pilotables aux Brisants, en plus des trois modèles natifs. Essai humain à faire.
 - [ ] **17 · Partiel** — Chariot roulant poussable en magasin. Le chariot transportable contient 216 cases. Préserver trois fois le stockage du sac.
 
 ## Créatures et horreur
@@ -237,11 +241,11 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 ### Traque et perception
 
 - [ ] **96 · À vérifier** — Résonant. Aveugle, suit le dernier bruit entendu de très loin et pousse un cri strident. Vitesse de 1,5 fois celle du loup noir, saut de trois blocs, une apparition toutes les 10 minutes. Les individus s’accumulent jusqu’à leur mort.
-- [ ] **97 · À vérifier** — Résonant en poursuite. Contourner les immeubles et monter les escaliers avant de casser un obstacle à la vitesse d’une pioche en cuivre. Permettre une descente vers un bruit du métro sans détruire les voies. Entendre les pas accroupis à moins de 10 blocs, sauf sur les surfaces silencieuses de la règle 81. L’immobilité coupe la piste.
+- [ ] **97 · À vérifier** — Résonant en poursuite. Contourner les immeubles et monter les escaliers avant de casser un obstacle à la vitesse d’une pioche en cuivre. Permettre une descente vers un bruit du métro sans détruire les voies. Entendre les pas accroupis à moins de 10 blocs, sauf sur les surfaces silencieuses de la règle 81. L’immobilité coupe la piste. Les deux volets bruns s’écartent pendant l’écoute de dix secondes. Vérifier le rendu et la fermeture en client.
 - [ ] **20 · Partiel** — Résonant brun. Ouvrir réellement la tête pendant ses dix secondes d’écoute immobile, balayer les environs et repartir dans le silence.
 - [ ] **98 · À vérifier** — Némésis. Apparaître à 80–120 blocs, suivre les bruits de tirs, moteurs et alarmes entre quartiers, monter les escaliers et charger les obstacles fragiles en cas de blocage. Mémoriser les dégâts dominants pour adapter la résistance à la prochaine apparition et donner un indice sonore ou visuel.
 - [ ] **99 · À vérifier** — Meute. Un Hurleur ou une alarme attire les Marcheurs et Sprinteurs vers la dernière position connue dans un rayon configurable. Certains infectés humains adultes peuvent ouvrir les portes. Exclure les animaux. Sans vue ni bruit, abandonner la recherche et s’éloigner.
-- [ ] **81 · À vérifier** — Vérifier le silence de la marche sur herbe et sable, y compris face au Résonant, et les indications du radar. Distinguer sprint, armes et moteurs.
+- [ ] **81 · À vérifier** — Vérifier le silence de la marche sur herbe et sable, y compris face au Résonant, et les indications du radar. Distinguer sprint, armes et moteurs. La marche est muette, le sprint porte deux fois moins loin sur ces deux sols.
 - [ ] **26 · À vérifier** — Sons uniques par espèce pour détection distante, proximité, chasse, cri d’alerte et mort. Tester l’atténuation à plusieurs distances et derrière les murs.
 - [ ] **101 · À vérifier** — Animations d’alerte. Patrouille lente et voûtée, tremblements à la détection, gestes propres au Cracheur, Bondisseur, Briseur et Némésis. Synchroniser les poses avec le comportement réel.
 - [ ] **27 · À réaliser** — Animations de déplacement, attaque spéciale, chute, écoute et mort. Ajuster silhouettes et couleurs.
@@ -271,8 +275,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 - [ ] **135 · Partiel** — Afficher discrètement près du GPS les effets cumulés des manuels actifs. Quatre mises à jour par seconde hors pause, sans rangs achetés ni bonus de vague. Sans pack, ligne de texte en haut. Contrôler en jeu les changements de sac, l’échelle de l’interface et le repli Bedrock.
 - [ ] **106 · Partiel** — Manuels. Bonus passifs cumulables par exemplaire unique dans l’inventaire, en main secondaire ou dans les deux poches de chaque sac à dos porté, sans lecture ni consommation. Retirer les bonus au dépôt du sac ou du livre et les rétablir à la récupération. Le chariot reste exclu. Les copies d’un même identifiant ne doublent pas le bonus.
 - [ ] **34 · Partiel** — Quarante compétences de livres distinctes et cumulables. Les 40 volumes actuels couvrent cinq compétences. Éviter les doublons d’identité.
-- [ ] **33 · Partiel** — Trente combinaisons complètes, chacune avec identité visuelle et pouvoir propres. Les 30 ensembles actuels partagent six familles de bonus.
-- [ ] **35 · Partiel** — Vision thermique à travers les murs avec silhouettes et contraste infrarouge. Marqueurs privés actuels.
+- [ ] **33 · Partiel** — Trente combinaisons complètes, chacune avec identité visuelle et pouvoir propres. Les 30 ensembles associent six familles de bonus à des spécialités différentes. Contrôler leur apparence et leur équilibre en partie.
+- [ ] **35 · Partiel** — Vision thermique à travers les murs avec silhouettes et contraste infrarouge. 24 marqueurs privés dans les 64 blocs, 18 secondes de vision puis 6 secondes de recharge. Les silhouettes restent à faire.
 - [ ] **37 · À réaliser** — Boucliers balistiques, drones et détecteurs de mouvement. Définir les limites d’usage, l’énergie et les contreparties.
 
 ### Combat et fortification
@@ -281,11 +285,11 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 - [ ] **30 · Partiel** — Arsenal futuriste avec modèles spécifiques. Aube et Atlas utilisent des modèles existants. Balles universelles pour toutes les armes à balles.
 - [ ] **31 · À réaliser** — Accessoires compatibles, silencieux, optiques et chargeurs. Vérifier le bruit et les statistiques réellement appliquées.
 - [ ] **104 · À vérifier** — Leurres et pièges. Le leurre sonne 12 secondes et attire aussi Némésis. Le fumigène lumineux coupe la vue dans un rayon de huit blocs, étourdit les Smilers et signale la position. La mine de proximité est fabricable pour défendre les entrées.
-- [ ] **32 · Partiel** — Cinq tourelles métalliques distinctes, balles, roquettes, lasers blanc, violet et rouge. Conserver tirs illimités, PV, destruction, recettes, rareté en armurerie et reprise des anciennes tours.
-- [ ] **103 · À vérifier** — Canons laser sur sol plat. Portée de 20 blocs et ciblage automatique des ennemis. Violet rare, un tir par seconde et 20 impacts contre Némésis. Blanc plus accessible, un tir toutes les deux secondes et 30 impacts. Définir séparément le réglage du rouge.
+- [ ] **32 · Partiel** — Cinq tourelles métalliques distinctes, balles, roquettes, lasers blanc, violet et rouge. Conserver tirs illimités, PV, destruction, recettes, rareté en armurerie et reprise des anciennes tours. Pendant les pannes, tout tir nécessite un groupe alimenté, y compris pour la mini-arbalète.
+- [ ] **103 · À vérifier** — Canons laser sur sol plat. Portée de 20 blocs et ciblage automatique des ennemis. Violet rare, un tir par seconde et 20 impacts contre Némésis. Blanc plus accessible, un tir toutes les deux secondes et 30 impacts. Rouge, 15 impacts théoriques, un tir effectif par seconde à 20 TPS. Vérification sur Némésis à compléter.
 - [ ] **108 · À vérifier** — Fortification. Revendiquer un bâtiment seul ou en équipe. Paliers visibles avec barricades, éclairage et établi avancé, puis coffre fortifié ou retour sécurisé. Fournir les outils nécessaires à la construction.
 - [ ] **109 · À vérifier** — Sièges. Vitres brisées, fissures et barricades trouées par les Briseurs et explosions. Conserver les dégâts à la rénovation et au redémarrage jusqu’à réparation par un joueur. Respecter les zones protégées.
-- [ ] **123 · À vérifier** — Alimentation des bâtiments. Générateurs au jerrycan, éclairage, alimentation des tourelles reliées et suppression des apparitions intérieures dans le bâtiment équipé. Le bruit attire des rôdeurs. Articuler ces effets locaux avec le rétablissement du quartier prévu en 73.
+- [ ] **123 · À vérifier** — Alimentation des bâtiments. Générateurs au jerrycan, éclairage, alimentation des tourelles reliées et suppression des apparitions intérieures dans le bâtiment équipé. Le bruit attire des rôdeurs. Articuler ces effets locaux avec le rétablissement du quartier prévu en 73. En panne, les tours du bâtiment revendiqué dépendent de son propre groupe en marche.
 
 ## Survie et immersion
 
@@ -295,7 +299,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 - [ ] **141 · Partiel** — Plan de la ville dans les chambres et séjours, 50 % par rangement avec place pour un objet courant. Point rouge personnel, quatre vues, métro M1 à M9, commerces, hôpitaux et filtres. Le viseur sélectionne une adresse ou un point libre pour le GPS, avec guidage routier et arrêt à quatre blocs. Confirmer la prise en main sur client Java et sur mobile.
 
-- [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
+- [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. La transmission de six secondes indique le quartier et signale l’urgence de s’abriter. Elle peut être passée. Contrôler les interruptions sur un client.
 - [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
 - [ ] **111 · À vérifier** — GPS. Toujours afficher le fond de carte, les rues et les repères utiles. Placer toutes les flèches directionnelles en dehors du cercle. Afficher en rouge les infectés visibles sans révéler les ennemis derrière les murs hors équipement spécial.
 - [ ] **132 · À vérifier** — Manger émet un bruit de 6 blocs, boire de 4 blocs. Une consommation terminée déclenche un seul signal à l’endroit du joueur ou au robinet. Aucun signal de boisson pour un simple remplissage. Contrôler en partie les deux mains, les actions interrompues, les robinets et l’habitacle.
@@ -327,12 +331,12 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 - [ ] **64 · À vérifier** — **Rareté.** Objets communs majoritaires, peu de rares et très peu d’exceptionnels. Respecter le lieu et la pièce, conserver les exclusivités payantes. Contrôler la distribution sur de nombreux tirages.
 - [ ] **122 · À vérifier** — Butin local. Davantage d’armes en habitation, avec une cible de trois maisons sur dix pour le pistolet. Varier la rareté des étages et enrichir caves et greniers. Boutiques de vêtements fournies, pièces d’exception payantes. Garder les médicaments, outils, vivres et munitions cohérents avec les établissements.
 - [ ] **44 · À vérifier** — Pièces physiques, prix, commerces, achats et revente. Préserver les soldes et les objets existants.
-- [ ] **121 · À vérifier** — Économie. Plusieurs comptoirs rachètent tout type d’objet en dessous de son prix d’achat. Fixer un prix pour les objets sans référence et mieux valoriser les lingots, surtout l’or. Varier les tarifs des distributeurs de rue pour un même produit. Réserver les offres très rares et coûteuses à des machines distinctes.
+- [ ] **121 · À vérifier** — Économie. Plusieurs comptoirs rachètent tout type d’objet en dessous de son prix d’achat. Fixer un prix pour les objets sans référence et mieux valoriser les lingots, surtout l’or. Varier les tarifs des distributeurs de rue pour un même produit. Réserver les offres très rares et coûteuses à des machines distinctes. L’alpha.149 distribue des pièces du réseau et accepte les anciens billets à parité.
 
 ### Météo, courant et ambiance
 
-- [ ] **72 · À réaliser** — **Coupure électrique.** Remplacer la nuit d’éclipse dans le jeu, les commandes, les réglages, le panneau et la démo. Déclenchement nocturne uniquement. Une coupure persiste à l’intérieur jusqu’au rétablissement du quartier.
-- [ ] **73 · À réaliser** — **Groupes électrogènes.** Objets trouvables et fabricables. Un groupe alimenté rétablit uniquement son quartier. Gérer plusieurs groupes, l’épuisement du carburant, les redémarrages et les chunks déchargés.
+- [ ] **72 · Partiel** — **Coupure électrique.** Remplacer la nuit d’éclipse dans le jeu, les commandes, les réglages, le panneau et la démo. Déclenchement nocturne uniquement. Une coupure persiste à l’intérieur jusqu’au rétablissement du quartier. Le verrou des six appareils est actif pendant l’éclipse et les pannes locales. Le remplacement de la météo et la persistance de la panne restent à faire.
+- [ ] **73 · Partiel** — **Groupes électrogènes.** Objets trouvables et fabricables. Un groupe alimenté rétablit uniquement son quartier. Gérer plusieurs groupes, l’épuisement du carburant, les redémarrages et les chunks déchargés. Les groupes des bases alimentent déjà les tours de leur équipe dans le même secteur. La coupure arrête les tours privées de groupe.
 - [ ] **74 · À réaliser** — **Lumière autonome.** Bougies, torches et autres éclairages non électriques restent visibles dedans et dehors pendant une panne. Tester aussi les limites entre quartiers.
 - [ ] **43 · Partiel** — Réseau électrique à restaurer quartier par quartier. Appliquer les règles 72 à 74.
 - [ ] **71 · Partiel** — **Neige.** Durée par défaut portée à huit minutes et voile de neige local sur les sols exposés. La fonte est immédiate à la fin de la vague. Allonger la vague de froid. Accumulation visible à ciel ouvert pendant les précipitations et fonte progressive. Préserver les intérieurs, les rails, les accès et les constructions.
@@ -377,6 +381,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.149** — [Registre et preuves de la refonte](ground-zero-refonte.md#livraison-alpha149). Sur chaque copie jetable de Paper 26.3 et 26.4, les trois modules compilent, 784 tests JUnit et 118 contrôles SelfTest réussissent, HorrorSelfTest et TurretSelfTest également. Pendant la suite exhaustive, une alerte de dix secondes par version a signalé un blocage du thread de test. L’audit porte sur 6 560 façades par graine, 98 et 100 variantes de services échantillonnées, les souterrains et le port. Le panneau affiche les treize véhicules de démonstration en vue d’ensemble à 390 et 1 280 px. La prise en main et les performances en présence de plusieurs joueurs restent à confirmer.
 
 **27 décembre 2026 · alpha.146** — Règles 44, 87, 121 et 138. Le plan 6 distribue 2 779 établissements de 25 types dans 169 secteurs habités de la Vallée, dont 169 épiceries, 153 cliniques, 144 stations et 138 banques. Les deux copies isolées ont passé 761 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest. L’audit a parcouru 6 560 façades par graine et échantillonné les blocs de 98 et 100 combinaisons métier/orientation. Une alerte de 10 secondes a été observée sur la copie 26.4 pendant la suite complète, réservée aux tests. Les paiements, escortes et interactions de chaque nouvelle enseigne restent à confirmer en multijoueur.
 

@@ -7,6 +7,7 @@ import java.util.Random;
 import java.util.UUID;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -25,6 +26,7 @@ import org.duckcatmine.apocalypse.scenario.city.CityLayout;
 import org.duckcatmine.apocalypse.scenario.city.Metro;
 import org.duckcatmine.apocalypse.scenario.city.Sector;
 import org.duckcatmine.apocalypse.scenario.city.SewerRoutes;
+import org.duckcatmine.apocalypse.scenario.city.Terrain;
 import org.duckcatmine.apocalypse.perception.Awareness;
 import org.duckcatmine.apocalypse.spawn.MapTeleportService;
 
@@ -413,6 +415,14 @@ public final class SpawnDirector {
         return !plugin.renovator().protectedArea(at.getWorld(), x, z) && plugin.placed().claimsAt(at).isEmpty();
     }
 
+    private boolean marineColumn(World world, int x, int z, int depth) {
+        if (!world.isChunkLoaded(x >> 4, z >> 4)) return false;
+        for (int i = 0; i < depth; i++)
+            if (world.getBlockAt(x, Terrain.WATER_Y - i, z).getType() != Material.WATER) return false;
+        Location at = new Location(world, x + .5, MarineHabitat.SPAWN_Y, z + .5);
+        return world.getWorldBorder().isInside(at) && unclaimed(at);
+    }
+
     /** Three rings stay within 12–28 blocks even after centering on a block. */
     static Location bestiaryCandidate(Location center, double start, int attempt) {
         return ring(center, start + attempt * Math.TAU / 16, 13 + 7 * (attempt / 16));
@@ -642,9 +652,9 @@ public final class SpawnDirector {
                 Location spot=site==null?outdoorSpot(world,sx,sz):indoor.spot(world,sx,sz,site);
                 boolean marine=spot==null && site==null && !walkersOnly && layout!=null && layout.estuary()
                         && layout.flooded(sx,sz)
-                        && world.isChunkLoaded(sx>>4,sz>>4) && world.getBlockAt(sx,60,sz).getType()==org.bukkit.Material.WATER;
+                        && world.isChunkLoaded(sx>>4,sz>>4) && world.getBlockAt(sx,MarineHabitat.SPAWN_Y,sz).getType()==Material.WATER;
                 if(marine) {
-                    spot=new Location(world,sx+.5,60,sz+.5);
+                    spot=new Location(world,sx+.5,MarineHabitat.SPAWN_Y,sz+.5);
                     if(!unclaimed(spot) || !world.getWorldBorder().isInside(spot)) continue;
                 }
                 if(spot==null||nearAnySurvivor(world,spot,Math.max(SpawnDistance.MINIMUM,plugin.settings().spawning().minDistance())))continue;
@@ -659,7 +669,10 @@ public final class SpawnDirector {
                 LivingEntity entity=null;
                 if(marine) {
                     if(!"walker".equals(id) || random.nextInt(4)!=0) continue;
-                    entity=(random.nextInt(12)==0?EstuarySpecies.ABYSS:EstuarySpecies.SILT).spawn(plugin,id,spot);
+                    MarineHabitat habitat = MarineHabitat.pick(sx, sz, random.nextInt(12) == 0,
+                            (bx, bz, depth) -> marineColumn(world, bx, bz, depth));
+                    if (habitat == null) continue;
+                    entity = (habitat == MarineHabitat.DEEP ? EstuarySpecies.ABYSS : EstuarySpecies.SILT).spawn(plugin, id, spot);
                     if(entity==null) continue;
                 } else if(site==null && !walkersOnly) {
                     var species=layout!=null && layout.estuary() && "walker".equals(id)

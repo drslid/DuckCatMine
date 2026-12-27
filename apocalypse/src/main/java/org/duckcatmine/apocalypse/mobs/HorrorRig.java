@@ -139,6 +139,20 @@ public final class HorrorRig {
     public static Quaternionf itemRendererCorrection(){
         return new Quaternionf(0,1,0,0);
     }
+    record Plate(Vector3f offset, Quaternionf rotation, Vector3f size) {}
+
+    /** Two ear shields hinge out from the edges of the Resonant's porcelain face.
+     * Coordinates in pixels relative to its head pivot (8,24,10). Forward is +Z. */
+    static Plate listeningPlate(int side, long elapsed, float scale, float yaw, Pose head) {
+        float t = Math.clamp(elapsed / 700f, 0f, 1f);
+        float angle = side * 2.26f * t * t * (3 - 2 * t);
+        float pixel = scale / 16;
+        var rotation = rotation(yaw, head);
+        var centre = new Vector3f(-side * 1.325f, 0, 0).rotateY(angle)
+                .add(side * 2.7f, 2, 4.5f).mul(pixel).rotate(rotation);
+        return new Plate(centre, rotation.rotateY(angle), new Vector3f(2.65f, 6.2f, .8f).mul(pixel));
+    }
+
     public static Pose pose(String kind, String part, Motion motion) {
         Action action = motion.action;
         boolean low = kind.equals("crawler");

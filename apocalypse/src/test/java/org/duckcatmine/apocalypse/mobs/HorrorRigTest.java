@@ -14,6 +14,35 @@ class HorrorRigTest {
         return new Motion(action, Math.PI / 2, false, false, seconds);
     }
 
+    @Test void listeningPlatesOpenSymmetricallyAboutFixedHingesDuringTheTenSecondPause() {
+        for (int side : new int[]{-1, 1}) {
+            float previous = 0;
+            for (long ms : new long[]{0, 100, 350, 600, 700, 9_999}) {
+                var plate = HorrorRig.listeningPlate(side, ms, 1, 0, REST);
+                assertTrue(side * plate.offset().x >= previous);
+                previous = side * plate.offset().x;
+                if (ms > 0) assertTrue(plate.offset().z > 4.5f / 16);
+                if (ms >= 700) assertTrue(previous > 3.5f / 16);
+                var edge = new Vector3f(side * plate.size().x / 2, 0, 0)
+                        .rotate(plate.rotation()).add(plate.offset());
+                assertEquals(side * 2.7f / 16, edge.x, .00001);
+                assertEquals(4.5f / 16, edge.z, .00001);
+            }
+        }
+        assertEquals(6, HorrorRig.PARTS.size());
+    }
+
+    @Test void listeningPlatesTurnAndScaleAboutTheHeadNotTheBody() {
+        var head = new Pose(-.64f, .18f);
+        var base = HorrorRig.listeningPlate(1, 400, 1, 0, REST);
+        for (float yaw : new float[]{0, 90, 180, -90}) {
+            var plate = HorrorRig.listeningPlate(1, 400, 1.4f, yaw, head);
+            var expected = new Vector3f(base.offset()).mul(1.4f).rotate(HorrorRig.rotation(yaw, head));
+            assertEquals(0, expected.distance(plate.offset()), .00001);
+            assertEquals(1.4f * base.size().y, plate.size().y, .00001);
+        }
+    }
+
     @Test void resonantClimbsAndBanksWithoutTwistingAcrossNorth() {
         assertEquals(2f / 70, HorrorRig.turn(179, -179), .001);
         assertEquals(-1f, HorrorRig.turn(90, -10));

@@ -31,13 +31,18 @@ public enum VehicleModel {
     PATROL("blindé Bastion", Chassis.FIELD, 4, 18, .83, 1.8, .91),
     AMBULANCE("ambulance Relève", Chassis.VAN, 4, 27, .94, 1.5, .76),
     TRUCK("camion Fret", Chassis.VAN, 2, 54, .78, 2, .95),
-    COUPE("coupé Éclair", Chassis.CAR, 2, 9, 1.18, 1, .72);
+    COUPE("coupé Éclair", Chassis.CAR, 2, 9, 1.18, 1, .72),
+    SPEEDBOAT("hors-bord Rafale", Chassis.SKIFF, 2, 9, 1.28, 1.25, .92),
+    RIVER_PATROL("patrouilleur Roseau", Chassis.LAUNCH, 4, 27, .88, 1.8, .68),
+    HULK("épave nautique", Chassis.LAUNCH, 0, 0, 1, 1, 1);
 
     private enum Chassis {
         CAR(2.3f,1.75f,.75,1.85,.40,"sedan"),
         BIKE(1.1f,1.3f,.2,.85,.62,"motorbike"),
         VAN(2.6f,2.4f,.85,2.3,.80,"van"),
-        FIELD(2.4f,2.2f,.8,2,.95,"jeep");
+        FIELD(2.4f,2.2f,.8,2,.95,"jeep"),
+        SKIFF(2.2f,1.5f,.77,1.9,.45,"motorbike"),
+        LAUNCH(2.3f,2.25f,.82,1.95,.52,"jeep");
 
         final float width, height;
         final double halfWidth, halfLength, seatY;
@@ -64,8 +69,9 @@ public enum VehicleModel {
     private static final double[][] VAN_SEATS = {{0.45, 1.05}, {-0.45, 1.05}, {0.45, -0.40}, {-0.45, -0.40}};
     private static final double[][] BIKE_SEATS = {{0, -0.15}, {0, -0.75}};
 
-    public boolean drivable() { return this != WRECK; }
-    public boolean shields() { return drivable() && this != MOTORBIKE; }
+    public boolean afloat() { return chassis == Chassis.SKIFF || chassis == Chassis.LAUNCH; }
+    public boolean drivable() { return this != WRECK && this != HULK; }
+    public boolean shields() { return drivable() && this != MOTORBIKE && this != SPEEDBOAT; }
     public int seatCount() { return seats; }
     public double[] seat(int index) {
         return (chassis == Chassis.BIKE ? BIKE_SEATS : chassis == Chassis.VAN ? VAN_SEATS : CAR_SEATS)[index];
@@ -181,7 +187,40 @@ public enum VehicleModel {
     static final String HEADLIGHT = "headlight";
     static final String TAILLIGHT = "taillight";
 
+    /** Stepped bow, stern drive and rub rails. Only the river launch has a canopy. */
+    private List<Part> boat(Material paint) {
+        var parts = new ArrayList<Part>();
+        boolean patrol = this == RIVER_PATROL;
+        Material hull = drivable() ? paint : Material.POLISHED_BLACKSTONE;
+        parts.add(part(BODY, hull, -.91,-.27,-1.81,1.82,.59,3.17));
+        parts.add(part("hood", hull, -.73,.01,1.36,1.46,.44,.47));
+        parts.add(part("hood", hull, -.46,.21,1.83,.92,.28,.33));
+        parts.add(part("engine", Material.BLACK_CONCRETE, -.32,-.28,-2.16,.64,.99,.38));
+        if (!drivable()) {
+            parts.add(part("rust", Material.BROWN_TERRACOTTA, -.85,.32,-1.53,.39,.27,2.5));
+            return parts;
+        }
+        parts.add(part("hood", hull, -.81,.32,.78,1.62,.13,.58));
+        parts.add(part("glass", Material.LIGHT_BLUE_STAINED_GLASS, -.78,.45,.73,1.56,patrol ? 1.27 : .39,.08));
+        parts.add(part("stripe", patrol ? Material.GRAY_CONCRETE : Material.WHITE_CONCRETE,
+                -.34,.45,1.04,.68,.03,.77));
+        for (int side : new int[]{-1,1}) {
+            parts.add(part("fender", hull, side*.84-.10,.32,-1.81,.20,.27,3.17));
+            parts.add(part("bumper", Material.BLACK_CONCRETE, side*.94-.04,.25,-1.80,.08,.14,3.16));
+            parts.add(light(HEADLIGHT,side*.56-.11,.28,1.81,.22,.12,.04));
+            if (patrol) for (double z : new double[]{-1.42,.71})
+                parts.add(part("rack", Material.GRAY_CONCRETE, side*.78-.045,.55,z,.09,1.17,.09));
+        }
+        if (patrol) {
+            parts.add(part("roof", hull, -.91,1.72,-1.48,1.82,.12,2.39));
+            parts.add(part("rack", Material.GRAY_CONCRETE, -.49,1.84,-.35,.98,.18,.27));
+        }
+        parts.add(light(TAILLIGHT,-.26,.49,-2.18,.52,.11,.04));
+        return parts;
+    }
+
     public List<Part> parts(Material paint) {
+        if (afloat()) return boat(paint);
         List<Part> parts = new ArrayList<>();
         if (this == WRECK) {
             parts.add(part(BODY, Material.BLACKSTONE, -0.95, 0.10, -2.10, 1.90, 0.60, 4.20));
@@ -266,7 +305,7 @@ public enum VehicleModel {
 
     /** The same concrete serves as asphalt outside a car. Only tagged vehicle items use the PBR variants. */
     String surface(String role) {
-        if (this == WRECK || role == null) return null;
+        if (!drivable() || role == null) return null;
         return switch (role) {
             case BODY, "hood", "roof", "fender", "stripe" -> "duckcatmine:vehicle_paint";
             case "bumper", "grille", "engine", "exhaust", "fork", "rack", "handlebar", "doors" -> "duckcatmine:vehicle_metal";

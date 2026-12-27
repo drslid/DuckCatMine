@@ -149,10 +149,10 @@ public final class ItemRegistry {
         for(int i=0;i<Expedition.SUITS.size();i++) for(int k=0;k<4;k++) {
             definitions.put(Expedition.id(i,k),new Definition(Expedition.SUITS.get(i)+" · "+Expedition.PARTS.get(k),
                     NamedTextColor.AQUA,Expedition.ARMOR.get(k),null,1,
-                    List.of("Tenue complète · "+Expedition.POWERS.get(i%6),"Série "+(1+i/6)+" / 5")));
+                    List.of("Tenue complète · "+Expedition.POWERS.get(i%6),SuitTrait.of(i).label,"Série "+(1+i/6)+" / 5")));
         }
         definitions.put("thermal",new Definition("Visière thermique",NamedTextColor.GOLD,Material.CHAINMAIL_HELMET,null,1,
-                List.of("Équipe-la pour repérer les infectés derrière les murs.")));
+                List.of("IR · 24 infectés derrière les murs à 64 m.", "Cycle de secteur · 18 s de vision, 6 s de recharge.", "Blanc ≤ 12 m · jaune ≤ 32 m · rouge au-delà.")));
         definitions.put("parachute",new Definition("Parachute de secours",NamedTextColor.AQUA,"minecraft:phantom_membrane",1,
                 List.of("Automatique après 2,5 blocs de chute.", "Inventaire ou sac d’expédition porté.",
                         "Usure : 1 à l’ouverture puis 1 tous les 10 blocs.")));
@@ -231,7 +231,7 @@ public final class ItemRegistry {
                 List.of("Nord en haut · orange lit · bleu survivants", "Points rouges · infectés en vue",
                         "/apoc gps · destinations · /apoc gps zoom")));
         definitions.put(AMMO, new Definition("Balles", NamedTextColor.WHITE, "minecraft:copper_nugget", 64,
-                List.of("Pistolet, fusil à pompe et mitraillette.", "Arme en main, F pour recharger.")));
+                List.of("Balles universelles · pistolet, pompe, mitraillette,","carabine Aube et fusil Atlas.", "Arme en main, F pour recharger.")));
         definitions.put(ROCKET, new Definition("Roquette", NamedTextColor.LIGHT_PURPLE, "minecraft:firework_rocket", 16,
                 List.of("Pour le lance-roquettes.", "Arme en main, F pour recharger.")));
         definitions.put(DECOY, new Definition("Leurre de poche", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:note_block", 8,
@@ -358,7 +358,7 @@ public final class ItemRegistry {
             definitions.put(gear.id(), new Definition(gear.label, gear.color, gear.material, null, 1, gear.lore));
         }
         definitions.put(CASH, new Definition("Pièce du réseau", NamedTextColor.GOLD, Material.PAPER, "minecraft:gold_nugget", 64,
-                List.of("De quoi payer : une ration, quelques litres.", "Range les billets dans un sac à dos avant de mourir.")));
+                List.of("De quoi payer : une ration, quelques litres.", "Range les pièces dans un sac à dos avant de mourir.")));
         definitions.put(RATION, new Definition("Ration de survie", NamedTextColor.GOLD, Material.COOKED_BEEF, null, 8,
                 List.of("Une portion scellée sortie d'un distributeur.")));
     }

@@ -26,6 +26,8 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.util.Vector;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.mobs.Appearance;
+import org.duckcatmine.apocalypse.mobs.InfectedAudio;
+import org.duckcatmine.apocalypse.perception.LoadedRay;
 import org.duckcatmine.apocalypse.survival.HandLight;
 
 /** What one survivor personally saw. The HUD and handheld map share the same observation, never the admin feed. */
@@ -209,13 +211,7 @@ public final class Sightings implements Listener {
         if (!Heartbeat.inView(direction, delta)) return false;
         if (delta.lengthSquared() < .0001) return true;
         World world = eye.getWorld();
-        // Loaded endpoints do not imply loaded terrain between them. Also cover ray rounding at chunk edges.
-        int x0 = (int) Math.floor(Math.min(eye.getX(), point.getX()) - .00001) >> 4;
-        int x1 = (int) Math.floor(Math.max(eye.getX(), point.getX()) + .00001) >> 4;
-        int z0 = (int) Math.floor(Math.min(eye.getZ(), point.getZ()) - .00001) >> 4;
-        int z1 = (int) Math.floor(Math.max(eye.getZ(), point.getZ()) + .00001) >> 4;
-        for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++)
-            if (!world.isChunkLoaded(x, z)) return false;
+        if (!LoadedRay.between(eye, point)) return false;
         double distance = delta.length();
         return world.rayTraceBlocks(eye, delta.normalize(), distance, FluidCollisionMode.NEVER, true, block -> {
             String material = block.getType().name();
@@ -250,10 +246,14 @@ public final class Sightings implements Listener {
             scan(observer, memory);
             if (!memory.positions.isEmpty()) throw new IllegalStateException("Repérage dans le dos");
             observer.setRotation(-90 * sign, 0);
+            Location ear = observer.getEyeLocation(), voice = walker.getEyeLocation();
+            InfectedAudio.verifyBarrier(ear, voice, false);
             wall.forEach(b -> b.setType(Material.STONE, false));
+            InfectedAudio.verifyBarrier(ear, voice, true);
             scan(observer, memory);
             if (!memory.positions.isEmpty()) throw new IllegalStateException("Repérage à travers un mur");
             wall.forEach(b -> b.setType(Material.GLASS, false));
+            InfectedAudio.verifyBarrier(ear, voice, true);
             scan(observer, memory);
             if (memory.positions.size() != 1 || !memory.positions.containsKey(walker.getUniqueId()))
                 throw new IllegalStateException("Rôdeur absent du radar derrière la vitre");
@@ -269,7 +269,7 @@ public final class Sightings implements Listener {
             observer.setRotation(90 * sign, 0);
             scan(observer, memory);
             if (!memory.snapshot().isEmpty()) throw new IllegalStateException("Trace hors du champ de vision");
-            return "Rôdeur visible derrière la vitre, masqué par un mur, retrouvé puis effacé dès le demi-tour";
+            return "Rôdeur visible derrière la vitre, masqué par un mur, voix atténuée derrière les deux, effacé au demi-tour";
         } finally {
             if (walker != null) {
                 plugin.mobs().forget(walker.getUniqueId());

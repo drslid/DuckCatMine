@@ -52,7 +52,8 @@ public final class Expedition implements Listener {
 
     private static final NamespacedKey WEIGHT = new NamespacedKey("duckcatmine", "backpack_weight");
     private final DuckCatApocalypse plugin;
-    private final Map<UUID,List<TextDisplay>> heat=new HashMap<>();
+    private final Map<UUID,SuitTrait> traits=new HashMap<>();
+    private final Map<UUID,ThermalSight> heat=new HashMap<>();
     private final Map<UUID,ItemDisplay> packs=new HashMap<>();
     private final Map<UUID,Integer> pages=new HashMap<>();
     public Expedition(DuckCatApocalypse plugin) { this.plugin=plugin; }
@@ -119,17 +120,17 @@ public final class Expedition implements Listener {
     @EventHandler(priority=EventPriority.LOWEST)
     public void death(org.bukkit.event.entity.PlayerDeathEvent e) {
         var p=e.getEntity();
-        removePack(p);
+        release(p);
         closePocket(p);
     }
 
     @EventHandler public void leave(org.bukkit.event.player.PlayerQuitEvent e) {
-        removePack(e.getPlayer());
+        release(e.getPlayer());
         pages.remove(e.getPlayer().getUniqueId());
     }
 
     @EventHandler public void changeWorld(org.bukkit.event.player.PlayerChangedWorldEvent e) {
-        removePack(e.getPlayer());
+        release(e.getPlayer());
     }
 
     @EventHandler public void close(InventoryCloseEvent e) {
@@ -142,13 +143,13 @@ public final class Expedition implements Listener {
     }
 
     public void tick() {
-        Set<UUID> visible=new HashSet<>(),carrying=new HashSet<>();
+        Set<UUID> equipped=new HashSet<>(),visible=new HashSet<>(),carrying=new HashSet<>();
         if(plugin.scenario().isEnabled() && plugin.scenario().world()!=null)
             for(Player p:plugin.scenario().world().getPlayers()) if(active(p)) {
-                armor(p);
+                if (armor(p)) equipped.add(p.getUniqueId());
                 if(plugin.items().is(p.getInventory().getHelmet(),"thermal")) {
                     visible.add(p.getUniqueId());
-                    scan(p);
+                    heat.computeIfAbsent(p.getUniqueId(), id -> new ThermalSight()).update(plugin,p);
                 }
                 int count = backpacks(p);
                 weight(p, count, true);
@@ -157,9 +158,15 @@ public final class Expedition implements Listener {
                     pack(p);
                 }
             }
+        traits.entrySet().removeIf(e -> {
+            if (equipped.contains(e.getKey())) return false;
+            var p = Bukkit.getPlayer(e.getKey());
+            if (p != null) e.getValue().apply(p,false);
+            return true;
+        });
         heat.entrySet().removeIf(e->{
             if(visible.contains(e.getKey())) return false;
-            e.getValue().forEach(Entity::remove);
+            e.getValue().close(Bukkit.getPlayer(e.getKey()));
             return true;
         });
         packs.entrySet().removeIf(e->{
@@ -228,25 +235,41 @@ public final class Expedition implements Listener {
         if (speed.getModifier(WEIGHT) != null) throw new IllegalStateException("Poids résiduel");
     }
 
-    private void armor(Player p) {
-        var gear=p.getInventory().getArmorContents();
-        String boots=plugin.items().idOf(gear[0]);
-        if(boots==null || !boots.startsWith("suit_")) return;
-        for(int i=0;i<SUITS.size();i++) if(id(i,0).equals(boots)) {
-            for(int j=1;j<4;j++) if(!plugin.items().is(gear[j],id(i,j))) return;
-            var power=switch(i%6) {
-                case 0 -> PotionEffectType.RESISTANCE;
-                case 1 -> PotionEffectType.WATER_BREATHING;
-                case 2 -> PotionEffectType.NIGHT_VISION;
-                case 3 -> PotionEffectType.SPEED;
-                case 4 -> PotionEffectType.HASTE;
-                default -> PotionEffectType.STRENGTH;
-            };
-            p.addPotionEffect(new PotionEffect(power,i%6==2?250:32,i>=24 && i%6!=0?1:0,true,false));
+    static int complete(String[] pieces) {
+        if (pieces.length != 4 || pieces[0] == null || !pieces[0].startsWith("suit_")) return -1;
+        for (int i = 0; i < SUITS.size(); i++) {
+            if (!id(i,0).equals(pieces[0])) continue;
+            for (int j = 1; j < 4; j++) if (!id(i,j).equals(pieces[j])) return -1;
+            return i;
         }
+        return -1;
     }
 
-    private void removePack(Player player) {
+    private boolean armor(Player p) {
+        var gear = p.getInventory().getArmorContents();
+        int i = complete(Arrays.stream(gear).map(plugin.items()::idOf).toArray(String[]::new));
+        if (i < 0) return false;
+        SuitTrait next = SuitTrait.of(i);
+        SuitTrait old = traits.put(p.getUniqueId(), next);
+        if (old != null && old != next) old.apply(p, false);
+        next.apply(p, true);
+        var power=switch(i%6) {
+            case 0 -> PotionEffectType.RESISTANCE;
+            case 1 -> PotionEffectType.WATER_BREATHING;
+            case 2 -> PotionEffectType.NIGHT_VISION;
+            case 3 -> PotionEffectType.SPEED;
+            case 4 -> PotionEffectType.HASTE;
+            default -> PotionEffectType.STRENGTH;
+        };
+        p.addPotionEffect(new PotionEffect(power,i%6==2?250:32,i>=24 && i%6!=0?1:0,true,false));
+        return true;
+    }
+
+    private void release(Player player) {
+        var trait = traits.remove(player.getUniqueId());
+        if (trait != null) trait.apply(player,false);
+        var sight = heat.remove(player.getUniqueId());
+        if (sight != null) sight.close(player);
         weight(player, 0);
         var display = packs.remove(player.getUniqueId());
         if (display != null) display.remove();
@@ -315,32 +338,21 @@ public final class Expedition implements Listener {
         }
     }
 
-    private void scan(Player p) {
-        var markers=heat.computeIfAbsent(p.getUniqueId(),k->new ArrayList<>());
-        int n=0;
-        for(var mob:p.getWorld().getNearbyEntitiesByType(Mob.class,p.getLocation(),64)) {
-            if(!plugin.mobs().isScenarioMob(mob) || p.getLocation().distanceSquared(mob.getLocation())>4096) continue;
-            if(n==24) break;
-            if(n>=markers.size() || !markers.get(n).isValid()) {
-                var dot=p.getWorld().spawn(mob.getEyeLocation(),TextDisplay.class,d->{
-                    d.setPersistent(false);
-                    d.setVisibleByDefault(false);
-                    d.setSeeThrough(true);
-                    d.setBillboard(Display.Billboard.CENTER);
-                    d.text(Component.text("◆",net.kyori.adventure.text.format.NamedTextColor.RED));
-                    d.setBackgroundColor(Color.fromARGB(0));
-                });
-                p.showEntity(plugin,dot);
-                if(n==markers.size()) markers.add(dot); else markers.set(n,dot);
-            }
-            markers.get(n++).teleport(mob.getEyeLocation());
-        }
-        while(markers.size()>n) markers.removeLast().remove();
+    public static void verifyProfiles(Mob mob) {
+        SuitTrait.ANCHOR.apply(mob, true);
+        try {
+            var marker = ThermalSight.create(mob);
+            try {
+                if (!marker.isSeeThrough() || marker.isPersistent() || marker.isVisibleByDefault())
+                    throw new IllegalStateException("Signal thermique non privé");
+            } finally { marker.remove(); }
+        } finally { SuitTrait.ANCHOR.apply(mob, false); }
     }
 
     public void stop() {
-        for (Player player : Bukkit.getOnlinePlayers()) weight(player, 0);
-        heat.values().forEach(list->list.forEach(Entity::remove));
+        for (Player player : Bukkit.getOnlinePlayers()) release(player);
+        traits.clear();
+        heat.values().forEach(s -> s.close(null));
         heat.clear();
         packs.values().forEach(Entity::remove);
         packs.clear();

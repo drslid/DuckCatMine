@@ -227,9 +227,9 @@ public final class MetroDispenser implements Listener {
             });
             menu.inventory.setItem(slot, icon);
         }
-        ItemStack wallet = ItemStack.of(Material.PAPER);
+        ItemStack wallet = ItemStack.of(Material.GOLD_NUGGET);
         wallet.editMeta(meta -> meta.displayName(Component.text(
-                "Tes billets · " + balance + " $", NamedTextColor.GREEN)));
+                "Tes pièces · " + balance + " $", NamedTextColor.GREEN)));
         menu.inventory.setItem(22, wallet);
         ItemStack timer = ItemStack.of(Material.CLOCK);
         timer.editMeta(meta -> meta.displayName(Component.text(refill(stock.refillInMs()), NamedTextColor.YELLOW)));

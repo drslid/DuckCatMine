@@ -327,12 +327,13 @@ public final class NoiseService implements Listener {
             throw new IllegalStateException("Portée des pas incorrecte selon l’équipement");
         if (stepReach(walk, null, Material.GRASS_BLOCK, Material.TALL_GRASS) != 0
                 || stepReach(walk, imitation, Material.MOSS_BLOCK, Material.SHORT_GRASS) != 0
-                || stepReach(walk, pair, Material.RED_SAND, Material.AIR) != 0
+                || stepReach(walk, null, Material.SAND, Material.AIR) != 0
+                || stepReach(walk, null, Material.RED_SAND, Material.AIR) != 0
                 || stepReach(sprint, pair, Material.SAND, Material.AIR) != noise.sprint() / 2
                 || stepReach(sprint, null, Material.WHITE_WOOL, Material.AIR) != 0
                 || stepReach(walk, null, Material.WHITE_CARPET, Material.WHITE_CARPET) != 0)
             throw new IllegalStateException("Portée des pas incorrecte selon le sol");
-        return "Bottes authentifiées, portée des pas divisée par deux sur herbe et sable, laine silencieuse";
+        return "Bottes authentifiées, marche silencieuse et portée du sprint divisée par deux sur herbe et sable, laine silencieuse";
     }
 
     /** Once per second, compare ground positions. Camera rotation and a held sprint key are silent. */

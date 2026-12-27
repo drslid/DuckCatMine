@@ -744,7 +744,7 @@ public final class FixtureService implements Listener {
             inventory.setItem(vendingSlot(offers.size(), n), shown);
         }
         long minutes = Math.max(1, Math.ceilDiv(menu.shipment.next() - System.currentTimeMillis(), 60_000L));
-        inventory.setItem(22, button(Material.PAPER, "Tes billets · " + balance + " $", NamedTextColor.GREEN,
+        inventory.setItem(22, button(Material.GOLD_NUGGET, "Tes pièces · " + balance + " $", NamedTextColor.GREEN,
                 List.of("Prochain réassort dans " + minutes + " min.", "/apoc gps marché pour comparer.")));
     }
 
@@ -870,7 +870,7 @@ public final class FixtureService implements Listener {
         inventory.setItem(15, button(Material.LIME_STAINED_GLASS_PANE, "+ 1 L", NamedTextColor.GREEN, List.of()));
         inventory.setItem(16, button(Material.LIME_STAINED_GLASS_PANE, "+ 5 L", NamedTextColor.GREEN, List.of()));
         int affordable = Prices.affordable(balance, perLitre, room);
-        inventory.setItem(19, button(Material.EMERALD, "Mon budget · " + affordable + " L", NamedTextColor.YELLOW, List.of("Choisit le maximum selon tes billets.")));
+        inventory.setItem(19, button(Material.GOLD_NUGGET, "Mon budget · " + affordable + " L", NamedTextColor.YELLOW, List.of("Choisit le maximum selon tes pièces.")));
         inventory.setItem(20, button(Material.WATER_BUCKET, "Plein (" + room + " L)", NamedTextColor.AQUA, List.of("Le plein coûte " + Prices.fuelCost(room, perLitre) + " $.")));
         inventory.setItem(22, button(Material.EMERALD_BLOCK, "Confirmer · " + menu.litres + " L pour " + cost + " $",
                 cost <= balance && menu.litres > 0 ? NamedTextColor.GREEN : NamedTextColor.RED, List.of("Rien n'est payé avant ce clic.")));

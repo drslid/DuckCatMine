@@ -95,18 +95,29 @@ enum LaserCannon {
         double distance = direction.length();
         if (distance < .01) return;
         direction.normalize();
-        if(this==ORAGE || this==VIGILE) {
-            boolean rocket=this==ORAGE;
-            for(double d=.7;d<distance;d+=rocket?.45:1.6)
-                world.spawnParticle(rocket?Particle.SMOKE:Particle.CRIT,pivot.clone().add(direction.clone().multiply(d)),1,0,0,0,0);
-            world.playSound(pivot,rocket?Sound.ENTITY_FIREWORK_ROCKET_LAUNCH:Sound.ENTITY_GENERIC_EXPLODE,.42f,rocket?.6f:1.9f);
-            if(rocket) {
-                world.spawnParticle(Particle.EXPLOSION,end,1);
-                world.playSound(end,Sound.ENTITY_GENERIC_EXPLODE,.8f,.9f);
+        if (this == ORAGE || this == VIGILE) {
+            boolean rocket = this == ORAGE;
+            double spacing = rocket ? .5 : 1.5;
+            var trace = new Particle.DustOptions(Color.fromRGB(rgb), rocket ? 1f : .65f);
+            var point = pivot.clone().add(direction.clone().multiply(.8));
+            var step = direction.multiply(spacing);
+            world.spawnParticle(Particle.FLAME, point, rocket ? 5 : 2, .035, .035, .035, .015);
+            for (double d = .8; d < distance; d += spacing) {
+                if (rocket) world.spawnParticle(Particle.SMOKE, point, 1, .05, .05, .05, .005);
+                world.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, trace);
+                point.add(step);
+            }
+            if (rocket) {
+                world.playSound(pivot, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, .42f, .6f);
+                world.spawnParticle(Particle.EXPLOSION, end, 1);
+                world.playSound(end, Sound.ENTITY_GENERIC_EXPLODE, .8f, .9f);
+            } else {
+                world.playSound(pivot, Sound.ENTITY_GENERIC_EXPLODE, .42f, 1.9f);
+                world.spawnParticle(Particle.CRIT, end, 5, .08, .08, .08, .08);
             }
             return;
         }
-        var dust = new Particle.DustOptions(Color.fromRGB(rgb), this == PULSAR ? 1.16f : .89f);
+        var dust = new Particle.DustOptions(Color.fromRGB(rgb), this == HELIOS ? 1.35f : this == PULSAR ? 1.16f : .89f);
         var core = new Particle.DustOptions(Color.fromRGB(0xefd5ff), .65f);
         var point = pivot.clone().add(direction.clone().multiply(.67));
         world.spawnParticle(Particle.ELECTRIC_SPARK, point, 4, .04, .04, .04, .02);
@@ -116,7 +127,7 @@ enum LaserCannon {
             if (this == PULSAR && i % 3 == 0) world.spawnParticle(Particle.DUST, point, 1, 0, 0, 0, 0, core);
         }
         world.spawnParticle(Particle.ELECTRIC_SPARK, end, 6, .12, .12, .12, .06);
-        world.playSound(pivot, Sound.BLOCK_BEACON_POWER_SELECT, .53f, this == PULSAR ? 1.48f : 2f);
+        world.playSound(pivot, Sound.BLOCK_BEACON_POWER_SELECT, .53f, this == HELIOS ? .82f : this == PULSAR ? 1.48f : 2f);
         if (this == PULSAR) world.playSound(pivot, Sound.BLOCK_AMETHYST_BLOCK_CHIME, .64f, .72f);
     }
 }

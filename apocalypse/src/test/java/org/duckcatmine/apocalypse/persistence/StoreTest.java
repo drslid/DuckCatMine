@@ -33,6 +33,36 @@ class StoreTest {
     private Database db;
     private final UUID alex = UUID.randomUUID();
 
+    @Test void onlyRolledBackFirstEntriesCanRetryTheStreetArrival() {
+        db.call(c -> {
+            Store.ensurePlayer(c, alex, "Alex", 0);
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                assertTrue(Store.firstArrival(c, alex));
+                long seq = Store.nextSeq(c, alex);
+                Store.insertOp(c, alex, seq, OpType.ENTER, null, attempt);
+                Store.createRun(c, alex, "attempt" + attempt, "ground_zero", attempt);
+                assertFalse(Store.firstArrival(c, alex));
+                Store.setOpState(c, alex, seq, attempt < 3 ? OpState.ROLLED_BACK : OpState.DONE);
+            }
+            assertFalse(Store.firstArrival(c, alex));
+            return null;
+        });
+    }
+
+    @Test void anInterruptedIntroNeverMovesASurvivorBackToTheStreet() {
+        db.call(c -> {
+            assertTrue(Store.firstArrival(c,alex));
+            Store.ensurePlayer(c,alex,"Alex",0);
+            assertTrue(Store.firstArrival(c,alex));
+            Store.createRun(c,alex,"first","ground_zero",1);
+            assertFalse(Store.introSeen(c,alex));
+            assertFalse(Store.firstArrival(c,alex));
+            Store.setIntroSeen(c,alex);
+            assertFalse(Store.firstArrival(c,alex));
+            return null;
+        });
+    }
+
     @BeforeEach
     void open() {
         db = Database.open(dir.resolve("apocalypse.db"), LOG);

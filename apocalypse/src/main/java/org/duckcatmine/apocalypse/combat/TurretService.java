@@ -45,6 +45,7 @@ import org.duckcatmine.apocalypse.Text;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.duckcatmine.apocalypse.perception.PersonalNoise;
+import org.duckcatmine.apocalypse.perception.LoadedRay;
 
 /** Indexed defences on resident chunks. Crossbows shoot real bolts, laser cannons use line-of-sight pulses. */
 public final class TurretService implements Listener {
@@ -197,15 +198,16 @@ public final class TurretService implements Listener {
         Location pivot = foot.clone().add(0, LaserModel.PIVOT, 0);
         if (turret.cannon == null || !turret.cannon.valid()) {
             turret.clearVisuals();
-            turret.cannon = new LaserModel(pivot, laser == LaserCannon.PULSAR || laser == LaserCannon.HELIOS);
+            turret.cannon = new LaserModel(pivot, laser);
         }
-        boolean active = (turret.placed.data() & 1) == 0;
+        boolean active = (turret.placed.data() & 1) == 0 && plugin.generators().supplied(block, turret.placed.owner());
         turret.cannon.power(active);
         if (!active || activeTicks < turret.nextShot) return false;
         Player owner = Bukkit.getPlayer(turret.placed.owner());
         if (!plugin.sessions().canAssist(owner)) owner = null;
         LivingEntity enemy = target(pivot, foot, LaserCannon.RANGE, owner);
         if (enemy == null) return true;
+        // Five-tick polling rounds Hélios' 16-tick minimum to 20 ticks without contention.
         turret.nextShot = activeTicks + laser.ticks;
         var end = aim(enemy);
         turret.cannon.aim(pivot.clone().setDirection(end.toVector().subtract(pivot.toVector())));
@@ -213,13 +215,30 @@ public final class TurretService implements Listener {
         turret.fired++;
         double before = enemy.getHealth();
         laser.fire(plugin, pivot, enemy, owner);
-        if(laser==LaserCannon.ORAGE) for(var other:block.getWorld().getNearbyEntitiesByType(Mob.class,end,3)) {
-            if(other!=enemy && plugin.mobs().isScenarioMob(other) && plugin.bags().canTargetCarrier(owner,other)
-                    && other.hasLineOfSight(end)) other.damage(9);
+        if (laser == LaserCannon.ORAGE) {
+            for (var other : block.getWorld().getNearbyEntitiesByType(Mob.class, end, 3)) {
+                if (other.equals(enemy) || !hostile(other, owner)) continue;
+                Location point = aim(other);
+                if (end.distanceSquared(point) <= 9 && clearShot(end, point)) other.damage(9);
+            }
         }
         if (enemy.isDead() || enemy.getHealth() < before) turret.hits++;
         plugin.noise().emit(pivot, 6, null);
         return true;
+    }
+
+    private boolean hostile(Mob mob, Player owner) {
+        return mob.isValid() && !mob.isDead() && !mob.isInvulnerable()
+                && !(mob instanceof org.bukkit.entity.Tameable pet && pet.isTamed())
+                && plugin.mobs().isScenarioMob(mob) && plugin.bags().canTargetCarrier(owner, mob);
+    }
+
+    private static boolean clearShot(Location from, Location to) {
+        if (!LoadedRay.between(from, to)) return false;
+        var ray = to.toVector().subtract(from.toVector());
+        double length = ray.length();
+        return length < .01 || from.getWorld().rayTraceBlocks(from, ray.normalize(), length,
+                org.bukkit.FluidCollisionMode.NEVER, true) == null;
     }
 
     /** Feet-to-base distance includes a target exactly 20 blocks away on level ground.
@@ -229,36 +248,14 @@ public final class TurretService implements Listener {
         LivingEntity best = null;
         double nearest = range * range;
         for (Entity entity : origin.getWorld().getNearbyEntities(centre, range, range, range)) {
-            if (!(entity instanceof Mob living) || !living.isValid() || living.isDead() || living.isInvulnerable()
-                    || !plugin.mobs().isScenarioMob(living) || !plugin.bags().canTargetCarrier(owner, living)) continue;
+            if (!(entity instanceof Mob living) || !hostile(living, owner)) continue;
             Location aim = aim(living);
             double distance = centre.distanceSquared(base == null ? aim : living.getLocation());
-            if (distance > nearest || !loadedRay(origin, aim)) continue;
-            var ray = aim.toVector().subtract(origin.toVector());
-            double length = ray.length();
-            if (length < .01 || origin.getWorld().rayTraceBlocks(origin, ray.normalize(), length,
-                    org.bukkit.FluidCollisionMode.NEVER, true) != null) continue;
+            if (distance > nearest || origin.distanceSquared(aim) < .0001 || !clearShot(origin, aim)) continue;
             nearest = distance;
             best = living;
         }
         return best;
-    }
-
-    /** Check every crossed chunk, including a very short segment beside a chunk corner. */
-    private static boolean loadedRay(Location from, Location to) {
-        int x = from.getBlockX() >> 4, z = from.getBlockZ() >> 4;
-        int tx = to.getBlockX() >> 4, tz = to.getBlockZ() >> 4;
-        int sx = Integer.compare(tx, x), sz = Integer.compare(tz, z);
-        while (from.getWorld().isChunkLoaded(x, z)) {
-            if (x == tx && z == tz) return true;
-            double crossX = x == tx ? Double.POSITIVE_INFINITY
-                    : ((x + (sx > 0 ? 1 : 0)) * 16 - from.getX()) / (to.getX() - from.getX());
-            double crossZ = z == tz ? Double.POSITIVE_INFINITY
-                    : ((z + (sz > 0 ? 1 : 0)) * 16 - from.getZ()) / (to.getZ() - from.getZ());
-            if (crossX <= crossZ) x += sx;
-            if (crossZ <= crossX) z += sz;
-        }
-        return false;
     }
 
     public boolean hasVisual(Block block) {
@@ -276,8 +273,8 @@ public final class TurretService implements Listener {
         List<String> seen=new ArrayList<>();
         for(Entity e:origin.getWorld().getNearbyEntities(origin,range,range,range)) if(e instanceof LivingEntity living) {
             Location end=aim(living); double distance=end.distance(origin);
-            var hit=distance<.01 || !loadedRay(origin,end)?null:origin.getWorld().rayTraceBlocks(origin,end.toVector().subtract(origin.toVector()).normalize(),distance,org.bukkit.FluidCollisionMode.NEVER,true);
-            seen.add(e.getType()+" "+e.getUniqueId()+" enemy="+plugin.mobs().isScenarioMob(e)+" d="+distance+" valid="+e.isValid()+" ticking="+e.isTicking()+" hp="+living.getHealth()+" loaded="+loadedRay(origin,end)+" wall="+(hit==null?"none":hit.getHitBlock()));
+            var hit=distance<.01 || !LoadedRay.between(origin, end)?null:origin.getWorld().rayTraceBlocks(origin,end.toVector().subtract(origin.toVector()).normalize(),distance,org.bukkit.FluidCollisionMode.NEVER,true);
+            seen.add(e.getType()+" "+e.getUniqueId()+" enemy="+plugin.mobs().isScenarioMob(e)+" d="+distance+" valid="+e.isValid()+" ticking="+e.isTicking()+" hp="+living.getHealth()+" loaded="+LoadedRay.between(origin, end)+" wall="+(hit==null?"none":hit.getHitBlock()));
         }
         List<String> bolts=new ArrayList<>();
         for(var e:shots.entrySet()) if(e.getValue().turret()==t) {
@@ -362,7 +359,7 @@ public final class TurretService implements Listener {
             Text.info(event.getPlayer(), label + " · Rétablis le socle plat et dégage le bloc au-dessus.");
             return;
         }
-        if (paused == 0 && laser == null && !plugin.generators().supplied(event.getClickedBlock(), placed.owner())) {
+        if (paused == 0 && !plugin.generators().supplied(event.getClickedBlock(), placed.owner())) {
             Text.info(event.getPlayer(), label + " · En attente du courant de l’équipe.");
             return;
         }

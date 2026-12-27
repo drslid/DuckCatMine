@@ -6,6 +6,45 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 
 ![Carte et alertes de Ground Zero avec données fictives](screens/ground-zero-desktop.png)
 
+## Expédition 2060 · alpha.149
+
+### Deux départs depuis les Brisants
+
+Repérez les grues, puis longez le quai vers le nord. Ces deux petites embarcations se pilotent. Les grands navires restent des lieux de fouille.
+
+| Modèle | Mouillage X/Z | Places, pilote compris | Soute | Eau nécessaire |
+| --- | --- | ---: | ---: | --- |
+| Rafale, hors-bord orange | −2056 / −44 | 2 | 9 | 2 blocs de profondeur |
+| Roseau, patrouilleur vert | −2024 / −44 | 4 | 27 | 1 bloc de profondeur |
+
+Gardez trois blocs de dégagement au-dessus de l’eau. La Rafale convient à la baie. Le Roseau peut emprunter les chenaux plus bas. Neuf autres mouillages sont prévus sur la rivière. Une coque déjà partie ne réapparaît pas à chaque visite. Un quai encombré ou protégé peut empêcher la mise à l’eau. Les véhicules utilisent les commandes de conduite et la jauge de carburant habituelles. Pour ouvrir la soute, placez-vous à l’arrière à main vide, véhicule arrêté et sans passager. Sur une épave, seul le retrait reste possible.
+
+### Pendant la coupure
+
+Les cinq tours et la mini-arbalète cessent de tirer sans courant. Une panne locale concerne un secteur électrique de 48 × 48 blocs. Pendant l’éclipse, tous les secteurs sont concernés. Dans un bâtiment revendiqué, alimentez son groupe. Dehors, faites tourner un groupe de votre équipe dans le même secteur. Il doit rester chargé et alimenté. La reprise respecte la pause manuelle. Les infectés peuvent encore endommager les tours à l’arrêt.
+
+| Tour | Repère | PV | Délai minimal effectif à 20 ticks/s |
+| --- | --- | ---: | ---: |
+| Vigile | Canon long et magasin latéral | 60 | 0,5 s |
+| Orage | Quatre tubes et souffle de 3 blocs | 120 | 3 s |
+| Aurore | Optique blanche | 90 | 2 s |
+| Pulsar | Cristal violet | 150 | 1 s |
+| Hélios | Dissipateur cuivre et lentille rouge | 180 | 1 s |
+
+La portée est de 20 blocs. Les munitions sont illimitées. À pleine santé, Némésis demande 30 impacts blancs, 20 violets ou 15 rouges. Hélios a un délai interne de 16 ticks, arrondi à 20 par le contrôle toutes les cinq unités. Une cible à couvert et un animal sain échappent au souffle d’Orage.
+
+### Réagir aux signaux
+
+Les volets bruns du Résonant s’écartent en 0,7 seconde lorsqu’il écoute. Pendant ses dix secondes d’arrêt, éloignez-vous du dernier bruit sur l’herbe ou le sable en marchant. Une porte ou une boisson peut encore vous trahir. Un obstacle entre vous et un infecté atténue les bruits de pas et les voix à 30 % de leur volume à cette distance. Les appels restent plus audibles.
+
+**Visière IR.** Sur les 24 contacts les plus proches à 64 blocs maximum, la distance passe du rouge au jaune à 32 blocs, puis au blanc à 12 blocs. Le symbole distingue les petits, moyens et grands gabarits. Les repères traversent les murs et sont privés. La jauge alterne 18 secondes de détection et 6 de recharge sur l’horloge du scénario. Retirer la visière ne relance pas le cycle. Le GPS ordinaire conserve sa règle de visibilité.
+
+**Pièces du réseau.** Une pièce vaut 1 $. Les anciens billets authentifiés restent acceptés à la même valeur. Un paiement peut compléter une pile d’ancienne monnaie, même lorsque toutes les cases sont occupées.
+
+### Visiter les logements témoins
+
+[Comparer les 20 plans de maison](../site/public/habitats2060.html) dans les Docks, les Forges mortes, les Vergers, les Hauts de givre et Verre Noir. Les archives WorldEdit 26.3 et 26.4 sont proposées pour un monde de création séparé. Ces maquettes ne remplacent pas encore vos maisons.
+
 ## Traverser le port
 
 **Port des Brisants · X −2052, Z −8.** Depuis le viaduc, descendez les marches au nord vers les grues jaunes. Les cinq navires sont à quai pour de bon. Suivez les pontons en bois jusqu’aux ouvertures du bastingage. Cherchez des pièces à la passerelle, les effets des passagers dans les cabines du ferry et des marchandises près des conteneurs du cargo de 181 blocs.
@@ -90,7 +129,7 @@ Partez de **Belvédère** pour les hauteurs enneigées ou des **Chantiers** pour
 
 ## Expédition dans l’Estuaire
 
-À la première entrée avec l’introduction active, la radio vous demande de trouver un abri. Le jeu cherche une rue dégagée près de votre lit et garde la chambre comme solution de repli. **Repérez la flèche orange du GPS** avant de quitter le quartier.
+À la première entrée avec l’introduction active, la radio vous demande de trouver un abri. La première recherche privilégie les logements du pourtour du centre historique. La transmission annonce le quartier. Une rue bloquée laisse la chambre comme repli. Une extraction ou une vie reprise après interruption de la transmission ne relance pas le départ dans la rue. **Repérez la flèche orange du GPS** avant de quitter le quartier.
 
 Les villes créées ou reconstruites avec l’alpha.128 occupent un carré de **4 800 blocs de côté** dans une bordure de 7 680 blocs. Le centre conserve les lignes M1 à M5. À moins de 13 blocs d’une entrée, tapez `/apoc metro express`, choisissez un arrêt et restez près du point de départ pendant huit secondes. Le transfert est direct. Pour revenir, cliquez sur la balise de la station et choisissez République. La rubrique **Express · Estuaire** de la carte du panneau situe les 16 arrêts.
 
@@ -109,9 +148,9 @@ Les trois hypermarchés **Horizon** se trouvent près de X/Z −1104/432, 1296/�
 - **Sac à dos** – deux compartiments de 36 cases. Clic droit en main principale pour ouvrir, puis Maj et clic droit pour passer au compartiment suivant. Le sac est visible dans votre dos uniquement pour les autres joueurs qui vous voient. Il suit votre torse même si vous tournez la caméra. Chaque sac conserve 80 % de la vitesse restante.
   Vous pouvez porter autant de sacs que votre inventaire le permet. Chaque sac, même vide, réduit de 20 % la vitesse restante, bonus compris. Avec un sac vous gardez 80 % de votre vitesse, avec deux 64 % et avec trois 51,2 %. La main secondaire et le curseur comptent aussi. Déposez un sac dans un coffre pour retrouver la vitesse correspondante. Le chariot ne compte pas comme un sac.
 - **Chariot de magasin** – six compartiments de 36 cases. Il se transporte comme un objet. Les sacs et chariots ne s’emboîtent pas.
-- **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 modèles se répartissent entre résistance, respiration aquatique, vision nocturne, vitesse, célérité et force.
+- **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 combinaisons associent un des six pouvoirs de base à une spécialité affichée sur la pièce. Par exemple, Sentinelle résiste au recul et Bastion renforce l’armure. Enlevez une pièce et la spécialité disparaît au prochain contrôle.
 - **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans votre inventaire ou vos sacs à dos pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
-- **Lunettes thermiques** – portez-les à la place du casque. Des losanges signalent jusqu’à 24 infectés dans un rayon de 64 blocs, même derrière une façade.
+- **Lunettes thermiques** – portez-les à la place du casque. Des symboles signalent jusqu’à 24 infectés dans un rayon de 64 blocs, même derrière une façade.
 - **Armureries** – la carabine Aube et le fusil Atlas partagent les balles des autres armes à feu. Les lance-roquettes utilisent encore des roquettes. Les tourelles Vigile, Orage et les trois lasers ont des tirs illimités. Dégagez leurs abords pour éviter que les infectés les détruisent au contact.
 
 ### Civils en fuite
@@ -136,7 +175,7 @@ Dans **Ground Zero → Règles**, modifie la ligne voulue puis valide la valeur.
 | Groupe | Réglage | Par défaut | Effet |
 | --- | --- | --- | --- |
 | Survie | Chance de se réveiller avec un outil | 50 % | À chaque nouvelle vie, une chance sur deux de recevoir un seul objet tiré au hasard parmi la pelle, la pioche, la hache et le couteau de cuisine. Sinon, le joueur commence les mains vides. |
-| Monde | Part des réveils en ville | 65 % | Détermine si la recherche d’un nouveau lit commence en ville ou à la campagne. Un lit déjà mémorisé et disponible reste prioritaire. |
+| Monde | Part des réveils en ville | 65 % | Règle la recherche ordinaire après les essais prioritaires en lisière du centre. Un lit déjà mémorisé et disponible reste prioritaire. |
 | Mort | Protection au réveil (s) | 30 s | Protège le joueur pendant ses premiers pas. La première attaque du joueur met fin à la protection. |
 | Monde | Introduction à la première entrée | Activée | Le réveil dure six secondes. Chaque joueur peut le passer avec `/apoc intro skip`. |
 | Monde | Délai pour quitter Ground Zero (s) | 10 s | Le joueur doit rester immobile et hors combat après `/apoc leave`. Une infection bloque le départ. |
@@ -211,7 +250,7 @@ Ces deux rendus de la carte en main proviennent de Paper sur une ville de test. 
 | Obtenir une carte, même sans pack | `/apoc gps carte` la place dans ta main secondaire si elle est libre, sinon dans ton inventaire. Tiens-la en main pour la lire. |
 | Voir une rue ou le quartier entier | `/apoc gps zoom` alterne entre 64, 256 et 128 blocs de largeur. La carte commence à 128. |
 | Acheter de l’eau | `/apoc gps eau` indique le distributeur en service le plus proche qui a de l’eau, dans les secteurs chargés à 128 blocs maximum. |
-| Revendre du butin | [Le Receleur](#revendre-au-receleur) reprend ton équipement contre des billets. Lance `/apoc gps revente`. |
+| Revendre du butin | [Le Receleur](#revendre-au-receleur) reprend ton équipement contre des pièces. Lance `/apoc gps revente`. |
 | Comparer les tarifs | `/apoc gps marché` compare les offres en stock. Clique sur le prix pour lancer le guidage. |
 | Se soigner, manger ou faire le plein | `/apoc gps soins`, `/apoc gps vivres`, `/apoc gps essence` |
 | Rejoindre une station | `/apoc gps metro` pour la plus proche ou `/apoc gps metro M3` pour la ligne verte. |
@@ -235,13 +274,13 @@ Pour afficher un point rouge, le serveur estime le champ de vision avec un cône
 
 ## Revendre au Receleur
 
-À court de billets pour acheter de l’eau ou faire le plein ? Le Receleur a installé des **guichets de reprise** derrière les grilles des banques et sur le quai du distributeur de butin rare dans les **60 stations de métro** du réseau complet. Cherche le **$ vert** sur la caisse blindée en cuivre.
+À court de pièces pour acheter de l’eau ou faire le plein ? Le Receleur a installé des **guichets de reprise** derrière les grilles des banques et sur le quai du distributeur de butin rare dans les **60 stations de métro** du réseau complet. Cherche le **$ vert** sur la caisse blindée en cuivre.
 
 1. Tape **`/apoc gps revente`** ou utilise le bouton du carnet. La flèche te guide vers une entrée, puis vers le guichet. Au métro, suis **↓ Passage** pour changer de quai. Le GPS vérifie les adresses lointaines à l’approche.
 2. Fais un **clic droit sur la borne**. Dans ton inventaire, fais un clic gauche sur l’objet pour proposer un lot ou un clic droit pour sélectionner tous les lots complets de la pile. Enlève d’abord les bottes que tu portes.
 3. Ajuste la quantité. Vérifie le nombre vendu, le prix total et le nouveau solde. Confirme par un **clic gauche sur le bloc d’émeraude**. Tu peux aussi annuler ou fermer le menu sans rien céder.
 
-| Exemple de reprise | Billets reçus |
+| Exemple de reprise | Pièces reçues |
 | --- | ---: |
 | 1 pain | 1 $ |
 | 4 ferrailles ou 6 balles | 1 $ |
@@ -260,11 +299,11 @@ Pour afficher un point rouge, le serveur estime le champ de vision avec un cône
 | Or | **18 $** | **162 $** | 2 $ chacune |
 | Netherite | 96 $ | 864 $ | Aucune pépite |
 
-Un fragment de Netherite vaut 6 $. Les quatre fragments et quatre lingots d’or nécessaires à la fabrication du lingot rapportent le même montant que le produit fini. Pour les gros paiements, prévois de la place dans ton sac. Par exemple, les 162 billets d’un bloc d’or occupent trois cases si tu pars sans argent.
+Un fragment de Netherite vaut 6 $. Les quatre fragments et quatre lingots d’or nécessaires à la fabrication du lingot rapportent le même montant que le produit fini. Pour les gros paiements, prévois de la place dans ton sac. Par exemple, les 162 pièces d’un bloc d’or occupent trois cases si tu pars sans argent.
 
 Avec 11 ferrailles, le bouton **Maximum** vend 8 pièces pour 2 $ et t’en laisse 3. Les objets courants se négocient par lots, dont 64 blocs pour les gravats. L’usure réduit le prix des outils et des pièces d’armure. Les tarifs de reprise tiennent compte des offres de rue et du métro, y compris du nombre d’unités par lot. Les exemples utilisent les réglages par défaut.
 
-Le paiement se fait en billets dans ton inventaire. Si le paiement ne tient pas, tu gardes ton objet. Vendre un manuel retire son bonus. Vide les boîtes de Shulker et les sacs avant la vente. Les billets, la carte GPS, les objets techniques et les produits distribués gratuitement sont exclus. Un devis expire après une minute de jeu. Une panne, un guichet endommagé ou une base protégée peuvent rendre une adresse inaccessible.
+Le paiement se fait en pièces dans ton inventaire. Si le paiement ne tient pas, tu gardes ton objet. Vendre un manuel retire son bonus. Vide les boîtes de Shulker et les sacs avant la vente. Les pièces, la carte GPS, les objets techniques et les produits distribués gratuitement sont exclus. Un devis expire après une minute de jeu. Une panne, un guichet endommagé ou une base protégée peuvent rendre une adresse inaccessible.
 
 ## Distributeurs de rue
 
@@ -279,7 +318,7 @@ Avec **`/apoc gps marché`**, compare les prix des distributeurs à 128 blocs da
 
 Le **casque Bastion** donne 4 points d’armure, 4 PV maximum et 25 % de résistance au recul. Les **jambières Percée** donnent 5 points d’armure et 15 % de vitesse d’attaque. Elles permettent de monter un bloc sans sauter et de tomber de trois blocs supplémentaires sans dégâts. Ces deux pièces alternent aux distributeurs or.
 
-Un **clic droit** ouvre la machine. Fais un **clic gauche** sur l’article. Confirme les achats violets, les achats or et les autres articles à partir de 30 $ avec le bouton vert. Échap annule la sélection. Si un autre joueur prend le dernier exemplaire avant toi, tu gardes tes billets.
+Un **clic droit** ouvre la machine. Fais un **clic gauche** sur l’article. Confirme les achats violets, les achats or et les autres articles à partir de 30 $ avec le bouton vert. Échap annule la sélection. Si un autre joueur prend le dernier exemplaire avant toi, tu gardes tes pièces.
 
 Les prix restent stables à la même adresse tant que les réglages sont inchangés. Chaque distributeur partage son stock entre les survivants. Par défaut, les machines de rue se réapprovisionnent au premier accès après **60 minutes réelles**. Les [distributeurs du métro](#le-métro-automatique) ont des tarifs fixes et un délai de **25 minutes de jeu actif**.
 
@@ -299,7 +338,7 @@ Dans les égouts ou si la pluie contaminée tombe directement dans l’évier, b
 
 Les anciennes fioles marquées **Eau du robinet** bénéficient aussi du nouveau gain. Les fioles déjà contaminées ou purifiées avant la mise à jour gardent l’ancienne règle, car leur origine est inconnue.
 
-**Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des billets. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
+**Garde 4 $ pour une bouteille.** Fouille les chambres et les rayons du marché pour trouver des pièces. Avec 3 $, tu peux déjà acheter de l’eau à certains distributeurs rouges. Le carnet (`/apoc carnet`) donne ton solde et le tarif de la machine disponible la plus proche. Tape `/apoc gps eau` pour suivre la goutte cyan.
 
 - **Une bouteille d’eau scellée** rend 50 points d’hydratation, jusqu’à 100 %. Cherche les distributeurs rouges sur les trottoirs ou les machines bleu clair à 4 $ dans les stations de métro. Le stock est commun à tous les joueurs.
 - **Une bière** rend 25 points d’hydratation, jusqu’à 100 %, et provoque 60 secondes d’ivresse pendant lesquelles les dégâts reçus sont réduits de moitié.
@@ -370,9 +409,9 @@ Les infectés spéciaux peuvent lâcher une amélioration en plus du butin habit
 
 ### Acheter des vêtements renforcés
 
-Tape `/apoc gps habits` et rejoins le t-shirt rose de **Fil de Nuit** ou de **La Friperie**. Les deux tonneaux et le coffre se fouillent gratuitement. Avec les réglages par défaut et assez de place, le tirage de départ donne **5 à 8 piles**, dont une pièce en cuir. Dans un contenant ordinaire de 27 cases, le complément commun porte le lot à 14 piles si la place suffit. Tu peux aussi trouver des cisailles, de la laine, du ruban adhésif, des bandages, des billets, des jambières spéciales et des bottes silencieuses ordinaires. Le réassort se fait toutes les 25 minutes de jeu actif.
+Tape `/apoc gps habits` et rejoins le t-shirt rose de **Fil de Nuit** ou de **La Friperie**. Les deux tonneaux et le coffre se fouillent gratuitement. Avec les réglages par défaut et assez de place, le tirage de départ donne **5 à 8 piles**, dont une pièce en cuir. Dans un contenant ordinaire de 27 cases, le complément commun porte le lot à 14 piles si la place suffit. Tu peux aussi trouver des cisailles, de la laine, du ruban adhésif, des bandages, des pièces, des jambières spéciales et des bottes silencieuses ordinaires. Le réassort se fait toutes les 25 minutes de jeu actif.
 
-Pour une pièce renforcée, fais un **clic droit sur le métier à tisser** près de la vitrine. Le premier clic gauche sélectionne une pièce. Le bouton vert confirme le prix en billets de Ground Zero, le rouge annule. Libère une case et reste près du métier. L’atelier travaille à la commande et ferme pendant les coupures de courant. Tu peux toujours fouiller le magasin.
+Pour une pièce renforcée, fais un **clic droit sur le métier à tisser** près de la vitrine. Le premier clic gauche sélectionne une pièce. Le bouton vert confirme le prix en pièces de Ground Zero, le rouge annule. Libère une case et reste près du métier. L’atelier travaille à la commande et ferme pendant les coupures de courant. Tu peux toujours fouiller le magasin.
 
 Chaque pièce de l’atelier ajoute **Protection III et Solidité III** aux bonus du modèle porté. Les deux paires de bottes ont aussi **Chute amortie IV**.
 
@@ -522,7 +561,7 @@ Depuis l’alpha.94, les réserves de cave contiennent davantage de butin. Les q
 | Tonneau de provisions d’une maison ou d’un immeuble | 6 à 8 |
 | Tonneau de l’atelier, de l’infirmerie ou du local du gardien | 4 à 6 |
 
-Le complément varie selon le lieu et le tirage. Tu peux trouver des vivres, des bandages, des outils, de la ferraille ou des matériaux. Il n’ajoute ni eau, ni billets, ni équipement rare. Le bonus rare des immeubles reste inchangé.
+Le complément varie selon le lieu et le tirage. Tu peux trouver des vivres, des bandages, des outils, de la ferraille ou des matériaux. Il n’ajoute ni eau, ni pièces, ni équipement rare. Le bonus rare des immeubles reste inchangé.
 
 Sur une carte existante, profite du complément dès la première fouille ou au prochain réassort, après **25 minutes de jeu actif** par défaut. Tes dépôts restent en place. Tu peux conserver la ville telle quelle.
 
@@ -578,16 +617,16 @@ Les objets que tu as déplacés ou déposés restent à leur place. Les coffres 
 
 | Lieu | Repère | Butin possible |
 | --- | --- | --- |
-| Café | Auvent vert, comptoir et bibliothèque | Biscuits, cacao, miel et billets |
-| Bar | Banquettes et juke-box | Bière, vodka, whisky, pain, pommes de terre, billets et disque rare |
+| Café | Auvent vert, comptoir et bibliothèque | Biscuits, cacao, miel et pièces |
+| Bar | Banquettes et juke-box | Bière, vodka, whisky, pain, pommes de terre, pièces et disque rare |
 | Salon de coiffure | Colonne tricolore, miroirs et fauteuils | Cisailles, tissu, teinture et bandages |
 | Atelier de réparation | Portique orange, marquage au sol | Pièces, ruban, kits de réparation et jerrycans |
 | Boutique de vêtements | Portants, cabines et métier à tisser | Cuir, bottes et fournitures en fouille libre, [équipement renforcé à l’atelier](#acheter-des-vêtements-renforcés) |
 | Armurerie | Façade grise et comptoir grillagé | Pistolet, fusil à pompe ou mitraillette |
 | Restaurant | Salle et cuisine carrelée | Poulet, cabillaud, pommes de terre, soupe de champignons, rations et boissons |
 | École | Tableau et pupitres | Livres, papier, boussoles, pommes et notes |
-| Mairie | Accueil et archives | Radios, cartes, billets et fragments de trésor |
-| Banque | Guichets et salle des coffres | Billets, or et émeraudes |
+| Mairie | Accueil et archives | Radios, cartes, pièces et fragments de trésor |
+| Banque | Guichets et salle des coffres | Pièces, or et émeraudes |
 | Église catholique | Croix, bancs et autel | Bougies, livres, pain et pansements |
 | Chasse et plein air | Cible sous le pignon, tente et atelier de flèches | Arc de fortune, flèches, fil-piège, longue-vue, fusil à pompe rare |
 | Bibliothèque | Livre en façade, verrières et pupitre | Livres, notes, cartes, fragments de trésor et les cinq types de manuels |
@@ -762,7 +801,7 @@ Les rames des neuf lignes atteignent **7,2 blocs par seconde** à 20 ticks par s
 
 Sur le quai, cherche les trois machines **KIOSQUE** côte à côte. Tape `/apoc gps eau` pour rejoindre le distributeur d’eau disponible le plus proche. Avec `/apoc gps marché`, repère les offres d’eau, de vivres et de dépannage. Pour les lots rares, cherche l’enseigne **BUTIN RARE**. Aux Docks, aux Halles et à Fonderie, elle se trouve dans la rame déraillée.
 
-Fais un **clic droit** pour consulter ton solde et le stock, puis un **clic gauche** sur l’article à acheter. Tu gardes tes billets en cas de panne, de solde insuffisant, d’inventaire plein ou d’article déjà vendu.
+Fais un **clic droit** pour consulter ton solde et le stock, puis un **clic gauche** sur l’article à acheter. Tu gardes tes pièces en cas de panne, de solde insuffisant, d’inventaire plein ou d’article déjà vendu.
 
 Chaque distributeur a son propre stock partagé entre les survivants. Par défaut, la machine renouvelle son stock au premier accès après **25 minutes de jeu actif**. Une machine vide indique le temps restant. Si un autre joueur achète le lot que tu regardais, rouvre le menu pour voir ce qui reste.
 
@@ -974,7 +1013,7 @@ Si une alerte apparaît, conseille au conducteur de freiner avec **Saut**. Pour 
 
 Après un tir, écoute le cri strident. Éloigne-toi accroupi tant qu’il est à dix blocs ou plus. **À moins de dix blocs, reste immobile**, même avec les bottes silencieuses. Il entend le moindre pas. Si le son vient d’en haut, il cherche d’abord un escalier. Dans la rue, il peut contourner un immeuble pour rejoindre le dernier bruit. Il se penche dans les virages et relève les jambes dans les marches. Même si tu restes silencieux, tu risques de prendre un coup si tu attends sur place. Le Résonant est aveugle. Tu peux croiser sa route en pleine lumière si tu restes hors de sa zone de frappe et que tu ne fais aucun bruit.
 
-- Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Dans l’herbe ou sur le sable, ça donne 32 blocs à la marche et 128 en course avec les réglages de départ. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
+- Il entend huit fois plus loin que les infectés ordinaires, jusqu’à **160 blocs**. Dans l’herbe ou sur le sable, ça donne zéro bloc à la marche et 128 en course avec les réglages de départ. Tape `/apoc gps bruit` à pied pour comparer la portée de tes pas et de ta course sur le sol actuel.
 - Il vise le **dernier son audible**. Une toux peut te trahir. Un leurre lancé dans une rue voisine peut le détourner. Une fois sur place, il inspecte la zone pendant deux secondes au maximum. Sans nouveau bruit, la piste expire au plus tard dix secondes après le son et il s’éloigne.
 - Il charge à **1,5 fois la vitesse du loup noir infecté**, franchit trois blocs de haut et, si la recherche de passage échoue, peut percer une façade ou une barricade à la vitesse d’une pioche en cuivre. Les protections de siège restent actives.
 - **Dans le métro, surveille le plafond.** Si tu entends des coups sourds et vois tomber de la poussière, écarte-toi en silence. Le Résonant peut creuser depuis la rue et tomber sur le quai ou dans un tunnel à six blocs au plus du dernier bruit. S’il est déjà au-dessus de toi, un seul tir peut suffire. Un leurre lancé assez loin peut interrompre le creusement.
@@ -1014,7 +1053,7 @@ Tape **`/apoc recettes laser`** ou ouvre le carnet pour voir les deux plans. Le 
 
 - Fouille les garages et entrepôts, puis les commissariats et les barrages pour les pièces d’arme. Pour fabriquer l’atelier mécanique, réunis un établi, 4 ferrailles et 2 planches. L’amélioration consomme ton Aurore. Un bloc de fer ordinaire ne suffit pas.
 - Pose le canon sur une face supérieure plane et entière, avec un bloc d’air libre au-dessus du socle. Le sol, un toit plat et une dalle haute conviennent. Un support retiré ou une tête obstruée interrompt la défense jusqu’au dégagement.
-- Chaque canon pivote et tire automatiquement sur l’infecté visible le plus proche dans un rayon de **20 blocs**, loups infectés inclus. Un mur bloque le laser. Le canon ne touche ni les joueurs ni les animaux sains. En alpha.131, Aurore et Pulsar tirent sans recharge de munitions et fonctionnent sans générateur.
+- Chaque canon pivote et tire automatiquement sur l’infecté visible le plus proche dans un rayon de **20 blocs**, loups infectés inclus. Un mur bloque le laser. Le canon ne touche ni les joueurs ni les animaux sains. Aurore et Pulsar n’épuisent pas leurs munitions. Une panne sans groupe électrogène arrête les tirs.
 - Fais un clic droit à main vide sur le socle pour suspendre ou reprendre les tirs. Le propriétaire, son équipe ou un administrateur peuvent le casser pour récupérer le canon. La limite est de quatre tourelles par secteur de 16 × 16 blocs, mini-arbalètes comprises.
 
 Tu peux aussi assembler trois fragments de carte au trésor. Chaque cache contient un canon, Aurore dans 85 % des cas et Pulsar dans 15 %. Les distributeurs or proposent également Pulsar.

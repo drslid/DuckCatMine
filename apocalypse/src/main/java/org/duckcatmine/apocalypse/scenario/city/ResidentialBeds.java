@@ -24,6 +24,7 @@ public final class ResidentialBeds {
     }
 
     private final CityLayout layout;
+    private final List<Placement> gates = new ArrayList<>();
     private final List<Placement> city = new ArrayList<>(), country = new ArrayList<>();
 
     public ResidentialBeds(CityLayout layout, int cx, int cz, int radius) {
@@ -32,6 +33,10 @@ public final class ResidentialBeds {
         for (int i = Math.max(-n, CityLayout.cellOf(cx - radius)); i <= Math.min(n, CityLayout.cellOf(cx + radius)); i++)
             for (int j = Math.max(-n, CityLayout.cellOf(cz - radius)); j <= Math.min(n, CityLayout.cellOf(cz + radius)); j++)
                 add(city, layout.cell(i, j).placements(), cx, cz, radius);
+        for (Placement p : city) {
+            int x = (p.minX()+p.maxX())/2, z = (p.minZ()+p.maxZ())/2;
+            if (Math.max(Math.abs(x),Math.abs(z)) >= CityLayout.CITY_EDGE-CityLayout.CELL) gates.add(p);
+        }
         for (int i = Math.floorDiv(cx - radius, CityLayout.REGION); i <= Math.floorDiv(cx + radius, CityLayout.REGION); i++)
             for (int j = Math.floorDiv(cz - radius, CityLayout.REGION); j <= Math.floorDiv(cz + radius, CityLayout.REGION); j++)
                 add(country, layout.region(i, j), cx, cz, radius);
@@ -62,7 +67,15 @@ public final class ResidentialBeds {
 
     /** Replay one house, including its rotated NBT template. Only the final bed feet survive earlier overwrites. */
     public Foot draw(RandomGenerator rng, double cityChance) {
-        Placement house = pick(rng, cityChance);
+        return draw(rng, cityChance, false);
+    }
+
+    Placement gate(RandomGenerator rng) {
+        return gates.isEmpty() ? null : gates.get(rng.nextInt(gates.size()));
+    }
+
+    public Foot draw(RandomGenerator rng, double cityChance, boolean firstArrival) {
+        Placement house = firstArrival && !gates.isEmpty() ? gate(rng) : pick(rng, cityChance);
         if (house == null) return null;
         var plan = new BlueprintCanvas();
         Structures.render(house, plan, layout);

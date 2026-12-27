@@ -44,17 +44,13 @@ public final class Trade {
         return true;
     }
 
-    /** Adds bills, returning what did not fit. */
+    /** Returns the unpaid remainder, including on an inventory full of legacy cash. */
     public int pay(Inventory inventory, int amount) {
-        int left = amount;
-        while (left > 0) {
-            int part = Math.min(64, left);
-            ItemStack bills = items.create(CASH, part);
-            int overflow = inventory.addItem(bills).values().stream().mapToInt(ItemStack::getAmount).sum();
-            left -= part;
-            if (overflow > 0) return overflow + left;
-        }
-        return 0;
+        if (amount <= 0) return 0;
+        var next = inventory.getStorageContents();
+        int left = credit(next, inventory.getMaxStackSize(), amount);
+        if (left != amount) inventory.setStorageContents(next);
+        return left;
     }
 
     public static boolean fits(Inventory inventory, ItemStack goods) {
@@ -77,14 +73,21 @@ public final class Trade {
             next[slot] = expected.clone();
             next[slot].setAmount(expected.getAmount() - amount);
         }
+        if (credit(next, seller.getMaxStackSize(), credit) != 0) return Result.FULL;
+        seller.setStorageContents(next);
+        return Result.OK;
+    }
+
+    private int credit(ItemStack[] next, int maximum, int credit) {
         ItemStack bill = items.create(CASH, 1);
-        int limit = Math.min(seller.getMaxStackSize(), bill.getMaxStackSize());
+        int limit = Math.min(maximum, bill.getMaxStackSize());
         int left = credit;
-        // Fill existing bills first, then empty slots, including the slot freed by this sale.
+        // Labels and lore changed. Only the authenticated currency ID establishes value.
+        // Keep the old item's appearance when filling a stack.
         for (int i = 0; i < next.length && left > 0; i++) {
             ItemStack stack = next[i];
-            if (stack == null || !stack.isSimilar(bill) || stack.getAmount() >= limit) continue;
-            int count = Math.min(left, limit - stack.getAmount());
+            if (stack == null || !items.is(stack, CASH) || stack.getAmount() >= Math.min(limit, stack.getMaxStackSize())) continue;
+            int count = Math.min(left, Math.min(limit, stack.getMaxStackSize()) - stack.getAmount());
             next[i] = stack.clone();
             next[i].setAmount(stack.getAmount() + count);
             left -= count;
@@ -95,9 +98,7 @@ public final class Trade {
             next[i].setAmount(Math.min(left, limit));
             left -= next[i].getAmount();
         }
-        if (left > 0) return Result.FULL;
-        seller.setStorageContents(next);
-        return Result.OK;
+        return left;
     }
 
     /** One purchase of {@code goods} for {@code price} bills out of a stock that the caller reads and writes. */

@@ -275,6 +275,10 @@ public final class BedSpawns implements Listener {
 
     /** Main-thread callbacks only. Each new lookup supersedes the previous lookup for the same player. */
     public CompletableFuture<Location> find(UUID id, World world, boolean useSaved) {
+        return find(id, world, useSaved, false);
+    }
+
+    public CompletableFuture<Location> find(UUID id, World world, boolean useSaved, boolean firstArrival) {
         if (!active(world) || !plugin.database().healthy()) return CompletableFuture.completedFuture(null);
         var result = new CompletableFuture<Location>();
         var previous = pending.put(id, result);
@@ -294,14 +298,14 @@ public final class BedSpawns implements Listener {
             if (pending.get(id) == result) result.complete(null);
         }, 400L);
         try {
-            attempt(id, world, epoch, useSaved ? stored(id) : null, 0, result);
+            attempt(id, world, epoch, useSaved ? stored(id) : null, 0, firstArrival, result);
         } catch (RuntimeException error) {
             result.completeExceptionally(error);
         }
         return result;
     }
 
-    private void attempt(UUID id, World world, int generation, Foot saved, int tries, CompletableFuture<Location> result) {
+    private void attempt(UUID id, World world, int generation, Foot saved, int tries, boolean firstArrival, CompletableFuture<Location> result) {
         if (result.isDone()) return;
         release(id);
         if (!active(world) || epoch != generation || tries >= ATTEMPTS || !plugin.database().healthy()) {
@@ -312,10 +316,10 @@ public final class BedSpawns implements Listener {
             result.complete(nearbyBed(id, world));
             return;
         }
-        Foot candidate = saved != null ? saved : draw(id, world);
+        Foot candidate = saved != null ? saved : draw(id, world, firstArrival && tries < ATTEMPTS/2);
         if (candidate == null || !inside(world, candidate)) {
             if (saved == null) result.complete(null);
-            else attempt(id, world, generation, null, tries, result);
+            else attempt(id, world, generation, null, tries, firstArrival, result);
             return;
         }
         // Nearby claim beacons live in chunk PDC. Load existing neighbours but only generate the selected bedroom.
@@ -329,6 +333,13 @@ public final class BedSpawns implements Listener {
                         && j >= ((z - 1) >> 4) && j <= ((z + 1) >> 4);
                 chunks.add(world.getChunkAtAsync(i, j, bedroom).thenAccept(chunk -> retain(id, rooms, chunk)));
             }
+        // The bedroom ticket alone cannot guarantee a loaded road on first entry.
+        if (firstArrival && saved == null) {
+            var city = CityLayout.of(world);
+            var road = org.duckcatmine.apocalypse.intro.IntroService.approach(city,x,z);
+            if (road != null) chunks.add(world.getChunkAtAsync(road.x()>>4, road.z()>>4, true)
+                    .thenAccept(chunk -> retain(id, rooms, chunk)));
+        }
         CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new)).whenComplete((unused, failure) -> {
             if (result.isDone()) return;
             if (failure != null || !active(world) || epoch != generation) {
@@ -337,18 +348,18 @@ public final class BedSpawns implements Listener {
             }
             Location at = choose(id, world, candidate, saved == null);
             if (at != null) result.complete(at);
-            else attempt(id, world, generation, null, tries + 1, result);
+            else attempt(id, world, generation, null, tries + 1, firstArrival, result);
         }).exceptionally(error -> {
             result.completeExceptionally(error);
             return null;
         });
     }
 
-    private Foot draw(UUID id, World world) {
+    private Foot draw(UUID id, World world, boolean firstArrival) {
         var pool = houses(world);
         double chance = plugin.settings().play().spawn().cityChance();
         for (int i = 0; i < 8; i++) {
-            Foot foot = pool.draw(random, chance);
+            Foot foot = pool.draw(random, chance, firstArrival);
             if (foot != null && !crowded(id, world, foot)) return foot;
         }
         return null;

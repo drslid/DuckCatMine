@@ -15,7 +15,7 @@ public final class Terrain {
     private final SimplexOctaveGenerator moisture;
     private final int cityEdge;
 
-    private final boolean estuary, graded, valley, regionalMetro;
+    private final boolean estuary, graded, valley, regionalMetro, levelApproaches;
 
     Terrain(long seed, int cityEdge) { this(seed, cityEdge, false); }
 
@@ -27,6 +27,7 @@ public final class Terrain {
         this.estuary = revision != 0;
         this.valley = revision >= 3;
         this.regionalMetro = revision >= 4;
+        this.levelApproaches = revision == 6;
         this.graded = revision >= 2;
         this.cityEdge = cityEdge;
         hills = new SimplexOctaveGenerator(seed ^ 0x5DEECE66DL, 4);
@@ -62,7 +63,7 @@ public final class Terrain {
                 double w=Valley.smooth((r-Valley.JOIN)/163.);
                 h=(int)Math.round(Estuary.height(x,z)*(1-w)+h*w);
             }
-            int surface = ValleyRoads.PLAN.terrain(x,z,h);
+            int surface = ValleyRoads.PLAN.terrain(x,z,h,levelApproaches);
             return regionalMetro && surface < 52 && Metro.overTube(x,z) ? 52 : surface;
         }
         if (graded && !CityLayout.urban(x,z)) {

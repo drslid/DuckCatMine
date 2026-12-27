@@ -64,8 +64,8 @@ final class ResaleMenu implements InventoryHolder {
                 "Sélectionne un objet de ton inventaire.", "Tu peux ensuite ajuster la quantité."));
         inventory.setItem(13, button(Material.BARREL, "Clic droit · Toute la pile", NamedTextColor.YELLOW,
                 "Tu gardes les unités en trop.", "Retire les objets équipés avant de les vendre."));
-        inventory.setItem(15, button(Material.EMERALD, "Paiement en billets", NamedTextColor.GREEN,
-                "Vérifie le prix avant de confirmer.", "Les billets doivent tenir dans ton sac."));
+        inventory.setItem(15, button(Material.GOLD_NUGGET, "Paiement en pièces", NamedTextColor.GREEN,
+                "Vérifie le prix avant de confirmer.", "Les pièces doivent tenir dans ton sac."));
         inventory.setItem(18, button(Material.GOLD_INGOT, "Prix des lingots", NamedTextColor.GOLD,
                 "Cuivre · " + ResalePrices.COPPER + " $", "Fer · " + ResalePrices.IRON + " $",
                 "Or · " + ResalePrices.GOLD + " $", "Netherite · " + ResalePrices.NETHERITE + " $",
@@ -78,7 +78,7 @@ final class ResaleMenu implements InventoryHolder {
         var glass = button(Material.GRAY_STAINED_GLASS_PANE, " ", NamedTextColor.GRAY);
         for (int i = 0; i < inventory.getSize(); i++) inventory.setItem(i, glass);
         inventory.setItem(4, button(Material.PAPER, "Ton argent · " + balance + " $", NamedTextColor.GOLD,
-                site.name(), "Le Receleur paie en billets de Ground Zero."));
+                site.name(), "Le Receleur paie en pièces de Ground Zero."));
     }
 
     void show(Quote q, int balance) {

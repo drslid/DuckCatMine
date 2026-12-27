@@ -1,130 +1,247 @@
-# Ground Zero — registre des demandes
+# Ground Zero — règles et suivi des demandes
 
-Les six thèmes sont approuvés. Les numéros 01 à 53 reprennent la liste initiale. Les suivants précisent les demandes complémentaires, y compris celles du brief Estuaire. Les références artistiques sont réunies sur [la page dédiée](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/).
+**Référence au 27 décembre 2026 · alpha.130** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
-**Objectif** — Jouer sur Paper avec le pack de ressources du serveur, sans mod obligatoire sur le client. Préserver le Val d’Aube et ses inventaires. Conserver les versions épinglées. Utiliser des créations originales ou des ressources dont la licence autorise l’intégration.
+**Dernière règle · 85 — Poids des sacs.** Chaque sac, même vide, enlève 20 % de la vitesse restante. Un sac laisse 80 %, deux laissent 64 %, trois laissent 51,2 %. Déposer un sac rend la vitesse correspondante. [Voir les règles d’équipement](#sacs-et-équipement).
 
-**Lecture** — Une case ouverte reste à livrer ou à vérifier. « Partiel » indique ce qui existe déjà et le travail restant. Une case se ferme après vérification du comportement attendu. Reporter la version, les tests et les limites dans le journal en fin de fichier.
+## Tableau de suivi
 
-## Priorités de jeu
+Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 à 85 restent inchangés. Les numéros 86 à 130 regroupent des demandes plus anciennes, reprises ici pour faciliter les contrôles.
 
-| Ordre | Problème à résoudre | Tickets |
+| Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Ville et architecture](#ville-et-architecture) | 1 | 6 | 6 | 13 | 26 |
+| [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
+| [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
+| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 7 | 8 | 2 | 18 |
+| [Survie et immersion](#survie-et-immersion) | 0 | 6 | 19 | 8 | 33 |
+| [Administration et performances](#administration-et-performances) | 2 | 4 | 7 | 5 | 18 |
+| **Ensemble** | 4 | 31 | 55 | 40 | 130 |
+
+- **Vérifié** — résultat contrôlé dans la version indiquée au journal.
+- **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
+- **À vérifier** — règle demandée dont le fonctionnement complet reste à confirmer. Elle peut déjà être active.
+- **À réaliser** — travail prévu ou évolution demandée.
+
+Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieurs fonctions. Les règles historiques restent à contrôler individuellement, même quand les tests généraux passent.
+
+## Décisions qui remplacent une ancienne consigne
+
+| Sujet | Décision retenue | Règles |
 | --- | --- | --- |
-| 1 | Carte invisible, rendus périmés et calques administrateur | 48, 54–56 |
-| 2 | Lits inutilisables, étages condamnés, routes et collisions | 03, 15, 53, 57–62 |
-| 3 | Conteneurs vides et sac incompréhensible | 36, 63–65, 85 |
-| 4 | Silence et dégâts des voitures | 66–68 |
-| 5 | Secours des civils, neige et coupure électrique | 39, 42–43, 69–74 |
+| Départ | Première arrivée dans la rue, puis dernier lit enregistré. Le refuge central est retiré. | 38, 110 |
+| Résonant | Vitesse de 1,5 fois celle du loup noir au lieu de 2,5. Une apparition toutes les 10 minutes. | 20, 96–97 |
+| Infiltration | Marche silencieuse sur herbe et sable. Ailleurs le Résonant peut entendre les pas accroupis à moins de 10 blocs. | 81, 97, 112 |
+| Civils | Escorter vers les soins et recevoir une récompense. Abandon du travail salarié. | 39, 69–70 |
+| Nuit | La coupure électrique par quartier doit remplacer l’éclipse. Cette évolution reste à terminer. | 43, 72–74, 123 |
+| Visibilité | Les administrateurs peuvent tout afficher. Le GPS du joueur garde ses limites de détection. | 54–56, 111, 125 |
+| Manuels | Les exemplaires portés se cumulent sans clic ni consommation. | 34, 106 |
+
+## Priorités de contrôle
+
+| Ordre | Parcours à essayer | Règles |
+| --- | --- | --- |
+| 1 | Ouvrir les cartes 2D et 3D, changer les calques et examiner les quartiers éloignés. | 48, 54–56, 125 |
+| 2 | Entrer dans un logement, monter, cliquer sur un lit et retrouver sa base. | 53, 57–62, 86, 110 |
+| 3 | Fouiller, remplir deux sacs puis en déposer un et contrôler la vitesse. | 36, 63–65, 85 |
+| 4 | Couper le moteur et subir les attaques de plusieurs infectés. | 66–68, 94–95 |
+| 5 | Escorter un civil, traverser une vague de froid et rétablir le courant. | 39, 69–74, 123 |
+
+**Cadre permanent.** Ground Zero doit être jouable sur Paper avec le pack serveur, sans mod obligatoire. Conserver les versions épinglées et protéger le Val d’Aube et ses inventaires. Utiliser des créations originales ou des ressources autorisées. Les crédits sont sur la page dédiée. Une ancienne autorisation de reconstruction ou de suppression de sauvegardes ne vaut que pour l’opération concernée.
 
 ## Ville et architecture
 
-- [ ] 01 Villas contemporaines et logements haut de gamme rares. Distinguer plans, volumes, jardins, matériaux et vue depuis les pièces.
-- [ ] 02 Immeubles éventrés ou penchés dans certains quartiers. Partiel, vérifier chaque étage, les décombres et les voies de fuite.
-- [ ] 03 Routes courbes, échangeurs, rocades et autoroutes abandonnées. Réduire la répétition du quadrillage.
-- [ ] 04 Végétation dense après des années d’abandon. Varier lianes, racines, arbres sur toiture et façades sans bloquer les portes.
-- [ ] 05 Hôtels avec accueil et chambres, centres commerciaux et parkings souterrains utilisables.
-- [ ] 06 Villas isolées, chalets et deux ou trois maisons dans les arbres au maximum. Adapter bois, accès et chauffage au climat.
-- [ ] 07 Deux bunkers militaires. Partiel, deux dépôts avec plans existent. Ajouter des défenses actives et des accès sécurisés.
-- [ ] 08 Port englouti. Partiel, ajouter épaves, plongée, itinéraires dans les étages noyés et réserves sous-marines.
-- [ ] 09 Mobilier 3D, électroménager, cloisons, fenêtres, portails, toitures et rangements cohérents avec chaque pièce.
-- [ ] 10 Monuments uniques et repères GPS, notamment un seul manoir dominant un quartier pauvre.
+### Territoire et quartiers
+
+- [x] **75 · Vérifié** — Agrandir la surface urbaine au moins quatorze fois. Carré de 4 800 blocs de côté, zone portuaire, relief et bordure de 7 680 blocs. Contrôle de superficie dans EstuaryTest.
+- [ ] **76 · À réaliser** — Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.
+- [ ] **77 · À réaliser** — Centre futuriste vers 2060, quartiers riches rares, secteurs modestes et intermédiaires, noms et palettes régionales. Limiter les doublons et rendre les caves facultatives.
+- [ ] **03 · À réaliser** — Routes courbes, échangeurs, rocades et autoroutes abandonnées. Réduire la répétition du quadrillage.
+- [ ] **62 · À réaliser** — **Routes.** Profil transversal plat, montée progressive avec blocs en pente et raccords sans ressaut aux ponts, carrefours et entrées de garage.
+- [ ] **90 · À vérifier** — Voirie. Retirer les feux tricolores, améliorer les barrages, rendre les ponts franchissables et préserver les passages pour les véhicules et piétons.
+- [ ] **04 · À vérifier** — Végétation dense après des années d’abandon. Varier lianes, racines, arbres sur toiture et façades sans bloquer les portes.
+- [ ] **08 · Partiel** — Port englouti. Ajouter épaves, plongée, itinéraires dans les étages noyés et réserves sous-marines.
+- [ ] **10 · À réaliser** — Monuments uniques et repères GPS, notamment un seul manoir dominant un quartier pauvre.
+
+### Maisons et immeubles
+
+- [ ] **86 · À vérifier** — Maisons et immeubles. Diversifier au moins cinq types de chaque famille, vingt intérieurs par famille, garages avec ouverture par bouton intérieur, greniers accessibles et caves facultatives bien fournies. Préserver les escaliers, le passage et les portes entourées de murs.
+- [ ] **57 · Partiel** — **Lits.** L’alpha.129 accepte les décorations hors du volume du joueur. Les deux moitiés d’un lit intact, accessible et couvert doivent enregistrer le point de retour. Vérifier les maisons anciennes et neuves, les étages, les tapis, les frontières de chunks et le GPS après reconnexion.
+- [ ] **58 · À réaliser** — **Ancienne ville.** Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
+- [ ] **59 · Partiel** — **Nouveaux bâtiments trop vides.** Première passe de mobilier dans les nouveaux logements extérieurs. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
+- [ ] **60 · À réaliser** — **Formes intérieures.** Vingt véritables plans supplémentaires de maisons, avec pièces en L, circulations, suites, studios, duplex ou patios. Varier aussi les immeubles. Les variantes actuelles de cloisons et de meubles ne suffisent pas.
+- [ ] **61 · Partiel** — **Étages.** Escaliers doubles sur les nouveaux tronçons résidentiels de l’Estuaire. Escaliers praticables dans les deux sens à chaque niveau habitable. Réserver les échelles aux accès techniques. Vérifier hauteur libre, paliers et accès depuis le rez-de-chaussée.
+- [ ] **01 · À réaliser** — Villas contemporaines et logements haut de gamme rares. Distinguer plans, volumes, jardins, matériaux et vue depuis les pièces.
+- [ ] **02 · Partiel** — Immeubles éventrés ou penchés dans certains quartiers. Vérifier chaque étage, les décombres et les voies de fuite.
+- [ ] **06 · À réaliser** — Villas isolées, chalets et deux ou trois maisons dans les arbres au maximum. Adapter bois, accès et chauffage au climat.
+- [ ] **09 · À réaliser** — Mobilier 3D, électroménager, cloisons, fenêtres, portails, toitures et rangements cohérents avec chaque pièce.
+
+### Commerces et souterrains
+
+- [ ] **87 · À vérifier** — Quartiers vivants avant la catastrophe. Prévoir cafés, bars, restaurants, coiffeurs, vêtements, ateliers, garages, armureries, écoles, bibliothèques, mairies, banques, bureaux, églises, marchés, pharmacies, cliniques, commissariats, casernes, laboratoires, usines, chantiers, magasins de chasse, fermes, serres et camps. Adapter enseigne, mobilier et butin au lieu.
+- [ ] **78 · À réaliser** — Refaire les commerces ordinaires, leurs vitrines, réserves et zones de caisse. Conserver exactement trois hypermarchés sans marque réelle. Prévoir une poissonnerie près de l’eau.
+- [ ] **05 · À réaliser** — Hôtels avec accueil et chambres, centres commerciaux et parkings souterrains utilisables.
+- [ ] **07 · Partiel** — Deux bunkers militaires. Deux dépôts avec plans existent. Ajouter des défenses actives et des accès sécurisés.
+- [ ] **79 · À réaliser** — Ajouter un seul abri secret et un seul complexe souterrain en complément des deux dépôts militaires. Intégrer des maisons fortifiées.
+- [ ] **88 · À vérifier** — Égouts. Répartir les bouches d’accès, élargir le canal en conservant un passage sec, raccorder les stations et les caves. Alterner obscurité et zones éclairées. Prévoir robinets, infectés rapides et réserves abondantes avec objets rares.
+- [ ] **89 · À vérifier** — Galeries sous les commerces et bâtiments civiques. Relier les locaux techniques et les sous-sols. Vérifier les trajets aller-retour, les embuscades de Rampants et de Stalkers et les coffres rares sans bloquer les accès.
 
 ## Transports et véhicules
 
-- [ ] 11 Prolonger les rails et les rames sur les quartiers extérieurs. Les 16 bornes express actuelles sont des transferts directs. Vérifier les correspondances, les deux sens et les quais.
-- [ ] 12 Métro aérien, viaducs et stations extérieures adaptés aux dénivelés.
-- [ ] 13 Remplacer les carrosseries par des modèles 3D originaux à l’échelle des rues, portes et passagers.
-- [ ] 14 SUV, pickups, véhicules militaires, ambulances et camions. Définir maniabilité, places, coffre et consommation.
-- [ ] 15 Garages, parkings, véhicules abandonnés et épaves irrécupérables. Aucune voiture coincée dans un logement.
-- [ ] 16 Hors-bord rapides, bateaux à moteur, embarcations militaires et de marais pilotables. Trois types natifs existent au port.
-- [ ] 17 Chariot roulant poussable en magasin. Partiel, le chariot transportable contient 216 cases. Préserver trois fois le stockage du sac.
-- [ ] 18 Sons par motorisation au ralenti, à l’accélération et au freinage. Réutiliser les sons validés si besoin. Conserver le son du métro.
+### Métro et quais
+
+- [ ] **91 · À vérifier** — Métro. Conserver les cinq lignes centrales M1 à M5. Rames automatiques dans les deux sens, virages, rails en contrebas, arrêt de 10 secondes et ouverture du côté du quai. Les portes se ferment avant le départ. Préserver la vitesse accrue en trajet.
+- [ ] **92 · À vérifier** — Rames accessibles à pied, sans clic ni siège obligatoire. Entrer en diagonale, circuler à bord et sortir par les portes ouvertes. Empêcher les traversées de la coque par les infectés. Une rame en marche blesse ceux qui restent sur les rails.
+- [ ] **93 · À vérifier** — Stations. Grandes entrées, bancs dégagés, cloisons vitrées infranchissables pour les joueurs et les infectés. Traversée par les escaliers. Distributeurs payants de produits rares, eau, nourriture et fournitures à prix intermédiaires à élevés.
+- [ ] **11 · Partiel** — Prolonger les rails et les rames sur les quartiers extérieurs. Les 16 bornes express actuelles sont des transferts directs. Vérifier les correspondances, les deux sens et les quais.
+- [ ] **12 · À réaliser** — Métro aérien, viaducs et stations extérieures adaptés aux dénivelés.
+
+### Conduite et entretien
+
+- [ ] **66 · Partiel** — **Arrêt silencieux.** Maintenir Saut à l’arrêt coupe le moteur. Vérifier en partie. Couper et redémarrer le moteur en restant au volant. Afficher la commande et l’état. Zéro consommation et aucune émission de bruit à l’arrêt moteur coupé.
+- [ ] **67 · Partiel** — **Intégrité du véhicule.** Jauge et message de réparation mis à jour. Remplacer les dégâts moteur par l’état du véhicule partout, y compris HUD, réparations, panneau et anciennes sauvegardes.
+- [ ] **68 · Partiel** — **Attaques.** Les coups enregistrés sur les occupants retirent un point avant le bouclier. Vérifier les cas où les infectés restent bloqués contre la carrosserie sans atteindre l’occupant. Chaque attaque effective de chaque infecté retire un point de pourcentage d’intégrité à un véhicule occupé. Tester plusieurs agresseurs, les sièges passagers, la panne et le véhicule vide.
+- [ ] **94 · À vérifier** — Conduite. Traverser les feuilles et les herbes, rester bloqué par les troncs et les murs. Empêcher les infectés de traverser l’habitacle. Autoriser les objets, notamment la nourriture. Protéger les occupants de la pluie contaminée et embarquer le civil escorté.
+- [ ] **95 · À vérifier** — Entretien. Afficher essence et intégrité, remplir les jerrycans aux pompes et réparer avec un kit. Coffre arrière partagé. L’accélération et les dégâts augmentent le bruit. Les Sprinteurs et Bondisseurs attirés peuvent s’accrocher et ralentir le véhicule.
+- [ ] **15 · À réaliser** — Garages, parkings, véhicules abandonnés et épaves irrécupérables. Aucune voiture coincée dans un logement.
+- [ ] **13 · À réaliser** — Remplacer les carrosseries par des modèles 3D originaux à l’échelle des rues, portes et passagers.
+- [ ] **14 · À réaliser** — SUV, pickups, véhicules militaires, ambulances et camions. Définir maniabilité, places, coffre et consommation.
+- [ ] **18 · À vérifier** — Sons par motorisation au ralenti, à l’accélération et au freinage. Réutiliser les sons validés si besoin. Choix A retenu pour la berline, la moto, la camionnette et le 4×4. Faire valider les futurs changements véhicule par véhicule. Conserver le son du métro.
+
+### Port et magasins
+
+- [ ] **16 · Partiel** — Hors-bord rapides, bateaux à moteur, embarcations militaires et de marais pilotables. Trois types natifs existent au port.
+- [ ] **17 · Partiel** — Chariot roulant poussable en magasin. Le chariot transportable contient 216 cases. Préserver trois fois le stockage du sac.
 
 ## Créatures et horreur
 
-- [ ] 19 Modèles originaux animés pour le Rat des drains, le Veilleur des cendres, le Naufragé du gel, le Dévoreur de vase et la Sonde des abysses. Corps natifs actuellement.
-- [ ] 20 Résonant brun. Partiel, ouvrir réellement la tête pendant ses dix secondes d’écoute immobile, balayer les environs et repartir dans le silence.
-- [ ] 21 Crocodiles infectés à l’affût sur les berges et capables de sortir de l’eau.
-- [ ] 22 Requins infectés attirés par le sang dans l’eau.
-- [ ] 23 Léviathan rare en eau profonde, capable de renverser les bateaux.
-- [ ] 24 Leurre lumineux forestier, avec explication crédible de la lumière et moyen de l’identifier.
-- [ ] 25 Colosse en exosquelette industriel, capable de briser des obstacles en respectant les protections.
-- [ ] 26 Sons uniques par espèce pour détection distante, proximité, chasse, cri d’alerte et mort. Tester l’atténuation à plusieurs distances et derrière les murs.
-- [ ] 27 Animations de déplacement, attaque spéciale, chute, écoute et mort. Ajuster silhouettes et couleurs.
-- [ ] 28 Habitants infectés identifiables par métier et quartier.
-- [ ] 29 Territoires et migrations de hordes. Régler la fréquence, les capacités et les récompenses rares par espèce.
+### Traque et perception
+
+- [ ] **96 · À vérifier** — Résonant. Aveugle, suit le dernier bruit entendu de très loin et pousse un cri strident. Vitesse de 1,5 fois celle du loup noir, saut de trois blocs, une apparition toutes les 10 minutes. Les individus s’accumulent jusqu’à leur mort.
+- [ ] **97 · À vérifier** — Résonant en poursuite. Contourner les immeubles et monter les escaliers avant de casser un obstacle à la vitesse d’une pioche en cuivre. Permettre une descente vers un bruit du métro sans détruire les voies. Entendre les pas accroupis à moins de 10 blocs, sauf sur les surfaces silencieuses de la règle 81. L’immobilité coupe la piste.
+- [ ] **20 · Partiel** — Résonant brun. Ouvrir réellement la tête pendant ses dix secondes d’écoute immobile, balayer les environs et repartir dans le silence.
+- [ ] **98 · À vérifier** — Némésis. Apparaître à 80–120 blocs, suivre les bruits de tirs, moteurs et alarmes entre quartiers, monter les escaliers et charger les obstacles fragiles en cas de blocage. Mémoriser les dégâts dominants pour adapter la résistance à la prochaine apparition et donner un indice sonore ou visuel.
+- [ ] **99 · À vérifier** — Meute. Un Hurleur ou une alarme attire les Marcheurs et Sprinteurs vers la dernière position connue dans un rayon configurable. Certains infectés humains adultes peuvent ouvrir les portes. Exclure les animaux. Sans vue ni bruit, abandonner la recherche et s’éloigner.
+- [ ] **81 · À vérifier** — Vérifier le silence de la marche sur herbe et sable, y compris face au Résonant, et les indications du radar. Distinguer sprint, armes et moteurs.
+- [ ] **26 · À vérifier** — Sons uniques par espèce pour détection distante, proximité, chasse, cri d’alerte et mort. Tester l’atténuation à plusieurs distances et derrière les murs.
+- [ ] **101 · À vérifier** — Animations d’alerte. Patrouille lente et voûtée, tremblements à la détection, gestes propres au Cracheur, Bondisseur, Briseur et Némésis. Synchroniser les poses avec le comportement réel.
+- [ ] **27 · À réaliser** — Animations de déplacement, attaque spéciale, chute, écoute et mort. Ajuster silhouettes et couleurs.
+
+### Espèces et territoires
+
+- [ ] **100 · À vérifier** — Loups. Les loups noirs infectés courent plus vite qu’un joueur au sprint. Réduire de moitié les dégâts des loups blancs et noirs par rapport au réglage initial.
+- [ ] **19 · Partiel** — Modèles originaux animés pour le Rat des drains, le Veilleur des cendres, le Naufragé du gel, le Dévoreur de vase et la Sonde des abysses. Corps natifs actuellement.
+- [ ] **21 · À réaliser** — Crocodiles infectés à l’affût sur les berges et capables de sortir de l’eau.
+- [ ] **22 · À réaliser** — Requins infectés attirés par le sang dans l’eau.
+- [ ] **23 · À réaliser** — Léviathan rare en eau profonde, capable de renverser les bateaux.
+- [ ] **24 · À réaliser** — Leurre lumineux forestier, avec explication crédible de la lumière et moyen de l’identifier.
+- [ ] **25 · À réaliser** — Colosse en exosquelette industriel, capable de briser des obstacles en respectant les protections.
+- [ ] **28 · À réaliser** — Habitants infectés identifiables par métier et quartier.
+- [ ] **29 · À réaliser** — Territoires et migrations de hordes. Régler la fréquence, les capacités et les récompenses rares par espèce.
+- [ ] **80 · À vérifier** — Calibrer les tailles, les animations, les sons et les collisions des modèles. Inventorier les fichiers disponibles et leurs droits avant intégration.
 
 ## Armes, équipements et défenses
 
-- [ ] 30 Arsenal futuriste avec modèles spécifiques. Partiel, Aube et Atlas utilisent des modèles existants. Balles universelles pour toutes les armes à balles.
-- [ ] 31 Accessoires compatibles, silencieux, optiques et chargeurs. Vérifier le bruit et les statistiques réellement appliquées.
-- [ ] 32 Cinq tourelles métalliques distinctes, balles, roquettes, lasers blanc, violet et rouge. Partiel, conserver tirs illimités, PV, destruction, recettes, rareté en armurerie et reprise des anciennes tours.
-- [ ] 33 Trente combinaisons complètes, chacune avec identité visuelle et pouvoir propres. Les 30 ensembles actuels partagent six familles de bonus.
-- [ ] 34 Quarante compétences de livres distinctes et cumulables. Les 40 volumes actuels couvrent cinq compétences. Éviter les doublons d’identité.
-- [ ] 35 Vision thermique à travers les murs avec silhouettes et contraste infrarouge. Partiel, marqueurs privés actuels.
-- [ ] 36 Sacs 3D portés dans le dos et capacités variées. Conserver le sac d’expédition à 72 cases supplémentaires.
-- [ ] 37 Boucliers balistiques, drones et détecteurs de mouvement. Définir les limites d’usage, l’énergie et les contreparties.
+### Sacs et équipement
+
+- [x] **85 · Vérifié** — **Poids des sacs.** Depuis l’alpha.130, chaque sac porté multiplie la vitesse par 0,8. Inventaire, barre rapide, main secondaire et curseur comptent. Les sacs déposés et les chariots sont exclus. Les sacs restent indépendants et sans plafond supplémentaire. Le malus est réversible et ne concerne que Ground Zero.
+- [ ] **65 · Partiel** — **Sac d’expédition.** Modèle 3D et aide ajoutés dans le pack 1.14.0. Clic droit en main principale pour ouvrir, puis fermer et faire Maj + clic droit pour changer de compartiment. Vérifier fermeture, décès, reconnexion et absence de duplication.
+- [ ] **36 · Partiel** — Sacs 3D portés dans le dos et capacités variées. Conserver le sac d’expédition à 72 cases supplémentaires.
+- [ ] **105 · À vérifier** — Jetpack. Diviser la consommation initiale par trois et afficher le niveau de carburant dès l’équipement.
+- [ ] **106 · À vérifier** — Manuels. Bonus passifs cumulables par exemplaire unique dans l’inventaire ou en main secondaire, sans lecture ni consommation. Les retirer au dépôt et les rétablir à la récupération. Les copies d’un même identifiant ne doublent pas le bonus.
+- [ ] **34 · Partiel** — Quarante compétences de livres distinctes et cumulables. Les 40 volumes actuels couvrent cinq compétences. Éviter les doublons d’identité.
+- [ ] **33 · Partiel** — Trente combinaisons complètes, chacune avec identité visuelle et pouvoir propres. Les 30 ensembles actuels partagent six familles de bonus.
+- [ ] **35 · Partiel** — Vision thermique à travers les murs avec silhouettes et contraste infrarouge. Marqueurs privés actuels.
+- [ ] **37 · À réaliser** — Boucliers balistiques, drones et détecteurs de mouvement. Définir les limites d’usage, l’énergie et les contreparties.
+
+### Combat et fortification
+
+- [ ] **102 · À vérifier** — Tir au clic gauche. Conserver le rechargement, les effets de recul et le bruit des tirs. Les projectiles spéciaux tels que les roquettes gardent leur usage propre.
+- [ ] **30 · Partiel** — Arsenal futuriste avec modèles spécifiques. Aube et Atlas utilisent des modèles existants. Balles universelles pour toutes les armes à balles.
+- [ ] **31 · À réaliser** — Accessoires compatibles, silencieux, optiques et chargeurs. Vérifier le bruit et les statistiques réellement appliquées.
+- [ ] **104 · À vérifier** — Leurres et pièges. Le leurre sonne 12 secondes et attire aussi Némésis. Le fumigène lumineux coupe la vue dans un rayon de huit blocs, étourdit les Smilers et signale la position. La mine de proximité est fabricable pour défendre les entrées.
+- [ ] **32 · Partiel** — Cinq tourelles métalliques distinctes, balles, roquettes, lasers blanc, violet et rouge. Conserver tirs illimités, PV, destruction, recettes, rareté en armurerie et reprise des anciennes tours.
+- [ ] **103 · À vérifier** — Canons laser sur sol plat. Portée de 20 blocs et ciblage automatique des ennemis. Violet rare, un tir par seconde et 20 impacts contre Némésis. Blanc plus accessible, un tir toutes les deux secondes et 30 impacts. Définir séparément le réglage du rouge.
+- [ ] **108 · À vérifier** — Fortification. Revendiquer un bâtiment seul ou en équipe. Paliers visibles avec barricades, éclairage et établi avancé, puis coffre fortifié ou retour sécurisé. Fournir les outils nécessaires à la construction.
+- [ ] **109 · À vérifier** — Sièges. Vitres brisées, fissures et barricades trouées par les Briseurs et explosions. Conserver les dégâts à la rénovation et au redémarrage jusqu’à réparation par un joueur. Respecter les zones protégées.
+- [ ] **123 · À vérifier** — Alimentation des bâtiments. Générateurs au jerrycan, éclairage, alimentation des tourelles reliées et suppression des apparitions intérieures dans le bâtiment équipé. Le bruit attire des rôdeurs. Articuler ces effets locaux avec le rétablissement du quartier prévu en 73.
 
 ## Survie et immersion
 
-- [ ] 38 Première arrivée dans la rue aux portes de la ville. Partiel, compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
-- [ ] 39 Civils en détresse. Améliorer les animations et distinguer les cris de fuite et de morsure des adultes et enfants. Transformation dix secondes après la chute.
-- [ ] 40 Radios abandonnées, messages de détresse, indices et journaux.
-- [ ] 41 Missions scénarisées et progression vers l’origine du virus.
-- [ ] 42 Tempêtes de sable, blizzards et brouillard localisés par région.
-- [ ] 43 Réseau électrique à restaurer quartier par quartier. Appliquer les règles 71 à 74.
-- [ ] 44 Pièces physiques, prix, commerces, achats et revente. Préserver les soldes et les objets existants.
-- [ ] 45 Galerie réservée aux skins de survie. Partiel, le filtre du panneau doit devenir un catalogue contrôlé, y compris côté serveur.
-- [ ] 46 Écran d’accueil, présentation de la partie et chargement personnalisés dans les limites du client vanilla.
-- [ ] 47 Ambiances sonores locales et transitions intérieur, rue, métro, égout, forêt et eau.
+### Arrivée, orientation et progression
+
+- [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
+- [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
+- [ ] **111 · À vérifier** — GPS. Toujours afficher le fond de carte, les rues et les repères utiles. Placer toutes les flèches directionnelles en dehors du cercle. Afficher en rouge les infectés visibles sans révéler les ennemis derrière les murs hors équipement spécial.
+- [ ] **112 · À vérifier** — Infiltration. Jauge de bruit indiquant le risque d’être entendu et la fin de la recherche. Accroupi hors de vue, réduire la détection. Camouflage de 60 secondes contre les Marcheurs et Rampants, rompu par la course, un tir ou la pluie. Pulsations discrètes si une menace majeure invisible approche à moins de 15 blocs.
+- [ ] **107 · À vérifier** — Progression. Passer de 50 à 200 vagues de menace, augmenter les PV et les dégâts des infectés à chaque vague. Permettre de renforcer vie, force, endurance et mobilité avec les compétences et le butin. Prévoir bottes de vitesse et bottes silencieuses trouvables.
+- [ ] **119 · À vérifier** — Extraction. Une balise sur un toit civique ou une place lance deux minutes d’alarme avec fusée. Intensifier les vagues et attirer Némésis. À l’issue du délai, les survivants présents conservent leur butin, reçoivent progression et schémas rares et retournent au dernier lit.
+- [ ] **45 · Partiel** — Galerie réservée aux skins de survie. Le filtre du panneau doit devenir un catalogue contrôlé, y compris côté serveur.
+- [ ] **46 · À réaliser** — Écran d’accueil, présentation de la partie et chargement personnalisés dans les limites du client vanilla.
+
+### Survivants et compagnons
+
+- [ ] **39 · À vérifier** — Civils en détresse. Améliorer les animations et distinguer les cris de fuite et de morsure des adultes et enfants. Transformation dix secondes après la chute.
+- [ ] **69 · Partiel** — **Évacuation.** Trajet vers l’hôpital du centre implémenté. Tester le parcours complet en groupe et ajouter des cliniques. Accompagner une personne secourue jusqu’à un hôpital ou une clinique. À proximité de l’entrée elle rejoint le bâtiment, disparaît et donne systématiquement une récompense très rare annoncée à l’écran. Garantir une seule attribution même en groupe, inventaire plein ou reconnexion.
+- [ ] **70 · À vérifier** — **Fin des employés.** Retirer les anciens ordres de travail, postes, explorations, menus et résidus de recrutement. Conserver la fuite et l’escorte temporaire.
+- [ ] **120 · À vérifier** — Compagnons. Le chien prévient son maître à moins de 20 blocs des Stalkers et Smilers dissimulés. Sur ordre ou avec un os, il guide vers le butin non fouillé. Cheval discret, effrayé par les hurlements et explosions proches. Neuf cases de sacoches par animal apprivoisé.
+- [ ] **40 · À réaliser** — Radios abandonnées, messages de détresse, indices et journaux.
+- [ ] **41 · À réaliser** — Missions scénarisées et progression vers l’origine du virus.
+
+### Santé, provisions et économie
+
+- [ ] **113 · À vérifier** — Infection. Tripler la durée d’incubation initiale. À 25 %, fièvre et soif accrue. À 50 %, toux audible par les infectés. À 80 %, hallucinations, vision tunnel et vitesse augmentée de 15 %. Retirer les effets après guérison.
+- [ ] **114 · À vérifier** — Mort à 100 % d’infection. Un Revenant reprend l’apparence et l’équipement du joueur. Son sac reste verrouillé jusqu’à la défaite du porteur. Préserver le délai de récupération et éviter les doubles retraits.
+- [ ] **115 · À vérifier** — Soif. Rendre l’eau rare, conserver les distributeurs et trouver parfois de l’eau ou une fiole vide en habitation. Boire directement au robinet domestique ou remplir une fiole à la maison et dans les égouts. Une fiole du robinet rend 50 points comme l’eau scellée, sans effacer le risque sanitaire.
+- [ ] **116 · À vérifier** — Restaurants et bars. Davantage de vivres et de boissons. Bière, vodka et whisky donnent une minute d’ivresse et divisent les dégâts reçus par deux sans cumul. La bière hydrate deux fois moins que l’eau, soit 25 points. Distinguer l’alcool médical.
+- [ ] **63 · Partiel** — **Butin.** Les contenants ordinaires reçoivent un complément commun. Les réserves souterraines spéciales, distributeurs, dépôts et anciens stocks ont des règles distinctes. À chaque première fouille ou réassort, viser au moins la moitié des cases occupées dans les conteneurs de butin. Préserver les dépôts et les 25 minutes de jeu actif entre réassorts. Pas de remplissage exploitable en rouvrant la caisse.
+- [ ] **64 · À vérifier** — **Rareté.** Objets communs majoritaires, peu de rares et très peu d’exceptionnels. Respecter le lieu et la pièce, conserver les exclusivités payantes. Contrôler la distribution sur de nombreux tirages.
+- [ ] **122 · À vérifier** — Butin local. Davantage d’armes en habitation, avec une cible de trois maisons sur dix pour le pistolet. Varier la rareté des étages et enrichir caves et greniers. Boutiques de vêtements fournies, pièces d’exception payantes. Garder les médicaments, outils, vivres et munitions cohérents avec les établissements.
+- [ ] **44 · À vérifier** — Pièces physiques, prix, commerces, achats et revente. Préserver les soldes et les objets existants.
+- [ ] **121 · À vérifier** — Économie. Plusieurs comptoirs rachètent tout type d’objet en dessous de son prix d’achat. Fixer un prix pour les objets sans référence et mieux valoriser les lingots, surtout l’or. Varier les tarifs des distributeurs de rue pour un même produit. Réserver les offres très rares et coûteuses à des machines distinctes.
+
+### Météo, courant et ambiance
+
+- [ ] **72 · À réaliser** — **Coupure électrique.** Remplacer la nuit d’éclipse dans le jeu, les commandes, les réglages, le panneau et la démo. Déclenchement nocturne uniquement. Une coupure persiste à l’intérieur jusqu’au rétablissement du quartier.
+- [ ] **73 · À réaliser** — **Groupes électrogènes.** Objets trouvables et fabricables. Un groupe alimenté rétablit uniquement son quartier. Gérer plusieurs groupes, l’épuisement du carburant, les redémarrages et les chunks déchargés.
+- [ ] **74 · À réaliser** — **Lumière autonome.** Bougies, torches et autres éclairages non électriques restent visibles dedans et dehors pendant une panne. Tester aussi les limites entre quartiers.
+- [ ] **43 · Partiel** — Réseau électrique à restaurer quartier par quartier. Appliquer les règles 72 à 74.
+- [ ] **71 · Partiel** — **Neige.** Durée par défaut portée à huit minutes et voile de neige local sur les sols exposés. La fonte est immédiate à la fin de la vague. Allonger la vague de froid. Accumulation visible à ciel ouvert pendant les précipitations et fonte progressive. Préserver les intérieurs, les rails, les accès et les constructions.
+- [ ] **42 · À réaliser** — Tempêtes de sable, blizzards et brouillard localisés par région.
+- [ ] **117 · À vérifier** — Pluie contaminée. Exposer les sources extérieures au risque d’infection. Permettre la purification et protéger les joueurs réellement à l’intérieur ou en véhicule. Vérifier les seuils, toitures et entrées.
+- [ ] **118 · À vérifier** — Horde migratoire. Au moins 30 infectés suivent un axe routier avec grondement distant. Favoriser le silence et les lampes éteintes. Dans le brouillard dense, rendre la lampe utile et vérifier la fuite des Stalkers et Smilers exposés à son faisceau.
+- [ ] **47 · À réaliser** — Ambiances sonores locales et transitions intérieur, rue, métro, égout, forêt et eau.
+- [ ] **129 · À vérifier** — Ambiance. Teinte rouge, ruines envahies par la végétation et lumières naturelles sur les modèles. Cartes normales et spéculaires LabPBR pour armes, véhicules et créatures. Effets d’infection sans dépendance client obligatoire. Shaders facultatifs.
 
 ## Administration et performances
 
-- [ ] 48 Carte satellite couvrant toute la nouvelle ville avec repères exacts. Le schéma express sert à l’orientation.
-- [ ] 49 Bestiaire 3D animé avec statistiques réelles, rareté, capacités, butin et tests administrateur.
-- [ ] 50 Réglage des populations par quartier, espèce et plage horaire.
-- [ ] 51 Éditeur de bâtiments depuis le panneau. Prévisualiser les conflits, les réserves et les protections avant application.
-- [ ] 52 Mesurer le temps de génération, les ticks, la mémoire et les déplacements rapides sur la nouvelle superficie. Publier le protocole et les résultats.
-- [ ] 53 Audit automatique des parcours, lits, étages, portes, collisions, véhicules, limites de chunks et conteneurs sur plusieurs graines.
+### Cartes et suivi en direct
 
-## Signalements complémentaires
+- [ ] **54 · Partiel** — **Carte invisible sur le site.** Sélecteur et vue de secours ajoutés. Après reconstruction, afficher une vue exploitable même sans image de terrain ou si BlueMap est indisponible. Afficher l’état réel et le moyen de relancer le rendu.
+- [ ] **55 · Partiel** — **2D et 3D périmées.** Clés de cache par génération et option de calcul 4 800 blocs. Vérifier le temps du rendu intégral. Invalider les rendus et tuiles d’une autre génération. Afficher la date, la couverture et l’avancement. Contrôler le cache du navigateur.
+- [ ] **56 · Partiel** — **Visibilité administrateur.** Les commandes Lieux et Métro pilotent aussi les repères natifs BlueMap. Conserver toutes les couches, y compris les infectés, les sous-sols et les quartiers éloignés. Les rendre activables séparément. Priorité au fonctionnement des deux cartes.
+- [ ] **48 · Partiel** — Carte satellite couvrant toute la nouvelle ville avec repères exacts. Le schéma express sert à l’orientation.
+- [ ] **125 · À vérifier** — Surveillance en direct. Carte et radar avec bruit, chaleur, largages, sièges, véhicules et positions des infectés. Réserver les vues complètes aux administrateurs. Vérifier les couches du métro et des égouts et le rafraîchissement après reconstruction.
+- [ ] **126 · À vérifier** — Fiche joueur. Jauges de vie, soif, infection aux seuils 25, 50 et 80 %, camouflage, armes, sac et jetpack près de l’avatar. Localiser le sac ou le Revenant, soigner, téléporter vers un équipier et envoyer un message privé.
+- [ ] **49 · À réaliser** — Bestiaire 3D animé avec statistiques réelles, rareté, capacités, butin et tests administrateur.
+- [ ] **127 · À vérifier** — Bestiaire et catalogue. Lire les statistiques du serveur, afficher faiblesses, sensibilité, attaques et adaptation de Némésis. Permettre une apparition de test près d’un joueur. Comparer deux armes avec dégâts, cadence, recul, bruit, munitions et recettes. Synchroniser la démo.
+- [ ] **82 · À vérifier** — Garder les vues 2D et 3D des objets, véhicules et créatures synchronisées avec le pack. Revoir la lisibilité des icônes et les aperçus manquants.
+- [ ] **128 · À vérifier** — Radio d’urgence. Journal filtrable pour extractions, zombifications, pannes de générateur, coupures et alarmes. Notifications sur abonnement pour sièges et largages. Diffusion de messages en jeu avec signal sonore.
 
-- [ ] 54 **Carte invisible sur le site.** Partiel, sélecteur et vue de secours ajoutés. Après reconstruction, afficher une vue exploitable même sans image de terrain ou si BlueMap est indisponible. Afficher l’état réel et le moyen de relancer le rendu.
-- [ ] 55 **2D et 3D périmées.** Partiel, clés de cache par génération et option de calcul 4 800 blocs. Vérifier le temps du rendu intégral. Invalider les rendus et tuiles d’une autre génération. Afficher la date, la couverture et l’avancement. Contrôler le cache du navigateur.
-- [ ] 56 **Visibilité administrateur.** Les commandes Lieux et Métro pilotent aussi les repères natifs BlueMap. Conserver toutes les couches, y compris les infectés, les sous-sols et les quartiers éloignés. Les rendre activables séparément. Priorité au fonctionnement des deux cartes.
-- [ ] 57 **Lits.** Partiel, l’alpha.129 accepte les décorations hors du volume du joueur. Les deux moitiés d’un lit intact, accessible et couvert doivent enregistrer le point de retour. Vérifier les maisons anciennes et neuves, les étages, les tapis, les frontières de chunks et le GPS après reconnexion.
-- [ ] 58 **Ancienne ville.** Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
-- [ ] 59 **Nouveaux bâtiments trop vides.** Partiel, première passe de mobilier dans les nouveaux logements extérieurs. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
-- [ ] 60 **Formes intérieures.** Vingt véritables plans supplémentaires de maisons, avec pièces en L, circulations, suites, studios, duplex ou patios. Varier aussi les immeubles. Les variantes actuelles de cloisons et de meubles ne suffisent pas.
-- [ ] 61 **Étages.** Partiel, escaliers doubles sur les nouveaux tronçons résidentiels de l’Estuaire. Escaliers praticables dans les deux sens à chaque niveau habitable. Réserver les échelles aux accès techniques. Vérifier hauteur libre, paliers et accès depuis le rez-de-chaussée.
-- [ ] 62 **Routes.** Profil transversal plat, montée progressive avec blocs en pente et raccords sans ressaut aux ponts, carrefours et entrées de garage.
-- [ ] 63 **Butin.** Partiel, les contenants ordinaires reçoivent un complément commun. Les réserves souterraines spéciales, distributeurs, dépôts et anciens stocks ont des règles distinctes. À chaque première fouille ou réassort, viser au moins la moitié des cases occupées dans les conteneurs de butin. Préserver les dépôts et les 25 minutes de jeu actif entre réassorts. Pas de remplissage exploitable en rouvrant la caisse.
-- [ ] 64 **Rareté.** Objets communs majoritaires, peu de rares et très peu d’exceptionnels. Respecter le lieu et la pièce, conserver les exclusivités payantes. Contrôler la distribution sur de nombreux tirages.
-- [ ] 65 **Sac d’expédition.** Partiel, modèle 3D et aide ajoutés dans le pack 1.14.0. Icône de sac à dos, aide en jeu, ouverture et changement de compartiment évidents. Vérifier fermeture, décès, reconnexion et absence de duplication.
-- [ ] 66 **Arrêt silencieux.** Partiel, maintenir Saut à l’arrêt coupe le moteur. Vérifier en partie. Couper et redémarrer le moteur en restant au volant. Afficher la commande et l’état. Zéro consommation et aucune émission de bruit à l’arrêt moteur coupé.
-- [ ] 67 **Intégrité du véhicule.** Partiel, jauge et message de réparation mis à jour. Remplacer les dégâts moteur par l’état du véhicule partout, y compris HUD, réparations, panneau et anciennes sauvegardes.
-- [ ] 68 **Attaques.** Partiel, les coups enregistrés sur les occupants retirent un point avant le bouclier. Vérifier les cas où les infectés restent bloqués contre la carrosserie sans atteindre l’occupant. Chaque attaque effective de chaque infecté retire un point de pourcentage d’intégrité à un véhicule occupé. Tester plusieurs agresseurs, les sièges passagers, la panne et le véhicule vide.
-- [ ] 69 **Évacuation.** Partiel, trajet vers l’hôpital du centre implémenté. Tester le parcours complet en groupe et ajouter des cliniques. Accompagner une personne secourue jusqu’à un hôpital ou une clinique. À proximité de l’entrée elle rejoint le bâtiment, disparaît et donne systématiquement une récompense très rare annoncée à l’écran. Garantir une seule attribution même en groupe, inventaire plein ou reconnexion.
-- [ ] 70 **Fin des employés.** Retirer les anciens ordres de travail, postes, explorations, menus et résidus de recrutement. Conserver la fuite et l’escorte temporaire.
-- [ ] 71 **Neige.** Partiel, durée par défaut portée à huit minutes et voile de neige local sur les sols exposés. La fonte est immédiate à la fin de la vague. Allonger la vague de froid. Accumulation visible à ciel ouvert pendant les précipitations et fonte progressive. Préserver les intérieurs, les rails, les accès et les constructions.
-- [ ] 72 **Coupure électrique.** Remplacer la nuit d’éclipse dans le jeu, les commandes, les réglages, le panneau et la démo. Déclenchement nocturne uniquement. Une coupure persiste à l’intérieur jusqu’au rétablissement du quartier.
-- [ ] 73 **Groupes électrogènes.** Objets trouvables et fabricables. Un groupe alimenté rétablit uniquement son quartier. Gérer plusieurs groupes, l’épuisement du carburant, les redémarrages et les chunks déchargés.
-- [ ] 74 **Lumière autonome.** Bougies, torches et autres éclairages non électriques restent visibles dedans et dehors pendant une panne. Tester aussi les limites entre quartiers.
+### Gestion et qualité
 
-## Autres engagements du brief Estuaire
+- [ ] **124 · À vérifier** — Panneau. Distinguer le Val d’Aube et Ground Zero, leurs sauvegardes et leurs restaurations. Proposer nouvelle partie complète, ville neuve avec progression conservée et remise à zéro des vies comme actions distinctes. Ne jamais effacer les données du second mode.
+- [ ] **130 · À vérifier** — Identité visuelle. Logo chat et canard dans la liste des serveurs, tableau de bord Minecraft en 2D et variante horrifique pour Ground Zero. Préserver les images des créatures du Val d’Aube, contrôler la téléportation et distinguer un problème de session d’un problème serveur.
+- [ ] **50 · À réaliser** — Réglage des populations par quartier, espèce et plage horaire.
+- [ ] **51 · À réaliser** — Éditeur de bâtiments depuis le panneau. Prévisualiser les conflits, les réserves et les protections avant application.
+- [ ] **52 · À réaliser** — Mesurer le temps de génération, les ticks, la mémoire et les déplacements rapides sur la nouvelle superficie. Publier le protocole et les résultats.
+- [ ] **53 · À réaliser** — Audit automatique des parcours, lits, étages, portes, collisions, véhicules, limites de chunks et conteneurs sur plusieurs graines.
+- [x] **83 · Vérifié** — Publier le guide, la démo et la page dédiée aux inspirations sur GitHub Pages. Conserver les crédits sur cette page.
+- [x] **84 · Vérifié** — Reconstruire l’Estuaire sur le VPS et supprimer les anciennes sauvegardes propres à Ground Zero. Génération 10. Préserver les archives communes contenant le Val d’Aube.
 
-- [x] 75 Agrandir la surface urbaine au moins quatorze fois. Carré de 4 800 blocs de côté, zone portuaire, relief et bordure de 7 680 blocs. Contrôle de superficie dans EstuaryTest.
-- [ ] 76 Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.
-- [ ] 77 Centre futuriste vers 2060, quartiers riches rares, secteurs modestes et intermédiaires, noms et palettes régionales. Limiter les doublons et rendre les caves facultatives.
-- [ ] 78 Refaire les commerces ordinaires, leurs vitrines, réserves et zones de caisse. Conserver exactement trois hypermarchés sans marque réelle. Prévoir une poissonnerie près de l’eau.
-- [ ] 79 Ajouter un seul abri secret et un seul complexe souterrain en complément des deux dépôts militaires. Intégrer des maisons fortifiées.
-- [ ] 80 Calibrer les tailles, les animations, les sons et les collisions des modèles. Inventorier les fichiers disponibles et leurs droits avant intégration.
-- [ ] 81 Vérifier le silence de la marche sur herbe et sable, y compris face au Résonant, et les indications du radar. Distinguer sprint, armes et moteurs.
-- [ ] 82 Garder les vues 2D et 3D des objets, véhicules et créatures synchronisées avec le pack. Revoir la lisibilité des icônes et les aperçus manquants.
-- [x] 83 Publier le guide, la démo et la page dédiée aux inspirations sur GitHub Pages. Conserver les crédits sur cette page.
-- [x] 84 Reconstruire l’Estuaire sur le VPS et supprimer les anciennes sauvegardes propres à Ground Zero. Génération 10. Préserver les archives communes contenant le Val d’Aube.
+## Mise à jour du fichier
 
-- [x] 85 **Poids des sacs.** Depuis l’alpha.130, chaque sac porté multiplie la vitesse par 0,8. Les sacs restent indépendants et sans plafond supplémentaire. Le malus est réversible et ne concerne que Ground Zero.
+Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
 
@@ -132,4 +249,4 @@ Les six thèmes sont approuvés. Les numéros 01 à 53 reprennent la liste initi
 
 - **Alpha.129** — 732 tests JUnit du plugin sur chaque version de Paper, 103 contrôles SelfTest et HorrorSelfTest réussis sur les deux copies isolées. Les 18 tests du pack passent. Contrôle du panneau avec Chromium à 390 et 1 280 px. La sauvegarde du 27 décembre 2026 à 16 h 23 précède le redémarrage. Cette version ne redessine pas les quartiers existants.
 - **Cartes de la génération 10** — Rendu 2D central de 1 920 × 1 920 blocs terminé en 170 secondes sur le VPS. Rendu 3D BlueMap réactivé en présence de joueurs. Les secteurs non calculés restent noirs pendant le traitement.
-- **Alpha.130** — 733 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Vérification du facteur de vitesse et du retrait du malus sur une entité témoin.
+- **Alpha.130** — [PR 116](https://github.com/drslid/DuckCatMine/pull/116). 733 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Vérification du facteur de vitesse et du retrait du malus sur une entité témoin.

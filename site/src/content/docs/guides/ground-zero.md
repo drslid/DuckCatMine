@@ -12,6 +12,20 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 
 Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
 
+## Lire les bonus de vos manuels
+
+Depuis l’alpha.134, le panneau **LIVRES** apparaît en haut à droite près du GPS avec le pack Java. Sans pack, les bonus occupent une ligne en haut. Seuls les livres actifs comptent. Rangez le dernier pour masquer l’affichage.
+
+| Repère | Effet par manuel avec les réglages par défaut |
+| --- | --- |
+| PV | +4 points de vie maximum |
+| INF | +20 % de dégâts contre les infectés |
+| VIT | +3 % de vitesse |
+| MELEE | +8 % de dégâts au corps à corps |
+| AIR | +1 en respiration sous l’eau |
+
+Utilisez `/apoc skills` pour voir également vos rangs achetés.
+
 ## Changements de l’alpha.129
 
 **Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.

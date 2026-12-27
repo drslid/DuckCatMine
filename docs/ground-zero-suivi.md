@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.133** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.134** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 133 — Mort et sacs publics.** Seuls les sacs à dos et leur contenu sont récupérables par tous pendant 10 minutes de jeu actif. [Cas du Revenant](#arbitrages).
+**Dernière règle de jeu · 135 — Manuels en direct.** Le GPS indique les gains cumulés des livres actifs. [Voir les valeurs](ground-zero.md#manuels-et-équipement).
+
+**133 — Mort et sacs publics.** Seuls les sacs à dos et leur contenu sont récupérables par tous pendant 10 minutes de jeu actif. [Cas du Revenant](#arbitrages).
 
 ## Tableau de suivi
 
@@ -15,10 +17,10 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Ville et architecture](#ville-et-architecture) | 1 | 6 | 6 | 13 | 26 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
-| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 7 | 8 | 2 | 18 |
+| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 8 | 8 | 2 | 19 |
 | [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 4 | 33 | 57 | 40 | 134 |
+| **Ensemble** | 4 | 34 | 57 | 40 | 135 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -37,7 +39,7 @@ Ces nombres mesurent le suivi des demandes. Une seule case peut couvrir plusieur
 | Civils | Escorter vers les soins et recevoir une récompense. Abandon du travail salarié. | 39, 69–70 |
 | Nuit | La coupure électrique par quartier doit remplacer l’éclipse. Cette évolution reste à terminer. | 43, 72–74, 123 |
 | Visibilité | Les administrateurs peuvent tout afficher. Le GPS du joueur garde ses limites de détection. | 54–56, 111, 125 |
-| Manuels | Les exemplaires portés se cumulent sans clic ni consommation. | 34, 106 |
+| Manuels | Les exemplaires portés se cumulent sans clic ni consommation. | 34, 106, 135 |
 
 ## Compatibilité des règles
 
@@ -216,6 +218,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **65 · Partiel** — **Sac d’expédition.** Modèle 3D et aide ajoutés dans le pack 1.14.0. Clic droit en main principale pour ouvrir, puis fermer et faire Maj + clic droit pour changer de compartiment. Vérifier fermeture, décès, reconnexion et absence de duplication.
 - [ ] **36 · Partiel** — Sacs 3D portés dans le dos et capacités variées. Conserver le sac d’expédition à 72 cases supplémentaires.
 - [ ] **105 · À vérifier** — Jetpack. Diviser la consommation initiale par trois et afficher le niveau de carburant dès l’équipement.
+- [ ] **135 · Partiel** — Afficher discrètement près du GPS les effets cumulés des manuels actifs. Quatre mises à jour par seconde hors pause, sans rangs achetés ni bonus de vague. Sans pack, ligne de texte en haut. Contrôler en jeu les changements de sac, l’échelle de l’interface et le repli Bedrock.
 - [ ] **106 · À vérifier** — Manuels. Bonus passifs cumulables par exemplaire unique dans l’inventaire ou en main secondaire, sans lecture ni consommation. Les retirer au dépôt et les rétablir à la récupération. Les copies d’un même identifiant ne doublent pas le bonus.
 - [ ] **34 · Partiel** — Quarante compétences de livres distinctes et cumulables. Les 40 volumes actuels couvrent cinq compétences. Éviter les doublons d’identité.
 - [ ] **33 · Partiel** — Trente combinaisons complètes, chacune avec identité visuelle et pouvoir propres. Les 30 ensembles actuels partagent six familles de bonus.

@@ -44,6 +44,7 @@ public final class HudRadarService {
     record Mark(int x, char glyph, int advance, int color) {}
     private final DuckCatApocalypse plugin;
     private final Map<UUID, BossBar> bars = new HashMap<>();
+    private final Map<UUID, ManualHud> manuals = new HashMap<>();
     private final Heartbeat pulse = new Heartbeat();
 
     public HudRadarService(DuckCatApocalypse plugin) {
@@ -149,7 +150,11 @@ public final class HudRadarService {
         bars.entrySet().removeIf(entry -> {
             Player p = plugin.getServer().getPlayer(entry.getKey());
             if (p != null && plugin.sessions().canAssist(p)) return false;
-            if (p != null) p.hideBossBar(entry.getValue());
+            ManualHud hud = manuals.remove(entry.getKey());
+            if (p != null) {
+                p.hideBossBar(entry.getValue());
+                if (hud != null) hud.hide(p);
+            }
             return true;
         });
         long now = plugin.clock().now();
@@ -167,6 +172,9 @@ public final class HudRadarService {
             // The pack's pink background is transparent. Its native progress must remain empty.
             BossBar.Color color = pack ? BossBar.Color.PINK : DetectionGauge.bar(detection);
             float progress = pack ? 0f : (float) detection.fraction();
+            ManualHud books = manuals.computeIfAbsent(player.getUniqueId(), ignored -> new ManualHud());
+            books.update(plugin.progress().manualRanks(player), plugin.settings().play().progression());
+            if (pack && books.panel() != null) title = title.append(books.panel());
             BossBar bar = bars.get(player.getUniqueId());
             if (bar == null) {
                 bar = BossBar.bossBar(title, progress, color, BossBar.Overlay.PROGRESS);
@@ -177,6 +185,7 @@ public final class HudRadarService {
                 bar.color(color);
                 bar.name(title);
             }
+            books.fallback(player, pack);
         }
     }
 
@@ -346,7 +355,11 @@ public final class HudRadarService {
         pulse.clear();
         for (var entry : bars.entrySet()) {
             Player p = plugin.getServer().getPlayer(entry.getKey());
-            if (p != null) p.hideBossBar(entry.getValue());
+            ManualHud hud = manuals.remove(entry.getKey());
+            if (p != null) {
+                p.hideBossBar(entry.getValue());
+                if (hud != null) hud.hide(p);
+            }
         }
         bars.clear();
     }

@@ -88,6 +88,8 @@ Les **points rouges** indiquent les infectés que vous voyez. Dès qu’un infec
 
 **Votre bruit** s’affiche à gauche sous le radar. Les cinq barres indiquent jusqu’où il porte. Sur un sol dur, avec les réglages de départ, **PAS 8 m** correspond à huit blocs et **COURSE 32 m** à trente-deux blocs. Dans l’herbe ou sur le sable, comptez **0 bloc en marchant** et **16 en courant**. Un tir reste aussi audible que sur le béton. Tapez `/apoc gps bruit` pour comparer la marche et la course avec vos bottes sur le sol où vous êtes.
 
+**REPAS 6 m** et **BOIRE 4 m** — À la fin du repas ou de la boisson, les infectés peuvent entendre le bruit, même à bord d’un véhicule, accroupi ou en bottes silencieuses. Boire directement au robinet s’entend aussi. Remplir une fiole ne déclenche pas ce bruit. La jauge affiche le son dominant et le Résonant peut entendre de plus loin.
+
 **PORTE 12 m** — Ouvrir une porte ordinaire, une trappe ou un portillon à la main s’entend à 12 blocs, même accroupi ou avec des bottes silencieuses. Les infectés à portée cherchent au seuil. Fermer la porte ou tenter une ouverture refusée ne crée pas de nouvelle piste. Les garages et les accès sécurisés ont leur propre portée.
 
 **SILENCE 0 m** à gauche et **PISTE 3 s** à droite signifient que vous ne faites plus de bruit et qu’un infecté cherche encore votre trace. Attendez à couvert.

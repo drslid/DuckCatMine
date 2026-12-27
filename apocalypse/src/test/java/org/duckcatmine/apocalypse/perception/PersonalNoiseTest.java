@@ -19,6 +19,16 @@ class PersonalNoiseTest {
         assertEquals(PersonalNoise.SILENT, meter.read(alice, 2101));
     }
 
+    @Test void eatingAndDrinkingAreDistinctActionsEvenWhileStandingStill() {
+        meter.record(alice, Kind.EAT, 6, 100);
+        meter.record(alice, Kind.DRINK, 4, 600);
+        assertEquals("REPAS", meter.read(alice, 601).kind().code);
+        assertEquals(6, meter.read(alice, 601).metres());
+        assertEquals("BOIRE", meter.read(alice, 2200).kind().code);
+        assertEquals(4, meter.read(alice, 2200).metres());
+        assertEquals(PersonalNoise.SILENT, meter.read(alice, 2601));
+    }
+
     @Test void onlyTheCurrentLifeSeesItsOwnEmissions() {
         meter.record(alice, Kind.COUGH, 24, 500);
         meter.record(bob, Kind.CONTAINER, 5, 550);

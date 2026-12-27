@@ -12,7 +12,7 @@ public record PersonalNoise(Kind kind, double radius) {
     public enum Kind {
         SILENCE("Silence"), WALK("Pas"), SPRINT("Course"), HOOVES("Sabots"), ENGINE("Moteur"), METRO("Métro", "METRO"),
         SHOT("Tir"), EXPLOSION("Explosion", "EXPLO"), COUGH("Toux"), GLASS("Verre"), BREAK("Casse"), PLACE("Pose"),
-        MELEE("Coup"), CONTAINER("Fouille"), CRAFT("Atelier"), RELOAD("Recharge", "RECH."), HORN("Klaxon"),
+        EAT("Repas"), DRINK("Boire"), MELEE("Coup"), CONTAINER("Fouille"), CRAFT("Atelier"), RELOAD("Recharge", "RECH."), HORN("Klaxon"),
         JETPACK("Jetpack"), COLD("Froid"), IMPACT("Choc"), DOOR("Porte"), FUEL("Pompe"), TURRET("Tourelle", "CANON"), ACTION("Action");
 
         public final String label;

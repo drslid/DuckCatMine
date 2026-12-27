@@ -107,6 +107,8 @@ Dès la fin de l’introduction, regarde les deux indications sous le radar. À 
 
 Accroupi ou équipé de bottes silencieuses, tu peux marcher sans alerter les infectés ordinaires. **À moins de 10 blocs, le Résonant peut encore entendre ces pas sur sol dur.** Sur l’herbe et le sable, la marche reste silencieuse même pour lui. Le sol ne modifie ni les tirs ni la portée des autres actions. Les infectés peuvent toujours te voir.
 
+**REPAS 6 m** et **BOIRE 4 m** — À la fin du repas ou de la boisson, les infectés peuvent entendre le bruit, même à bord d’un véhicule, accroupi ou en bottes silencieuses. Boire directement au robinet s’entend aussi. Remplir une fiole ne déclenche pas ce bruit. La jauge affiche le son dominant et le Résonant peut entendre de plus loin.
+
 **PORTE 12 m** — Ouvrir une porte ordinaire, une trappe ou un portillon à la main s’entend à 12 blocs, même accroupi ou avec des bottes silencieuses. Les infectés à portée cherchent au seuil. Fermer la porte ou tenter une ouverture refusée ne crée pas de nouvelle piste. Les garages et les accès sécurisés ont leur propre portée.
 
 Le GPS garde le bruit le plus fort parmi les actions des deux dernières secondes et le dernier déplacement des 1,25 dernières secondes. Une toux, une fouille, un tir ou un moteur peuvent donc apparaître à la place des pas. Pour une explosion, la portée part du point d’impact. **SILENCE 0 m** peut apparaître avec **PISTE 3 s**. Tu ne fais plus de bruit, mais un infecté cherche encore ta trace.

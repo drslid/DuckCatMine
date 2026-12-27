@@ -405,12 +405,29 @@ public final class NoiseService implements Listener {
     // Paper emits one BLOCK_OPEN after a successful use, regardless of hand or door half.
     // The garage and secured doors use their own scripted sounds instead.
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDoor(GenericGameEvent event) {
-        if (event.getEvent() != GameEvent.BLOCK_OPEN || event.isAsynchronous()
+    public void onAction(GenericGameEvent event) {
+        GameEvent action = event.getEvent();
+        if (action != GameEvent.BLOCK_OPEN && action != GameEvent.EAT && action != GameEvent.DRINK) return;
+        if (event.isAsynchronous()
                 || !(event.getEntity() instanceof Player player) || !plugin.sessions().canAssist(player)
                 || !plugin.scenario().isScenarioWorld(event.getWorld())) return;
+        // Paper emits EAT/DRINK once on completion, including cake, potions and milk.
+        // Do not also emit from hunger, hydration or inventory events.
+        if (action != GameEvent.BLOCK_OPEN) {
+            consumption(player.getLocation(), player, action);
+            return;
+        }
         Location at = event.getLocation();
         if (at.isChunkLoaded()) doorNoise(at, at.getBlock().getBlockData(), player);
+    }
+
+    public void sipTap(Block basin, Player player) {
+        consumption(basin.getLocation().toCenterLocation(), player, GameEvent.DRINK);
+    }
+
+    private void consumption(Location at, Player player, GameEvent action) {
+        if (action == GameEvent.EAT) emit(at, 6, player, Kind.EAT);
+        else if (action == GameEvent.DRINK) emit(at, 4, player, Kind.DRINK);
     }
 
     private void doorNoise(Location at, BlockData data, Player player) {
@@ -418,6 +435,19 @@ public final class NoiseService implements Listener {
         Location origin = at.toCenterLocation();
         if (data instanceof Door door && door.getHalf() == Bisected.Half.TOP) origin.subtract(0, 1, 0);
         emit(origin, 12, player, Kind.DOOR);
+    }
+
+    public void verifyConsumption(Location here, Mob listener) {
+        Location meal = here.clone().add(5, 0, 0);
+        Location sip = here.clone().subtract(3, 0, 0);
+        long before = emitted;
+        consumption(meal, null, GameEvent.EAT);
+        if (!meal.equals(plugin.mobs().searchGoal(listener)))
+            throw new IllegalStateException("repas ignoré à cinq blocs");
+        consumption(sip, null, GameEvent.DRINK);
+        consumption(meal, null, GameEvent.DRINK);
+        if (emitted != before + 3 || !sip.equals(plugin.mobs().searchGoal(listener)))
+            throw new IllegalStateException("portée ou nombre de bruits de boisson incorrect");
     }
 
     public void verifyDoorNoise(Location lower, Mob listener) {

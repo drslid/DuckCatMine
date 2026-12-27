@@ -1,0 +1,7 @@
+# Optional overlay. Both transports use the default Bedrock port for discovery.
+services:
+  minecraft:
+    ports:
+      - "${BEDROCK_IP:-127.0.0.1}:19132:19132/tcp"
+      - "${BEDROCK_IP:-127.0.0.1}:19132:19132/udp"
+      - "${BEDROCK_IP:-127.0.0.1}:19133:19133/udp"

@@ -96,6 +96,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
     public String problem(){return problem;}
     public String hash(){return sha1;}
     public void offer(Player player){
+        // Floodgate reserves this prefix. Geyser can acknowledge a Java pack it cannot render.
+        if (player.getName().startsWith(".")) return;
         if(!available()||!plugin.scenario().isScenarioWorld(player.getWorld())||!requested.add(player.getUniqueId()))return;
         player.addResourcePack(PACK_ID,url,HexFormat.of().parseHex(sha1),"Ground Zero · ciel rouge, monstres articulés et sons originaux. Pack léger, facultatif, aucun mod requis.",false);
     }

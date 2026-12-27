@@ -1,0 +1,23 @@
+[
+  {
+    "project": "geyser",
+    "version": "2.13.0-b1358",
+    "url": "https://download.geysermc.org/v2/projects/geyser/versions/2.13.0/builds/1358/downloads/spigot",
+    "filename": "Geyser-Spigot.jar",
+    "sha512": "08523bb4703551a5acbfeade52316a2168b863d59b0c67b7c5949947240930740f32cdf6a1de0069bfaf3d750d3459c99624546366618ceec5e064f25150161a"
+  },
+  {
+    "project": "floodgate",
+    "version": "2.2.5-b143",
+    "url": "https://download.geysermc.org/v2/projects/floodgate/versions/2.2.5/builds/143/downloads/spigot",
+    "filename": "floodgate-spigot.jar",
+    "sha512": "b87776bab5c1b7e4ed43c12204758521d41d3be9018a82a8de22b6c0279d45a03d87182a9bf765199808b9ba3d4297bcc5d1230976e5067f76552b7206322d34"
+  },
+  {
+    "project": "viaversion",
+    "version": "5.13.2",
+    "url": "https://github.com/ViaVersion/ViaVersion/releases/download/5.13.2/ViaVersion-5.13.2.jar",
+    "filename": "ViaVersion.jar",
+    "sha512": "5bb50852faf20d802dca94bf34e2906be537b3bb7c6799423da4033cdb02349d0c9aa768608e8972d6eaae277681aa2b7705b049f2cdb21543e0a2ec4d8b7cab"
+  }
+]

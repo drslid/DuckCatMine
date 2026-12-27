@@ -5,6 +5,8 @@
 
 ![DuckCatMine dashboard — real interface with fictional demo data](site/public/screens/desktop-home.jpg)
 
+**[Android and iOS cross-play](site/src/content/docs/guides/mobile.md)** is optional. Geyser and Floodgate use Xbox authentication and a separate allowlisted identity. The Java resource pack is not translated.
+
 > **Alpha — v0.2.0-alpha.5.** Built for a private Minecraft Java server and a small trusted group. Back up before migrating an existing world. The installer creates a fresh stack and refuses to overwrite an existing installation. Automated upgrades and fine-grained web roles are not included yet.
 
 **Minecraft Java 26.4 is available for testing from this source tree.** It uses Paper 65 (alpha), Java 25 and WorldEdit 7.4.7 Beta 1. Read the [Ground Zero upgrade and rollback guide](docs/minecraft-26.4.md) before opening an existing world. Paper [advises against unstable builds for production](https://docs.papermc.io/misc/downloads-service/).

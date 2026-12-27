@@ -4,6 +4,8 @@ description: Trouver un premier abri, retrouver son groupe au GPS, suivre la lig
 sidebar: { order: 4 }
 ---
 
+**[Jouer depuis un téléphone ou une tablette](/DuckCatMine/guides/mobile/)** · Accès Bedrock facultatif sur le même serveur.
+
 Ground Zero est un scénario facultatif de survie dans une ville infestée. La [démo du panneau](/DuckCatMine/demo/#apocalypse) simule sa gestion. Pour explorer la ville, connectez-vous dans Minecraft à un serveur qui a installé et ouvert le scénario. La mission radio arrive avec DuckCatApocalypse **alpha.28** sur la branche de développement.
 
 ![Illustration de la ville de Ground Zero au crépuscule](/DuckCatMine/demo/zero.webp)

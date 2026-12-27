@@ -357,3 +357,5 @@ Conserver le trajet à pied de `EscortRoute` dans les secteurs chargés. Recalcu
 ### La Vallée (alpha.140)
 
 La révision 3 de `estuary_plan` active la bordure de 15 360 blocs lors de la création ou reconstruction. Conserver les révisions 0 à 2. `ValleyRoads` fixe les profils de route avant la réservation des parcelles dans `ValleySites`. Garder le terrain, les sondes de butin, les véhicules et les 22 bornes alignés. Relancer `ValleyTest`, `StreetPlanPersistenceTest` et le contrôle Vallée de SelfTest sur copie isolée. Avec les classes de test et dépendances Maven au classpath, exécuter `org.duckcatmine.apocalypse.scenario.city.ValleyAtlas admin/client/src/ground-zero-valley.png` et reporter les destinations imprimées dans `admin/client/src/demo.ts`.
+
+Après modification des routes de la Vallée ou du guidage, régénérer les itinéraires du panneau avec la classe de test `org.duckcatmine.apocalypse.radar.ValleyRoutes admin/client/src/valley-routes.json`. Vérifier les 22 destinations depuis le centre dans `RoadGuideTest`. L’aperçu indique une distance routière puis une approche à vol d’oiseau.

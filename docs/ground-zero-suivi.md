@@ -1,6 +1,6 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.140** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.141** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
@@ -143,7 +143,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 | --- | --- | --- |
 | 1 · Terrain et routes (139, 76, 03, 62) | Bordure de 15 360 blocs, cours d’eau au nord, côte et îles à l’ouest, relief au nord, salines au sud-est. 2 662 tronçons régionaux et 6 656 emplacements réservés hors centre. | Revoir la grille du noyau historique, conduire sur les pentes et les culées de pont, tester les accès au port. |
 | 2 · Architecture (58–61, 77) | Cinq formes de maison et quatre agencements par forme, parcelles orientées sur la voirie, ateliers et mobilier selon le commerce. | Développer de véritables duplex, suites et patios. Contrôler chaque étage, les anciens immeubles et les garages. |
-| 3 · Transports (11, 12) | Six nouvelles bornes et plan régional dans le panneau. | Étendre les voies physiques au-delà de M1 à M5 et mesurer les temps de trajet. |
+| 3 · Transports (11, 12) | Six nouvelles bornes, plan régional et aperçu des trajets depuis le centre dans le panneau. | Étendre les voies physiques au-delà de M1 à M5 et mesurer les temps de trajet. |
 | 4 · Exploration et charge (08, 48, 52, 53) | Carte régionale hors ligne, index du GPS alloué par pages. | Plongée et épaves, mesure des performances avec plusieurs explorateurs. Les autres priorités de jeu restent détaillées dans les rubriques suivantes. |
 
 La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de secteurs denses compte les pixels terrestres du plan dont la densité dépasse 0,35, centre compris. Elle inclut les jardins et les rues. Les bâtiments ne couvrent donc pas toute cette surface.
@@ -355,6 +355,10 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.141** — Le calcul précédent pouvait s’arrêter à 6 144 blocs ou ignorer une borne éloignée de la chaussée. Le test GPS rejoint désormais la route des 22 destinations depuis le centre. La limite de recherche reste à 80 000 visites. Sur les longs trajets, le guidage peut proposer un détour. Le dernier segment à pied est indicatif. Les 752 tests JUnit, les 107 contrôles SelfTest et HorrorSelfTest passent sur les deux versions de Paper.
+
+**Déploiement de la Vallée** — [PR 129](https://github.com/drslid/DuckCatMine/pull/129). Deux sauvegardes complètes ont précédé le remplacement du terrain. La génération 12 a conservé les profils, les points et les 82 vies enregistrées, avec la vague 30 et la menace inchangées à la reprise. La bordure mesurée fait 15 360 blocs. Les constructions et anciens points de réveil appartiennent à la génération 11.
 
 **27 décembre 2026 · alpha.140** — Sur la graine 4242, ValleyTest parcourt les 4 215 681 blocs de chaussée du plan en une seule composante et contrôle les profils en travers. Le contrôle Paper vérifie 22 bornes, les portes et les réserves de cuisine de 20 variantes ainsi que 86 tronçons échantillonnés. Sur chaque copie isolée de Paper 26.3 et 26.4, 751 tests JUnit, 107 contrôles SelfTest et HorrorSelfTest passent. Les 22 destinations ont été sélectionnées dans Chromium à 390 et 1 280 px. Il reste à parcourir la région en conditions de jeu.
 

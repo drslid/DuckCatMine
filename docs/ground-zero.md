@@ -18,7 +18,7 @@ Sur une ville créée ou reconstruite depuis l’alpha.136, rejoignez le quai or
 
 ## Changements de l’alpha.129
 
-**Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
+**Couper le moteur.** Relâchez avancer et reculer, puis appuyez une fois sur **Saut**. Le véhicule freine jusqu’à l’arrêt. La jauge de bruit moteur passe à 0 m. Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
 
 **Secourir un habitant.** Faites un clic droit sur un civil indemne. Le message indique les coordonnées de l’entrée de l’hôpital. À pied, laissez les portes ouvertes jusqu’à son passage. Le civil peut contourner un mur et monter ou descendre un escalier. Si une porte se referme, il cherche une autre entrée ou attend le passage. En véhicule, descendez devant la croix rouge. Gardez une case libre pour la récompense qui apparaît à l’écran à son admission. Si le civil tombe après une morsure, éloignez-vous.
 
@@ -39,6 +39,14 @@ Placez le **Plan de la ville** en main principale. Videz la main secondaire pour
 - **Clic droit** pour passer du quartier à la ville, puis au métro et à la région. La vue quartier montre les rues, les bâtiments et les entrées. La vue métro détaille les lignes centrales M1 à M5. La vue région ajoute les tracés M6 à M9. La région indique notamment les bornes express et les hypermarchés Horizon.
 - **Accroupi + clic droit** pour parcourir les filtres soins, vivres, boutiques, essence, transports et sécurité. Depuis la vue métro, ce geste revient à la ville. Le jeu indique les coordonnées du lieu le plus proche. La distance en bas du plan est à vol d’oiseau.
 - **Légende du quartier** — H soins, F vivres, $ commerce, A armurerie, E essence, P sécurité, M entrée du métro, X express et i lieu public. Un repère en bordure peut indiquer une destination située au-delà du cadre.
+
+### Guider le GPS depuis le plan
+
+1. Choisissez la vue et le filtre avec le clic droit. Pour repérer une rue précisément, préférez la vue quartier.
+2. Faites **clic gauche** dans le vide, puis bougez légèrement la souris. Le viseur jaune suit votre regard. Le bas de la carte indique le lieu visé ou les coordonnées d’un point libre.
+3. Faites **clic droit** pour confirmer ou **clic gauche** pour annuler. Vous pouvez ranger le plan. Suivez la flèche jaune autour de la boussole en haut à droite, à pied ou au volant.
+
+En surface, le GPS calcule un trajet routier. Il indique le cap direct pendant le calcul, en souterrain ou en dehors du réseau. Visez une station pour rejoindre son entrée. Le guidage s’arrête à quatre blocs de la destination en surface, ou avec `/apoc gps stop`.
 
 Le plan reprend la ville à sa construction. Les travaux des joueurs, les stocks et les dépôts militaires secrets ne sont pas publiés. Le GPS de survie reste disponible séparément.
 
@@ -619,7 +627,7 @@ Le [pack 1.12.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrai
 | 0:36 | 4×4 diesel de piste | Battement grave et reprise marquée |
 | 0:48 | Métro | Ventilation, traction électrique, roulement et freinage |
 
-Le moteur démarre au premier mouvement en avant ou en arrière. Maintiens **Saut** sans accélérer pour couper le moteur sans descendre. Utilise **Sprint** pour klaxonner. Le moteur se coupe aussi en descendant. Une épave reste silencieuse.
+Le moteur démarre au premier mouvement en avant ou en arrière. Appuie une fois sur **Saut** sans accélérer pour couper le moteur sans descendre. Utilise **Sprint** pour klaxonner. Le moteur se coupe aussi en descendant. Une épave reste silencieuse.
 
 Les klaxons et les sons du métro restent inchangés. Le pack 1.10.0 conserve ses moteurs de synthèse et leur cadence d’origine. Le réglage du volume et le choix d’accepter le pack sont personnels. Les infectés entendent toujours les mêmes signaux. Une accélération ou un moteur endommagé les attire de plus loin.
 

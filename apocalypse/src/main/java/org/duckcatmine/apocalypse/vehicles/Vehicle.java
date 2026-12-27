@@ -29,6 +29,7 @@ final class Vehicle {
     double health;
     boolean salvaged;
     boolean engineOn;
+    boolean parking;
     boolean burning;
     double peakNoise;
     double audibleRadius;

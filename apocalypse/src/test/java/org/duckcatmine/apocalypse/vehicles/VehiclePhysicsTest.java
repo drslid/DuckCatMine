@@ -7,6 +7,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class VehiclePhysicsTest {
+    @Test void oneTapBrakesToSilenceUnlessTheDriverAccelerates() {
+        for(double initial:new double[]{.75,-.3}) {
+            double speed=initial;
+            boolean braking=false;
+            for(int i=0;i<60;i++) {
+                braking=VehiclePhysics.parking(braking,i==0,false,false);
+                if(VehiclePhysics.cutIgnition(braking,false,false,speed)) break;
+                speed=VehiclePhysics.speed(speed,false,false,braking,true,1);
+            }
+            assertTrue(VehiclePhysics.cutIgnition(braking,false,false,speed));
+            assertFalse(VehiclePhysics.parking(braking,false,true,false));
+            assertFalse(VehiclePhysics.parking(braking,false,false,true));
+        }
+    }
+
     @Test void brakingToRestCutsIgnitionAndEachStrikeCostsOnePoint() {
         assertTrue(VehiclePhysics.cutIgnition(true, false, false, .01));
         assertFalse(VehiclePhysics.cutIgnition(false, false, false, 0));

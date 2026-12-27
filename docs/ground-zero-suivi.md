@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.144** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.145** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle · 142 — [Port des Brisants](ground-zero.md#traverser-le-port).** Aucun accès sec par une porte sous la mer. Conserver les fenêtres, les cales inondées et les navires fixes. Contrôler les passages après chaque ajout de mobilier.
+**Dernières règles · 66 et 141** — Un appui sur Saut sans accélérer coupe le moteur après freinage. [Choisir une destination sur le plan](ground-zero.md#guider-le-gps-depuis-le-plan) active le guidage dans la boussole.
+
+**142 — [Port des Brisants](ground-zero.md#traverser-le-port).** Aucun accès sec par une porte sous la mer. Conserver les fenêtres, les cales inondées et les navires fixes. Contrôler les passages après chaque ajout de mobilier.
 
 **11 — Métro régional.** Les 22 bornes de la Vallée sont aussi desservies par des rames physiques. Voir [le tracé et les accès](ground-zero.md#métro-régional--m6-à-m9).
 
@@ -207,7 +209,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Conduite et entretien
 
-- [ ] **66 · Partiel** — **Arrêt silencieux.** Maintenir Saut à l’arrêt coupe le moteur. Vérifier en partie. Couper et redémarrer le moteur en restant au volant. Afficher la commande et l’état. Zéro consommation et aucune émission de bruit à l’arrêt moteur coupé.
+- [ ] **66 · Partiel** — **Arrêt silencieux.** Une pression sur Saut sans avancer ni reculer déclenche le freinage jusqu’à la coupure du moteur. Vérifier en partie. Couper et redémarrer le moteur en restant au volant. Afficher la commande et l’état. Zéro consommation et aucune émission de bruit à l’arrêt moteur coupé.
 - [ ] **67 · Partiel** — **Intégrité du véhicule.** Jauge et message de réparation mis à jour. Remplacer les dégâts moteur par l’état du véhicule partout, y compris HUD, réparations, panneau et anciennes sauvegardes.
 - [ ] **68 · Partiel** — **Attaques.** Les coups enregistrés sur les occupants retirent un point avant le bouclier. Vérifier les cas où les infectés restent bloqués contre la carrosserie sans atteindre l’occupant. Chaque attaque effective de chaque infecté retire un point de pourcentage d’intégrité à un véhicule occupé. Tester plusieurs agresseurs, les sièges passagers, la panne et le véhicule vide.
 - [ ] **94 · À vérifier** — Conduite. Traverser les feuilles et les herbes, rester bloqué par les troncs et les murs. Empêcher les infectés de traverser l’habitacle. Autoriser les objets, notamment la nourriture. Protéger les occupants de la pluie contaminée et embarquer le civil escorté.
@@ -283,7 +285,7 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Arrivée, orientation et progression
 
-- [ ] **141 · Partiel** — Plan de la ville dans les chambres et séjours, 50 % par rangement avec place pour un objet courant. Point rouge personnel, quatre vues, métro M1 à M9, commerces, hôpitaux et filtres. Confirmer la prise en main sur client Java et sur mobile.
+- [ ] **141 · Partiel** — Plan de la ville dans les chambres et séjours, 50 % par rangement avec place pour un objet courant. Point rouge personnel, quatre vues, métro M1 à M9, commerces, hôpitaux et filtres. Le viseur sélectionne une adresse ou un point libre pour le GPS, avec guidage routier et arrêt à quatre blocs. Confirmer la prise en main sur client Java et sur mobile.
 
 - [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
 - [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
@@ -367,6 +369,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.145** — Règles 66 et 141. Sur chaque copie isolée de Paper 26.3 et 26.4, 760 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest réussis. Vérifications du freinage, de la reprise, du viseur, de la bordure et de la sélection. Prise en main à confirmer en jeu.
 
 **27 décembre 2026 · alpha.144** — Port des Brisants. Sur chacune des copies jetables de Paper 26.3 et 26.4, 757 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest réussis. Parcours des cinq navires, de 74 entrepôts, de 6 560 façades et de cinq dépôts. Selon la graine, 1 002 ou 988 lots de la couronne et 2 008 ou 1 958 parcelles centrales contrôlés. Les [contrôles diffèrent selon les familles](../structures/brisants/README.md). Sept maquettes et 100 tonneaux par version vérifiés par lecture du NBT. Les essais à la nage, le collage WorldEdit et la visite visuelle restent à faire.
 

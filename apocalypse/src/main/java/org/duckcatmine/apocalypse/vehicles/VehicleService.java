@@ -997,7 +997,7 @@ public final class VehicleService implements Listener {
         vehicle.world.playSound(seatLocation(vehicle, seat), Sound.BLOCK_IRON_TRAPDOOR_CLOSE, 0.9f, 1.4f);
         boardFollowers(player);
         if (seat == 0) {
-            Text.info(player, "Au volant. Avancer/reculer : tes touches habituelles. Direction : souris (ou gauche/droite). Maintiens Saut sans accélérer pour freiner et couper le moteur. Sprint : klaxon."
+            Text.info(player, "Au volant. Avancer/reculer : tes touches habituelles. Direction : souris (ou gauche/droite). Appuie une fois sur Saut sans accélérer pour freiner et couper le moteur. Sprint : klaxon."
                     + " Maj : descendre. Le moteur s'entend de loin.");
             if (!plugin.settings().play().vehicles().enabled()) Text.warn(player, "Les voitures sont immobilisées sur ce serveur.");
             else if (vehicle.health <= 0) Text.warn(player, "Véhicule en panne. Descends puis utilise un kit de réparation ou de la ferraille.");
@@ -1354,6 +1354,9 @@ public final class VehicleService implements Listener {
         boolean driven = driver != null || simulated;
         boolean canRun = (simulated || rules.enabled() && plugin.scenario().isEnabled()) && vehicle.model.drivable()
                 && vehicle.fuel > 0 && vehicle.health > 0;
+        vehicle.parking = driven && vehicle.engineOn &&
+                VehiclePhysics.parking(vehicle.parking, handbrake, forward, backward);
+        handbrake |= vehicle.parking;
         if (driven && vehicle.engineOn && VehiclePhysics.cutIgnition(handbrake, forward, backward, vehicle.speed)) {
             vehicle.speed = 0;
             stopEngine(vehicle);
@@ -1898,7 +1901,8 @@ public final class VehicleService implements Listener {
         int count = clingers.count(vehicle);
         String warn = vehicle.health <= 0 ? " · Panne" : vehicle.fuel <= 0 ? " · À sec"
                 : count == 1 ? " · 1 accroché · Saut" : count == 2 ? " · 2 accrochés · Saut"
-                : !vehicle.engineOn ? " · Moteur coupé" : Math.abs(vehicle.speed) < .02 ? " · Saut pour couper" : "";
+                : !vehicle.engineOn ? " · Moteur coupé · 0 m" : vehicle.parking ? " · Arrêt en cours"
+                : " · Bruit " + Math.round(vehicle.audibleRadius) + " m · Saut pour couper";
         String litres = vehicle.fuel > 0 && vehicle.fuel < 1 ? "<1" : Long.toString(Math.round(vehicle.fuel));
         driver.sendActionBar(Component.text(VehiclePhysics.kmh(vehicle.speed) + " km/h", NamedTextColor.WHITE)
                 .append(meter("Ess.", 100 * vehicle.fuel / capacity(vehicle), litres + " L"))
@@ -1922,6 +1926,7 @@ public final class VehicleService implements Listener {
 
     private void stopEngine(Vehicle vehicle) {
         if (vehicle.engineOn) VehicleAudio.road(plugin, vehicle, local(vehicle, 0, .8, 1.4), VehicleAudio.STOP);
+        vehicle.parking = false;
         vehicle.engineOn = false;
         vehicle.nextEngineSound = 0;
         vehicle.nextVanillaSound = 0;

@@ -42,7 +42,7 @@ Utilisez `/apoc skills` pour voir également vos rangs achetés.
 
 **Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
 
-**Secourir un habitant.** Faites un clic droit sur un civil indemne. Le message indique les coordonnées de l’entrée de l’hôpital. Guidez-le à pied ou en véhicule, descendez devant la croix rouge et gardez une case libre. La récompense apparaît à l’écran à son admission. Si le civil tombe après une morsure, éloignez-vous.
+**Secourir un habitant.** Faites un clic droit sur un civil indemne. Le message indique les coordonnées de l’entrée de l’hôpital. À pied, laissez les portes ouvertes jusqu’à son passage. Le civil peut contourner un mur et monter ou descendre un escalier. Si une porte se referme, il cherche une autre entrée ou attend le passage. En véhicule, descendez devant la croix rouge. Gardez une case libre pour la récompense qui apparaît à l’écran à son admission. Si le civil tombe après une morsure, éloignez-vous.
 
 **Fouiller.** À la première ouverture et au réassort, un tonneau ordinaire de 27 cases reçoit au moins 14 piles si la place suffit. Le complément dépend de la pièce et contient des objets communs. Les réserves souterraines spéciales et les distributeurs gardent leurs propres tables. Les dépôts sont conservés.
 

@@ -349,3 +349,7 @@ python3 -m unittest discover -s tests -p 'test_*.py'
 ### Voirie de l’Estuaire
 
 Conserver la génération historique pour `estuary_plan=1`. Réserver le plan 2 aux créations et reconstructions. Garder les altitudes, le GPS et les réservations de terrain synchronisés sur `EstuaryRoads`. Exécuter `mvn -B -f apocalypse/pom.xml -Dtest=EstuaryTest,RoadGuideTest,StreetPlanPersistenceTest test` pour contrôler la connectivité du carré de 7 680 blocs, les ponts et les pentes avec RoadAudit. Compléter par SelfTest sur Paper jetable pour contrôler les blocs après les décors. Ne jamais charger toute la carte en production pour cet audit.
+
+### Civils escortés
+
+Conserver le trajet à pied de `EscortRoute` dans les secteurs chargés. Recalculer le trajet à la seconde, contrôler chaque pas sur le monde courant et interrompre la marche en véhicule, après morsure, au changement de vie ou à la suspension. Ne pas forcer de porte. Vérifier `EscortRouteTest` et le parcours de `SelfTest` sur Paper isolé avec porte refermée et escalier aller-retour.

@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.137** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.138** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 106 — Manuels dans les sacs à dos.** Chaque livre distinct dans les deux poches de tous les sacs portés conserve son bonus. [Détail des effets](ground-zero.md#manuels-et-équipement).
+**Dernière règle de jeu · 138 — Escorte dans les bâtiments.** Les civils suivent un chemin praticable vers le joueur et respectent les portes fermées.
+
+**106 — Manuels dans les sacs à dos.** Chaque livre distinct dans les deux poches de tous les sacs portés conserve son bonus. [Détail des effets](ground-zero.md#manuels-et-équipement).
 
 **137 — Voirie continue.** [Traverser le port](ground-zero.md#traverser-le-port).
 
@@ -24,9 +26,9 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
-| [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
+| [Survie et immersion](#survie-et-immersion) | 0 | 8 | 21 | 8 | 37 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 5 | 38 | 56 | 38 | 137 |
+| **Ensemble** | 5 | 39 | 56 | 38 | 138 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -248,6 +250,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 
 ## Survie et immersion
 
+- [ ] **138 · Partiel** — Les civils escortés contournent les cloisons, franchissent les portes ouvertes et empruntent les escaliers dans les deux sens. Revérifier chaque pas si le passage se ferme. Reste à observer le suivi d’un groupe dans des immeubles occupés en partie réelle.
+
 ### Arrivée, orientation et progression
 
 - [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
@@ -331,6 +335,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.138** — EscortRouteTest couvre un détour à contre-sens, deux étages superposés et un passage condamné. Sur Paper 26.3 isolé, le civil franchit une porte ouverte après un détour, s’arrête si elle se ferme, puis monte et redescend deux marches. La recherche est limitée à 640 nœuds par civil et par seconde.
 
 **27 décembre 2026 · alpha.137** — SelfTest vérifie les manuels dans deux sacs, en main secondaire et dans les deux poches, dont la dernière case de la poche ouverte. Il contrôle le cumul, les doublons, les anciens livres consommés et la disparition des bonus au dépôt. Reste à observer sur client le GPS pendant un échange de sacs entre deux survivants.
 

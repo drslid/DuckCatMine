@@ -1,13 +1,11 @@
 <script lang="ts">
-  import EstuaryChart from './EstuaryChart.svelte';
   import { demo } from './api';
   import { entrance, mapIntent, metroColor, metroLines, metroPins, metroTransfers, SEWER_Y, type Metro } from './metro';
 
   let {
-    plan, express = [], world, sliceY, disabled, showMetro = $bindable(), ask, choosePoint,
+    plan, world, sliceY, disabled, showMetro = $bindable(), ask, choosePoint,
   }: {
     plan: Metro;
-    express?: { name: string; district: string; x: number; z: number }[];
     world: string;
     sliceY: number | null | undefined;
     disabled: boolean;
@@ -113,20 +111,9 @@
       <p>En jeu, <strong>/apoc metro</strong> donne les indications du réseau. Le bruit des rames attire les infectés.</p>
     </details>
   {/if}
-  {#if express.length}
-    <details class="express">
-      <summary>{lines.length > 5 ? 'Métro et express' : 'Express'} · {express.length > 16 ? "La Vallée" : "Estuaire"} <span>{express.length} stations</span></summary>
-      <p>Choisis un arrêt pour le situer. En jeu, tape <code>/apoc metro express</code> près du métro ou clique sur une borne. Reste sur place pendant 8 secondes.</p>
-      <EstuaryChart {plan} stops={express} locate={(s) => choosePoint({world,x:s.x,z:s.z,label:'Express · '+s.name})} />
-    </details>
-  {/if}
 </section>
 
 <style>
-  .express { container-type:inline-size; width:100%; margin-top:.8rem; border-inline-start:3px solid #68d8cf; padding:.45rem .85rem; background:#0b242952; }
-  .express summary { cursor:pointer; font-weight:750; }
-  .express summary span { color:#80dcd6; padding-left:.75em; font-weight:500; }
-  .express p { font-size:.88rem; line-height:1.55; }
   .metro-strip {
     display: flex;
     align-items: center;

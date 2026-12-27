@@ -11,7 +11,6 @@
   import GroundZeroAtmosphere from './GroundZeroAtmosphere.svelte';
   import GroundZeroCold from './GroundZeroCold.svelte';
   import GroundZeroWatch from './GroundZeroWatch.svelte';
-  import EstuaryChart from './EstuaryChart.svelte';
   import GroundZeroAtlas from './GroundZeroAtlas.svelte';
   import GroundZeroJournal from './GroundZeroJournal.svelte';
   import GroundZeroRules from './GroundZeroRules.svelte';
@@ -60,11 +59,12 @@
     teleportJob = $state(''),
     teleportAt = 0;
   let lightMap = $state(true);
-  let overview = $state(false);
+  let showSlice = $state(false);
+  const surfaceOnly = $derived(lightMap && status?.express?.length && status.map?.sliceY != null && !showSlice);
   let showMetro = $state(demo);
   const beds = $derived(status?.capabilities?.includes('bed-spawns'));
   const plan = $derived(metroPlan(status));
-  const sliceY = $derived(lightMap && status?.mapRenderedAt ? status.map?.sliceY ?? null : undefined);
+  const sliceY = $derived(lightMap && !surfaceOnly && status?.mapRenderedAt ? status.map?.sliceY ?? null : undefined);
   const sewerCut = $derived(status?.generatedCity && sliceY === SEWER_Y);
   const metro = $derived(showMetro && !sewerCut ? plan : null);
   const rebuildKey = 'duckcatmine.groundzero.rebuild';
@@ -135,7 +135,6 @@
   }
   function pickSignal(p: any) {
     lightMap = true;
-    overview = false;
     choosePoint({ x: p.x, z: p.z, world: status.world, label: p.label, bagId: p.bagId });
   }
   const sections = [
@@ -150,7 +149,9 @@
   let fetchingFrame = false;
   const liveMap = $derived(!!status?.capabilities?.includes('live-map'));
   const mapStatus = $derived(mapView(status, frame, now));
-  const atlasStatus = $derived(lightMap ? metroView(mapStatus, plan) : mapStatus);
+  const atlasStatus = $derived(surfaceOnly
+    ? { ...mapStatus, map: null, mapRenderedAt: 0 }
+    : lightMap ? metroView(mapStatus, plan) : mapStatus);
   const pickedPoint = $derived(selection?.bagId ? locateBag(mapStatus, selection) : selection);
   const radarPlayer = $derived(mapStatus.survivors?.find((p: any) => p.name === selected));
   const gauges = $derived(radarPlayer?.inVehicle ? radarPlayer.gauges : null);
@@ -274,7 +275,6 @@
         return;
       weatherPending = false;
       const initial = !status;
-      if (overview && !status?.mapRenderedAt && next.mapRenderedAt) overview = false;
       const worldChanged = initial || status.world !== next.world || status.epoch !== next.epoch;
       if (!initial && worldChanged) {
         selection = null;
@@ -293,8 +293,8 @@
       else if (!frame || frame.epoch !== next.epoch || frame.world !== next.world) void loadFrame();
 
       if (worldChanged) {
-        lightMap = !!(next.map && next.mapRenderedAt) || !next.blueMap?.available;
-        overview = !next.mapRenderedAt && !!next.express?.length;
+        showSlice = false;
+        lightMap = !!next.express?.length || !!(next.map && next.mapRenderedAt) || !next.blueMap?.available;
       }
       if (!next.stale && !next.survivors?.some((s: any) => s.name === selected))
         selected = '';
@@ -475,8 +475,8 @@
       if (action === 'enable' || action === 'disable')
         status = { ...status, enabled: action === 'enable' };
       if (action === 'map') {
+        showSlice = value?.slice != null;
         lightMap = true;
-        overview = false;
         if (value?.slice === plan?.y && plan) showMetro = true;
         changeTab('map');
       }
@@ -522,11 +522,9 @@
     });
   }
   function reveal(point: any) {
-    if (!point) return;
-    if (status.mapRenderedAt) overview = false;
+    if (!point || (status.express?.length && sliceY == null)) return;
     if (status.blueMap?.available && !demo && (!map || !status.mapRenderedAt ||
         point.x < map.minX || point.z < map.minZ || point.x >= map.minX + map.size || point.z >= map.minZ + map.size)) {
-      overview = false;
       lightMap = false;
     }
   }
@@ -761,20 +759,14 @@
                   {mapStatus.stale ? 'En attente' : 'Direct · 1 s'}
                 </span>
               {/if}
-              {#if status.express?.length && status.mapRenderedAt}
-                <button class="secondary" aria-pressed={overview} onclick={() => { overview = !overview; lightMap = true; }}>
-                  {overview ? 'Retour en 2D' : 'Plan complet'}
-                </button>
-              {/if}
               {#if status.blueMap?.available && !demo}
                 <button
                   class="secondary"
                   disabled={!lightMap && !status.mapRenderedAt && !status.express?.length}
                   onclick={() => {
-                    lightMap = overview ? false : !lightMap;
-                    overview = lightMap && !status.mapRenderedAt && !!status.express?.length;
+                    lightMap = !lightMap;
                     selection = null;
-                  }}>{overview || lightMap ? 'Vue 3D' : 'Vue 2D'}</button
+                  }}>{lightMap ? 'Vue 3D' : 'Vue 2D'}</button
                 >
               {/if}
               <button
@@ -814,7 +806,6 @@
           </div>
           {#if plan}
             <GroundZeroMetro
-              express={status.express || []}
               {plan}
               bind:showMetro
               {ask}
@@ -824,24 +815,21 @@
               disabled={!!busy || status.stale || status.mapRendering}
             />
           {/if}
+          {#if lightMap && map?.sliceY != null && status.express?.length && status.mapRenderedAt}
+            <button class="secondary" aria-pressed={showSlice} onclick={() => {
+              selection = null;
+              showSlice = !showSlice;
+            }}>{showSlice ? 'Revenir en surface' : 'Afficher la coupe Y ' + map.sliceY}</button>
+          {/if}
           {#if status.mapRendering}
             <p class="notice" role="status">Calcul de la carte 2D en cours…</p>
-          {:else if lightMap && map?.sliceY != null}
+          {:else if sliceY != null}
             <p class="slice">Coupe Y {map.sliceY}{demo ? ' · démonstration' : ''}
               {#if sewerCut} · Repères de Y 55 à 58
               {:else if plan?.y === map.sliceY} · Repères à ±3 blocs{plan.transfers?.length ? ' et dans les correspondances' : ''}
                 · {demo ? 'Tracé théorique' : 'Rails relevés · Accès et passages prévus'}{/if}</p>
           {/if}
-          {#if overview && status.express?.length}
-            <p class="notice">Plan des quartiers · {status.express.length > 16 ? '15 360' : '4 800'} blocs. Les bâtiments et les positions en direct sont sur les vues de terrain.</p>
-            <EstuaryChart {plan} stops={status.express} locate={(s) => {
-              choosePoint({world:status.world,x:s.x,z:s.z,label:s.name});
-              if (status.blueMap?.available && !demo) { overview = false; lightMap = false; }
-            }} />
-            {#if !status.mapRenderedAt}
-              <button class="secondary" onclick={() => changeTab('maintenance')}>Préparer l’image 2D</button>
-            {/if}
-          {:else if status.blueMap?.available && !lightMap && !demo}
+          {#if status.blueMap?.available && !lightMap && !demo}
             {#if policy === 'idle'}<p class="notice">Le rendu 3D attend la déconnexion des joueurs. Les marqueurs continuent de bouger.</p>{/if}
             {#key status.epoch}
             <GroundZeroMap
@@ -859,10 +847,7 @@
               onPoint={choosePoint}
             />
             {/key}
-          {:else if map && status.mapRenderedAt}
-            {#if status.express?.length && map.size < (status.express.length > 16 ? 15360 : 4800)}
-              <p class="notice">Rendu partiel de {map.size.toLocaleString('fr-FR')} blocs de côté · <button class="secondary" onclick={() => overview=true}>Voir tous les quartiers</button></p>
-            {/if}
+          {:else if (map && status.mapRenderedAt) || status.express?.length}
             <GroundZeroAtlas
               {metro}
               initialZoom={focus && 'bagId' in focus && selection?.bagId === focus.bagId ? 2 : 1}
@@ -882,11 +867,9 @@
               <span>{mapStatus.stale ? 'Positions indisponibles' : liveMap
                 ? (showNoise ? 'Bruits sur 12 s · cercle = portée' : 'Positions toutes les secondes')
                 : 'Positions toutes les 5 s'}</span>
-              <span
-                >Terrain du {new Date(status.mapRenderedAt).toLocaleString(
-                  'fr-FR',
-                )}</span
-              >
+              {#if atlasStatus.mapRenderedAt}
+                <span>Terrain du {new Date(status.mapRenderedAt).toLocaleString('fr-FR')}</span>
+              {/if}
             </div>
           {:else}
             <div class="map-empty">

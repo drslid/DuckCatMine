@@ -2,11 +2,14 @@
   import { untrack } from 'svelte';
   import { nemesisLabel } from './bestiary';
   import { demo, asset } from './api';
+  import journeys from './valley-routes.json';
+  import estuary from './estuary.svg';
   import Icon from './Icon.svelte';
   import GroundZeroHeat from './GroundZeroHeat.svelte';
   import { demoMap, entrance, metroColor, metroLines, metroPins, metroRoutes, SEWER_Y, type Metro } from './metro';
   import { bagLabel, dropLabel, extractionLabel, infectionLabel, noiseLabel, siegeLabel, vehicleLabel, type NoiseZone } from './ground-zero-live';
   import {
+    anchoredCenter, atlasBounds, regionalPlaces,
     contains,
     labels,
     project,
@@ -48,12 +51,47 @@
     onPoint: (point: any) => void;
   } = $props();
 
-  let map = $derived<Bounds>(status.map);
-  const sewerCut = $derived(status.generatedCity && status.map.sliceY === SEWER_Y);
-  const metroCut = $derived(status.metro && status.map.sliceY === status.metro.y);
+  type Stop = Point & { name: string; district: string };
+  const raster = $derived(status.mapRenderedAt ? status.map : null);
+  const stops = $derived<Stop[]>(raster?.sliceY == null ? status.express ?? [] : []);
+  const districts = [
+    { x: 0, z: -5750, name: 'Hauts de givre' },
+    { x: 4430, z: -3650, name: 'Forges mortes' },
+    { x: -4830, z: -1030, name: 'Archipel' },
+    { x: 4490, z: 4260, name: 'Salines rouges' },
+    { x: -3020, z: 4110, name: 'Les Vergers' },
+  ];
+  const valley = $derived(stops.length > 16);
+  const map = $derived(atlasBounds(raster, stops.length, raster?.sliceY));
+  const maximum = $derived(stops.length ? 128 : 8);
+  const relief = $derived(valley ? import('./ground-zero-valley.png').then(m => m.default) : Promise.resolve(estuary));
+  let canvas = $state<HTMLCanvasElement>();
+  let destination = $state('');
+  const stop = $derived(stops.find(s => s.name === destination));
+  const connection = $derived(stop && status.metro?.loops?.find((line: any) =>
+    line.stations?.some((s: Point) => s.x === stop.x && s.z === stop.z)));
+  const road = $derived(valley && stop ? journeys[stop.x + ',' + stop.z] : null);
+  let itinerary = $state(false);
+  let services = $state.raw<ReturnType<typeof regionalPlaces>>([]);
+  const source = $derived(status.blueMap?.available && !demo && valley && showPlaces
+    ? status.blueMap.map || status.world : '');
+  $effect(() => {
+    const name = source;
+    const epoch = status.epoch;
+    services = [];
+    if (!/^[a-z0-9_-]{1,48}$/i.test(name)) return;
+    const request = new AbortController();
+    fetch('/map/maps/' + name + '/live/markers.json?epoch=' + epoch, { signal: request.signal })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => { if (!request.signal.aborted) services = regionalPlaces(data); })
+      .catch(() => {}); // Le plan reste utilisable pendant un arrêt de BlueMap.
+    return () => request.abort();
+  });
+  const sewerCut = $derived(status.generatedCity && raster?.sliceY === SEWER_Y);
+  const metroCut = $derived(status.metro && raster?.sliceY === status.metro.y);
   let src = $derived(
     demo
-      ? asset(demoMap(status.map.sliceY, status.metro?.y).image)
+      ? asset(demoMap(raster?.sliceY, status.metro?.y).image)
       : '/api/apocalypse/map.png?epoch=' + status.epoch + '&v=' + Math.round(status.mapRenderedAt),
   );
   let failed = $state('');
@@ -75,8 +113,16 @@
   let view = $derived(
     viewport(map, zoom, pan || (contains(map, target) ? target : middle)),
   );
+  $effect(() => {
+    const layer = canvas, bounds = view, w = width;
+    if (!layer) return;
+    let active = true;
+    import('./valley-detail').then(m => { if (active) m.drawValley(layer, bounds, w); });
+    return () => { active = false; };
+  });
+  const regional = $derived(stops.length > 0 && view.size > 2400);
   // On a live slice leave gaps in the actual rails visible. Foot tunnels are below this cut.
-  const routes = $derived(metro ? metroRoutes(metro).filter(r => demo || !metroCut || r.line === 'transfer').map(route => ({
+  const routes = $derived(metro ? metroRoutes(metro).filter(r => regional ? Number(r.line.slice(1)) >= 6 : demo || !metroCut || r.line === 'transfer').map(route => ({
     line: route.line,
     color: route.color,
     points: route.points.map(p => {
@@ -125,7 +171,7 @@
     [
       status.world,
       map.minX,
-      status.map.sliceY,
+      raster?.sliceY,
       map.minZ,
       map.size,
       selected,
@@ -135,6 +181,10 @@
   );
   $effect(() => {
     focusKey;
+    untrack(() => {
+      if (target && contains(map, target) && stops.length) zoom = Math.max(zoom, 8);
+      else if (!target || zoom > maximum) zoom = initialZoom;
+    });
     pan = null;
     cursor = null;
     info = '';
@@ -182,11 +232,18 @@
           detail: [label, detail, coords(p.entrance ?? p)].filter(Boolean).join(' · '),
         });
     }
-    if (showPlaces)
-      for (const site of [...(status.landmarks || []), ...(status.sites || [])])
-        if (site.x !== flight?.x || site.z !== flight?.z)
+    if (regional || !metro || !valley) {
+      for (const s of stops) {
+        if (list.some(q => Math.hypot(q.p.x-s.x,q.p.z-s.z)*width/view.size < 26)) continue;
+        add(s, s.name, 'express', 'E', s.district);
+      }
+    }
+    if (showPlaces && !regional)
+      for (const site of [...(status.landmarks || []), ...(status.sites || []), ...services])
+        if ((site.x !== flight?.x || site.z !== flight?.z) && contains(view,site) &&
+          !list.some(q => Math.hypot(q.p.x-site.x,q.p.z-site.z)*width/view.size < 26))
           add(site, site.label || 'Lieu', 'poi', glyphs[site.kind] || 'pin');
-    if (metro)
+    if (metro && !regional)
       for (const { station, order, line, color } of metroPins(metro, metroCut && 24 * width / view.size > 28)) {
         const shared = line === 'M1 / M2';
         add({ ...station, order, lineColor: color, entrance: entrance(station, status.world, line) },
@@ -252,13 +309,21 @@
       pin.x < home.x + 96 && Math.abs(pin.y - home.y) < 28);
   });
 
+  function locate(name: string) {
+    destination = name;
+    itinerary = false;
+    if (stop) {
+      size(valley ? 16 : 8);
+      pan = stop;
+    } else size(1);
+  }
   function pick(p: Point) {
-    if (contains(map, p)) onPoint(terrainPoint(status.world, p, status.map.sliceY));
+    if (contains(map, p)) onPoint(terrainPoint(status.world, p, raster?.sliceY));
   }
   function size(next: number) {
-    const center = cursor || (contains(map, target) ? target : null);
+    const center = cursor || pan || (contains(map, target) ? target : null);
     pan = next === 1 ? null : center || pan;
-    zoom = next;
+    zoom = Math.max(1, Math.min(maximum, next));
     pointer = null;
     cursor = null;
   }
@@ -297,7 +362,35 @@
 
   let drag: { x: number; y: number; view: Bounds } | null = null;
   let moved = false;
+  function navigate(next: number, before: Point, after = before) {
+    const viewBefore = view;
+    zoom = Math.max(1, Math.min(maximum, next));
+    pan = zoom === 1 ? null : anchoredCenter(viewBefore, map.size / zoom, before, after);
+    pointer = cursor = null;
+  }
+  function wheel(e: WheelEvent) {
+    if (!e.deltaY || e.ctrlKey || (zoom === 1 && e.deltaY > 0) || (zoom === maximum && e.deltaY < 0)) return;
+    e.preventDefault();
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    navigate(zoom * (e.deltaY < 0 ? 1.25 : .8), {
+      x: (e.clientX-rect.left)/rect.width, z: (e.clientY-rect.top)/rect.height,
+    });
+  }
+  const fingers = new Map<number, Point>();
+  function pinch() {
+    const [a,b] = fingers.values();
+    return { x:(a.x+b.x)/2, z:(a.z+b.z)/2, distance: Math.hypot(a.x-b.x,a.z-b.z) };
+  }
+  function release(e: PointerEvent) {
+    fingers.delete(e.pointerId);
+    drag = null;
+  }
   function down(e: PointerEvent) {
+    if (e.pointerType === 'touch') {
+      fingers.set(e.pointerId,{x:e.clientX, z:e.clientY});
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      if (fingers.size > 1) { moved = true; drag = null; return; }
+    }
     if (!e.isPrimary || e.button !== 0) return;
     moved = false;
     cursor = null;
@@ -306,6 +399,17 @@
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
   }
   function move(e: PointerEvent) {
+    if (fingers.has(e.pointerId)) {
+      const prev = fingers.size === 2 ? pinch() : null;
+      fingers.set(e.pointerId,{x:e.clientX, z:e.clientY});
+      if (prev) {
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        const fraction = (p: Point) => ({x:(p.x-rect.left)/width,z:(p.z-rect.top)/width});
+        const next = pinch();
+        navigate(zoom * next.distance/Math.max(1,prev.distance), fraction(prev), fraction(next));
+        return;
+      }
+    }
     if (!e.isPrimary) return;
     if (drag) {
       let dx = e.clientX - drag.x,
@@ -352,7 +456,26 @@
 </script>
 
 <div class="atlas">
-  <div class="scene" class:cut={metroCut || sewerCut} class:dense={width / view.size < .45}
+  {#if stops.length}
+    <div class="navigator">
+      <button class="secondary" aria-pressed={zoom === 1} onclick={() => size(1)}>Vue d’ensemble</button>
+      <button class="secondary" onclick={() => { locate(''); size(valley ? 8 : 3); pan = middle; }}>Centre-ville</button>
+      <select aria-label="Destination express" value={destination} onchange={e => locate(e.currentTarget.value)}>
+        <option value="">Aller à un arrêt express…</option>
+        {#each stops as s}<option value={s.name}>{s.name} · {s.district}</option>{/each}
+      </select>
+      {#if road}
+        <button class="secondary" aria-pressed={itinerary} onclick={() => { itinerary = !itinerary; size(1); }}>
+          Route depuis République
+        </button>
+      {/if}
+    </div>
+    {#if stop}
+      <small>{stop.name} · {coords(stop)} {#if connection && !itinerary} · {connection.line} via {connection.stations[0].name}{/if} {#if road && itinerary} · {road.metres.toLocaleString('fr-FR')} m par la route puis ≈ {road.walk} m à pied{/if}</small>
+    {/if}
+  {/if}
+  <div class="frame">
+  <div class="scene" onwheel={wheel} role="group" aria-label="Carte interactive"  class:cut={metroCut || sewerCut} class:dense={width / view.size < .45}
     style:--second-line={metro?.loop ? metroColor(metro.loop) : undefined}
     bind:clientWidth={width} style:height={strip ? strip.height + "px" : undefined}>
     <div class="plane" style:top={strip ? -strip.top + 'px' : '0'}>
@@ -364,12 +487,26 @@
       onpointerdown={down}
       onpointermove={move}
       onpointerleave={() => (pointer = null)}
-      onpointerup={() => (drag = null)}
-      onpointercancel={() => (drag = null)}
+      onpointerup={release}
+      onpointercancel={release}
       onkeydown={key}
       onblur={() => (cursor = null)}
       onclick={click}
     >
+      {#if stops.length}
+        {#await relief}
+          Chargement du plan…
+        {:then image}
+          <img class="region" src={image} alt="" draggable="false"
+            style:width={zoom * 100 + '%'}
+            style:left={((map.minX-view.minX)/view.size)*100+'%'}
+            style:top={((map.minZ-view.minZ)/view.size)*100+'%'}/>
+        {:catch}
+          Plan régional indisponible
+        {/await}
+        {#if valley && zoom >= 4}<canvas bind:this={canvas}></canvas>{/if}
+      {/if}
+      {#if raster}
       <img
         {src}
         alt=""
@@ -377,12 +514,20 @@
         onerror={() => (failed = src)}
         onload={() => (failed = '')}
         class:reduced={width < view.size}
-        style:width={zoom * 100 + '%'}
-        style:left={((map.minX - view.minX) / view.size) * 100 + '%'}
-        style:top={((map.minZ - view.minZ) / view.size) * 100 + '%'}
+        style:width={raster.size / view.size * 100 + '%'}
+        style:left={((raster.minX - view.minX) / view.size) * 100 + '%'}
+        style:top={((raster.minZ - view.minZ) / view.size) * 100 + '%'}
       />
+      {/if}
     </button>
-    {#if failed === src}<span class="failed" role="status"
+    {#if itinerary && road}
+      <svg class="links" viewBox={[view.minX,view.minZ,view.size,view.size].join(' ')} aria-hidden="true">
+        {#each ['#131725','#ffdf61'] as color,i}
+          <polyline points={road.points} stroke={color} fill="none" stroke-width={5-i*2.5} vector-effect="non-scaling-stroke" />
+        {/each}
+      </svg>
+    {/if}
+    {#if raster && failed === src}<span class="failed" role="status"
         >Terrain indisponible. Les repères restent visibles.</span
       >{/if}
     {#if contains(view, status.refuge)}
@@ -401,7 +546,7 @@
         <GroundZeroHeat zones={noise} center={p => project(view, p, width)} pixelsPerBlock={width/view.size} />
       </svg>
     {/if}
-    {#if routes.length}
+    {#if routes.length && !(itinerary && road)}
       <svg class="links" aria-hidden="true">
         {#each routes as route}
           <polyline points={route.points} fill="none" stroke="#102435" stroke-width="5" />
@@ -409,6 +554,13 @@
             stroke-dasharray={route.line === 'transfer' ? '2 3' : '6 3'} stroke={route.color} />
         {/each}
       </svg>
+    {/if}
+    {#if valley && view.size > 8500}
+      {#each districts as d}
+        {#if contains(view,d)}
+          <span class="district" style={place(d)}>{d.name}</span>
+        {/if}
+      {/each}
     {/if}
     {#each infected as mob}
       <span class="infected" style={place(mob)}></span>
@@ -422,7 +574,9 @@
         style:--line-color={point.p.lineColor}
         aria-label={point.detail}
         title={point.detail}
-        onclick={() => point.p.entrance
+        onclick={() => point.kind === 'express'
+          ? locate(point.label)
+          : point.p.entrance
           ? onPoint(point.p.entrance)
           : point.p.id && (point.kind === 'bag' || point.kind === 'carrier')
           ? onPoint({ bagId: point.p.id, world: status.world })
@@ -526,7 +680,7 @@
         type="button"
         aria-label="Zoom avant"
         title="Zoom avant"
-        disabled={zoom >= 8}
+        disabled={zoom >= maximum}
         onclick={() => size(zoom * 2)}>+</button
       >
       <button
@@ -536,6 +690,7 @@
         disabled={zoom <= 1}
         onclick={() => size(zoom / 2)}>−</button
       >
+      {#if !stops.length}
       <button
         type="button"
         aria-label="Réinitialiser la carte"
@@ -557,12 +712,18 @@
           /></svg
         >
       </button>
+      {/if}
     </div>
     <span class="scale"
       ><i style:width={(scale * width) / view.size + 'px'}></i>{scale} blocs</span
     >
   </div>
+  </div>
+  {#if stops.length}
+    <small>Plan indicatif · {map.size.toLocaleString('fr-FR')} blocs de côté{raster ? ' · Terrain détaillé au centre' : ''} · Zoom ×{+zoom.toFixed(1)}</small>
+  {/if}
   <div class="key">
+    {#if stops.length}<span><i style="background:#f7ce80"></i>Express</span>{/if}
     <span><i></i>Joueur</span><span><strong>!</strong>En danger</span>
     {#if showInfected}<span><i class="red"></i>Infecté</span>{/if}
     {#if showRescue}<span><Icon name="users" size={14} />Survivant</span><span
@@ -633,6 +794,27 @@
     outline-offset: -4px;
     z-index: 0;
   }
+  .frame { position:relative; }
+  .district {
+    position:absolute;
+    transform: translate(-50%,-50%);
+    pointer-events:none;
+    color:#fff9e8;
+    font-size:clamp(10px,1vw,13px);
+    font-weight:700;
+    text-shadow:0 1px 3px #000,0 0 6px #000;
+    white-space:nowrap;
+  }
+  .scene.dense .pin.express { width:12px; height:12px; font-size:0; border:2px solid #142932; }
+  .navigator { display:flex; flex-wrap:wrap; gap:.45rem; margin-bottom:.65rem; }
+  .navigator select { min-width:0; flex:1 1 12rem; max-width:100%; }
+  .navigator button[aria-pressed=true] { border-color:#69d8c8; color:#8ce4d3; }
+  .atlas small { display:block; margin:.5rem 0; color:#a4bfca; }
+  .scene .pin.express { background:#f7ce80; color:#112531; font-weight:800; }
+  .terrain canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .terrain img:not(.region) { opacity:1; }
+  .terrain img.region { image-rendering:auto; filter:none; opacity:1; }
+  .terrain { touch-action:none; }
   .terrain.magnified {
     touch-action: none;
     cursor: grab;

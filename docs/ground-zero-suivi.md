@@ -4,7 +4,9 @@
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle · 87 — [Commerces de la Vallée](ground-zero.md#commerces-et-services-régionaux).** Donner aux secteurs habités hors du centre des réserves adaptées et des services utilisables. Le GPS guide vers les entrées, les escortes peuvent rejoindre les cliniques.
+**Carte web · 27 décembre 2026** — Une seule carte 2D de surface pour toute la Vallée, zoom jusqu’à ×128, recentrage, arrêts express et itinéraires. Conserver les positions en direct, les coupes et la 3D optionnelle. Les parcelles du plan régional sont indicatives. Seul le rendu daté reflète les blocs du monde au moment du relevé. Après modification de la voirie, lancer `scripts/ValleyVectors.java` avec les classes du plugin et les bibliothèques Paper puis enregistrer sa sortie JSON dans `admin/client/src/valley-vectors.json`.
+
+**Règle · 87 — [Commerces de la Vallée](ground-zero.md#commerces-et-services-régionaux).** Donner aux secteurs habités hors du centre des réserves adaptées et des services utilisables. Le GPS guide vers les entrées, les escortes peuvent rejoindre les cliniques.
 
 **66 et 141** — Un appui sur Saut sans accélérer coupe le moteur après freinage. [Choisir une destination sur le plan](ground-zero.md#guider-le-gps-depuis-le-plan) active le guidage dans la boussole.
 

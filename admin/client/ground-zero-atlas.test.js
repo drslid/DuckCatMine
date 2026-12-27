@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  anchoredCenter, atlasBounds, regionalPlaces,
   cityCenter,
   viewport,
   contains,
@@ -95,4 +96,34 @@ test('clicks on a 2D section retain its height, plain maps target the surface', 
   }
   assert.deepEqual(terrainPoint('ground_zero', pos, null), { world:'ground_zero', ...pos, y:null });
   assert.equal(terrainPoint('ground_zero', pos).y, null);
+});
+
+test('La Vallée englobe les bords et les arrêts avant tout rendu', () => {
+  const full = atlasBounds(undefined, 22);
+  assert.deepEqual(full, { minX: -7680, minZ: -7680, size: 15360 });
+  assert.deepEqual(atlasBounds(map, 22), full);
+  assert.ok(contains(full, { x: -7680, z: 7679 }));
+  assert.ok(!contains(full, { x: 7680, z: 0 }));
+  assert.equal(atlasBounds(map, 16).size, 5400);
+  assert.equal(atlasBounds(map, 22, 0), map);
+  assert.equal(atlasBounds(map, 0), map);
+});
+
+test('Molette et pincement conservent le même point aux coordonnées négatives', () => {
+  const bounds = atlasBounds(map, 22);
+  const a = { x: .23, z: .7 }, b = { x: .52, z: .4 };
+  for (const end of [a, b]) {
+    const center = anchoredCenter(bounds, 960, a, end);
+    const view = viewport(bounds, 16, center);
+    assert.deepEqual(unproject(view, end.x*500, end.z*500, 500),
+      unproject(bounds, a.x*500, a.z*500, 500));
+  }
+});
+
+test('Le calque régional accepte uniquement les lieux du groupe de la Vallée', () => {
+  const marker = { label: 'Atelier', position: { x: -3532.5, z: 4213.5 } };
+  assert.deepEqual(regionalPlaces({ players: { markers: { marker } },
+    'gz-valley': { markers: { marker, invalid: {}, bad: { label: 'x', position: { x: NaN, z: 0 } } } }
+  }), [{ x: -3533, z: 4213, label: 'Atelier' }]);
+  assert.deepEqual(regionalPlaces(null), []);
 });

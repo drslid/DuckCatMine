@@ -53,7 +53,7 @@ The dashboard shows who is playing in each world, the latest backups, tick rate,
 
 **Val d’Aube** is the classic survival world. Explore the map, manage players and builds, or open **Climat et règles** to change the time, weather and survival rules on the surface.
 
-[Ground Zero request tracker](docs/ground-zero-suivi.md) · 84 numbered requests and verification notes.
+[Ground Zero request tracker](docs/ground-zero-suivi.md) · rules by theme, delivery status and verification notes.
 
 **[Estuary expedition](docs/ground-zero.md#expédition-dans-lestuaire)** · New Ground Zero worlds span 4,800 blocks across. Reach the flooded port, snowy highlands and salt flats via 16 express stops. Use `/apoc metro express` near a subway entrance. Existing worlds retain their original terrain until rebuilt.
 

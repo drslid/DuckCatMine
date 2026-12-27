@@ -394,7 +394,11 @@ public final class StatusWriter {
         } catch (IOException | RuntimeException e) {
             mapModified = -1;
         }
-        if (mapJson != null) root.add("map", mapJson);
+        if (mapJson != null && mapJson.isJsonObject()) {
+            var epoch = mapJson.getAsJsonObject().get("epoch");
+            if (epoch == null || epoch.isJsonPrimitive() && epoch.getAsJsonPrimitive().isNumber()
+                    && epoch.getAsInt() == scenario.epoch()) root.add("map", mapJson);
+        }
         extras(root, world, now);
         return root;
     }

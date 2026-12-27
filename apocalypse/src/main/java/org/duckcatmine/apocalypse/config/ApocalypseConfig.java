@@ -528,7 +528,7 @@ public record ApocalypseConfig(Scenario scenario, Refuge refuge, Infection infec
                         read.bool("fauna.horses", true),
                         read.bool("cold-front.automatic", true),
                         read.integer("cold-front.interval-minutes", 30, 5, 240),
-                        read.integer("cold-front.duration-minutes", 3, 1, 10)));
+                        read.integer("cold-front.duration-minutes", 8, 1, 10)));
     }
 
     private static final class Reader {

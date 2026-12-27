@@ -1,4 +1,4 @@
-survival-content-version: 33
+survival-content-version: 34
 # DuckCatApocalypse — réglages du scénario Ground Zero.
 # Durées en secondes sauf mention contraire. Une valeur invalide est refusée avec un message précis :
 # au démarrage, les règles de référence s'appliquent ; /apocalypse admin reload garde la dernière
@@ -2137,7 +2137,7 @@ explosives:
 cold-front:
   automatic: true
   interval-minutes: 30
-  duration-minutes: 3
+  duration-minutes: 8
 
 # Soif : la barre d'expérience devient la jauge d'hydratation (100 = désaltéré). Elle se vide en `minutes` de jeu
 # actif. L’eau des robinets et les bouteilles scellées rendent 50 points, même après purification de l’eau.

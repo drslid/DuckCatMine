@@ -1,8 +1,22 @@
 # Piloter une partie de Ground Zero
 
+[Suivi des demandes et des corrections](ground-zero-suivi.md)
+
 Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voisine ouvre **Val d’Aube**, le monde de survie classique. Le bandeau de Ground Zero suit le jour et la nuit du jeu. La carte actualise les positions chaque seconde à partir de l’alpha.32. Le bilan de la partie reste actualisé toutes les cinq secondes. Quand le scénario ne répond plus, les commandes deviennent indisponibles.
 
 ![Carte et alertes de Ground Zero avec données fictives](screens/ground-zero-desktop.png)
+
+## Changements de l’alpha.129
+
+**Couper le moteur.** Relâchez les touches de direction et maintenez **Saut** jusqu’à voir « Moteur coupé ». Avancez ou reculez pour redémarrer. La jauge indique l’intégrité du véhicule. Chaque coup d’infecté enregistré sur un occupant coûte un point au véhicule, même lorsqu’il protège le joueur.
+
+**Secourir un habitant.** Faites un clic droit sur un civil indemne. Le message indique les coordonnées de l’entrée de l’hôpital. Guidez-le à pied ou en véhicule, descendez devant la croix rouge et gardez une case libre. La récompense apparaît à l’écran à son admission. Si le civil tombe après une morsure, éloignez-vous.
+
+**Fouiller.** À la première ouverture et au réassort, un tonneau ordinaire de 27 cases reçoit au moins 14 piles si la place suffit. Le complément dépend de la pièce et contient des objets communs. Les réserves souterraines spéciales et les distributeurs gardent leurs propres tables. Les dépôts sont conservés.
+
+**Retrouver la carte.** Dans l’onglet Carte, activez les calques Lieux, Infectés et Tracé du métro à la demande. Le plan complet situe les quartiers. La vue 2D montre le dernier rendu demandé, avec son étendue et sa date. Pour le changer, ouvrez **Gestion → Carte et rues → Redessiner le terrain → Carte 2D**. Le calcul de 4 800 blocs peut générer 90 000 tronçons. Réservez-le aux périodes creuses. BlueMap actualise les secteurs générés en arrière-plan.
+
+**Constructions et météo.** Les nouveaux immeubles de la couronne ont des escaliers et du mobilier supplémentaire. Les quartiers déjà construits gardent leur agencement. Pendant une vague de froid, de la neige apparaît sur les surfaces exposées proches du joueur. Cet effet disparaît à la fin de la vague.
 
 ## Expédition dans l’Estuaire
 
@@ -538,7 +552,7 @@ Le [pack 1.12.0](../resource-pack/README.md#sons-des-véhicules) utilise de vrai
 | 0:36 | 4×4 diesel de piste | Battement grave et reprise marquée |
 | 0:48 | Métro | Ventilation, traction électrique, roulement et freinage |
 
-Le moteur démarre au premier mouvement en avant ou en arrière. Freine avec **Saut** et reste au volant pour entendre le ralenti. Utilise **Sprint** pour klaxonner. Descends pour couper le moteur. Une épave reste silencieuse.
+Le moteur démarre au premier mouvement en avant ou en arrière. Maintiens **Saut** sans accélérer pour couper le moteur sans descendre. Utilise **Sprint** pour klaxonner. Le moteur se coupe aussi en descendant. Une épave reste silencieuse.
 
 Les klaxons et les sons du métro restent inchangés. Le pack 1.10.0 conserve ses moteurs de synthèse et leur cadence d’origine. Le réglage du volume et le choix d’accepter le pack sont personnels. Les infectés entendent toujours les mêmes signaux. Une accélération ou un moteur endommagé les attire de plus loin.
 

@@ -42,6 +42,7 @@ public final class ColdService implements Listener {
         final BossBar bar = BossBar.bossBar(Component.empty(), 0, BossBar.Color.BLUE, BossBar.Overlay.NOTCHED_10);
         String shelter = "";
         Phase shown;
+        final java.util.Set<Location> snow = new HashSet<>();
     }
 
     private final DuckCatApocalypse plugin;
@@ -145,8 +146,36 @@ public final class ColdService implements Listener {
             missing.remove(player.getUniqueId());
             Gauge gauge = gauges.computeIfAbsent(player.getUniqueId(), id -> new Gauge());
             update(player, gauge, now, clock);
+            if (active()) snowfall(player,gauge,now);
         }
         missing.forEach(this::detach);
+    }
+
+    /** Cosmetic drifting snow on loaded outdoor terrain only. Never replace loot or player builds. */
+    private static void snowfall(Player player, Gauge gauge, long now) {
+        Location centre=player.getLocation();
+        World w=centre.getWorld();
+        gauge.snow.removeIf(pos -> {
+            if (pos.getWorld()!=w || !pos.isChunkLoaded()) return true;
+            if (pos.distanceSquared(centre)<24*24 && pos.getBlock().getType().isAir()) return false;
+            player.sendBlockChange(pos,pos.getBlock().getBlockData());
+            return true;
+        });
+        if (gauge.snow.size()>=900) return;
+        var rng=new java.util.Random(now/1000 ^ player.getUniqueId().getLeastSignificantBits());
+        var layer=Material.SNOW.createBlockData();
+        for (int i=0;i<90;i++) {
+            int x=centre.getBlockX()+rng.nextInt(35)-17,z=centre.getBlockZ()+rng.nextInt(35)-17;
+            if (!w.isChunkLoaded(x>>4,z>>4)) continue;
+            var floor=w.getHighestBlockAt(x,z,HeightMap.MOTION_BLOCKING_NO_LEAVES);
+            if (Math.abs(floor.getY()-centre.getY())>9 || !switch(floor.getType()) {
+                case GRASS_BLOCK,DIRT,COARSE_DIRT,STONE,GRAVEL,PODZOL,MOSS_BLOCK,GRAY_CONCRETE,
+                     CRACKED_DEEPSLATE_TILES,SMOOTH_STONE,ANDESITE,RED_SAND,SAND -> true;
+                default -> false;
+            }) continue;
+            var pos=floor.getLocation().add(0,1,0);
+            if (pos.getBlock().getType().isAir() && gauge.snow.add(pos)) player.sendBlockChange(pos,layer);
+        }
     }
 
     private void update(Player player, Gauge gauge, long now, String clock) {
@@ -244,7 +273,12 @@ public final class ColdService implements Listener {
     private void detach(UUID id) {
         Gauge removed = gauges.remove(id);
         Player player = plugin.getServer().getPlayer(id);
-        if (removed != null && player != null) player.hideBossBar(removed.bar);
+        if (removed != null && player != null) {
+            player.hideBossBar(removed.bar);
+            for (var pos:removed.snow)
+                if (pos.getWorld()==player.getWorld() && pos.isChunkLoaded())
+                    player.sendBlockChange(pos,pos.getBlock().getBlockData());
+        }
     }
 
     public void clear() { new HashSet<>(gauges.keySet()).forEach(this::detach); }

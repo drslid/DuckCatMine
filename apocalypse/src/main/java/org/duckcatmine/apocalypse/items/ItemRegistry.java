@@ -152,7 +152,7 @@ public final class ItemRegistry {
         definitions.put("thermal",new Definition("Visière thermique",NamedTextColor.GOLD,Material.CHAINMAIL_HELMET,null,1,
                 List.of("Équipe-la pour repérer les infectés derrière les murs.")));
         definitions.put("backpack",new Definition("Sac d’expédition",NamedTextColor.GOLD,"minecraft:bundle",1,
-                List.of("72 places · clic droit pour ouvrir","Accroupi pour changer de poche")));
+                List.of("En main · clic droit pour ouvrir","2 × 36 cases · Maj + clic droit pour changer")));
         definitions.put("cart",new Definition("Chariot de collecte",NamedTextColor.GOLD,"minecraft:chest_minecart",1,
                 List.of("216 places · clic droit pour ouvrir","Accroupi pour changer de compartiment")));
         definitions.put("bunker_plan",new Definition("Carte · dépôts de la Garde",NamedTextColor.AQUA,"minecraft:map",1,
@@ -305,7 +305,7 @@ public final class ItemRegistry {
                         "Accroupis-toi pour siphonner un véhicule.")));
         definitions.put(REPAIR_KIT, new Definition("Kit de réparation", NamedTextColor.GOLD, "minecraft:red_shulker_box", 4,
                 List.of("Clic droit sur un véhicule à l'arrêt.",
-                        "Restaure jusqu'à 50 points de moteur.", "À usage unique. Sans effet sur les épaves.")));
+                        "Restaure jusqu'à 50 points d’intégrité du véhicule.", "À usage unique. Sans effet sur les épaves.")));
         definitions.put(WATER, new Definition("Bouteille d'eau", NamedTextColor.AQUA, "minecraft:potion", 8,
                 List.of("Maintiens le clic droit pour boire · +50 points d’hydratation.", "Remplis la fiole au robinet pour le même gain.")));
         definitions.put(ALARM_CLOCK, new Definition("Réveil mécanique", NamedTextColor.AQUA, Material.SNOWBALL, "minecraft:clock", 4,
@@ -463,6 +463,7 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
         if (OUTFITS.contains(id)) outfit(stack, id);
+        if ("backpack".equals(id)) GunModels.apply(stack,id);
         if(id.startsWith("suit_")) Expedition.dye(stack,Integer.parseInt(id.split("_")[1]));
         if (SILENT_BOOTS.equals(id)) stack.setData(DataComponentTypes.DYED_COLOR,
                 io.papermc.paper.datacomponent.item.DyedItemColor.dyedItemColor(Color.fromRGB(0x204441)));

@@ -7,6 +7,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 class VehiclePhysicsTest {
+    @Test void brakingToRestCutsIgnitionAndEachStrikeCostsOnePoint() {
+        assertTrue(VehiclePhysics.cutIgnition(true, false, false, .01));
+        assertFalse(VehiclePhysics.cutIgnition(false, false, false, 0));
+        assertFalse(VehiclePhysics.cutIgnition(true, true, false, 0));
+        assertFalse(VehiclePhysics.cutIgnition(true, false, false, -.2));
+        assertEquals(97, VehiclePhysics.afterStrike(VehiclePhysics.afterStrike(VehiclePhysics.afterStrike(100))));
+        assertEquals(0, VehiclePhysics.afterStrike(.2));
+    }
+
     private static final double ROAD = 0.75;
 
     @Test

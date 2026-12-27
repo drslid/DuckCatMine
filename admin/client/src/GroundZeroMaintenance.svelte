@@ -48,17 +48,23 @@
         <div class="form-grid">
           <label>Zone
             {#if demo}
-              <select disabled><option>{imageRadius === 640 ? 'Ville · 1 280 blocs' : 'Centre · 640 blocs'}</option></select>
+              <select disabled><option>{imageRadius === 640 ? 'Ville centrale · 1 280 blocs' : 'Centre · 640 blocs'}</option></select>
             {:else}
             <select bind:value={radius}>
               <option value={320}>Centre · 640 blocs</option>
-              <option value={640}>Ville · 1 280 blocs</option>
+              <option value={640}>Ville centrale · 1 280 blocs</option>
               <option value={960}>Ville et abords</option>
               <option value={1280}>Grande carte</option>
-              <option value={1536}>Monde entier · 3 072 blocs</option>
+              <option value={1536}>Couronne · 3 072 blocs</option>
+              {#if status.express?.length}
+                <option value={2400}>Estuaire · 4 800 blocs</option>
+              {/if}
             </select>
             {/if}
           </label>
+          {#if radius === 2400}
+            <p class="notice">90 000 tronçons à lire ou à générer. Lance le rendu sans joueurs connectés.</p>
+          {/if}
           <label>Niveau
             <select bind:value={view}>
               <option value="surface">Surface</option>

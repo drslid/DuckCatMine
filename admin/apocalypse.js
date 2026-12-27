@@ -212,7 +212,7 @@ function makeApocalypseCommands(HttpError) {
       return result(`outage ${player} ${duration}`, `${player} ${duration}`);
     }
     if (action === 'map') {
-      const radius = number(typeof value === 'object' && value ? value.radius : value, 32, 1536, true);
+      const radius = number(typeof value === 'object' && value ? value.radius : value, 32, status.express?.length ? 2400 : 1536, true);
       const slice = value && typeof value === 'object' && value.slice != null ? number(value.slice, -2048, 2048, true) : null;
       return result(`map ${radius}${slice == null ? '' : ` ${slice}`}`, `${radius}${slice == null ? '' : ` y=${slice}`}`);
     }

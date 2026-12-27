@@ -54,7 +54,7 @@
   let src = $derived(
     demo
       ? asset(demoMap(status.map.sliceY, status.metro?.y).image)
-      : '/api/apocalypse/map.png?v=' + Math.round(status.mapRenderedAt),
+      : '/api/apocalypse/map.png?epoch=' + status.epoch + '&v=' + Math.round(status.mapRenderedAt),
   );
   let failed = $state('');
   let width = $state(640);

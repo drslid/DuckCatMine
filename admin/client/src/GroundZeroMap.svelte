@@ -47,7 +47,7 @@
   // Only a new world should reset the current camera.
   let src = $derived.by(() => {
     const { x, z } = untrack(() => landmark);
-    return `/map-picker-view/?scenario=${encodeURIComponent(world)}&v=3#${world}:${x}:80:${z}:900:0:0.5:0:0:perspective`;
+    return `/map-picker-view/?scenario=${encodeURIComponent(world)}&v=3&epoch=${status.epoch}#${world}:${x}:80:${z}:900:0:0.5:0:0:perspective`;
   });
 
   function bounded(points: unknown, limit: number) {
@@ -65,13 +65,14 @@
       location.origin,
     );
   }
-  let focusedBag = '';
+  let focused = '';
   $effect(() => {
-    if (!ready || !pickedPoint?.bagId) {
-      focusedBag = '';
-    } else if (focusedBag !== pickedPoint.bagId) {
-      focusedBag = pickedPoint.bagId;
-      send('focus', { x: pickedPoint.x, y: pickedPoint.y ?? 80, z: pickedPoint.z, distance: 180 });
+    const target = pickedPoint ?? player;
+    const id = pickedPoint ? 'point:' + pickedPoint.x + ',' + pickedPoint.z : selected;
+    if (!ready || !target || !id) focused = '';
+    else if (focused !== id) {
+      focused = id;
+      send('focus', { x: target.x, y: target.y ?? 80, z: target.z, distance: 240 });
     }
   });
   function center() {
@@ -98,6 +99,8 @@
   $effect(() => {
     if (ready)
       send('overlay', {
+        showPlaces,
+        showMetro: !!metro,
         noiseZones: live && showNoise ? bounded(status.noiseZones, 64) : [],
         activeSieges:
           live && showSieges ? bounded(status.activeSieges, 128) : [],

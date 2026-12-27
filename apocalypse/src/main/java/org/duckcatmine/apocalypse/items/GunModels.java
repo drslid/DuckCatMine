@@ -9,7 +9,7 @@ import org.bukkit.inventory.ItemStack;
 public final class GunModels {
     private GunModels(){}
     public static boolean apply(ItemStack item,String id){
-        if(item==null||!ItemRegistry.GUNS.contains(id==null?"":id))return false;
+        if(item==null || !("backpack".equals(id) || ItemRegistry.GUNS.contains(id==null?"":id)))return false;
         if ("carbine".equals(id)) id="smg";
         if ("marksman".equals(id)) id="shotgun";
         var data=item.getData(DataComponentTypes.CUSTOM_MODEL_DATA);

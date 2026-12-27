@@ -93,7 +93,17 @@ final class EstuaryBlocks {
                 r.box(1,1,1,5,1,1,SMOOTH_QUARTZ);
                 r.at(1,1,1,FURNACE);
                 r.stock(5,1,PlaceType.KITCHEN);
-                r.at(3,2,1,FLOWER_POT);
+                r.at(3,2,1,plan%2==0?POTTED_FERN:POTTED_CACTUS);
+                r.at(2,1,1,SMOKER);
+                r.at(4,2,1,plan%3==0?RED_CANDLE:FLOWER_POT);
+                r.box(1,3,1,5,1,1,plan%2==0?SPRUCE_SLAB:DARK_OAK_SLAB);
+                r.at(1,1,d-2,SPRUCE_PLANKS);
+                r.at(1,2,d-2,LANTERN);
+                r.at(1,1,d-4,BOOKSHELF);
+                r.at(w-2,1,1,plan%2==0?JUKEBOX:NOTE_BLOCK);
+                r.at(w-2,2,1,POTTED_AZALEA_BUSH);
+                r.at(w-2,1,d-2,plan%2==0?COMPOSTER:CRAFTING_TABLE);
+                r.at(w-2,3,d-2,SEA_LANTERN);
                 r.box(3,1,4,3,1,1,SPRUCE_SLAB);
                 r.at(3,1,5,SPRUCE_STAIRS);
                 r.at(5,1,5,SPRUCE_STAIRS);
@@ -110,8 +120,21 @@ final class EstuaryBlocks {
         }
         // Fixed vertical core even when the facade is displaced one block per storey.
         if(floors>1) {
-            base.box(6,1,d-2,1,5*(floors-1)+1,1,STONE_BRICKS);
-            base.ladder(5,d-2,5*(floors-1)+1);
+            // The flights stay aligned even when each upper facade shifts east.
+            // Keep the side aisle at x=10 open between both landings.
+            for (int level=0;level<floors;level++) {
+                int fy=level*5;
+                base.box(8,fy+1,d-10,3,4,8,AIR);
+                if (level+1==floors) break;
+                for (int step=0;step<5;step++) {
+                    int run=d-9+step;
+                    for (int dx=8;dx<=9;dx++) {
+                        base.box(dx,fy+step+2,run,1,3,1,AIR);
+                        c.set(x+dx,y+fy+step+1,z+run,B.stairs(POLISHED_ANDESITE_STAIRS,SOUTH,false));
+                    }
+                }
+                base.at(10,fy+4,d-4,SEA_LANTERN);
+            }
         } else if((seed&7)==1) {
             base.box(1,-5,2,w-2,5,d-4,TUFF_BRICKS);
             base.box(2,-4,3,w-4,4,d-6,AIR);

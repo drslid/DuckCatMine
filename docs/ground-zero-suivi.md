@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.134** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.135** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 135 — Manuels en direct.** Le GPS indique les gains cumulés des livres actifs. [Voir les valeurs](ground-zero.md#manuels-et-équipement).
+**Dernière règle de jeu · 136 — Parachute automatique.** [Fonctionnement et fabrication](ground-zero.md#parachute-de-secours).
+
+**135 — Manuels en direct.** Le GPS indique les gains cumulés des livres actifs. [Voir les valeurs](ground-zero.md#manuels-et-équipement).
 
 **133 — Mort et sacs publics.** Seuls les sacs à dos et leur contenu sont récupérables par tous pendant 10 minutes de jeu actif. [Cas du Revenant](#arbitrages).
 
@@ -17,10 +19,10 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Ville et architecture](#ville-et-architecture) | 1 | 6 | 6 | 13 | 26 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
-| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 8 | 8 | 2 | 19 |
+| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 9 | 8 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 4 | 34 | 57 | 40 | 135 |
+| **Ensemble** | 4 | 35 | 57 | 40 | 136 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -218,6 +220,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **65 · Partiel** — **Sac d’expédition.** Modèle 3D et aide ajoutés dans le pack 1.14.0. Clic droit en main principale pour ouvrir, puis fermer et faire Maj + clic droit pour changer de compartiment. Vérifier fermeture, décès, reconnexion et absence de duplication.
 - [ ] **36 · Partiel** — Sacs 3D portés dans le dos et capacités variées. Conserver le sac d’expédition à 72 cases supplémentaires.
 - [ ] **105 · À vérifier** — Jetpack. Diviser la consommation initiale par trois et afficher le niveau de carburant dès l’équipement.
+- [ ] **136 · Partiel** — Parachute automatique porté dans l’inventaire ou les deux poches d’un sac d’expédition. Freinage et protection de la chute, jauge de 250 points, usure à l’ouverture puis par tranche de 10 blocs. Vérifier en jeu la réception, le dernier vol et le passage du jetpack à la chute libre.
 - [ ] **135 · Partiel** — Afficher discrètement près du GPS les effets cumulés des manuels actifs. Quatre mises à jour par seconde hors pause, sans rangs achetés ni bonus de vague. Sans pack, ligne de texte en haut. Contrôler en jeu les changements de sac, l’échelle de l’interface et le repli Bedrock.
 - [ ] **106 · À vérifier** — Manuels. Bonus passifs cumulables par exemplaire unique dans l’inventaire ou en main secondaire, sans lecture ni consommation. Les retirer au dépôt et les rétablir à la récupération. Les copies d’un même identifiant ne doublent pas le bonus.
 - [ ] **34 · Partiel** — Quarante compétences de livres distinctes et cumulables. Les 40 volumes actuels couvrent cinq compétences. Éviter les doublons d’identité.
@@ -331,3 +334,5 @@ Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans
 - **Alpha.131** — 734 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a localisé les deux moitiés au même seuil. Le clic d’un joueur en partie reste à vérifier.
 - **Alpha.132** — 735 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a entendu un repas à 5 blocs et une boisson à 3 blocs, mais a ignoré la boisson à 5 blocs. La consommation réelle par un joueur reste à contrôler.
 - **Alpha.133** — 737 tests JUnit et 104 contrôles SelfTest ainsi que HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Filtrage des sacs, conservation des poches, migration des dépôts privés, délai du mode difficile et refus des retraits concurrents contrôlés. Le test avec deux joueurs réels reste à faire.
+- **Alpha.134** — 739 tests JUnit, 104 contrôles SelfTest et HorrorSelfTest sur les deux versions de Paper. Largeur du GPS, cumul des manuels et retrait contrôlés. Affichage à vérifier dans le client.
+- **Alpha.135** — Sur la copie de Paper 26.3, 741 tests JUnit, 105 contrôles SelfTest et HorrorSelfTest réussis. Vérification du parachute dans le second compartiment et de l’ajout de la recette à une ancienne installation. Saut réel à vérifier.

@@ -129,6 +129,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
     private org.duckcatmine.apocalypse.survival.SupplyDropService supplyDrops;
     private org.duckcatmine.apocalypse.survivors.SurvivorService survivors;
     private org.duckcatmine.apocalypse.items.Expedition expedition;
+    private org.duckcatmine.apocalypse.items.ParachuteService parachutes;
     private org.duckcatmine.apocalypse.scenario.city.Express express;
     public org.duckcatmine.apocalypse.scenario.city.Express express() { return express; }
     private org.duckcatmine.apocalypse.survival.TreasureService treasures;
@@ -250,6 +251,8 @@ public final class DuckCatApocalypse extends JavaPlugin {
             ambience = new org.duckcatmine.apocalypse.survival.AmbienceService(this);
             jetpacks = new org.duckcatmine.apocalypse.survival.JetpackService(this);
             getServer().getScheduler().runTaskTimer(this, jetpacks::tick, 1L, 1L);
+            parachutes = new org.duckcatmine.apocalypse.items.ParachuteService(this);
+            getServer().getScheduler().runTaskTimer(this, parachutes::tick, 1L, 1L);
             getServer().getScheduler().runTaskTimer(this, metro::tick, 1L, 1L);
             getServer().getScheduler().runTaskTimer(this, resonant::motion, 1L, 1L);
             scenario.load();
@@ -320,6 +323,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         events.registerEvents(new org.duckcatmine.apocalypse.survival.Intoxication(this), this);
         events.registerEvents(handLight, this);
         events.registerEvents(jetpacks, this);
+        events.registerEvents(parachutes, this);
         events.registerEvents(dogs, this);
         events.registerEvents(saddlebags, this);
         events.registerEvents(fixtures, this);
@@ -527,6 +531,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if (sightings != null) sightings.clear();
         if(handLight!=null)handLight.stop();
         if (jetpacks != null) jetpacks.stop();
+        if (parachutes != null) parachutes.stop();
         if (renovator != null) renovator.close();
         if (turrets != null) turrets.close();
         if (ticker != null) ticker.cancel();

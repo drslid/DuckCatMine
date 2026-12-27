@@ -12,6 +12,14 @@ Ground Zero est un scénario facultatif de survie dans une ville infestée. La [
 
 Pour être averti quand votre équipe subit un siège ou qu’une caisse atterrit, lancez `/apoc alertes` dans Minecraft et suivez le [guide des alertes](/DuckCatMine/guides/notifications/). Cette fonction de l’alpha.44 est indépendante de la mission de la ligne 7.
 
+## Parachute de secours
+
+Gardez le parachute dans votre inventaire, en main secondaire ou dans l’un des deux compartiments d’un sac d’expédition porté. Après **2,5 blocs de chute libre**, il s’ouvre automatiquement et ralentit la descente pour éviter les dégâts à l’atterrissage. Aucun bouton à maintenir. Un chariot ou un coffre ne compte pas. La poussée et la chute lente du jetpack ont priorité.
+
+La jauge en vol indique les points restants sur **250**. L’ouverture coûte un point, puis chaque tranche complète de 10 blocs sous voile coûte un point supplémentaire. Une descente de 24 blocs sous voile coûte donc trois points. À 25 points, la jauge passe au rouge. Le dernier point protège jusqu’au sol, puis il faut un nouveau parachute.
+
+À l’atelier mécanique, assemblez **8 tissus récupérés, 4 ficelles, 2 rubans techniques et 2 ferrailles**. Fouillez aussi les armureries, les stocks militaires et les largages.
+
 ## Lire les bonus de vos manuels
 
 Depuis l’alpha.134, le panneau **LIVRES** apparaît en haut à droite près du GPS avec le pack Java. Sans pack, les bonus occupent une ligne en haut. Seuls les livres actifs comptent. Rangez le dernier pour masquer l’affichage.

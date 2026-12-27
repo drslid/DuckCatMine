@@ -44,7 +44,7 @@ public final class Expedition implements Listener {
             case SCHOOL,TOWN_HALL,CHURCH -> roll<50?Skill.values()[r.nextInt(5)].manualId()+"_vol"+(1+r.nextInt(8)):null;
             case ARMORY,MILITARY,RESERVE,QUARANTINE -> roll<7?"thermal":roll<17?"marksman":roll<36?"carbine":
                     roll<42?ItemRegistry.LASER_TURRET:roll==42?ItemRegistry.LASER_TURRET_GOLD:
-                    roll<51?"sentry_bullet":roll<54?"sentry_rocket":roll==54?"laser_red":null;
+                    roll<51?"sentry_bullet":roll<54?"sentry_rocket":roll==54?"laser_red":roll<61?"parachute":null;
             case POLICE,PATROL,BANK -> roll<9?"bunker_plan":roll<21?"carbine":null;
             default -> null;
         };
@@ -62,6 +62,14 @@ public final class Expedition implements Listener {
     }
     private static int pockets(String id) { return "backpack".equals(id)?2:"cart".equals(id)?6:0; }
 
+    static NamespacedKey pocketKey(int page) {
+        return Objects.requireNonNull(NamespacedKey.fromString("duckcatmine:pocket_" + page));
+    }
+
+    static void closePocket(Player player) {
+        if (player.getOpenInventory().getTopInventory().getHolder() instanceof Pocket) player.closeInventory();
+    }
+
     private static final class Pocket implements InventoryHolder {
         final Inventory inventory;
         final NamespacedKey key;
@@ -70,7 +78,7 @@ public final class Expedition implements Listener {
         Pocket(ItemStack item,int slot,int page,int count) {
             this.slot=slot;
             original=item.clone();
-            key=Objects.requireNonNull(NamespacedKey.fromString("duckcatmine:pocket_"+page));
+            key=pocketKey(page);
             inventory=Bukkit.createInventory(this,36,Component.text("Compartiment "+(page+1)+" / "+count));
             byte[] data=item.getPersistentDataContainer().get(key,PersistentDataType.BYTE_ARRAY);
             if(data!=null) inventory.setContents(ItemStack.deserializeItemsFromBytes(data));
@@ -112,7 +120,7 @@ public final class Expedition implements Listener {
     public void death(org.bukkit.event.entity.PlayerDeathEvent e) {
         var p=e.getEntity();
         weight(p, 0);
-        if(p.getOpenInventory().getTopInventory().getHolder() instanceof Pocket) p.closeInventory();
+        closePocket(p);
     }
 
     @EventHandler public void leave(org.bukkit.event.player.PlayerQuitEvent e) {

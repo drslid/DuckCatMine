@@ -151,6 +151,9 @@ public final class ItemRegistry {
         }
         definitions.put("thermal",new Definition("Visière thermique",NamedTextColor.GOLD,Material.CHAINMAIL_HELMET,null,1,
                 List.of("Équipe-la pour repérer les infectés derrière les murs.")));
+        definitions.put("parachute",new Definition("Parachute de secours",NamedTextColor.AQUA,"minecraft:phantom_membrane",1,
+                List.of("Automatique après 2,5 blocs de chute.", "Inventaire ou sac d’expédition porté.",
+                        "Usure : 1 à l’ouverture puis 1 tous les 10 blocs.")));
         definitions.put("backpack",new Definition("Sac d’expédition",NamedTextColor.GOLD,"minecraft:bundle",1,
                 List.of("En main · clic droit pour ouvrir","2 × 36 cases · Maj + clic droit pour changer",
                         "Chaque sac réduit de 20 % la vitesse restante, même vide.")));
@@ -464,6 +467,10 @@ public final class ItemRegistry {
             stack.setData(DataComponentTypes.DAMAGE, 0);
         }
         if (OUTFITS.contains(id)) outfit(stack, id);
+        if ("parachute".equals(id)) {
+            stack.setData(DataComponentTypes.MAX_DAMAGE, ParachuteService.LIFE);
+            stack.setData(DataComponentTypes.DAMAGE, 0);
+        }
         if ("backpack".equals(id)) GunModels.apply(stack,id);
         if(id.startsWith("suit_")) Expedition.dye(stack,Integer.parseInt(id.split("_")[1]));
         if (SILENT_BOOTS.equals(id)) stack.setData(DataComponentTypes.DYED_COLOR,

@@ -203,6 +203,7 @@ final class SelfTest {
         check(lines, "bottes de rapidité", plugin.items()::selfTestSpeedBoots);
         check(lines, "bottes silencieuses", plugin.noise()::verifySilentBoots);
         check(lines, "manuels de compétence", plugin.items()::selfTestManuals);
+        check(lines, "parachute", () -> org.duckcatmine.apocalypse.items.ParachuteService.selfTest(plugin.items()));
         check(lines, "casques et jambières", plugin.items()::selfTestFieldGear);
         check(lines, "discrétion et décrochage", () -> plugin.mobs().verifyStealth(street(plugin, world).getBlock().getLocation().add(.5, 200, .5)));
         check(lines, "poignée de porte", () -> plugin.mobs().verifyDoor(street(plugin, world).getBlock().getLocation().add(.5, 200, .5)));

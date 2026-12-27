@@ -35,10 +35,11 @@ public final class SurvivalUpgrade {
     public static boolean migrate(YamlConfiguration config, YamlConfiguration defaults) {
         config.setDefaults(defaults);
         int version = config.isSet("survival-content-version") ? config.getInt("survival-content-version") : 1;
-        if (version >= 35) return false;
-        if (version == 34) {
-            config.set("death.bag-lifetime-seconds", 600);
-            config.set("survival-content-version", 35);
+        if (version >= 36) return false;
+        if (!config.isSet("recipes.parachute")) copy(config, defaults, "recipes.parachute");
+        if (version >= 34) {
+            if (version == 34) config.set("death.bag-lifetime-seconds", 600);
+            config.set("survival-content-version", 36);
             return true;
         }
         if (version < 2) {
@@ -270,7 +271,7 @@ public final class SurvivalUpgrade {
         }
         if (config.getInt("cold-front.duration-minutes") == 3) config.set("cold-front.duration-minutes", 8);
         config.set("death.bag-lifetime-seconds", 600);
-        config.set("survival-content-version", 35);
+        config.set("survival-content-version", 36);
         return true;
     }
 

@@ -14,6 +14,14 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 
 ## Traverser le port
 
+[Télécharger les maquettes pour 26.3](/DuckCatMine/brisants-26.3.zip) · [Pour 26.4](/DuckCatMine/brisants-26.4.zip). Réservé à la visite dans un monde WorldEdit séparé. Pour jouer sur le serveur, rien à installer.
+
+**Port des Brisants · X −2052, Z −8.** Depuis le viaduc, descendez les marches au nord vers les grues jaunes. Les cinq navires sont à quai pour de bon. Suivez les pontons en bois jusqu’aux ouvertures du bastingage. Cherchez des pièces à la passerelle, les effets des passagers dans les cabines du ferry et des marchandises près des conteneurs du cargo de 181 blocs.
+
+**Deux façons de fouiller les entrepôts.** À pied, entrez par le quai et descendez l’escalier intérieur. Les vitres séparent la salle de tri de l’eau. Pour atteindre le tonneau immergé, faites le tour à la nage et plongez sous le ponton du côté des piliers. Gardez assez d’air pour ressortir par la mer.
+
+Ces aménagements apparaissent sur les terrains créés ou reconstruits depuis l’alpha.144. Les maisons de la Vallée ont des cuisines équipées, des coins lecture et un atelier dont les outils évoquent l’ancien occupant.
+
 Sur une ville créée ou reconstruite depuis l’alpha.136, rejoignez le quai oriental à **X −1718**. Deux traversées desservent la rive ouest, à **Z −552** et **Z 24**. Une fois sur le viaduc à **X −2388**, tournez vers le nord ou le sud pour rejoindre l’autre pont. Le GPS tient compte de ces raccords. Sur les hauteurs, la chaussée reste horizontale sur toute sa largeur et les demi-dalles annoncent la pente.
 
 ## Parachute de secours

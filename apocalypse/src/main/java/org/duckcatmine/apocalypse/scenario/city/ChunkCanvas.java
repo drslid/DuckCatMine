@@ -19,6 +19,11 @@ final class ChunkCanvas implements Canvas {
         this.maxY = data.getMaxHeight() - 1;
     }
 
+    org.bukkit.Material material(int x,int y,int z) {
+        if(x<minX || x>minX+15 || z<minZ || z>minZ+15 || y<minY || y>maxY) return org.bukkit.Material.VOID_AIR;
+        return data.getType(x-minX,y,z-minZ);
+    }
+
     int minX() {
         return minX;
     }

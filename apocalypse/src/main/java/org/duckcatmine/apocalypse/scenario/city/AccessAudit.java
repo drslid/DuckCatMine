@@ -113,7 +113,7 @@ final class AccessAudit {
         }
     }
 
-    private static Set<BlueprintCanvas.Pos> walk(BlueprintCanvas plan, BlueprintCanvas.Pos start,
+    static Set<BlueprintCanvas.Pos> walk(BlueprintCanvas plan, BlueprintCanvas.Pos start,
                                                  Predicate<BlueprintCanvas.Pos> allowed, boolean reversible) {
         return walk(plan, start, allowed, reversible, 50_000);
     }
@@ -506,7 +506,7 @@ final class AccessAudit {
         }
         return reachable;
     }
-    private static boolean adjacent(Set<BlueprintCanvas.Pos> points,BlueprintCanvas.Pos goal) {
+    static boolean adjacent(Set<BlueprintCanvas.Pos> points,BlueprintCanvas.Pos goal) {
         for(int[] d:new int[][]{{1,0},{-1,0},{0,1},{0,-1},{1,1},{1,-1},{-1,1},{-1,-1}}) for(int dy=-1;dy<=1;dy++)
             if(points.contains(new BlueprintCanvas.Pos(goal.x()+d[0],goal.y()+dy,goal.z()+d[1]))) return true;
         return false;
@@ -520,7 +520,7 @@ final class AccessAudit {
         var back = ladder.getFacing().getOppositeFace();
         return data(plan, x + back.getModX(), y, z + back.getModZ()).getMaterial().isOccluding();
     }
-    private static boolean stand(Map<Pos,BlockData> plan, Pos pos) {
+    static boolean stand(Map<Pos,BlockData> plan, Pos pos) {
         int x = pos.x(), y = pos.y(), z = pos.z();
         var floor = data(plan, x, y - 1, z);
         boolean solid = (floor.getMaterial().isSolid() || floor instanceof Stairs || floor instanceof org.bukkit.block.data.type.Slab)

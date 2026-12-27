@@ -1,6 +1,7 @@
 .env
 secrets/
 data/
+!/structures/brisants/data/
 backups/
 admin/state/
 admin/jobs/

@@ -157,13 +157,13 @@ public final class Estuary {
         return k!=0 && (rural || rich && k!=3 || (h&7)<2);
     }
 
-    static void render(Canvas out,long seed,int x,int z) {
+    static void render(Canvas out,long seed,int x,int z,boolean modern) {
         int i=Math.floorDiv(x,TILE),j=Math.floorDiv(z,TILE);
         int a=i*TILE,b=j*TILE,y=height(a+48,b+48);
         long key=CityLayout.mix(seed,i,j);
         if (flooded(x,z)) {
             if (j==0 || j==-6 || (key&3)==0 || i==-19) return;
-            EstuaryBlocks.harbour(out,a+25,b+25,key);
+            EstuaryBlocks.harbour(out,a+25,b+25,key,modern);
             return;
         }
         // Keep the NEXUS compound and its original access road clear.
@@ -173,7 +173,7 @@ public final class Estuary {
             return;
         }
         if (mall(i,j) || bunker(i,j)) {
-            EstuaryBlocks.depot(out,a+22,y,b+22,bunker(i,j),key);
+            EstuaryBlocks.depot(out,a+22,y,b+22,bunker(i,j),key,modern);
             return;
         }
         String district=district(a+48,b+48);
@@ -193,7 +193,7 @@ public final class Estuary {
             int floors=rural || rich ? 1 : (h&7)<4 ? 1 : 2+Math.floorMod(h>>9,industrial?3:6);
             PlaceType type=k==0 && !rural && (key&3)==0 ? PlaceType.BEDROOM :
                     k==1 ? EstuaryBlocks.shop(h,industrial) : PlaceType.HOUSE;
-            EstuaryBlocks.build(out,u,y,v,wall,type,floors,h,industrial && (h&3)==0);
+            EstuaryBlocks.build(out,u,y,v,wall,type,floors,h,industrial && (h&3)==0,modern);
         }
         if ((key&3)!=0) {
             out.fill(a+46,y,b+22,a+50,y,b+32,B.of(POLISHED_ANDESITE));

@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.143** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.144** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle · 11 — Métro régional.** Les 22 bornes de la Vallée sont aussi desservies par des rames physiques. Voir [le tracé et les accès](ground-zero.md#métro-régional--m6-à-m9).
+**Dernière règle · 142 — [Port des Brisants](ground-zero.md#traverser-le-port).** Aucun accès sec par une porte sous la mer. Conserver les fenêtres, les cales inondées et les navires fixes. Contrôler les passages après chaque ajout de mobilier.
+
+**11 — Métro régional.** Les 22 bornes de la Vallée sont aussi desservies par des rames physiques. Voir [le tracé et les accès](ground-zero.md#métro-régional--m6-à-m9).
 
 **Exploitation.** Pour une mise à jour Ground Zero autorisée, sauvegarder et déconnecter les joueurs si nécessaire sans nouvelle demande. Pour cette extension, remplacer le terrain seul et conserver la progression.
 
@@ -32,13 +34,13 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Ville et architecture](#ville-et-architecture) | 2 | 12 | 6 | 8 | 28 |
+| [Ville et architecture](#ville-et-architecture) | 2 | 13 | 7 | 7 | 29 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 1 | 9 | 21 | 8 | 39 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 6 | 44 | 56 | 35 | 141 |
+| **Ensemble** | 6 | 45 | 57 | 34 | 142 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -139,6 +141,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 
 ## Ville et architecture
 
+- [ ] **142 · À vérifier** — Port, cinq navires fixes et entrepôts vitrés. Tester en jeu la plongée et la remontée, les passerelles, la circulation de nuit et le rendu des intérieurs. [Contrôles de génération](../structures/brisants/README.md).
+
 - [x] **137 · Vérifié** — Contrôler hors ligne la continuité de la voirie sur tout le plan moderne de référence. Refuser les routes noyées, les dévers et les tronçons coupés. Vérifier aussi un échantillon de blocs générés sous Paper.
 
 ### Territoire et quartiers
@@ -172,8 +176,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 - [ ] **86 · À vérifier** — Maisons et immeubles. Diversifier au moins cinq types de chaque famille, vingt intérieurs par famille, garages avec ouverture par bouton intérieur, greniers accessibles et caves facultatives bien fournies. Préserver les escaliers, le passage et les portes entourées de murs.
 - [ ] **57 · Partiel** — **Lits.** L’alpha.129 accepte les décorations hors du volume du joueur. Les deux moitiés d’un lit intact, accessible et couvert doivent enregistrer le point de retour. Vérifier les maisons anciennes et neuves, les étages, les tapis, les frontières de chunks et le GPS après reconnexion.
-- [ ] **58 · À réaliser** — **Ancienne ville.** Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
-- [ ] **59 · Partiel** — **Nouveaux bâtiments trop vides.** Première passe de mobilier dans les nouveaux logements extérieurs. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
+- [ ] **58 · Partiel** — **Ancienne ville.** Ajout de détails sur les meubles des bâtiments centraux neufs. Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
+- [ ] **59 · Partiel** — **Nouveaux bâtiments trop vides.** Salons, salles d’eau, bureaux, commerces et dépôts meublés dans la Vallée. Vérifier les variations en jeu. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
 - [ ] **60 · Partiel** — **Formes intérieures.** Vingt véritables plans supplémentaires de maisons, avec pièces en L, circulations, suites, studios, duplex ou patios. Varier aussi les immeubles. Les variantes actuelles de cloisons et de meubles ne suffisent pas.
 - [ ] **61 · Partiel** — **Étages.** Escaliers doubles sur les nouveaux tronçons résidentiels de l’Estuaire. Escaliers praticables dans les deux sens à chaque niveau habitable. Réserver les échelles aux accès techniques. Vérifier hauteur libre, paliers et accès depuis le rez-de-chaussée.
 - [ ] **01 · À réaliser** — Villas contemporaines et logements haut de gamme rares. Distinguer plans, volumes, jardins, matériaux et vue depuis les pièces.
@@ -363,6 +367,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.144** — Port des Brisants. Sur chacune des copies jetables de Paper 26.3 et 26.4, 757 tests JUnit, 110 contrôles SelfTest et HorrorSelfTest réussis. Parcours des cinq navires, de 74 entrepôts, de 6 560 façades et de cinq dépôts. Selon la graine, 1 002 ou 988 lots de la couronne et 2 008 ou 1 958 parcelles centrales contrôlés. Les [contrôles diffèrent selon les familles](../structures/brisants/README.md). Sept maquettes et 100 tonneaux par version vérifiés par lecture du NBT. Les essais à la nage, le collage WorldEdit et la visite visuelle restent à faire.
 
 **27 décembre 2026 · alpha.143** — M6 à M9. Sur chacune des copies isolées de Paper 26.3 et 26.4, 756 tests JUnit, 109 contrôles SelfTest et HorrorSelfTest réussis. Les tampons de génération couvrent les 22 ascenseurs, les rails des 26 stations et les quatre liaisons à pied. Le panneau passe 69 tests et les outils d’administration 66. Vérification du trajet Serrières → Chantiers et des 22 destinations du panneau dans Chromium à 390 et 1 280 px. La traversée intégrale en client reste à confirmer.
 

@@ -152,7 +152,8 @@ public final class ItemRegistry {
         definitions.put("thermal",new Definition("Visière thermique",NamedTextColor.GOLD,Material.CHAINMAIL_HELMET,null,1,
                 List.of("Équipe-la pour repérer les infectés derrière les murs.")));
         definitions.put("backpack",new Definition("Sac d’expédition",NamedTextColor.GOLD,"minecraft:bundle",1,
-                List.of("En main · clic droit pour ouvrir","2 × 36 cases · Maj + clic droit pour changer")));
+                List.of("En main · clic droit pour ouvrir","2 × 36 cases · Maj + clic droit pour changer",
+                        "Chaque sac réduit de 20 % la vitesse restante, même vide.")));
         definitions.put("cart",new Definition("Chariot de collecte",NamedTextColor.GOLD,"minecraft:chest_minecart",1,
                 List.of("216 places · clic droit pour ouvrir","Accroupi pour changer de compartiment")));
         definitions.put("bunker_plan",new Definition("Carte · dépôts de la Garde",NamedTextColor.AQUA,"minecraft:map",1,

@@ -16,6 +16,10 @@ Pour être averti quand votre équipe subit un siège ou qu’une caisse atterri
 
 Les villes créées ou reconstruites avec l’alpha.128 occupent un carré de **4 800 blocs de côté** dans une bordure de 7 680 blocs. Le centre conserve les lignes M1 à M5. À moins de 13 blocs d’une entrée, tapez `/apoc metro express`, choisissez un arrêt et restez près du point de départ pendant huit secondes. Le transfert est direct. Pour revenir, cliquez sur la balise de la station et choisissez République. La rubrique **Express · Estuaire** de la carte du panneau situe les 16 arrêts.
 
+![Plan express de l’Estuaire avec Digue sélectionnée et le port à l’ouest](/DuckCatMine/estuaire-express.png)
+
+Sélectionnez un numéro ou choisissez un nom dans la liste. **Repérer sur la carte** transmet les coordonnées au panneau. Pour rejoindre le port, choisissez Digue et partez vers l’ouest, en direction des X décroissants.
+
 | Destination | À chercher | Danger |
 | --- | --- | --- |
 | Amirauté ou Digue | Continuez vers l’ouest. Des embarcations longent le rivage du port englouti. Deux ponts traversent la zone. | Dévoreurs de vase et Sondes des abysses |

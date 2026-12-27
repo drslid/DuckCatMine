@@ -1,4 +1,5 @@
 <script lang="ts">
+  import EstuaryChart from './EstuaryChart.svelte';
   import { demo } from './api';
   import { entrance, mapIntent, metroColor, metroLines, metroPins, metroTransfers, SEWER_Y, type Metro } from './metro';
 
@@ -113,29 +114,16 @@
     <details class="express">
       <summary>Express · Estuaire <span>{express.length} stations</span></summary>
       <p>Choisis un arrêt pour le situer. En jeu, tape <code>/apoc metro express</code> près du métro ou clique sur une borne. Reste sur place pendant 8 secondes.</p>
-      <div class="terminals">
-        {#each express as station}
-          <button onclick={() => choosePoint({world,x:station.x,z:station.z,label:'Express · '+station.name})}>
-            <strong>{station.name}</strong>
-            <small>{station.district}</small>
-            <span>{station.x} / {station.z}</span>
-          </button>
-        {/each}
-      </div>
+      <EstuaryChart stops={express} locate={(s) => choosePoint({world,x:s.x,z:s.z,label:'Express · '+s.name})} />
     </details>
   {/if}
 </section>
 
 <style>
-  .express { margin-top:.8rem; border-inline-start:3px solid #68d8cf; padding:.45rem .85rem; background:#0b242952; }
+  .express { container-type:inline-size; width:100%; margin-top:.8rem; border-inline-start:3px solid #68d8cf; padding:.45rem .85rem; background:#0b242952; }
   .express summary { cursor:pointer; font-weight:750; }
   .express summary span { color:#80dcd6; padding-left:.75em; font-weight:500; }
   .express p { font-size:.88rem; line-height:1.55; }
-  .terminals { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:.4rem; }
-  .terminals button { display:grid; justify-items:start; text-align:left; height:auto; gap:.2rem; padding:.7rem; }
-  .terminals small { opacity:.85; }
-  .terminals span { font: .78rem monospace; color:#80dcd6; }
-
   .metro-strip {
     display: flex;
     align-items: center;

@@ -17,8 +17,8 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 7 | 8 | 2 | 18 |
 | [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
-| [Administration et performances](#administration-et-performances) | 2 | 4 | 7 | 5 | 18 |
-| **Ensemble** | 4 | 32 | 57 | 40 | 133 |
+| [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
+| **Ensemble** | 4 | 33 | 57 | 40 | 134 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -285,6 +285,10 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **129 · À vérifier** — Ambiance. Teinte rouge, ruines envahies par la végétation et lumières naturelles sur les modèles. Cartes normales et spéculaires LabPBR pour armes, véhicules et créatures. Effets d’infection sans dépendance client obligatoire. Shaders facultatifs.
 
 ## Administration et performances
+
+### Accès mobile
+
+- [ ] **134 · Partiel** — [Android et iOS](../site/src/content/docs/guides/mobile.md) avec compte Xbox autorisé, sans mod client. Même Val et même Ground Zero, profils Java et Bedrock distincts. Vérifier la connexion sur téléphone, les commandes tactiles, les transports, le GPS et la reconnexion. Pack Bedrock à adapter.
 
 ### Cartes et suivi en direct
 

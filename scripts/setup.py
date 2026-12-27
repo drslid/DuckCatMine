@@ -42,8 +42,8 @@ def write_file(filename, content, private=False):
     path.chmod(0o600 if private else 0o644)
 
 
-def download_plugins():
-    manifest = json.loads((ROOT / 'plugins.lock.json').read_text())
+def download_plugins(manifest_file='plugins.lock.json'):
+    manifest = json.loads((ROOT / manifest_file).read_text())
     for plugin in manifest:
         dest = ROOT / 'data/plugins' / plugin['filename']
         if dest.exists() and hashlib.sha512(dest.read_bytes()).hexdigest() == plugin['sha512']:

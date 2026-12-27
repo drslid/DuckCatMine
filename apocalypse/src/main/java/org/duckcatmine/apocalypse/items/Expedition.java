@@ -3,6 +3,8 @@ package org.duckcatmine.apocalypse.items;
 import java.util.*;
 import net.kyori.adventure.text.Component;
 import org.bukkit.*;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.*;
@@ -48,6 +50,7 @@ public final class Expedition implements Listener {
         };
     }
 
+    private static final NamespacedKey WEIGHT = new NamespacedKey("duckcatmine", "backpack_weight");
     private final DuckCatApocalypse plugin;
     private final Map<UUID,List<TextDisplay>> heat=new HashMap<>();
     private final Map<UUID,ItemDisplay> packs=new HashMap<>();
@@ -108,7 +111,17 @@ public final class Expedition implements Listener {
     @EventHandler(priority=EventPriority.LOWEST)
     public void death(org.bukkit.event.entity.PlayerDeathEvent e) {
         var p=e.getEntity();
+        weight(p, 0);
         if(p.getOpenInventory().getTopInventory().getHolder() instanceof Pocket) p.closeInventory();
+    }
+
+    @EventHandler public void leave(org.bukkit.event.player.PlayerQuitEvent e) {
+        weight(e.getPlayer(), 0);
+        pages.remove(e.getPlayer().getUniqueId());
+    }
+
+    @EventHandler public void changeWorld(org.bukkit.event.player.PlayerChangedWorldEvent e) {
+        weight(e.getPlayer(), 0);
     }
 
     @EventHandler public void close(InventoryCloseEvent e) {
@@ -129,7 +142,9 @@ public final class Expedition implements Listener {
                     visible.add(p.getUniqueId());
                     scan(p);
                 }
-                if (carryingBackpack(p)) {
+                int count = backpacks(p);
+                weight(p, count, true);
+                if (count > 0) {
                     carrying.add(p.getUniqueId());
                     pack(p);
                 }
@@ -141,22 +156,68 @@ public final class Expedition implements Listener {
         });
         packs.entrySet().removeIf(e->{
             if(carrying.contains(e.getKey())) return false;
+            Player player = Bukkit.getPlayer(e.getKey());
+            if (player != null) weight(player, 0);
             e.getValue().remove();
             return true;
         });
     }
 
-    private boolean carryingBackpack(Player p) {
+    private int backpacks(Player p) {
         var inv = p.getInventory();
-        boolean carrying = false;
+        int count = 0;
+        boolean editing = p.getOpenInventory().getTopInventory().getHolder() instanceof Pocket;
+        // The main hand is already in the hotbar. Never inspect a pocket or a chest.
         for (int slot = 0; slot < 36; slot++) {
             var stack = inv.getItem(slot);
             if (!plugin.items().is(stack,"backpack")) continue;
-            carrying = true;
-            if (!(p.getOpenInventory().getTopInventory().getHolder() instanceof Pocket)
-                    && GunModels.apply(stack,"backpack")) inv.setItem(slot,stack);
+            count += stack.getAmount();
+            if (!editing && GunModels.apply(stack,"backpack")) inv.setItem(slot,stack);
         }
-        return carrying;
+        var off = inv.getItemInOffHand();
+        if (plugin.items().is(off, "backpack")) count += off.getAmount();
+        var cursor = p.getItemOnCursor();
+        if (plugin.items().is(cursor, "backpack")) count += cursor.getAmount();
+        return count;
+    }
+
+    static double speedFactor(int count) {
+        return Math.pow(0.8, count);
+    }
+
+    /** One transient modifier preserves boots, endurance, sprint and potion bonuses. */
+    private static void weight(LivingEntity carrier, int count) {
+        weight(carrier, count, false);
+    }
+
+    private static void weight(LivingEntity carrier, int count, boolean notify) {
+        var speed = carrier.getAttribute(Attribute.MOVEMENT_SPEED);
+        if (speed == null) return;
+        var current = speed.getModifier(WEIGHT);
+        if (current == null && count == 0) return;
+        double amount = speedFactor(count) - 1;
+        if (current != null) {
+            if (current.getAmount() == amount) return;
+            speed.removeModifier(WEIGHT);
+        }
+        if (count > 0) speed.addTransientModifier(new AttributeModifier(WEIGHT, amount,
+                AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+        if (notify && carrier instanceof Player player) {
+            player.sendMessage(Component.text(count == 0 ? "Sac déposé · vitesse rétablie."
+                    : count + (count == 1 ? " sac" : " sacs") + " · vitesse conservée "
+                    + String.format(Locale.FRANCE, "%.1f", 100 * speedFactor(count)) + " %"));
+        }
+    }
+
+    public static void verifyWeight(LivingEntity carrier) {
+        var speed = Objects.requireNonNull(carrier.getAttribute(Attribute.MOVEMENT_SPEED));
+        double base = speed.getValue();
+        for (int n : new int[]{1, 2, 2, 3, 1, 0}) {
+            weight(carrier, n);
+            if (Math.abs(speed.getValue() - base * speedFactor(n)) > 1e-8)
+                throw new IllegalStateException("Vitesse incorrecte pour " + n + " sac(s)");
+        }
+        if (speed.getModifier(WEIGHT) != null) throw new IllegalStateException("Poids résiduel");
     }
 
     private void armor(Player p) {
@@ -223,6 +284,7 @@ public final class Expedition implements Listener {
     }
 
     public void stop() {
+        for (Player player : Bukkit.getOnlinePlayers()) weight(player, 0);
         heat.values().forEach(list->list.forEach(Entity::remove));
         heat.clear();
         packs.values().forEach(Entity::remove);

@@ -37,6 +37,7 @@ Les trois hypermarchés **Horizon** se trouvent près de X/Z −1104/432, 1296/�
 ### Faire son sac
 
 - **Sac à dos** – deux compartiments de 36 cases. Clic droit en main principale pour ouvrir, puis Maj et clic droit pour passer au compartiment suivant. Les autres joueurs voient le sac dans votre dos.
+  Vous pouvez porter autant de sacs que votre inventaire le permet. Chaque sac, même vide, réduit de 20 % la vitesse restante, bonus compris. Avec un sac vous gardez 80 % de votre vitesse, avec deux 64 % et avec trois 51,2 %. La main secondaire et le curseur comptent aussi. Déposez un sac dans un coffre pour retrouver la vitesse correspondante. Le chariot ne compte pas comme un sac.
 - **Chariot de magasin** – six compartiments de 36 cases. Il se transporte comme un objet. Les sacs et chariots ne s’emboîtent pas.
 - **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 modèles se répartissent entre résistance, respiration aquatique, vision nocturne, vitesse, célérité et force.
 - **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans l’inventaire du personnage pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.

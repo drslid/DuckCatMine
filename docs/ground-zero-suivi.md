@@ -12,7 +12,7 @@ Les six thèmes sont approuvés. Les numéros 01 à 53 reprennent la liste initi
 | --- | --- | --- |
 | 1 | Carte invisible, rendus périmés et calques administrateur | 48, 54–56 |
 | 2 | Lits inutilisables, étages condamnés, routes et collisions | 03, 15, 53, 57–62 |
-| 3 | Conteneurs vides et sac incompréhensible | 36, 63–65 |
+| 3 | Conteneurs vides et sac incompréhensible | 36, 63–65, 85 |
 | 4 | Silence et dégâts des voitures | 66–68 |
 | 5 | Secours des civils, neige et coupure électrique | 39, 42–43, 69–74 |
 
@@ -124,9 +124,12 @@ Les six thèmes sont approuvés. Les numéros 01 à 53 reprennent la liste initi
 - [x] 83 Publier le guide, la démo et la page dédiée aux inspirations sur GitHub Pages. Conserver les crédits sur cette page.
 - [x] 84 Reconstruire l’Estuaire sur le VPS et supprimer les anciennes sauvegardes propres à Ground Zero. Génération 10. Préserver les archives communes contenant le Val d’Aube.
 
+- [x] 85 **Poids des sacs.** Depuis l’alpha.130, chaque sac porté multiplie la vitesse par 0,8. Les sacs restent indépendants et sans plafond supplémentaire. Le malus est réversible et ne concerne que Ground Zero.
+
 ## Journal de validation
 
 - **Alpha.128** — [PR 113](https://github.com/drslid/DuckCatMine/pull/113) et [PR 114](https://github.com/drslid/DuckCatMine/pull/114). Génération testée sur copies isolées de Paper 26.3 et 26.4. Vérifications des stations, des dépôts, des trois hypermarchés et des embarcations. Plan express testé à 390 et 1 280 px. Les problèmes de carte et d’habitabilité signalés après la livraison restent ouverts.
 
 - **Alpha.129** — 732 tests JUnit du plugin sur chaque version de Paper, 103 contrôles SelfTest et HorrorSelfTest réussis sur les deux copies isolées. Les 18 tests du pack passent. Contrôle du panneau avec Chromium à 390 et 1 280 px. La sauvegarde du 27 décembre 2026 à 16 h 23 précède le redémarrage. Cette version ne redessine pas les quartiers existants.
 - **Cartes de la génération 10** — Rendu 2D central de 1 920 × 1 920 blocs terminé en 170 secondes sur le VPS. Rendu 3D BlueMap réactivé en présence de joueurs. Les secteurs non calculés restent noirs pendant le traitement.
+- **Alpha.130** — 733 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Vérification du facteur de vitesse et du retrait du malus sur une entité témoin.

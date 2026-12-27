@@ -26,7 +26,9 @@ Sur une ville créée ou reconstruite depuis l’alpha.136, rejoignez le quai or
 
 À partir de l’alpha.140, une ville neuve ou reconstruite dispose de **15 360 blocs de côté**. Un simple redémarrage garde le plan de la partie. Les cinq lignes de métro desservent le centre. Pour partir au-delà, utilisez `/apoc metro express` à une entrée et restez sur place huit secondes. Pour rentrer, cliquez sur la balise et choisissez République.
 
-Le plan régional situe 22 bornes. Partez de **Belvédère** pour les hauteurs enneigées ou des **Chantiers** pour les Forges mortes. À l’ouest, **Serrières** dessert l’archipel. Vers le sud, **Roselière** et **Bois Long** ouvrent sur les Vergers. Rejoignez **Cantera** pour les Salines rouges. Le plan montre les axes régionaux en jaune. Les vues 2D et 3D détaillées dépendent des secteurs chargés et rendus.
+Le plan régional situe 22 bornes. Sélectionnez une destination pour voir un itinéraire routier depuis le centre (X −168, Z −360). La distance à pied depuis la route est mesurée à vol d’oiseau. En jeu, le transfert express vous dépose directement à la borne.
+
+Partez de **Belvédère** pour les hauteurs enneigées ou des **Chantiers** pour les Forges mortes. À l’ouest, **Serrières** dessert l’archipel. Vers le sud, **Roselière** et **Bois Long** ouvrent sur les Vergers. Rejoignez **Cantera** pour les Salines rouges. Le plan montre les axes régionaux en jaune. Les vues 2D et 3D détaillées dépendent des secteurs chargés et rendus.
 
 ## Expédition dans l’Estuaire
 

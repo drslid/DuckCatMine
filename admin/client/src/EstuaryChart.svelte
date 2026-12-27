@@ -1,9 +1,11 @@
 <script lang="ts">
+  import routes from './valley-routes.json';
   type Stop = { name: string; district: string; x: number; z: number };
   let { stops, locate }: { stops: Stop[]; locate: (s: Stop) => void } = $props();
   let selected = $state('');
   const target = $derived(stops.find(s => s.name === selected) ?? stops[0]);
   const valley = $derived(stops.length > 16);
+  const route = $derived(valley ? routes[target.x + ',' + target.z] : null);
   const relief = $derived(valley ? import('./ground-zero-valley.png?inline') : null);
   const percent = (n: number) => (50 + n / (valley ? 153.6 : 54)) + '%';
 </script>
@@ -15,6 +17,13 @@
         <span>Chargement du relief…</span>
       {:then atlas}
         <img src={atlas.default} alt="La Vallée, archipel à l’ouest, montagnes au nord et salines au sud-est" />
+        {#if route}
+          <svg class="journey" viewBox="-7680 -7680 15360 15360" aria-hidden="true">
+            <polyline points={route.points} fill="none" stroke="#111a24" stroke-width="5" vector-effect="non-scaling-stroke" />
+            <polyline points={route.points} fill="none" stroke="#ffe075" stroke-width="2.5" vector-effect="non-scaling-stroke" />
+            <circle cx="-168" cy="-360" r="115" fill="#fff" stroke="#111a24" stroke-width="45" />
+          </svg>
+        {/if}
       {:catch}
         <span>Plan indisponible. Les coordonnées restent accessibles dans la liste.</span>
       {/await}
@@ -69,6 +78,10 @@
     <div aria-live="polite">
       <strong>{target.district}</strong>
       <p>X {target.x} · Z {target.z}</p>
+      {#if route}
+        <p class="distance">{route.metres.toLocaleString('fr-FR')} m de route · {route.walk} m à pied</p>
+        <small>Trajet indicatif depuis le centre (−168, −360). La marche finale est estimée à vol d’oiseau.</small>
+      {/if}
     </div>
     <button type="button" class="locate" onclick={() => locate(target)}>Repérer sur la carte</button>
   </div>
@@ -91,6 +104,8 @@
   button.locate { background:#8cecdf; color:#0a2528; font-weight:700; padding:.7rem; }
   @container (max-width: 530px) { .atlas { grid-template-columns:1fr; } }
   @container (max-width: 305px) { button.pin { width:20px; height:20px; font-size:10px; } }
+  .journey { position:absolute; inset:0; pointer-events:none; }
+  .distance { color:#ffe075; }
   .valley { container-type:inline-size; }
   .valley button.pin { width:clamp(11px,4.4cqw,25px); height:clamp(11px,4.4cqw,25px); border-width:1px; font-size:clamp(7px,2.3cqw,12px); }
 </style>

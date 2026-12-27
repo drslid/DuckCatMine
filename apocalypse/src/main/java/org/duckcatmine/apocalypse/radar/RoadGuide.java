@@ -85,10 +85,12 @@ public final class RoadGuide {
         }
 
         private int nearest(int x, int z) {
-            int best = 0, score = CityLayout.CELL * CityLayout.CELL;
+            // Regional platforms can stand beyond the first 48-block parcel.
+            int reach = city.valley() ? CityLayout.CELL * 2 : CityLayout.CELL;
+            int best = 0, score = reach * reach;
             int cx = Math.floorDiv(x, STEP) * STEP, cz = Math.floorDiv(z, STEP) * STEP;
-            for (int v = Math.max(-limit, cz - CityLayout.CELL); v <= Math.min(limit, cz + CityLayout.CELL); v += STEP) {
-                for (int u = Math.max(-limit, cx - CityLayout.CELL); u <= Math.min(limit, cx + CityLayout.CELL); u += STEP) {
+            for (int v = Math.max(-limit, cz - reach); v <= Math.min(limit, cz + reach); v += STEP) {
+                for (int u = Math.max(-limit, cx - reach); u <= Math.min(limit, cx + reach); u += STEP) {
                     int id = id(index(u, v));
                     if (exits[id] == 0) continue;
                     int cost = (u - x) * (u - x) + (v - z) * (v - z) + penalty[id];
@@ -114,14 +116,19 @@ public final class RoadGuide {
         cost[start] = 0;
         open.add(new Visit(start, 0, 0));
         Point goal = g.points[end];
+        // Long interurban trips favour progress towards the goal within the existing work budget.
+        // Weighted A* may choose a longer road. Every edge still passes the clearance test.
+        int weight = city.valley() && goal.distance(x, z) > 2000 ? 2 : 1;
+        var settled = new java.util.BitSet();
         for (int budget = 80_000; !open.isEmpty() && budget > 0; budget--) {
             Visit visit = open.remove();
             int id = visit.id;
             if (visit.cost != cost[id]) continue;
+            if (weight > 1) settled.set(id);
             if (id == end) {
                 var reverse = new ArrayList<Point>();
                 for (int i = end; i != 0; i = parent[i]) {
-                    if (reverse.size() >= 2048) return List.of();
+                    if (reverse.size() >= (city.valley() ? 8192 : 2048)) return List.of();
                     reverse.add(g.points[i]);
                 }
                 return List.copyOf(reverse.reversed());
@@ -131,13 +138,14 @@ public final class RoadGuide {
             for (int d = 0; d < DX.length; d++) {
                 if ((g.exits[id] & (1 << d)) == 0) continue;
                 int next = g.id(index + DX[d] + g.width * DZ[d]);
+                if (settled.get(next)) continue;
                 int distance = cost[id] + (d < 4 ? 10 : 14) + g.penalty[next];
                 if (distance >= cost[next]) continue;
                 cost[next] = distance;
                 parent[next] = id;
                 Point n = g.points[next];
                 int a = Math.abs(n.x - goal.x) / STEP, b = Math.abs(n.z - goal.z) / STEP;
-                open.add(new Visit(next, distance, distance + 10 * Math.max(a, b) + 4 * Math.min(a, b)));
+                open.add(new Visit(next, distance, distance + weight * (10 * Math.max(a, b) + 4 * Math.min(a, b))));
             }
         }
         return List.of();

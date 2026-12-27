@@ -12,6 +12,16 @@ import org.duckcatmine.apocalypse.scenario.city.MetroNetwork;
 import org.junit.jupiter.api.Test;
 
 class RoadGuideTest {
+    @Test void regionalRoutesReachEveryExpressStopFromDowntown() {
+        var city = CityLayout.of(4242, true, true, 3);
+        for (var stop : city.stations()) {
+            var route = RoadGuide.plan(city, -168, -360, stop.x(), stop.z());
+            assertFalse(route.isEmpty(), stop.name());
+            assertTrue(route.getLast().distance(stop.x() + .5, stop.z() + .5) <= 96, stop.name());
+            for (var p : route) assertTrue(city.roadway(p.x(), p.z()), stop.name());
+        }
+    }
+
     @Test void westOfThePortTheGpsCrossesOnARealDeck() {
         var city = CityLayout.of(4242,true,true,true);
         var route = RoadGuide.plan(city,-2510,24,-1718,24);

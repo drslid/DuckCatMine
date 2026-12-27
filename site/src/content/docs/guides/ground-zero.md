@@ -76,7 +76,7 @@ Les trois hypermarchés **Horizon** se trouvent près de X/Z −1104/432, 1296/�
   Vous pouvez porter autant de sacs que votre inventaire le permet. Chaque sac, même vide, réduit de 20 % la vitesse restante, bonus compris. Avec un sac vous gardez 80 % de votre vitesse, avec deux 64 % et avec trois 51,2 %. La main secondaire et le curseur comptent aussi. Déposez un sac dans un coffre pour retrouver la vitesse correspondante. Le chariot ne compte pas comme un sac.
 - **Chariot de magasin** – six compartiments de 36 cases. Il se transporte comme un objet. Les sacs et chariots ne s’emboîtent pas.
 - **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 modèles se répartissent entre résistance, respiration aquatique, vision nocturne, vitesse, célérité et force.
-- **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans l’inventaire du personnage pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
+- **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans votre inventaire ou vos sacs à dos pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
 - **Lunettes thermiques** – portez-les à la place du casque. Des losanges signalent jusqu’à 24 infectés dans un rayon de 64 blocs, même derrière une façade.
 - **Armureries** – la carabine Aube et le fusil Atlas partagent les balles des autres armes à feu. Les lance-roquettes utilisent encore des roquettes. Les tourelles Vigile, Orage et les trois lasers ont des tirs illimités. Dégagez leurs abords pour éviter que les infectés les détruisent au contact.
 
@@ -377,11 +377,11 @@ Avec les réglages par défaut, comptez environ 33 % de chances par lot en bouti
 
 ### Quels lieux fouiller pour progresser ?
 
-Une **école** peut contenir les cinq types de manuels. Gardez-les dans les 36 cases de votre inventaire, barre rapide comprise, ou en main secondaire. **Chaque exemplaire ajoute un rang automatiquement**, sans clic ni dépense de points. Vous conservez le livre.
+Une **école** peut contenir les cinq types de manuels. Gardez-les dans les 36 cases de votre inventaire, barre rapide comprise, en main secondaire ou dans l’une des deux poches de chaque sac à dos porté. **Chaque exemplaire ajoute un rang automatiquement**, sans clic ni dépense de points. Vous conservez le livre.
 
 Vous pouvez combiner plusieurs compétences et dépasser les trois rangs achetables par défaut. Avec trois rangs de Force achetés et deux manuels de Force, vous passez au rang cinq. Vérifiez vos bonus avec `/apoc skills`.
 
-Le bonus disparaît dès que le livre quitte votre inventaire et vos mains. Un manuel sur le curseur, dans un coffre ou dans un sac au sol reste inactif. Récupérez-le pour retrouver son bonus. La Vitalité augmente vos PV maximum sans vous soigner.
+Le bonus reste actif lorsque vous rangez le livre dans un sac à dos porté. Un manuel sur le curseur, dans un chariot, dans un coffre ou dans un sac au sol reste inactif. Récupérez-le pour retrouver son bonus. La Vitalité augmente vos PV maximum sans vous soigner.
 
 | Votre objectif | Objets à chercher | Lieux |
 | --- | --- | --- |

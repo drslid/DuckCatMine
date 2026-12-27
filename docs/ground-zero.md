@@ -44,7 +44,7 @@ Les trois hypermarchés **Horizon** se trouvent près de X/Z −1104/432, 1296/�
   Vous pouvez porter autant de sacs que votre inventaire le permet. Chaque sac, même vide, réduit de 20 % la vitesse restante, bonus compris. Avec un sac vous gardez 80 % de votre vitesse, avec deux 64 % et avec trois 51,2 %. La main secondaire et le curseur comptent aussi. Déposez un sac dans un coffre pour retrouver la vitesse correspondante. Le chariot ne compte pas comme un sac.
 - **Chariot de magasin** – six compartiments de 36 cases. Il se transporte comme un objet. Les sacs et chariots ne s’emboîtent pas.
 - **Combinaisons** – réunissez les quatre pièces d’un même modèle dans les magasins de vêtements. Les 30 modèles se répartissent entre résistance, respiration aquatique, vision nocturne, vitesse, célérité et force.
-- **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans l’inventaire du personnage pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
+- **Manuels** – huit volumes supplémentaires par compétence, soit 40 volumes. Gardez-les dans votre inventaire ou vos sacs à dos pour cumuler leurs effets. Cherchez-les dans les écoles, les mairies et les églises.
 - **Lunettes thermiques** – portez-les à la place du casque. Des losanges signalent jusqu’à 24 infectés dans un rayon de 64 blocs, même derrière une façade.
 - **Armureries** – la carabine Aube et le fusil Atlas partagent les balles des autres armes à feu. Les lance-roquettes utilisent encore des roquettes. Les tourelles Vigile, Orage et les trois lasers ont des tirs illimités. Dégagez leurs abords pour éviter que les infectés les détruisent au contact.
 
@@ -273,11 +273,11 @@ Avec le pack Java, **LIVRES** apparaît en haut à droite, à gauche du GPS. San
 
 **PV** indique les points de vie maximum supplémentaires, **INF** les dégâts contre les infectés, **VIT** la vitesse de déplacement, **MELEE** les dégâts au corps à corps et **AIR** le bonus de respiration sous l’eau. Par exemple, deux livres de Force donnent **INF +40 %**. Range l’un des deux pour revenir à **+20 %**. Range le dernier pour faire disparaître cette ligne.
 
-L’école peut contenir les cinq types de manuels. **Chaque exemplaire que tu transportes ajoute automatiquement un rang** à sa compétence. Garde-le dans l’une des 36 cases de ton inventaire, barre rapide comprise, ou en main secondaire. Aucun clic à faire. Le livre reste intact et tes points restent disponibles.
+L’école peut contenir les cinq types de manuels. **Chaque exemplaire que tu transportes ajoute automatiquement un rang** à sa compétence. Garde-le dans l’une des 36 cases de ton inventaire, barre rapide comprise, en main secondaire ou dans l’une des deux poches de chaque sac à dos porté. Aucun clic à faire. Le livre reste intact et tes points restent disponibles.
 
 Les bonus se cumulent, même au-delà du plafond d’achat. Avec trois rangs de Force achetés, deux manuels de Force et un manuel de Vitalité, tu obtiens cinq rangs de Force et un rang de Vitalité. Vérifie le total avec `/apoc skills`.
 
-Le bonus disparaît dès que tu retires le livre. Un manuel sur le curseur, dans un coffre ou dans un sac au sol ne compte pas. Si tu récupères tes manuels après ta mort, leurs bonus reprennent. Un manuel de Vitalité augmente tes PV maximum sans te soigner, même si tu le poses puis le reprends.
+Déplacer le livre entre ton inventaire et un sac porté conserve son bonus. Un manuel sur le curseur, dans un chariot, dans un coffre ou dans un sac au sol ne compte pas. Si tu récupères tes manuels après ta mort, leurs bonus reprennent. Un manuel de Vitalité augmente tes PV maximum sans te soigner, même si tu le poses puis le reprends.
 
 | Manuel | Gain par exemplaire transporté avec les réglages par défaut | Où chercher en priorité |
 | --- | --- | --- |

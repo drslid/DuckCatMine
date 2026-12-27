@@ -60,7 +60,7 @@ public final class Expedition implements Listener {
         return plugin.scenario().isEnabled() && p.getWorld()==plugin.scenario().world()
                 && plugin.sessions().canAssist(p) && !p.isDead();
     }
-    private static int pockets(String id) { return "backpack".equals(id)?2:"cart".equals(id)?6:0; }
+    static int pockets(String id) { return "backpack".equals(id)?2:"cart".equals(id)?6:0; }
 
     static NamespacedKey pocketKey(int page) {
         return Objects.requireNonNull(NamespacedKey.fromString("duckcatmine:pocket_" + page));
@@ -70,7 +70,7 @@ public final class Expedition implements Listener {
         if (player.getOpenInventory().getTopInventory().getHolder() instanceof Pocket) player.closeInventory();
     }
 
-    private static final class Pocket implements InventoryHolder {
+    static final class Pocket implements InventoryHolder {
         final Inventory inventory;
         final NamespacedKey key;
         final ItemStack original;

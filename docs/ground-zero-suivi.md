@@ -1,10 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.131** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.132** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 131 — Bruit des portes.** Ouvrir une porte à la main produit un bruit de 12 blocs. Les infectés entendent l’ouverture, même si les pas sont silencieux. [Voir les règles d’infiltration](#arrivée-orientation-et-progression).
+**Dernière règle de jeu · 132 — Repas et boissons.** Manger s’entend à 6 blocs, boire à 4 blocs, y compris au robinet. [Voir les règles d’infiltration](#arrivée-orientation-et-progression).
 
 ## Tableau de suivi
 
@@ -16,9 +16,9 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 7 | 8 | 2 | 18 |
-| [Survie et immersion](#survie-et-immersion) | 0 | 6 | 20 | 8 | 34 |
+| [Survie et immersion](#survie-et-immersion) | 0 | 6 | 21 | 8 | 35 |
 | [Administration et performances](#administration-et-performances) | 2 | 4 | 7 | 5 | 18 |
-| **Ensemble** | 4 | 31 | 56 | 40 | 131 |
+| **Ensemble** | 4 | 31 | 57 | 40 | 132 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -58,7 +58,8 @@ Cette méthode vaut pour les règles anciennes, les évolutions en cours et les 
 | 17, 36, 65, 85, 106, 113 | Un joueur sous adrénaline porte deux sacs et dépose un manuel dans une poche | Le manuel rangé cesse de donner son bonus. Les sacs laissent 64 % de la vitesse obtenue avec les bonus encore actifs. Un chariot ne compte pas comme un sac. |
 | 63, 64, 78, 122 | Une boutique est fouillée à nouveau avant puis après 25 minutes de jeu actif | Aucun nouveau tirage avant échéance. Au réassort, préserver les dépôts et compléter les stocks ordinaires avec des objets communs du lieu. Une seule source de remplissage par contenant, même si une table JSON est fournie. |
 | 64, 87, 107, 122 | La menace augmente dans un bâtiment accessible | Le type de pièce borne la liste des objets. Risque, accès et vague font varier la rareté dans cette liste. Le remplissage ne doit pas créer d’objets hors sujet. |
-| 66–68, 94, 95 | Moteur coupé, un occupant mange sous la pluie pendant une attaque | Le moteur reste silencieux et ne consomme rien. L’habitacle protège de la pluie. Chaque attaque effective retire un point d’intégrité. Les autres actions gardent leur bruit propre. |
+| 81, 97, 112, 115–116, 132 | Accroupi sur de l’herbe, un joueur mange puis boit au robinet | Les pas restent silencieux. Le repas et la gorgée produisent chacun un signal. Les bottes ne masquent aucun des deux. Le Résonant conserve son ouïe spéciale. |
+| 66–68, 94, 95, 132 | Moteur coupé, un occupant mange sous la pluie pendant une attaque | Le moteur reste silencieux et ne consomme rien. L’habitacle protège de la pluie. Chaque attaque effective retire un point d’intégrité. Un repas reste audible à 6 blocs. |
 | 39, 69, 70, 94 | Un civil secouru monte en voiture puis rejoint les soins | Le trajet reste une escorte temporaire, sans recrutement. Une seule récompense à l’admission. |
 | 43, 72–74, 123 | Une coupure commence de nuit, un seul bâtiment possède un groupe alimenté | L’électricité revient dans son quartier uniquement. La protection contre les apparitions intérieures reste locale au bâtiment équipé. Les bougies fonctionnent de part et d’autre de la limite. |
 | 32, 98, 103, 107 | Les PV de Némésis augmentent avec la menace | Contrôler les seuils de 20 et 30 impacts sur un Némésis à pleine vie, à plusieurs vagues. Distinguer sa résistance aux armes du joueur du calibrage des canons. |
@@ -237,6 +238,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **38 · Partiel** — Première arrivée dans la rue aux portes de la ville. Compléter le récit radio, l’urgence de trouver un abri et la cinématique avec option de passer.
 - [ ] **110 · À vérifier** — Réveil. Aucun refuge central. Après l’arrivée initiale en rue, utiliser le dernier lit enregistré comme base. Pas d’arme à feu de départ. Autoriser un outil ou un couteau aléatoire. Le GPS guide vers le lit et les joueurs connectés visibles.
 - [ ] **111 · À vérifier** — GPS. Toujours afficher le fond de carte, les rues et les repères utiles. Placer toutes les flèches directionnelles en dehors du cercle. Afficher en rouge les infectés visibles sans révéler les ennemis derrière les murs hors équipement spécial.
+- [ ] **132 · À vérifier** — Manger émet un bruit de 6 blocs, boire de 4 blocs. Une consommation terminée déclenche un seul signal à l’endroit du joueur ou au robinet. Aucun signal de boisson pour un simple remplissage. Contrôler en partie les deux mains, les actions interrompues, les robinets et l’habitacle.
 - [ ] **131 · À vérifier** — Ouverture manuelle d’une porte ordinaire, trappe ou portillon. Un bruit de 12 blocs part du seuil et alimente la jauge. Contrôler en partie les deux mains, les bottes silencieuses et les clics refusés. Conserver les portées propres aux accès spéciaux.
 - [ ] **112 · À vérifier** — Infiltration. Jauge de bruit indiquant le risque d’être entendu et la fin de la recherche. Accroupi hors de vue, réduire la détection. Camouflage de 60 secondes contre les Marcheurs et Rampants, rompu par la course, un tir ou la pluie. Pulsations discrètes si une menace majeure invisible approche à moins de 15 blocs.
 - [ ] **107 · À vérifier** — Progression. Passer de 50 à 200 vagues de menace, augmenter les PV et les dégâts des infectés à chaque vague. Permettre de renforcer vie, force, endurance et mobilité avec les compétences et le butin. Prévoir bottes de vitesse et bottes silencieuses trouvables.
@@ -316,3 +318,4 @@ Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans
 - **Cartes de la génération 10** — Rendu 2D central de 1 920 × 1 920 blocs terminé en 170 secondes sur le VPS. Rendu 3D BlueMap réactivé en présence de joueurs. Les secteurs non calculés restent noirs pendant le traitement.
 - **Alpha.130** — [PR 116](https://github.com/drslid/DuckCatMine/pull/116). 733 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Vérification du facteur de vitesse et du retrait du malus sur une entité témoin.
 - **Alpha.131** — 734 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a localisé les deux moitiés au même seuil. Le clic d’un joueur en partie reste à vérifier.
+- **Alpha.132** — 735 tests JUnit, 103 contrôles SelfTest et HorrorSelfTest réussis sur les copies isolées de Paper 26.3 et 26.4. Un infecté témoin a entendu un repas à 5 blocs et une boisson à 3 blocs, mais a ignoré la boisson à 5 blocs. La consommation réelle par un joueur reste à contrôler.

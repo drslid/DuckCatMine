@@ -337,6 +337,7 @@ final class ContaminatedRain {
             if (sip) {
                 if (plugin.thirst().sipTap(player, sewerTap || rain && exposedColumn(basin))) {
                     tapFlow(player, basin);
+                    plugin.noise().sipTap(basin, player);
                     player.playSound(basin.getLocation(), Sound.ENTITY_GENERIC_DRINK, .8f, 1.1f);
                 }
                 return;

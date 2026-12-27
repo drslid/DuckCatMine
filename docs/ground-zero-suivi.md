@@ -4,7 +4,9 @@
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 138 — Escorte dans les bâtiments.** Les civils suivent un chemin praticable vers le joueur et respectent les portes fermées.
+**Dernière demande · 139 — Région plus vaste et lisières naturelles.** [Priorités du territoire](#territoire-et-quartiers).
+
+**138 — Escorte dans les bâtiments.** Les civils suivent un chemin praticable vers le joueur et respectent les portes fermées.
 
 **106 — Manuels dans les sacs à dos.** Chaque livre distinct dans les deux poches de tous les sacs portés conserve son bonus. [Détail des effets](ground-zero.md#manuels-et-équipement).
 
@@ -22,13 +24,13 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 11 | 27 |
+| [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 12 | 28 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 0 | 8 | 21 | 8 | 37 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 5 | 39 | 56 | 38 | 138 |
+| **Ensemble** | 5 | 39 | 56 | 39 | 139 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -132,6 +134,10 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [x] **137 · Vérifié** — Contrôler hors ligne la continuité de la voirie sur tout le plan moderne de référence. Refuser les routes noyées, les dévers et les tronçons coupés. Vérifier aussi un échantillon de blocs générés sous Paper.
 
 ### Territoire et quartiers
+
+- [ ] **139 · À réaliser** — Agrandir de nouveau la région et la ville au-delà du premier objectif 75. Repenser ensemble le centre, les faubourgs et l’extérieur. Faire traverser la ville par le relief et l’eau. Éviter la rupture carrée entre lots de 96 blocs et forêt. Varier la profondeur des lisières et la densité des bâtiments. Conserver les chaussées planes en travers et les pentes progressives dans le sens de circulation.
+
+**Ordre proposé pour la 139** · Définir d’abord le bassin versant et les reliefs (76, 08), puis les pôles et quartiers (77, 10), les corridors de circulation (03, 62, 11, 12) et les bâtiments anciens et nouveaux (58 à 61, 78). Valider sur une copie un trajet continu du port vers les hauteurs, en passant par la ville et un village. Mesurer séparément la surface réellement urbanisée, les temps de trajet, les performances et la continuité des accès (48, 52, 53, 137). Le dimensionnement reste à tester.
 
 - [x] **75 · Vérifié** — Agrandir la surface urbaine au moins quatorze fois. Carré de 4 800 blocs de côté, zone portuaire, relief et bordure de 7 680 blocs. Contrôle de superficie dans EstuaryTest.
 - [ ] **76 · À réaliser** — Affiner la transition forêt, campagne, neige, montagne, désert et littoral. Espacer les maisons isolées. Éviter les ruptures de pente.

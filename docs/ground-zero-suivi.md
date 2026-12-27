@@ -1,10 +1,12 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.136** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 27 décembre 2026 · alpha.137** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
 
-**Dernière règle de jeu · 137 — Voirie continue.** [Traverser le port](ground-zero.md#traverser-le-port).
+**Dernière règle de jeu · 106 — Manuels dans les sacs à dos.** Chaque livre distinct dans les deux poches de tous les sacs portés conserve son bonus. [Détail des effets](ground-zero.md#manuels-et-équipement).
+
+**137 — Voirie continue.** [Traverser le port](ground-zero.md#traverser-le-port).
 
 **136 — Parachute automatique.** [Fonctionnement et fabrication](ground-zero.md#parachute-de-secours).
 
@@ -21,10 +23,10 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 | [Ville et architecture](#ville-et-architecture) | 2 | 8 | 6 | 11 | 27 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 6 | 4 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
-| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 9 | 8 | 2 | 20 |
+| [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 0 | 7 | 21 | 8 | 36 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 5 | 37 | 57 | 38 | 137 |
+| **Ensemble** | 5 | 38 | 56 | 38 | 137 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -58,11 +60,11 @@ Cette méthode vaut pour les règles anciennes, les évolutions en cours et les 
 
 | Règles liées | Situation | Résultat attendu |
 | --- | --- | --- |
-| 65, 85, 106, 114, 133 | Deux survivants trouvent les mêmes sacs | La première prise validée retire le sac pour tous. Le poids change pour le porteur. Les manuels dans une poche restent inactifs. L’emplacement des autres joueurs n’est pas publié sur le GPS. |
+| 65, 85, 106, 114, 133 | Deux survivants trouvent les mêmes sacs | La première prise validée retire le sac pour tous. Le poids change pour le porteur. Les manuels des sacs récupérés deviennent actifs pour le nouveau porteur. L’emplacement des autres joueurs n’est pas publié sur le GPS. |
 | 38, 57, 110, 119 | Première arrivée puis extraction après enregistrement d’un lit | L’arrivée se fait dans la rue. L’extraction réussie ramène au dernier lit valide, sans rétablir de refuge central. |
 | 81, 97, 107, 112, 131 | Un joueur accroupi avance dans l’herbe puis ouvre une porte | Le pas reste silencieux. L’ouverture porte à 12 blocs. Sur sol dur, même un pas étouffé peut alerter le Résonant à moins de 10 blocs. Rester immobile ne supprime pas une piste déjà mémorisée. |
 | 35, 56, 111, 125 | Un infecté se tient derrière un mur | Le GPS ordinaire ne donne pas de point rouge. La visière thermique et la carte administrateur ont leurs propres droits de visibilité. |
-| 17, 36, 65, 85, 106, 113 | Un joueur sous adrénaline porte deux sacs et dépose un manuel dans une poche | Le manuel rangé cesse de donner son bonus. Les sacs laissent 64 % de la vitesse obtenue avec les bonus encore actifs. Un chariot ne compte pas comme un sac. |
+| 17, 36, 65, 85, 106, 113 | Un joueur sous adrénaline porte deux sacs et dépose un manuel dans une poche | Le manuel rangé dans le sac porté conserve son bonus. Les sacs laissent 64 % de la vitesse obtenue avec les bonus encore actifs. Un chariot ne compte pas comme un sac. |
 | 63, 64, 78, 122 | Une boutique est fouillée à nouveau avant puis après 25 minutes de jeu actif | Aucun nouveau tirage avant échéance. Au réassort, préserver les dépôts et compléter les stocks ordinaires avec des objets communs du lieu. Une seule source de remplissage par contenant, même si une table JSON est fournie. |
 | 64, 87, 107, 122 | La menace augmente dans un bâtiment accessible | Le type de pièce borne la liste des objets. Risque, accès et vague font varier la rareté dans cette liste. Le remplissage ne doit pas créer d’objets hors sujet. |
 | 81, 97, 112, 115–116, 132 | Accroupi sur de l’herbe, un joueur mange puis boit au robinet | Les pas restent silencieux. Le repas et la gorgée produisent chacun un signal. Les bottes ne masquent aucun des deux. Le Résonant conserve son ouïe spéciale. |
@@ -226,7 +228,7 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 - [ ] **105 · À vérifier** — Jetpack. Diviser la consommation initiale par trois et afficher le niveau de carburant dès l’équipement.
 - [ ] **136 · Partiel** — Parachute automatique porté dans l’inventaire ou les deux poches d’un sac d’expédition. Freinage et protection de la chute, jauge de 250 points, usure à l’ouverture puis par tranche de 10 blocs. Vérifier en jeu la réception, le dernier vol et le passage du jetpack à la chute libre.
 - [ ] **135 · Partiel** — Afficher discrètement près du GPS les effets cumulés des manuels actifs. Quatre mises à jour par seconde hors pause, sans rangs achetés ni bonus de vague. Sans pack, ligne de texte en haut. Contrôler en jeu les changements de sac, l’échelle de l’interface et le repli Bedrock.
-- [ ] **106 · À vérifier** — Manuels. Bonus passifs cumulables par exemplaire unique dans l’inventaire ou en main secondaire, sans lecture ni consommation. Les retirer au dépôt et les rétablir à la récupération. Les copies d’un même identifiant ne doublent pas le bonus.
+- [ ] **106 · Partiel** — Manuels. Bonus passifs cumulables par exemplaire unique dans l’inventaire, en main secondaire ou dans les deux poches de chaque sac à dos porté, sans lecture ni consommation. Retirer les bonus au dépôt du sac ou du livre et les rétablir à la récupération. Le chariot reste exclu. Les copies d’un même identifiant ne doublent pas le bonus.
 - [ ] **34 · Partiel** — Quarante compétences de livres distinctes et cumulables. Les 40 volumes actuels couvrent cinq compétences. Éviter les doublons d’identité.
 - [ ] **33 · Partiel** — Trente combinaisons complètes, chacune avec identité visuelle et pouvoir propres. Les 30 ensembles actuels partagent six familles de bonus.
 - [ ] **35 · Partiel** — Vision thermique à travers les murs avec silhouettes et contraste infrarouge. Marqueurs privés actuels.
@@ -329,6 +331,8 @@ Le cadre reste Ground Zero, survie post-apocalyptique sur Minecraft Java et Pape
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**27 décembre 2026 · alpha.137** — SelfTest vérifie les manuels dans deux sacs, en main secondaire et dans les deux poches, dont la dernière case de la poche ouverte. Il contrôle le cumul, les doublons, les anciens livres consommés et la disparition des bonus au dépôt. Reste à observer sur client le GPS pendant un échange de sacs entre deux survivants.
 
 **27 décembre 2026 · alpha.136** — Sur la graine 4242, RoadAudit relie 3 064 353 cases dont 22 687 sur pont. Il vérifie 4 381 tronçons et 8 826 transitions de niveau. Sur Paper 26.3 et 26.4 isolés, 745 tests JUnit du module, 105 contrôles SelfTest dont les sondes routières sur 82 tronçons, et HorrorSelfTest réussis. Le contrôle exhaustif porte sur le plan. Les sondes vérifient le rendu de blocs après génération par échantillonnage.
 

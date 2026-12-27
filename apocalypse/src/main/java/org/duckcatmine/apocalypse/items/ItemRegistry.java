@@ -10,6 +10,7 @@ import io.papermc.paper.datacomponent.item.UseEffects;
 import io.papermc.paper.datacomponent.item.Weapon;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -135,7 +136,7 @@ public final class ItemRegistry {
         this.keys = keys;
         for (Skill skill : Skill.values()) {
             definitions.put(skill.manualId(), new Definition(skill.manualName(), NamedTextColor.LIGHT_PURPLE,
-                    "minecraft:enchanted_book", 1, List.of("Actif dans ton inventaire ou en main secondaire.",
+                    "minecraft:enchanted_book", 1, List.of("Actif dans l’inventaire, les sacs à dos ou en main secondaire.",
                     "Chaque exemplaire ajoute un rang, même au maximum.",
                     "Si tu le déposes, tu perds son bonus.")));
         }
@@ -516,18 +517,54 @@ public final class ItemRegistry {
         }
     }
 
-    /** Only the player's storage and off hand count. Never inspect a menu, cursor or nested container. */
+    // Server thread only. Cache identities, never bonuses or mutable ItemStacks. A changed page
+    // has different bytes even when another player's backpack occupies the same slot.
+    private final Map<ByteBuffer, Map<UUID, Skill>> pocketBooks = new LinkedHashMap<>(128, .75f, true) {
+        @Override protected boolean removeEldestEntry(Map.Entry<ByteBuffer, Map<UUID, Skill>> entry) {
+            return size() > 128;
+        }
+    };
+
     public Map<Skill, Integer> carriedManuals(PlayerInventory inventory, Set<String> redeemed) {
-        return carriedManuals(inventory.getStorageContents(), inventory.getItemInOffHand(), redeemed);
+        var owner = inventory.getHolder();
+        var holder = owner == null ? null : owner.getOpenInventory().getTopInventory().getHolder();
+        return carriedManuals(inventory.getStorageContents(), inventory.getItemInOffHand(), redeemed,
+                holder instanceof Expedition.Pocket pocket ? pocket : null);
     }
 
-    private Map<Skill, Integer> carriedManuals(ItemStack[] storage, ItemStack offhand, Set<String> redeemed) {
+    private Map<Skill, Integer> carriedManuals(ItemStack[] storage, ItemStack offhand, Set<String> redeemed,
+                                               Expedition.Pocket open) {
         var counts = new EnumMap<Skill, Integer>(Skill.class);
         var seen = new HashSet<UUID>();
         for (int i = 0; i <= storage.length; i++) {
             ItemStack stack = i == storage.length ? offhand : storage[i];
+            String id = idOf(stack);
+            if ("backpack".equals(id)) {
+                for (int page = 0; page < Expedition.pockets(id); page++) {
+                    var key = Expedition.pocketKey(page);
+                    Map<UUID, Skill> books;
+                    // Until close, the stored copy is stale. Never grant both sets of bonuses.
+                    if (open != null && open.slot == i && open.key.equals(key) && open.original.equals(stack)) {
+                        books = indexBooks(open.inventory.getContents());
+                    } else {
+                        byte[] bytes = stack.getPersistentDataContainer().get(key, PersistentDataType.BYTE_ARRAY);
+                        if (bytes == null) continue;
+                        books = pocketBooks.computeIfAbsent(ByteBuffer.wrap(bytes), ignored -> {
+                            try {
+                                return indexBooks(ItemStack.deserializeItemsFromBytes(bytes));
+                            } catch (IllegalArgumentException ex) {
+                                return Map.of();
+                            }
+                        });
+                    }
+                    books.forEach((serial, skill) -> {
+                        if (seen.add(serial) && !redeemed.contains(serial.toString())) counts.merge(skill, 1, Integer::sum);
+                    });
+                }
+                continue;
+            }
             if (stack == null || stack.getType() != Material.PAPER) continue;
-            Skill skill = Skill.fromManual(idOf(stack));
+            Skill skill = Skill.fromManual(id);
             if (skill == null) continue;
             UUID copy = manualSerial(stack);
             if (copy == null) continue;
@@ -538,6 +575,18 @@ public final class ItemRegistry {
             if (!retired && seen.add(copy)) counts.merge(skill, 1, Integer::sum);
         }
         return counts;
+    }
+
+    private Map<UUID, Skill> indexBooks(ItemStack[] contents) {
+        var books = new LinkedHashMap<UUID, Skill>();
+        for (var item : contents) {
+            if (item == null || item.getType() != Material.PAPER) continue;
+            Skill skill = Skill.fromManual(idOf(item));
+            if (skill == null) continue;
+            UUID serial = manualSerial(item);
+            if (serial != null) books.putIfAbsent(serial, skill);
+        }
+        return books;
     }
 
     public String selfTestManuals() {
@@ -554,14 +603,40 @@ public final class ItemRegistry {
             ItemStack second = create(skill.manualId(), 1);
             book.unsetData(DataComponentTypes.LORE);
             var storage = new ItemStack[]{book, book.clone(), null, restored, ItemStack.of(Material.PAPER)};
-            if (!carriedManuals(storage, second, Set.of()).equals(Map.of(skill, 2))
+            if (!carriedManuals(storage, second, Set.of(), null).equals(Map.of(skill, 2))
                     || !copy.equals(manualId(book)) || !manualLore.get(skill).equals(book.getData(DataComponentTypes.LORE))
-                    || !carriedManuals(storage, null, Set.of()).equals(Map.of(skill, 1))
-                    || !carriedManuals(storage, null, Set.of(copy.toString())).isEmpty()
+                    || !carriedManuals(storage, null, Set.of(), null).equals(Map.of(skill, 1))
+                    || !carriedManuals(storage, null, Set.of(copy.toString()), null).isEmpty()
                     || !redeemedLore.equals(book.getData(DataComponentTypes.LORE)))
                 throw new IllegalStateException("Cumul passif ou retrait incorrect pour " + skill.manualName());
         }
-        return Skill.values().length + " manuels passifs, cumul, retrait, doublons et anciennes lectures vérifiés";
+        Skill skill = Skill.values()[0];
+        ItemStack bag = create("backpack", 1), other = create("backpack", 1);
+        var first = create(skill.manualId(), 1);
+        var second = create(skill.manualId() + "_vol8", 1);
+        var third = create(skill.manualId(), 1);
+        bag.editPersistentDataContainer(data -> {
+            data.set(Expedition.pocketKey(0), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(new ItemStack[]{first}));
+            data.set(Expedition.pocketKey(1), PersistentDataType.BYTE_ARRAY, ItemStack.serializeItemsAsBytes(new ItemStack[]{second}));
+        });
+        other.editPersistentDataContainer(data -> data.set(Expedition.pocketKey(0), PersistentDataType.BYTE_ARRAY,
+                ItemStack.serializeItemsAsBytes(new ItemStack[]{third, second.clone()})));
+        var storage = new ItemStack[]{ItemStack.deserializeBytes(bag.serializeAsBytes()), first.clone()};
+        if (!carriedManuals(storage, other, Set.of(), null).equals(Map.of(skill, 3))
+                || !carriedManuals(storage, null, Set.of(manualId(first).toString()), null).equals(Map.of(skill, 1)))
+            throw new IllegalStateException("Cumul des manuels dans les sacs");
+        storage[1] = null;
+        var open = new Expedition.Pocket(storage[0], 0, 0, 2);
+        open.inventory.clear();
+        if (!carriedManuals(storage, null, Set.of(), open).equals(Map.of(skill, 1)))
+            throw new IllegalStateException("Manuel retiré encore actif");
+        open.inventory.setItem(35, third);
+        if (!carriedManuals(storage, null, Set.of(), open).equals(Map.of(skill, 2)))
+            throw new IllegalStateException("Manuel ajouté dans la poche ouverte sans effet");
+        storage[0] = null;
+        if (!carriedManuals(storage, null, Set.of(), open).isEmpty())
+            throw new IllegalStateException("Sac déposé encore actif");
+        return Skill.values().length + " manuels passifs, sacs portés, poche ouverte, doublons et anciennes lectures vérifiés";
     }
 
     /** Like outfits, use one native slot-bound modifier. No ticking or persistent player effect. */

@@ -459,9 +459,9 @@ Sur une copie de test, `rcon-cli apocalypse admin selftest` renvoie un bilan cou
 
 Les [cinq manuels et quatre équipements](../docs/ground-zero.md#manuels-et-équipement) sont disponibles sans reconstruction. Les nouveaux tirages de 34 tables et certaines éliminations créditées peuvent donner ces objets. La migration de contenu 20 ajoute les entrées absentes aux tables qui conservent au moins la moitié des références habituelles. Elle conserve les poids déjà définis. Les équipements et manuels se donnent aussi depuis le catalogue de Ground Zero.
 
-Chaque manuel dans les 36 cases de l’inventaire, barre rapide comprise, ou en main secondaire donne **un rang passif**. Le jeu applique le bonus automatiquement et conserve le livre. Deux exemplaires de la même compétence donnent deux rangs. Les bonus de compétences différentes s’appliquent ensemble. Ils s’ajoutent aux achats même au-delà du plafond et apparaissent dans `/apoc skills`.
+Chaque manuel dans les 36 cases de l’inventaire, barre rapide comprise, en main secondaire ou dans l’une des deux poches de chaque sac à dos porté donne **un rang passif**. Le jeu applique le bonus automatiquement et conserve le livre. Deux exemplaires de la même compétence donnent deux rangs. Les bonus de compétences différentes s’appliquent ensemble. Ils s’ajoutent aux achats même au-delà du plafond et apparaissent dans `/apoc skills`.
 
-Le bonus cesse dès que tu retires le livre. Un manuel sur le curseur, dans un coffre ou dans un sac déposé reste inactif. Tu peux le transmettre à un coéquipier ou le récupérer dans ton sac après ta mort. La Vitalité augmente les PV maximum sans rendre de vie.
+Déplacer le livre entre ton inventaire et un sac porté conserve son bonus. Un manuel sur le curseur, dans un chariot, dans un coffre ou dans un sac déposé reste inactif. Tu peux le transmettre à un coéquipier ou le récupérer dans ton sac après ta mort. La Vitalité augmente les PV maximum sans rendre de vie.
 
 Le plugin compte chaque identifiant `manual_id` du PDC une seule fois. Les nouveaux bonus dépendent de l’inventaire et ne modifient ni les points disponibles ni le classement. Les rangs obtenus avant la mise à jour et enregistrés dans `read_manuals` restent acquis pour la vie en cours. Une copie restaurée d’un livre déjà consommé ne donne aucun bonus supplémentaire. Seuls les rangs achetés coûtent des points.
 

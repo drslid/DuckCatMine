@@ -379,7 +379,7 @@ public final class ProgressService implements Listener {
         }
         int available = available(life);
         Text.info(player, "Cette vie · " + available + " points disponibles sur " + life.points + " · Rangs perdus à la mort.");
-        Text.info(player, "Manuels · +1 rang par exemplaire dans ton inventaire ou en main secondaire, même après le dernier achat.");
+        Text.info(player, "Manuels · +1 rang par exemplaire dans ton inventaire, tes sacs à dos ou en main secondaire, même après le dernier achat.");
         Text.info(player, waveBonus());
         Text.info(player, "Bottes de rapidité " + SpeedBoots.forRank(plugin.threat().rank()).name()
                 + " · Fouille les commerces ou traque un Sprinteur.");

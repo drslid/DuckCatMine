@@ -12,13 +12,38 @@ public final class BuildingAudit {
     private BuildingAudit() {}
 
     static void walk(BlueprintCanvas plan,Pos start) {
+        walk(plan,start,null);
+    }
+
+    private static int walk(BlueprintCanvas plan,Pos start,CityLayout city) {
         if (!AccessAudit.stand(plan.blocks,start)) throw new IllegalStateException("Entrée obstruée "+start);
         var visited=AccessAudit.walk(plan,start,p->true,true);
         for(var p:plan.containers.keySet()) if (!AccessAudit.adjacent(visited,p))
             throw new IllegalStateException("Stock inaccessible "+p+" "+plan.containers.get(p)+" depuis "+start);
+        if(city!=null) RegionalAccess.verify(plan,visited);
+        int basins=0;
         for(var entry:plan.blocks.entrySet()) {
             var p=entry.getKey();
-            if(entry.getValue() instanceof Bed && !AccessAudit.adjacent(visited,p))
+            if(city!=null && entry.getValue() instanceof org.bukkit.block.data.type.TripwireHook tap
+                    && plan.blocks.getOrDefault(new Pos(p.x(),p.y()-1,p.z()),B.AIR).getMaterial()==CAULDRON) {
+                var face=tap.getFacing();
+                var approach=new Pos(p.x()+face.getModX(),p.y()-1,p.z()+face.getModZ());
+                var back=new Pos(p.x()-face.getModX(),p.y(),p.z()-face.getModZ());
+                if(!visited.contains(approach) || !plan.blocks.getOrDefault(back,B.AIR).getMaterial().isOccluding()
+                        || !LivingRooms.basin(city,p.x(),p.y()-1,p.z(),true))
+                    throw new IllegalStateException("Robinet inaccessible ou hors plan "+p);
+                basins++;
+            }
+            if(city!=null && entry.getValue() instanceof org.bukkit.block.data.type.Stairs stairs) {
+                if(stairs.getMaterial()==POLISHED_ANDESITE_STAIRS) RegionalAccess.stair(plan,visited,p,stairs);
+                else if(!plan.decor.isEmpty() && !RegionalAccess.approach(visited,p,0))
+                    throw new IllegalStateException("Assise inaccessible "+p);
+            }
+            if(city!=null && !plan.decor.isEmpty() && entry.getValue() instanceof org.bukkit.block.data.type.Furnace oven
+                    && plan.containers.entrySet().stream().anyMatch(e->e.getKey().y()==p.y() && e.getValue()==PlaceType.KITCHEN)
+                    && !visited.contains(new Pos(p.x()+oven.getFacing().getModX(),p.y(),p.z()+oven.getFacing().getModZ())))
+                throw new IllegalStateException("Four inaccessible "+p);
+            if(entry.getValue() instanceof Bed bed && !(city==null?AccessAudit.adjacent(visited,p):RegionalAccess.bed(visited,p,bed)))
                 throw new IllegalStateException("Lit inaccessible "+p);
             if(entry.getValue() instanceof Door door && door.getHalf()==org.bukkit.block.data.Bisected.Half.BOTTOM) {
                 if(!(plan.blocks.get(new Pos(p.x(),p.y()+1,p.z())) instanceof Door top) || top.getFacing()!=door.getFacing()
@@ -26,6 +51,10 @@ public final class BuildingAudit {
                     throw new IllegalStateException("Porte inaccessible "+p);
             }
         }
+        if(city!=null && basins!=plan.containers.values().stream()
+                .filter(p->p==PlaceType.KITCHEN || p==PlaceType.BATHROOM).count())
+            throw new IllegalStateException("Décompte des robinets du logement "+start+" : "+basins);
+        return basins;
     }
 
     private static void export(String name,BlueprintCanvas plan,int x,int y,int z) {
@@ -63,7 +92,7 @@ public final class BuildingAudit {
         var city=CityLayout.of(world.getSeed(),true,true,6);
         var sites=ValleyRoads.PLAN.sites;
         boolean full=java.nio.file.Files.isRegularFile(java.nio.file.Path.of(".full-city-audit"));
-        int homes=0,wet=0,centre=0,inner=0;
+        int homes=0,wet=0,centre=0,inner=0,basins=0;
         var seen=new HashSet<String>();
         var errors=new java.util.ArrayList<String>();
         var checked=new HashSet<String>();
@@ -107,7 +136,7 @@ public final class BuildingAudit {
                     if(!bank.intact((x,y,z)->plan.blocks.getOrDefault(new Pos(x,y,z),B.AIR).getMaterial()))
                         throw new IllegalStateException("Guichet inaccessible "+bank);
                 }
-                try { walk(plan,new Pos(frame.worldX(14,0),site.y()+1,frame.worldZ(14,0))); }
+                try { basins+=walk(plan,new Pos(frame.worldX(14,0),site.y()+1,frame.worldZ(14,0)),city); }
                 catch(IllegalStateException ex) { errors.add(site+" seed="+h+" "+ex.getMessage()); }
                 homes++;
             } else if(site.use()!=ValleySites.Use.TERMINAL) {
@@ -130,8 +159,9 @@ public final class BuildingAudit {
                     if(!(plan.blocks.get(new Pos(u+9,y+1,v)) instanceof Door)) continue;
                     var lot=new BlueprintCanvas();
                     plan.blocks.forEach((p,b)->{if(p.x()>=u-1 && p.x()<u+25 && p.z()>=v-1 && p.z()<v+25) lot.blocks.put(p,b);});
+                    plan.decor.forEach((p,b)->{if(lot.blocks.containsKey(p)) lot.decor.put(p,b);});
                     plan.containers.forEach((p,t)->{if(lot.blocks.containsKey(p)) lot.containers.put(p,t);});
-                    try { walk(lot,new Pos(u+9,y+1,v-1)); }
+                    try { basins+=walk(lot,new Pos(u+9,y+1,v-1),city); }
                     catch(IllegalStateException ex) { errors.add("Lot "+u+","+v+" "+ex.getMessage()); }
                     inner++;
                 }
@@ -144,6 +174,7 @@ public final class BuildingAudit {
                     var venue=city.venues().get(p);
                     try {
                     if(venue==PlaceType.BUNKER || venue==PlaceType.RAIDER_CAMP) Strongholds.verify(p,venue,plan);
+                    else if(!plan.decor.isEmpty()) InteriorAudit.verifyRoutes(p,plan,AccessAudit.verify(p,plan,true));
                     else if(AccessKit.eligible(p.kind())) AccessAudit.verify(p,plan);
                     else for(var q:plan.containers.keySet())
                         if(!plan.blocks.get(q).getMaterial().isSolid()) throw new IllegalStateException("Stock détruit "+q);
@@ -156,6 +187,6 @@ public final class BuildingAudit {
         walk(port,new Pos(Seaport.ENTRY,71,-8));
         for(var s:Seaport.FLEET) Estuary.check(city,world,s.x(),64,-57,BARREL,PlaceType.MOTORPOOL);
         if(full) examples(port);
-        return city.services().entrances().size()+" services régionaux, "+checked.size()+" variantes vérifiées. Port et cinq navires, "+wet+" entrepôts, "+homes+" façades, "+inner+" lots et "+centre+" parcelles centrales";
+        return city.services().entrances().size()+" services régionaux, "+checked.size()+" variantes vérifiées. Port et cinq navires, "+wet+" entrepôts, "+homes+" façades, "+inner+" lots et "+centre+" parcelles centrales, "+basins+" robinets accessibles";
     }
 }

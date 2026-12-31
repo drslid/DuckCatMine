@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:string"}, {"type": "minecraft:item", "name": "minecraft:brown_wool"}, {"type": "minecraft:item", "name": "minecraft:leather"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:string", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:brown_wool", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:leather", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:leather_boots", "weight": 1}]}
+  ]
+}

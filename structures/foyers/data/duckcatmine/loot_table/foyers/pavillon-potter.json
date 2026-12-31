@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:clay_ball"}, {"type": "minecraft:item", "name": "minecraft:paper"}, {"type": "minecraft:item", "name": "minecraft:brick"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:clay_ball", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:paper", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:brick", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:flower_pot", "weight": 1}]}
+  ]
+}

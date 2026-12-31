@@ -68,6 +68,7 @@ def configure(origin):
             'vehicleSounds': pack.get('vehicleSounds') is True,
             'recordedEngines': pack.get('recordedEngines') is True,
             'resonant': pack.get('resonant') is True,
+            'furniture': pack.get('furniture') is True,
             'dusk': pack.get('dusk') is True}, ensure_ascii=False) + '\n')
     write_file('data/plugins/BlueMap/core.conf', 'accept-download: true\nrender-thread-count: 1\n')
     write_file('data/plugins/BlueMap/plugin.conf', 'live-player-markers: true\nplayer-render-limit: 1\nskin-download: true\n')

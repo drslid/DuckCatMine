@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:green_dye"}, {"type": "minecraft:item", "name": "minecraft:paper"}, {"type": "minecraft:item", "name": "minecraft:dandelion"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:green_dye", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:paper", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:dandelion", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:flower_pot", "weight": 1}]}
+  ]
+}

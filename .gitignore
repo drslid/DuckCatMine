@@ -3,6 +3,7 @@ secrets/
 data/
 !/structures/brisants/data/
 !/structures/habitats2060/data/
+!/structures/foyers/data/
 backups/
 admin/state/
 admin/jobs/

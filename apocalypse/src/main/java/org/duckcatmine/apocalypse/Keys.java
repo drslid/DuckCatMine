@@ -17,6 +17,7 @@ public final class Keys {
     public final NamespacedKey item;
     /** Stable physical copy. Legacy redeemed IDs in read_manuals must never grant a second rank. */
     public final NamespacedKey manualId;
+    public final NamespacedKey heatedMeal;
     public final NamespacedKey archetype;
     /** A horde keeps its origin after the director releases its approach chunks. */
     public final NamespacedKey horde;
@@ -81,6 +82,7 @@ public final class Keys {
         worldId = new NamespacedKey(plugin, "world_id");
         item = new NamespacedKey(plugin, "item");
         manualId = new NamespacedKey(plugin, "manual_id");
+        heatedMeal = new NamespacedKey(plugin, "heated_meal");
         archetype = new NamespacedKey(plugin, "archetype");
         horde = new NamespacedKey(plugin, "horde");
         bag = new NamespacedKey(plugin, "bag");

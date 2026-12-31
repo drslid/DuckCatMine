@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:paper"}, {"type": "minecraft:item", "name": "minecraft:blue_dye"}, {"type": "minecraft:item", "name": "minecraft:white_wool"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:paper", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:blue_dye", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:white_wool", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:spyglass", "weight": 1}]}
+  ]
+}

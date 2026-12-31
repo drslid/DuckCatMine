@@ -1,5 +1,6 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 
 /**
@@ -8,6 +9,9 @@ import org.bukkit.block.data.BlockData;
  */
 interface Canvas {
     void set(int x, int y, int z, BlockData data);
+
+    /** Position in free space above the supporting block. Only the furniture probe needs this hint. */
+    default void decor(int x, int y, int z, String model, BlockFace facing) {}
 
     /** Inclusive box, corners in any order. */
     void fill(int x1, int y1, int z1, int x2, int y2, int z2, BlockData data);

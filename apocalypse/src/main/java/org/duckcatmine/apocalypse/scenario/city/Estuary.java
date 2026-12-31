@@ -157,6 +157,23 @@ public final class Estuary {
         return k!=0 && (rural || rich && k!=3 || (h&7)<2);
     }
 
+    static RegionalDwelling dwelling(int i,int j,int k,long key) {
+        int a=i*TILE,b=j*TILE;
+        long h=CityLayout.mix(key,k,17);
+        String district=district(a+48,b+48);
+        boolean rich=district.equals("Verre Noir"), rural=j>=16 || j< -16;
+        boolean industrial=district.equals("Forges mortes");
+        Material wall=rich ? QUARTZ_BRICKS : industrial ? TUFF_BRICKS :
+                rural ? i>4 && j>=16 ? CUT_SANDSTONE : STRIPPED_SPRUCE_WOOD :
+                (key&1)==0 ? LIGHT_GRAY_CONCRETE : WHITE_TERRACOTTA;
+        if(grove(k,rural,rich,h)) return null;
+        int floors=rural || rich ? 1 : (h&7)<4 ? 1 : 2+Math.floorMod(h>>9,industrial?3:6);
+        PlaceType type=k==0 && !rural && (key&3)==0 ? PlaceType.BEDROOM :
+                k==1 ? EstuaryBlocks.shop(h,industrial) : PlaceType.HOUSE;
+        return new RegionalDwelling(a+21+32*(k%2),height(a+48,b+48),b+21+32*(k/2),
+                BlockFace.NORTH,h,wall,type,floors,industrial && (h&3)==0,false,j< -16,rich,false);
+    }
+
     static void render(Canvas out,long seed,int x,int z,boolean modern) {
         int i=Math.floorDiv(x,TILE),j=Math.floorDiv(z,TILE);
         int a=i*TILE,b=j*TILE,y=height(a+48,b+48);
@@ -176,24 +193,13 @@ public final class Estuary {
             EstuaryBlocks.depot(out,a+22,y,b+22,bunker(i,j),key,modern);
             return;
         }
-        String district=district(a+48,b+48);
-        boolean rich=district.equals("Verre Noir"), rural=j>=16 || j< -16;
-        boolean industrial=district.equals("Forges mortes");
-        Material wall=rich ? QUARTZ_BRICKS : industrial ? TUFF_BRICKS :
-                rural ? i>4 && j>=16 ? CUT_SANDSTONE : STRIPPED_SPRUCE_WOOD :
-                (key&1)==0 ? LIGHT_GRAY_CONCRETE : WHITE_TERRACOTTA;
         for (int k=0;k<4;k++) {
             long h=CityLayout.mix(key,k,17);
             int u=a+21+32*(k%2),v=b+21+32*(k/2);
             if (out instanceof ChunkCanvas canvas && !canvas.touches(u-2,v-2,u+24,v+24)) continue;
-            if (grove(k,rural,rich,h)) {
-                EstuaryBlocks.grove(out,u,y,v,h);
-                continue;
-            }
-            int floors=rural || rich ? 1 : (h&7)<4 ? 1 : 2+Math.floorMod(h>>9,industrial?3:6);
-            PlaceType type=k==0 && !rural && (key&3)==0 ? PlaceType.BEDROOM :
-                    k==1 ? EstuaryBlocks.shop(h,industrial) : PlaceType.HOUSE;
-            EstuaryBlocks.build(out,u,y,v,wall,type,floors,h,industrial && (h&3)==0,modern);
+            var lot=dwelling(i,j,k,key);
+            if(lot==null) EstuaryBlocks.grove(out,u,y,v,h);
+            else lot.build(lot.frame(out),modern,modern);
         }
         if ((key&3)!=0) {
             out.fill(a+46,y,b+22,a+50,y,b+32,B.of(POLISHED_ANDESITE));

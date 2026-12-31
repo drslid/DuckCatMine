@@ -54,7 +54,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
     private final Map<UUID,Rig> rigs=new HashMap<>();
     private final Set<UUID> ready=new HashSet<>(),requested=new HashSet<>();
     private String url,sha1,problem;
-    private boolean postEffects, dusk, vehicleSounds, recordedEngines, resonant;
+    private boolean postEffects, dusk, vehicleSounds, recordedEngines, resonant, furniture;
     private long frames;
     private org.bukkit.scheduler.BukkitTask animator;
     public HorrorModels(DuckCatApocalypse plugin){
@@ -73,6 +73,7 @@ public final class HorrorModels implements Listener,AutoCloseable {
             vehicleSounds = supportsVehicleSounds(value);
             recordedEngines = supportsRecordedEngines(value);
             resonant = supportsResonant(value);
+            furniture = supportsFurniture(value);
             url=candidate;sha1=hash;
         }catch(Exception e){problem=e.getMessage();plugin.getLogger().warning("Pack visuel indisponible : "+problem);}
     }
@@ -90,6 +91,8 @@ public final class HorrorModels implements Listener,AutoCloseable {
         return supportsVehicleSounds(manifest) && advertised(manifest, "recordedEngines");
     }
     static boolean supportsResonant(JsonObject manifest) { return advertised(manifest, "resonant"); }
+    static boolean supportsFurniture(JsonObject manifest) { return advertised(manifest, "furniture"); }
+    public boolean furnitureReady(UUID id) { return furniture && ready(id); }
     public boolean hasResonant() { return resonant; }
     public boolean hasRecordedEngines() { return recordedEngines; }
     public boolean vehicleSoundsReady(UUID id) { return vehicleSounds && ready(id); }

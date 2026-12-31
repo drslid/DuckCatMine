@@ -4,9 +4,19 @@ Dix silhouettes de créatures articulées (cracheur, bondisseur, rampant, traque
 
 Le pack prêt à servir se trouve dans `admin/public/packs/`, avec son manifeste SHA-1. Chaque créature possède six articulations (torse, tête, bras et jambes), pour la marche, la course et les attaques. Les pivots partagés avec le plugin sont définis dans `apocalypse/src/main/resources/horror-rigs.json`. Les miniatures du panneau sont calculées à partir des mêmes modèles et textures.
 
-Le pack 1.12.0 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
+Le pack 1.15.0 accepte les formats de ressources **97.1 (Minecraft Java 26.3) à [104.0 (Minecraft Java 26.4)](https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4)**. Les deux clients utilisent les mêmes chemins pour le modèle du papier, le fond du radar et les deux textures de la jauge d’eau. Cette plage concerne uniquement les ressources. Pour rejoindre la partie, utilise la même version de Minecraft que le serveur.
 
 La version 1.5.2 garde les cheveux et le couvre-chef de chaque survivant après une morsure. Le teint, les yeux et les traces de sang signalent toujours l’infection.
+
+## Mobilier des logements
+
+Le pack 1.15.0 contient onze modèles, dont deux versions de l’évier. La vasque `sink_hook` conserve le robinet de la maison quand il y a déjà un crochet au-dessus du chaudron. Les poignées, touches, tasses et bouteilles sont intégrées au modèle de leur support. La radio et son courrier utilisent ainsi un seul affichage.
+
+![Modèles du mobilier, reconstruits à partir des volumes et des textures du pack](mobilier.png)
+
+La planche montre les modèles isolés avec un éclairage simulé. Le plugin décide quels ensembles afficher à proximité et gère les interactions avec les blocs. Les modèles du pack ne créent ni collision ni contenant. Les joueurs sans pack continuent de voir les blocs ordinaires.
+
+`furniture.py` produit le sélecteur `duckcatmine:home` et les modèles sous `item/home/`. Le plugin utilise un `ItemDisplay` en mode `NONE` à l’échelle 1, centré horizontalement au-dessus du support. La façade regarde vers +Z. La douche a son origine un demi-bloc plus haut pour couvrir les deux blocs de la cabine. La première chaîne de `custom_model_data` choisit le modèle, par exemple `duckcatmine:toaster`. La première couleur teinte le voyant du grille-pain, de la machine à café ou du micro-ondes. Le gris foncé sert de valeur par défaut. Les objets suivent la lumière ambiante et réemploient les matériaux LabPBR du pack.
 
 ## Profils de shaders facultatifs
 
@@ -102,18 +112,18 @@ Pour vérifier le ciel hors écran sur une machine avec EGL et le module Python 
 
 L’installation utilise les fichiers fournis et ne nécessite pas FFmpeg. La génération écrit aussi des miniatures dans `admin/public/horror/`. `preview.json` sert à la revue locale de la géométrie et n’est pas exposé par le serveur HTTP.
 
-L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Voici son contenu pour le pack 1.12.0 fourni.
+L’installateur HTTPS crée `data/plugins/DuckCatApocalypse/resource-pack.json`. Cet exemple pour le pack 1.15.0 convient aux deux formats de client Java pris en charge.
 
 ```json
-{"url":"https://votre-domaine.example/packs/duckcatmine-horror-2911d049f9f3f7fc.zip","sha1":"2911d049f9f3f7fc6664304c25e06534ed78c2e4","postEffects":true,"dusk":true,"vehicleSounds":true,"recordedEngines":true,"resonant":true}
+{"url":"https://votre-domaine.example/packs/duckcatmine-horror-f2324525614046ee.zip","sha1":"f2324525614046ee115e068b5959c62fa95c72d2","postEffects":true,"dusk":true,"vehicleSounds":true,"recordedEngines":true,"resonant":true,"furniture":true}
 ```
 
 Pour une installation existante, sauvegarde le monde et la configuration avant la mise à jour.
 
 1. Déploie le panneau avec la nouvelle archive et conserve les anciennes URL. Le panneau vérifie les ZIP au démarrage.
 2. Ouvre `admin/public/packs/manifest.json`. Ajoute la valeur `path` à ton domaine HTTPS et vérifie que le ZIP servi à cette adresse a la taille `size` et l’empreinte `sha1` du manifeste.
-3. Dans `resource-pack.json`, renseigne cette URL et son SHA-1. Recopie les booléens `postEffects`, `dusk`, `vehicleSounds`, `recordedEngines` et `resonant` du manifeste, puis redémarre le serveur Minecraft avec le plugin à jour.
+3. Dans `resource-pack.json`, renseigne cette URL et son SHA-1. Recopie les booléens `postEffects`, `dusk`, `vehicleSounds`, `recordedEngines`, `resonant` et `furniture` du manifeste, puis redémarre le serveur Minecraft avec le plugin à jour.
 
-Lors d’un retour à une ancienne archive, retire chaque champ absent de son manifeste. Pour le pack 1.11.0, retire `resonant`. Pour le pack 1.10.0, retire aussi `recordedEngines`. Pour le pack 1.9.2, retire aussi `vehicleSounds`. Pour le pack 1.8.0, retire également `dusk` et conserve `postEffects`.
+Lors d’un retour à une ancienne archive, retire chaque champ absent de son manifeste. Pour le pack 1.14.0, retire `furniture`. Pour le pack 1.11.0, retire aussi `resonant`. Pour le pack 1.10.0, retire aussi `recordedEngines`. Pour le pack 1.9.2, retire aussi `vehicleSounds`. Pour le pack 1.8.0, retire également `dusk` et conserve `postEffects`.
 
 Le pack s’ajoute aux autres packs. En cas de refus ou d’échec du chargement, l’apparence native reste disponible. Pour vérifier le rendu, rejoins Ground Zero avec un client 26.4, accepte le pack et contrôle le radar, la jauge d’eau et les animations des créatures. En quittant ce monde, vérifie que la barre d’expérience retrouve son apparence habituelle.

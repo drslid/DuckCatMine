@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:paper"}, {"type": "minecraft:item", "name": "minecraft:gray_carpet"}, {"type": "minecraft:item", "name": "minecraft:feather"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:paper", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:gray_carpet", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:feather", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:clock", "weight": 1}]}
+  ]
+}

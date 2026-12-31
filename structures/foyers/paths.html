@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ground Zero · Plans de circulation</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1070px;padding:clamp(16px,4vw,48px);background:#101618;color:#f6f1e5;font:16px/1.5 system-ui,sans-serif}
+header,footer{border-block-end:1px solid #425454;padding-bottom:18px}
+small,.key,aside b,output{font:bold 13px/1.55 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.065em;color:#9be0c2}
+small:before{display:inline-block;content:"";background:#fe7949;width:12px;height:12px;margin-right:10px}
+h1{font-size:clamp(28px,5vw,46px);letter-spacing:-.04em;margin:8px 0;line-height:1.13}
+p{margin:0;color:#bdcaca}main{display:grid;grid-template-columns: minmax(0,1.8fr) minmax(280px,1fr);gap:26px;margin:22px 0}
+#map{display:block;width:100%;max-height:62vh;border:1px solid #344345;background:#151e22}
+label{display:block;margin-bottom:16px}select{font:inherit;color:#fff4e5;display:block;width:100%;padding:11px 8px;margin-top:5px;border:1px solid #516365;border-radius:4px;background:#1f2c30}
+output{display:block;font-size:16px;letter-spacing:0;border-left:3px solid #ff8e5a;padding-left:12px;margin:22px 0 12px;color:#ffaf7f}
+.key{color:#d0dcd8;font-size:11px;display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px}
+.key i{background:var(--c);display:inline-block;width:10px;height:10px;margin-right:6px}
+footer{padding-top:18px;border-block-start:1px solid #425454;border-block-end:0;color:#a6baba;font-size:14px}
+@media(max-width:720px){main{display:flex;flex-direction:column-reverse;gap:12px}aside{display:grid;grid-template-columns:minmax(0,1fr) 126px;gap:10px}label,output{margin:0}aside>*:nth-child(n+3){grid-column:span 2}aside p{font-size:14px}#map{max-height:56vh}}
+</style>
+<header><small>Ground Zero &nbsp; / &nbsp; Habitat V15</small>
+<h1>De la porte au chevet</h1>
+<p>Choisis un logement et une destination pour suivre le passage libre depuis l’entrée.</p></header>
+<main><section>
+<svg id="map" role="img" aria-label="Plan de circulation vu de dessus"></svg>
+<div class="key"><span><i style="--c:#97dcba"></i>Libre</span><span><i style="--c:#f8cb84"></i>Porte</span><span><i style="--c:#769ee4"></i>Lit</span><span><i style="--c:#b899e7"></i>Montée</span><span><i style="--c:#ff7546"></i>Trajet</span></div>
+</section>
+<aside>
+<label><b>Logement</b><select id="home"></select></label>
+<label><b>Niveau</b><select id="floor"></select></label>
+<label><b>Destination</b><select id="goal"></select></label>
+<output id="steps" aria-live="polite"></output>
+<p id="info"></p>
+</aside></main>
+<footer>23 bâtiments témoins · Mesures sur les blocs générés avec Paper. Les points indiquent les équipements et réserves. Les murs et meubles sont regroupés en gris. Une case représente un bloc. Les trajets supposent les portes ouvrables et un logement intact.</footer>
+<script>
+const data=/*PLANS*/;
+const $=id=>document.getElementById(id);
+const home=$('home'),floor=$('floor'),goal=$('goal'),map=$('map');
+function options(node,items,selected=0){
+  node.replaceChildren(...items.map(([value,title])=>new Option(title,value)));
+  node.selectedIndex=Math.max(0,selected);
+}
+function chooseHome(){
+  const levels=data[home.value];
+  options(floor,levels.map(({y},i)=>[i,y===0?'RDC':y<0?'Cave':('+'+y+' blocs')]),levels.findIndex(f=>f.y===0));
+  chooseFloor();
+}
+function chooseFloor(){
+  const {rows}=data[home.value][floor.value];
+  const count={};
+  options(goal,rows.map(([x,z,name],i)=>{
+    count[name]=(count[name]||0)+1;
+    return [i,name+(rows.filter(r=>r[2]===name).length>1?' · '+count[name]:'')];
+  }),rows.findIndex(r=>r[2]==='Lit'));
+  draw();
+}
+function draw(){
+  let {grid,x:left,y,z:top,rows}=data[home.value][floor.value];
+  const [tx,tz,label,path]=rows[goal.value];
+  const cell=(x,z)=>[x-left+.5,z-top+.5];
+  map.setAttribute('viewBox',[-.7,-.7,grid[0].length+1.4,grid.length+1.4].join(' '));
+  const colors={'#':'#46545a','.':'#97dcba','b':'#769ee4','>':'#b899e7',d:'#f8cb84',g:'#618c9a'};
+  let drawing='';
+  grid.forEach((row,j)=>[...row].forEach((ch,i)=>{
+    if(colors[ch])drawing+='<rect x="'+(i+.03)+'" y="'+(j+.03)+'" width=".94" height=".94" fill="'+colors[ch]+'"/>';
+  }));
+  rows.forEach(([x,z])=>{
+    const [a,b]=cell(x,z);
+    drawing+='<circle cx="'+a+'" cy="'+b+'" r=".17" fill="#fff5e3"/>';
+  });
+  const piece=path.slice(path.findLastIndex(p=>p[1]!==y)+1);
+  const points=piece.map(([x,h,z])=>cell(x,z));
+  const [u,v]=points[0], [a,b]=cell(tx,tz);
+  points.push([a,b]);
+  for(const [color,width] of [['#282221',.40],['#ff7546',.22]])
+    drawing+='<polyline stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" fill="none" points="'+points.join(' ')+'"/>';
+  map.innerHTML=drawing+'<circle cx="'+u+'" cy="'+v+'" r=".30" stroke="#101618" stroke-width=".13" fill="#fff"/><circle cx="'+a+'" cy="'+b+'" r=".38" stroke="#151e22" stroke-width=".13" fill="#ff7546"/>';
+  map.setAttribute('aria-label',home.selectedOptions[0].text+' · '+floor.selectedOptions[0].text+' · '+label);
+  const n=path.length-1;
+  $('steps').textContent=n+' déplacement'+(n>1?'s':'')+' depuis l’entrée';
+  $('info').textContent=(y===0?'Le cercle blanc indique le départ à la porte.':'Le tracé commence sur le palier. Le décompte inclut le trajet depuis la porte d’entrée et les changements de niveau.')+' Le dernier trait pointe vers la destination depuis la case où se tenir.';
+}
+options(home,Object.keys(data).map(key=>[key,key.split('-').map(t=>t.charAt(0).toUpperCase()+t.slice(1)).join(' · ')]),3);
+home.onchange=chooseHome;floor.onchange=chooseFloor;goal.onchange=draw;chooseHome();
+</script>
+</html>

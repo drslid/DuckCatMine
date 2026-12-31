@@ -59,10 +59,29 @@ final class FlatRooms {
         return PLANS[variant].label;
     }
 
+    /** V15. Add one chair only in plans without a seat. Keep the alternate workshops intact. */
+    static void seating(Placement p, Frame f, int level, boolean right, int variant) {
+        if (workshop(p, level, right)) return;
+        var flat = new FlatRooms(f.sub(right ? 10 : 1, 0, 4, 14), p.floorY() + 4 * level, false);
+        switch (PLANS[variant]) {
+            case REPAIR, LAUNDRY -> flat.seat(3, 5, Material.POLISHED_ANDESITE_STAIRS);
+            case NURSERY -> flat.seat(0, 7, Material.CHERRY_STAIRS);
+            case PAINTER, MOVING -> flat.seat(0, 7, Material.OAK_STAIRS);
+            case GYM -> flat.seat(0, 6, Material.BAMBOO_STAIRS);
+            case DARKROOM -> flat.seat(3, 6, Material.POLISHED_BLACKSTONE_STAIRS);
+            case POTTER -> flat.seat(3, 5, Material.BRICK_STAIRS);
+            case TEA -> flat.seat(0, 5, Material.BAMBOO_MOSAIC_STAIRS);
+            default -> { }
+        }
+    }
+
+    private static boolean workshop(Placement p, int level, boolean right) {
+        return ApartmentStyles.style(p.seed()).ordinal() >= 4 && right == (((p.seed() ^ level) & 1) != 0);
+    }
+
     static void furnish(Placement p, Frame f, int level, boolean right, int variant) {
         // ApartmentWings reserves the two furniture runs at v=5,6 on alternate sides.
-        boolean workshop = ApartmentStyles.style(p.seed()).ordinal() >= 4
-                && right == (((p.seed() ^ level) & 1) != 0);
+        boolean workshop = workshop(p, level, right);
         var flat = new FlatRooms(f.sub(right ? 10 : 1, 0, 4, 14), p.floorY() + 4 * level, workshop);
         var plan = PLANS[variant];
         flat.fitOut(plan);

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:torch"}, {"type": "minecraft:item", "name": "minecraft:bread"}, {"type": "minecraft:item", "name": "minecraft:arrow"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:torch", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:bread", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:arrow", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:crossbow", "weight": 1}]}
+  ]
+}

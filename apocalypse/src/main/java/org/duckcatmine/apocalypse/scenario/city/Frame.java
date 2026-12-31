@@ -76,6 +76,11 @@ final class Frame implements Canvas {
             }
 
             @Override
+            public void decor(int x, int y, int z, String model, BlockFace facing) {
+                parent.decor(x + du, y, z + dv, model, facing);
+            }
+
+            @Override
             public void vehicle(int x, int y, int z, boolean alongX, long seed) {
                 parent.vehicle(x + du, y, z + dv, alongX, seed);
             }
@@ -114,6 +119,16 @@ final class Frame implements Canvas {
     @Override
     public void container(int u, int y, int v, BlockData data, PlaceType place) {
         out.container(worldX(u, v), y, worldZ(u, v), turn(data), place);
+    }
+
+    @Override
+    public void decor(int u, int y, int v, String model, BlockFace facing) {
+        int x = worldX(u, v), z = worldZ(u, v);
+        int dx = worldX(u + facing.getModX(), v + facing.getModZ()) - x;
+        int dz = worldZ(u + facing.getModX(), v + facing.getModZ()) - z;
+        BlockFace rotated = dx == 1 ? BlockFace.EAST : dx == -1 ? BlockFace.WEST :
+                            dz == 1 ? BlockFace.SOUTH : BlockFace.NORTH;
+        out.decor(x, y, z, model, rotated);
     }
 
     @Override

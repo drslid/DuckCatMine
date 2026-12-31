@@ -50,6 +50,8 @@ public final class SiteService implements Listener {
     private final List<Site> sites = new ArrayList<>();
     private final LegacySignals signals = new LegacySignals();
     private final HomeRepairs homes = new HomeRepairs();
+    private final ValleyRenovation valleyHomes = new ValleyRenovation();
+    private final HomeFurniture furniture = new HomeFurniture();
     private long seconds;
     private boolean plazaChecked;
 
@@ -80,10 +82,16 @@ public final class SiteService implements Listener {
         return sites;
     }
 
+    public void cleanHomes() {
+        homes.reset();
+        valleyHomes.reset();
+        furniture.clear();
+    }
+
     public void load() {
         plazaChecked = false;
         signals.reset();
-        homes.reset();
+        cleanHomes();
         World world = plugin.scenario().world();
         if (world == null) return;
         for (Site site : sites(world)) {
@@ -112,6 +120,7 @@ public final class SiteService implements Listener {
 
     public String trialSignals(Location at) { return LegacySignals.trial(plugin, at); }
     public String trialGarages(Location at) { return GarageDoor.trial(plugin, at); }
+    public String trialFurniture(Location at) { return HomeFurniture.trial(plugin, at); }
     public String trialHomes(Location at) { return HomeRepairs.trial(plugin, at); }
     public String trialApartmentCellar(Location at) { return ApartmentCellarUpgrade.trial(plugin, at); }
     public String trialApartments(Location at) { return ApartmentUpgrade.trial(plugin, at); }
@@ -122,13 +131,21 @@ public final class SiteService implements Listener {
     public void tick() {
         seconds++;
         World world = plugin.scenario().world();
+        if (world == null || !plugin.scenario().isEnabled() || !plugin.scenario().generatedCity()) {
+            furniture.clear();
+        } else {
+            furniture.tick(plugin, world);
+        }
         if (world == null || !plugin.scenario().isEnabled() || seconds % 3 != 0) return;
         if (!plazaChecked && plugin.scenario().generatedCity()) plazaChecked = LegacyPlaza.check(plugin, world);
         CityLayout city = layout(world);
         if (city != null && !world.getPlayers().isEmpty()) {
             if (plugin.scenario().generatedCity()) {
                 signals.visit(plugin, world, city);
-                if (!plugin.renovator().running()) homes.visit(plugin, world, city);
+                if (!plugin.renovator().running()) {
+                    homes.visit(plugin, world, city);
+                    if (city.harbour()) valleyHomes.visit(plugin, world, city);
+                }
             }
             custody(world, city);
         }
@@ -318,6 +335,7 @@ public final class SiteService implements Listener {
                 || plugin.sessions().isTransitioning(player) || plugin.intro().playing(player)
                 || player.getGameMode() != GameMode.SURVIVAL || player.isDead()) return;
         Block block = event.getClickedBlock();
+        if (block != null && Kitchen.use(plugin, furniture, event, block)) return;
         if (block != null && block.getType() == GarageDoor.BUTTON) {
             GarageDoor.use(plugin, event, block);
             return;

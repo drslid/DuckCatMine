@@ -16,11 +16,14 @@ output{display:block;font-size:16px;letter-spacing:0;border-left:3px solid #ff8e
 .key{color:#d0dcd8;font-size:11px;display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px}
 .key i{background:var(--c);display:inline-block;width:10px;height:10px;margin-right:6px}
 footer{padding-top:18px;border-block-start:1px solid #425454;border-block-end:0;color:#a6baba;font-size:14px}
-@media(max-width:720px){main{display:flex;flex-direction:column-reverse;gap:12px}aside{display:grid;grid-template-columns:minmax(0,1fr) 126px;gap:10px}label,output{margin:0}aside>*:nth-child(n+3){grid-column:span 2}aside p{font-size:14px}#map{max-height:56vh}}
+#front{background:#1f2c30;border:1px solid #425454;float:left;margin-right:12px;width:86px;height:86px;padding:8px}
+#map [data-goal]{cursor:pointer}
+#map [data-goal]:hover{stroke:#fff;stroke-width:.075}
+@media(max-width:720px){main{display:flex;flex-direction:column-reverse;gap:12px}aside{display:grid;grid-template-columns:minmax(0,1fr) 126px;gap:10px}label,output{margin:0}aside>*:nth-child(n+3){grid-column:span 2}aside p{font-size:14px}#map{max-height:56vh}#front{width:62px;height:62px}}
 </style>
-<header><small>Ground Zero &nbsp; / &nbsp; Habitat V15</small>
-<h1>De la porte au chevet</h1>
-<p>Choisis un logement et une destination pour suivre le passage libre depuis l’entrée.</p></header>
+<header><small>Ground Zero &nbsp; / &nbsp; Habitat V16</small>
+<h1>De l’entrée au salon</h1>
+<p>Choisis un logement, puis touche un meuble sur le plan pour voir sa façade et le chemin pour y accéder.</p></header>
 <main><section>
 <svg id="map" role="img" aria-label="Plan de circulation vu de dessus"></svg>
 <div class="key"><span><i style="--c:#97dcba"></i>Libre</span><span><i style="--c:#f8cb84"></i>Porte</span><span><i style="--c:#769ee4"></i>Lit</span><span><i style="--c:#b899e7"></i>Montée</span><span><i style="--c:#ff7546"></i>Trajet</span></div>
@@ -30,11 +33,23 @@ footer{padding-top:18px;border-block-start:1px solid #425454;border-block-end:0;
 <label><b>Niveau</b><select id="floor"></select></label>
 <label><b>Destination</b><select id="goal"></select></label>
 <output id="steps" aria-live="polite"></output>
-<p id="info"></p>
+<div><svg id="front" role="img" aria-label="Vue de face"></svg><p id="info"></p></div>
 </aside></main>
-<footer>23 bâtiments témoins · Mesures sur les blocs générés avec Paper. Les points indiquent les équipements et réserves. Les murs et meubles sont regroupés en gris. Une case représente un bloc. Les trajets supposent les portes ouvrables et un logement intact.</footer>
+<footer>23 bâtiments témoins · Plans exportés de Paper, mobilier du pack en couleurs simplifiées. Le nord est en haut. Le triangle jaune indique l’avant du meuble. Touchez une deuxième fois la même case pour sélectionner le rangement sous un objet. Le point blanc marque la porte ou le palier. Le décompte inclut tous les niveaux depuis l’entrée. Chaque case vaut un bloc. Les trajets supposent des portes ouvrables et un logement intact.</footer>
 <script>
 const data=/*PLANS*/;
+const models=/*MODELS*/;
+const palette={wood:'#995d38',steel:'#718495',dark:'#33373a',brass:'#d6a649',glass:'#8cc0ca',green:'#6c8646',
+  black:'#161917',chrome:'#c8d1d5',white:'#fcf7ed',red:'#ce4031',yellow:'#f1ba4a',blue:'#4686bc',clay:'#d56835',
+  linen:'#c3c4b8',screen:'#1a2331',trim:'#39474a',teal:'#368784',walnut:'#704026'};
+const directions={SOUTH:[0,'sud','nord'],WEST:[90,'ouest','est'],NORTH:[180,'nord','sud'],EAST:[-90,'est','ouest']};
+function projection(parts,front){
+  const depth=front?5:4;
+  return [...parts].sort((a,b)=>a[depth]-b[depth]).map(([x,y,z,X,Y,Z,surface])=>
+    `<rect x="${x}" y="${front?-Y:z}" width="${X-x}" height="${front?Y-y:Z-z}" fill="${palette[surface]}" stroke="#151e22" stroke-width=".15"/>`).join('');
+}
+const symbols='<defs>'+Object.entries(models).map(([id,parts])=>
+  '<g id="piece-'+id+'">'+projection(parts,false)+'</g>').join('')+'</defs>';
 const $=id=>document.getElementById(id);
 const home=$('home'),floor=$('floor'),goal=$('goal'),map=$('map');
 function options(node,items,selected=0){
@@ -52,35 +67,68 @@ function chooseFloor(){
   options(goal,rows.map(([x,z,name],i)=>{
     count[name]=(count[name]||0)+1;
     return [i,name+(rows.filter(r=>r[2]===name).length>1?' · '+count[name]:'')];
-  }),rows.findIndex(r=>r[2]==='Lit'));
+  }),rows.findIndex(r=>r[4]==='sofa'));
   draw();
 }
 function draw(){
-  let {grid,x:left,y,z:top,rows}=data[home.value][floor.value];
-  const [tx,tz,label,path]=rows[goal.value];
+  const {grid,x:left,y,z:top,rows,decor}=data[home.value][floor.value];
+  const [tx,tz,label,path,model,face]=rows[goal.value];
   const cell=(x,z)=>[x-left+.5,z-top+.5];
   map.setAttribute('viewBox',[-.7,-.7,grid[0].length+1.4,grid.length+1.4].join(' '));
   const colors={'#':'#46545a','.':'#97dcba','b':'#769ee4','>':'#b899e7',d:'#f8cb84',g:'#618c9a'};
-  let drawing='';
+  let drawing=symbols;
   grid.forEach((row,j)=>[...row].forEach((ch,i)=>{
     if(colors[ch])drawing+='<rect x="'+(i+.03)+'" y="'+(j+.03)+'" width=".94" height=".94" fill="'+colors[ch]+'"/>';
   }));
-  rows.forEach(([x,z])=>{
+  for(const [x,z,id,dir] of decor){
     const [a,b]=cell(x,z);
-    drawing+='<circle cx="'+a+'" cy="'+b+'" r=".17" fill="#fff5e3"/>';
-  });
+    drawing+=`<g transform="translate(${a} ${b}) rotate(${directions[dir][0]}) scale(.061) translate(-8 -8)">
+      <use href="#piece-${id}"/><path d="M4.5 13h7L8 16.7Z" stroke="#151e22" stroke-width=".5" fill="#ffda54"/></g>`;
+  }
   const piece=path.slice(path.findLastIndex(p=>p[1]!==y)+1);
   const points=piece.map(([x,h,z])=>cell(x,z));
   const [u,v]=points[0], [a,b]=cell(tx,tz);
-  points.push([a,b]);
+  const [lastX,lastZ]=points.at(-1);
+  points.push([(a+lastX)/2,(b+lastZ)/2]);
   for(const [color,width] of [['#282221',.40],['#ff7546',.22]])
     drawing+='<polyline stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" fill="none" points="'+points.join(' ')+'"/>';
-  map.innerHTML=drawing+'<circle cx="'+u+'" cy="'+v+'" r=".30" stroke="#101618" stroke-width=".13" fill="#fff"/><circle cx="'+a+'" cy="'+b+'" r=".38" stroke="#151e22" stroke-width=".13" fill="#ff7546"/>';
+  drawing+=`<circle cx="${u}" cy="${v}" r=".25" stroke="#101618" stroke-width=".1" fill="#fff"/>
+    <rect x="${a-.5}" y="${b-.5}" width="1" height="1" fill="none" stroke="#ff7546" stroke-width=".12"/>`;
+  const targets=new Map();
+  rows.forEach(([x,z,,,kind],i)=>{
+    const [cx,cz]=cell(x,z);
+    const key=cx+','+cz;
+    if(!targets.has(key))targets.set(key,[]);
+    if(kind)targets.get(key).unshift(i);
+    else targets.get(key).push(i);
+  });
+  for(const indices of targets.values()){
+    const [x,z,,,kind]=rows[indices[0]];
+    const [cx,cz]=cell(x,z);
+    if(!kind)drawing+=`<circle cx="${cx}" cy="${cz}" r=".13" fill="#fff5e3"/>`;
+    const next=indices[(indices.indexOf(+goal.value)+1)%indices.length];
+    drawing+=`<rect data-goal="${next}" x="${cx-.5}" y="${cz-.5}" width="1" height="1" fill="transparent"><title>${rows[next][2]}</title></rect>`;
+  }
+  map.innerHTML=drawing;
   map.setAttribute('aria-label',home.selectedOptions[0].text+' · '+floor.selectedOptions[0].text+' · '+label);
   const n=path.length-1;
   $('steps').textContent=n+' déplacement'+(n>1?'s':'')+' depuis l’entrée';
-  $('info').textContent=(y===0?'Le cercle blanc indique le départ à la porte.':'Le tracé commence sur le palier. Le décompte inclut le trajet depuis la porte d’entrée et les changements de niveau.')+' Le dernier trait pointe vers la destination depuis la case où se tenir.';
+  const front=$('front');
+  front.style.display=model?'block':'none';
+  if(model){
+    const id=model;
+    const parts=models[id], low=Math.min(...parts.map(p=>p[1])),high=Math.max(...parts.map(p=>p[4]));
+    front.setAttribute('viewBox',`-.5 ${-high-.5} 17 ${high-low+1}`);
+    front.innerHTML=projection(parts,true);
+    const [,towards,back]=directions[face];
+    const detail={toilet:'Le réservoir est adossé au mur côté '+back+'.',microwave:'La porte et les commandes donnent sur la case libre.',sofa:'L’écran est placé face à l’assise.',tv:'L’écran fait face au canapé.'};
+    $('info').textContent=label+' · Face '+towards+'. '+(detail[model]||'Le trait orange s’arrête au bord du meuble.');
+  }else $('info').textContent=label+' · Le trait orange indique de quel côté s’approcher.';
 }
+map.onclick=event=>{
+  const target=event.target.closest('[data-goal]');
+  if(target){goal.value=target.dataset.goal;draw()}
+};
 options(home,Object.keys(data).map(key=>[key,key.split('-').map(t=>t.charAt(0).toUpperCase()+t.slice(1)).join(' · ')]),3);
 home.onchange=chooseHome;floor.onchange=chooseFloor;goal.onchange=draw;chooseHome();
 </script>

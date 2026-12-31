@@ -2,11 +2,13 @@
 
 **[Ouvrir la visite 3D](visite.html)** · [Studio entier](studio.png) · [Les vingt pièces côte à côte](comparatif.png) · [Sur ordinateur](ordinateur.png) · [Sur mobile](mobile.png)
 
-**[Parcours des logements V15](parcours.html)** · [Mobilier du pack](../../resource-pack/mobilier.png) · [Mode d’emploi en jeu](../ground-zero.md#habitations--alpha150)
+**[Parcours des logements V16](parcours.html)** · [Mobilier du pack](../../resource-pack/mobilier.png) · [Mode d’emploi en jeu](../ground-zero.md#habitations--alpha151)
 
 [Exemple sur ordinateur](parcours.png) · [Exemple sur téléphone](parcours-mobile.png)
 
-**Génération du 31 décembre 2026.** Le plan de circulation se lit hors ligne. Il couvre 23 exemples tirés des blocs du générateur du centre, avec 109 lits et 377 réserves. Les parcours vont de la porte à une case d’approche. La dernière liaison indique la cible du clic. Ils écartent les sièges, les poubelles, les douches et les WC. En studio, l’angle du WC décoratif se voit en diagonale depuis le seuil. Dans les autres pièces, on contrôle les cases voisines au niveau du meuble, avec un accès de face aux appareils de cuisine.
+**Génération du 31 décembre 2026.** Le plan de circulation se lit hors ligne. Il couvre 23 exemples tirés des blocs du générateur du centre, avec 104 logements, 109 lits, 377 réserves et 1 736 destinations. Toucher une seconde fois un objet pour choisir le rangement situé dessous. Les parcours vont de la porte à une case d’approche. La dernière liaison indique la cible du clic. Les sièges, tables basses, poubelles, douches et WC sont exclus des passages. Les WC ont le réservoir contre deux blocs de mur et une case d’approche libre devant la cuvette, y compris en studio. La porte du micro-ondes et ses commandes donnent sur la pièce. Sélectionner un meuble sur le plan pour examiner sa façade. Les couleurs sont simplifiées.
+
+**Salon en jeu.** L’écran fait face au canapé. Les appartements du centre, mitoyennes et pavillons gardent deux places et une table basse décalée. Les petits logis partagent le séjour avec le coin nuit. Dans la Vallée, les canapés ont trois ou cinq places, accompagnés d’un tapis et d’une lampe. Les assises, la table et l’écran sont décoratifs. Un rendu simplifié en blocs reste visible sans pack.
 
 **Étude visuelle du 31 décembre 2026.** Les cinq logements montrent comment occuper les volumes existants. La visite fonctionne hors ligne avec WebGL. Ouvrir le fichier HTML dans un navigateur, choisir un logement puis une pièce ou sa zone sur le plan. Faire glisser pour tourner. Les boutons **Dessus** et **Coupure** permettent de comparer le passage libre et l’éclairage de secours. Dans **Tour du centre**, choisir **Voir le studio entier** pour examiner l’ensemble.
 
@@ -61,16 +63,16 @@ Chaque ligne correspond à un logement du tableau. Les colonnes montrent la cuis
 
 ## Ce que contient la version jouable
 
-Les variantes compactes gardent leur enveloppe. Les plans V15 couvrent les pavillons intégrés, les mitoyennes, les appartements du centre et les anciennes petites maisons à la génération. Les habitations de la Vallée et des Brisants utilisent leurs propres plans, y compris les niveaux en retrait et les appartements sur commerce. Dans les quartiers existants, les travaux se font à proximité des joueurs, dans les chunks chargés. Une protection, des dégâts ou une modification incompatible peuvent faire conserver l’ancien logement. Les fermes et cabanes des anciennes régions hors Vallée reçoivent leur nouvel intérieur à la génération uniquement. Les modèles NBT locaux ont priorité.
+Les variantes compactes gardent leur enveloppe. Les plans V16 couvrent les pavillons intégrés, les mitoyennes, les appartements du centre et les anciennes petites maisons à la génération. Les habitations de la Vallée et des Brisants utilisent leurs propres plans, y compris les niveaux en retrait et les appartements sur commerce. Dans les quartiers existants, les travaux se font à proximité des joueurs, dans les chunks chargés. Une protection, des dégâts ou une modification incompatible peuvent faire conserver l’ancien logement. Les fermes et cabanes des anciennes régions hors Vallée reçoivent leur nouvel intérieur à la génération uniquement. Les modèles NBT locaux ont priorité.
 
-Le pack fournit onze modèles, dont deux raccords de robinet. Les appareils se posent sur les meubles. Les accessoires n’ajoutent ni collision ni stock de butin. Les nouvelles pièces emploient les réserves déjà gérées par le plugin, avec réassort toutes les 25 minutes de jeu actif. La visite 3D illustre aussi des idées encore à l’étude, dont le jacuzzi, les grandes mezzanines et l’électroménager supplémentaire.
+Le pack 1.16.0 fournit quatorze modèles, dont deux raccords de robinet. Les appareils se posent sur les meubles. Les accessoires n’ajoutent ni collision ni stock de butin. Les nouvelles pièces emploient les réserves déjà gérées par le plugin, avec réassort toutes les 25 minutes de jeu actif. La visite 3D illustre aussi des idées encore à l’étude, dont le jacuzzi, les grandes mezzanines et l’électroménager supplémentaire.
 
 ### Suivi de la visite en jeu
 
 | Lot | Contrôle automatisé | Contrôle en jeu restant |
 | --- | --- | --- |
 | H01 · volumes | Pièces équipées, accès au mobilier, orientations et réserves | Examiner les intérieurs après rénovation en secteur habité |
-| H02 · appareils | Modèles, invisibilité sans pack, cuisson sans cumul | Vérifier les proportions et l’éclairage en panne sur client |
+| H02 · appareils | Modèles, salon simplifié sans pack, cuisson sans cumul | Vérifier les proportions et l’éclairage en panne sur client |
 | H03 · eau | Positions de l’évier et du lavabo, effet des fioles | Tester le clic à la main et à la fiole en espace réduit |
 | H04 · circulation | Aller et retour, seuils, lits, accès aux étages | Entrer, se retourner, se réveiller et repartir avec un civil |
 | H05 · butin | Réserves et dépôts conservés, tables des maquettes | Observer deux fouilles autour d’un réassort |

@@ -75,6 +75,31 @@ final class FlatRooms {
         }
     }
 
+    /** V16. Maintain the two central lanes, the entrance to the sleeping nook on
+     * the left and the tradesman's worktop beside the television on the opposite wall. */
+    static void salon(Placement p, Frame f, int level, boolean right, int variant) {
+        var room = f.sub(right ? 10 : 1, 0, 4, 14);
+        var plan = PLANS[variant];
+        int y = p.floorY() + 1 + 4 * level;
+        int desk = HomeInteriors.room(p.seed(), level, right).mirrored() ? 3 : 0;
+        int seat = 3 - desk;
+        var face = desk == 3 ? BlockFace.WEST : BlockFace.EAST;
+        room.fill(seat, y, 5, seat, y + 1, 6, B.AIR);
+        for (int v : new int[]{5,6}) room.decor(seat, y, v, "sofa", face.getOppositeFace());
+        room.set(desk, y, 5, B.of(plan.floor));
+        room.set(desk, y + 1, 5, B.AIR);
+        room.decor(desk, y + 1, 5, "tv", face);
+        if (!workshop(p, level, right)) {
+            room.set(desk, y, 6, B.of(plan.trim));
+            room.set(desk, y + 1, 6, B.of((variant & 1) == 0 ? Material.POTTED_FERN : Material.FLOWER_POT));
+        }
+        room.fill(3, y, 7, 3, y + 1, 7, B.AIR);
+        room.decor(3, y, 7, "table", BlockFace.WEST);
+        // The bedroom and shower now have independent approaches around the two taps.
+        room.fill(0, y, 7, 0, y + 1, 8, B.AIR);
+        room.set(0, y + 2, 8, B.of(plan.trim));
+    }
+
     private static boolean workshop(Placement p, int level, boolean right) {
         return ApartmentStyles.style(p.seed()).ordinal() >= 4 && right == (((p.seed() ^ level) & 1) != 0);
     }

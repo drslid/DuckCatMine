@@ -4,6 +4,7 @@ import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
 import static org.bukkit.Material.*;
 import static org.bukkit.block.BlockFace.*;
+import static org.duckcatmine.apocalypse.scenario.city.DomesticRooms.object;
 import org.duckcatmine.apocalypse.scenario.city.EstuaryBlocks.Room;
 
 /** Small, functional groups of furniture. Keep the two central aisles and all storage fronts open. */
@@ -141,6 +142,54 @@ final class LivingRooms {
     }
 
     private static Material wallTrim(boolean rich) { return rich?QUARTZ_BRICKS:STRIPPED_OAK_WOOD; }
+
+    // The full-width salon keeps two aisles around a low table, including in the recessed wing.
+    static void reception(Room r,int plan,int right,boolean rich,boolean snow) {
+        r.box(21,1,14,4,1,2,AIR);
+        r.box(22,1,16,1,2,1,AIR);
+        r.box(27,2,15,1,2,2,AIR);
+        Material wood=rich ? STRIPPED_DARK_OAK_WOOD : snow ? SPRUCE_PLANKS : STRIPPED_OAK_WOOD;
+        sittingArea(r,22,27,15,wood,plan%5,right==7);
+        // The socket panel sits on the wall behind the TV. Keep the two side windows.
+        r.box(28,2,15,1,2,1,snow ? BRICKS : wood);
+        if(right==7) {
+            r.at(22,1,12,wood);
+            r.at(22,2,12,PLANT[(plan+2)%5]);
+            if(!rich) {
+                r.box(23,1,10,3,1,1,OAK_PLANKS);
+                r.at(25,2,10,WHITE_CANDLE);
+                object(r,23,2,10,"dishes",SOUTH);
+            }
+        }
+    }
+
+    // The front bay moves with the storey. Keep x=10 free all the way to the shared landing.
+    static void lounge(Room r,int width,int plan) {
+        int v=4+plan/5;
+        r.box(width-5,1,v-2,3,2,1,AIR);
+        r.box(width-5,1,v-1,3,1,2,AIR);
+        r.box(width-4,1,v+1,1,2,1,AIR);
+        r.box(width-2,2,v,1,2,3,AIR);
+        Material wood=plan%2==0?STRIPPED_OAK_WOOD:STRIPPED_DARK_OAK_WOOD;
+        sittingArea(r,width>=19?width-7:width-6,width-2,v,wood,plan%5,width>=19);
+        r.at(width-2,2,v+2,BOOKSHELF);
+        r.box(width-1,2,v,1,2,1,wood);
+    }
+
+    private static void sittingArea(Room r,int sofa,int console,int v,Material wood,int theme,boolean roomy) {
+        r.box(sofa+1,1,v-1,console-sofa-1,1,3,RUG[theme]);
+        for(int z=v-1;z<=v+1;z++) object(r,sofa,1,z,"sofa",EAST);
+        if(roomy) {
+            object(r,sofa,1,v-2,"sofa",EAST);
+            object(r,sofa+2,1,v-2,"sofa",SOUTH);
+        }
+        r.at(sofa+2,1,v,AIR);
+        object(r,sofa+2,1,v,"table",WEST);
+        r.box(console,1,v-1,1,1,3,wood);
+        r.at(console,2,v-1,LANTERN);
+        object(r,console,2,v,"tv",WEST);
+        r.at(console,2,v+1,PLANT[theme]);
+    }
 
     static void suite(Room r,int w,int d,int plan,PlaceType type,boolean ruin) {
         int theme=plan%5;

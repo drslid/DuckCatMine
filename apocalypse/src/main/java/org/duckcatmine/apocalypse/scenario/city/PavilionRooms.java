@@ -66,11 +66,12 @@ final class PavilionRooms {
     }
 
     /** V15. The nine façades share the galley wall, from the pantry to the fridge. */
-    static void domestic(CityLayout.Placement p, Frame f, int variant) {
+    static void domestic(CityLayout.Placement p, Frame f, int variant, boolean salon) {
         var garage = StructureLibrary.garage(p.seed());
         if (garage == null) return;
         var rooms = new PavilionRooms(f, p.floorY(), garage.mirrored(), STYLES[variant]);
         rooms.appliances();
+        if (salon) rooms.sittingRoom();
     }
 
     private void appliances() {
@@ -101,6 +102,24 @@ final class PavilionRooms {
         Household.toilet(f, x(6), y + 6, 6, facing(EAST));
         put(6, 8, 6, B.slab(QUARTZ_SLAB, true));
         put(7, 6, 5, B.of(CYAN_CARPET));
+    }
+
+    /** V16. A two-seater facing the low console, away from the door and stair landing.
+     * Retain the owner's displays along the windows and the radio in its own recess. */
+    private void sittingRoom() {
+        fill(3, 1, 4, 6, 3, 5, B.AIR);
+        if (style == Style.GYM) put(6, 4, 4, B.AIR);
+        put(8, 1, 4, finish);
+        put(8, 2, 4, B.of(POTTED_FERN));
+        for (int v : new int[]{4,5}) f.decor(x(3), y + 1, v, "sofa", facing(EAST));
+        put(6, 1, 4, finish);
+        put(6, 3, 4, B.slab(SPRUCE_SLAB, true));
+        f.decor(x(6), y + 2, 4, "tv", facing(WEST));
+        f.decor(x(6), y + 1, 5, "table", facing(WEST));
+        fill(4, 1, 4, 5, 1, 5, B.of(style.ordinal() % 2 == 0 ? LIGHT_GRAY_CARPET : WHITE_CARPET));
+        put(4, 0, 4, accent);
+        // The original gallery and dressing variants had a glazed panel behind the WC.
+        fill(5, 6, 6, 5, 7, 6, B.of(POLISHED_DIORITE));
     }
 
     private final Frame f;

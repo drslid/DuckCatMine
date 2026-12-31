@@ -8,6 +8,14 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class HorrorPackTest {
+    @Test void oldPacksGetTheNativeLivingRoom() {
+        for (String legacy : List.of("{}", "{\"furniture\":true}", "{\"lounge\":true}",
+                "{\"furniture\":true,\"lounge\":\"true\"}"))
+            assertFalse(HorrorModels.supportsLounge(JsonParser.parseString(legacy).getAsJsonObject()));
+        assertTrue(HorrorModels.supportsLounge(JsonParser.parseString(
+                "{\"furniture\":true,\"lounge\":true}").getAsJsonObject()));
+    }
+
     @Test void furnitureRequiresExplicitSupport() {
         for (String legacy : List.of("{}", "{\"resonant\":true}", "{\"furniture\":false}", "{\"furniture\":\"true\"}"))
             assertFalse(HorrorModels.supportsFurniture(JsonParser.parseString(legacy).getAsJsonObject()));

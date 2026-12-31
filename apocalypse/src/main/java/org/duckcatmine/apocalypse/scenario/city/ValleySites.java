@@ -149,7 +149,7 @@ final class ValleySites {
 
     static void frontage(Frame f,Site s,long h,CityLayout city) {
         var lot=dwelling(s,h,city);
-        lot.build(f,city.harbour(),city.harbour());
+        lot.build(f,RegionalDwelling.Interior.current(city.harbour()));
         var type=lot.ground();
         int y=s.y;
         boolean industrial=district(s.x,s.z).equals("Forges mortes"), rural=density(s.x,s.z)<.28;

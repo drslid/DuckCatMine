@@ -108,6 +108,21 @@ final class RowRooms {
         f.set(f.width() - 4, bed + 1, end, B.of((variant & 1) == 0 ? Material.POTTED_FERN : Material.FLOWER_POT));
     }
 
+    /** V16. Keep the aisle on either side of the low table open to the stairs and galley. */
+    static void salon(Frame f, int y, int variant) {
+        Plan plan = PLANS[variant];
+        int x = f.width() - 5;
+        f.fill(4, y, 4, 4, y + 2, 6, B.AIR);
+        f.decor(4, y, 5, "sofa", BlockFace.EAST);
+        f.decor(4, y, 6, "sofa", BlockFace.EAST);
+        f.set(x, y, 5, B.of(plan.floor));
+        f.set(x, y + 1, 5, B.AIR);
+        f.set(x, y + 2, 5, B.slab(Material.SPRUCE_SLAB, true));
+        f.decor(x, y + 1, 5, "tv", BlockFace.WEST);
+        f.decor(4, y, 4, "table", BlockFace.EAST);
+        f.fill(5, y, 5, x - 1, y, 6, B.of(plan.textile));
+    }
+
     private static void piece(Frame f, Plan plan, int x, int y, int z, char key) {
         switch (key) {
             case '*', '.' -> { }

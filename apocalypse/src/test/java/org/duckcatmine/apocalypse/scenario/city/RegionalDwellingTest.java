@@ -2,12 +2,31 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import java.util.BitSet;
 import java.util.EnumSet;
+import java.util.Set;
 import org.bukkit.block.BlockFace;
+import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RegionalDwellingTest {
+    @Test void seatAndBowlNeedAStandingPositionInFrontOnTheCorrectStorey() {
+        for(var direction:new BlockFace[]{BlockFace.NORTH,BlockFace.EAST,BlockFace.SOUTH,BlockFace.WEST}) {
+            var plan=new BlueprintCanvas();
+            var frame=new Frame(plan,-32,45,35,35,direction);
+            frame.decor(25,65,21,"toilet",BlockFace.EAST);
+            frame.decor(22,65,15,"sofa",BlockFace.EAST);
+            plan.decor.forEach((p,decor)->{
+                int x=decor.model().equals("toilet")?25:22,z=x==25?21:15;
+                Pos front=new Pos(frame.worldX(x+1,z),65,frame.worldZ(x+1,z));
+                Pos side=new Pos(frame.worldX(x,z+1),65,frame.worldZ(x,z+1));
+                assertTrue(RegionalAccess.face(Set.of(front),p,decor.facing()));
+                assertFalse(RegionalAccess.face(Set.of(side,new Pos(front.x(),70,front.z())),p,decor.facing()));
+            });
+            assertEquals(2,plan.decor.size());
+        }
+    }
+
     @Test void kitchensAndBathroomsFollowStreetFacingSetbacksAndShiftedStoreys() {
         var city=CityLayout.of(4242,true,true,6);
         var plans=new BitSet();

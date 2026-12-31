@@ -28,6 +28,15 @@ final class RegionalAccess {
         return false;
     }
 
+    static boolean face(Set<Pos> route,Pos p,BlockFace face) {
+        return route.contains(offset(p,face,0));
+    }
+
+    static boolean backing(BlueprintCanvas plan,Pos p,BlockFace face) {
+        Pos wall=offset(p,face.getOppositeFace(),0);
+        return at(plan,wall,0).isOccluding() && at(plan,wall,1).isOccluding();
+    }
+
     /** A half-height bed's head may be reached over its own foot, even with two nightstands. */
     static boolean bed(Set<Pos> route,Pos p,Bed bed) {
         if(approach(route,p,0)) return true;
@@ -38,18 +47,50 @@ final class RegionalAccess {
     static void verify(BlueprintCanvas plan,Set<Pos> route) {
         for(var p:plan.containers.keySet()) if(!approach(route,p,0))
             throw new IllegalStateException("Rangement sans accès de plain-pied "+p+" "+plan.containers.get(p));
+        var living=new java.util.HashSet<Integer>();
+        var bathrooms=new java.util.HashSet<Integer>();
         for(var entry:plan.decor.entrySet()) {
             var p=entry.getKey();
             var model=entry.getValue();
             Material support=at(plan,p,-1);
             if(support.isAir() || !new FurniturePlan.Piece(p,model,support).accepts(support,at(plan,p,0),at(plan,p,1)))
                 throw new IllegalStateException("Support ou volume de meuble indisponible "+p+" "+model);
-            int dy=model.tall() || model.model().equals("bin") ? 0 : -1;
-            if(model.tall() ? !route.contains(offset(p,model.facing(),dy)) : !approach(route,p,dy))
-                throw new IllegalStateException("Meuble sans accès de plain-pied "+p+" "+model);
+            Pos floor=model.floorStanding() ? p : new Pos(p.x(),p.y()-1,p.z());
+            // Fixtures require an unobstructed working position, even when a door is openable.
+            if(!face(route,floor,model.facing()) || model.needsFront()
+                    && !at(plan,offset(floor,model.facing(),0),1).isAir())
+                throw new IllegalStateException("Face inaccessible "+p+" "+model);
+            if(model.model().equals("toilet")) {
+                if(!backing(plan,p,model.facing()))
+                    throw new IllegalStateException("WC sans mur plein "+p);
+                bathrooms.add(floor.y());
+            }
+            if(model.model().equals("tv")) {
+                salon(plan,p,model.facing());
+                living.add(floor.y());
+            }
             if(model.model().equals("shower") && at(plan,offset(p,model.facing().getOppositeFace(),0),1)!=WHITE_STAINED_GLASS)
                 throw new IllegalStateException("Douche sans vitrage dépoli "+p);
         }
+        plan.containers.forEach((p,type)->{
+            if(type==PlaceType.BEDROOM && (!living.contains(p.y()) || !bathrooms.contains(p.y())))
+                throw new IllegalStateException("Salon ou WC absent à l’étage "+p);
+        });
+    }
+
+    /** The screen, table and centre cushion share a sightline, independent of the street orientation. */
+    private static void salon(BlueprintCanvas plan,Pos screen,BlockFace facing) {
+        boolean table=false;
+        Pos floor=new Pos(screen.x(),screen.y()-1,screen.z());
+        for(int distance=1;distance<=5;distance++) {
+            floor=offset(floor,facing,0);
+            if(!at(plan,floor,1).isAir()) break;
+            var decor=plan.decor.get(floor);
+            if(decor==null) continue;
+            if(decor.model().equals("table")) table=true;
+            if(decor.model().equals("sofa") && decor.facing()==facing.getOppositeFace() && table) return;
+        }
+        throw new IllegalStateException("Écran sans vue depuis le canapé "+screen);
     }
 
     static void stair(BlueprintCanvas plan,Set<Pos> route,Pos p,Stairs step) {

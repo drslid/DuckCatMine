@@ -8,7 +8,6 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.block.data.type.Door;
-import org.bukkit.block.data.type.Stairs;
 import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Kind;
 import org.duckcatmine.apocalypse.scenario.city.CityLayout.Placement;
@@ -40,6 +39,9 @@ final class InteriorAudit {
             }
             for (int width = 7; width <= 9; width++) for (int depth = 8; depth <= 10; depth++)
                 check(city, new Placement(Kind.HOUSE_SMALL, 0, 0, width, depth, face, 81, Terrain.CITY_Y));
+            for (int width = 9; width <= 11; width++) for (int depth = 9; depth <= 11; depth++)
+                check(city, new Placement(Kind.HOUSE_LARGE, 0, 0, width, depth, face, 7, Terrain.CITY_Y));
+            check(city, new Placement(Kind.FARMHOUSE, 0, 0, 9, 9, face, 42, Terrain.CITY_Y));
         }
         for (int seed = 0; seed < 2048; seed++) {
             var face = directions[seed % 4];
@@ -65,36 +67,20 @@ final class InteriorAudit {
         verifyRoutes(p, plan, AccessAudit.verify(p, plan, true));
     }
 
-    private static void lounge(Placement p, BlueprintCanvas plan, Set<Pos> route, int u, int v, int width, int depth, int y) {
-        var f = new Frame(null, p.minX(), p.minZ(), p.width(), p.depth(), p.front());
-        for (int x = u; x < u + width; x++) for (int z = v; z < v + depth; z++) {
-            Pos seat = new Pos(f.worldX(x, z), y, f.worldZ(x, z));
-            if (plan.blocks.get(seat) instanceof Stairs step
-                    && step.getHalf() == org.bukkit.block.data.Bisected.Half.BOTTOM
-                    && !plan.blocks.getOrDefault(new Pos(seat.x(), y + 1, seat.z()), B.AIR).getMaterial().isSolid()
-                    && RegionalAccess.approach(route, seat, 0)) return;
+    /** Narrow rooms place the coffee table at the side of the screen to keep both aisles. */
+    private static void screen(BlueprintCanvas plan, Pos at, BlockFace face) {
+        for (int d = 1; d <= 5; d++) {
+            Pos floor = new Pos(at.x() + d * face.getModX(), at.y() - 1, at.z() + d * face.getModZ());
+            if (!plan.blocks.getOrDefault(new Pos(floor.x(), at.y(), floor.z()), B.AIR).getMaterial().isAir()) break;
+            var seat = plan.decor.get(floor);
+            if (seat != null && seat.model().equals("sofa") && seat.facing() == face.getOppositeFace()) return;
         }
-        throw new IllegalStateException("Séjour inaccessible à " + u + "," + y + "," + v + " dans " + p);
+        throw new IllegalStateException("Écran sans vue depuis le canapé " + at);
     }
 
     /** Test at floor height. A path on the other side of a corner, or from the stair below,
      * is no use for a tap, storage, appliance, bed or seat. */
     static void verifyRoutes(Placement p, BlueprintCanvas plan, Set<Pos> route) {
-        int y = p.floorY() + 1;
-        if (p.kind() == Kind.APARTMENT) {
-            for (int level = 0; level < Homes.storeys(p.seed()); level++)
-                for (int u : new int[]{1, 10}) lounge(p, plan, route, u, 5, 4, 3, y + 4 * level);
-        } else if (HomeRepairs.porch(p)) {
-            lounge(p, plan, route, StructureLibrary.garage(p.seed()).mirrored() ? 6 : 8, 4, 1, 1, y);
-        } else if (RowAttics.supports(p)) {
-            lounge(p, plan, route, p.width() - 6, 5, 2, 1, y);
-        } else if (p.kind() == Kind.CABIN) {
-            lounge(p, plan, route, 3, 5, 1, 1, y);
-        } else if (p.kind() == Kind.FARM) {
-            lounge(p, plan, route, 9, 11, 1, 1, y);
-        } else {
-            lounge(p, plan, route, 1, 1, p.width() - 2, p.depth() - 2, y);
-        }
         for (Pos stock : plan.containers.keySet()) if (!RegionalAccess.approach(route, stock, 0))
             throw new IllegalStateException("Rangement inaccessible " + stock + " dans " + p);
         plan.blocks.forEach((at, data) -> {
@@ -103,20 +89,13 @@ final class InteriorAudit {
                 throw new IllegalStateException("Lit ou four inaccessible " + at + " dans " + p);
         });
         plan.decor.forEach((at, decor) -> {
-            Pos stand = decor.tall() || decor.model().equals("bin") ? at : new Pos(at.x(), at.y() - 1, at.z());
+            Pos stand = decor.floorStanding() ? at : new Pos(at.x(), at.y() - 1, at.z());
             var face = decor.facing();
-            boolean accessible = switch (decor.model()) {
-                case "shower" -> RegionalAccess.approach(route, at, 0);
-                // Both corners of the studio WC are occupied by low, original stock and plumbing.
-                // Its diagonal approach is the empty tile just inside the bathroom door.
-                case "toilet" -> RegionalAccess.approach(route, stand, 0) || p.kind() == Kind.APARTMENT
-                        && route.contains(new Pos(at.x() + face.getModX() + face.getModZ(), at.y(),
-                        at.z() + face.getModZ() - face.getModX()));
-                case "microwave", "toaster", "coffee", "sink" ->
-                    route.contains(new Pos(stand.x() + face.getModX(), stand.y(), stand.z() + face.getModZ()));
-                default -> RegionalAccess.approach(route, stand, 0);
-            };
-            if (!accessible) throw new IllegalStateException("Équipement inaccessible " + decor + " en " + at + " dans " + p);
+            if (!RegionalAccess.face(route, stand, face))
+                throw new IllegalStateException("Face inaccessible " + decor + " en " + at + " dans " + p);
+            if (decor.model().equals("toilet") && !RegionalAccess.backing(plan, at, face))
+                throw new IllegalStateException("WC sans mur plein " + at + " dans " + p);
+            if (decor.model().equals("tv")) screen(plan, at, face);
         });
     }
 
@@ -139,7 +118,8 @@ final class InteriorAudit {
             counts.merge(decor.model(), 1, Integer::sum);
         });
         if (counts.getOrDefault("sink", 0) != homes * 2 || counts.getOrDefault("shower", 0) != homes
-                || counts.getOrDefault("toilet", 0) != homes
+                || counts.getOrDefault("toilet", 0) != homes || counts.getOrDefault("tv", 0) != homes
+                || (HomeInteriors.supports(p) || HomeRepairs.porch(p)) && counts.getOrDefault("table", 0) != homes
                 || (HomeInteriors.supports(p) || HomeRepairs.porch(p)) && counts.getOrDefault("microwave", 0) != homes)
             throw new IllegalStateException("Équipement incomplet " + counts + " dans " + p);
         var before = BuildingUpgrade.reference(p, city, 13);

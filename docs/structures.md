@@ -155,10 +155,12 @@ python3 -m unittest discover -s tests -p 'test_*structures.py'
 
 `StructureLibrary` prépare les états à l’activation du plugin. `Structures` choisit une variante avec la graine de la parcelle. `Frame` applique la rotation et `ChunkCanvas` limite les écritures au chunk en cours. `CityLayout.placeAt` rejoue le plan pour la fouille. `AccessAudit` contrôle les quatre orientations et les correspondances souterraines. Les [autotests Paper](../AGENTS.md) comparent aussi le plan à des buffers de chunks générés. Exécute-les uniquement sur une copie locale jetable.
 
-## Aménager les logements V15
+## Aménager les logements V16
 
 Les immeubles longent les rues desservies. Les mitoyennes et pavillons gardent les parcelles résidentielles reliées à la voirie. Réserver les logements ruraux aux lisières et aux fermes. Dans la Vallée, respecter le retrait des étages, les vues depuis la chambre et l’accès commun des immeubles sur commerce. Dans le centre, dessiner les stocks et les ouvertures avant de meubler. Ne jamais condamner une réserve pour agrandir une cuisine.
 
 Les [23 exemples, scripts et tables de butin](../structures/foyers/README.md) utilisent les plans Java du centre. Les [exports des Brisants](../structures/brisants/README.md) couvrent les variantes régionales. Les accessoires du pack suivent les coordonnées et orientations données par `Canvas.decor`. Un support détruit ou remplacé suspend l’affichage. Le plan de cuisine emploie la même position pour le clic. Conserver les volumes accessibles même lorsque le pack est refusé.
+
+Le côté utile de chaque objet est le +Z local. Appliquer le demi-tour compensatoire dans `HomeFurniture.pose`, puis l’orientation du plan. Garder la porte du micro-ondes et les commandes devant une case accessible. Pour des WC, réserver deux blocs opaques en hauteur derrière le réservoir. Un mur percé masque les WC jusqu’à réparation. Vérifier la vue depuis le canapé vers l’écran, dégager la table basse de l’axe de passage et exclure les assises des chemins calculés. Tester les variantes en blocs sans pack et les anciens logements V14 et V15, y compris les ornements laissés par une rénovation intermédiaire.
 
 Vérifier sur copie jetable les accès dans `InteriorAudit` et `BuildingAudit`, les rénovations protégées et les anciennes tablettes dans `SelfTest`. Inspecter le dégagement de chaque palier et traverser les pièces dans les deux sens. Les objets décoratifs doivent rester hors des passages même s’ils n’ont aucune collision côté client. Les deux exports d’atlas décrivent le bâti. La [planche du mobilier](../resource-pack/mobilier.png) présente les petits modèles affichés à proximité.

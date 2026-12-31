@@ -17,6 +17,11 @@ final class FurniturePlan implements Canvas {
         boolean electric() { return model.equals("toaster") || model.equals("microwave") || model.equals("coffee"); }
         boolean tall() { return model.equals("shower") || model.equals("toilet"); }
         boolean sink() { return model.equals("sink"); }
+        boolean lounge() { return model.equals("sofa") || model.equals("table") || model.equals("tv"); }
+        boolean floorStanding() {
+            return tall() || model.equals("bin") || model.equals("sofa") || model.equals("table");
+        }
+        boolean needsFront() { return tall() || electric() || sink(); }
         float yaw() {
             return switch (facing) {
                 case SOUTH -> 0;

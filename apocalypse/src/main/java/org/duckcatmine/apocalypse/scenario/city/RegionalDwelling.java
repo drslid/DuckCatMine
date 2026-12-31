@@ -21,9 +21,17 @@ record RegionalDwelling(int x, int y, int z, BlockFace front, long seed, Materia
                 x,z,size(),size(),front,seed,y);
     }
 
-    void build(Frame frame, boolean modern, boolean furnished) {
-        if (villa) ValleyHomes.build(frame,y,wall,seed,snow,rich,modern,furnished);
-        else EstuaryBlocks.build(frame,u(),y,v(),wall,ground,levels,seed,broken,modern,furnished);
+    enum Interior {
+        LEGACY, V14, V15, V16;
+
+        static Interior current(boolean harbour) { return harbour ? V16 : LEGACY; }
+        boolean modern() { return this!=LEGACY; }
+        boolean furnished() { return this==V15 || this==V16; }
+    }
+
+    void build(Frame frame, Interior interior) {
+        if (villa) ValleyHomes.build(frame,y,wall,seed,snow,rich,interior);
+        else EstuaryBlocks.build(frame,u(),y,v(),wall,ground,levels,seed,broken,interior);
     }
 
     boolean basin(int x,int y,int z,boolean hook,boolean modern) {

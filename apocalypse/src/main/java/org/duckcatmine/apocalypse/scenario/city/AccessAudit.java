@@ -122,10 +122,7 @@ final class AccessAudit {
     // of a room. Only allow actual flights. Keep the historical audits unchanged.
     private static boolean clearRoute(BlueprintCanvas plan, Pos feet) {
         var object = plan.decor.get(feet);
-        if (object != null && switch (object.model()) {
-            case "toilet", "bin", "shower" -> true;
-            default -> false;
-        }) return false;
+        if (object != null && object.floorStanding()) return false;
         int x = feet.x(), y = feet.y() - 1, z = feet.z();
         if (!(data(plan.blocks,x,y,z) instanceof Stairs step)) return true;
         if (step.getHalf() != org.bukkit.block.data.Bisected.Half.BOTTOM) return false;

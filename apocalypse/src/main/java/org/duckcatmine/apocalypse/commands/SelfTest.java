@@ -498,7 +498,7 @@ final class SelfTest {
         check(lines, "caves des immeubles", () -> plugin.sites().trialApartmentCellar(street(plugin, world).getBlock().getLocation().add(0, 166, -32)));
         check(lines, "styles des immeubles", () -> plugin.sites().trialApartments(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
         check(lines, "rénovation des logements de la Vallée", () -> org.duckcatmine.apocalypse.scenario.city.ValleyRenovation.trial(plugin, street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
-        check(lines, "habitations V13 à V15", () -> plugin.sites().trialResidences(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
+        check(lines, "habitations V13 à V16", () -> plugin.sites().trialResidences(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
         check(lines, "greniers des maisons", () -> plugin.sites().trialAttic(street(plugin, world).getBlock().getLocation().add(0, 140, -32)));
         check(lines, "sites d’extraction", () -> plugin.extraction().siteTest(world));
         check(lines, "balise d’extraction", () -> plugin.extraction().signalTest(street(plugin, world).add(0, 200, 0)));

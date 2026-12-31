@@ -46,6 +46,14 @@ class ResidentialTapsTest {
             assertFalse(tap(tall, 7, 1, 4, true)); // coat rack
             assertTrue(tap(farm, 10, 1, 5, false));
             assertFalse(tap(farm, 10, 1, 6, false));
+            assertTrue(tap(farm, 4, 1, 7, true));
+            assertTrue(tap(tall, 1, 1, 3, true));
+            assertTrue(tap(small, 1, 1, 3, true));
+            assertFalse(tap(small, 1, 1, 3, false));
+            var cabin = new Placement(Kind.CABIN, -2, 15, 11, 11, front, 6, 74);
+            assertTrue(tap(cabin, 3, 1, 4, true));
+            assertTrue(tap(cabin, 7, 1, 5, true));
+            assertFalse(tap(cabin, 3, 2, 4, true));
             assertFalse(tap(new Placement(Kind.SHOP, 40, -20, 12, 16, front, 1, 64), 1, 5, 1, true));
         }
     }

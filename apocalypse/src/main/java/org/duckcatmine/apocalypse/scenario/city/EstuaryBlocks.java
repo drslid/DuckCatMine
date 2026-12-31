@@ -49,7 +49,13 @@ final class EstuaryBlocks {
             CARTOGRAPHY_TABLE,FLETCHING_TABLE,SMITHING_TABLE,BLAST_FURNACE,COMPOSTER,CAULDRON,
             NOTE_BLOCK,CHISELED_BOOKSHELF,DECORATED_POT,BELL,STONECUTTER,ANVIL,END_ROD,GRINDSTONE};
     static void build(Canvas c,int x,int y,int z,Material wall,PlaceType type,int floors,long seed,boolean broken,boolean modern) {
-        int w=17+2*Math.floorMod(seed>>7,3),d=18+Math.floorMod(seed>>11,4);
+        build(c,x,y,z,wall,type,floors,seed,broken,modern,modern);
+    }
+    static int depth(long seed) { return 18+Math.floorMod(seed>>11,4); }
+
+    static void build(Canvas c,int x,int y,int z,Material wall,PlaceType type,int floors,long seed,boolean broken,
+                      boolean modern, boolean furnished) {
+        int w=17+2*Math.floorMod(seed>>7,3),d=depth(seed);
         Room base=new Room(c,x,y,z);
         base.box(-1,1,-1,w+2,4,d+2,AIR);
         for(int level=0;level<floors;level++) {
@@ -122,6 +128,10 @@ final class EstuaryBlocks {
                 r.stock(12,d-3,PlaceType.BATHROOM);
             }
             if (modern) LivingRooms.suite(r,w,d,plan,level==0 ? type : PlaceType.HOUSE,broken && level>0);
+            if (furnished && (level>0 || type==PlaceType.HOUSE || type==PlaceType.BEDROOM)) {
+                int split=floors>1 ? Math.min(5+plan%5,7-shift) : 5+plan%5;
+                DomesticRooms.flat(r,w,d,plan,split,broken && level>0,floors>1 && split+shift==7);
+            }
             r.vines(3,d,4,seed+level);
         }
         // Fixed vertical core even when the facade is displaced one block per storey.

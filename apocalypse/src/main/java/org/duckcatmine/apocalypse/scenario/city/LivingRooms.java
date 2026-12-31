@@ -9,6 +9,11 @@ import org.duckcatmine.apocalypse.scenario.city.EstuaryBlocks.Room;
 /** Small, functional groups of furniture. Keep the two central aisles and all storage fronts open. */
 final class LivingRooms {
     private LivingRooms() {}
+
+    static boolean basin(CityLayout city,int x,int y,int z,boolean hook) {
+        var lot=RegionalDwelling.at(city,x,z);
+        return lot!=null && lot.basin(x,y,z,hook,city.harbour());
+    }
     private static final Material[] RUG={RED_CARPET,ORANGE_CARPET,MOSS_CARPET,CYAN_CARPET,BROWN_CARPET};
     private static final Material[] PLANT={POTTED_FERN,POTTED_AZALEA_BUSH,POTTED_RED_TULIP,POTTED_BLUE_ORCHID,POTTED_OXEYE_DAISY};
 
@@ -16,10 +21,9 @@ final class LivingRooms {
     // details over full furniture blocks, inside an enclosed storey and within the current chunk.
     static void centre(ChunkCanvas c,CityLayout.Placement p) {
         int levels=switch(p.kind()) {
-            case APARTMENT -> Homes.storeys(p.seed());
             case HOSPITAL -> 3;
-            case HOUSE_LARGE, POLICE -> 2;
-            case HOUSE_SMALL, FARMHOUSE, SHOP, SUPERMARKET, PHARMACY, GARAGE, WAREHOUSE, FIRE_STATION -> 1;
+            case POLICE -> 2;
+            case SHOP, SUPERMARKET, PHARMACY, GARAGE, WAREHOUSE, FIRE_STATION -> 1;
             default -> 0;
         };
         for(int level=0;level<levels;level++) {
@@ -28,16 +32,21 @@ final class LivingRooms {
                 for(int z=Math.max(p.minZ()+1,c.minZ());z<=Math.min(p.maxZ()-1,c.minZ()+15);z++) {
                     if(!c.material(x,y+1,z).isAir() || !c.material(x,y+2,z).isAir()
                             || !(c.material(x,y+3,z).isSolid() || c.material(x,y+4,z).isSolid())) continue;
-                    int style=Math.floorMod(CityLayout.mix(p.seed()+level,x,z),5);
-                    Material prop=switch(c.material(x,y,z)) {
-                        case BOOKSHELF,JUKEBOX,NOTE_BLOCK -> style==0?LANTERN:PLANT[style];
-                        case LOOM,CARTOGRAPHY_TABLE -> style%2==0?FLOWER_POT:WHITE_CANDLE;
-                        case POLISHED_ANDESITE,SMOOTH_QUARTZ -> style==0?PLANT[style]:null;
-                        default -> null;
-                    };
+                    Material prop=tabletop(c.material(x,y,z),p.seed()+level,x,z);
                     if(prop!=null) c.set(x,y+1,z,B.of(prop));
                 }
         }
+    }
+
+    /** Shared with the V14 migration, where only the exact old decoration may be removed. */
+    static Material tabletop(Material base, long seed, int x, int z) {
+        int style = Math.floorMod(CityLayout.mix(seed,x,z),5);
+        return switch (base) {
+            case BOOKSHELF, JUKEBOX, NOTE_BLOCK -> style == 0 ? LANTERN : PLANT[style];
+            case LOOM, CARTOGRAPHY_TABLE -> style%2 == 0 ? FLOWER_POT : WHITE_CANDLE;
+            case POLISHED_ANDESITE, SMOOTH_QUARTZ -> style == 0 ? PLANT[style] : null;
+            default -> null;
+        };
     }
 
     private static void seat(Room r,int x,int z,BlockFace back) {

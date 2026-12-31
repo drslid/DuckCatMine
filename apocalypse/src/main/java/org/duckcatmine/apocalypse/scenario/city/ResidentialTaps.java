@@ -44,6 +44,7 @@ public final class ResidentialTaps {
     }
 
     static boolean planned(CityLayout city, int x, int y, int z, boolean hook) {
+        if (LivingRooms.basin(city, x, y, z, hook)) return true;
         for (var p : city.placementsAt(x, z))
             if (matches(p, x, y, z, hook, false)) return true;
         // V2 and V3 already had bathroom taps, but no kitchen taps or stand-alone washbasins.
@@ -59,6 +60,15 @@ public final class ResidentialTaps {
         if (HomeRepairs.porch(p)) {
             var model = StructureLibrary.selected("houses", p.seed());
             if (model != null) return hook && moduleTap(frame, model, x, h, z);
+        }
+        if (!previous && hook && h == 1) {
+            boolean kitchen = switch (p.kind()) {
+                case HOUSE_SMALL, HOUSE_LARGE, FARMHOUSE -> at(frame, x, z, 1, 3);
+                case FARM -> at(frame, x, z, 4, 7);
+                case CABIN -> at(frame, x, z, 3, 4) || at(frame, x, z, 7, 5);
+                default -> false;
+            };
+            if (kitchen) return true;
         }
         return switch (p.kind()) {
             case HOUSE_SMALL, FARMHOUSE -> !previous && !hook && h == 1 && at(frame, x, z, p.width() - 2, 1);
@@ -117,7 +127,7 @@ public final class ResidentialTaps {
                         boolean hook = top != null && top.getMaterial() == Material.TRIPWIRE_HOOK;
                         if (planned(city, pos.x(), pos.y(), pos.z(), hook)) found++;
                     }
-                    int expected = module ? 2 : p.kind() == Kind.APARTMENT ? 4 * Homes.storeys(p.seed()) : 1;
+                    int expected = p.kind() == Kind.APARTMENT ? 4 * Homes.storeys(p.seed()) : 2;
                     if ((!module || StructureLibrary.bundledHouses()) && found != expected)
                         throw new IllegalStateException("Robinets " + found + "/" + expected + " dans " + p);
                     count += found;

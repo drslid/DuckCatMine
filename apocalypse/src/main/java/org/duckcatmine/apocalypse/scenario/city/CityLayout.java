@@ -1182,7 +1182,7 @@ public final class CityLayout {
     }
 
     /** Draws every structure that touches the chunk on a canvas, without placing anything in the world. */
-    private void replay(int chunkX, int chunkZ, Canvas canvas) {
+    void replay(int chunkX, int chunkZ, Canvas canvas) {
         int x0 = chunkX << 4, z0 = chunkZ << 4;
         regional(canvas,x0,z0);
         int ci1 = cellOf(x0), ci2 = cellOf(x0 + 15), cj1 = cellOf(z0), cj2 = cellOf(z0 + 15);

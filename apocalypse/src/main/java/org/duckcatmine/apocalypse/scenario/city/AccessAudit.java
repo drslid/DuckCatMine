@@ -118,7 +118,27 @@ final class AccessAudit {
         return walk(plan, start, allowed, reversible, 50_000);
     }
 
+    // A chair or an upturned stair used as a table is not a route to the other side
+    // of a room. Only allow actual flights. Keep the historical audits unchanged.
+    private static boolean clearRoute(BlueprintCanvas plan, Pos feet) {
+        var object = plan.decor.get(feet);
+        if (object != null && switch (object.model()) {
+            case "toilet", "bin", "shower" -> true;
+            default -> false;
+        }) return false;
+        int x = feet.x(), y = feet.y() - 1, z = feet.z();
+        if (!(data(plan.blocks,x,y,z) instanceof Stairs step)) return true;
+        if (step.getHalf() != org.bukkit.block.data.Bisected.Half.BOTTOM) return false;
+        var face = step.getFacing();
+        for (int dy : new int[]{-1,1}) {
+            var other = data(plan.blocks,x + dy*face.getModX(),y + dy,z + dy*face.getModZ());
+            if (other instanceof Stairs s && s.getFacing() == face && s.getHalf() == step.getHalf()) return true;
+        }
+        return false;
+    }
+
     private static Set<Pos> walk(BlueprintCanvas plan, Pos start, Predicate<Pos> allowed, boolean reversible, int limit) {
+        if (!plan.decor.isEmpty()) allowed = allowed.and(pos -> clearRoute(plan,pos));
         Set<BlueprintCanvas.Pos> reachable = new HashSet<>();
         ArrayDeque<BlueprintCanvas.Pos> queue = new ArrayDeque<>();
         queue.add(start);

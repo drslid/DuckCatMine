@@ -521,6 +521,7 @@ public final class DuckCatApocalypse extends JavaPlugin {
         if(resonant!=null)resonant.close();
         if(nemesis!=null)nemesis.close();
         if(director!=null)director.close();
+        if (sites != null) sites.cleanHomes();
         if(horrorModels!=null)horrorModels.close();
         if(horror!=null)horror.close();
         if(rockets!=null)rockets.close();

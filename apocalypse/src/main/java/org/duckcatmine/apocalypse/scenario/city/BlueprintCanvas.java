@@ -9,6 +9,10 @@ final class BlueprintCanvas implements Canvas {
     record Pos(int x, int y, int z) {}
     final Map<Pos, BlockData> blocks = new LinkedHashMap<>();
     final Map<Pos, PlaceType> containers = new LinkedHashMap<>();
+    final Map<Pos, FurniturePlan.Decor> decor = new LinkedHashMap<>();
+    @Override public void decor(int x, int y, int z, String model, org.bukkit.block.BlockFace facing) {
+        decor.put(new Pos(x, y, z), new FurniturePlan.Decor(model, facing));
+    }
     @Override public void set(int x, int y, int z, BlockData data) {
         Pos pos = new Pos(x, y, z); blocks.put(pos, data); containers.remove(pos);
     }

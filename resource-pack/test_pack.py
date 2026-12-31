@@ -4,12 +4,56 @@ import base64,hashlib,json,tempfile,unittest,zipfile,zlib
 
 import blockbench
 import build
+import furniture
 import motors
 import vehicles
 from test_labpbr import LabPBRTest  # Include sidecar tests in the existing CI entry point.
 
 ROOT=Path(__file__).resolve().parent.parent
 class PackTest(unittest.TestCase):
+    def test_household_display_models_share_one_dispatcher_and_fit_the_reserved_space(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text())
+        self.assertIs(manifest['furniture'], True)
+        expected = {'microwave', 'toaster', 'coffee', 'dishes', 'bin', 'sink',
+                    'sink_hook', 'toilet', 'shower', 'bedside', 'radio'}
+        with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(root / manifest['filename']) as pack:
+            assets = Path(tmp) / 'assets/duckcatmine'
+            furniture.build_furniture(assets, build.box, build.write_json)
+            for path in assets.rglob('*.json'):
+                self.assertEqual(pack.read(path.relative_to(tmp).as_posix()), path.read_bytes())
+            selector = json.loads(pack.read('assets/duckcatmine/items/home.json'))['model']
+            self.assertEqual(selector['type'], 'minecraft:select')
+            self.assertEqual(selector['property'], 'minecraft:custom_model_data')
+            self.assertEqual(selector['index'], 0)
+            self.assertEqual(selector['fallback'], {'type': 'minecraft:empty'})
+            self.assertCountEqual([c['when'] for c in selector['cases']], ['duckcatmine:' + k for k in expected])
+            for case in selector['cases']:
+                key = case['when'].removeprefix('duckcatmine:')
+                with self.subTest(key=key):
+                    model = case['model']
+                    self.assertEqual(model['type'], 'minecraft:model')
+                    self.assertEqual(model['model'], 'duckcatmine:item/home/' + key)
+                    mesh = json.loads(pack.read(f'assets/duckcatmine/models/item/home/{key}.json'))
+                    parts = mesh['elements']
+                    self.assertLessEqual(len(parts), 32)
+                    # The shower display sits half a block up. Other displays sit on the surface.
+                    floor = 0 if key == 'shower' else 8
+                    ceiling = floor + {'shower': 32, 'toilet': 20}.get(key, 16)
+                    self.assertEqual(min(p['from'][1] for p in parts), floor)
+                    for part in parts:
+                        for lo, hi, low, high in zip(part['from'], part['to'], [0, floor, 0], [16, ceiling, 16]):
+                            self.assertTrue(low <= lo < hi <= high <= 32)
+                    indicators = [(side, face['tintindex']) for part in parts
+                                  for side, face in part['faces'].items() if 'tintindex' in face]
+                    if key in {'microwave', 'toaster', 'coffee'}:
+                        self.assertEqual(indicators, [('south', 0)])
+                        self.assertEqual(model['tints'], [
+                            {'type': 'minecraft:custom_model_data', 'index': 0, 'default': 0x303030}])
+                    else:
+                        self.assertEqual(indicators, [])
+                        self.assertNotIn('tints', model)
+
     def test_editable_models_recover_authored_geometry_from_bundled_pack(self):
         rigs = json.loads(blockbench.RIGS.read_text(encoding='utf-8'))
         with tempfile.TemporaryDirectory() as tmp:

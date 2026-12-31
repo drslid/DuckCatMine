@@ -42,8 +42,11 @@ final class ResidentialUpgrade {
         if (HomeRepairs.protectedBuilding(plugin, world, p)) return true;
         String suffix = (p.minX() & 15) + "_" + (p.minZ() & 15);
         var data = world.getChunkAt(p.minX() >> 4, p.minZ() >> 4).getPersistentDataContainer();
-        boolean older = changesStyle(p) && !data.has(new NamespacedKey(plugin, "home_v13_" + suffix));
-        return upgrade(plugin, world, city, p, new NamespacedKey(plugin, "home_v14_" + suffix), older ? 12 : 13, 14);
+        var marker = new NamespacedKey(plugin, "home_v15_" + suffix);
+        if (data.has(marker)) return true;
+        int from = data.has(new NamespacedKey(plugin, "home_v14_" + suffix)) ? 14
+                : changesStyle(p) && !data.has(new NamespacedKey(plugin, "home_v13_" + suffix)) ? 12 : 13;
+        return upgrade(plugin, world, city, p, marker, from, 15);
     }
 
     private static BlueprintCanvas plan(CityLayout city, Placement p, int revision) {
@@ -55,21 +58,57 @@ final class ResidentialUpgrade {
         return result;
     }
 
-    private static List<Edit> changes(Placement p, BlueprintCanvas before, BlueprintCanvas after, BlueprintCanvas earlier) {
-        if (!before.containers.equals(after.containers) || earlier != null && !earlier.containers.equals(after.containers))
-            throw new IllegalStateException("Fouilles déplacées " + p);
+    /** Plans 5 and 6 added occasional ornaments after V14. Reproduce the exact old height,
+     * seed and ceiling checks. Leave unrelated flowers and lamps in place. */
+    private static BlueprintCanvas tabletops(Placement p, BlueprintCanvas before, BlueprintCanvas after) {
+        var decorated = new BlueprintCanvas();
+        decorated.blocks.putAll(before.blocks);
+        decorated.containers.putAll(before.containers);
+        int levels = switch (p.kind()) {
+            case APARTMENT -> Homes.storeys(p.seed());
+            case HOUSE_LARGE -> 2;
+            default -> 1;
+        };
+        for (int level = 0; level < levels; level++) {
+            int y = p.floorY() + 1 + level * 4;
+            for (int x = p.minX() + 1; x < p.maxX(); x++) for (int z = p.minZ() + 1; z < p.maxZ(); z++) {
+                Pos base = new Pos(x, y, z), top = new Pos(x, y + 1, z);
+                var support = before.blocks.getOrDefault(base, B.AIR);
+                var item = LivingRooms.tabletop(support.getMaterial(), p.seed() + level, x, z);
+                if (item == null || !before.blocks.getOrDefault(top, B.AIR).getMaterial().isAir()
+                        || !before.blocks.getOrDefault(new Pos(x, y + 2, z), B.AIR).getMaterial().isAir()
+                        || !(before.blocks.getOrDefault(new Pos(x, y + 3, z), B.AIR).getMaterial().isSolid()
+                        || before.blocks.getOrDefault(new Pos(x, y + 4, z), B.AIR).getMaterial().isSolid())) continue;
+                if (after.decor.containsKey(top) || !support.equals(after.blocks.getOrDefault(base, B.AIR))
+                        || !after.blocks.getOrDefault(top, B.AIR).getMaterial().isAir())
+                    decorated.set(x, y + 1, z, B.of(item));
+            }
+        }
+        return decorated;
+    }
+
+    private static List<Edit> changes(Placement p, List<BlueprintCanvas> previous, BlueprintCanvas after) {
+        var before = previous.getFirst();
         var points = new LinkedHashSet<>(before.blocks.keySet());
         points.addAll(after.blocks.keySet());
-        if (earlier != null) points.addAll(earlier.blocks.keySet());
+        for (var plan : previous) {
+            if (!plan.containers.equals(after.containers)) throw new IllegalStateException("Fouilles déplacées " + p);
+            if (plan != before) points.addAll(plan.blocks.keySet());
+        }
         var delta = new ArrayList<Edit>();
         for (Pos q : points) {
             if (q.y() < p.floorY() || !p.contains(q.x(), q.z())) continue;
             var old = before.blocks.getOrDefault(q, B.AIR);
             var next = after.blocks.getOrDefault(q, B.AIR);
-            var first = earlier == null ? old : earlier.blocks.getOrDefault(q, B.AIR);
-            if (old.equals(next) && first.equals(next)) continue;
-            if (before.containers.containsKey(q) || old instanceof Bed || next instanceof Bed || first instanceof Bed)
-                throw new IllegalStateException("Lit ou réserve modifié " + q);
+            boolean different = false;
+            for (var plan : previous) {
+                var original = plan.blocks.getOrDefault(q, B.AIR);
+                if (original.equals(next)) continue;
+                if (plan.containers.containsKey(q) || original instanceof Bed || next instanceof Bed)
+                    throw new IllegalStateException("Lit ou réserve modifié " + q);
+                different = true;
+            }
+            if (!different) continue;
             delta.add(new Edit(q, old, next, null));
         }
         return delta;
@@ -100,20 +139,23 @@ final class ResidentialUpgrade {
         if (data.has(marker)) return true;
         var edits = new ArrayList<Edit>();
         boolean legacy = false;
-        // A plot can straddle chunks generated by three releases. Check the entire union before writing.
+        // Preflight the union once. Adjacent chunks may still contain V12, V13, V14 and V15.
         var after = plan(city, p, to);
-        var before = plan(city, p, to - 1);
-        var earlier = from < to - 1 ? plan(city, p, from) : null;
-        for (var change : changes(p, before, after, earlier)) {
+        var previous = new ArrayList<BlueprintCanvas>();
+        for (int revision = to - 1; revision >= from; revision--) previous.add(plan(city, p, revision));
+        if (to == 15 && city.harbour()) previous.add(tabletops(p, previous.getFirst(), after));
+        for (var change : changes(p, previous, after)) {
             var b = block(world, change.pos());
             var live = b.getBlockData();
             if (matches(change.after(), live)) continue;
-            boolean original = matches(change.before(), live)
-                    || earlier != null && matches(earlier.blocks.getOrDefault(change.pos(), B.AIR), live);
+            boolean original = false;
+            for (var old : previous)
+                if (matches(old.blocks.getOrDefault(change.pos(), B.AIR), live)) { original = true; break; }
             if (!original || !HomeRepairs.untouched(plugin, b)
                     || b.getState(false) instanceof TileState || !world.getWorldBorder().isInside(b.getLocation())
                     || !plugin.placed().claimsAt(b.getLocation()).isEmpty()) return true;
-            if (live.getMaterial().isOccluding()) legacy = true;
+            // A washroom may only replace an original stair or slab. Both prove the old layout.
+            if (!live.getMaterial().isAir()) legacy = true;
             edits.add(new Edit(change.pos(), live, change.after(), null));
         }
         // Never refill a hole or recreate missing decorations on evidence of air alone.
@@ -135,7 +177,10 @@ final class ResidentialUpgrade {
                 var p = new Placement(Kind.HOUSE_LARGE, at.getBlockX() - 7, at.getBlockZ() - 7, 15, 14,
                         BlockFace.NORTH, seed, at.getBlockY());
                 exercise(plugin, world, city, p, 13);
-                if (seed == 15) exercise(plugin, world, city, p, 14);
+                if (seed == 15) {
+                    exercise(plugin, world, city, p, 14);
+                    exercise(plugin, world, city, p, 15);
+                }
                 homes++;
             }
         }
@@ -143,14 +188,22 @@ final class ResidentialUpgrade {
             var p = new Placement(Kind.APARTMENT, at.getBlockX() - 7, at.getBlockZ() - 7, 15, 15,
                     BlockFace.WEST, seed, at.getBlockY());
             exercise(plugin, world, city, p, 13);
-            if (seed == 30) exercise(plugin, world, city, p, 14);
+            if (seed == 30) {
+                exercise(plugin, world, city, p, 14);
+                exercise(plugin, world, city, p, 15);
+            }
         }
+        // A harbour-plan apartment with an old auto-generated tabletop in a new appliance bay.
+        var furnished = new Placement(Kind.APARTMENT, at.getBlockX() - 7, at.getBlockZ() - 7, 15, 15,
+                BlockFace.WEST, 0, at.getBlockY());
+        exercise(plugin, world, CityLayout.of(world.getSeed(), true, true, 6), furnished, 15);
         for (var kind : new Kind[]{Kind.HOUSE_SMALL, Kind.HOUSE_LARGE}) {
             var p = new Placement(kind, at.getBlockX() - 7, at.getBlockZ() - 7, 12, 15,
                     BlockFace.SOUTH, 42, at.getBlockY());
             exercise(plugin, world, city, p, 14);
+            exercise(plugin, world, city, p, 15);
         }
-        return homes + " pavillons, 5 immeubles et 2 maisons en rangée, travaux uniques, conflits et dépôts conservés";
+        return homes + " pavillons, 6 immeubles et 2 maisons en rangée, mobilier V15, anciennes tablettes, conflits et dépôts conservés";
     }
 
     private static void exercise(DuckCatApocalypse plugin, World world, CityLayout city, Placement p, int to) {
@@ -158,7 +211,9 @@ final class ResidentialUpgrade {
         var data = world.getChunkAt(p.minX() >> 4, p.minZ() >> 4).getPersistentDataContainer();
         var before = plan(city, p, to - 1);
         var after = plan(city, p, to);
-        var delta = changes(p, before, after, null);
+        boolean ornaments = to == 15 && p.kind() == Kind.APARTMENT && p.seed() == 0;
+        var decorated = ornaments ? tabletops(p, before, after) : before;
+        var delta = changes(p, List.of(decorated), after);
         if (to == 13 && !changesStyle(p) || delta.isEmpty()) throw new IllegalStateException("Variante inchangée " + p);
         var stock = after.containers.entrySet().stream().filter(e -> e.getValue() == PlaceType.BEDROOM)
                 .findFirst().orElseThrow().getKey();
@@ -189,6 +244,15 @@ final class ResidentialUpgrade {
                 top.setType(Material.OXIDIZED_LIGHTNING_ROD, false);
                 if (!matches(rod.before(), top.getBlockData()))
                     throw new IllegalStateException("Patine inattendue " + rod.before() + " / " + top.getBlockData());
+            } else if (ornaments) {
+                var old = delta.stream().filter(e -> !e.before().equals(before.blocks.getOrDefault(e.pos(), B.AIR)))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("Ancienne tablette absente"));
+                var top = block(world, old.pos());
+                top.setType(Material.POTTED_CACTUS, false);
+                upgrade(plugin, world, city, p, marker, to - 1, to);
+                if (data.has(marker) || top.getType() != Material.POTTED_CACTUS)
+                    throw new IllegalStateException("Plante inconnue remplacée");
+                top.setBlockData(old.before(), false);
             } else {
                 // A section generated since the update must not prevent the neighbouring chunk from catching up.
                 for (var e : delta) if ((e.pos().x() >> 4) == (first.pos().x() >> 4))

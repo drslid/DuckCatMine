@@ -2,12 +2,26 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.HashSet;
 import java.util.Set;
+import org.bukkit.Material;
 import org.junit.jupiter.api.Test;
 
 class InteriorsTest {
+    @Test void migrationUsesTheExactPreexistingTabletopAtItsWorldCoordinates() {
+        // V14 fixtures straddling a negative chunk boundary. Adjacent props are not interchangeable.
+        assertEquals(Material.POTTED_OXEYE_DAISY, LivingRooms.tabletop(Material.NOTE_BLOCK, 42, -16, -33));
+        assertEquals(Material.POTTED_AZALEA_BUSH, LivingRooms.tabletop(Material.NOTE_BLOCK, 42, -16, -32));
+        assertEquals(Material.LANTERN, LivingRooms.tabletop(Material.NOTE_BLOCK, 42, -16, -31));
+        assertEquals(Material.WHITE_CANDLE, LivingRooms.tabletop(Material.LOOM, 42, -16, -32));
+        assertEquals(Material.FLOWER_POT, LivingRooms.tabletop(Material.LOOM, 42, -16, -31));
+        assertEquals(Material.POTTED_FERN, LivingRooms.tabletop(Material.SMOOTH_QUARTZ, 42, -16, -31));
+        assertNull(LivingRooms.tabletop(Material.SMOOTH_QUARTZ, 42, -16, -32));
+        assertNull(LivingRooms.tabletop(Material.CHEST, 42, -16, -31));
+    }
+
     @Test void noPlanRepeatsInTheTallestTowerRegardlessOfTheVisitOrder() {
         for (long seed = -1024; seed <= 1024; seed++) {
             var seen = new HashSet<Integer>();

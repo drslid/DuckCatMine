@@ -1,8 +1,10 @@
 # Ground Zero — règles et suivi des demandes
 
-**Référence au 27 décembre 2026 · alpha.149** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
+**Référence au 31 décembre 2026 · alpha.150** · [Guide de jeu](ground-zero.md) · [Journal des validations](#journal-de-validation) · [Sources et inspirations](https://drslid.github.io/DuckCatMine/guides/sources-estuaire/)
 
 **[Compatibilité des règles](#compatibilité-des-règles)** · [Arbitrages](#arbitrages) · **[Règles permanentes de construction](#construction-modulaire)** · [Premier quartier](#premier-quartier)
+
+**31 décembre 2026 · Intérieurs des logements** — [Proposition par gabarit](interieurs-2060/README.md) pour les règles 09, 57–61, 63–64, 72–74, 86, 115, 122 et 132. Chaque logement doit avoir une cuisine, une salle d’eau intime, des couchages accessibles et un séjour. Priorité aux deux points d’eau fonctionnels et à la circulation. Accord pour refaire les intérieurs et adapter l’extérieur si nécessaire. Donner la priorité aux trajets depuis la rue, y compris vers les lits, robinets, appareils, réserves et paliers. Garder les accès aux pièces indépendants des sièges, douches et WC. [Explorer les parcours réels des plans V15](interieurs-2060/parcours.html). Les vingt maquettes B02 ne tiennent pas telles quelles dans les enveloppes existantes.
 
 **Expédition 2060 · alpha.149** — [Registre détaillé](ground-zero-refonte.md) · [Mesures des quartiers](ground-zero-secteurs.md) · [Faune et son](ground-zero-faune.md) · [Comparer les vingt logements témoins](https://drslid.github.io/DuckCatMine/habitats2060.html). Bordure inchangée. Aucun remplacement de maison avant validation.
 
@@ -20,7 +22,7 @@
 
 **11 — Métro régional.** Les 22 bornes de la Vallée sont aussi desservies par des rames physiques. Voir [le tracé et les accès](ground-zero.md#métro-régional--m6-à-m9).
 
-**Exploitation.** Pour une mise à jour Ground Zero autorisée, sauvegarder et déconnecter les joueurs si nécessaire sans nouvelle demande. Pour l’alpha.149, garder le terrain, les profils et les archives.
+**Exploitation.** Pour une mise à jour Ground Zero autorisée, sauvegarder et déconnecter les joueurs si nécessaire sans nouvelle demande. Pour les alpha.149 et 150, garder le terrain, les profils et les archives.
 
 **141 — [Plan de la ville](ground-zero.md#plan-de-la-ville).** Un objet courant des logements, distinct du GPS.
 
@@ -46,13 +48,13 @@ Clique sur un thème ou recherche un numéro avec **Ctrl + F**. Les numéros 01 
 
 | Thème | Vérifié | Partiel | À vérifier | À réaliser | Total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Ville et architecture](#ville-et-architecture) | 2 | 13 | 7 | 7 | 29 |
+| [Ville et architecture](#ville-et-architecture) | 2 | 14 | 7 | 6 | 29 |
 | [Transports et véhicules](#transports-et-véhicules) | 0 | 6 | 9 | 1 | 16 |
 | [Créatures et horreur](#créatures-et-horreur) | 0 | 2 | 9 | 8 | 19 |
 | [Armes, équipements et défenses](#armes-équipements-et-défenses) | 1 | 10 | 7 | 2 | 20 |
 | [Survie et immersion](#survie-et-immersion) | 1 | 11 | 21 | 6 | 39 |
 | [Administration et performances](#administration-et-performances) | 2 | 5 | 7 | 5 | 19 |
-| **Ensemble** | 6 | 47 | 60 | 29 | 142 |
+| **Ensemble** | 6 | 48 | 60 | 28 | 142 |
 
 - **Vérifié** — résultat contrôlé dans la version indiquée au journal.
 - **Partiel** — une partie est disponible. La case reste ouverte pour les éléments manquants.
@@ -188,16 +190,16 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 
 ### Maisons et immeubles
 
-- [ ] **86 · À vérifier** — Maisons et immeubles. Diversifier au moins cinq types de chaque famille, vingt intérieurs par famille, garages avec ouverture par bouton intérieur, greniers accessibles et caves facultatives bien fournies. Préserver les escaliers, le passage et les portes entourées de murs. Vingt maquettes supplémentaires en comparaison hors jeu. Attendre la validation B07 avant généralisation.
+- [ ] **86 · À vérifier** — Maisons et immeubles. Diversifier au moins cinq types de chaque famille, vingt intérieurs par famille, garages avec ouverture par bouton intérieur, greniers accessibles et caves facultatives bien fournies. Préserver les escaliers, le passage et les portes entourées de murs. Vingt maquettes supplémentaires en comparaison hors jeu. Les aménagements V15 respectent les emprises du monde courant. B07 suit séparément les nouveaux volumes.
 - [ ] **57 · Partiel** — **Lits.** L’alpha.129 accepte les décorations hors du volume du joueur. Les deux moitiés d’un lit intact, accessible et couvert doivent enregistrer le point de retour. Vérifier les maisons anciennes et neuves, les étages, les tapis, les frontières de chunks et le GPS après reconnexion.
-- [ ] **58 · Partiel** — **Ancienne ville.** Ajout de détails sur les meubles des bâtiments centraux neufs. Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
+- [ ] **58 · Partiel** — **Ancienne ville.** Rénovation V15 à la visite des habitations centrales compatibles. Conserver les emplacements du butin, les lits et les modifications locales. Reprendre les anciens bâtiments, terminer les murs et revoir l’aménagement, y compris dans les chunks déjà générés.
 - [ ] **59 · Partiel** — **Nouveaux bâtiments trop vides.** Salons, salles d’eau, bureaux, commerces et dépôts meublés dans la Vallée. Vérifier les variations en jeu. Meubler les pièces selon leur usage et leur ancien occupant, ajouter désordre, décoration et réserves accessibles.
 - [ ] **60 · Partiel** — **Formes intérieures.** Vingt véritables plans supplémentaires de maisons, avec pièces en L, circulations, suites, studios, duplex ou patios. Varier aussi les immeubles. Les variantes actuelles de cloisons et de meubles ne suffisent pas.
 - [ ] **61 · Partiel** — **Étages.** Escaliers doubles sur les nouveaux tronçons résidentiels de l’Estuaire. Escaliers praticables dans les deux sens à chaque niveau habitable. Réserver les échelles aux accès techniques. Vérifier hauteur libre, paliers et accès depuis le rez-de-chaussée.
 - [ ] **01 · À réaliser** — Villas contemporaines et logements haut de gamme rares. Distinguer plans, volumes, jardins, matériaux et vue depuis les pièces.
 - [ ] **02 · Partiel** — Immeubles éventrés ou penchés dans certains quartiers. Vérifier chaque étage, les décombres et les voies de fuite.
 - [ ] **06 · À réaliser** — Villas isolées, chalets et deux ou trois maisons dans les arbres au maximum. Adapter bois, accès et chauffage au climat.
-- [ ] **09 · À réaliser** — Mobilier 3D, électroménager, cloisons, fenêtres, portails, toitures et rangements cohérents avec chaque pièce.
+- [ ] **09 · Partiel** — Mobilier 3D, électroménager, cloisons, fenêtres, portails, toitures et rangements cohérents avec chaque pièce. Prévoir les appareils de cuisine à l’échelle du plan de travail, la vaisselle, les poubelles, les sanitaires, le linge et les objets personnels. Onze modèles du pack 1.15.0 dont deux variantes de lavabo. [État des pièces et des contrôles](interieurs-2060/README.md). Vérifier sur client les proportions, l’éclairage, les angles étroits et l’escorte.
 
 ### Commerces et souterrains
 
@@ -381,6 +383,8 @@ La surface de jeu passe de 58,98 à 235,93 km². L’estimation de 46,46 km² de
 Pour une nouvelle règle, prendre le prochain numéro libre et l’insérer dans son thème. Pour une correction, conserver son numéro et préciser ce qui change. Mettre à jour la décision correspondante et les totaux. Cocher uniquement après contrôle, avec version et limites dans le journal.
 
 ## Journal de validation
+
+**31 décembre 2026 · alpha.150** — Règles 09, 57–61, 63–64, 72–74, 86, 115, 122 et 132. Sur copies isolées, 790 tests JUnit sur chaque version, 26.4 et 26.3. Les deux versions passent les 120 contrôles SelfTest et HorrorSelfTest. L’audit de génération vérifie notamment 1 958 parcelles centrales et 32 280 robinets. Essais de rénovation avec anciennes tablettes, raccords de chunks, conflits et dépôts. Les [23 exemples du centre](../structures/foyers/README.md) donnent 1 000 destinations contrôlées depuis le seuil. VPS 26.3 en alpha.150, scénario ouvert et base opérationnelle après sauvegarde. Pack 1.15.0 vérifié en HTTPS. Contrôle visuel et déplacement d’un joueur accompagné en conditions réelles à poursuivre.
 
 **27 décembre 2026 · activation alpha.149** — [Contrôle de production et de publication](ground-zero-refonte.md#contrôle-après-publication-du-27-décembre-2026). Génération 15 et progression conservées. Les vingt maquettes sont consultables sur Pages, hors de la partie active.
 

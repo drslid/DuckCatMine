@@ -20,7 +20,7 @@ final class ValleySites {
     final List<Site> all=new ArrayList<>();
 
     private static int group(int x,int z) { return (x>>6)*4096+(z>>6); }
-    private List<Site> near(int x,int z) { return groups.getOrDefault(group(x,z),List.of()); }
+    List<Site> near(int x,int z) { return groups.getOrDefault(group(x,z),List.of()); }
 
     ValleySites(ValleyRoads roads) {
         for(var s:STOPS) if(outer(s.x(),s.z()))
@@ -131,8 +131,7 @@ final class ValleySites {
         return city.regionalShops()?city.services().type(s):activity(s,s.key^city.seed());
     }
 
-    static void frontage(Frame f,Site s,long h,CityLayout city) {
-        boolean modern=city.harbour();
+    static RegionalDwelling dwelling(Site s,long h,CityLayout city) {
         String district=district(s.x,s.z);
         int y=s.y;
         boolean industrial=district.equals("Forges mortes"), rich=district.equals("Verre Noir");
@@ -144,9 +143,16 @@ final class ValleySites {
         int roll=floorMod(h>>5,100);
         PlaceType type=activity(s,city);
         int floors=rural || rich || snow ? 1 : 2+floorMod(h>>19,industrial?3:6);
-        if(type==PlaceType.HOUSE && !ruined && (floors==1 || roll<64))
-            ValleyHomes.build(f,y,wall,h,snow,rich,modern);
-        else EstuaryBlocks.build(f,5,y,7,wall,type,floors,h,ruined,modern);
+        boolean villa=type==PlaceType.HOUSE && !ruined && (floors==1 || roll<64);
+        return new RegionalDwelling(s.x-17,y,s.z-17,s.front,h,wall,type,villa?1:floors,ruined,villa,snow,rich,true);
+    }
+
+    static void frontage(Frame f,Site s,long h,CityLayout city) {
+        var lot=dwelling(s,h,city);
+        lot.build(f,city.harbour(),city.harbour());
+        var type=lot.ground();
+        int y=s.y;
+        boolean industrial=district(s.x,s.z).equals("Forges mortes"), rural=density(s.x,s.z)<.28;
         if(type!=PlaceType.HOUSE) {
             // Rear workshops and counters stay outside the stock aisle and stair core.
             Material work=switch(type) {

@@ -65,6 +65,44 @@ final class PavilionRooms {
         rooms.upstairs(garage.front() == 4);
     }
 
+    /** V15. The nine façades share the galley wall, from the pantry to the fridge. */
+    static void domestic(CityLayout.Placement p, Frame f, int variant) {
+        var garage = StructureLibrary.garage(p.seed());
+        if (garage == null) return;
+        var rooms = new PavilionRooms(f, p.floorY(), garage.mirrored(), STYLES[variant]);
+        rooms.appliances();
+    }
+
+    private void appliances() {
+        // A separate return for hot appliances keeps the pantry and the oven usable.
+        put(2, 3, 8, finish);
+        put(2, 3, 10, B.of(WAXED_EXPOSED_COPPER_GRATE));
+        put(2, 3, 11, B.slab(SPRUCE_SLAB, true));
+        f.decor(x(2), y + 2, 8, "dishes", facing(EAST));
+        f.decor(x(2), y + 2, 9, "sink", facing(EAST));
+        fill(6, 1, 8, 6, 1, 9, finish);
+        fill(6, 2, 8, 6, 2, 9, B.AIR);
+        put(6, 3, 8, B.slab(SPRUCE_SLAB, true));
+        f.decor(x(6), y + 2, 8, "microwave", facing(WEST));
+        f.decor(x(6), y + 2, 9, style.kitchen == Kitchen.PANTRY ? "coffee" : "toaster", facing(EAST));
+        // Keep the garage door at u=9,v=5 and the gallery through u=7 clear.
+        chair(8, 4, EAST);
+        put(8, 1, 6, finish);
+        put(8, 2, 6, B.AIR);
+        f.decor(x(8), y + 2, 6, "radio", facing(WEST));
+        fill(3, 6, 4, 3, 6, 5, B.of(LIGHT_GRAY_CARPET));
+        f.decor(x(4), y + 7, 3, "bedside", SOUTH);
+        f.decor(x(8), y + 7, 3, "sink", facing(WEST));
+        put(8, 8, 3, B.of(LIGHT_BLUE_STAINED_GLASS));
+        // Keep the original wall-mounted shower head at (6,8,3).
+        put(6, 5, 3, B.of(WAXED_EXPOSED_COPPER_GRATE));
+        fill(6, 6, 3, 7, 7, 3, B.AIR);
+        f.decor(x(6), y + 6, 3, "shower", facing(EAST));
+        Household.toilet(f, x(6), y + 6, 6, facing(EAST));
+        put(6, 8, 6, B.slab(QUARTZ_SLAB, true));
+        put(7, 6, 5, B.of(CYAN_CARPET));
+    }
+
     private final Frame f;
     private final int y;
     private final boolean mirrored;

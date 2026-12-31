@@ -8,6 +8,12 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class HorrorPackTest {
+    @Test void furnitureRequiresExplicitSupport() {
+        for (String legacy : List.of("{}", "{\"resonant\":true}", "{\"furniture\":false}", "{\"furniture\":\"true\"}"))
+            assertFalse(HorrorModels.supportsFurniture(JsonParser.parseString(legacy).getAsJsonObject()));
+        assertTrue(HorrorModels.supportsFurniture(JsonParser.parseString("{\"furniture\":true}").getAsJsonObject()));
+    }
+
     @Test
     void resonantRigAndScreechRequireAnExplicitCapability() {
         for (String legacy : List.of("{}", "{\"recordedEngines\":true}", "{\"resonant\":false}",

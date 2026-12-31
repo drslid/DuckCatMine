@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {"rolls": 13, "entries": [{"type": "minecraft:item", "name": "minecraft:coal"}, {"type": "minecraft:item", "name": "minecraft:stick"}, {"type": "minecraft:item", "name": "minecraft:torch"}]},
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "minecraft:coal", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:stick", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:torch", "weight": 8}, {"type": "minecraft:item", "name": "minecraft:lantern", "weight": 1}]}
+  ]
+}

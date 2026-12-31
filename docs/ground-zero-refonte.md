@@ -16,12 +16,12 @@ Point de départ du 27 décembre 2026, main propre 24e3a48, alpha.148. Ce regist
 | A05 | P1 | A02 | UrbanDetails, lianes et reconquête sans obstruction ni surcoût excessif | planifié | Règle 76, mesurer le coût des lianes et vérifier en client les sorties après envahissement |
 | A06 | P1 | A02 | ValleySites, densité des lieux uniques et territoires par habitat | en cours | RegionalCoverageTest, répartition de 2 779 services et relevé des sites. D04 traite la faune marine. Répétitions à contrôler visuellement |
 | B01 | P1 | A06 | Quartiers nommés du centre 2060 au littoral, palettes et classes reconnaissables | en cours | 14 quartiers mesurés. [Choix du site et palettes de cinq quartiers](../structures/habitats2060/README.md) |
-| B02 | P1 | B01 | Interiors, 20 plans de maison supplémentaires distincts et meublés | en cours | 20 maquettes supplémentaires en dehors du générateur. 6 patios, 24 lits et 80 réserves. Accord puis intégration à faire |
+| B02 | P1 | B01 | Interiors, 20 plans de maison supplémentaires distincts et meublés | en cours | 20 maquettes supplémentaires en dehors du générateur. 6 patios, 24 lits et 80 réserves. Aménagement des volumes existants approuvé. Les 20 nouvelles emprises restent à intégrer |
 | B03 | P2 | B01 | Maisons, tours inclinées localisées, hôtels, commerces, caves facultatives et ≤3 cabanes | en cours | SelfTest, 12 façades dans les quatre orientations et tours éventrées. Reste à étendre hôtels, inclinaisons et silhouettes |
 | B04 | P1 | A06 | Deux dépôts militaires protégés et cartes de découverte, au plus un abri secret | en cours | Deux forts absents de l’annuaire aux coordonnées testées. Valider acquisition des cartes et défenses. Aucun nouvel abri secret |
 | B05 | P1 | A06 | Trois hypermarchés originaux et magasins avec caisse, vitrine et réserve | en cours | Trois sites Horizon localisés par RegionalCoverageTest. Enseignes de chaque site à contrôler en client |
 | B06 | P1 | B03 | PlaceLoot, JSON par fonction, réassort sans écraser les dépôts | en cours | 23 tables JSON de maquettes et 217 contenants retrouvés sur Paper dans le générateur courant. Raccorder les nouveaux usages au réassort |
-| B07 | P0 | A02 | Prototypes par région, portes, éclairage, parcours, densité et coût | en cours | [Comparer les 20 plans](https://drslid.github.io/DuckCatMine/habitats2060.html). Six tests d’export, circulation et stocks, puis collage par WorldEdit sur les deux versions. Reste visite, charge et décision du propriétaire |
+| B07 | P0 | A02 | Prototypes par région, portes, éclairage, parcours, densité et coût | en cours | [Comparer les 20 plans](https://drslid.github.io/DuckCatMine/habitats2060.html). Six tests d’export, circulation et stocks, puis collage par WorldEdit sur les deux versions. Intérieurs validés dans leur principe. Reste la visite des nouveaux volumes et la mesure en charge |
 | C01 | P1 | A01 | Entrée de rue et récit d'urgence uniquement au premier accueil | en cours | ResidentialBedsTest et StoreTest, y compris deux entrées annulées. Rejouer avec un client et une interruption réelle |
 | C02 | P1 | C01 | SurvivorService, fuite, escortes, chute et conversion à 10 s sans travail recruté | en cours | SelfTest, chute, morsure, délai unique de 10 s et mutation civile réussis. Vérifier fuite et escortes simultanées |
 | C03 | P2 | C02 | Cris distincts par profil et état, animation de chute | en cours | Sons natifs et chute existants. Écoute des profils en poursuite et lors de la morsure à faire |
@@ -73,6 +73,10 @@ Avant une migration réelle, relever le chemin de dimension depuis Paper et vér
 - Copie jetable Paper 26.4 build 65, Java 25 Docker hors réseau pour Maven. `mvn -o -B -f <module>/pom.xml clean package` pour towers et welcome, `clean verify` pour apocalypse, trois succès, 765 JUnit sans échec, erreur ni omission.
 - `scripts/apocalypse-test.sh selftest` donne 116 OK, 0 échec. `scripts/apocalypse-test.sh cmd 'apocalypse admin horror-selftest'` avec vérification de l'identifiant et du JSON réussie. Traces locales non versionnées sous `.cache/refonte149/base*`. Aucun client connecté.
 - Les contrôles serveur ne valident pas la perception visuelle ni l'équilibre multijoueur. La taille est décidée. La validation des témoins régionaux précédera toute extension globale.
+
+## Habitations alpha.150
+
+B02, B06 et B07 avancent avec les volumes existants. La rénovation ne déplace ni les adresses, ni les réserves, ni les lits. Les anciens logements compatibles se mettent à niveau à la visite. Garder les grands prototypes 2060 séparés tant que leurs emprises ne sont pas raccordées aux parcelles. Les [plans et accès V15](interieurs-2060/README.md) et les [23 exports WorldEdit](../structures/foyers/README.md) documentent la version jouable, les 31 tables de démonstration et les essais restants.
 
 ## Livraison alpha.149
 

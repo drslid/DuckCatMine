@@ -14,6 +14,8 @@ SURFACES = {
     'white': 'vehicles/white_paint', 'red': 'vehicles/red_paint',
     'yellow': 'vehicles/yellow_paint', 'blue': 'vehicles/blue_paint',
     'clay': 'vehicles/orange_paint', 'linen': 'vehicles/light_gray_paint',
+    'screen': 'vehicles/black_paint', 'trim': 'vehicles/black_metal',
+    'teal': 'vehicles/cyan_paint', 'walnut': 'vehicles/brown_paint',
 }
 
 
@@ -138,8 +140,9 @@ def toilet(b):
     b('linen', 3.5, 9, 5.5, 12.5, 9.8, 13.5)
     b('steel', 4.5, 9.8, 6.5, 11.5, 10, 12.5)
     b('glass', 5.5, 10, 7.5, 10.5, 10.2, 11.5)
-    b('white', 3, 9, .5, 13, 18, 4)
-    b('linen', 2.7, 18, .2, 13.3, 18.8, 4.3)
+    # Keep a hairline gap behind the cistern to avoid coplanar faces at the wall.
+    b('white', 3, 9, .05, 13, 18, 4)
+    b('linen', 2.7, 18, .05, 13.3, 18.8, 4.3)
     b('chrome', 7, 18.8, 1.5, 9, 19.2, 3)
     b('white', 3.5, 9, 4.3, 12.5, 17, 5.3)
     b('linen', 4.5, 10, 5.3, 11.5, 16, 5.6)
@@ -210,7 +213,63 @@ def radio(b):
         b('steel', 3, .35, z, 8, .45, z+.4)
 
 
-MODELS = (microwave, toaster, coffee, dishes, bin, sink, sink_hook, toilet, shower, bedside, radio)
+def tv(b):
+    # Pedestal against the wall, smoked panel facing the room. Keep the screen dark.
+    b('dark', 3, 0, .3, 13, .6, 6)
+    b('trim', 6.5, .6, 1, 9.5, 2.5, 3)
+    b('trim', 2, 3, .15, 14, 9, 1)
+    b('dark', .1, 2.5, 1, 15.9, 12, 2.3)
+    b('screen', .5, 3.2, 2.3, 15.5, 11.6, 2.5)
+    b('trim', .3, 2.6, 2.3, 15.7, 3, 2.6)
+    b('red', 14.4, 2.7, 2.6, 14.9, 2.9, 2.7)
+    # A forgotten remote with a bright power key and a square navigation ring.
+    b('dark', 10, 0, 7, 13, .75, 14)
+    b('red', 10.4, .75, 7.4, 11.2, 1, 8.2)
+    b('linen', 10.5, .75, 9, 12.5, 1, 11)
+    b('trim', 11, 1, 9.5, 12, 1.1, 10.5)
+    for x in (10.4, 11.8):
+        b('steel', x, .75, 11.7, x+.8, 1, 13.5)
+
+
+def table(b):
+    # Low, open-sided coffee table. A book in the bottom rack and a mug left on top.
+    for x in (1, 13):
+        for z in (3, 11):
+            b('walnut', x, 0, z, x+2, 7, z+2)
+    b('wood', 3, 1.5, 3, 13, 2.3, 13)
+    b('red', 4, 2.3, 6, 11, 4, 12)
+    b('white', 4.5, 2.6, 12, 10.5, 3.7, 12.1)
+    b('walnut', 1, 6, 5, 15, 7, 11)
+    b('wood', .2, 7, 2, 15.8, 8.5, 14)
+    b('linen', 2, 8.5, 7, 7, 8.7, 12)
+    cup(b, 3, 8.7, 8)
+    # A succulent in a fluted terracotta pot.
+    b('clay', 9.5, 8.5, 5.5, 13.5, 11, 9.5)
+    b('clay', 9, 11, 5, 14, 12, 10)
+    b('walnut', 9.5, 12, 5.5, 13.5, 12.1, 9.5)
+    b('green', 10.5, 12.1, 6.5, 12.5, 15.5, 8.5)
+    b('green', 9, 12.6, 7, 14, 14, 8)
+    b('green', 11, 13, 5.5, 12, 14.5, 9.5)
+
+
+def sofa(b):
+    # Armless sections share a continuous plinth. Recess each cushion at the seam.
+    b('dark', 1, 0, 1, 15, 2, 13)
+    b('walnut', .02, 2, .05, 15.98, 4, 14)
+    b('wood', .02, 4, .05, 15.98, 5, 14.5)
+    b('teal', .05, 5, .05, 15.95, 15, 2.5)
+    b('linen', .2, 5, 2.5, 15.8, 5.7, 14.5)
+    b('white', .2, 5.7, 2.5, 15.8, 8, 14.5)
+    b('white', .2, 8, 2.5, 15.8, 14.5, 5)
+    b('linen', .2, 14.5, 2.5, 15.8, 14.9, 5)
+    # Contrasting throw pillow with a woven stripe.
+    b('teal', 2, 8, 5, 7.5, 13, 7)
+    b('brass', 2, 9, 7, 7.5, 9.6, 7.1)
+    b('linen', 2, 10, 7, 7.5, 10.3, 7.1)
+
+
+MODELS = (microwave, toaster, coffee, dishes, bin, sink, sink_hook, toilet, shower, bedside, radio,
+          tv, table, sofa)
 
 
 def build_furniture(assets, box, write_json):

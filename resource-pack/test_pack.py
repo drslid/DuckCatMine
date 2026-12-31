@@ -15,8 +15,9 @@ class PackTest(unittest.TestCase):
         root = ROOT / 'admin/public/packs'
         manifest = json.loads((root / 'manifest.json').read_text())
         self.assertIs(manifest['furniture'], True)
+        self.assertIs(manifest['lounge'], True)
         expected = {'microwave', 'toaster', 'coffee', 'dishes', 'bin', 'sink',
-                    'sink_hook', 'toilet', 'shower', 'bedside', 'radio'}
+                    'sink_hook', 'toilet', 'shower', 'bedside', 'radio', 'tv', 'table', 'sofa'}
         with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(root / manifest['filename']) as pack:
             assets = Path(tmp) / 'assets/duckcatmine'
             furniture.build_furniture(assets, build.box, build.write_json)
@@ -53,6 +54,35 @@ class PackTest(unittest.TestCase):
                     else:
                         self.assertEqual(indicators, [])
                         self.assertNotIn('tints', model)
+
+    def test_lounge_and_sanitary_fittings_face_the_room(self):
+        root = ROOT / 'admin/public/packs'
+        manifest = json.loads((root / 'manifest.json').read_text())
+        with zipfile.ZipFile(root / manifest['filename']) as pack:
+            def elements(name):
+                return json.loads(pack.read(f'assets/duckcatmine/models/item/home/{name}.json'))['elements']
+
+            # The wall lies along Z=0 and the interaction side faces +Z, before client rotation.
+            wc = elements('toilet')
+            cistern = next(p for p in wc if p['to'][1] - p['from'][1] >= 9)
+            self.assertLessEqual(cistern['from'][2], .1)
+            self.assertLessEqual(cistern['to'][2], 4)
+            tv = elements('tv')
+            screen = next(p for p in tv if p['faces']['south']['texture'] == '#screen')
+            self.assertLessEqual(screen['to'][2], 4)
+            self.assertGreater(screen['to'][0] - screen['from'][0], 14)
+            self.assertTrue(all('light_emission' not in p for p in tv))
+            # The player sits at half a block. Adjacent cushions meet without an arm rest.
+            sofa = elements('sofa')
+            seat = next(p for p in sofa if p['to'][1] == 8 + 8)
+            self.assertGreater(seat['to'][0] - seat['from'][0], 15)
+            self.assertGreater(seat['to'][2], 14)
+            self.assertTrue(all(p['to'][2] < 8 for p in sofa if p['to'][1] > 16))
+            self.assertTrue(any(p['from'][2] < .1 and p['to'][1] > 22 for p in sofa))
+            table = elements('table')
+            top = max(table, key=lambda p: p['to'][0] - p['from'][0])
+            self.assertLessEqual(top['to'][1] - 8, 9)
+            self.assertTrue(any(p['from'][1] == top['to'][1] for p in table))
 
     def test_editable_models_recover_authored_geometry_from_bundled_pack(self):
         rigs = json.loads(blockbench.RIGS.read_text(encoding='utf-8'))

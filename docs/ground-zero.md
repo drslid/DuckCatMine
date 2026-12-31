@@ -6,13 +6,14 @@ Depuis le tableau de bord, choisis **Gérer** sous **Ground Zero**. La carte voi
 
 ![Carte et alertes de Ground Zero avec données fictives](screens/ground-zero-desktop.png)
 
-## Habitations · alpha.150
+## Habitations · alpha.151
 
 Les pièces de vie, cuisines, salles d’eau et chambres s’adaptent à chaque logement. Dans les studios, cherchez la douche en retrait près du coin nuit. Dans la Vallée, suivez le palier pour rejoindre les appartements au-dessus des boutiques. Les logements existants compatibles se rénovent progressivement à votre approche. Les bâtiments protégés et les travaux qui rencontrent une modification locale sont préservés.
 
 - **Boire ou remplir une fiole.** Faites un clic droit sur l’évier, le lavabo ou son robinet, à main vide pour boire ou avec une fiole vide pour la remplir. L’eau domestique rend 50 points de soif. Les sanitaires ne servent pas à boire.
 - **Griller du pain ou réchauffer une ration.** Avec du pain ordinaire en main, faites un clic droit sur le bloc sous le grille-pain. Pour une ration de survie, visez le support du micro-ondes. Une portion préparée apporte deux points de nourriture en plus, une seule fois. Gardez une case libre pour séparer la portion d’une pile. Le signal de fin s’entend à huit blocs. Les appareils ont besoin de courant.
-- **Repérer les objets.** Acceptez le pack facultatif 1.15.0 pour voir les accessoires en 3D. La cafetière, la vaisselle, la radio et les sanitaires servent au décor. Les lits, réserves et points d’eau fonctionnent sans le pack.
+- **Repérer les objets.** Acceptez le pack facultatif 1.16.0 pour voir les accessoires en 3D. Les commandes du micro-ondes donnent sur le passage, les WC ont le réservoir contre le mur. La cafetière, la vaisselle, la radio et les sanitaires servent au décor. Les lits, réserves et points d’eau fonctionnent sans le pack.
+- **Trouver le salon.** Cherchez l’écran face au canapé, près du tapis. Dans les studios, la table basse est décalée pour laisser le passage. Dans les cabanes les plus étroites, un fauteuil suffit. Les séjours de la Vallée peuvent accueillir jusqu’à cinq places. Les assises et l’écran sont décoratifs. Sans le pack, le salon apparaît en blocs simplifiés.
 
 [Voir le mobilier du pack](../resource-pack/mobilier.png) · [Explorer les passages](interieurs-2060/parcours.html) · [Comparer les pièces proposées](interieurs-2060/README.md)
 

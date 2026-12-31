@@ -2,6 +2,7 @@ package org.duckcatmine.apocalypse.scenario.city;
 
 import org.bukkit.Material;
 import org.bukkit.block.BlockFace;
+import org.duckcatmine.apocalypse.scenario.city.RegionalDwelling.Interior;
 import static org.bukkit.Material.*;
 import static org.bukkit.block.BlockFace.*;
 
@@ -49,12 +50,13 @@ final class EstuaryBlocks {
             CARTOGRAPHY_TABLE,FLETCHING_TABLE,SMITHING_TABLE,BLAST_FURNACE,COMPOSTER,CAULDRON,
             NOTE_BLOCK,CHISELED_BOOKSHELF,DECORATED_POT,BELL,STONECUTTER,ANVIL,END_ROD,GRINDSTONE};
     static void build(Canvas c,int x,int y,int z,Material wall,PlaceType type,int floors,long seed,boolean broken,boolean modern) {
-        build(c,x,y,z,wall,type,floors,seed,broken,modern,modern);
+        build(c,x,y,z,wall,type,floors,seed,broken,Interior.current(modern));
     }
     static int depth(long seed) { return 18+Math.floorMod(seed>>11,4); }
 
     static void build(Canvas c,int x,int y,int z,Material wall,PlaceType type,int floors,long seed,boolean broken,
-                      boolean modern, boolean furnished) {
+                      Interior interior) {
+        boolean modern=interior.modern();
         int w=17+2*Math.floorMod(seed>>7,3),d=depth(seed);
         Room base=new Room(c,x,y,z);
         base.box(-1,1,-1,w+2,4,d+2,AIR);
@@ -128,9 +130,10 @@ final class EstuaryBlocks {
                 r.stock(12,d-3,PlaceType.BATHROOM);
             }
             if (modern) LivingRooms.suite(r,w,d,plan,level==0 ? type : PlaceType.HOUSE,broken && level>0);
-            if (furnished && (level>0 || type==PlaceType.HOUSE || type==PlaceType.BEDROOM)) {
+            if (interior.furnished() && (level>0 || type==PlaceType.HOUSE || type==PlaceType.BEDROOM)) {
                 int split=floors>1 ? Math.min(5+plan%5,7-shift) : 5+plan%5;
                 DomesticRooms.flat(r,w,d,plan,split,broken && level>0,floors>1 && split+shift==7);
+                if(interior==Interior.V16) LivingRooms.lounge(r,w,plan);
             }
             r.vines(3,d,4,seed+level);
         }

@@ -13,12 +13,14 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Container;
 import org.bukkit.block.TileState;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.inventory.ItemStack;
 import org.duckcatmine.apocalypse.DuckCatApocalypse;
 import org.duckcatmine.apocalypse.crafting.PlacedBlocks;
 import org.duckcatmine.apocalypse.scenario.city.BlueprintCanvas.Pos;
 import org.duckcatmine.apocalypse.scenario.city.BuildingUpgrade.Edit;
+import org.duckcatmine.apocalypse.scenario.city.RegionalDwelling.Interior;
 
 /** One near-player visit per lot on estuary plans 5 and 6. Never build over a modified room. */
 public final class ValleyRenovation {
@@ -40,34 +42,52 @@ public final class ValleyRenovation {
                     inspected.add(home);
                     continue;
                 }
-                var key=new NamespacedKey(plugin,"valley_rooms_1_"+(home.x()&15)+"_"+(home.z()&15));
-                if(marked(world,home,key) || renovate(plugin,world,home,key,changes(home))) inspected.add(home);
+                var key=marker(plugin,home,2);
+                if(marked(world,home,key)
+                        || renovate(plugin,world,home,key,changes(home,marked(world,home,marker(plugin,home,1)))))
+                    inspected.add(home);
                 return; // bound generation and world writes to one assembled lot per visit
             }
         }
+    }
+
+    private static NamespacedKey marker(DuckCatApocalypse plugin,RegionalDwelling home,int version) {
+        return new NamespacedKey(plugin,"valley_rooms_"+version+"_"+(home.x()&15)+"_"+(home.z()&15));
     }
 
     private static boolean marked(World world,RegionalDwelling home,NamespacedKey key) {
         return world.getChunkAt(home.x()>>4,home.z()>>4).getPersistentDataContainer().has(key);
     }
 
-    static List<Edit> changes(RegionalDwelling home) {
-        var before=new BlueprintCanvas();
+    record Change(Pos pos,BlockData before,BlockData intermediate,BlockData after) {
+        boolean original(BlockData live) {
+            return HomeRepairs.matches(before,live) || HomeRepairs.matches(intermediate,live);
+        }
+    }
+
+    // Chunks generated during V15 do not necessarily carry the first migration marker.
+    // A house crossing chunk edges may contain V14, V15 and V16 at the same time.
+    static List<Change> changes(RegionalDwelling home,boolean upgraded) {
+        var furnished=new BlueprintCanvas();
+        home.build(home.frame(furnished),Interior.V15);
+        var before=upgraded ? furnished : new BlueprintCanvas();
+        if(!upgraded) home.build(home.frame(before),Interior.V14);
         var after=new BlueprintCanvas();
-        home.build(home.frame(before),true,false);
-        home.build(home.frame(after),true,true);
-        if(!before.containers.equals(after.containers)) throw new IllegalStateException("Réserves déplacées "+home);
-        var delta=new ArrayList<Edit>();
+        home.build(home.frame(after),Interior.V16);
+        if(!before.containers.equals(after.containers) || !furnished.containers.equals(after.containers))
+            throw new IllegalStateException("Réserves déplacées "+home);
+        var delta=new ArrayList<Change>();
         // Fitting out a home overwrites existing blocks or adds new ones. Explicit air removes old trim.
         after.blocks.forEach((p,next)->{
             var old=before.blocks.getOrDefault(p,B.AIR);
-            if(old.equals(next)) return;
+            var intermediate=furnished.blocks.getOrDefault(p,B.AIR);
+            if(old.equals(next) && intermediate.equals(next)) return;
             // Older wings sometimes have two ovens. Keep both and never rotate a live furnace with deposits.
             if(old.getMaterial()==Material.FURNACE || old.getMaterial()==Material.SMOKER) return;
-            if(old instanceof Bed || next instanceof Bed || before.containers.containsKey(p)
+            if(old instanceof Bed || intermediate instanceof Bed || next instanceof Bed || before.containers.containsKey(p)
                     || !home.bounds().contains(p.x(),p.z()) || p.y()<home.y())
                 throw new IllegalStateException("Intervention hors logement "+home+" "+p);
-            delta.add(new Edit(p,old,next,null));
+            delta.add(new Change(p,old,intermediate,next));
         });
         return delta;
     }
@@ -75,7 +95,7 @@ public final class ValleyRenovation {
     private static Block block(World world,Pos p) { return world.getBlockAt(p.x(),p.y(),p.z()); }
 
     private static boolean renovate(DuckCatApocalypse plugin,World world,RegionalDwelling home,
-                                    NamespacedKey marker,List<Edit> delta) {
+                                    NamespacedKey marker,List<Change> delta) {
         if(marked(world,home,marker)) return true;
         var edits=new ArrayList<Edit>();
         boolean evidence=false;
@@ -85,7 +105,7 @@ public final class ValleyRenovation {
             if(!HomeRepairs.untouched(plugin,target) || !world.getWorldBorder().isInside(target.getLocation())
                     || !plugin.placed().claimsAt(target.getLocation()).isEmpty()) return true;
             if(HomeRepairs.matches(change.after(),live)) continue;
-            if(!HomeRepairs.matches(change.before(),live) || target.getState(false) instanceof TileState) return true;
+            if(!change.original(live) || target.getState(false) instanceof TileState) return true;
             if(live.getMaterial().isOccluding()) evidence=true;
             edits.add(new Edit(change.pos(),live,change.after(),null));
         }
@@ -103,17 +123,17 @@ public final class ValleyRenovation {
         if(!plugin.scenario().isScenarioWorld(world)) throw new IllegalStateException("Scénario de test requis");
         int x=at.getBlockX(),y=at.getBlockY(),z=at.getBlockZ();
         exercise(plugin,world,new RegionalDwelling(x-17,y,z-17,BlockFace.WEST,19,Material.QUARTZ_BRICKS,
-                PlaceType.HOUSE,1,false,true,false,true,true));
+                PlaceType.HOUSE,1,false,true,false,true,true),true);
         exercise(plugin,world,new RegionalDwelling(x-9,y,z-9,BlockFace.NORTH,13,Material.TUFF_BRICKS,
-                PlaceType.CAFE,2,true,false,false,false,false));
-        return "Villa et étage décalé, protections, reprise mixte et dépôt conservé";
+                PlaceType.CAFE,2,true,false,false,false,false),false);
+        return "Villa V15 et étage décalé V14 à V16, protections, reprise mixte et dépôt conservé";
     }
 
-    private static void exercise(DuckCatApocalypse plugin, World world, RegionalDwelling home) {
+    private static void exercise(DuckCatApocalypse plugin, World world, RegionalDwelling home,boolean upgraded) {
         var marker=new NamespacedKey(plugin,"trial_valley_rooms");
-        var delta=changes(home);
+        var delta=changes(home,upgraded);
         var before=new BlueprintCanvas();
-        home.build(home.frame(before),true,false);
+        home.build(home.frame(before),upgraded ? Interior.V15 : Interior.V14);
         var p=before.containers.entrySet().stream().filter(e->e.getValue()==PlaceType.BEDROOM)
                 .findFirst().orElseThrow().getKey();
         var chest=block(world,p);
@@ -136,6 +156,11 @@ public final class ValleyRenovation {
             plugin.placed().remove(blocked);
             // Simulate a seam between two chunk revisions.
             block(world,first.pos()).setBlockData(first.after(),false);
+            if(!upgraded) {
+                var seam=delta.stream().filter(e->!e.before().equals(e.intermediate()) && !e.intermediate().equals(e.after()))
+                        .findFirst().orElseThrow();
+                block(world,seam.pos()).setBlockData(seam.intermediate(),false);
+            }
             if(!renovate(plugin,world,home,marker,delta) || !marked(world,home,marker)
                     || !inventory.contains(Material.PAPER)) throw new IllegalStateException("Rénovation incomplète "+home);
             for(var e:delta) if(!HomeRepairs.matches(e.after(),block(world,e.pos()).getBlockData()))

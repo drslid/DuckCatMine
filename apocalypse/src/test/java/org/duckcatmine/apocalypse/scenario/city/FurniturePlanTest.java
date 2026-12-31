@@ -11,6 +11,28 @@ import org.duckcatmine.apocalypse.items.ItemRegistry;
 import org.junit.jupiter.api.Test;
 
 class FurniturePlanTest {
+    @Test void itemDisplayCompensatesClientHalfTurnBeforeFacingTheUser() {
+        for (var face : List.of(BlockFace.NORTH,BlockFace.EAST,BlockFace.SOUTH,BlockFace.WEST)) {
+            var decor = new FurniturePlan.Decor("microwave", face);
+            var pose = HomeFurniture.pose(decor);
+            // The door is at +Z in pack coordinates. Its normal must point to the working tile.
+            var door = new org.joml.Vector3f(0,0,1).rotateY((float) Math.PI)
+                    .rotate(pose.getRightRotation()).mul(pose.getScale()).rotate(pose.getLeftRotation());
+            assertEquals(face.getModX(), door.x, .0001, face.name());
+            assertEquals(face.getModZ(), door.z, .0001, face.name());
+            assertEquals(0, door.y, .0001);
+            assertEquals(0, pose.getTranslation().lengthSquared());
+        }
+    }
+
+    @Test void neitherBathroomNorLoungeFurnitureCountsAsFloorSpace() {
+        for (String id : List.of("sofa","table","toilet","shower","bin"))
+            assertTrue(new FurniturePlan.Decor(id,BlockFace.WEST).floorStanding(), id);
+        for (String id : List.of("tv","radio","sink","toaster","microwave","coffee"))
+            assertFalse(new FurniturePlan.Decor(id,BlockFace.SOUTH).floorStanding(), id);
+        for (String id : List.of("microwave","toaster","coffee","sink","shower","toilet"))
+            assertTrue(new FurniturePlan.Decor(id,BlockFace.NORTH).needsFront(), id);
+    }
     @Test void nestedFramesRotatePositionAndFaceAtChunkBoundaries() {
         var result = new ArrayList<String>();
         Canvas probe = new Canvas() {

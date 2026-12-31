@@ -199,7 +199,7 @@ public final class Estuary {
             if (out instanceof ChunkCanvas canvas && !canvas.touches(u-2,v-2,u+24,v+24)) continue;
             var lot=dwelling(i,j,k,key);
             if(lot==null) EstuaryBlocks.grove(out,u,y,v,h);
-            else lot.build(lot.frame(out),modern,modern);
+            else lot.build(lot.frame(out),RegionalDwelling.Interior.current(modern));
         }
         if ((key&3)!=0) {
             out.fill(a+46,y,b+22,a+50,y,b+32,B.of(POLISHED_ANDESITE));

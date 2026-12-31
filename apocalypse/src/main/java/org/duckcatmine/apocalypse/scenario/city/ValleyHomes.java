@@ -1,6 +1,7 @@
 package org.duckcatmine.apocalypse.scenario.city;
 
 import org.bukkit.Material;
+import org.duckcatmine.apocalypse.scenario.city.RegionalDwelling.Interior;
 
 import static org.bukkit.Material.*;
 import static org.bukkit.block.BlockFace.*;
@@ -9,9 +10,9 @@ import static org.bukkit.block.BlockFace.*;
 final class ValleyHomes {
     private ValleyHomes() {}
     static void build(Frame f,int y,Material wall,long seed,boolean snow,boolean rich,boolean modern) {
-        build(f,y,wall,seed,snow,rich,modern,modern);
+        build(f,y,wall,seed,snow,rich,Interior.current(modern));
     }
-    static void build(Frame f,int y,Material wall,long seed,boolean snow,boolean rich,boolean modern,boolean furnished) {
+    static void build(Frame f,int y,Material wall,long seed,boolean snow,boolean rich,Interior interior) {
         int plan=Math.floorMod(seed,20), shape=plan%5, layout=plan/5;
         int left=shape==1 ? 12:7, right=shape==2 ? 13:7;
         int backLeft=shape==3?24:29, backRight=shape==4?23:29;
@@ -83,8 +84,12 @@ final class ValleyHomes {
         stock(f,25,y,backRight-1,PlaceType.BATHROOM);
         stock(f,18,y,backRight-1,PlaceType.HOUSE);
         f.fill(18,y+1,20,21,y+1,21,B.of(rich?CYAN_CARPET:BROWN_CARPET));
-        if (modern) LivingRooms.wings(f,y,plan,left,right,split,backLeft,backRight,rich,snow);
-        if (furnished) DomesticRooms.wings(new EstuaryBlocks.Room(f,0,y,0),plan,left,right,split,backLeft,backRight,rich,snow);
+        if (interior.modern()) LivingRooms.wings(f,y,plan,left,right,split,backLeft,backRight,rich,snow);
+        if (interior.furnished()) {
+            var room=new EstuaryBlocks.Room(f,0,y,0);
+            DomesticRooms.wings(room,plan,left,right,split,backLeft,backRight,rich,snow,interior);
+            if(interior==Interior.V16) LivingRooms.reception(room,plan,right,rich,snow);
+        }
         for(int z:new int[]{11,22}) f.set(15,y+4,z,B.lantern(true));
         f.fill(5,y+5,15,5,y+7,16,B.of(BRICKS));
         f.fill(4,y+1,14,4,y+3,16,B.of(OAK_LEAVES));

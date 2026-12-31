@@ -31,6 +31,6 @@ La capture vérifie les trajets aller-retour depuis l’entrée avec `AccessAudi
 
 ## Rejouer les trajets
 
-[Ouvrir les plans de circulation](../../docs/interieurs-2060/parcours.html) dans un navigateur. Les plans sont autonomes. Choisir le logement, le niveau puis la destination. Le trajet se termine sur une case voisine praticable, à hauteur du lit, du point d’eau, de la réserve ou de l’appareil.
+[Ouvrir les plans de circulation](../../docs/interieurs-2060/parcours.html) dans un navigateur. Les plans sont autonomes. Choisir le logement, le niveau puis la destination. Le trajet se termine sur une case voisine praticable, à hauteur du lit, du point d’eau, de la réserve ou de l’appareil. Sélectionner un meuble pour voir sa façade. Le triangle indique le côté utile. Les vues en plan et de face utilisent les volumes de l’archive indiquée dans `admin/public/packs/manifest.json`, avec des couleurs simplifiées. Le script contrôle aussi les cases devant les appareils et le mur derrière les WC.
 
 Après la capture, exécuter `python3 structures/foyers/paths.py .cache/foyers/foyers.json` pour reconstruire le document. La sonde Paper fournit les positions réellement atteignables dans le plan. Le script recalcule les plus courts chemins par cases, contrôle les montées, les échelles et les approches et s’arrête si un accès manque. Les tracés montrent un exemple de trajet jusqu’au meuble. Les passages d’un civil et les interactions à la souris restent à vérifier en jeu.

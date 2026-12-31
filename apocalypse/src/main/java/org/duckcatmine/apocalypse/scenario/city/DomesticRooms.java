@@ -11,7 +11,7 @@ import static org.bukkit.block.BlockFace.*;
 final class DomesticRooms {
     private DomesticRooms() {}
 
-    private static void object(Room r,int x,int y,int z,String model,BlockFace face) {
+    static void object(Room r,int x,int y,int z,String model,BlockFace face) {
         r.c().decor(r.x()+x,r.y()+y,r.z()+z,model,face);
     }
 
@@ -59,7 +59,8 @@ final class DomesticRooms {
         object(r,showerX,1,showerZ,"shower",WEST);
     }
 
-    static void wings(Room r,int plan,int left,int right,int split,int back,int end,boolean rich,boolean snow) {
+    static void wings(Room r,int plan,int left,int right,int split,int back,int end,boolean rich,boolean snow,
+                      RegionalDwelling.Interior interior) {
         int front=left+1,layout=plan/5;
         Material cupboards=rich ? QUARTZ_PILLAR : snow ? STRIPPED_SPRUCE_WOOD : STRIPPED_BIRCH_WOOD;
         // The narrowest kitchen has only four rows. Nothing enters the double doorway at 9–10.
@@ -84,7 +85,7 @@ final class DomesticRooms {
         if(split-front==4) r.at(7,1,front+1,AIR); // a recessed porch leaves just one step to the sink
         if(split-front>=4) {
             r.at(8,2,split-2,AIR);
-            object(r,8,2,split-2,"dishes",NORTH);
+            object(r,8,2,split-2,"dishes",interior==RegionalDwelling.Interior.V16?EAST:NORTH);
         }
         // Keep both bed halves, the chest and the two-block bedroom entrance.
         r.box(6,2,back,4,1,1,cupboards);

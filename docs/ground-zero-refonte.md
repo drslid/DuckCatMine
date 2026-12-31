@@ -74,9 +74,9 @@ Avant une migration réelle, relever le chemin de dimension depuis Paper et vér
 - `scripts/apocalypse-test.sh selftest` donne 116 OK, 0 échec. `scripts/apocalypse-test.sh cmd 'apocalypse admin horror-selftest'` avec vérification de l'identifiant et du JSON réussie. Traces locales non versionnées sous `.cache/refonte149/base*`. Aucun client connecté.
 - Les contrôles serveur ne valident pas la perception visuelle ni l'équilibre multijoueur. La taille est décidée. La validation des témoins régionaux précédera toute extension globale.
 
-## Habitations alpha.150
+## Habitations alpha.151
 
-B02, B06 et B07 avancent avec les volumes existants. La rénovation ne déplace ni les adresses, ni les réserves, ni les lits. Les anciens logements compatibles se mettent à niveau à la visite. Garder les grands prototypes 2060 séparés tant que leurs emprises ne sont pas raccordées aux parcelles. Les [plans et accès V15](interieurs-2060/README.md) et les [23 exports WorldEdit](../structures/foyers/README.md) documentent la version jouable, les 31 tables de démonstration et les essais restants.
+B02, B06 et B07 avancent avec les volumes existants. La rénovation ne déplace ni les adresses, ni les réserves, ni les lits. Les anciens logements compatibles se mettent à niveau à la visite. Garder les grands prototypes 2060 séparés tant que leurs emprises ne sont pas raccordées aux parcelles. Les [plans et accès V16](interieurs-2060/README.md) et les [23 exports WorldEdit](../structures/foyers/README.md) documentent la version jouable, les 31 tables de démonstration et les essais restants.
 
 ## Livraison alpha.149
 

@@ -42,11 +42,12 @@ final class ResidentialUpgrade {
         if (HomeRepairs.protectedBuilding(plugin, world, p)) return true;
         String suffix = (p.minX() & 15) + "_" + (p.minZ() & 15);
         var data = world.getChunkAt(p.minX() >> 4, p.minZ() >> 4).getPersistentDataContainer();
-        var marker = new NamespacedKey(plugin, "home_v15_" + suffix);
+        var marker = new NamespacedKey(plugin, "home_v16_" + suffix);
         if (data.has(marker)) return true;
-        int from = data.has(new NamespacedKey(plugin, "home_v14_" + suffix)) ? 14
+        int from = data.has(new NamespacedKey(plugin, "home_v15_" + suffix)) ? 15
+                : data.has(new NamespacedKey(plugin, "home_v14_" + suffix)) ? 14
                 : changesStyle(p) && !data.has(new NamespacedKey(plugin, "home_v13_" + suffix)) ? 12 : 13;
-        return upgrade(plugin, world, city, p, marker, from, 15);
+        return upgrade(plugin, world, city, p, marker, from, 16);
     }
 
     private static BlueprintCanvas plan(CityLayout city, Placement p, int revision) {
@@ -60,7 +61,8 @@ final class ResidentialUpgrade {
 
     /** Plans 5 and 6 added occasional ornaments after V14. Reproduce the exact old height,
      * seed and ceiling checks. Leave unrelated flowers and lamps in place. */
-    private static BlueprintCanvas tabletops(Placement p, BlueprintCanvas before, BlueprintCanvas after) {
+    private static BlueprintCanvas tabletops(Placement p, BlueprintCanvas original, BlueprintCanvas before,
+                                             BlueprintCanvas after) {
         var decorated = new BlueprintCanvas();
         decorated.blocks.putAll(before.blocks);
         decorated.containers.putAll(before.containers);
@@ -73,12 +75,17 @@ final class ResidentialUpgrade {
             int y = p.floorY() + 1 + level * 4;
             for (int x = p.minX() + 1; x < p.maxX(); x++) for (int z = p.minZ() + 1; z < p.maxZ(); z++) {
                 Pos base = new Pos(x, y, z), top = new Pos(x, y + 1, z);
-                var support = before.blocks.getOrDefault(base, B.AIR);
+                var support = original.blocks.getOrDefault(base, B.AIR);
                 var item = LivingRooms.tabletop(support.getMaterial(), p.seed() + level, x, z);
-                if (item == null || !before.blocks.getOrDefault(top, B.AIR).getMaterial().isAir()
-                        || !before.blocks.getOrDefault(new Pos(x, y + 2, z), B.AIR).getMaterial().isAir()
-                        || !(before.blocks.getOrDefault(new Pos(x, y + 3, z), B.AIR).getMaterial().isSolid()
-                        || before.blocks.getOrDefault(new Pos(x, y + 4, z), B.AIR).getMaterial().isSolid())) continue;
+                if (item == null || !original.blocks.getOrDefault(top, B.AIR).getMaterial().isAir()
+                        || !original.blocks.getOrDefault(new Pos(x, y + 2, z), B.AIR).getMaterial().isAir()
+                        || !(original.blocks.getOrDefault(new Pos(x, y + 3, z), B.AIR).getMaterial().isSolid()
+                        || original.blocks.getOrDefault(new Pos(x, y + 4, z), B.AIR).getMaterial().isSolid())) continue;
+                // A V15 renovation kept props where neither the support nor its clearance
+                // changed. Only recognise those exact old positions, never the entire V14 plan.
+                if (before != original && (!support.equals(before.blocks.getOrDefault(base, B.AIR))
+                        || before.decor.containsKey(top)
+                        || !before.blocks.getOrDefault(top, B.AIR).getMaterial().isAir())) continue;
                 if (after.decor.containsKey(top) || !support.equals(after.blocks.getOrDefault(base, B.AIR))
                         || !after.blocks.getOrDefault(top, B.AIR).getMaterial().isAir())
                     decorated.set(x, y + 1, z, B.of(item));
@@ -139,11 +146,14 @@ final class ResidentialUpgrade {
         if (data.has(marker)) return true;
         var edits = new ArrayList<Edit>();
         boolean legacy = false;
-        // Preflight the union once. Adjacent chunks may still contain V12, V13, V14 and V15.
+        // Preflight the union once. Adjacent chunks may still contain V12 through V16.
         var after = plan(city, p, to);
         var previous = new ArrayList<BlueprintCanvas>();
         for (int revision = to - 1; revision >= from; revision--) previous.add(plan(city, p, revision));
-        if (to == 15 && city.harbour()) previous.add(tabletops(p, previous.getFirst(), after));
+        if (to >= 15 && city.harbour()) {
+            var original = from > 14 ? plan(city, p, 14) : previous.get(to - 1 - 14);
+            previous.add(tabletops(p, original, from > 14 ? previous.getFirst() : original, after));
+        }
         for (var change : changes(p, previous, after)) {
             var b = block(world, change.pos());
             var live = b.getBlockData();
@@ -180,6 +190,7 @@ final class ResidentialUpgrade {
                 if (seed == 15) {
                     exercise(plugin, world, city, p, 14);
                     exercise(plugin, world, city, p, 15);
+                    exercise(plugin, world, city, p, 16);
                 }
                 homes++;
             }
@@ -191,19 +202,23 @@ final class ResidentialUpgrade {
             if (seed == 30) {
                 exercise(plugin, world, city, p, 14);
                 exercise(plugin, world, city, p, 15);
+                exercise(plugin, world, city, p, 16);
             }
         }
         // A harbour-plan apartment with an old auto-generated tabletop in a new appliance bay.
         var furnished = new Placement(Kind.APARTMENT, at.getBlockX() - 7, at.getBlockZ() - 7, 15, 15,
                 BlockFace.WEST, 0, at.getBlockY());
-        exercise(plugin, world, CityLayout.of(world.getSeed(), true, true, 6), furnished, 15);
+        var harbour = CityLayout.of(world.getSeed(), true, true, 6);
+        exercise(plugin, world, harbour, furnished, 15);
+        exercise(plugin, world, harbour, furnished, 16);
         for (var kind : new Kind[]{Kind.HOUSE_SMALL, Kind.HOUSE_LARGE}) {
             var p = new Placement(kind, at.getBlockX() - 7, at.getBlockZ() - 7, 12, 15,
                     BlockFace.SOUTH, 42, at.getBlockY());
             exercise(plugin, world, city, p, 14);
             exercise(plugin, world, city, p, 15);
+            exercise(plugin, world, city, p, 16);
         }
-        return homes + " pavillons, 6 immeubles et 2 maisons en rangée, mobilier V15, anciennes tablettes, conflits et dépôts conservés";
+        return homes + " pavillons, 6 immeubles et 2 maisons en rangée, salons V16, anciennes tablettes, conflits et dépôts conservés";
     }
 
     private static void exercise(DuckCatApocalypse plugin, World world, CityLayout city, Placement p, int to) {
@@ -211,8 +226,8 @@ final class ResidentialUpgrade {
         var data = world.getChunkAt(p.minX() >> 4, p.minZ() >> 4).getPersistentDataContainer();
         var before = plan(city, p, to - 1);
         var after = plan(city, p, to);
-        boolean ornaments = to == 15 && p.kind() == Kind.APARTMENT && p.seed() == 0;
-        var decorated = ornaments ? tabletops(p, before, after) : before;
+        boolean ornaments = p.kind() == Kind.APARTMENT && p.seed() == 0 && city.harbour();
+        var decorated = ornaments ? tabletops(p, plan(city, p, 14), before, after) : before;
         var delta = changes(p, List.of(decorated), after);
         if (to == 13 && !changesStyle(p) || delta.isEmpty()) throw new IllegalStateException("Variante inchangée " + p);
         var stock = after.containers.entrySet().stream().filter(e -> e.getValue() == PlaceType.BEDROOM)
